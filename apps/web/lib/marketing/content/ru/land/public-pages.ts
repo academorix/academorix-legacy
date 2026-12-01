@@ -1,5 +1,5 @@
 /**
- * Public pages (the certificate check, how academies are verified) in Russian. Only strings no other
+ * Public pages (the certificate check, how academies are verified, the website's search) in Russian. Only strings no other
  * part of the dictionary has: the same English text never gets two translations.
  */
 export const STRINGS: Record<string, string> = {
@@ -323,6 +323,18 @@ export const STRINGS: Record<string, string> = {
   "Player of the Month": "Игрок месяца",
   "U10 Boys · October 2026": "Мальчики до 10 лет · Октябрь 2026",
   "Check at academorix.com/check": "Проверка на academorix.com/check",
+  // The website's search (ACA-2482).
+  "Search academorix.com for features, prices, sports, guides and policies.":
+    "Ищите на academorix.com возможности, цены, виды спорта, руководства и политики.",
+  "Search the website": "Поиск по сайту",
+  "Find features, prices, sports, guides and policies.":
+    "Найдите возможности, цены, виды спорта, руководства и политики.",
+  "For example attendance or swimming": "Например, посещаемость или плавание",
+  "Search results": "Результаты поиска",
+  "Pages that match “{query}”: {count}": "Страницы по запросу «{query}»: {count}",
+  "Type at least two letters to search.": "Введите хотя бы две буквы для поиска.",
+  "No pages match “{query}”": "Нет страниц по запросу «{query}»",
+  "Check the spelling or try another word.": "Проверьте написание или попробуйте другое слово.",
 };
 
 export const MARKS: Record<string, string> = { "How academies are verified": "проверяют" };

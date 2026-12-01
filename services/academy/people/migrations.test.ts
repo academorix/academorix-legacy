@@ -1,3 +1,8 @@
+/**
+ * people's schema checks (Encore suite, run on ci-box): every tenant-owned table, the put-back
+ * outbox of ACA-1912 included, has RLS ENABLE + FORCE with a tenant policy; the only tables
+ * without RLS are the global-by-design ones; history tables stay append-only.
+ */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { withGlobal } from "@academorix/db";
@@ -31,6 +36,15 @@ const TENANT_TABLES = [
   "guest_visits",
   // queued jobs' input (ACA-2467, migration 21)
   "job_inputs",
+  // ACA-2584 (migration 22): the Consent Centre mirror and the once-per-academy hand-over marker
+  "athlete_consents",
+  "consent_legacy_exports",
+  // what an athlete import created, for its undo (ACA-688, migration 23)
+  "import_batches",
+  // the 18th-birthday handover job's record (ACA-2775, migration 28)
+  "athlete_handovers",
+  // the registration kit put-back outbox (ACA-1912, migration 25)
+  "registration_kit_outbox",
 ];
 
 /**

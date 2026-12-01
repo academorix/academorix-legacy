@@ -7,13 +7,12 @@ import {
   type BoardFrame,
 } from "@academorix/domain";
 import { PauseFill, PlayFill, Plus, TrashBin } from "@gravity-ui/icons";
-import { Button, Chip, Label, Slider } from "@heroui/react";
+import { Button, Chip, Label, Link, Slider } from "@heroui/react";
 import { ItemCard } from "@heroui-pro/react/item-card";
 import { NumberStepper } from "@heroui-pro/react/number-stepper";
 import { clsx } from "clsx";
-import type { KeyboardEvent } from "react";
-import { Link } from "react-router";
 
+import { Pressable } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
 
 import { TextInput } from "../studio-kit";
@@ -90,7 +89,7 @@ export function StepStrip({
     k === 0
       ? t("console.studio.timeline.start")
       : (content.frames[k - 1]?.label ?? t("console.studio.timeline.step", { n: k }));
-  const onCardKey = (e: KeyboardEvent, k: number) => {
+  const onCardKey = (e: { key: string; preventDefault: () => void }, k: number) => {
     const rtl = document.dir === "rtl";
     const next = e.key === (rtl ? "ArrowLeft" : "ArrowRight");
     const prev = e.key === (rtl ? "ArrowRight" : "ArrowLeft");
@@ -116,7 +115,7 @@ export function StepStrip({
             </span>
             <Link
               className="type-small ms-auto font-semibold text-link"
-              to={`/studio/plans/${plan.planId}`}
+              href={`/studio/plans/${plan.planId}`}
             >
               {t("console.studio.strip.openPlan")}
             </Link>
@@ -127,14 +126,18 @@ export function StepStrip({
                 key={b.id}
                 aria-current={b.onThisBoard ? "true" : undefined}
                 className={clsx(
-                  "shrink-0 rounded-control border px-2.5 py-1.5",
-                  b.onThisBoard ? "border-accent bg-accent-soft" : "border-separator bg-surface",
+                  "group shrink-0 rounded-control border px-2.5 py-1.5",
+                  b.onThisBoard
+                    ? "border-(--lit-edge) bg-accent-soft"
+                    : "border-separator bg-surface",
                 )}
               >
                 <p className="type-caption text-muted tabular-nums">
                   {phaseWord(t, b.phase)} · {minutesWord(t, b.durationMin)}
                 </p>
-                <p className="type-small max-w-48 truncate font-medium">{b.title}</p>
+                <p className="type-small max-w-48 truncate font-medium group-aria-[current=true]:font-semibold">
+                  {b.title}
+                </p>
                 {b.onThisBoard ? (
                   <p className="type-caption font-semibold">
                     {t("console.studio.strip.onThisBoard")}
@@ -207,13 +210,12 @@ export function StepStrip({
                     })}
                   </ItemCard.Description>
                 </ItemCard.Content>
-                <button
+                <Pressable
                   aria-current={active === k ? "step" : undefined}
                   aria-label={t("console.studio.strip.goToStep", { n: k + 1, name: stepName(k) })}
-                  className="absolute inset-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                  type="button"
-                  onClick={() => onActive(k)}
+                  className="absolute inset-0 rounded-control"
                   onKeyDown={(e) => onCardKey(e, k)}
+                  onPress={() => onActive(k)}
                 />
               </ItemCard>
             </li>

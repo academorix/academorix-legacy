@@ -33,7 +33,7 @@ import {
   RUNNER_FLAGS,
   VIDEO_RUNNER_KINDS,
 } from "./runner-choice";
-import { videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 /*
@@ -77,7 +77,14 @@ const message = async (p: Promise<unknown>) => {
 
 const setGlobal = (key: string, value: string | boolean | null) =>
   config.setFlagOverride(
-    { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key,
+      value,
+      reason: "test",
+      ...attestedFor(key, value),
+    },
     { authData: a.operator },
   );
 /** The pilot's switch: one academy's tenant override (the runbook's exact keys). */
@@ -121,7 +128,7 @@ async function call(jobId: string, action: string, fields: Record<string, unknow
   const body = JSON.stringify({ v: 1, tenantId: a.tenantId, jobId, action, ...fields });
   const key = action === "start" ? enrolToken(jobId) : (attemptKeys.get(jobId) ?? "00".repeat(32));
   const ts = String(nowS);
-  const nonce = `q${(++nonceN).toString(16).padStart(31, "0")}`;
+  const nonce = `1${(++nonceN).toString(16).padStart(31, "0")}`;
   const headers = { timestamp: ts, nonce, signature: signWorkerCall(key, ts, nonce, body) };
   const r = await handleWorkerCall(
     body,

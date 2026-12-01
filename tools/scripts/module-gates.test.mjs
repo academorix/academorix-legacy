@@ -114,17 +114,24 @@ const FILES = {
   "academy/staff/coaches.ts": internal("coachSync"),
   // a file outside every gated path whose one endpoint stays open on purpose (financeOps' openPaths)
   "money/finance/overview.ts": endpoint("overview", ""),
+  // a core module (on everywhere, no academy override): its gate takes the default in an outage
+  "academy/structure/api.ts": endpoint("tree", gateLine("structure")),
 };
 
 const GATES = {
-  structure: { gate: "on-everywhere" },
+  structure: { gate: "server", paths: ["academy/structure/api.ts"], core: "The academy tree." },
   bookings: {
     gate: "server",
     paths: ["academy/facilities/endpoints.ts"],
     open: { facilitiesList: "Spaces: the facilities module." },
   },
   globalIds: { gate: "server", paths: ["platform/person-registry"] },
-  coaches: { gate: "none", paths: ["academy/staff/coaches.ts"], reason: "the staff module's" },
+  coaches: {
+    gate: "none",
+    paths: ["academy/staff/coaches.ts"],
+    reason: "the staff module's",
+    servedBy: ["structure"],
+  },
   trials: { gate: "server", paths: ["academy/people/trials"] },
   studio: {
     gate: "server",
@@ -229,7 +236,8 @@ test("must fail: the words in a note or a trailing comment are not the field (sy
     assert.notEqual(flags, FLAGS);
     const structure = parseModules(flags).find((m) => m.key === "structure");
     assert.equal(structure.tenantOverridable, true);
-    assert.deepEqual(rules(run({ flags })), ["overridable-without-gate"]);
+    // a core module must refuse the academy override: the words alone don't make it so
+    assert.deepEqual(rules(run({ flags })), ["core-invalid"]);
   }
   // `staging: false` and `pilot` in a note are not the fields either
   const stagingNote = FLAGS.replace(
@@ -490,49 +498,94 @@ test("must fail: a server path where every endpoint is open or another module's 
   assert.deepEqual(rules(run({ files, gates })), ["path-not-gated"]);
 });
 
-test("must fail: a new module shipped off without a row, or marked on-everywhere", () => {
+test("must fail: a new module without a row, or marked on-everywhere (the retired kind)", () => {
   const flags = FLAGS.replace(
     "} as const",
     '  newThing: { label: "New", pilot: false },\n} as const',
   );
   assert.deepEqual(rules(run({ flags })), ["module-without-row"]);
-  assert.deepEqual(
-    rules(run({ flags, gates: { ...GATES, newThing: { gate: "on-everywhere" } } })),
-    ["shipped-off-ungated"],
-  );
-  // staging: false is shipping off too (and its gate call then sits in no listed path)
+  // CTO ruling D2 (a), ACA-2630: there is no fourth kind, on or off, overridable or not
+  const f = run({ flags, gates: { ...GATES, newThing: { gate: "on-everywhere" } } });
+  assert.deepEqual(rules(f), ["row-invalid"]);
+  assert.match(f[0].message, /on-everywhere, a kind retired.*ACA-2630/);
+  // a module on everywhere that refuses every override is refused the old kind just the same
+  const everywhere = run({ gates: { ...GATES, structure: { gate: "on-everywhere" } } });
+  assert.deepEqual(rules(everywhere), ["gate-call-unmapped", "none-invalid", "row-invalid"]);
+  // (its gate call sits in no listed path, and coaches is then served by no gated module)
   assert.deepEqual(rules(run({ gates: { ...GATES, globalIds: { gate: "on-everywhere" } } })), [
     "gate-call-unmapped",
-    "shipped-off-ungated",
+    "row-invalid",
   ]);
 });
 
-test("must fail: an on-everywhere module whose flag takes a tenant override (neither state)", () => {
-  // CTO ruling D2 (b): no server gate is allowed only while config refuses both overrides
+test("must fail: a core row for a module an academy can switch off, or that ships off", () => {
+  // core = the gate takes the catalogue default (on) in a config outage: only for a module on
+  // everywhere whose flag config refuses the academy override
   const flags = FLAGS.replace(
     'structure: { label: "Structure", pilot: true, tenantOverridable: false },',
     'structure: { label: "Structure", pilot: true },',
   );
   assert.notEqual(flags, FLAGS);
   const f = run({ flags });
-  assert.deepEqual(rules(f), ["overridable-without-gate"]);
+  assert.deepEqual(rules(f), ["core-invalid"]);
   assert.equal(f[0].path, FLAGS_PATH);
-  assert.match(f[0].message, /`structure`.*on-everywhere.*tenant override/);
+  assert.match(f[0].message, /`structure` is `core`.*academy override/);
   // `tenantOverridable: true` said out loud is the same
   const explicit = flags.replace(
     'structure: { label: "Structure", pilot: true },',
     'structure: { label: "Structure", pilot: true, tenantOverridable: true },',
   );
-  assert.deepEqual(rules(run({ flags: explicit })), ["overridable-without-gate"]);
-  // ...and so is a module without endpoints of its own (`none`)
+  assert.deepEqual(rules(run({ flags: explicit })), ["core-invalid"]);
+  // shipped off in production or in staging
+  for (const off of [
+    'structure: { label: "Structure", pilot: false, tenantOverridable: false },',
+    'structure: { label: "Structure", pilot: true, staging: false, tenantOverridable: false },',
+  ]) {
+    const shipped = FLAGS.replace(
+      'structure: { label: "Structure", pilot: true, tenantOverridable: false },',
+      off,
+    );
+    assert.match(run({ flags: shipped })[0].message, /ships off/);
+  }
+  // a core reason must be one line, and only a server row takes one
+  for (const core of ["", "   ", "two\nlines", 7])
+    assert.deepEqual(rules(run({ gates: withRow("structure", { core }) })), ["core-invalid"]);
+  assert.deepEqual(rules(run({ gates: withRow("messages", { core: "Messaging." }) })), [
+    "core-invalid",
+  ]);
+  // without core the row is a plain server row (it fails closed), still valid
+  assert.deepEqual(run({ gates: withRow("structure", { core: undefined }) }), []);
+});
+
+test("must fail: a none module whose flag takes a tenant override, or without its justification", () => {
+  // a module without endpoints of its own (`none`) must refuse the academy override
   const none = FLAGS.replace("    tenantOverridable: false,\n    note:", "    note:");
   assert.notEqual(none, FLAGS);
-  assert.deepEqual(rules(run({ flags: none })), ["overridable-without-gate"]);
+  const f = run({ flags: none });
+  assert.deepEqual(rules(f), ["overridable-without-gate"]);
+  assert.match(f[0].message, /`coaches` has no endpoint of its own \(none\).*tenant override/);
   // a gated module may take the override (an operator turns it on for one academy)
   assert.deepEqual(
     run().filter((x) => x.rule === "overridable-without-gate"),
     [],
   );
+  // a reason in one line, and the gated modules that serve its screens
+  for (const reason of ["", " ", "a\nb", undefined])
+    assert.deepEqual(rules(run({ gates: withRow("coaches", { reason }) })), ["none-invalid"]);
+  for (const servedBy of [undefined, [], ["coaches"], ["ghost"], "structure"])
+    assert.deepEqual(
+      rules(run({ gates: withRow("coaches", { servedBy }) })),
+      ["none-invalid"],
+      JSON.stringify(servedBy),
+    );
+  // served by another none module is no justification
+  const twoNone = {
+    ...GATES,
+    structure: { gate: "none", paths: [], reason: "x", servedBy: ["coaches"] },
+  };
+  assert.ok(rules(run({ gates: twoNone })).includes("none-invalid"));
+  // no path at all is fine for a none module (nothing of its own on the server)
+  assert.deepEqual(run({ gates: withRow("coaches", { paths: [] }) }), []);
 });
 
 test("openPaths: every endpoint there is named open; a new one fails until it is", () => {
@@ -596,7 +649,15 @@ test("must fail: a row for no module, a missing path, a stale path", () => {
   assert.deepEqual(
     rules(
       run({
-        gates: { ...GATES, coaches: { gate: "none", paths: ["academy/nowhere.ts"], reason: "x" } },
+        gates: {
+          ...GATES,
+          coaches: {
+            gate: "none",
+            paths: ["academy/nowhere.ts"],
+            reason: "x",
+            servedBy: ["structure"],
+          },
+        },
       }),
     ),
     ["path-missing"],
@@ -629,7 +690,69 @@ test("must fail: an own gate whose flag read or calls are gone", () => {
   };
   assert.deepEqual(rules(run({ files: noRead })), ["flag-not-read"]);
   const noCall = { ...FILES, "comms/messaging/api.ts": endpoint("inbox", "") };
-  assert.deepEqual(rules(run({ files: noCall })), ["path-not-gated"]);
+  assert.deepEqual(rules(run({ files: noCall })), ["endpoint-not-gated", "path-not-gated"]);
+});
+
+test("must fail: an own gate checked per endpoint (ACA-2630), a new ungated one included", () => {
+  // appended next to a gated endpoint in the same file
+  const appended = {
+    ...FILES,
+    "comms/messaging/api.ts":
+      endpoint("inbox", "      await gatedCaller();") + endpoint("threadExport", ""),
+  };
+  const f = run({ files: appended });
+  assert.deepEqual(rules(f), ["endpoint-not-gated"]);
+  assert.equal(f[0].path, "services/comms/messaging/api.ts");
+  assert.match(f[0].message, /`threadExport` in module `messages`'s paths.*gatedCaller/);
+  // ...or in a new file under the row's directory
+  const newFile = { ...FILES, "comms/messaging/reports.ts": endpoint("reportThread", "") };
+  assert.deepEqual(rules(run({ files: newFile })), ["endpoint-not-gated"]);
+  // named open with a one-line reason, it passes
+  const open = { threadExport: "The member's own export: a privacy right." };
+  assert.deepEqual(run({ files: appended, gates: withRow("messages", { open }) }), []);
+  // the own row's open entries are held to the same rules as a server row's
+  assert.deepEqual(
+    rules(run({ files: appended, gates: withRow("messages", { open: { threadExport: "" } }) })),
+    ["open-without-reason"],
+  );
+  assert.deepEqual(
+    rules(run({ gates: withRow("messages", { open: { ghost: "Nothing has this name." } }) })),
+    ["open-unknown-endpoint"],
+  );
+  assert.deepEqual(
+    rules(run({ gates: withRow("messages", { open: { inbox: "Says open, but is gated." } }) })),
+    ["open-but-gated"],
+  );
+  assert.deepEqual(rules(run({ gates: withRow("messages", { open: ["inbox"] }) })), [
+    "row-invalid",
+  ]);
+});
+
+test("an own gate's helper passes only when it starts with a gated call (fixed point)", () => {
+  const helper = (body) => `async function threadFlag() {\n${body}  return 1;\n}\n\n`;
+  const files = (body) => ({
+    ...FILES,
+    "comms/messaging/api.ts":
+      helper(body) +
+      endpoint("inbox", "      await gatedCaller();") +
+      endpoint("pin", "      await threadFlag();"),
+  });
+  const gates = withRow("messages", { calls: ["gatedCaller", "threadFlag"] });
+  assert.deepEqual(run({ files: files("  await gatedCaller();\n"), gates }), []);
+  // the helper does not call the gate: it gates nothing, and the endpoint that uses it is ungated
+  assert.deepEqual(rules(run({ files: files(""), gates })), [
+    "endpoint-not-gated",
+    "helper-not-gated",
+  ]);
+  // not listed in calls: the endpoint that only calls it is ungated
+  assert.deepEqual(rules(run({ files: files("  await gatedCaller();\n") })), [
+    "endpoint-not-gated",
+  ]);
+  // a name defined nowhere
+  assert.deepEqual(
+    rules(run({ gates: withRow("messages", { calls: ["gatedCaller", "ghostFn"] }) })),
+    ["helper-not-gated"],
+  );
 });
 
 test("must fail: a gate call in a path its module's row does not list", () => {
@@ -750,4 +873,65 @@ test("must fail: a new file under care/medical with an ungated exposed endpoint 
   // ...and gated as either module, it passes both rows
   assert.deepEqual(check(endpoint("medicalExport", gateLine("medical"))), []);
   assert.deepEqual(check(endpoint("medicalExport", gateLine("medicalRecords"))), []);
+});
+
+test("must fail: an ungated endpoint planted in a formerly on-everywhere module's paths (ACA-2630)", async () => {
+  const { MODULE_SERVER_GATES: gates } = await import(pathToFileURL(join(root, GATES_PATH)).href);
+  const modules = parseModules(readFileSync(join(root, FLAGS_PATH), "utf8"));
+  const baseline = JSON.parse(readFileSync(join(root, BASELINE_PATH), "utf8"));
+  const tree = readServiceFiles(root);
+  /** The real tree with `text` appended to `path` (or added as a new file). */
+  const check = (path, text) => {
+    const known = tree.find((f) => f.path === path);
+    const files = known
+      ? tree.map((f) => (f.path === path ? { path, text: f.text + "\n" + text } : f))
+      : [...tree, { path, text }];
+    return checkModuleGates({
+      modules,
+      gates,
+      files,
+      exists: (p) => existsSync(join(root, "services", p)),
+      baseline,
+    });
+  };
+  const modulesOf = (f) => f.map((x) => /in module `(\w+)`/.exec(x.message)?.[1]).sort();
+  const cases = [
+    ["academy/scheduling/zz-new.ts", ["schedule"]],
+    ["insights/reports/zz-new.ts", ["reports"]],
+    ["care/safety/coach.ts", ["emergency", "incidents", "pickup", "raiseConcern"]],
+    [
+      "platform/tenancy/console.ts",
+      ["regions", "seasons", "sports", "staff", "structure", "teams"],
+    ],
+    ["money/commerce/api-billing.ts", ["invoices", "memberships"]],
+    ["academy/people/athletes.ts", ["athletes"]],
+    ["platform/notifications/api.ts", ["announcements"]],
+  ];
+  for (const [path, want] of cases) {
+    const f = check(path, endpoint("plantedExport", ""));
+    assert.deepEqual(
+      f.map((x) => x.rule),
+      want.map(() => "endpoint-not-gated"),
+      path,
+    );
+    assert.deepEqual(modulesOf(f), want, path);
+    // gated as one of its modules, it passes every row that lists the file
+    assert.deepEqual(check(path, endpoint("plantedExport", gateLine(want[0]))), [], path);
+  }
+});
+
+test("the repository: every module that refuses the academy override and ships on is core or none", async () => {
+  const { MODULE_SERVER_GATES: gates } = await import(pathToFileURL(join(root, GATES_PATH)).href);
+  const modules = parseModules(readFileSync(join(root, FLAGS_PATH), "utf8"));
+  // the type-gated modules read tenancy, never config: no flag outage reaches them
+  const typeGated = ["medical", "medicalRecords", "frontDesk"];
+  for (const m of modules) {
+    const row = gates[m.key];
+    assert.ok(["server", "own", "none"].includes(row.gate), m.key);
+    if (m.pilot && m.staging && !m.tenantOverridable && !typeGated.includes(m.key))
+      assert.ok(
+        (row.gate === "server" && typeof row.core === "string") || row.gate === "none",
+        `${m.key} refuses the academy override: its row is core or none`,
+      );
+  }
 });

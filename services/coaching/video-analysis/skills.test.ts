@@ -652,13 +652,16 @@ describe("the runner seam and closing", () => {
         {
           idempotencyKey: idem(),
           layer: "global",
-          key: "video.analysis.runner",
+          key: "video.skills.runner",
           value,
           reason: "test",
         },
         as(w.operator),
       );
-    await setRunner("batch");
+    // The skills kind has its own flag (runner-choice.ts RUNNER_FLAGS); "cloudrun" is a value it
+    // accepts, and the server refuses it before the clip is scored while the video privacy
+    // assessment is unsigned (the global match flag no longer drives skills).
+    await setRunner("cloudrun");
     try {
       expect(
         await code(

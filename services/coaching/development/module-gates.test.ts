@@ -132,6 +132,7 @@ const CASES: ModuleCase[] = [
       "pathways",
       "promoteAthlete",
       "recommendForPromotion",
+      "savePathway",
       "saveProspect",
       "saveWatchList",
       "scoutingNotes",
@@ -285,10 +286,12 @@ describe("development gate performance: the card-suggestion queue stays open, it
         },
         as(w.coach),
       );
+    // The wearable proposal is for another U10 athlete: on the same athlete's `pac` it would
+    // supersede the PB's pending suggestion (supersedePending), as it would in production.
     await development.proposeCardSuggestion(
       {
-        athleteId,
-        enrollmentId: w.u10.enrollments[0] ?? "",
+        athleteId: w.u10.athletes[1] ?? "",
+        enrollmentId: w.u10.enrollments[1] ?? "",
         source: "wearable",
         attribute: "pac",
         to: 72,
@@ -311,7 +314,7 @@ describe("development gate performance: the card-suggestion queue stays open, it
   });
 
   it("families never see a draft; another team's coach sees none of these", async () => {
-    for (const who of [w.guardian, w.otherCoach]) {
+    for (const who of [w.guardian, w.otherGuardian, w.otherCoach]) {
       expect((await development.pbSuggestions({}, as(who))).suggestions).toEqual([]);
       expect((await development.wearableSuggestions({}, as(who))).suggestions).toEqual([]);
     }
@@ -323,7 +326,7 @@ describe("development gate performance: the card-suggestion queue stays open, it
         { idempotencyKey: idem(), suggestionId, decision: "approve" },
         as(who),
       );
-    for (const who of [w.guardian, w.otherCoach])
+    for (const who of [w.guardian, w.otherGuardian, w.otherCoach])
       expect({ who: who.displayName, c: await outcomeOf(decide(who)) }).toEqual({
         who: who.displayName,
         c: "development_suggestion_not_found",

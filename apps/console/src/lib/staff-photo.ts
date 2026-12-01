@@ -1,5 +1,7 @@
 import {
   avatarRoleFor,
+  staffPhotoNoticeAcknowledged,
+  staffPhotoRequiresAcknowledgement,
   staffPhotoShownFor,
   type AvatarRole,
   type StaffPhotoStatus,
@@ -207,11 +209,11 @@ export interface UploadedPhoto {
  * (`tenancy_staff_photo_still_checking` otherwise). A quarantined file is never sent, and the same
  * file is never sent twice.
  */
-export function photoToSend(
-  file: UploadedPhoto | null | undefined,
+export function photoToSend<F extends UploadedPhoto>(
+  file: F | null | undefined,
   lastSent: string | null,
   opts: { waitForScan: boolean },
-): string | null {
+): F["id"] | null {
   if (!file || file.id === lastSent) return null;
   if (file.status === "infected" || file.status === "unscannable") return null;
   if (opts.waitForScan && file.status !== "clean") return null;
@@ -236,4 +238,63 @@ export function ownPhotoView(m: {
     /** Poll while the waiting photo is being checked. */
     checking: m.pending?.state === "checking",
   };
+}
+
+/**
+ * The staff notice line on "My photo" (ACA-683, SP-4): whether the academy asks for it
+ * (`staff.photo.requireAcknowledgement`, on unless set off), whether this member acknowledged the
+ * current wording (`staff.photo.noticeAcknowledged`), and so whether others see their photo yet.
+ * The line itself is always shown; the button only once the member's settings have loaded.
+ */
+export function photoNoticeView(input: {
+  requireValue: unknown;
+  acknowledgedValue: unknown;
+  loaded: boolean;
+}) {
+  const asked = staffPhotoRequiresAcknowledgement(input.requireValue);
+  const acknowledged = staffPhotoNoticeAcknowledged(input.acknowledgedValue);
+  return {
+    asked,
+    acknowledged,
+    /** Offer "I understand": loaded, and the current wording not yet acknowledged. */
+    offerAcknowledge: input.loaded && !acknowledged,
+    /** Others see the initials / character instead of the photo until acknowledged. */
+    photoHeld: asked && !acknowledged,
+  };
+}
+
+/*
+ * The staff photo screens' words (ACA-1168, boards `StaffPhotoMine` and `StaffPhotoEverywhere`), as
+ * pure rules so `scripts/staff-photo.test.mjs` pins what each state says.
+ */
+
+/** Staff 360 › Official photo: what other people see now, from the server's status words only. */
+export function staffPhotoSeenKey(official: { status: StaffPhotoStatus; hasApproved: boolean }) {
+  if (!official.hasApproved) return "console.staffPhoto.staff.character";
+  return official.status === "pending"
+    ? "console.staffPhoto.staff.pendingOverApproved"
+    : "console.staffPhoto.staff.approved";
+}
+
+/** My profile › Official photo: the waiting photo's status line. */
+export function waitingPhotoLineKey(state: "checking" | "ready" | "failed") {
+  if (state === "checking") return "console.staffPhoto.checking";
+  if (state === "failed") return "console.staffPhoto.notChecked";
+  return "console.staffPhoto.waiting";
+}
+
+/**
+ * "Your approved photo keeps showing" under a waiting photo: only over an approved one, and not
+ * once the waiting photo could not be checked (it will never replace the approved one).
+ */
+export function approvedKeepsShowing(
+  hasApproved: boolean,
+  state: "checking" | "ready" | "failed",
+): boolean {
+  return hasApproved && state !== "failed";
+}
+
+/** The drop zone's label: "Upload a new photo" once one is approved. */
+export function uploadLabelKey(hasApproved: boolean) {
+  return hasApproved ? "console.staffPhoto.uploadNew" : "console.staffPhoto.upload";
 }

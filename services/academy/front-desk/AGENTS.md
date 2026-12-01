@@ -14,6 +14,11 @@
 - Visitor and day-pass names are display names only; audit payloads carry the badge and
   purpose, never the name. The retention cron is the only thing that edits a signed-out entry.
 - `desk_tenants` is the one global table (tenant public ids for the cron). Keep it id-only.
+- The reception screen's read (L-C1, ACA-1452, `reception-screen.ts`, `GET /front-desk/reception-screen`):
+  behind `frontDesk.receptionScreen` (off everywhere) and the module gate; desk roles and head coaches.
+  A lobby screen is seen by anyone, so nothing on it names a person (`receptionScreenSessions`,
+  `receptionNotices` in the domain; competition's `receptionScores`). The screen itself waits for its
+  board (design first).
 - Interim approval requests (playing-up, discount, leave) move to their modules when those
   ship a request API; the inbox row shape doesn't change.
 

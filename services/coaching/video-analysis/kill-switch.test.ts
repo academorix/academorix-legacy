@@ -21,7 +21,7 @@ import { pollCloudRunTenant } from "./cloudrun-runner";
 import { VideoJobRow, VideoMatchRow } from "./entities";
 import { SWITCHED_OFF } from "./kill-switch-rules";
 import { getOrm } from "./orm";
-import { videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 const SECRET = "test-video-callback-secret-kill-switch";
@@ -56,6 +56,7 @@ const setFlag = (layer: "global" | "tenant", key: string, value: string | boolea
       key,
       value,
       reason: "test",
+      ...attestedFor(key, value),
     },
     { authData: w.operator },
   );
@@ -77,7 +78,7 @@ async function call(jobId: string, action: string, fields: Record<string, unknow
   const body = JSON.stringify({ v: 1, tenantId: w.tenantId, jobId, action, ...fields });
   const key = action === "start" ? enrolToken(jobId) : (attemptKeys.get(jobId) ?? "00".repeat(32));
   const ts = String(nowS);
-  const nonce = `k${(++nonceN).toString(16).padStart(31, "0")}`;
+  const nonce = `f${(++nonceN).toString(16).padStart(31, "0")}`;
   const headers = { timestamp: ts, nonce, signature: signWorkerCall(key, ts, nonce, body) };
   const r = await handleWorkerCall(body, headers, { secret: SECRET, cloudRun: cpu }, nowS);
   if (action === "start" && r.status === 200) attemptKeys.set(jobId, String(r.body.key));

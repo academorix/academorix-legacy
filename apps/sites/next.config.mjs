@@ -89,6 +89,8 @@ const nextConfig = {
   transpilePackages: [
     "@academorix/api",
     "@academorix/brand",
+    "@academorix/chunk-reload",
+    "@academorix/console-notice",
     "@academorix/domain",
     "@academorix/ui",
   ],

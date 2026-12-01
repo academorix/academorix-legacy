@@ -18,18 +18,22 @@ import {
   TagsListItem,
   type SearchItemType,
 } from "fumadocs-ui/components/dialog/search";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { cleanAskQuestion, offersAsk } from "@/lib/assistant.mjs";
+import { ASK_EVENT } from "@/lib/assistant-view";
 import { CHROME, fill } from "@/lib/chrome-copy";
 import { guideVisual } from "@/lib/guides";
 import { groupByProduct, type GroupHead } from "@/lib/search-groups";
 import { SHELL } from "@/lib/shell-copy";
 
+import { AskRow, AssistantAnswer, AssistantPrompt } from "./assistant-answer";
 import { GuideFrame } from "./guide-frame";
 import { LineIcon } from "./line-icons";
 import { ProductMark } from "./product-mark";
 import { SearchEmpty } from "./search-empty";
 import { useSearchStart } from "./search-start";
+import { useAssistantOn } from "./use-assistant";
 import { useHelpLang } from "./use-help-lang";
 
 /** A product group's head (Help canvas v3 `.hp-dlg-grp`): its mark, its name, its page count. */
@@ -67,6 +71,15 @@ function ResultItem({ item, onClick }: { item: SearchItemType; onClick: () => vo
   );
 }
 
+/** The id of the "Ask the Assistant" row (a Fumadocs action item). */
+const ASK_ITEM = "help-ask-assistant";
+
+/**
+ * Set when the ask row is chosen: Fumadocs closes the dialog after any choice, and this one close is
+ * skipped so the answer shows in the same dialog. One dialog per page, so one flag.
+ */
+let keepOpenOnce = false;
+
 /**
  * The help centre search (⌘K / Ctrl K): Fumadocs' built-in static search. The index is one JSON
  * file written at build (`/api/search`, app/api/search/route.ts) and searched in the browser,
@@ -75,11 +88,16 @@ function ResultItem({ item, onClick }: { item: SearchItemType; onClick: () => vo
  * nothing matches, the board's §3 says so in the reader's language and, with a product chosen,
  * names it and offers "Search all products" (components/search-empty.tsx). Results are grouped by
  * product, each group headed by its name and page count (lib/search-groups.ts); with nothing typed
- * the dialog shows
- * "Start here by role" and "Popular" (lib/start-lists.ts, the 404's lists, through
+ * the dialog shows "Start here by role" and "Popular" (lib/start-lists.ts, the 404's lists, through
  * components/search-start.tsx). No search service; no query leaves the browser, and the footer says
  * so. The product tags arrive as Fumadocs' own `tags` dialog option (`RootProvider search.options`,
  * app/[lang]/layout.tsx).
+ *
+ * The Help Centre Assistant (ACA-2732; board help-canvas "HelpSearch" frame 4): while the backend
+ * has it on, a typed search also offers "Ask the Assistant, help pages only" (after the results;
+ * first when the dialog was opened from a button that asks for the Assistant). Only choosing that
+ * row sends the words, to this site's `/api/assistant`; the answer replaces the list in the same
+ * dialog, and typing again goes back to the results. Off, the dialog is exactly the search it was.
  */
 export default function HelpSearchDialog({
   tags = [],
@@ -96,9 +114,68 @@ export default function HelpSearchDialog({
     () => (search.data ? groupByProduct(search.data.items, names) : undefined),
     [search.data, names],
   );
-  const close = () => props.onOpenChange(false);
+  const assistant = useAssistantOn();
+  /** Whether this opening started on the Assistant (a button that asks for it). */
+  const [askFirst, setAskFirst] = useState(false);
+  /** The question in the answer view; null shows the results. */
+  const [asked, setAsked] = useState<string | null>(null);
+  const { open, onOpenChange } = props;
+  const close = () => onOpenChange(false);
+
+  // Closing (any way: Escape, the backdrop, Ctrl K) forgets the question and the way it opened.
+  const [seenOpen, setSeenOpen] = useState(open);
+  if (seenOpen !== open) {
+    setSeenOpen(open);
+    if (!open) {
+      setAsked(null);
+      setAskFirst(false);
+    }
+  }
+
+  // A button that asks for the Assistant says so just before it opens the dialog.
+  useEffect(() => {
+    const onAsk = () => setAskFirst(true);
+    window.addEventListener(ASK_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_EVENT, onAsk);
+  }, []);
+
+  const question = cleanAskQuestion(search.search);
+  const askItem: SearchItemType | null =
+    question && offersAsk(assistant, search.search)
+      ? {
+          id: ASK_ITEM,
+          type: "action",
+          node: <AskRow lang={lang} question={question} />,
+          onSelect: () => {
+            keepOpenOnce = true;
+            setAsked(question);
+          },
+        }
+      : null;
+  const results = typed ? grouped?.items : null;
+  const items =
+    askItem && typed
+      ? askFirst
+        ? [askItem, ...(results ?? [])]
+        : [...(results ?? []), askItem]
+      : results;
+
   return (
-    <SearchDialog {...search} {...props}>
+    <SearchDialog
+      {...search}
+      {...props}
+      onOpenChange={(next) => {
+        if (!next && keepOpenOnce) {
+          keepOpenOnce = false;
+          return;
+        }
+        onOpenChange(next);
+      }}
+      onSearchChange={(value) => {
+        setAsked(null);
+        search.onSearchChange(value);
+      }}
+    >
       <SearchDialogOverlay />
       <SearchDialogContent className="help-search">
         <SearchDialogHeader>
@@ -110,99 +187,113 @@ export default function HelpSearchDialog({
             <span className="help-close-cancel">{words.cancel}</span>
           </SearchDialogClose>
         </SearchDialogHeader>
-        <TagsList
-          aria-label={words.filters}
-          allowClear
-          className="help-search-tags"
-          onTagChange={setTag}
-          role="group"
-          tag={tag}
-        >
-          <button
-            aria-pressed={tag === undefined}
-            className="help-pill help-row"
-            data-active={tag === undefined || undefined}
-            type="button"
-            onClick={() => setTag(undefined)}
-          >
-            {words.allProducts}
-          </button>
-          {tags.map((t) => (
-            <TagsListItem
-              key={t.value}
-              aria-pressed={tag === t.value}
-              className="help-pill help-row"
-              tabIndex={0}
-              value={t.value}
+        {asked !== null ? (
+          <AssistantAnswer
+            key={asked}
+            lang={lang}
+            onBack={() => setAsked(null)}
+            onLeave={close}
+            question={asked}
+          />
+        ) : assistant && askFirst && !typed ? (
+          <AssistantPrompt lang={lang} />
+        ) : (
+          <>
+            <TagsList
+              aria-label={words.filters}
+              allowClear
+              className="help-search-tags"
+              onTagChange={setTag}
+              role="group"
+              tag={tag}
             >
-              <ProductMark product={t.value} />
-              {t.name}
-            </TagsListItem>
-          ))}
-        </TagsList>
-        {!typed && start ? (
-          <div className="help-dlg-start">
-            <nav aria-label={words.startByRole}>
-              <p className="help-dlg-start-h">{words.startByRole}</p>
-              <ul className="help-tags">
-                {start.roles.map((r) => (
-                  <li key={r.url}>
-                    <Link className="help-pill help-row" href={r.url} onClick={close}>
-                      {r.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <nav aria-label={words.popular}>
-              <p className="help-dlg-start-h">{words.popular}</p>
-              <ul className="help-dlg-popular">
-                {start.popular.map((p) => (
-                  <li key={p.url}>
-                    <Link className="help-srow help-row" href={p.url} onClick={close}>
-                      <span className="help-pic" data-size="sm">
-                        <ProductMark product={p.product} />
-                      </span>
-                      <span className="help-srow-title">
-                        <span className="help-result-title">{p.title}</span>
-                        <span className="help-result-section">
-                          {names[p.product] ?? p.product} · {p.section}
-                        </span>
-                      </span>
-                      <LineIcon className="help-srow-chev" name="chevronEnd" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </div>
-        ) : null}
-        <SearchDialogList
-          Empty={() => (
-            <SearchEmpty
-              contact={SHELL[lang].header.contact}
-              product={tags.find((t) => t.value === tag)}
-              q={search.search}
-              words={words}
-              onSearchAll={() => setTag(undefined)}
+              <button
+                aria-pressed={tag === undefined}
+                className="help-pill help-row"
+                data-active={tag === undefined || undefined}
+                type="button"
+                onClick={() => setTag(undefined)}
+              >
+                {words.allProducts}
+              </button>
+              {tags.map((t) => (
+                <TagsListItem
+                  key={t.value}
+                  aria-pressed={tag === t.value}
+                  className="help-pill help-row"
+                  tabIndex={0}
+                  value={t.value}
+                >
+                  <ProductMark product={t.value} />
+                  {t.name}
+                </TagsListItem>
+              ))}
+            </TagsList>
+            {!typed && start ? (
+              <div className="help-dlg-start">
+                <nav aria-label={words.startByRole}>
+                  <p className="help-dlg-start-h">{words.startByRole}</p>
+                  <ul className="help-tags">
+                    {start.roles.map((r) => (
+                      <li key={r.url}>
+                        <Link className="help-pill help-row" href={r.url} onClick={close}>
+                          {r.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+                <nav aria-label={words.popular}>
+                  <p className="help-dlg-start-h">{words.popular}</p>
+                  <ul className="help-dlg-popular">
+                    {start.popular.map((p) => (
+                      <li key={p.url}>
+                        <Link className="help-srow help-row" href={p.url} onClick={close}>
+                          <span className="help-pic" data-size="sm">
+                            <ProductMark product={p.product} />
+                          </span>
+                          <span className="help-srow-title">
+                            <span className="help-result-title">{p.title}</span>
+                            <span className="help-result-section">
+                              {names[p.product] ?? p.product} · {p.section}
+                            </span>
+                          </span>
+                          <LineIcon className="help-srow-chev" name="chevronEnd" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </div>
+            ) : null}
+            <SearchDialogList
+              Empty={() => (
+                <SearchEmpty
+                  contact={SHELL[lang].header.contact}
+                  product={tags.find((t) => t.value === tag)}
+                  q={search.search}
+                  words={words}
+                  onSearchAll={() => setTag(undefined)}
+                />
+              )}
+              Item={({ item, onClick }) => {
+                const head = grouped?.heads.get(item.id);
+                return (
+                  <>
+                    {head ? (
+                      <GroupHeading
+                        head={head}
+                        label={fill(words.groupLabel, { product: head.name, n: head.count })}
+                      />
+                    ) : null}
+                    <ResultItem item={item} onClick={onClick} />
+                  </>
+                );
+              }}
+              items={items}
             />
-          )}
-          Item={({ item, onClick }) => {
-            const head = grouped?.heads.get(item.id);
-            return (
-              <>
-                {head ? (
-                  <GroupHeading
-                    head={head}
-                    label={fill(words.groupLabel, { product: head.name, n: head.count })}
-                  />
-                ) : null}
-                <ResultItem item={item} onClick={onClick} />
-              </>
-            );
-          }}
-          items={typed ? grouped?.items : null}
-        />
+          </>
+        )}
         <SearchDialogFooter className="help-search-foot">
           <span className="help-search-keys">
             <kbd>↑</kbd>

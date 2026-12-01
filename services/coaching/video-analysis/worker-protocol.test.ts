@@ -21,7 +21,7 @@ import { setCloudRunRuntimeForTests, type CloudRunRuntime } from "./cloudrun-con
 import { pollCloudRunTenant } from "./cloudrun-runner";
 import { VideoJobRow, VideoTrackIdentityRow } from "./entities";
 import { getOrm } from "./orm";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 const SECRET = "test-video-callback-secret-protocol";
@@ -66,6 +66,7 @@ const override = (layer: "global" | "tenant", key: string, value: string | boole
       key,
       value,
       reason: "test",
+      ...attestedFor(key, value),
     },
     { authData: w.operator },
   );
@@ -120,7 +121,7 @@ function call(
     opts.key ??
     (action === "start" ? enrolToken(jobId) : (attemptKeys.get(jobId) ?? "00".repeat(32)));
   const ts = String(opts.ts ?? nowS);
-  const nonce = `p${(++nonceN).toString(16).padStart(31, "0")}`;
+  const nonce = `d${(++nonceN).toString(16).padStart(31, "0")}`;
   const headers = { timestamp: ts, nonce, signature: signWorkerCall(key, ts, nonce, body) };
   const run = async () => {
     const r = await handleWorkerCall(body, headers, { secret: SECRET, cloudRun: fake }, nowS);

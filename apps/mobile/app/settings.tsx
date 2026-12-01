@@ -19,6 +19,7 @@ import Constants from "expo-constants";
 import type { Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
 import { ListGroup } from "heroui-native";
+import { MapPin } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 
@@ -31,6 +32,7 @@ import { USER_SETTING_GROUPS, UserSettings } from "@/components/settings/user-se
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { ExternalMark } from "@/components/ui/external-mark";
+import { Icon } from "@/components/ui/icon";
 import { NavRow as ListNavRow } from "@/components/ui/nav-row";
 import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
@@ -96,6 +98,12 @@ export default function Settings() {
     availability: aiAvailability,
     visibleKinds: ownConsents?.visibleKinds,
   });
+  // R6 (CTO ruling, 28 Nov): from 18 the athlete decides every consent; the row says when the
+  // server marks one they have not answered themself yet (their guardian's answer stands until
+  // then).
+  const consentsToAnswer =
+    ownConsents?.viewer === "self" &&
+    ownConsents.visibleKinds.some((k) => ownConsents.current[k].adultToAnswer === true);
   const personaGroups = groups("persona");
   // Board QuotePermission: a guardian the academy asked to quote sees their answers here.
   const quoteAsks = useMyQuoteAsks(persona === "family").data?.asks.length ?? 0;
@@ -193,9 +201,17 @@ export default function Settings() {
                 <ListGroup.ItemTitle className="font-body-semibold">
                   {t("dataRegion.storedIn")}
                 </ListGroup.ItemTitle>
-                <ListGroup.ItemDescription className="font-body">
-                  {region}
-                </ListGroup.ItemDescription>
+                {/* Where the data is hosted: the map pin, then the place in words (ui.md "Flags",
+                    ACA-2872 r2). The pin is decorative (the row is read out by its label) and
+                    not mirrored; never a flag, the globe or the database icon. */}
+                <View className="flex-row items-start gap-1.5">
+                  <View className="pt-0.5">
+                    <Icon as={MapPin} size={14} color="muted" />
+                  </View>
+                  <ListGroup.ItemDescription className="flex-1 font-body">
+                    {region}
+                  </ListGroup.ItemDescription>
+                </View>
               </ListGroup.ItemContent>
               {/* The help page opens outside the app: it carries the external mark. */}
               <ListGroup.ItemSuffix>
@@ -329,9 +345,13 @@ export default function Settings() {
           ) : null}
           {aiConsentRow && selfAthleteId ? (
             <NavRow
-              testID="settings.aiConsent"
-              label={t("mobile.settings.aiConsent")}
-              description={t("mobile.settings.aiConsentDescription")}
+              testID="settings.ownConsents"
+              label={t("mobile.settings.ownConsents")}
+              description={
+                consentsToAnswer
+                  ? t("mobile.settings.ownConsentsToAnswer")
+                  : t("mobile.settings.ownConsentsDescription")
+              }
               href={{
                 pathname: "/safety/consents/[athleteId]",
                 params: { athleteId: selfAthleteId, self: "1" },

@@ -5,8 +5,13 @@
 // taking the line out: the next edge deploy hands the route back to its `fallback`
 // (tools/scripts/cf-edge-routes.mjs). Production order and the 24 h rule: docs/runbooks/edge.md.
 //
-// Production starts EMPTY: no production host is served through the edge until the owner's word
-// on the first move (help).
+// Production: the first move is console + ops (ACA-2928, CTO ruling 30 Nov): maintenance mode is
+// answered by the edge, so the hosts it must switch go through the edge first, ahead of help and
+// sites. PREPARED ONLY: this change is held until the owner's word, then deployed by `frontends`
+// (env prod, target edge) with the owner's approval. The routes declared for production are in
+// apps/edge/wrangler.jsonc (`env.declared-production`, never deployed); this list is the subset that
+// is ATTACHED, and src/edge.test.ts keeps both inside ROUTES. Never named here: a `retired`,
+// `excluded` or other-zone route (src/table.ts).
 
 import type { EdgeEnv } from "./table.ts";
 
@@ -19,6 +24,17 @@ export const OWNED: Readonly<Record<EdgeEnv, readonly string[]>> = {
     "staging.ops.academorix.com/*",
     "staging.console.academorix.com/*",
     "staging.academorix.com/*",
+    // The apps store, staging only (ACA-2088 step 2): one label under the zone.
+    "apps-staging.academorix.com/*",
+    // Not owned yet: "oversight-staging.academorix.com/*". Oversight's staging Worker is not in the
+    // account (PENDING_WORKERS in src/table.ts), so the route is declared and catalogued but not
+    // attached until it is deployed; add the line back in the same change as its binding.
   ],
-  production: [],
+  production: [
+    // ACA-2928: the maintenance move. Both hosts still have their app's Custom Domain underneath for
+    // the 24-hour watch (src/detach.ts DETACH_PENDING.production). auth., go. and the academy hosts
+    // follow in their own change (runbook docs/runbooks/edge.md, "Maintenance move").
+    "console.academorix.com/*",
+    "ops.academorix.com/*",
+  ],
 };

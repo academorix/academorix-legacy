@@ -7,10 +7,12 @@ import {
   type AcademorixMessageKey,
 } from "@academorix/i18n/definitions";
 import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/react";
+import { markFallbackWeb } from "@academorix/i18n/web/fallback";
 import { useScopeLevels } from "@academorix/tenancy";
 import { BootSplash } from "@/components/boot-splash";
 import { setFormatLocale } from "@/components/dashboard/datetime";
 import { BOOT_ACADEMY } from "@/lib/boot-academy";
+import { deviceLanguages, formatRegion } from "@/lib/format-region";
 import { fromUserEntries, toWrites } from "@/lib/locale-sync-model";
 import {
   createContext,
@@ -314,6 +316,11 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
     [digits, setDigits],
   );
   const persistValue = useMemo(() => ({ setPersist, hydrate }), [setPersist, hydrate]);
+  // English dates follow the browser's region (en-GB: "14 Nov 2026", 16:40); see lib/format-region.ts.
+  const region = useMemo(
+    () => formatRegion(activeLocale ?? locale, deviceLanguages()),
+    [activeLocale, locale],
+  );
   // First paint in a language still loading: the page's own loading screen stays (W1, ui.md);
   // index.html already set lang / dir.
   if (!activeLocale) return <BootSplash academy={BOOT_ACADEMY} />;
@@ -327,8 +334,10 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
             digits={digits}
             locale={activeLocale}
             locales={ACADEMORIX_LOCALES}
+            region={region}
             onLocaleChange={setLocale}
             onMissing={warnMissing}
+            renderFallback={markFallbackWeb}
           >
             <AriaLocale>{children}</AriaLocale>
           </I18nProvider>

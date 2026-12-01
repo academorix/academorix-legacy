@@ -13,6 +13,7 @@ import {
   HireExtraRow,
   HireQuoteRow,
   HireTermsRow,
+  PlannedCameraRow,
   ProfileRow,
   VenueModelRow,
   VenueVersionRow,
@@ -166,7 +167,8 @@ describe("facilities isolation", () => {
         `SELECT (SELECT COUNT(*) FROM facility_profiles) + (SELECT COUNT(*) FROM facility_blocks)
               + (SELECT COUNT(*) FROM facility_bookings)
               + (SELECT COUNT(*) FROM facility_hire_series)
-              + (SELECT COUNT(*) FROM venue_models) + (SELECT COUNT(*) FROM venue_versions) AS n`,
+              + (SELECT COUNT(*) FROM venue_models) + (SELECT COUNT(*) FROM venue_versions)
+              + (SELECT COUNT(*) FROM venue_planned_cameras) AS n`,
       ),
     );
     expect(Number(n[0]!.n)).toBe(0);
@@ -494,5 +496,105 @@ describe("facilities isolation", () => {
       { authData: B.owner },
     );
     expect(mine.number).toBe(quote.number);
+  });
+
+  it("camera plan (LV13, flag on for both): B can never read, add to, change, remove or count A's planned cameras; RLS fail-closed", async () => {
+    const operator: AuthData = {
+      ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+      secondFactor: "totp",
+    };
+    for (const w of [A, B])
+      await config.setFlagOverride(
+        {
+          idempotencyKey: idem(),
+          layer: "tenant",
+          tenantId: w.tenantId,
+          key: "facilities.cameraPlan",
+          value: true,
+          reason: "test",
+        },
+        { authData: operator },
+      );
+    const venueId = A.resources.venue;
+    // a camera is planned on the published plan: publish A's venue again (the earlier venue tests may have changed it)
+    const cur = await facilities.venueModel({ venueId, draft: true }, { authData: A.owner });
+    const saved = await facilities.saveVenueDraft(
+      { idempotencyKey: idem(), venueId, draftVersion: cur.draftVersion, model: downtown },
+      { authData: A.owner },
+    );
+    await facilities.publishVenue(
+      { idempotencyKey: idem(), venueId, draftVersion: saved.draftVersion },
+      { authData: A.owner },
+    );
+    const camera = {
+      name: "Pitch 1 north",
+      spaceId: "pitch-1",
+      x: 34,
+      y: 2.4,
+      heightM: 6,
+      tiltDeg: 28,
+      headingDeg: 180,
+      lensDeg: 110,
+      feed: "recorder",
+      mountedOn: "North fence post",
+    };
+    const planned = await facilities.addPlannedCamera(
+      { idempotencyKey: idem(), venueId, ...camera },
+      { authData: A.owner },
+    );
+    for (const call of [
+      () => facilities.venueCameraPlan({ venueId }, { authData: B.owner }),
+      () =>
+        facilities.addPlannedCamera(
+          { idempotencyKey: idem(), venueId, ...camera, name: "Theirs" },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.updatePlannedCamera(
+          { idempotencyKey: idem(), venueId, cameraId: planned.id, version: 1, ...camera, x: 1 },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.removePlannedCamera(
+          { idempotencyKey: idem(), venueId, cameraId: planned.id, version: 1 },
+          { authData: B.owner },
+        ),
+      // B's own venue never reaches A's camera
+      () =>
+        facilities.removePlannedCamera(
+          { idempotencyKey: idem(), venueId: B.resources.venue, cameraId: planned.id, version: 1 },
+          { authData: B.owner },
+        ),
+    ])
+      await expect(call()).rejects.toMatchObject({ code: "not_found" });
+    const orm = await getOrm();
+    const count = (w: OpsWorld) => withTenant(orm, w.owner, (em) => em.count(PlannedCameraRow, {}));
+    expect(await count(A)).toBe(1);
+    expect(await count(B)).toBe(0);
+    const unwrapped = await withGlobal(orm, (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*) AS n FROM venue_planned_cameras`),
+    );
+    expect(unwrapped.map((r) => Number(r.n))).toEqual([0]);
+    await expect(
+      withTenant(orm, B.owner, (em) =>
+        em.execute(
+          `INSERT INTO venue_planned_cameras (id, tenant_id, scope_id, scope_path, venue_id, name, space_id, x_m, y_m,
+             height_m, tilt_deg, heading_deg, lens_deg, feed, version, created_by, created_at, updated_by, updated_at)
+           VALUES (?, ?, ?, ?, ?, 'x', 'pitch-1', 1, 1, 6, 28, 0, 110, 'phone', 1, ?, now(), ?, now())`,
+          [
+            fromPublicId("plannedCamera", newPublicId("plannedCamera")),
+            fromPublicId("tenant", A.tenantId),
+            fromPublicId("scope", newPublicId("scope")),
+            A.branch.path,
+            fromPublicId("resource", venueId),
+            fromPublicId("user", B.owner.userID),
+            fromPublicId("user", B.owner.userID),
+          ],
+        ),
+      ),
+    ).rejects.toThrow();
+    expect(
+      (await facilities.venueCameraPlan({ venueId }, { authData: A.owner })).cameras,
+    ).toMatchObject([{ id: planned.id, x: 34, version: 1 }]);
   });
 });

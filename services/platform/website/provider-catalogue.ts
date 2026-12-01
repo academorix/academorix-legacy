@@ -53,18 +53,19 @@ export const PROVIDERS: readonly ProviderDef[] = [
   { key: "xero", name: "Xero", group: "accounting", integration: "accounting" },
   { key: "odoo", name: "Odoo", group: "accounting", status: "coming" },
   { key: "zoho", name: "Zoho", group: "accounting", status: "coming" },
-  // Support desks an academy may connect later. Intercom is out of the stack (owner, 15 and 16 Nov).
+  // Support desks an academy may connect later. The outside support chat is out of the stack (owner,
+  // 15 and 16 Nov, migration 6 removed its seeded row; declined for good on 23 Nov, ACA-2884); the
+  // self-hosted support chat was retired on 29 Nov (ACA-2838, migration 11 removes its seeded row).
   { key: "zendesk", name: "Zendesk", group: "support_desks", status: "coming" },
   { key: "freshdesk", name: "Freshdesk", group: "support_desks", status: "coming" },
   { key: "tawk_to", name: "Tawk.to", group: "support_desks", status: "coming" },
-  { key: "chatwoot", name: "Chatwoot", group: "support_desks", status: "live" },
   // packages/figentra/identity core/uae-pass.ts, console sign-in route.
   { key: "uae_pass", name: "UAE PASS", group: "sign_in", status: "live" },
   { key: "zapier", name: "Zapier", group: "automation", integration: "webhooks" },
   { key: "webhooks_api", name: "Webhooks and API", group: "automation", integration: "webhooks" },
   { key: "google_calendar", name: "Google Calendar", group: "automation", integration: "calendar" },
   { key: "footbar", name: "Footbar", group: "automation", integration: "footbar" },
-  // ads_connector add-on: launchState "after_launch" (pricing-catalogue.ts).
+  // ads_connector add-on: launchState "soon", off sale until it connects something (CTO 28 Nov).
   { key: "meta", name: "Meta", group: "automation", status: "coming" },
   { key: "tiktok", name: "TikTok", group: "automation", status: "coming" },
   { key: "snapchat", name: "Snapchat", group: "automation", status: "coming" },
@@ -93,8 +94,8 @@ export function productStatus(def: ProviderDef): ProductStatus {
 /**
  * The owner's rules the code is checked against; a mismatch is reported, never overridden. Set on
  * 2026-11-15 and updated on 2026-11-16: WhatsApp is Coming, Resend is ours (Live) while connecting
- * your own Resend is Coming, Google Calendar is Live. Intercom is out of the stack: it has no row and no
- * entry here (migration 6 removes the seeded row).
+ * your own Resend is Coming, Google Calendar is Live. The outside support chat is out of the stack: it has
+ * no row and no entry here (migration 6 removes the seeded row).
  */
 export const OWNER_STATUS: Readonly<Record<string, ProductStatus | "never_shown">> = {
   stripe: "live",
@@ -134,9 +135,8 @@ export function ownerDisagreements(): { key: string; code: ProductStatus; owner:
 /*
  * Subprocessor facts that come from the code, not from the Ops board. `value` is what the product
  * proves; `lock` says an operator cannot change it:
- *   never       the owner's rule: never a subprocessor of ours (support chat is the
- *               self-hosted Chatwoot, CRM Twenty, errors GlitchTip: self-hosted tools are not outside
- *               processors).
+ *   never       the owner's rule: never a subprocessor of ours (CRM Twenty, errors GlitchTip:
+ *               self-hosted tools are not outside processors).
  *   from_code   Academorix sends through its OWN (managed) account, proven by an Encore `secret()` the
  *               code reads, so the provider processes personal data for us. Unifonic and Twilio:
  *               services/platform/notifications/sms-config.ts (SMS) and services/platform/identity/
@@ -151,11 +151,6 @@ export interface SubprocessorFact {
 }
 
 export const SUBPROCESSOR_FROM_CODE: Readonly<Record<string, SubprocessorFact>> = {
-  chatwoot: {
-    value: false,
-    lock: "never",
-    evidence: "Self-hosted (Figentra Desk, desk.figentra.com, Doha)",
-  },
   twenty: {
     value: false,
     lock: "never",

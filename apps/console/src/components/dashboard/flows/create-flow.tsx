@@ -8,7 +8,14 @@ import { useT } from "@/lib/i18n";
 import { clsx } from "clsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { Field, type FieldValue, type FormField, type FormValues, validateField } from "../crud";
+import {
+  Field,
+  type FieldValue,
+  type FormField,
+  type FormValues,
+  useMediaQuery,
+  validateField,
+} from "../crud";
 import { ScopeNames } from "../tenancy/scope-picker";
 import {
   OverlayForm,
@@ -28,8 +35,9 @@ import {
   type ProgressStatus,
   type RecordPagerSpec,
 } from "../drawer";
-import { formatDate } from "../format";
+import { formatDate, formatTime } from "../format";
 import { FormSkeleton } from "../ui";
+import { ViewSegment } from "../layout/view-segment";
 import { FieldHelp } from "../help/field-help";
 import { isPlanLimitFailure, isReadOnlyFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { fieldErrorsOf, mapFieldErrors } from "@/components/platform/errors";
@@ -89,6 +97,12 @@ export interface CreateFlowProps<V extends FlowValues, D> {
   pager?: RecordPagerSpec;
   /** The record being edited: a new record starts the form afresh in the same drawer. */
   recordKey?: string;
+  /**
+   * A live preview of the values as typed (ui.md 5g.5, "anything with a visible result"). A route
+   * drawer shows it as the pane beside the drawer from 1024 px; narrower, or in a focus sheet or a
+   * stacked drawer, a Preview segment above the step switches to it. Not on the Review step.
+   */
+  preview?: (values: V, data: D) => ReactNode;
 }
 
 // --- review formatting ---------------------------------------------------------------
@@ -149,7 +163,18 @@ function FlowBody<V extends FlowValues, D>({
   subtitle,
   owner,
   pager,
-}: CreateFlowProps<V, D> & { mode: FlowMode; data: D; owner: string | null }) {
+  preview,
+  previewInline,
+  onValues,
+}: CreateFlowProps<V, D> & {
+  mode: FlowMode;
+  data: D;
+  owner: string | null;
+  /** The preview is not in a pane beside the drawer: a segment above the step switches to it. */
+  previewInline: boolean;
+  /** The values as typed, for the pane beside the drawer (drawn by the overlay, outside this body). */
+  onValues?: (values: V) => void;
+}) {
   const pagerState = useRecordPager(pager);
   /** Set by "Save and next"; Save, Enter in a field and a failed save leave it false. */
   const andNext = useRef(false);
@@ -183,8 +208,13 @@ function FlowBody<V extends FlowValues, D>({
     return changed || draft.stepIndex > 0 ? { ...draft, values: merged } : null;
   });
   const [values, setValues] = useState<V>(() => restored?.values ?? initial);
+  useEffect(() => onValues?.(values), [onValues, values]);
+  // Below the pane's width: the step or its live preview, one at a time.
+  const [showing, setShowing] = useState<"step" | "preview">("step");
   const [intentKey, setIntentKey] = useState(() => restored?.key ?? newIdempotencyKey());
   const [showRestored, setShowRestored] = useState(Boolean(restored));
+  // When the kept draft was last written (the head's "draft saved 10:14"); null while none is kept.
+  const [savedAt, setSavedAt] = useState<string | null>(() => restored?.savedAt || null);
 
   const freshStatus = () =>
     steps.map((_, i): ProgressStatus => (i === 0 ? "in-progress" : "not-started"));
@@ -265,12 +295,16 @@ function FlowBody<V extends FlowValues, D>({
     const completed = status.flatMap((s, i) => (s === "completed" ? [i] : []));
     // Worth keeping once something was typed or a step was passed.
     const keep = dirty || index > 0;
-    pending.current = () =>
+    pending.current = () => {
+      const at = new Date();
       writeDraft(
         storage,
         draftKey,
         keep ? { values, stepIndex: index, completed, key: intentKey } : null,
+        () => at,
       );
+      setSavedAt(keep ? at.toISOString() : null);
+    };
     const timer = setTimeout(flush, 250);
     return () => clearTimeout(timer);
   }, [draftKey, storage, values, dirty, index, status, flush, intentKey]);
@@ -294,6 +328,8 @@ function FlowBody<V extends FlowValues, D>({
   const step = steps[index]!;
   const isReview = flow.review && index === steps.length - 1;
   const isLast = index === steps.length - 1;
+  const inlinePreview = preview && previewInline && !isReview ? preview : null;
+  const previewShown = inlinePreview !== null && showing === "preview";
   const fields = (step.fields?.(data, values) ?? []).filter(
     (f) => !f.hidden?.(values as FormValues),
   );
@@ -309,6 +345,8 @@ function FlowBody<V extends FlowValues, D>({
   };
   const errors = errorsFor(index);
   const showErrors = submitted.has(index);
+  // The step says it can't go on now (a consent check failing, say): Continue waits, with the reason.
+  const blockedReason = isReview ? null : (step.blocked?.(values, data) ?? null);
 
   const set = <K extends keyof V & string>(name: K, value: V[K]) => {
     setValues((v) => ({ ...v, [name]: value }));
@@ -369,6 +407,9 @@ function FlowBody<V extends FlowValues, D>({
   };
 
   const advance = () => {
+    // Enter in a field submits the form too: a blocked step stays put (its notice says why).
+    if (blockedReason) return;
+    setShowing("step");
     setSubmitted((s) => new Set(s).add(index));
     // Every earlier step must still be valid (a later edit can invalidate one).
     for (let i = 0; i <= index; i++) {
@@ -404,6 +445,17 @@ function FlowBody<V extends FlowValues, D>({
     else goTo(index + 1);
   };
 
+  // The head's line: the caller's subtitle, else "<name> · draft saved 10:14" once a draft is
+  // kept (RegisterAthlete), else the flow's description.
+  const draftName = flow.draftName?.(values).trim() ?? "";
+  const draftLine =
+    draftKey && savedAt && !finished
+      ? draftName
+        ? t("console.flow.draftSavedNamed", { name: draftName, time: formatTime(savedAt) })
+        : t("console.flow.draftSaved", { time: formatTime(savedAt) })
+      : null;
+  const aside = flow.aside?.(values, data);
+
   const formId = `flow-${flow.id}`;
   const Form = mode.kind === "route" ? RouteOverlayForm : OverlayForm;
   const focus = flow.tier === "focus";
@@ -430,9 +482,10 @@ function FlowBody<V extends FlowValues, D>({
             form: formId,
             isPending: busy,
             access: { resource: flow.resource, action: "create" },
+            disabledReason: blockedReason ?? undefined,
           }
         : undefined
-      : { label: primaryLabel, form: formId };
+      : { label: primaryLabel, form: formId, disabledReason: blockedReason ?? undefined };
 
   return (
     <ResourceDrawer
@@ -458,7 +511,7 @@ function FlowBody<V extends FlowValues, D>({
           ? [{ label: flow.submitLabel, form: formId, isDisabled: busy }, ...(secondary ?? [])]
           : secondary
       }
-      subtitle={subtitle ?? flow.description}
+      subtitle={subtitle ?? draftLine ?? flow.description}
       title={flow.title}
       toolbar={
         steps.length > 1 ? (
@@ -473,96 +526,148 @@ function FlowBody<V extends FlowValues, D>({
         ) : undefined
       }
     >
-      <div className={clsx("space-y-5", focus && "mx-auto max-w-2xl py-2")}>
-        {showRestored ? (
-          <div className="type-small flex flex-wrap items-center gap-2 rounded-surface border border-separator bg-surface px-3 py-2">
-            <ClockArrowRotateLeft aria-hidden className="size-3.5 text-muted" />
-            <span className="me-auto">{t("console.flow.pickedUp")}</span>
-            <Button
-              size="sm"
-              variant="ghost"
-              onPress={() => {
-                setValues(initial);
-                setIntentKey(newIdempotencyKey());
-                pending.current = null;
-                writeDraft(storage, draftKey, null);
-                setShowRestored(false);
-                setSubmitted(new Set());
-                setStatus(freshStatus());
-                setIndex(0);
-              }}
-            >
-              {t("console.flow.startOver")}
-            </Button>
-          </div>
-        ) : null}
-        {serverError && planLimited ? (
-          <UpgradePrompt message={serverError} readOnly={readOnly} />
-        ) : serverError ? (
-          <Notice kind="danger" role="alert">
-            {serverError}
-          </Notice>
-        ) : null}
+      <div
+        className={clsx(
+          aside ? "@container" : "space-y-5",
+          focus && "mx-auto py-2",
+          focus && (aside ? "max-w-4xl" : "max-w-2xl"),
+        )}
+      >
+        <div
+          className={clsx(
+            aside && "grid gap-x-8 gap-y-6 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]",
+          )}
+        >
+          <div className="min-w-0 space-y-5">
+            {showRestored ? (
+              <div className="type-small flex flex-wrap items-center gap-2 rounded-surface border border-separator bg-surface px-3 py-2">
+                <ClockArrowRotateLeft aria-hidden className="size-3.5 text-muted" />
+                <span className="me-auto">{t("console.flow.pickedUp")}</span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => {
+                    setValues(initial);
+                    setIntentKey(newIdempotencyKey());
+                    pending.current = null;
+                    writeDraft(storage, draftKey, null);
+                    setSavedAt(null);
+                    setShowRestored(false);
+                    setSubmitted(new Set());
+                    setStatus(freshStatus());
+                    setIndex(0);
+                  }}
+                >
+                  {t("console.flow.startOver")}
+                </Button>
+              </div>
+            ) : null}
+            {serverError && planLimited ? (
+              <UpgradePrompt message={serverError} readOnly={readOnly} />
+            ) : serverError ? (
+              <Notice kind="danger" role="alert">
+                {serverError}
+              </Notice>
+            ) : null}
 
-        <div>
-          <div className="flex items-center gap-1">
-            <h2 className="type-h3">{step.title}</h2>
-            {step.help ? <FieldHelp help={step.help} label={step.title} /> : null}
+            <div>
+              <div className="flex items-center gap-1">
+                <h2 className="type-h3">{step.title}</h2>
+                {step.help ? <FieldHelp help={step.help} label={step.title} /> : null}
+              </div>
+              {step.description ? (
+                <p className="type-small mt-0.5 text-muted">{step.description}</p>
+              ) : null}
+            </div>
+
+            {inlinePreview ? (
+              <ViewSegment<"step" | "preview">
+                ariaLabel={t("console.drawer.preview")}
+                options={[
+                  { id: "step", label: step.title },
+                  { id: "preview", label: t("console.drawer.preview") },
+                ]}
+                size="sm"
+                value={showing}
+                onChange={setShowing}
+              />
+            ) : null}
+            {inlinePreview && previewShown ? (
+              <section
+                aria-label={t("console.drawer.preview")}
+                className="rounded-surface border border-separator"
+              >
+                {inlinePreview(values, data)}
+              </section>
+            ) : null}
+
+            <div hidden={previewShown}>
+              <Form id={formId} isDirty={dirty && !finished} onSubmit={advance}>
+                {isReview ? (
+                  <Review
+                    data={data}
+                    flow={flow}
+                    steps={steps.slice(0, -1)}
+                    values={values}
+                    onEdit={goTo}
+                  />
+                ) : (
+                  <div className="space-y-5">
+                    {fields.length ? (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        {fields.map((f, i) => (
+                          <Fragment key={f.name}>
+                            {f.section && f.section !== fields[i - 1]?.section ? (
+                              <h4 className="type-label border-b border-separator pb-1 pt-2 text-muted sm:col-span-2">
+                                {f.section}
+                              </h4>
+                            ) : null}
+                            <div
+                              className={
+                                f.wide ||
+                                f.kind === "textarea" ||
+                                f.kind === "multiselect" ||
+                                (f.kind === "scope" && f.multiple)
+                                  ? "sm:col-span-2"
+                                  : undefined
+                              }
+                              data-field={f.name}
+                            >
+                              <Field
+                                error={
+                                  showErrors || touched.has(f.name) ? errors[f.name] : undefined
+                                }
+                                field={f}
+                                value={(values[f.name] ?? null) as FieldValue}
+                                onBlur={() => setTouched((prev) => new Set(prev).add(f.name))}
+                                onChange={(v) =>
+                                  set(f.name as keyof V & string, v as V[keyof V & string])
+                                }
+                              />
+                            </div>
+                          </Fragment>
+                        ))}
+                      </div>
+                    ) : null}
+                    {step.render?.({ values, data, set, errors, showErrors })}
+                  </div>
+                )}
+              </Form>
+            </div>
           </div>
-          {step.description ? (
-            <p className="type-small mt-0.5 text-muted">{step.description}</p>
+          {aside ? (
+            <aside
+              aria-labelledby={`${formId}-when-you-finish`}
+              className="min-w-0 space-y-2 @2xl:pt-1"
+              data-testid="flow-when-you-finish"
+            >
+              <h3 className="type-label text-muted" id={`${formId}-when-you-finish`}>
+                {t("console.flow.whenYouFinish")}
+              </h3>
+              {aside}
+            </aside>
           ) : null}
         </div>
-
-        <Form id={formId} isDirty={dirty && !finished} onSubmit={advance}>
-          {isReview ? (
-            <Review
-              data={data}
-              flow={flow}
-              steps={steps.slice(0, -1)}
-              values={values}
-              onEdit={goTo}
-            />
-          ) : (
-            <div className="space-y-5">
-              {fields.length ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {fields.map((f, i) => (
-                    <Fragment key={f.name}>
-                      {f.section && f.section !== fields[i - 1]?.section ? (
-                        <h4 className="type-label border-b border-separator pb-1 pt-2 text-muted sm:col-span-2">
-                          {f.section}
-                        </h4>
-                      ) : null}
-                      <div
-                        className={
-                          f.wide ||
-                          f.kind === "textarea" ||
-                          f.kind === "multiselect" ||
-                          (f.kind === "scope" && f.multiple)
-                            ? "sm:col-span-2"
-                            : undefined
-                        }
-                        data-field={f.name}
-                      >
-                        <Field
-                          error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
-                          field={f}
-                          value={(values[f.name] ?? null) as FieldValue}
-                          onBlur={() => setTouched((prev) => new Set(prev).add(f.name))}
-                          onChange={(v) =>
-                            set(f.name as keyof V & string, v as V[keyof V & string])
-                          }
-                        />
-                      </div>
-                    </Fragment>
-                  ))}
-                </div>
-              ) : null}
-              {step.render?.({ values, data, set, errors, showErrors })}
-            </div>
-          )}
-        </Form>
       </div>
     </ResourceDrawer>
   );
@@ -639,6 +744,16 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
   // Drafts belong to one academy × one user; wait for the session so the right one is read.
   const me = useMe();
   const owner = draftOwner(me.data?.activeTenantId, me.data?.user.id);
+  // The live preview: a pane beside a route drawer at the overlay's own width (1024 px and up);
+  // otherwise a segment inside the body. The body hands its values up for the pane.
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const paned =
+    Boolean(props.preview) && mode.kind === "route" && props.flow.tier === "drawer" && wide;
+  const [live, setLive] = useState<V | null>(null);
+  const pane =
+    paned && props.preview && live && props.data !== undefined
+      ? props.preview(live, props.data)
+      : undefined;
   const body =
     props.data === undefined || (me.isLoading && !me.data) ? (
       <FlowLoading title={props.flow.title} />
@@ -649,6 +764,8 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
         data={props.data}
         mode={mode}
         owner={owner}
+        previewInline={!paned}
+        onValues={paned ? setLive : undefined}
       />
     );
   if (mode.kind === "stacked")
@@ -670,6 +787,7 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
       ariaLabel={props.flow.title}
       kind={props.flow.id}
       prev={props.prev}
+      preview={pane}
       size={props.size ?? props.flow.size}
     >
       {body}

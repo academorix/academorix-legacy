@@ -12,6 +12,28 @@ import type { facilities } from "../encore-client";
 
 type Res<C, M extends keyof C> = C[M] extends (...args: never[]) => Promise<infer R> ? R : never;
 
+/** `POST /facilities/hire/quotes/:quoteId/approve` (facilities.approvePackageQuote) */
+export const approvePackageQuoteFixture: Res<facilities.ServiceClient, "approvePackageQuote"> = {
+  quoteId: "quoteId",
+  quoteVersion: 1,
+  quoteStatus: "quoteStatus",
+  packageSale: {
+    packageId: "packageId",
+    packageVersion: 1,
+    guests: 1,
+    state: "state",
+    needsApproval: false,
+    approvedBy: null,
+    approvedAt: null,
+    bookingId: null,
+    payLinkCount: 1,
+    payLinkSentAt: null,
+    paidAt: null,
+    paidMinor: null,
+    version: 1,
+  },
+};
+
 /** `POST /facilities/hire/extras` (facilities.createHireExtra) */
 export const createHireExtraFixture: Res<facilities.ServiceClient, "createHireExtra"> = {
   id: "id",
@@ -20,6 +42,29 @@ export const createHireExtraFixture: Res<facilities.ServiceClient, "createHireEx
   priceMinor: 1,
   unit: "unit",
   spaceIds: ["spaceIds"],
+  active: false,
+  version: 1,
+  updatedAt: "updatedAt",
+  canManage: false,
+};
+
+/** `POST /facilities/hire/packages` (facilities.createHirePackage) */
+export const createHirePackageFixture: Res<facilities.ServiceClient, "createHirePackage"> = {
+  id: "id",
+  name: "name",
+  kind: "kind",
+  durationMinutes: 1,
+  priceMinor: 1,
+  currency: "currency",
+  maxGuests: 1,
+  depositMinor: null,
+  spaceIds: ["spaceIds"],
+  included: [
+    {
+      extraId: "extraId",
+      count: 1,
+    },
+  ],
   active: false,
   version: 1,
   updatedAt: "updatedAt",
@@ -63,10 +108,12 @@ export const createHireQuoteFixture: Res<facilities.ServiceClient, "createHireQu
   hirerOrganisation: null,
   hirerEmail: "hirerEmail",
   hirerPhone: null,
+  hirerRemoved: false,
   minorsTakePart: false,
   needsApproval: false,
   replacedBy: null,
   route: "route",
+  packageSale: null,
   version: 1,
   createdAt: "createdAt",
   updatedAt: "updatedAt",
@@ -82,6 +129,33 @@ export const hireExtrasFixture: Res<facilities.ServiceClient, "hireExtras"> = {
       priceMinor: 1,
       unit: "unit",
       spaceIds: ["spaceIds"],
+      active: false,
+      version: 1,
+      updatedAt: "updatedAt",
+      canManage: false,
+    },
+  ],
+};
+
+/** `GET /facilities/hire/packages` (facilities.hirePackages) */
+export const hirePackagesFixture: Res<facilities.ServiceClient, "hirePackages"> = {
+  packages: [
+    {
+      id: "id",
+      name: "name",
+      kind: "kind",
+      durationMinutes: 1,
+      priceMinor: 1,
+      currency: "currency",
+      maxGuests: 1,
+      depositMinor: null,
+      spaceIds: ["spaceIds"],
+      included: [
+        {
+          extraId: "extraId",
+          count: 1,
+        },
+      ],
       active: false,
       version: 1,
       updatedAt: "updatedAt",
@@ -127,10 +201,12 @@ export const hireQuoteFixture: Res<facilities.ServiceClient, "hireQuote"> = {
   hirerOrganisation: null,
   hirerEmail: "hirerEmail",
   hirerPhone: null,
+  hirerRemoved: false,
   minorsTakePart: false,
   needsApproval: false,
   replacedBy: null,
   route: "route",
+  packageSale: null,
   version: 1,
   createdAt: "createdAt",
   updatedAt: "updatedAt",
@@ -175,10 +251,12 @@ export const hireQuotesFixture: Res<facilities.ServiceClient, "hireQuotes"> = {
       hirerOrganisation: null,
       hirerEmail: "hirerEmail",
       hirerPhone: null,
+      hirerRemoved: false,
       minorsTakePart: false,
       needsApproval: false,
       replacedBy: null,
       route: "route",
+      packageSale: null,
       version: 1,
       createdAt: "createdAt",
       updatedAt: "updatedAt",
@@ -242,13 +320,45 @@ export const replaceHireQuoteFixture: Res<facilities.ServiceClient, "replaceHire
   hirerOrganisation: null,
   hirerEmail: "hirerEmail",
   hirerPhone: null,
+  hirerRemoved: false,
   minorsTakePart: false,
   needsApproval: false,
   replacedBy: null,
   route: "route",
+  packageSale: null,
   version: 1,
   createdAt: "createdAt",
   updatedAt: "updatedAt",
+};
+
+/** `POST /facilities/hire/quotes/:quoteId/pay-link` (facilities.sendPackagePayLink) */
+export const sendPackagePayLinkFixture: Res<facilities.ServiceClient, "sendPackagePayLink"> = {
+  url: "url",
+  token: "token",
+  expiresAt: "expiresAt",
+  invoiceNumber: "invoiceNumber",
+  totalMinor: 1,
+  currency: "currency",
+  sale: {
+    quoteId: "quoteId",
+    quoteVersion: 1,
+    quoteStatus: "quoteStatus",
+    packageSale: {
+      packageId: "packageId",
+      packageVersion: 1,
+      guests: 1,
+      state: "state",
+      needsApproval: false,
+      approvedBy: null,
+      approvedAt: null,
+      bookingId: null,
+      payLinkCount: 1,
+      payLinkSentAt: null,
+      paidAt: null,
+      paidMinor: null,
+      version: 1,
+    },
+  },
 };
 
 /** `PUT /facilities/hire/extras/:extraId/active` (facilities.setHireExtraActive) */
@@ -259,6 +369,29 @@ export const setHireExtraActiveFixture: Res<facilities.ServiceClient, "setHireEx
   priceMinor: 1,
   unit: "unit",
   spaceIds: ["spaceIds"],
+  active: false,
+  version: 1,
+  updatedAt: "updatedAt",
+  canManage: false,
+};
+
+/** `PUT /facilities/hire/packages/:packageId/active` (facilities.setHirePackageActive) */
+export const setHirePackageActiveFixture: Res<facilities.ServiceClient, "setHirePackageActive"> = {
+  id: "id",
+  name: "name",
+  kind: "kind",
+  durationMinutes: 1,
+  priceMinor: 1,
+  currency: "currency",
+  maxGuests: 1,
+  depositMinor: null,
+  spaceIds: ["spaceIds"],
+  included: [
+    {
+      extraId: "extraId",
+      count: 1,
+    },
+  ],
   active: false,
   version: 1,
   updatedAt: "updatedAt",
@@ -302,10 +435,12 @@ export const setHireQuoteStatusFixture: Res<facilities.ServiceClient, "setHireQu
   hirerOrganisation: null,
   hirerEmail: "hirerEmail",
   hirerPhone: null,
+  hirerRemoved: false,
   minorsTakePart: false,
   needsApproval: false,
   replacedBy: null,
   route: "route",
+  packageSale: null,
   version: 1,
   createdAt: "createdAt",
   updatedAt: "updatedAt",
@@ -346,18 +481,70 @@ export const updateHireExtraFixture: Res<facilities.ServiceClient, "updateHireEx
   canManage: false,
 };
 
+/** `PUT /facilities/hire/packages/:packageId` (facilities.updateHirePackage) */
+export const updateHirePackageFixture: Res<facilities.ServiceClient, "updateHirePackage"> = {
+  id: "id",
+  name: "name",
+  kind: "kind",
+  durationMinutes: 1,
+  priceMinor: 1,
+  currency: "currency",
+  maxGuests: 1,
+  depositMinor: null,
+  spaceIds: ["spaceIds"],
+  included: [
+    {
+      extraId: "extraId",
+      count: 1,
+    },
+  ],
+  active: false,
+  version: 1,
+  updatedAt: "updatedAt",
+  canManage: false,
+};
+
+/** `POST /facilities/hire/quotes/:quoteId/pay-link/withdraw` (facilities.withdrawPackagePayLink) */
+export const withdrawPackagePayLinkFixture: Res<facilities.ServiceClient, "withdrawPackagePayLink"> = {
+  quoteId: "quoteId",
+  quoteVersion: 1,
+  quoteStatus: "quoteStatus",
+  packageSale: {
+    packageId: "packageId",
+    packageVersion: 1,
+    guests: 1,
+    state: "state",
+    needsApproval: false,
+    approvedBy: null,
+    approvedAt: null,
+    bookingId: null,
+    payLinkCount: 1,
+    payLinkSentAt: null,
+    paidAt: null,
+    paidMinor: null,
+    version: 1,
+  },
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const hireFixtures = {
+  "facilities.approvePackageQuote": { method: "POST", path: "/facilities/hire/quotes/:quoteId/approve", response: approvePackageQuoteFixture },
   "facilities.createHireExtra": { method: "POST", path: "/facilities/hire/extras", response: createHireExtraFixture },
+  "facilities.createHirePackage": { method: "POST", path: "/facilities/hire/packages", response: createHirePackageFixture },
   "facilities.createHireQuote": { method: "POST", path: "/facilities/hire/quotes", response: createHireQuoteFixture },
   "facilities.hireExtras": { method: "GET", path: "/facilities/hire/extras", response: hireExtrasFixture },
+  "facilities.hirePackages": { method: "GET", path: "/facilities/hire/packages", response: hirePackagesFixture },
   "facilities.hireQuote": { method: "GET", path: "/facilities/hire/quotes/:quoteId", response: hireQuoteFixture },
   "facilities.hireQuotes": { method: "GET", path: "/facilities/hire/quotes", response: hireQuotesFixture },
   "facilities.hireTerms": { method: "GET", path: "/facilities/hire/terms", response: hireTermsFixture },
   "facilities.replaceHireQuote": { method: "POST", path: "/facilities/hire/quotes/:quoteId/replace", response: replaceHireQuoteFixture },
+  "facilities.sendPackagePayLink": { method: "POST", path: "/facilities/hire/quotes/:quoteId/pay-link", response: sendPackagePayLinkFixture },
   "facilities.setHireExtraActive": { method: "PUT", path: "/facilities/hire/extras/:extraId/active", response: setHireExtraActiveFixture },
+  "facilities.setHirePackageActive": { method: "PUT", path: "/facilities/hire/packages/:packageId/active", response: setHirePackageActiveFixture },
   "facilities.setHireQuoteStatus": { method: "PUT", path: "/facilities/hire/quotes/:quoteId/status", response: setHireQuoteStatusFixture },
   "facilities.setHireTerms": { method: "PUT", path: "/facilities/hire/terms/:spaceId", response: setHireTermsFixture },
   "facilities.setHireTermsOff": { method: "PUT", path: "/facilities/hire/terms/:spaceId/off", response: setHireTermsOffFixture },
   "facilities.updateHireExtra": { method: "PUT", path: "/facilities/hire/extras/:extraId", response: updateHireExtraFixture },
+  "facilities.updateHirePackage": { method: "PUT", path: "/facilities/hire/packages/:packageId", response: updateHirePackageFixture },
+  "facilities.withdrawPackagePayLink": { method: "POST", path: "/facilities/hire/quotes/:quoteId/pay-link/withdraw", response: withdrawPackagePayLinkFixture },
 } as const;

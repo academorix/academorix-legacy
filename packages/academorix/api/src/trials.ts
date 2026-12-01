@@ -70,9 +70,53 @@ export interface TrialCandidateView {
 
 export interface TrialVideoConsent {
   granted: boolean;
-  givenBy: "guardian" | "trialist";
+  /**
+   * guardian | trialist: their own decision. paper_form (ACA-2584, CTO ruling FIG-88): a signed
+   * paper form staff put on file, shown as "Paper form on file" until the family confirms it (it
+   * becomes their own) or withdraws it in the family app. Staff never record it as theirs.
+   */
+  givenBy: "guardian" | "trialist" | "paper_form";
   recordedAt: Iso;
   valid: boolean;
+  /**
+   * R2 (ACA-2584): a paper form received after the guardian's own no: "received, waiting for the
+   * guardian to confirm". Video stays off until the guardian confirms it in the family app.
+   */
+  pending?: boolean;
+  /** The paper form behind a `paper_form` consent (never its contents); null otherwise. */
+  paperForm?: TrialVideoPaperFormView | null;
+}
+
+/** A trial video paper form as every reader sees it: a scan attached, its form version, legacy. */
+export interface TrialVideoPaperFormView {
+  hasFile: boolean;
+  formTemplateId: Id<"documentTemplate"> | null;
+  formVersion: number | null;
+  attestedAt: Iso;
+  /** Recorded by staff before the ruling, migrated with no form: waiting for the family. */
+  legacy: boolean;
+}
+
+/** One trialist on the caller's own trial request, with the video consent as it stands. */
+export interface MyTrialVideoConsent {
+  candidateId: TrialCandidateId;
+  childFirstName: string;
+  /** null = never asked; `givenBy: paper_form` = a paper form on file the guardian may confirm. */
+  consent: TrialVideoConsent | null;
+  /**
+   * R6 (ACA-2584): the server's answer whether the guardian may answer it: while the trialist is a
+   * child; from 18 the trialist decides and the guardian only reads it (the server refuses both).
+   */
+  canDecide: boolean;
+}
+
+/** Staff put the family's signed paper form on file (a yes), with the attestation. */
+export interface TrialVideoPaperFormInput {
+  /** The caller's own `consent_paper_form` upload. */
+  fileId: Id<"file">;
+  /** A documents template of kind `consent`, and the version signed. */
+  formTemplateId: Id<"documentTemplate">;
+  formVersion: number;
 }
 
 /** Board column a candidate sits in. */
@@ -137,20 +181,50 @@ export interface TrialsApi {
     input: Idempotent & { candidateId: TrialCandidateId },
   ): Promise<TrialCandidateView>;
   /**
-   * Trial-day video (video.trialDay; not_found while off): the guardian's (or adult trialist's)
-   * video consent on the trial registration, granted or refused. A refusal deletes the
-   * trialist's clips and stats. A grant names the consent text version the staff showed
-   * (`TRIAL_VIDEO_CONSENT_TEXT_VERSION`); any other answers `failed_precondition` (reload and show
-   * the current text). A refusal never needs it.
+   * Trial-day video (video.trialDay; not_found while off). ACA-2584 (CTO ruling, FIG-88): staff
+   * never record the family's consent as theirs. A yes is only the family's SIGNED PAPER FORM on
+   * file: the scan, the academy's consent form version and the staff attestation (without them:
+   * `people_trial_video_paper_form_required`); it reads "Paper form on file". A refusal or
+   * withdrawal the family made is always accepted and deletes the trialist's clips and stats.
+   * `givenBy` names whose form or refusal it is (the guardian for a child, the trialist from 18).
    */
   recordTrialVideoConsent(
     input: Idempotent & {
       candidateId: TrialCandidateId;
       granted: boolean;
       givenBy: "guardian" | "trialist";
-      textVersion?: string;
+      /** A yes: the signed paper form. */
+      paperForm?: TrialVideoPaperFormInput | null;
+      /** A yes: the staff attestation was ticked, against `PAPER_FORM_ATTESTATION_VERSION`. */
+      attest?: boolean;
+      attestationVersion?: string;
     },
   ): Promise<TrialCandidateView>;
+  /**
+   * ACA-2584, the family app: the trialists on the caller's own trial requests, each with the
+   * video consent as it stands, and the consent text version a yes is given against.
+   */
+  myTrialVideoConsents(): Promise<{
+    items: readonly MyTrialVideoConsent[];
+    textVersion: string;
+  }>;
+  /**
+   * The guardian who made the trial request answers themself: a yes confirms a paper form on file
+   * (it becomes their own decision, against `textVersion`) or gives it fresh; a no refuses or
+   * withdraws it at once. Anyone else answers not_found.
+   */
+  setMyTrialVideoConsent(
+    input: Idempotent & {
+      candidateId: TrialCandidateId;
+      granted: boolean;
+      /** The consent text version on screen; a yes needs the current one. */
+      textVersion?: string;
+    },
+  ): Promise<TrialVideoConsent>;
+  /** A 5-minute link to the trial video paper form's scan (that guardian, or trial staff). */
+  trialVideoPaperFormFileUrl(
+    candidateId: TrialCandidateId,
+  ): Promise<{ url: string; expiresAt: string }>;
 }
 
 export const TRIAL_STAGE_LABEL: Readonly<Record<TrialStage, string>> = {

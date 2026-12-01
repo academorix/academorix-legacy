@@ -267,10 +267,13 @@ export function FamiliesView() {
         value: (h) => h.consents.status,
         cell: (h) => {
           const c = h.consents;
+          // ACA-2584: only a guardian's own yes is "given"; a paper form on file still counts as
+          // missing (the guardian hasn't answered) and is shown apart, never added to it.
+          const onPaper = c.paper + c.paperLegacy;
           // Tone + icon + word, so a missing consent never reads by colour alone (S7). Kept on
           // one line ("2 missing" never breaks inside the chip).
           return (
-            <span className="inline-flex whitespace-nowrap">
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
               <StatusChip
                 icon={
                   c.status === "complete"
@@ -288,6 +291,11 @@ export function FamiliesView() {
                   c.status === "complete" ? "success" : c.status === "none" ? "danger" : "warning"
                 }
               />
+              {onPaper > 0 ? (
+                <span className="type-small text-muted">
+                  {t("console.athletes.families.onPaperCount", { count: onPaper })}
+                </span>
+              ) : null}
             </span>
           );
         },
@@ -354,14 +362,13 @@ export function FamiliesView() {
         secondary={
           canLink ? (
             <ShortcutButton
-              shortcut="pageImport"
               className="max-sm:flex-1"
+              icon={<ArrowUpFromLine aria-hidden className="size-4" />}
+              label={t("console.guardians.import.action")}
+              shortcut="pageImport"
               variant="secondary"
               onPress={() => void navigate("import")}
-            >
-              <ArrowUpFromLine aria-hidden className="size-4" />
-              {t("console.guardians.import.action")}
-            </ShortcutButton>
+            />
           ) : undefined
         }
         status="live"
@@ -609,7 +616,15 @@ export function HouseholdRoute() {
             <DrawerSection title={t("console.athletes.families.children")}>
               <ul className="divide-y divide-separator rounded-surface border border-separator">
                 {h.children.map((c) => {
+                  // ACA-2584: `consents` is the guardian's own yes only; paper is shown apart.
                   const missing = Object.values(c.consents).filter((given) => !given).length;
+                  const onPaper = Object.values(c.consentStanding).filter(
+                    (s) => s === "paper" || s === "paper_legacy",
+                  ).length;
+                  // R4: a legacy tick nobody's name was recorded with: shown, never counted.
+                  const unconfirmed = Object.values(c.consentStanding).some(
+                    (s) => s === "unconfirmed",
+                  );
                   return (
                     <li key={c.athleteId} className="flex items-center gap-3 p-3">
                       <span className="min-w-0 flex-1">
@@ -634,6 +649,18 @@ export function HouseholdRoute() {
                         }
                         tone={missing ? "warning" : "success"}
                       />
+                      {onPaper > 0 ? (
+                        <span className="type-small text-muted">
+                          {t("console.athletes.families.onPaperCount", { count: onPaper })}
+                        </span>
+                      ) : null}
+                      {unconfirmed ? (
+                        <StatusChip
+                          icon={CircleExclamation}
+                          label={t("console.paperForm.unconfirmed")}
+                          tone="warning"
+                        />
+                      ) : null}
                     </li>
                   );
                 })}

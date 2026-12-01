@@ -48,6 +48,7 @@ const PUBLIC_GET = {
     "SCIM with the directory's bearer token; GET reads, writes are POST/PUT/PATCH/DELETE",
   ],
   "GET /assistant/public/help/status": ["READ", "help assistant availability"],
+  "GET /assistant/public/docs-help/status": ["READ", "Help Centre Assistant availability"],
   "GET /commerce/connect/oauth-return": ["OAUTH", "Stripe Connect onboarding return"],
   "GET /commerce/pay-links/:token": [
     "READ",
@@ -67,6 +68,8 @@ const PUBLIC_GET = {
   "GET /go/l/:code": ["READ", "marketing short link redirect, counts a scan (multi-use)"],
   "GET /health": ["READ", "health check"],
   "GET /health/deep": ["READ", "health check"],
+  "GET /health/payments-webhook": ["READ", "health check (ACA-2933)"],
+  "GET /health/pubsub": ["READ", "health check (ACA-2933)"],
   "GET /iam/invites/pending": [
     "READ",
     "whether this browser holds an opened staff invite (httpOnly cookie); spends nothing, no session: accept is a signed-in POST",
@@ -77,6 +80,15 @@ const PUBLIC_GET = {
     "calendar connect callback, state-bound",
   ],
   "GET /integrations/footbar/callback": ["OAUTH", "Footbar connect callback, state-bound"],
+  "GET /integrations/meta-ads/callback": ["OAUTH", "Meta ad account connect callback, state-bound"],
+  "GET /internal/deploy/migrations": [
+    "READ",
+    "deploy guard: migration versions per database behind X-Deploy-Guard-Token (404 without it); no link, no session (config/deploy-guard.ts)",
+  ],
+  "GET /internal/deploy/rolls": [
+    "READ",
+    "roll ledger (ACA-2851 r3): this environment's roll records behind X-Deploy-Guard-Token (404 without it); reads only, nothing consumed; no link, no session (config/deploy-guard.ts)",
+  ],
   "GET /notifications/webhooks/whatsapp": ["WEBHOOK", "Meta hub.challenge verification"],
   "GET /ops/seed-demo/runs/:runId": ["READ", "demo seed run status behind X-Seed-Key"],
   "GET /people/invites/preview/:token": [
@@ -108,6 +120,10 @@ const PUBLIC_GET = {
     "READ",
     "the sites Worker's form setup behind its token; hands out a fresh form stamp, spends nothing",
   ],
+  "GET /sites/holding": [
+    "READ",
+    "academy website holding page (coming soon, password, maintenance): public branding and the page's contact, no person (marketing/site-visibility.ts)",
+  ],
   "GET /sites/image": [
     "READ",
     "a picture on the live site: a fresh short-lived signed URL per request (multi-use), no cookie",
@@ -116,6 +132,10 @@ const PUBLIC_GET = {
   "GET /sites/news/post": ["READ", "one academy website news post"],
   "GET /sites/preview": ["READ", "academy website preview"],
   "GET /sites/resolve": ["READ", "academy website host lookup"],
+  "GET /sites/search": [
+    "READ",
+    "academy website search (ACA-2482): the host's live published pages, a path, title and extract per hit, no person (marketing/site-search.ts)",
+  ],
   "GET /sites/widget-access": [
     "READ",
     "the allowed embedding sites of a working widget key (public facts, multi-use)",
@@ -501,7 +521,7 @@ test("the DEV endpoints are refused outside local development and tests", () => 
     const at = src.indexOf(`path: "${key.split(" ")[1]}"`);
     assert.match(
       src.slice(at, at + 400),
-      /if \(!(?:devSignInAllowed|openDevSeedAllowed)\(appMeta\(\)\.environment\)\)\s*throw/,
+      /if \(!(?:(?:devSignInAllowed|openDevSeedAllowed)\(appMeta\(\)\.environment\)|openDevSeedHere\(\))\)\s*throw/,
       key,
     );
   }

@@ -9,6 +9,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { loadAcademy, type Idem } from "./console";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * `PUT /tenancy/teams/season` (backlog J7) — put many teams into one season (or none) in one
@@ -38,6 +39,7 @@ export const setTeamsSeason = api(
   async (req: SetTeamsSeasonRequest): Promise<SetTeamsSeasonResult> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("teams", a.tenantID);
       if (!req.teamIds.length)
         throw coded.invalidArgument("tenancy_choose_at_least_one_team", "choose at least one team");
       if (req.teamIds.length > MAX_TEAMS)

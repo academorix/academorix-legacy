@@ -9,7 +9,9 @@ const BILLING: OpsAction[] = [
   "credit",
   "coupon",
   "foundingOffer",
+  "stackingException",
   "countryReview",
+  "addOns",
 ];
 const CONFIG: OpsAction[] = ["flags", "platformSettings", "announcement"];
 const SUPPORT: OpsAction[] = [
@@ -20,6 +22,7 @@ const SUPPORT: OpsAction[] = [
   "reinstate",
   "erasure",
   "note",
+  "safeguardingLead",
 ];
 
 test("support alone is no longer offered flags, the banner or billing", () => {

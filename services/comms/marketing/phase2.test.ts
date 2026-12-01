@@ -10,7 +10,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, people } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  recipientMarketingConsent,
+  type TestWorld,
+} from "../../academy/people/testing";
 import { dispatchTenant } from "./campaigns";
 import { effectiveFor } from "./consent";
 import { confirmationEmail, confirmByToken, planImport, sendConfirmations } from "./imports";
@@ -54,7 +59,9 @@ let g1Email: string;
 let g2: string;
 let g2Email: string;
 
+/** ACA-2584 (CTO ruling, FIG-88): an opt-in is the person's own; staff record only an opt-out. */
 async function consent(userId: string, channels: string[], value: "opt_in" | "opt_out") {
+  if (value === "opt_in") return recipientMarketingConsent(W, userId, channels);
   const s = await marketing.marketingSettings({ authData: W.owner });
   return marketing.recordMarketingConsent(
     {
@@ -64,7 +71,7 @@ async function consent(userId: string, channels: string[], value: "opt_in" | "op
       value,
       source: "console_staff",
       textVersion: s.consentTextVersion,
-      evidence: "Paper form",
+      evidence: "Asked by phone",
     },
     { authData: W.owner },
   );

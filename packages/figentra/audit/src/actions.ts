@@ -1,9 +1,15 @@
 /**
- * The typed audit action catalog. `defineAuditActions()` is the factory; the
+ * @file actions.ts
+ * @description The typed audit action catalog. `defineAuditActions()` is the factory; the
  * Academorix catalog below is its one definition. An action names what happened
  * (`invoice.refunded`), the kind of record it touches and how long its events
  * are kept — so a writer cannot invent an action string the viewer, the
  * retention sweep or the redaction rules don't know about.
+ *
+ * Purpose: every audit action and target type the services may record.
+ * Boundary: catalog data and its factory only; never writes an event.
+ * Runtime: any (services and the console's audit viewer).
+ * Governing contract: AGENTS.md PII table (audit log row).
  */
 import type { RetentionClass } from "./retention";
 
@@ -28,6 +34,8 @@ export type AuditTargetType =
   | "consent"
   | "invoice"
   | "finance_alert"
+  | "billing_account"
+  | "purchase_order"
   | "order"
   | "refund"
   | "return"
@@ -45,6 +53,14 @@ export type AuditTargetType =
   | "team"
   | "staff_invite"
   | "grant"
+  // ACA-2774: an offer to hand an academy or an organization to a new owner (iam, tenancy)
+  | "ownership_transfer"
+  // naming the safeguarding lead (ACA-2881): an offer that waits for the person asked
+  | "dsl_nomination"
+  // the 90-day owner confirmation for the safeguarding lead role (ACA-2885)
+  | "dsl_grant_confirmation"
+  // a scheduled consistency check that found and repaired drift (ACA-2929): the check's name as the id
+  | "consistency_check"
   | "custom_role"
   | "sport"
   | "custom_attribute"
@@ -69,6 +85,12 @@ export type AuditTargetType =
   // an outside AI app's consent to read the member's data; a guide the assistant saved
   | "ai_connector_grant"
   | "ai_saved_guide"
+  // a write the assistant previewed in a chat app, with its approval controls (id = the set)
+  | "ai_approval"
+  // a write an outside AI app asked for, waiting for (or past) the member's approval (ACA-2723)
+  | "ai_outside_approval"
+  // a member's switch for one assistant chat channel or the morning brief (id = the channel)
+  | "ai_channel"
   // a member account (services/platform/identity): the id only, never the name or email
   | "user"
   | "setting"
@@ -147,7 +169,16 @@ export type AuditTargetType =
   | "venue_plan"
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
+  | "hire_package"
   | "hire_quote"
+  // Venue cameras (ACA-2830 / ACA-2832): a camera and a session's recording switch; never a key or a person
+  | "venue_camera"
+  // The venue recorder (ACA-2832): a recorder and its pairing codes; never a code or a credential
+  | "venue_recorder"
+  // Camera planning on a venue's plan (LV13): a planned camera, places and numbers only, nothing that records
+  | "planned_camera"
+  // A session's recording, filed as its match video or set aside (ACA-2832): ids, words and counts only
+  | "camera_session_video"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -155,6 +186,8 @@ export type AuditTargetType =
   | "video_match"
   // player highlight reels (video.highlights)
   | "video_highlight"
+  | "season_reel"
+  | "scoreboard_link"
   // trial-day assessment from video (video.trialDay)
   | "video_trial"
   // skills challenges (AI scope wave 2, video.skillsChallenges)
@@ -169,6 +202,8 @@ export type AuditTargetType =
   | "support_ticket"
   // the desktop app's own session (backlog 3D.4, services/platform/identity/desktop-sign-in.ts)
   | "desktop_session"
+  // an outside assistant's OAuth grant (identity/oauth, ACA-2714)
+  | "oauth_grant"
   // marketing (spec 048)
   | "campaign"
   | "audience"
@@ -177,6 +212,9 @@ export type AuditTargetType =
   | "marketing_consent"
   | "contact_import"
   | "provider_config"
+  // the Meta ad-account connector and Boost (ACA-1521)
+  | "meta_ad_connection"
+  | "boost"
   // activity + record identity (spec 056)
   | "comment"
   | "record_qr"
@@ -198,13 +236,25 @@ export type AuditTargetType =
   | "form_definition"
   // workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce)
   | "workforce_shift"
+  | "workforce_template"
+  | "workforce_rota"
   | "workforce_swap"
   | "workforce_availability"
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
+  | "workforce_handover"
+  | "workforce_status"
   // media day: an AI studio portrait job (services/coaching/mediaday)
   | "portrait"
+  | "workforce_task"
+  | "workforce_task_template"
+  | "workforce_device"
+  | "workforce_presence"
+  // Showcase (spec 059, services/comms/showcase): a piece, a render job, a rendered output
+  | "showcase_piece"
+  | "showcase_job"
+  | "showcase_output"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -218,6 +268,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_session: "Support session",
   support_ticket: "Support request",
   desktop_session: "Desktop app session",
+  oauth_grant: "Outside app connection (OAuth)",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -235,6 +286,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   consent: "Consent",
   invoice: "Invoice",
   finance_alert: "Finance alert",
+  billing_account: "School billing account",
+  purchase_order: "Purchase order",
   order: "Order",
   refund: "Refund",
   return: "Return",
@@ -252,6 +305,10 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   team: "Team",
   staff_invite: "Staff invite",
   grant: "Access grant",
+  ownership_transfer: "Ownership transfer",
+  dsl_nomination: "Safeguarding lead request",
+  dsl_grant_confirmation: "Safeguarding lead confirmation",
+  consistency_check: "Consistency check",
   sport: "Sport",
   custom_attribute: "Custom field",
   settings: "Settings",
@@ -269,6 +326,9 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ai_workflow: "AI workflow",
   ai_connector_grant: "AI app connection",
   ai_saved_guide: "Saved guide",
+  ai_approval: "AI approval in a chat app",
+  ai_outside_approval: "Outside AI app approval",
+  ai_channel: "AI chat channel",
   user: "Member",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
@@ -332,7 +392,12 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   venue: "Venue",
   venue_plan: "Venue plan",
   hire_extra: "Hire extra",
+  hire_package: "Event or party package",
   hire_quote: "Hire quote",
+  venue_camera: "Venue camera",
+  venue_recorder: "Venue recorder",
+  planned_camera: "Planned camera",
+  camera_session_video: "Session recording",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -341,6 +406,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   epts_request: "EPTS timeline request",
   video_match: "Match video analysis",
   video_highlight: "Player highlight reel",
+  season_reel: "Season in review reel",
+  scoreboard_link: "Live scoreboard link",
   video_trial: "Trial-day video",
   skill_challenge: "Skills challenge",
   skill_attempt: "Skills challenge attempt",
@@ -356,6 +423,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   marketing_consent: "Marketing consent",
   contact_import: "Contact import",
   provider_config: "Messaging provider",
+  meta_ad_connection: "Meta ad account",
+  boost: "Boost",
   comment: "Comment",
   record_qr: "Record QR code",
   access_credential: "Access band",
@@ -374,12 +443,23 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
   workforce_shift: "Duty shift",
+  workforce_template: "Shift template",
+  workforce_rota: "Duty rota",
   workforce_swap: "Shift swap",
   workforce_availability: "Availability",
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
+  workforce_handover: "Shift handover",
+  workforce_status: "Staff status",
   portrait: "AI portrait",
+  workforce_task: "Duty task",
+  workforce_task_template: "Task template",
+  workforce_device: "Staff phone",
+  workforce_presence: "Presence proof",
+  showcase_piece: "Showcase piece",
+  showcase_job: "Showcase render",
+  showcase_output: "Showcase output",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -445,6 +525,65 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.updated": a("Athlete updated", "athletes", "athlete", "update"),
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "athlete_login.unlinked": a("Athlete's own login unlinked", "athletes", "athlete", "delete"),
+  // ACA-2775: an athlete's own login (13+ by the academy's rule) and the 18th-birthday handover
+  // (services/academy/people/own-login-invites.ts, handover.ts); ids, counts and codes only.
+  "athlete_login.invited": a(
+    "Athlete invited to their own login",
+    "athletes",
+    "family_invite",
+    "create",
+    "security",
+  ),
+  "athlete_login.approved": a(
+    "Guardian approved an athlete's own login",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  "athlete_login.refused": a(
+    "Guardian refused an athlete's own login",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  "athlete_login.linked": a(
+    "Athlete's own login linked",
+    "athletes",
+    "athlete",
+    "transition",
+    "security",
+  ),
+  "athlete.handover_notice": a(
+    "Athlete and guardians told about the 18th-birthday handover",
+    "athletes",
+    "athlete",
+    "transition",
+  ),
+  "athlete.handed_over": a(
+    "Athlete took over their own account at 18",
+    "athletes",
+    "athlete",
+    "transition",
+    "security",
+  ),
+  "guardian_link.shared": a(
+    "Athlete changed what a former guardian sees",
+    "athletes",
+    "guardian_link",
+    "update",
+    "security",
+  ),
+  // ACA-2776: a guardian helped a minor back into their own login (services/academy/people/
+  // own-login-help.ts): sessions ended, passkeys removed, a new sign-in invite. Ids and counts only.
+  "athlete_login.helped": a(
+    "Guardian helped an athlete back into their own login",
+    "athletes",
+    "athlete",
+    "update",
+    "security",
+  ),
   // A member's account erased: their contact details cleared from the academy's people records
   // (services/academy/people/member-erasure.ts); ids and counts only.
   "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),
@@ -454,6 +593,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "communication",
     "user",
     "delete",
+    "safeguarding",
+  ),
+  // ACA-2775: an athlete took over at 18; the guardian copy on their threads ended (messaging
+  // handover.ts). Ids and counts only; the messages stay (evidence).
+  "messaging_guardian_copy.ended": a(
+    "Guardian copy ended on an adult athlete's threads",
+    "communication",
+    "athlete",
+    "transition",
     "safeguarding",
   ),
   "safety_member.erased": a(
@@ -489,6 +637,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "card_settings.updated": a("Player card settings updated", "development", "settings", "update"),
   "norm_table.updated": a("Performance norms updated", "development", "settings", "update"),
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),
+  "athlete.import_undone": a("Imported athletes archived", "athletes", "athlete", "transition"),
   "guardian_link.saved": a("Guardian link saved", "athletes", "guardian_link", "update"),
   "guardian_link.removed": a("Guardian link removed", "athletes", "guardian_link", "delete"),
   "guardian_link.suspended": a(
@@ -540,6 +689,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "security",
   ),
   "consent.changed": a("Consents changed", "athletes", "consent", "update"),
+  // ACA-2584 (CTO ruling, FIG-88): staff put a guardian's signed paper form on file (never the
+  // guardian's own consent); people's staff-recorded consents migrated as legacy paper.
+  "consent.paper_form_recorded": a(
+    "Paper consent form put on file",
+    "athletes",
+    "consent",
+    "create",
+  ),
+  "consent.legacy_migrated": a(
+    "Staff-recorded consents migrated as legacy paper",
+    "athletes",
+    "consent",
+    "create",
+  ),
   "document.added": a("Document added", "athletes", "document", "create"),
   "document.updated": a("Document updated", "athletes", "document", "update"),
   "document.verified": a("Document verified", "athletes", "document", "transition"),
@@ -565,6 +728,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "expense.submitted": a("Expense submitted", "billing", "expense", "create", "financial"),
   "expense.decided": a("Expense decided", "billing", "expense", "transition", "financial"),
   "expense.paid": a("Expense paid", "billing", "expense", "transition", "financial"),
+  // Mileage claims (ACA-1507; flag `finance.mileageClaims`): the academy's rate a km and the
+  // category; a claim itself is `expense.submitted` plus its distance in metres (never a route).
+  "mileage_policy.set": a("Mileage rate set", "billing", "settings", "update", "financial"),
+  "expense.mileage_claimed": a("Mileage claimed", "billing", "expense", "create", "financial"),
   "vendor.saved": a("Vendor saved", "billing", "vendor", "update", "financial"),
   "pay_profile.saved": a("Pay profile saved", "billing", "pay_profile", "update", "financial"),
   "staff_record.saved": a("Staff file updated", "billing", "staff", "update", "financial"),
@@ -595,9 +762,50 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
+  // School billing accounts (ACA-783, services/money/commerce/api-schools.ts): ids, counts and
+  // field names only, never the contact's name or email or the tax number
+  "billing_account.saved": a(
+    "School billing account saved",
+    "billing",
+    "billing_account",
+    "update",
+  ),
+  "billing_account.athlete_attached": a(
+    "Athlete attached to a school billing account",
+    "billing",
+    "billing_account",
+    "update",
+  ),
+  "billing_account.athlete_detached": a(
+    "Athlete detached from a school billing account",
+    "billing",
+    "billing_account",
+    "update",
+  ),
+  "purchase_order.saved": a("Purchase order saved", "billing", "purchase_order", "update"),
+  // School invoices (ACA-783, services/money/commerce/api-school-invoices.ts): ids, kind, totals and
+  // counts; the invoice itself is audited as invoice.issued
+  "school_invoice.issued": a("School invoice issued", "billing", "invoice", "create", "financial"),
   // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
   "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
   "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
+  // Shop stock per branch (ACA-774, services/money/commerce/shop/stock.ts): ids and counts, never the note
+  "shop.stock_moved": a("Shop stock moved", "billing", "settings", "update"),
+  "shop.stock_transferred": a("Shop stock transferred", "billing", "settings", "update"),
+  "shop.stock_low_at_set": a("Shop stock low level set", "billing", "settings", "update"),
+  // Shop stocktakes (ACA-776, services/money/commerce/shop/stocktake.ts): ids and counts, never the note
+  "shop.stocktake_opened": a("Shop stocktake opened", "billing", "settings", "create"),
+  "shop.stocktake_posted": a("Shop stocktake posted", "billing", "settings", "transition"),
+  "shop.stocktake_cancelled": a("Shop stocktake cancelled", "billing", "settings", "transition"),
+  // Kit handed out from stock at registration (ACA-1912, services/money/commerce/shop/kit-issues.ts):
+  // ids and counts only, never the note, a size or a name
+  "shop.kit_issued": a("Kit handed out at registration", "billing", "registration", "create"),
+  "shop.kit_issue_reversed": a(
+    "Registration kit put back",
+    "billing",
+    "registration",
+    "transition",
+  ),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),
@@ -624,6 +832,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "connect.account_updated": a(
     "Payout account updated",
+    "billing",
+    "connect_account",
+    "update",
+    "financial",
+  ),
+  // ACA-2792 wave h5: the card terminal's Stripe location on the academy's account (ids and the desk's name only)
+  "connect.terminal_location_set": a(
+    "Card terminal location set",
     "billing",
     "connect_account",
     "update",
@@ -664,6 +880,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // ACA-2442: reception charged the payer's saved card (consent recorded on the entry)
   "invoice.card_on_file_charged": a(
     "Card on file charged at the desk",
+    "billing",
+    "invoice",
+    "create",
+    "financial",
+  ),
+  // ACA-2792 wave h5: a card-present payment (Stripe Terminal) started at the desk; the card stays in the reader
+  "invoice.terminal_payment_started": a(
+    "Card terminal payment started at the desk",
     "billing",
     "invoice",
     "create",
@@ -871,6 +1095,36 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "campaign.cancelled": a("Campaign cancelled", "marketing", "campaign", "transition"),
   "campaign.test_sent": a("Campaign test sent", "marketing", "campaign", "create"),
   "campaign.ab_winner": a("Campaign A/B winner picked", "marketing", "campaign", "transition"),
+  "meta_ads.connected": a("Meta ad account connected", "marketing", "meta_ad_connection", "create"),
+  "meta_ads.account_chosen": a(
+    "Meta ad account and page chosen",
+    "marketing",
+    "meta_ad_connection",
+    "update",
+  ),
+  "meta_ads.flagged": a(
+    "Meta ad account needs reconnecting",
+    "marketing",
+    "meta_ad_connection",
+    "transition",
+  ),
+  "meta_ads.disconnected": a(
+    "Meta ad account disconnected",
+    "marketing",
+    "meta_ad_connection",
+    "delete",
+  ),
+  "boost.created": a("Boost created", "marketing", "boost", "create"),
+  "boost.updated": a("Boost updated", "marketing", "boost", "update"),
+  "boost.submitted": a("Boost sent for approval", "marketing", "boost", "transition"),
+  "boost.returned": a("Boost sent back", "marketing", "boost", "transition"),
+  "boost.cancelled": a("Boost cancelled", "marketing", "boost", "transition"),
+  "boost.approved": a("Boost approved", "marketing", "boost", "transition"),
+  "boost.launched": a("Boost launched", "marketing", "boost", "transition"),
+  "boost.failed": a("Boost failed to launch", "marketing", "boost", "transition"),
+  "boost.paused": a("Boost paused", "marketing", "boost", "transition"),
+  "boost.resumed": a("Boost resumed", "marketing", "boost", "transition"),
+  "boost.ended": a("Boost ended", "marketing", "boost", "transition"),
   "marketing_import.created": a("Contacts imported", "marketing", "contact_import", "create"),
   "audience.saved": a("Audience saved", "marketing", "audience", "update"),
   "marketing_template.saved": a(
@@ -956,6 +1210,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_photo.approved": a("Staff official photo approved", "structure", "staff", "transition"),
   "staff_photo.rejected": a("Staff official photo rejected", "structure", "staff", "transition"),
   "staff_photo.removed": a("Staff official photo removed", "structure", "staff", "transition"),
+  // ACA-2929: the staff photo check took down photos of people who no longer hold a staff role (an
+  // event that never arrived, or a grant that ended); counts only, never a person or a file. Ops alert.
+  "consistency.staff_photo_leavers_repaired": a(
+    "Leavers' staff photos taken down by the consistency check",
+    "structure",
+    "consistency_check",
+    "update",
+  ),
   // ACA-1473: the person copied their own approved photo from another academy (ids only).
   "staff_photo.reused": a(
     "Staff official photo copied from another academy",
@@ -970,6 +1232,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_transfer.cancelled": a("Staff transfer cancelled", "structure", "staff", "transition"),
   "staff_transfer.completed": a("Staff transfer completed", "structure", "staff", "transition"),
   "branch.archived": a("Branch archived", "structure", "branch", "transition"),
+  // ACA-2773: a person's access to the academy ended (identity/academy-removal.ts): an owner or admin
+  // removed them, they left, or the organization's directory deprovisioned them. The user id only.
+  "academy_member.removed": a(
+    "Removed from the academy",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "academy_member.left": a("Left the academy", "access", "user", "transition", "security"),
+  "academy_member.deprovisioned": a(
+    "Removed by the organization's directory",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
@@ -997,6 +1276,96 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  // ACA-2774: an ownership transfer of the academy (iam) or of its organization (tenancy, one line in
+  // each of its academies; the label says which): ids and words only, never a name or address
+  "ownership.offered": a("Ownership offered", "access", "ownership_transfer", "create", "security"),
+  "ownership.accepted": a(
+    "Ownership handed over",
+    "access",
+    "ownership_transfer",
+    "transition",
+    "security",
+  ),
+  "ownership.declined": a(
+    "Ownership offer declined",
+    "access",
+    "ownership_transfer",
+    "transition",
+    "security",
+  ),
+  "ownership.cancelled": a(
+    "Ownership offer withdrawn",
+    "access",
+    "ownership_transfer",
+    "transition",
+    "security",
+  ),
+  // ACA-2894: a grant of owner rank refused (not an owner over the node); ids, the rule, the outcome
+  "grant.refused": a("Access refused", "access", "grant", "transition", "security"),
+  // naming the safeguarding lead (ACA-2881): who asked whom (ids), and the outcome; never a case
+  "dsl_nomination.created": a(
+    "Safeguarding lead asked",
+    "access",
+    "dsl_nomination",
+    "create",
+    "security",
+  ),
+  "dsl_nomination.accepted": a(
+    "Safeguarding lead accepted",
+    "access",
+    "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  "dsl_nomination.declined": a(
+    "Safeguarding lead declined",
+    "access",
+    "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  "dsl_nomination.cancelled": a(
+    "Safeguarding lead request cancelled",
+    "access",
+    "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  // the 90-day rule (ACA-2885): a dsl grant refused until another owner confirms; ids, the rule
+  // and the outcome only (actor, grantee, giver), never a case
+  "dsl_grant.confirmation_required": a(
+    "Safeguarding lead grant needs an owner's confirmation",
+    "access",
+    "dsl_grant_confirmation",
+    "create",
+    "security",
+  ),
+  "dsl_grant.confirmed": a(
+    "Safeguarding lead grant confirmed",
+    "access",
+    "dsl_grant_confirmation",
+    "transition",
+    "security",
+  ),
+  // ACA-2929: safety's rota check found the safeguarding lead rota out of step with iam's `dsl`
+  // grants and repaired it from iam; counts only (added, removed), never a person, a case or a child.
+  // Routed to Ops (#acx-alerts-prod).
+  "consistency.dsl_rota_repaired": a(
+    "Safeguarding lead rota repaired from access grants",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-2894: a confirmer refused (not an owner, in the grant, or an owner made lately by someone
+  // in it); ids, the rule and the outcome only
+  "dsl_grant.confirm_refused": a(
+    "Safeguarding lead confirmation refused",
+    "access",
+    "dsl_grant_confirmation",
+    "transition",
+    "security",
+  ),
   // the emailed step-up code (identity step-up.ts): ids and the way only. step_up.succeeded / failed
   // are identity security events (security-events-store.ts), not audit lines.
   "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
@@ -1008,6 +1377,41 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // org-sso-sign-in.ts, tenancy org-break-glass.ts): one line per academy, actor and organization ids only
   "organization.break_glass_sign_in": a(
     "Break-glass sign-in to the organization",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  // an organization owner or admin ended its members' sessions ("Sign everyone out now", tenancy
+  // org-sign-out.ts): one line per academy, actor and organization ids only
+  "organization.sessions_ended": a(
+    "Everyone signed out of the organization",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  // a guest (off the organization's verified single sign-on domains) found holding an owner or
+  // admin role at sign-in: refused and the grant flagged (identity org-sso-sign-in.ts)
+  "organization.guest_role_flagged": a(
+    "Guest's owner or admin role flagged",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  // ACA-2901 f4 (identity email-unlock.ts, wasnt-me.ts): a member with a passkey or an app used the
+  // emailed code (the factor, the surface, hashed IP / UA), and "This wasn't me" ended every
+  // session (the count). Ids and counts only.
+  "step_up.email_code_used": a(
+    "Confirmed with an email code",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "session.ended_everywhere": a(
+    "Every session ended (This wasn't me)",
     "access",
     "user",
     "transition",
@@ -1055,6 +1459,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safeguarding",
   ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
+  // Training hours against a credential (ACA-1507; flag `safety.trainingHours`): minutes, the
+  // day and ids only; never the course title or the certificate.
+  "credential.training_logged": a("Training hours logged", "safety", "credential", "update"),
+  "credential.training_target_set": a(
+    "Training hours needed set",
+    "safety",
+    "credential",
+    "update",
+  ),
   // the vetting gate refused a team / session / private-session assignment (kind + status only)
   "staff.assignment_blocked": a("Staff assignment blocked", "safety", "staff", "transition"),
   // wallet passes (services/platform/wallet): ids and kind only, never the QR token
@@ -1193,10 +1606,42 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "ai_workflow",
     "transition",
   ),
+  // A member switched their morning brief on, changed it, or turned it off (in the settings or from
+  // a brief's opt-out link): the time, the channels, the language or the source only
+  // (services/insights/assistant/brief/api.ts)
+  "assistant.brief_opted_in": a(
+    "AI morning brief turned on",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
+  "assistant.brief_changed": a("AI morning brief changed", "settings", "ai_workflow", "update"),
+  "assistant.brief_opted_out": a(
+    "AI morning brief turned off",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
   // A member chose what the assistant may do (preset + switches) and an owner set the academy's AI
   // ceiling: field names and values of the choice only (services/insights/assistant/permissions.ts)
   "assistant.permissions_changed": a(
     "AI assistant permissions changed",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  // An owner or admin changed the academy's AI policy (channels, who may connect, generated tools
+  // by role, approval mode, morning brief, transcript days), or an organization owner / admin its
+  // ceiling over every academy: field, before and after as words, tool names and numbers only
+  // (services/insights/assistant/policy/api.ts)
+  "assistant.ai_policy_changed": a(
+    "Academy AI policy changed",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  "assistant.ai_policy_ceiling_changed": a(
+    "Organization AI ceiling changed",
     "settings",
     "ai_settings",
     "update",
@@ -1207,8 +1652,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "ai_settings",
     "update",
   ),
+  // The academy owner let staff connect outside AI apps, or stopped it (ai.connectors.staff): the
+  // switch's before and after only (services/insights/assistant/connectors/staff-switch.ts)
+  "assistant.connectors_staff_changed": a(
+    "Outside AI apps for staff switched",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
   // An outside AI app was connected, disconnected or used a tool with the member's consent: client
-  // name, scopes, expiry and tool name only (services/insights/assistant/connectors.ts)
+  // name, scopes, kind, expiry and tool name only (services/insights/assistant/connectors.ts)
   "assistant.connector_granted": a("AI app connected", "settings", "ai_connector_grant", "create"),
   "assistant.connector_revoked": a(
     "AI app disconnected",
@@ -1217,8 +1670,128 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   "assistant.connector_used": a("AI app used a tool", "settings", "ai_connector_grant", "view"),
+  // A member pressed Approve, Change or Cancel under a write the assistant previewed in a chat app
+  // (WhatsApp, Telegram, Apple Messages, an email link), or a press was refused: the set's id, the
+  // tool, the channel and the outcome or reason only, never the preview (approvals/store.ts)
+  "assistant.approval_approved": a(
+    "AI change approved in a chat app",
+    "settings",
+    "ai_approval",
+    "transition",
+  ),
+  "assistant.approval_changed": a(
+    "AI change sent back to be changed",
+    "settings",
+    "ai_approval",
+    "transition",
+  ),
+  "assistant.approval_cancelled": a(
+    "AI change cancelled in a chat app",
+    "settings",
+    "ai_approval",
+    "transition",
+  ),
+  "assistant.approval_refused": a("AI approval button refused", "settings", "ai_approval", "view"),
+  // An outside assistant connected with OAuth called a tool on the MCP server, or was refused one
+  // (services/insights/assistant/mcp/server.ts, ACA-2725): the tool name, its kind or the refusal
+  // code and the grant only; never an argument, a result or a token
+  "assistant.mcp_tool_called": a("Outside app used a tool", "settings", "oauth_grant", "view"),
+  "assistant.mcp_tool_refused": a(
+    "Outside app refused a tool",
+    "settings",
+    "oauth_grant",
+    "transition",
+  ),
+  // A blocked outside app tried again (ACA-2895): its registered id, or a new registration from one
+  // of a blocked app's origins, at the MCP server or the consent screen. Ids and counts only: the
+  // grant (or client) id, how the block matched, where, and how many origins the client has
+  "assistant.ai_client_refused": a(
+    "Blocked outside app refused",
+    "settings",
+    "oauth_grant",
+    "transition",
+    "security",
+  ),
+  // An owner or admin recorded (or removed) the provider an assistant chat channel passes through:
+  // the channel, the processor register key and its place only (insights/assistant/policy/residency-api.ts)
+  "assistant.channel_provider_recorded": a(
+    "AI chat channel provider recorded",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  "assistant.channel_provider_removed": a(
+    "AI chat channel provider removed",
+    "settings",
+    "ai_settings",
+    "delete",
+  ),
+  // A member's assistant channel switch, unlink, STOP and leaver erasure: the channel, on / off and
+  // counts only, never a sender id (insights/assistant/consent-channels.ts, ACA-2755)
+  "assistant.channel_consent_changed": a(
+    "AI chat channel switched on or off",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
+  "assistant.channel_unlinked": a("AI chat channel unlinked", "settings", "ai_channel", "delete"),
+  // Channel account linking (ACA-2718): ids only (the link, the member, the channel word).
+  "assistant.channel_linked": a("AI chat channel linked", "settings", "ai_channel", "create"),
+  "assistant.channel_link_moved": a(
+    "AI chat channel moved to another academy",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
+  "assistant.channel_stepped_up": a(
+    "AI chat channel confirmed with a fresh sign-in",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
+  "assistant.channel_stopped": a(
+    "AI chat channel stopped by STOP",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
+  "assistant.channels_erased": a(
+    "AI chat channels erased for a member who left",
+    "settings",
+    "user",
+    "delete",
+  ),
   // The assistant saved an app guide for the member: app and step count only (guides.ts)
   "assistant.guide_saved": a("AI guide saved", "settings", "ai_saved_guide", "create"),
+  // A write an outside assistant asked for and the person's approval of it (ACA-2723): ids, the
+  // tool, the control and the outcome or reason only, never the card (approvals/outside-store.ts).
+  "assistant.outside_approval_requested": a(
+    "Outside AI app asked for approval",
+    "settings",
+    "ai_outside_approval",
+    "create",
+  ),
+  "assistant.outside_approval_approved": a(
+    "Outside AI app change approved",
+    "settings",
+    "ai_outside_approval",
+    "update",
+  ),
+  "assistant.outside_approval_declined": a(
+    "Outside AI app change declined",
+    "settings",
+    "ai_outside_approval",
+    "update",
+  ),
+  "assistant.outside_approval_refused": a(
+    "Outside AI app approval refused",
+    "settings",
+    "ai_outside_approval",
+    "view",
+  ),
+  // An owner or admin exported the academy's AI activity view as CSV (ACA-2745,
+  // services/platform/audit/ai-activity.ts): the row count and the filter's words only, never a row
+  "ai_activity.exported": a("AI activity exported", "access", "report", "export", "access"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
@@ -1231,6 +1804,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // the add-ons an academy has (Apps marketplace; tenancy add-ons.ts, ACA-764): the add-on id and source only
   "add_on.started": a("Add-on started", "settings", "settings", "create"),
   "add_on.ended": a("Add-on ended", "settings", "settings", "transition"),
+  // An operator's grant of an add-on from Ops and its end (ACA-2501): the operator, the source and
+  // the reason; tenancy's add_on.started / add_on.ended lines record the same stretch as a system.
+  "add_on.granted": a("Add-on granted by Academorix", "settings", "settings", "create"),
+  "add_on.grant_ended": a("Add-on grant ended", "settings", "settings", "transition"),
   // A subscription checkout was opened (L13 review): plan, interval and the amount Stripe will
   // charge, with the founding offer that priced it. The webhook's plan.changed follows on payment.
   "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
@@ -1358,6 +1935,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
   "billing.coupon_applied": a("Coupon applied", "settings", "settings", "update"),
+  // ACA-2492: a Platform Operator excused the academy from the add-on stacking comparison, or ended it
+  "billing.stacking_exception_set": a(
+    "Add-on stacking exception set",
+    "settings",
+    "settings",
+    "update",
+  ),
+  "billing.stacking_exception_cleared": a(
+    "Add-on stacking exception cleared",
+    "settings",
+    "settings",
+    "update",
+  ),
   "owner.verification_resent": a(
     "Owner verification email resent",
     "settings",
@@ -1396,6 +1986,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "trial_booking.saved": a("Trial booked / recorded", "enrollment", "trial_booking", "update"),
   "registration.submitted": a("Registration requested", "enrollment", "registration", "create"),
   "registration.decided": a("Registration decided", "enrollment", "registration", "transition"),
+  // A dead-lettered registration kit put-back put back on people's relay queue by an academy admin
+  // or a platform operator (ACA-1912 follow-up, academy/people/crm/registration-kit-retry.ts,
+  // platform/support/ops-jobs.ts): ids and the re-queued count only
+  "registration.kit_put_back_retried": a(
+    "Registration kit put-back retried",
+    "enrollment",
+    "registration",
+    "update",
+  ),
   "waitlist_entry.saved": a("Waitlist changed", "enrollment", "waitlist_entry", "update"),
   "offer.sent": a("Place offered", "enrollment", "offer", "create"),
   "offer.decided": a("Offer answered / withdrawn", "enrollment", "offer", "transition"),
@@ -1502,12 +2101,172 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "venue.draft_saved": a("Venue plan draft saved", "facilities", "venue", "update"),
   "venue.published": a("Venue plan published", "facilities", "venue", "transition"),
   "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
+  // The virtual tour on the academy's website (LV9; behind `facilities.venueTour`): switches and counts, never a name.
+  "venue.tour_updated": a("Venue tour on the website changed", "facilities", "venue", "update"),
+  // Camera planning on the plan (LV13; behind `facilities.cameraPlan`): ids, the space id and figures, never the note.
+  "planned_camera.added": a(
+    "Camera planned on the venue plan",
+    "facilities",
+    "planned_camera",
+    "create",
+  ),
+  "planned_camera.changed": a("Planned camera changed", "facilities", "planned_camera", "update"),
+  "planned_camera.removed": a(
+    "Planned camera removed from the plan",
+    "facilities",
+    "planned_camera",
+    "delete",
+  ),
   // Venue income (wave 6; behind `facilities.hireIncome`): ids, words and numbers only, never a hirer's contact or a name
   "hire.terms_set": a("Hire terms of a space set", "facilities", "facility", "update"),
   "hire.terms_off": a("A space taken off hire", "facilities", "facility", "update"),
   "hire.extra_created": a("Hire extra added", "facilities", "hire_extra", "create"),
   "hire.extra_updated": a("Hire extra changed", "facilities", "hire_extra", "update"),
   "hire.extra_switched": a("Hire extra switched on or off", "facilities", "hire_extra", "update"),
+  // Hirer-contact retention (ACA-749): the daily job cleared outside hirers' contacts 24 months after the hire; the
+  // record carries the counts of quotes, bookings and series cleared, never a name, an address or a number
+  "hire.contacts_cleared": a(
+    "Hirers' contact details cleared (retention)",
+    "facilities",
+    "settings",
+    "delete",
+  ),
+  // Venue cameras and the venue recorder (ACA-2832; behind `venue.cameras` + `venue.cameras.available`): ids, counts
+  // and words only. A pairing code, a recorder credential, an athlete's name or a consent answer is never in a record.
+  "camera.created": a("Camera added", "facilities", "venue_camera", "create"),
+  "camera.updated": a("Camera changed", "facilities", "venue_camera", "update"),
+  "camera.removed": a("Camera removed", "facilities", "venue_camera", "delete"),
+  "camera.session_recording_set": a(
+    "Recording switched on or off for a session",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  "camera.recording_armed": a(
+    "Camera recording armed by the consent gate",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_accepted": a(
+    "Recording file accepted for upload",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_discarded": a(
+    "Recording file discarded by the server",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_stored": a("Recording file stored", "facilities", "venue_camera", "transition"),
+  // The coach live view (ACA-2833, ADR 0081): ids, the way (venue | remote) and the reason word; never a name.
+  "camera.live_view_opened": a(
+    "Camera watched live by a coach",
+    "facilities",
+    "venue_camera",
+    "view",
+  ),
+  "camera.live_view_ended": a(
+    "Live view of a camera ended",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_purged": a(
+    "Recording file purged after 30 days",
+    "facilities",
+    "venue_camera",
+    "delete",
+  ),
+  // Cameras that stream themselves (ACA-2830): ids, counts, hold words and the key's last four characters at most.
+  // A stream key, an ingest address, a phone credential, a name or a consent answer is never in a record.
+  "camera.stream_key_shown": a(
+    "Camera stream key shown once",
+    "facilities",
+    "venue_camera",
+    "view",
+  ),
+  "camera.stream_key_replaced": a(
+    "Camera stream key replaced",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  "camera.stream_added": a(
+    "Camera that streams itself added",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.stream_draft_expired": a(
+    "Unfinished camera removed after a day",
+    "facilities",
+    "venue_camera",
+    "delete",
+  ),
+  "camera.stream_armed": a(
+    "Camera stream recording armed by the consent gate",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.stream_stopped": a(
+    "Camera stream recording stopped",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.stream_purged": a(
+    "Camera stream recordings purged after 30 days",
+    "facilities",
+    "venue_camera",
+    "delete",
+  ),
+  "camera.phone_code_created": a(
+    "Phone camera pairing code made",
+    "facilities",
+    "venue_camera",
+    "create",
+  ),
+  "camera.phone_code_cancelled": a(
+    "Phone camera pairing code cancelled",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  "camera.phone_paired": a("Phone camera paired", "facilities", "venue_camera", "create"),
+  "camera.phone_record_set": a(
+    "Record pressed or stopped on a phone camera",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  // A coach marks the pitch a camera sees (camera-pitch.ts): the mark count and the share word only.
+  "camera.pitch_marked": a("Camera pitch marked", "facilities", "venue_camera", "update"),
+  // A session's recording reached its final answer (session-videos.ts): ids, the state and reason
+  // words and the file count only; never a frame or a name.
+  "camera.session_video_decided": a(
+    "Session recording filed or set aside",
+    "facilities",
+    "camera_session_video",
+    "transition",
+  ),
+  "recorder.code_created": a(
+    "Recorder pairing code made",
+    "facilities",
+    "venue_recorder",
+    "create",
+  ),
+  "recorder.code_cancelled": a(
+    "Recorder pairing code cancelled",
+    "facilities",
+    "venue_recorder",
+    "update",
+  ),
+  "recorder.paired": a("Venue recorder paired", "facilities", "venue_recorder", "create"),
+  "recorder.unpaired": a("Venue recorder unpaired", "facilities", "venue_recorder", "delete"),
   "hire.quote_created": a("Hire quote drafted", "facilities", "hire_quote", "create", "financial"),
   "hire.quote_status": a(
     "Hire quote status changed",
@@ -1520,6 +2279,101 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Hire quote replaced by a new version",
     "facilities",
     "hire_quote",
+    "transition",
+    "financial",
+  ),
+  // Events and parties packages (ACA-1498; behind `facilities.eventPackages` and the `payments` gate): ids, words and
+  // minor units only, never a hirer's detail or a package's name. A package quote anyone under 18 takes part in is
+  // approved by a second manager; the pay link's invoice is commerce's (one per quote).
+  "hire.package_created": a(
+    "Event or party package added",
+    "facilities",
+    "hire_package",
+    "create",
+    "financial",
+  ),
+  "hire.package_updated": a(
+    "Event or party package changed",
+    "facilities",
+    "hire_package",
+    "update",
+    "financial",
+  ),
+  "hire.package_switched": a(
+    "Event or party package switched on or off",
+    "facilities",
+    "hire_package",
+    "update",
+  ),
+  "hire.package_quote_approved": a(
+    "Package quote approved by a second manager",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.package_pay_link_sent": a(
+    "Package quote pay link sent",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.package_pay_link_withdrawn": a(
+    "Package quote pay link withdrawn",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.package_paid": a(
+    "Package quote paid through its pay link",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  // Use and money by space, off-peak price suggestions (ACA-1495; behind `facilities.spaceMoney` and the `payments`
+  // gate): ids and numbers only. A suggestion never applies itself; a second manager approves a proposed price.
+  "price_suggestion.made": a(
+    "Off-peak price suggested for a space",
+    "facilities",
+    "facility",
+    "create",
+    "financial",
+  ),
+  "price_suggestion.dismissed": a(
+    "Off-peak price suggestion dismissed",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
+  "price_change.proposed": a(
+    "Off-peak price change proposed",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
+  "price_change.applied": a(
+    "Off-peak price change approved and applied",
+    "facilities",
+    "facility",
+    "update",
+    "financial",
+  ),
+  "price_change.rejected": a(
+    "Off-peak price change rejected",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
+  "price_change.withdrawn": a(
+    "Off-peak price change withdrawn",
+    "facilities",
+    "facility",
     "transition",
     "financial",
   ),
@@ -1603,6 +2457,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "goal.extended": a("Goal extended", "development", "goal", "update"),
   "goal.dropped": a("Goal dropped", "development", "goal", "transition"),
   "goal_settings.updated": a("Goal limit changed", "development", "settings", "update"),
+  // L-C1 (ACA-1452; behind `match.scoreboardLink`): the fixture id, expiry and the opponent switch only, never a token.
+  "scoreboard_link.created": a(
+    "Live scoreboard link shared",
+    "development",
+    "scoreboard_link",
+    "create",
+  ),
+  "scoreboard_link.revoked": a(
+    "Live scoreboard link stopped",
+    "development",
+    "scoreboard_link",
+    "transition",
+  ),
   "share_link.created": a("Share link created", "development", "share_link", "create"),
   "share_link.revoked": a("Share link revoked", "development", "share_link", "transition"),
   "competition.saved": a("Competition saved", "development", "competition", "update"),
@@ -1732,6 +2599,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "session",
     "create",
   ),
+  "session.import_undone": a("Imported sessions removed", "scheduling", "session", "delete"),
   "session.moved": a("Session moved / resized", "scheduling", "session", "update"),
   "session.coach_assigned": a("Coach added to a session", "scheduling", "session", "update"),
   "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),
@@ -1770,6 +2638,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "calendar_feed.created": a("Calendar feed created", "scheduling", "calendar_feed", "create"),
   "calendar_feed.revoked": a("Calendar feed revoked", "scheduling", "calendar_feed", "transition"),
   "attendance_register.saved": a("Attendance saved", "scheduling", "attendance_register", "update"),
+  "attendance_register.import_undone": a(
+    "Imported attendance removed",
+    "scheduling",
+    "attendance_register",
+    "delete",
+  ),
   "attendance_register.submitted": a(
     "Attendance submitted",
     "scheduling",
@@ -1927,6 +2801,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "communication",
     "message",
     "delete",
+    "safeguarding",
+  ),
+  // ACA-2889: an inbound reply held while messaging was closed for the academy, and the replay
+  // that later put the held replies into their threads. Ids and counts only, never a body.
+  "message.held": a(
+    "Inbound reply held (messaging closed)",
+    "communication",
+    "message",
+    "create",
+    "safeguarding",
+  ),
+  "message.replayed": a(
+    "Held inbound replies delivered",
+    "communication",
+    "message",
+    "transition",
     "safeguarding",
   ),
   // academy community (spec 055): ids and counts only, never a caption, comment or name.
@@ -2181,6 +3071,11 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "video_match",
     "view",
   ),
+  // A match's spoken note (video.matchNote): ids, length and whether it replaced one — never the audio.
+  // "played" is written at most once per person and note every five minutes.
+  "video_note.recorded": a("Match spoken note recorded", "development", "video_match", "create"),
+  "video_note.removed": a("Match spoken note removed", "development", "video_match", "delete"),
+  "video_note.played": a("Match spoken note played", "development", "video_match", "view"),
   // An operator removed what sample (demo-engine) results left in development and Coach Studio
   // (video-analysis sample-purge.ts): ids and counts only — never a value, a name or a board's content.
   "video_match.sample_purged": a(
@@ -2189,7 +3084,49 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "video_match",
     "delete",
   ),
+  // A session recording filed as the match's video (session-video.ts): ids, the file count, the
+  // size and the runner word only.
+  "video_match.filed_from_session": a(
+    "Match video filed from a session recording",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  // The data platform (ADR 0080): the period count, the recompute's outcome word and the tracking
+  // file's deletion reason word only; never a number about a player or a name.
+  "video_match.periods_set": a("Match video periods set", "development", "video_match", "update"),
+  "video_match.recomputed": a(
+    "Match video numbers recomputed",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  "video_match.tracking_file_deleted": a(
+    "Match video tracking file deleted",
+    "development",
+    "video_match",
+    "delete",
+  ),
   // player highlight reels (video.highlights): ids and counts only — never a clip, a frame or a name.
+  // L-C1 (ACA-1452; behind `video.seasonReel`): who agreed or withdrew and when, ids and counts only, never a name or a number from the reel.
+  "season_reel.consent_given": a(
+    "Season reel agreed by a guardian",
+    "development",
+    "season_reel",
+    "create",
+  ),
+  "season_reel.consent_withdrawn": a(
+    "Season reel agreement withdrawn (reel deleted)",
+    "development",
+    "season_reel",
+    "transition",
+  ),
+  "season_reel.deleted": a(
+    "Season reel deleted (retention or consent)",
+    "development",
+    "season_reel",
+    "transition",
+  ),
   "video_highlight.cut": a("Highlight reels cut", "development", "video_highlight", "create"),
   "video_highlight.refused": a(
     "Highlight clip result refused (someone left visible)",
@@ -2219,6 +3156,51 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Highlight reels deleted (season ended)",
     "development",
     "video_highlight",
+    "delete",
+  ),
+  // Media day (MD-14): the portrait's checks, its review and a withdrawal. The job's own steps
+  // (requested, started, made, failed, cancelled) sit with the service (MD-1). Ids, status words
+  // and counts only: never a photo, a file id, a check's score, a prompt or the provider's text.
+  "portrait.checks_passed": a(
+    "AI portrait passed the likeness, age and kit checks",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.refused": a(
+    "AI portrait refused by the likeness, age or kit check",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.coach_approved": a(
+    "AI portrait passed the coach's review",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.coach_returned": a(
+    "AI portrait sent back by the coach",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.approved": a(
+    "AI portrait approved by the family or the adult athlete",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.declined": a(
+    "AI portrait declined by the family or the adult athlete",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.withdrawn": a(
+    "AI portraits deleted after a withdrawal",
+    "development",
+    "portrait",
     "delete",
   ),
   // trial-day assessment from video (video.trialDay): ids and counts only — never a clip or a name.
@@ -2385,6 +3367,32 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
     "security",
   ),
+  // An outside assistant connected with OAuth (identity/oauth, ACA-2714). Ids only: the grant, the
+  // client id, token family and token ids, scopes; never a code, a token or a redirect address.
+  "oauth.grant_issued": a("Outside app allowed", "access", "oauth_grant", "create", "security"),
+  "oauth.token_issued": a("Outside app got access", "access", "oauth_grant", "create", "security"),
+  "oauth.token_refreshed": a(
+    "Outside app renewed its access",
+    "access",
+    "oauth_grant",
+    "update",
+    "security",
+  ),
+  "oauth.token_revoked": a(
+    "Outside app gave up its access",
+    "access",
+    "oauth_grant",
+    "delete",
+    "security",
+  ),
+  "oauth.grant_revoked": a("Outside app removed", "access", "oauth_grant", "delete", "security"),
+  "oauth.replay_refused": a(
+    "Outside app's used code or token refused",
+    "access",
+    "oauth_grant",
+    "transition",
+    "security",
+  ),
   // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a
   // seed account was signed in without its password (services/platform/identity/dev-seed-sign-in.ts).
   // Ids, the environment and the salted hash of the Cloudflare Access identity only.
@@ -2402,6 +3410,130 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "user",
     "create",
+    "security",
+  ),
+  // An academy owner or admin reset a staff member's second step (ACA-2767,
+  // services/platform/identity/staff-factor-reset.ts): the member's id, what was removed (counts) and
+  // the reason the owner or admin typed; never a factor, code or key.
+  "member.factor_reset": a(
+    "Staff member's second step reset",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  // An academy owner or admin proposed a staff member's new sign-in address, or withdrew it (ACA-2771,
+  // services/platform/identity/email-change-proposal.ts): the member's id and when it lapses; never
+  // an address. The address changes only when the member confirms it (`account.email_changed`).
+  "member.email_change_proposed": a(
+    "Staff member's new sign-in email proposed",
+    "access",
+    "user",
+    "create",
+    "security",
+  ),
+  "member.email_change_withdrawn": a(
+    "Proposed sign-in email withdrawn",
+    "access",
+    "user",
+    "delete",
+    "security",
+  ),
+  // ACA-2772: a change to a member's own account (identity account-events.ts), written for every
+  // academy the account is an active member of. Ids and the event word only: never an address, a
+  // credential id, a code, a device or a place.
+  "account.password_changed": a("Account password changed", "access", "user", "update", "security"),
+  "account.sign_in_failed": a(
+    "Wrong password at sign-in",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.sign_in_locked": a(
+    "Password sign-in paused after wrong tries",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.new_country": a(
+    "Signed in from a new country",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.factor_added": a("Second step added", "access", "user", "create", "security"),
+  "account.factor_removed": a("Second step removed", "access", "user", "delete", "security"),
+  "account.backup_codes_regenerated": a(
+    "Backup codes made again",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  "account.email_changed": a(
+    "Account email address changed",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  "account.session_revoked": a(
+    "Account session signed out",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.recovery_started": a(
+    "Account recovery started",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.recovery_finished": a(
+    "Account recovery completed",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  // ACA-2777: duplicate accounts merged (identity account-merge*.ts): an Ops-assisted merge asked for
+  // or stopped, on each of the two accounts; a merge done, on the kept account (its academies) and on
+  // the merged one (`account.merged_away`, the academies it was in). The other account's id and the
+  // merge's id only: never an address, a ticket or an operator's reason.
+  "account.merge_requested": a(
+    "Account merge requested by support",
+    "access",
+    "user",
+    "create",
+    "security",
+  ),
+  "account.merge_cancelled": a("Account merge stopped", "access", "user", "transition", "security"),
+  "account.merged": a(
+    "Another account merged into this one",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  "account.merged_away": a(
+    "Account merged into another and closed",
+    "access",
+    "user",
+    "delete",
+    "security",
+  ),
+  // ACA-2777: each service's own part of a merge, in each academy (services/lib/account-merge.ts):
+  // the kept account as the target, the merged account's id and row counts only.
+  "member.records_merged": a(
+    "Member's records moved to their kept account",
+    "access",
+    "user",
+    "update",
     "security",
   ),
   "support_session.requested": a(
@@ -2427,6 +3559,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
   ),
   "support_ticket.file_sent": a("File sent to support", "access", "support_ticket", "update"),
+  // ACA-2896: an operator ran AI triage on a request: the provider and how many names, e-mails,
+  // phones and person ids were replaced before the call (counts only, never a value)
+  "support_ticket.ai_triaged": a(
+    "Support request triaged with AI",
+    "access",
+    "support_ticket",
+    "view",
+  ),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),
   "comment.updated": a("Comment edited", "communication", "comment", "update"),
@@ -2658,6 +3798,36 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "workforce_shift",
     "transition",
   ),
+  "workforce_template.created": a(
+    "Shift template created",
+    "scheduling",
+    "workforce_template",
+    "create",
+  ),
+  "workforce_template.updated": a(
+    "Shift template changed",
+    "scheduling",
+    "workforce_template",
+    "update",
+  ),
+  "workforce_template.archived": a(
+    "Shift template archived",
+    "scheduling",
+    "workforce_template",
+    "transition",
+  ),
+  "workforce_template.applied": a(
+    "Shift template applied to a period",
+    "scheduling",
+    "workforce_template",
+    "update",
+  ),
+  "workforce_rota.published": a(
+    "Duty rota published",
+    "scheduling",
+    "workforce_rota",
+    "transition",
+  ),
   "workforce_swap.asked": a("Shift swap asked", "scheduling", "workforce_swap", "create"),
   "workforce_swap.accepted": a("Shift swap accepted", "scheduling", "workforce_swap", "transition"),
   "workforce_swap.declined": a("Shift swap declined", "scheduling", "workforce_swap", "transition"),
@@ -2686,6 +3856,106 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
   ),
   "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
+  // Duty tasks: ids, the due date and the state only; never the title's words.
+  "workforce_task.created": a("Duty task created", "scheduling", "workforce_task", "create"),
+  "workforce_task.updated": a("Duty task changed", "scheduling", "workforce_task", "update"),
+  "workforce_task.completed": a("Duty task done", "scheduling", "workforce_task", "transition"),
+  "workforce_task.reopened": a("Duty task reopened", "scheduling", "workforce_task", "transition"),
+  "workforce_task.cancelled": a(
+    "Duty task cancelled",
+    "scheduling",
+    "workforce_task",
+    "transition",
+  ),
+  // Task templates and checklists (ACA-937): ids, the kind, the venue and counts; never a name or a line.
+  "workforce_task_template.created": a(
+    "Task template created",
+    "scheduling",
+    "workforce_task_template",
+    "create",
+  ),
+  "workforce_task_template.updated": a(
+    "Task template changed",
+    "scheduling",
+    "workforce_task_template",
+    "update",
+  ),
+  "workforce_task_template.archived": a(
+    "Task template archived",
+    "scheduling",
+    "workforce_task_template",
+    "transition",
+  ),
+  "workforce_task_template.applied": a(
+    "Task template applied to a shift",
+    "scheduling",
+    "workforce_task_template",
+    "update",
+  ),
+  "workforce_device.requested": a(
+    "Phone binding requested",
+    "scheduling",
+    "workforce_device",
+    "create",
+  ),
+  "workforce_device.approved": a(
+    "Phone binding approved",
+    "scheduling",
+    "workforce_device",
+    "transition",
+  ),
+  "workforce_device.rejected": a(
+    "Phone binding rejected",
+    "scheduling",
+    "workforce_device",
+    "transition",
+  ),
+  "workforce_device.revoked": a(
+    "Phone binding ended",
+    "scheduling",
+    "workforce_device",
+    "transition",
+  ),
+  // Presence proof (ACA-1975): the yes / no, method, purpose and ids; never a signature or anything biometric.
+  "workforce_presence.proved": a("Presence proved", "scheduling", "workforce_presence", "create"),
+  "workforce_presence.recorded_manually": a(
+    "Presence recorded by a manager",
+    "scheduling",
+    "workforce_presence",
+    "create",
+  ),
+  "workforce_presence.used": a(
+    "Presence proof used",
+    "scheduling",
+    "workforce_presence",
+    "transition",
+  ),
+  // Shift handover at clock-out (ACA-1507; flag `workforce.handover`): ids, the four checks and
+  // whether a note was written; never the note's words.
+  "workforce_handover.sent": a("Shift handover sent", "scheduling", "workforce_handover", "create"),
+  "workforce_handover.read": a(
+    "Shift handover read",
+    "scheduling",
+    "workforce_handover",
+    "transition",
+  ),
+  // The daily purge of handovers past their 90 days: counts only.
+  "workforce_handover.purged": a(
+    "Expired shift handovers deleted",
+    "scheduling",
+    "workforce_handover",
+    "delete",
+  ),
+  // Staff status (ACA-1837): the status word, its source and the choice of automatic status. Never a
+  // place, a session, a shift or a time of day.
+  "workforce_status.set": a("Staff status set", "scheduling", "workforce_status", "update"),
+  "workforce_status.cleared": a("Staff status cleared", "scheduling", "workforce_status", "update"),
+  "workforce_status.auto_changed": a(
+    "Automatic staff status switched",
+    "scheduling",
+    "workforce_status",
+    "update",
+  ),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
   // Media day (services/coaching/mediaday): ids, status words and counts only. Never a file
@@ -2695,6 +3965,59 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
   "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
   "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
+  // Showcase (spec 059): ids, formats, destinations, reason codes and counts only. Never a text
+  // layer, a caption, alt text, a file name or a person's name.
+  "showcase_piece.created": a(
+    "Showcase piece created",
+    "communication",
+    "showcase_piece",
+    "create",
+  ),
+  "showcase_piece.updated": a(
+    "Showcase piece changed",
+    "communication",
+    "showcase_piece",
+    "update",
+  ),
+  "showcase_piece.deleted": a(
+    "Showcase piece deleted",
+    "communication",
+    "showcase_piece",
+    "delete",
+  ),
+  "showcase_render.queued": a("Showcase render queued", "communication", "showcase_job", "create"),
+  "showcase_render.cancelled": a(
+    "Showcase render cancelled",
+    "communication",
+    "showcase_job",
+    "transition",
+  ),
+  "showcase_render.failed": a(
+    "Showcase render failed",
+    "communication",
+    "showcase_job",
+    "transition",
+  ),
+  "showcase_output.published": a(
+    "Showcase piece published",
+    "communication",
+    "showcase_output",
+    "transition",
+    "safeguarding",
+  ),
+  "showcase_output.downloaded": a(
+    "Showcase file downloaded",
+    "communication",
+    "showcase_output",
+    "export",
+  ),
+  "showcase_output.taken_down": a(
+    "Showcase piece taken down",
+    "communication",
+    "showcase_output",
+    "transition",
+    "safeguarding",
+  ),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

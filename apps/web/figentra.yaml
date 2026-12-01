@@ -17,7 +17,9 @@ capabilities:
   cap-seo: true # app/sitemap.ts + app/robots.ts
   cap-custom-domains:
     hosts:
-      production: [academorix.com, www.academorix.com]
+      # ACA-2603: the Apps store (apps.) is a route group of this app. Its staging host,
+      # apps-staging.academorix.com, is a route of the staging edge to this app, not a domain of its own.
+      production: [academorix.com, www.academorix.com, apps.academorix.com]
       staging: [staging.academorix.com]
 
 runtime: { language: typescript, versions: { node: "24" }, package_manager: pnpm }

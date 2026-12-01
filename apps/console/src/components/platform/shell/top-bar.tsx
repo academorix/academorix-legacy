@@ -4,17 +4,15 @@ import { AppLayout } from "@heroui-pro/react/app-layout";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 
-import { useAssistant } from "@/components/dashboard/assistant";
+import { AssistantPill, useAssistant } from "@/components/dashboard/assistant";
 import { useMediaQuery } from "@/components/dashboard/crud";
 import { PHONE_QUERY } from "@/components/dashboard/drawer";
 import { NAV, currentNavItem, groupOf, navItemById } from "@/components/dashboard/nav";
 import { HelpButton } from "@/components/help/help-panel";
 import { useCanOpen } from "@/lib/access";
 import { useLabel, useT } from "@/lib/i18n";
-import type { SupportChatNotice } from "@/lib/support-chat";
 
 import { ActivityBadge, useActivityBadge } from "../activity";
-import { AiMark } from "../ai-mark";
 import { GuideAnchor } from "../guide-anchor";
 import { ShortcutKbd } from "../command-center/shortcut-kbd";
 import type { CommandShortcut } from "../command-center/registry";
@@ -232,7 +230,7 @@ function ActivityButton({
 }
 
 /** The panel buttons: Activity (once something renders it), Assistant, Help. */
-function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
+function PanelButtons() {
   const t = useT();
   const slot = usePanelSlot();
   const assistant = useAssistant();
@@ -240,6 +238,7 @@ function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
   const assistantInSlot = usePanelRegistered("assistant");
   const helpInSlot = usePanelRegistered("help");
   const sm = useMediaQuery("(min-width: 640px)");
+  const lg = useMediaQuery("(min-width: 1024px)");
   const panelButton = (id: PanelId, tip: string, icon: ReactNode, testId: string) => (
     <TipButton
       aria-expanded={slot.openId === id}
@@ -260,26 +259,13 @@ function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
           onPress={() => slot.toggle("activity")}
         />
       ) : null}
-      {assistantInSlot ? (
-        panelButton(
-          "assistant",
-          t("console.shell.panelAssistant"),
-          <AiMark size={16} />,
-          "assistant-button",
-        )
-      ) : (
-        // Until the assistant renders in the slot, its own panel opens as today.
-        <TipButton
-          aria-expanded={assistant.isOpen}
-          aria-keyshortcuts="Meta+J Control+J"
-          aria-label={t("console.shell.panelAssistant")}
-          data-testid="assistant-button"
-          tip={t("console.shell.panelAssistant")}
-          onPress={() => assistant.toggle()}
-        >
-          <AiMark size={16} />
-        </TipButton>
-      )}
+      {/* The Assistant's one opener (ui.md "The Assistant's fixed places"): the slot's panel, or
+          its own panel until the assistant renders in the slot. */}
+      <AssistantPill
+        isOpen={assistantInSlot ? slot.openId === "assistant" : assistant.isOpen}
+        showWords={lg}
+        onPress={() => (assistantInSlot ? slot.toggle("assistant") : assistant.toggle())}
+      />
       <GuideAnchor guideId="header.help">
         {helpInSlot ? (
           panelButton(
@@ -289,7 +275,7 @@ function PanelButtons({ chat }: { chat: SupportChatNotice | null }) {
             "help-button",
           )
         ) : (
-          <HelpButton chat={chat} wide={sm} />
+          <HelpButton wide={sm} />
         )}
       </GuideAnchor>
     </>
@@ -333,7 +319,7 @@ function TopPlaces({ places }: { places: readonly { id: string; href: string }[]
 }
 
 /** The sticky glass top bar: history, breadcrumb, then the three panel buttons. */
-export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
+export function TopBar() {
   const t = useT();
   // A phone shows the title only (ui.md 5g.3): the sections are in the bottom bar, search, the
   // panels and the account in its More sheet.
@@ -371,7 +357,7 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
       {views ? <WorkSurfaceViews /> : null}
       {surface ? <WorkSurfaceToolsSlot /> : null}
       {surface || places.length > 0 ? <div className="flex-1" /> : null}
-      <PanelButtons chat={chat} />
+      <PanelButtons />
     </div>
   );
 }

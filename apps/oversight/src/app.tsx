@@ -28,6 +28,7 @@ import {
 
 import { LocalizedAriaDefaults } from "./components/aria-defaults";
 import { AppShell } from "./components/app-shell";
+import { OversightConsoleKit } from "./components/console-kit-text";
 import { LiveProvider } from "./components/live-feed";
 import { EnvironmentStrip } from "./components/environment-strip";
 import { FailureHost } from "./components/failure-host";
@@ -57,6 +58,7 @@ import { NotAvailableScreen } from "./screens/not-available";
 import { InvitationScreen } from "./screens/invitation";
 import { AuthoritySignInScreen } from "./screens/sign-in";
 import { SignedOutScreen } from "./screens/signed-out";
+import { SsoConfirmedScreen } from "./screens/sso-confirmed";
 import { UnknownHostScreen } from "./screens/unknown-host";
 
 // Each section is its own chunk, so the sign-in page loads without the charts and the map.
@@ -373,8 +375,10 @@ function Host({ children }: { children: ReactNode }) {
   return (
     <BrandProvider brand={brand}>
       <OversightI18n languages={found?.languages ?? null} profile={session.data?.profile ?? null}>
-        <LocalizedAriaDefaults />
-        {children}
+        <OversightConsoleKit>
+          <LocalizedAriaDefaults />
+          {children}
+        </OversightConsoleKit>
       </OversightI18n>
     </BrandProvider>
   );
@@ -580,6 +584,9 @@ const router = createBrowserRouter([
       // Public pages of the sign-in (no session): where a sign-out or an unfinished sign-in lands, and
       // what an invitation link says.
       { path: "/signed-out", element: <SignedOutScreen /> },
+      // The authority's provider comes back here after a single sign-on step-up (board
+      // AuthRealmStates F), in the tab the confirmation opened: it tells the tab that asked.
+      { path: "/sso-confirmed", element: <SsoConfirmedScreen /> },
       { path: "/invitation/:token", element: <InvitationScreen /> },
       // Request access (neutral, both modes). The beta's own addresses still arrive here.
       {

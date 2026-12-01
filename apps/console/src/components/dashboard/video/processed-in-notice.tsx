@@ -1,5 +1,5 @@
 import { processedAbroad, type VideoProcessedIn } from "@academorix/api";
-import { Globe } from "@gravity-ui/icons";
+import { MapPin } from "@gravity-ui/icons";
 
 import { Notice } from "@/components/platform/notice";
 import { useT } from "@/lib/i18n";
@@ -13,9 +13,13 @@ import { useT } from "@/lib/i18n";
  * Doha (where the video is stored), the demo engine and a run that has not succeeded (null) draw
  * nothing.
  *
- * The neutral `Notice` (kind info) with the globe: a title and one line, words and an icon, never
- * colour alone; `role="status"`. The same level as the "Sample result" notice; the two meet only on
- * a reel the demo engine cut from a real analysis.
+ * The neutral `Notice` (kind info) with the map pin from the platform icon set (Gravity), then the
+ * place in words: the title names the place and one line follows. Words and an icon, never colour
+ * alone, never a flag, and the place is never left to the icon; `Notice` draws the pin decorative
+ * (`aria-hidden`) and it is not flipped in RTL (it points down, not along the line). Never the
+ * globe: ui.md "Processing location" reserves it (CTO 30 Nov 2026). `role="status"`. The same
+ * level as the "Sample result" notice; the two meet only on a reel the demo engine cut from a real
+ * analysis.
  */
 export function ProcessedInNotice({
   processedIn,
@@ -32,7 +36,7 @@ export function ProcessedInNotice({
     <Notice
       className={className}
       data-testid="video.processedIn"
-      icon={Globe}
+      icon={MapPin}
       kind="info"
       title={place === "eu" ? t("console.video.processedIn.eu") : t("console.video.processedIn.us")}
     >

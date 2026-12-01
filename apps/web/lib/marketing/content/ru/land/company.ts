@@ -100,8 +100,6 @@ export const STRINGS: Record<string, string> = {
   "Choose what you are asking about.": "Выберите, о чём ваш вопрос.",
   "Write a few words so we know how to help.":
     "Напишите несколько слов, чтобы мы поняли, чем помочь.",
-  "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.":
-    "Figentra Technologies FZ-LLC. Визиты по записи, ответы с воскресенья по четверг.",
   "Ways to reach us": "Как с нами связаться",
   "Single academies, multi-branch groups, schools and Enterprise plans. We show you the product with your own sports.":
     "Отдельные академии, группы с несколькими филиалами, школы и тарифы Enterprise. Покажем продукт на ваших видах спорта.",
@@ -264,10 +262,15 @@ export const STRINGS: Record<string, string> = {
   "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.":
     "Academorix — операционная система для спортивных академий. Владельцы, тренеры, администраторы и семьи работают в одном месте: расписание, посещаемость, прогресс игроков, безопасность детей и платежи, на английском, арабском и русском. Продукт создан в ОАЭ, размещает персональные данные каждой академии в Google Cloud в Дохе (Катар) (единственное исключение: обработка ИИ в ЕС или США) и подходит для любого вида спорта, от футбола и плавания до карате и падела.",
   "Copy text": "Скопировать текст",
+  "For articles in another language": "Для статей на другом языке",
+  "Colour and type sheet": "Лист цветов и шрифтов",
+  "Every brand colour with its HEX, RGB and OKLCH values, the lime scale, and each face with its weights and licence, on one page.":
+    "Все цвета бренда со значениями HEX, RGB и OKLCH, шкала лайма и каждый шрифт с начертаниями и лицензией, на одной странице.",
+  "SVG · one page": "SVG · одна страница",
   Copied: "Скопировано",
   "Press contact": "Контакт для прессы",
-  "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.":
-    "Интервью, вопросы о продукте и изображения для статей. Человек ответит в течение одного рабочего дня, с воскресенья по четверг.",
+  "Interviews, product questions and pictures for articles. A person answers within one working day, Monday to Friday.":
+    "Интервью, вопросы о продукте и изображения для статей. Человек ответит в течение одного рабочего дня, с понедельника по пятницу.",
   "Thanks, {name}. Your message is with us.": "Спасибо, {name}. Ваше сообщение у нас.",
   "A person on our team replies within one working day, to {email}.":
     "Сотрудник нашей команды ответит в течение одного рабочего дня на {email}.",
@@ -460,8 +463,8 @@ export const STRINGS: Record<string, string> = {
   // Contact page revamp (ACA-2339).
   "Tell us who you are and we'll show you who to talk to. A person on our team reads every message.":
     "Расскажите, кто вы, и мы покажем, к кому обратиться. Каждое сообщение читает человек из нашей команды.",
-  "We reply within one working day, Sunday to Thursday":
-    "Отвечаем в течение одного рабочего дня, с воскресенья по четверг",
+  "We reply within one working day, Monday to Friday":
+    "Отвечаем в течение одного рабочего дня, с понедельника по пятницу",
   "I am…": "Я…",
   "Your choice sets the topic of the form below. You can change it any time.":
     "Ваш выбор задаёт тему формы ниже. Его можно изменить в любой момент.",
@@ -499,9 +502,9 @@ export const STRINGS: Record<string, string> = {
     "Figentra Technologies FZ-LLC. Визиты по предварительной записи.",
   "GMT+4": "GMT+4",
   "When we reply": "Когда мы отвечаем",
-  "Within one working day. Our working week is Sunday to Thursday.":
-    "В течение одного рабочего дня. Наша рабочая неделя — с воскресенья по четверг.",
-  "Working days: Sunday to Thursday": "Рабочие дни: с воскресенья по четверг",
+  "Within one working day. Our working week is Monday to Friday.":
+    "В течение одного рабочего дня. Наша рабочая неделя — с понедельника по пятницу.",
+  "Working days: Monday to Friday": "Рабочие дни: с понедельника по пятницу",
   "The Academorix wordmark on paper and on night, the two grounds the brand allows":
     "Словесный знак Academorix на фоне «бумага» и на фоне «ночь», двух фонах, которые допускает бренд",
   Night: "Ночь",

@@ -64,11 +64,34 @@ export interface EnvConfig {
   /** The ops console's origin (ADR-0015): the other place a reset link may open. "" = none. */
   readonly opsUrl: string;
   /**
-   * Web origins Better Auth trusts in THIS environment only, on top of the static list in
-   * `@academorix/identity` (`ACADEMORIX_AUTH_SERVER.trustedOrigins`). Never a wildcard on a
-   * shared suffix (workers.dev, encr.app): exact origins there.
+   * Every web origin Better Auth trusts in THIS environment, and nothing of another one (ACA-2766):
+   * there is no shared static list, so production never trusts a staging host and staging never
+   * trusts a production host. Never a wildcard on a shared suffix (workers.dev, encr.app): exact
+   * origins there. The local dev servers and the app scheme are added by identity on top
+   * (`sign-in-hosts.ts`).
    */
   readonly trustedOrigins: readonly string[];
+  /**
+   * Better Auth's `useSecureCookies` (ACA-2766): every cookie is `Secure` and named with the
+   * `__Secure-` prefix, so a browser only ever sends it over HTTPS and a plain-HTTP page can't
+   * plant or overwrite one under that name. The prefix does NOT stop a sibling HTTPS host under the
+   * same registrable domain from setting a `Domain=` cookie of the same name, and the browser sends
+   * production's `Domain=academorix.com` cookie to every staging host too; that is what
+   * `cookiePrefix` is for. On in every environment served over HTTPS (staging included, host-only
+   * or not); off only for a local run and `encore test` (plain `http://localhost`).
+   */
+  readonly secureCookies: boolean;
+  /**
+   * Better Auth's `cookiePrefix` (ACA-2766): the part of every cookie name before the dot
+   * (`__Secure-<prefix>.session_token`). Production keeps Better Auth's default `better-auth`, so
+   * no production session is lost. The Encore Cloud staging environment is `academorix-staging`:
+   * its hosts sit under academorix.com, where the browser also sends production's
+   * `Domain=academorix.com` cookies, and Better Auth keeps the last value of a repeated name, so
+   * one shared name would let staging read production's token or lose its own session to it.
+   * staging-aws (academorix.online), dev and previews (workers.dev, a public suffix) and a local
+   * run are on other sites, where production's cookie never arrives.
+   */
+  readonly cookiePrefix: string;
   /**
    * Hosts (and every host under them) refused as an origin or a sign-in return address even when a
    * wildcard in `trustedOrigins` would match them: the internal sites behind Access that share the
@@ -110,6 +133,12 @@ export interface EnvConfig {
   readonly signIn: { readonly google: string; readonly microsoft: string; readonly apple: string };
   /** Calendar-sync client ids. "" = that provider is off. */
   readonly calendar: { readonly google: string; readonly microsoft: string };
+  /**
+   * The Meta ad-account connector (ACA-1521): the public id of the Meta app that asks an academy
+   * for `ads_management`. "" = the connector is not configured here (connect answers
+   * `marketing_meta_ads_not_configured`). Its pair is the secret `MetaAdsAppSecret`.
+   */
+  readonly metaAds: { readonly appId: string };
   /** The cross-academy person registry (blocked on the data-residency decision). */
   readonly personRegistryEnabled: boolean;
   /**
@@ -132,6 +161,22 @@ export interface EnvConfig {
   readonly whatsapp: {
     /** The sending number's Phone Number ID (WhatsApp Manager → API setup). */
     readonly phoneNumberId: string;
+    /**
+     * The Academorix Assistant's own sending number (ACA-2733): a second Phone Number ID on the same
+     * Meta app, kept apart from the academy messaging number above. Inbound messages to it go only to
+     * the assistant channel adapter, never to a staff-family message thread. Its token is the secret
+     * `WhatsAppAssistantAccessToken`; the app secret and the webhook are shared. "" = no assistant
+     * sender here (an inbound message naming the messaging number, or none, is messaging's; one
+     * naming any other number is dropped, never relayed). Never equal to
+     * `phoneNumberId` (an equal id counts as not configured).
+     */
+    readonly assistantPhoneNumberId: string;
+    /**
+     * ACA-2748: the assistant number above as people dial it, international digits without "+"
+     * (`https://wa.me/<number>`): the WhatsApp connect button opens a chat with it. Public, not a
+     * secret. "" = no WhatsApp button here.
+     */
+    readonly assistantNumber: string;
     /** The WhatsApp Business Account id (WhatsApp Manager): its template catalogue is synced (13.5). */
     readonly businessAccountId: string;
     /** The approved utility template used outside the 24-hour window: {{1}} academy, {{2}} text. */
@@ -143,6 +188,16 @@ export interface EnvConfig {
      * the ids: off in every environment until the template is approved in WhatsApp Manager.
      */
     readonly templateSync: boolean;
+  };
+  /**
+   * ACA-2737 / ACA-2748: the Academorix Assistant's Telegram bot. Its token and webhook secret are
+   * secrets (`TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`); its username is public
+   * (`https://t.me/<username>`): the Telegram connect button opens a chat with it. "" = no Telegram
+   * button here.
+   */
+  readonly telegram: {
+    /** The bot's username, without "@" (BotFather; it ends in "bot"). */
+    readonly assistantBotUsername: string;
   };
   /**
    * The host an academy's custom domain points its CNAME at (Settings → Domains, ADR 0014 §7:
@@ -242,6 +297,14 @@ export interface EnvConfig {
       /** The SNS topic name the webhook trusts ("" = any topic of the account; "" in sandbox). */
       readonly topic: string;
     };
+    /**
+     * ACA-2738, the Academorix Assistant by email: `address` is where people write to the assistant
+     * (SES receives it in `email.ses.region`; a receipt rule for that address publishes the whole
+     * message, UTF-8, to the SNS topic named `topic` in the same account), and the Reply-To of its
+     * answers. The SES webhook hands that topic's "Received" notifications to the assistant and
+     * nothing else's. "" = off (received mail is ignored; the assistant answers none). Not a secret.
+     */
+    readonly assistantInbound: { readonly address: string; readonly topic: string };
   };
 }
 
@@ -310,6 +373,18 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
   production: "",
   stagingAws: "",
   prodAws: "",
+};
+/**
+ * `email.assistantInbound` (ACA-2738): the assistant's inbound address and the SNS topic NAME its
+ * SES receipt rule publishes to, per environment. "" = off. The owner fills them once SES receiving
+ * is set up (docs/runbooks/integrations-and-secrets.md, "Assistant email"); production stays off
+ * while `ai.channels.email` is off.
+ */
+const EMAIL_ASSISTANT_INBOUND: Record<EmailEnvKey, { address: string; topic: string }> = {
+  staging: { address: "", topic: "" },
+  production: { address: "", topic: "" },
+  stagingAws: { address: "", topic: "" },
+  prodAws: { address: "", topic: "" },
 };
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -390,6 +465,18 @@ const GOOGLE_CALENDAR_CLIENT_ID = {
  * `MicrosoftCalendarClientSecret` (Infisical staging + prod, set by the owner).
  */
 const MICROSOFT_CALENDAR_CLIENT_ID = "bf43b1f7-80cf-4605-afd5-132335a1289d";
+
+/**
+ * The Meta app of the ad-account connector (ACA-1521), per environment: its public app id, or ""
+ * while the owner has not registered it (Meta app "Academorix Ads", Marketing API with
+ * ads_management, ads_read, business_management, pages_show_list and pages_manage_ads; redirect
+ * `<apiBaseUrl>/integrations/meta-ads/callback`). The owner writes the id here and sets the secret
+ * `MetaAdsAppSecret` and the keyring `MetaAdsTokenEncryptionKey` (Infisical); until then the
+ * connector says it is not set up, whatever the Ops switch says.
+ */
+const META_ADS_APP_ID = { staging: "", production: "" } satisfies Record<string, string>;
+/** The local / test sandbox app id (no real Meta app; every Graph call goes to the fake). */
+const META_ADS_LOCAL_APP_ID = "academorix-local-meta-ads";
 
 /** Footbar app "Academorix Staging" (public client id; its secret is `FootbarClientSecret`). */
 const FOOTBAR_STAGING_CLIENT_ID = "EO37vO3tAGpFOSdL3pkh6ojxj24EZGMI0dlHBfnh";
@@ -497,6 +584,24 @@ const STRIPE_PUBLISHABLE_KEY = {
  * is registered.
  */
 const WHATSAPP_PHONE_NUMBER_ID = { staging: "1544926162031118", production: "" } as const;
+/**
+ * The Academorix Assistant's own WhatsApp Phone Number IDs (ACA-2733; public Meta ids, not
+ * secrets), per environment. The owner sets each value: staging gets a number added to the test
+ * account (Meta's test number above stays the academy messaging sender), production waits for the
+ * production assistant number (owner step ACA-2758). "" = no assistant sender in that environment.
+ */
+const WHATSAPP_ASSISTANT_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
+/**
+ * ACA-2748: the assistant numbers above as people dial them (international digits, no "+"), per
+ * environment, for the WhatsApp connect button. Public, not secrets; the owner sets each value with
+ * its Phone Number ID (owner step ACA-2758). "" = no WhatsApp button in that environment.
+ */
+const WHATSAPP_ASSISTANT_NUMBER = { staging: "", production: "" } as const;
+/**
+ * ACA-2737 / ACA-2748: the assistant's Telegram bot username per environment (public; the owner
+ * creates the bot and sets its token, owner step ACA-2759). "" = no Telegram button there.
+ */
+const TELEGRAM_ASSISTANT_BOT_USERNAME = { staging: "", production: "" } as const;
 /**
  * The WhatsApp Business Account ids (public Meta ids, not secrets). Staging is the test account
  * (owner, 27 Nov); production stays "" until the real account is registered.
@@ -708,7 +813,56 @@ interface Origins {
   rpId: string;
   trustedOrigins: readonly string[];
   untrustedHosts: readonly string[];
+  secureCookies: boolean;
+  cookiePrefix: string;
 }
+
+/*
+ * ACA-2766: each environment's trusted origins, complete. Before, one static list in
+ * `@academorix/identity` trusted production's AND staging's hosts in every environment (and the
+ * dev and preview Workers added theirs on top of it), so a staging page was a trusted origin of
+ * production. Now an environment names only its own hosts.
+ */
+
+/**
+ * Production (ADR 0014): the academy hosts (`https://*.<apex>` names one workspace-slug label
+ * only: sign-in-hosts.ts, lead F45), the product hosts named exactly, the workspace console hosts
+ * `<slug>.console.` and the former `*.academorix.app` while old links still point there. Never a
+ * staging host: `staging.console.` and `staging.ops.` are two labels deep, so the academy rule
+ * refuses them, and `staging.` itself is a reserved slug.
+ */
+export const PRODUCTION_TRUSTED_ORIGINS: readonly string[] = [
+  "https://*.academorix.com",
+  "https://app.academorix.com",
+  "https://auth.academorix.com",
+  "https://console.academorix.com",
+  "https://*.console.academorix.com",
+  "https://*.academorix.app",
+  // The ops console (ADR-0015): its Worker forwards the browser's Origin on sign-in.
+  "https://ops.academorix.com",
+];
+
+/**
+ * The Encore Cloud `staging` environment: its console and its ops console, exactly. Staging has
+ * no academy hosts (apps/edge/src/table.ts: no slug hosts, no custom domains), so no wildcard.
+ */
+export const STAGING_TRUSTED_ORIGINS: readonly string[] = [
+  "https://staging.console.academorix.com",
+  "https://staging.ops.academorix.com",
+];
+
+/**
+ * Better Auth's default cookie prefix: production's cookie names (`__Secure-better-auth.…`), kept so
+ * no production session is lost; also every environment production's cookie never reaches.
+ */
+export const DEFAULT_COOKIE_PREFIX = "better-auth";
+
+/**
+ * The Encore Cloud `staging` environment's cookie prefix (ACA-2766): its hosts are under
+ * academorix.com, where the browser also sends production's `Domain=academorix.com` cookies, so no
+ * staging cookie may carry a production cookie's name.
+ */
+export const STAGING_COOKIE_PREFIX = "academorix-staging";
 
 const DEV_CONSOLE = workerOrigin("academorix-console-dev");
 const DEV_OPS = workerOrigin("academorix-operator-dev");
@@ -726,9 +880,15 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         rpId: "localhost",
         trustedOrigins: [],
         untrustedHosts: [],
+        // Plain http://localhost: a `Secure` cookie would not be kept there.
+        secureCookies: false,
+        cookiePrefix: DEFAULT_COOKIE_PREFIX,
       };
     // ADR 0014 §3: staging keeps today's hosts (host-only cookie: it shares the registrable
-    // domain with production, so its cookie must never widen).
+    // domain with production, so its cookie must never widen). ACA-2766: it trusts only its own
+    // two hosts, and its cookies are `Secure` and `__Secure-` named, under its own prefix. Its passkey
+    // rp id is still production's (`academorix.com`, the only suffix staging.console. and
+    // staging.ops. share) until the owner picks staging's own suffix (ACA-2790 step 3).
     case "staging":
       return {
         consoleUrl: "https://staging.console.academorix.com",
@@ -737,8 +897,11 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         siteUrl: "https://staging.academorix.com",
         sessionCookieDomain: "",
         rpId: "academorix.com",
-        trustedOrigins: [],
+        trustedOrigins: STAGING_TRUSTED_ORIGINS,
         untrustedHosts: [],
+        secureCookies: true,
+        // Its own cookie names: production's domain-wide cookies reach staging's hosts too.
+        cookiePrefix: STAGING_COOKIE_PREFIX,
       };
     // The production host map on its own registrable domain (owner direction 2026-11-13): the
     // session cookie is `Domain=academorix.online`, shared by `auth.`, `app.` and `<slug>.`, and
@@ -754,6 +917,9 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         rpId: STAGING_AWS_APEX,
         trustedOrigins: [`https://*.${STAGING_AWS_APEX}`, ...STAGING_AWS_DEMO_ORIGINS],
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
+        secureCookies: true,
+        // Another site (academorix.online): production's cookies never arrive here.
+        cookiePrefix: DEFAULT_COOKIE_PREFIX,
       };
     // ADR 0014 §1, owner 25 Nov: `console.` is the console; the retired `app.` only 301s to it
     // (apps/console/worker/hosts.ts). Every sign-in screen lives on `auth.`.
@@ -765,8 +931,10 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         siteUrl: "https://academorix.com",
         sessionCookieDomain: "academorix.com",
         rpId: "academorix.com",
-        trustedOrigins: [],
+        trustedOrigins: PRODUCTION_TRUSTED_ORIGINS,
         untrustedHosts: [],
+        secureCookies: true,
+        cookiePrefix: DEFAULT_COOKIE_PREFIX,
       };
     // workers.dev is a public suffix: host-only cookies, the console's own host as the passkey
     // RP id, and exact origins only.
@@ -780,6 +948,8 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         rpId: new URL(DEV_CONSOLE).hostname,
         trustedOrigins: [DEV_CONSOLE, DEV_OPS],
         untrustedHosts: [],
+        secureCookies: true,
+        cookiePrefix: DEFAULT_COOKIE_PREFIX,
       };
     case "preview": {
       const n = previewNumber(encoreEnvName, apiBaseUrl);
@@ -797,6 +967,8 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         rpId: new URL(app).hostname,
         trustedOrigins: n === null ? [] : [app],
         untrustedHosts: [],
+        secureCookies: true,
+        cookiePrefix: DEFAULT_COOKIE_PREFIX,
       };
     }
   }
@@ -862,6 +1034,8 @@ export function configFor(
     opsUrl: origins.opsUrl,
     trustedOrigins: origins.trustedOrigins,
     untrustedHosts: origins.untrustedHosts,
+    secureCookies: origins.secureCookies,
+    cookiePrefix: origins.cookiePrefix,
     sessionCookieDomain: origins.sessionCookieDomain,
     siteUrl: origins.siteUrl,
     passkeyRpId: origins.rpId,
@@ -892,6 +1066,11 @@ export function configFor(
         : GOOGLE_CALENDAR_CLIENT_ID[name === "production" ? "production" : "staging"],
       microsoft: sandbox ? "academorix-local-microsoft" : MICROSOFT_CALENDAR_CLIENT_ID,
     },
+    metaAds: {
+      appId: sandbox
+        ? META_ADS_LOCAL_APP_ID
+        : META_ADS_APP_ID[name === "production" ? "production" : "staging"],
+    },
     personRegistryEnabled: PERSON_REGISTRY_ENABLED,
     // Open in every environment, by the owner's decision of 23 Nov (ACA-2170).
     signupOpen: sandbox,
@@ -902,12 +1081,23 @@ export function configFor(
       phoneNumberId: sandbox
         ? ""
         : WHATSAPP_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
+      assistantPhoneNumberId: sandbox
+        ? ""
+        : WHATSAPP_ASSISTANT_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
+      assistantNumber: sandbox
+        ? ""
+        : WHATSAPP_ASSISTANT_NUMBER[name === "production" ? "production" : "staging"],
       businessAccountId: sandbox
         ? ""
         : WHATSAPP_BUSINESS_ACCOUNT_ID[name === "production" ? "production" : "staging"],
       templateName: WHATSAPP_TEMPLATE.name,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
       templateSync: WHATSAPP_TEMPLATE_SYNC,
+    },
+    telegram: {
+      assistantBotUsername: sandbox
+        ? ""
+        : TELEGRAM_ASSISTANT_BOT_USERNAME[name === "production" ? "production" : "staging"],
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[hosts],
     cloudflareZoneId: CLOUDFLARE_ZONE_ID[hosts],
@@ -931,6 +1121,9 @@ export function configFor(
         accountId: sandbox ? "" : EMAIL_SES_ACCOUNT_ID[emailKey],
         topic: sandbox ? "" : EMAIL_SES_TOPIC[emailKey],
       },
+      assistantInbound: sandbox
+        ? { address: "", topic: "" }
+        : { ...EMAIL_ASSISTANT_INBOUND[emailKey] },
     },
     // Never from a developer machine or a test run.
     adConversions: sandbox

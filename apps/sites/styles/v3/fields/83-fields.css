@@ -50,3 +50,12 @@
   min-block-size: 44px;
   padding-block: 12px;
 }
+
+/* A radio line (SITE-T28): a short choice in a row (send the code by text or email, a yes or no
+   question) is the radio's own label and a 44 px target like the consent line, the dot on the first
+   line; the chosen one shows the filled dot (a shape, never colour alone), the focus ring rings the
+   whole line. Longer choices are choice cards (st-daycard, in the site's sheet). */
+.ax label.st-check:has(> input[type="radio"]) {
+  min-block-size: 44px;
+  padding-block: 12px;
+}

@@ -1,9 +1,9 @@
 import { useAdminSeasons, useStudioPlans, useStudioTeams } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { Chip } from "@heroui/react";
+import { Chip, Link } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { EmptyState } from "@/components/platform";
@@ -66,7 +66,7 @@ export function SeasonPlanRoute() {
             first ? (
               <Link
                 className="type-small font-semibold text-link"
-                to={studioSectionHref("season", first.id)}
+                href={studioSectionHref("season", first.id)}
               >
                 {t("console.studio.season.openTeam", { team: first.name })}
               </Link>
@@ -212,7 +212,7 @@ function SeasonPlanBody({ teamId }: { teamId: Id<"team"> | undefined }) {
             {!placed.length ? (
               <p className="type-small text-muted">
                 {t("console.studio.season.noPlans")}{" "}
-                <Link className="underline" to="/studio">
+                <Link className="underline" href="/studio">
                   {t("console.studio.season.openStudio")}
                 </Link>
               </p>

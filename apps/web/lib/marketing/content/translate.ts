@@ -6,7 +6,12 @@
  * `seed/landing-ar-full.ndjson`), so `/ar` reads the same before and after the Arabic import.
  *
  * Rules:
- * - every string is looked up by its exact English text in `strings`;
+ * - every string is looked up by its exact English text in `strings`; inside a section whose `_type`
+ *   has words of its own in `scoped` (the Apps store's "Paid" is a price, not the invoice status the
+ *   rest of the site means), those words are read first, for that section and everything in it;
+ *   a key `<_type>.<field>` holds words for one field of such a section (the store's category page
+ *   says "Free" as the pair of its "Paid", the home's sample panel as one app's price), read first
+ *   inside that field and everything in it;
  * - technical fields are never translated: `_`-prefixed system fields and `TECHNICAL_KEYS` always,
  *   `IDENTIFIER_KEYS` when the
  *   value looks like an identifier (`football`, `owner`, `end`);
@@ -18,11 +23,22 @@
 import { PRICE_TOKEN } from "../prices/tokens";
 import { ROLLOUT_TOKEN } from "../regions/rollout";
 
+import { legalWordsOf, type ReviewRecords } from "./legal-text";
+import { isPinnedDoc } from "./legal-pin";
+
 export interface Dictionary {
   /** English text → translation. Map a brand name or code to itself to mark it as final. */
   strings: Readonly<Record<string, string>>;
   /** English section/hero title → the translated `titleMark` (a substring of the translated title). */
   marks: Readonly<Record<string, string>>;
+  /**
+   * Section type (`_type`, such as `appsStoreHome`) → English text → its translation in that
+   * section only, read before `strings` for the section and everything inside it. For the few words
+   * one section says differently from the rest of the site; absent when no part has any. A key
+   * `<_type>.<field>` (`appsStoreHome.categoryPage`) holds one field's words, read before the
+   * section's inside that field.
+   */
+  scoped?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 export interface TranslateResult<T> {
@@ -35,40 +51,62 @@ export interface TranslateResult<T> {
 export interface DictionaryPart {
   STRINGS: Readonly<Record<string, string>>;
   MARKS: Readonly<Record<string, string>>;
+  /** A section's own words (`Dictionary.scoped`), by section type; most parts have none. */
+  SCOPED?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+}
+
+/** The parts' section words merged by section type (`Dictionary.scoped`). */
+function mergeScoped(parts: readonly DictionaryPart[]): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  for (const p of parts)
+    for (const [type, words] of Object.entries(p.SCOPED ?? {}))
+      out[type] = { ...out[type], ...words };
+  return out;
 }
 
 /** A locale's merged dictionary. A later part never silently overrides an earlier one (`conflicts`). */
 export function mergeParts(parts: readonly DictionaryPart[]): Dictionary {
+  const scoped = mergeScoped(parts);
   return {
     strings: Object.assign({}, ...parts.map((p) => p.STRINGS)) as Record<string, string>,
     marks: Object.assign({}, ...parts.map((p) => p.MARKS)) as Record<string, string>,
+    ...(Object.keys(scoped).length ? { scoped } : {}),
   };
 }
 
-/** Same English text translated differently by two parts (the seed fails on these). */
+/**
+ * Same English text translated differently by two parts (the seed fails on these). A section's own
+ * word (`SCOPED`) is no conflict with the shared one, that is its purpose; two parts giving the same
+ * section two words for one English text are, listed as `<type>: <English>`.
+ */
 export function conflicts(parts: readonly DictionaryPart[]): string[] {
   const seen = new Map<string, string>();
   const out: string[] = [];
+  const note = (key: string, tr: string) => {
+    const prev = seen.get(key);
+    if (prev !== undefined && prev !== tr) out.push(key);
+    seen.set(key, tr);
+  };
   for (const p of parts) {
-    for (const [en, tr] of Object.entries(p.STRINGS)) {
-      const prev = seen.get(en);
-      if (prev !== undefined && prev !== tr) out.push(en);
-      seen.set(en, tr);
-    }
+    for (const [en, tr] of Object.entries(p.STRINGS)) note(en, tr);
+    for (const [type, words] of Object.entries(p.SCOPED ?? {}))
+      for (const [en, tr] of Object.entries(words)) note(`${type}: ${en}`, tr);
   }
   return out;
 }
 
 /**
  * Whether a document in `locale` is a legal draft: a legal document whose translation into that
- * locale is not approved as final (`translationFinal`). A draft carries the notice and `noindex`
- * (English prevails). Shared by the loader, the seed and `draftDoc`.
+ * locale is not approved as final (`translationFinal`), or whose locale has no native review
+ * recorded (`legalWordsOf` "approved": fail closed, CTO rulings of 29 Nov 2026). A draft carries the
+ * notice and `noindex` (English prevails). Shared by the loader, the seed and `draftDoc`.
  */
 export function isLegalDraft(
   doc: { _type: string; translationFinal?: readonly string[] },
   locale: string,
 ): boolean {
-  return doc._type === "legal" && !(doc.translationFinal ?? []).includes(locale);
+  if (doc._type !== "legal") return false;
+  return !(doc.translationFinal ?? []).includes(locale) || legalWordsOf(locale) === "approved";
 }
 
 /** A dictionary with no entries: everything stays in English. */
@@ -80,15 +118,21 @@ export const NO_TRANSLATION: Dictionary = { strings: {}, marks: {} };
  * is shown in full English, never a mix of an older translation and the new English text: it gets
  * `NO_TRANSLATION`, and stays a draft (notice, `noindex`, see `isLegalDraft`). Shared by
  * `draftDoc`, the loader's on-demand languages and the seed (ACA-2108).
+ *
+ * Fail closed (CTO rulings of 29 Nov 2026, ACA-2837): every pinned legal page (`./legal-pin.ts`)
+ * gets `NO_TRANSLATION` too in a language with no native review recorded (`legalWordsOf`
+ * "approved", read from `@academorix/i18n`'s review records, or `records` in a test), whatever
+ * `translationFinal` says.
  */
 export function dictionaryFor(
-  doc: { _type: string; translationFinal?: readonly string[] },
+  doc: { _type: string; slug?: string; translationFinal?: readonly string[] },
   dict: Dictionary,
   locale: string,
+  records?: ReviewRecords,
 ): Dictionary {
-  return doc._type === "legal" && doc.translationFinal && !doc.translationFinal.includes(locale)
-    ? NO_TRANSLATION
-    : dict;
+  if (doc._type === "legal" && doc.translationFinal && !doc.translationFinal.includes(locale))
+    return NO_TRANSLATION;
+  return isPinnedDoc(doc) && legalWordsOf(locale, records) === "approved" ? NO_TRANSLATION : dict;
 }
 
 /**
@@ -141,6 +185,8 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   // A product shot's picture and a library photo's id (`ProductShot.src`, `PhotoRef.photo`).
   "src",
   "photo",
+  // Text kept in its own language on every page (the press paragraph in English and Arabic).
+  "verbatim",
 ]);
 
 /** Translated only when the value is prose, not an identifier (`"owner"` stays, `"Owner"` is looked up). */
@@ -213,32 +259,54 @@ function isProse(text: string): boolean {
   return HAS_LETTERS.test(words) && !IDENTIFIER.test(words);
 }
 
+/** The translation of an English text where it is read, or `undefined` when there is none. */
+type Lookup = (text: string) => string | undefined;
+
+/** `words`' own entry for `text`, never one inherited from `Object.prototype` ("constructor"). */
+function own(words: Readonly<Record<string, string>>, text: string): string | undefined {
+  return Object.hasOwn(words, text) ? words[text] : undefined;
+}
+
 export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {
   const missing: TranslateResult<T>["missing"] = [];
+  const shared: Lookup = (text) => own(dict.strings, text);
 
-  const str = (text: string, key: string | undefined, path: string): string => {
+  const str = (text: string, key: string | undefined, path: string, words: Lookup): string => {
     if (isTechnical(key, text)) return text;
-    const hit = dict.strings[text];
+    const hit = words(text);
     if (hit !== undefined) return hit;
     if (isProse(text)) missing.push({ path, text });
     return text;
   };
 
-  const walk = (v: unknown, key: string | undefined, path: string): unknown => {
-    if (typeof v === "string") return str(v, key, path);
-    if (Array.isArray(v)) return v.map((item, i) => walk(item, key, `${path}[${i}]`));
+  /** The lookup inside `src`: its section's own words first when its `_type` has any. */
+  const within = (src: Record<string, unknown>, words: Lookup): Lookup => {
+    const scope = typeof src._type === "string" ? dict.scoped?.[src._type] : undefined;
+    return scope ? (text) => own(scope, text) ?? words(text) : words;
+  };
+
+  /** The lookup inside field `key` of `src`: that field's own words (`<_type>.<key>`) first. */
+  const inField = (src: Record<string, unknown>, key: string, words: Lookup): Lookup => {
+    const scope = typeof src._type === "string" ? dict.scoped?.[`${src._type}.${key}`] : undefined;
+    return scope ? (text) => own(scope, text) ?? words(text) : words;
+  };
+
+  const walk = (v: unknown, key: string | undefined, path: string, words: Lookup): unknown => {
+    if (typeof v === "string") return str(v, key, path, words);
+    if (Array.isArray(v)) return v.map((item, i) => walk(item, key, `${path}[${i}]`, words));
     if (!v || typeof v !== "object") return v;
     const src = v as Record<string, unknown>;
+    const inner = within(src, words);
     const out: Record<string, unknown> = {};
     for (const [k, child] of Object.entries(src)) {
       if (k === "titleMark") continue;
-      out[k] = walk(child, k, path ? `${path}.${k}` : k);
+      out[k] = walk(child, k, path ? `${path}.${k}` : k, inField(src, k, inner));
     }
     if (typeof src.titleMark === "string") {
       const enTitle = typeof src.title === "string" ? src.title : "";
       const arTitle = typeof out.title === "string" ? out.title : "";
       const fromMarks = dict.marks[enTitle];
-      const fromStrings = dict.strings[src.titleMark];
+      const fromStrings = inner(src.titleMark);
       const mark = [fromMarks, fromStrings].find((m) => m !== undefined && arTitle.includes(m));
       if (mark !== undefined) out.titleMark = mark;
       else if (arTitle === enTitle) out.titleMark = src.titleMark;
@@ -247,5 +315,5 @@ export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {
     return out;
   };
 
-  return { value: walk(value, undefined, "") as T, missing };
+  return { value: walk(value, undefined, "", shared) as T, missing };
 }

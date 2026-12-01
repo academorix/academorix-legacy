@@ -3,11 +3,12 @@ import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import type { FileRef } from "@academorix/api";
 import { useAdminAthletes, useReportIncident } from "@academorix/api/react";
-import { fullName, type IncidentKind } from "@academorix/domain";
+import { fullName } from "@academorix/domain";
 import { CircleInfo } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
 
 import { useT } from "@/lib/i18n";
+import { useOfferedIncidentKinds } from "@/lib/use-offered-incident-kinds";
 
 import { Bound } from "../commerce/kit";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
@@ -33,8 +34,6 @@ import { useSafetyLabels } from "./kit";
  * toast. There is no offline queue: with no connection the report is not sent and the words stay
  * on the screen until the connection returns (the page says so).
  */
-
-const KINDS: readonly IncidentKind[] = ["injury", "illness", "behaviour", "near_miss", "other"];
 
 export function IncidentReportDrawer({
   isOpen,
@@ -63,6 +62,8 @@ function ReportSteps() {
   const labels = useSafetyLabels();
   const athletes = useAdminAthletes();
   const report = useReportIncident();
+  // ACA-2708: the kinds the academy has not switched off (injury, illness, other always).
+  const kinds = useOfferedIncidentKinds();
   // One key per report: a retry after a failure is the same report, never a second one.
   const [key] = useState(() => crypto.randomUUID());
   const [start] = useState(() => emptyReport(new Date()));
@@ -89,8 +90,8 @@ function ReportSteps() {
   }));
 
   const kindOptions = useMemo(
-    () => KINDS.map((id) => ({ id, label: labels.incidentKind(id) })),
-    [labels],
+    () => kinds.map((id) => ({ id, label: labels.incidentKind(id) })),
+    [kinds, labels],
   );
 
   const submit = async () => {

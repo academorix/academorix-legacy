@@ -9,7 +9,7 @@ import {
   type FamilyConsentDocumentKind,
 } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { CirclePause, Database, Globe, Persons } from "@gravity-ui/icons";
+import { CirclePause, MapPin, Persons } from "@gravity-ui/icons";
 import { Button, Card, Checkbox } from "@heroui/react";
 import { useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate } from "react-router";
@@ -17,7 +17,7 @@ import { useNavigate } from "react-router";
 import { notify, Notice } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { T, useI18n } from "@/lib/i18n";
 
 /*
  * First-use family consent in the console (owner decision of 27 Nov 2026, FIG-88; HIGH). A member
@@ -46,12 +46,15 @@ const POINTS: readonly {
     body: "familyConsent.point.use.body",
   },
   {
-    icon: Database,
+    // Lines that say where data is stored or processed: the map pin, then the place in words (the
+    // body names it). Never the database icon (it does not say "location"), never the globe (that is
+    // the language switcher's) and never a flag (ui.md "Flags", CTO 30 Nov 2026, ACA-2872 r2).
+    icon: MapPin,
     title: "familyConsent.point.storage.title",
     body: FAMILY_CONSENT_WORDING_KEYS.storage,
   },
   {
-    icon: Globe,
+    icon: MapPin,
     title: "familyConsent.point.processing.title",
     body: FAMILY_CONSENT_WORDING_KEYS.processing,
   },
@@ -140,8 +143,13 @@ export function FamilyConsentStep({
                       <Icon aria-hidden className="size-4" />
                     </span>
                     <div className="min-w-0 space-y-0.5">
-                      <h2 className="type-body font-semibold">{t(p.title)}</h2>
-                      <p className="type-small text-muted">{t(p.body)}</p>
+                      {/* `T` marks a point shown in English inside another language (lang, dir). */}
+                      <h2 className="type-body font-semibold">
+                        <T k={p.title} />
+                      </h2>
+                      <p className="type-small text-muted">
+                        <T k={p.body} />
+                      </p>
                     </div>
                   </li>
                 );

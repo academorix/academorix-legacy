@@ -420,6 +420,7 @@ export const supportSession = api(
         actingFor: null,
         operatorSession: row
           ? {
+              // ACA-2764: `enrol` = one factor or no codes yet; Ops shows what is missing.
               state: operatorSessionBlock(a) ?? "active",
               // AuthData the authHandler built always carries the policy; the fallbacks only
               // keep the shape for AuthData built by the server itself (tests).

@@ -1,3 +1,10 @@
+/**
+ * @file notifications.ts
+ * @description Purpose: The notification centre's domain rules: categories, payloads per kind, intents, delivery decisions, deep links and needs-you rules.
+ * Boundary: pure; services emit intents and the notifications service delivers them.
+ * Runtime: any (services, apps, tests).
+ * Governing contract: notification centre spec; AGENTS.md PII table.
+ */
 import type { AiHint, AiHintRequest } from "./ai-hints";
 import type { Iso } from "./ids";
 import { kindChannels, quietHoursGoverned, textRule } from "./notification-policy";
@@ -277,7 +284,10 @@ export interface NotificationPayloads {
      */
     ai_term_drafts_ready: { termKey: string; count: number };
     // --- Match Day (plan ai-full-scope §16): live alerts, in-app + push only ---
-    /** A goal in a live match, to the team's families who turned on live match alerts. No child name, no opponent. */
+    /**
+     * A goal in a live match, to the team's families who turned on live match alerts. No child name,
+     * no athlete id, no opponent; its push reads "Goal! <team> <score>" (ACA-368).
+     */
     match_goal: {
       fixtureId: string;
       teamName: string;
@@ -286,7 +296,10 @@ export interface NotificationPayloads {
       theirs: number;
       minute: number;
     };
-    /** Our goal, to the scorer's own guardians only: the one match alert that names a child. */
+    /**
+     * Our goal, to the scorer's own guardians and the scorer themself only: the one match alert
+     * that names a child (owner decision, 28 Nov). Everyone else gets `match_goal`.
+     */
     match_goal_own_child: {
       fixtureId: string;
       athleteId: string;
@@ -564,6 +577,10 @@ export interface NotificationPayloads {
      * the batch covers several athletes; `count` is how many suggestions the batch raised.
      */
     card_suggestion_proposed: { suggestionId: string; athleteId: string; count?: number };
+    /** Showcase (spec 059): a render finished, failed, or a piece was taken down. Ids only. */
+    showcase_render_ready: { pieceId: string };
+    showcase_render_failed: { pieceId: string };
+    showcase_taken_down: { pieceId: string };
     /**
      * A message was reported: the person who oversees messages opens it (no text here).
      * `reportId` is the reported message's id; `reports` how many reports it has.
@@ -595,6 +612,12 @@ export interface NotificationPayloads {
     staff_photo_waiting: { staffId: string };
     staff_photo_approved: { staffId: string };
     staff_photo_rejected: { staffId: string };
+    /**
+     * ACA-2768: a member of the academy asked to recover their sign-in because they lost every
+     * second factor; their second step is removed after the waiting period unless they stop it. To
+     * the academy's owners. The member's id only: never a name, an address, a time or a reason.
+     */
+    member_recovery_requested: { memberId: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -625,6 +648,15 @@ export interface NotificationPayloads {
     new_sign_in: { device: string; at: Iso };
     password_changed: { at: Iso };
     access_changed: { summary: string };
+    /**
+     * ACA-2768: a member's self-serve recovery, to the member alone (their devices and verified
+     * number). `requested`: someone proved the mailbox and asked to remove the second step;
+     * `completed`: it was removed. `link` is the email's own "This wasn't me" page with the request's
+     * token in its fragment (a credential for that one request: the inbox, the push and the text
+     * carry it, never a log); `expiresAt` bounds the text's secure short link.
+     */
+    member_recovery_requested: { link: string; expiresAt: Iso };
+    member_recovery_completed: { link: string; expiresAt: Iso };
     /**
      * The academy's trial (`trialDays` long, 15 by default) reached a notice offset (Legal v2.2
      * T11: 7 and 1 days before its end, the end, and 30, 60, 83, 89 days after; to
@@ -693,10 +725,26 @@ export interface NotificationPayloads {
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
     /**
+     * ACA-2774: an offer to hand over an academy or an organization: offered (to the person offered
+     * it), declined (to the owner who offered it), cancelled (to the person it was offered to). Words
+     * only, never a name. The handover itself is told by a security mail to both (identity).
+     */
+    ownership_transfer: {
+      stage: "offered" | "declined" | "cancelled";
+      of: "academy" | "organization";
+    };
+    /**
      * An owner signed in with the break-glass passkey while the organization requires its single
      * sign-on: to its other owners and admins. The way only, never who or where.
      */
     organization_break_glass: { via: "passkey" };
+    /**
+     * A verified single sign-on domain lapsed (its TXT record failed the daily checks), but
+     * dropping it would lock out owners or admins of an organization that requires single sign-on,
+     * so it stays verified with a warning (auth realm r3): to the organization's owners and admins.
+     * The domain and a count only, never who.
+     */
+    organization_domain_lapsed: { domain: string; people: number };
     /**
      * Academorix asked the academy for a document (ACA-2444, the requirement register): to owners
      * and admins. The requirement id and its kind only: never a value, a document or the reviewer's
@@ -709,6 +757,12 @@ export interface NotificationPayloads {
      * never push; numbers only (never a member, a question or a child). Once per month.
      */
     ai_credits_low: { month: string; used: number; limit: number; resetsAt: Iso };
+    /**
+     * Academorix AI (ACA-2723, flag `ai.approvals.outside`): an outside assistant asked to make a
+     * change and the person has to approve it in Academorix. Says only that something waits: never
+     * the change, the amount or a child's name. Opens the approval card.
+     */
+    ai_approval_waiting: { approvalId: string; expiresAt: Iso };
     /** Academorix AI: the academy used all of this month's AI credits; AI pauses (as above). */
     ai_credits_used_up: { month: string; used: number; limit: number; resetsAt: Iso };
     /**
@@ -724,6 +778,45 @@ export interface NotificationPayloads {
      * name, the case or its text (they still cannot read the case).
      */
     no_safeguarding_lead: { cases: number; day: string };
+    /**
+     * ACA-2901 f4 (identity `email-unlock.ts`, behind `identity.emailStepUpForEnrolled`): the
+     * member's console was unlocked, or a "Confirm it's you" passed, with the code mailed to
+     * their own address while the account has a passkey or an authenticator app. To the member
+     * only, in-app (the email goes from identity with the same link). `link` is the console's
+     * "This wasn't me" page with its signed, single-use token; nothing about a child, an academy
+     * or a device.
+     */
+    email_unlock: { at: Iso; surface: "idle_lock" | "step_up"; link: string };
+    /**
+     * Naming the safeguarding lead (ACA-2881): an owner or admin asked a staff member to be the
+     * academy's safeguarding lead, and the offer was then accepted, declined or cancelled. To the
+     * academy-wide owners and admins (never a branch admin, ACA-2885), and the offer (and its
+     * cancellation) to the person asked. ACA-2885 adds: `expired` (the hourly sweep closed it; to
+     * the person who asked), `confirm_needed` (a `dsl` grant waits for another owner's confirmation,
+     * the 90-day rule; to the owners who may confirm) and `confirmed` (to the person who was
+     * refused, who tries again). ACA-2886 adds the deputy (`position`) and `replaced` (to the
+     * person whose lead or deputy position someone else accepted). Ids and a status word only:
+     * never a case, a child or anything a safeguarding lead reads.
+     */
+    safeguarding_lead_nomination: {
+      change:
+        | "offered"
+        | "accepted"
+        | "declined"
+        | "cancelled"
+        | "expired"
+        | "confirm_needed"
+        | "confirmed"
+        | "replaced";
+      /** The request (`dsn_…`); absent on a confirmation notice. */
+      nominationId?: string;
+      /** The seat the request is for (ACA-2886): lead or deputy; absent before ACA-2886. */
+      position?: "lead" | "deputy";
+      /** The 90-day confirmation (`dgc_…`); on `confirm_needed` and `confirmed` only. */
+      confirmationId?: string;
+      /** True on the notice to the person asked: it opens their accept / decline page. */
+      forNominee: boolean;
+    };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -831,6 +924,9 @@ const ACCOUNT_SECURITY_KINDS: readonly string[] = [
   "new_sign_in",
   "password_changed",
   "access_changed",
+  // ACA-2768: a member's self-serve recovery, told to their own devices and number.
+  "member_recovery_requested",
+  "member_recovery_completed",
 ];
 
 /**
@@ -885,6 +981,12 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
     title: "Card suggestion",
     body: "A player card has a suggestion to review.",
   },
+  showcase_render_ready: { title: "Your render is ready", body: "Open Showcase to see it." },
+  showcase_render_failed: { title: "A render failed", body: "Open Showcase to try again." },
+  showcase_taken_down: {
+    title: "A Showcase piece was taken down",
+    body: "A Showcase piece was taken down because a consent changed.",
+  },
   message_reported: { title: "Message reported", body: "A message was reported for review." },
   website_profile_asked: {
     title: "Website profile",
@@ -913,6 +1015,10 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
   staff_photo_rejected: {
     title: "Staff photo not approved",
     body: "Your official staff photo was not approved. Open your profile to see why and add another.",
+  },
+  member_recovery_requested: {
+    title: "Account recovery requested",
+    body: "A member of your academy asked to recover their sign-in. Their second step is removed after the waiting period.",
   },
 };
 
@@ -1230,9 +1336,11 @@ export function shouldDeliver(
     const forced = mandatory && MANDATORY_CHANNELS.includes(channel);
     // Marketing: the consent ledger (checked above) is the switch, not the preferences matrix;
     // an `academy`-rule kind: the academy's switch (checked above).
+    // An `always`-rule kind (a member's own recovery notices): every time, whatever the matrix.
     const enabled =
       intent.category === "marketing" ||
       rule === "academy" ||
+      rule === "always" ||
       channelEnabled(prefs, intent.category, channel, intent.athleteId);
     if (!enabled && !forced) {
       return { channel, action: "skip", reason: child?.paused ? "child_paused" : "muted" };
@@ -1407,6 +1515,22 @@ type LinkBuilder = (data: Record<string, unknown>) => DeepLink | null;
 const jobLink = (v: unknown) =>
   typeof v === "string" && /^\/(?!\/)[\w\-/?=&.]*$/.test(v) ? v : "/";
 const s = (v: unknown) => (typeof v === "string" ? encodeURIComponent(v) : "");
+
+/** The recovery page's path, a 256-bit token in its fragment (member-recovery.ts `recoveryLink`). */
+const RECOVERY_LINK = /^https?:\/\/[^/?#\s]+(\/recover\/cancel#t=[A-Za-z0-9_-]{43})$/;
+
+/**
+ * ACA-2768: where a member's recovery notice opens. The "This wasn't me" page on the sign-in host
+ * (path and fragment: the token stays in the fragment, never sent to a server by the browser); any
+ * other value opens Sign-in and security instead, so a notice can never send the app elsewhere.
+ */
+export function memberRecoveryNoticeLink(link: unknown): DeepLink {
+  const m = typeof link === "string" ? RECOVERY_LINK.exec(link) : null;
+  const path = m?.[1];
+  return path
+    ? { mobile: path, console: path }
+    : { mobile: "/settings", console: "/settings/security" };
+}
 
 /** Deep-link routing table: `category.kind` → app routes. Keep in step with the apps' routers. */
 export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, LinkBuilder>> = {
@@ -1596,6 +1720,18 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: "/notifications",
     console: "/development/performance",
   }),
+  "staff.showcase_render_ready": (d) => ({
+    mobile: "/notifications",
+    console: d.pieceId ? `/marketing/showcase/${s(d.pieceId)}/output` : "/marketing/showcase",
+  }),
+  "staff.showcase_render_failed": () => ({
+    mobile: "/notifications",
+    console: "/marketing/showcase/renders",
+  }),
+  "staff.showcase_taken_down": (d) => ({
+    mobile: "/notifications",
+    console: d.pieceId ? `/marketing/showcase/${s(d.pieceId)}/output` : "/marketing/showcase",
+  }),
   "staff.video_analysis_ready": (d) => ({
     mobile: `/match/${s(d.fixtureId)}/video-results`,
     console: `/competition/video/${s(d.fixtureId)}`,
@@ -1640,14 +1776,27 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.new_sign_in": () => ({ mobile: "/settings", console: "/settings/security" }),
   "account.password_changed": () => ({ mobile: "/settings", console: "/settings/security" }),
   "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
+  // ACA-2768: the notice opens the email's own "This wasn't me" page (cancel / close the recovery).
+  "account.member_recovery_requested": (d) => memberRecoveryNoticeLink(d.link),
+  "account.member_recovery_completed": (d) => memberRecoveryNoticeLink(d.link),
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
   "account.subscription_unpaid": () => ({ mobile: "/settings", console: "/settings/plan" }),
   "account.ai_credits_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  "account.ai_approval_waiting": (d) => ({
+    mobile: `/ai/approvals?id=${s(d.approvalId)}`,
+    console: `/ai/approvals?id=${s(d.approvalId)}`,
+  }),
   "account.ai_credits_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
   "account.ai_video_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
   "account.ai_video_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
   // Where the safeguarding lead is named (Settings → Safeguarding opens the pickup and DSL page).
   "account.no_safeguarding_lead": () => ({ mobile: "/settings", console: "/health/pickup" }),
+  // ACA-2881: the person asked answers on their own page; owners and admins see the item.
+  "account.safeguarding_lead_nomination": (d) => ({
+    mobile: "/notifications",
+    console:
+      d.forNominee === true ? "/me/safeguarding-lead" : "/settings/requirements#safeguarding_lead",
+  }),
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
   "account.support_ticket_replied": (d) => ({
@@ -1662,6 +1811,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.requirement_requested": () => ({
     mobile: "/notifications",
     console: "/settings/requirements",
+  }),
+  // ACA-2901 f4: the notice opens its own "This wasn't me" page; anything else, Sign-in & security.
+  "account.email_unlock": (d) => ({
+    mobile: "/settings",
+    console:
+      typeof d.link === "string" && /^\/security\/wasnt-me\?token=[\w.%-]+$/.test(d.link)
+        ? d.link
+        : "/me/security",
   }),
   // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
   "marketing.promotion": () => ({
@@ -1708,6 +1865,11 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "staff.staff_photo_approved": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
   "staff.staff_photo_rejected": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
+  // ACA-2768: an owner reads the notice and, if it looks wrong, finds the member under Users.
+  "staff.member_recovery_requested": () => ({
+    mobile: "/notifications",
+    console: "/settings/users",
+  }),
   // The guardian answers the ask in the app (yes with a name choice, or no).
   "documents.quote_permission_asked": (d) => ({
     mobile: `/website-quote/${s(d.askId)}`,
@@ -1888,6 +2050,9 @@ export const NEEDS_YOU: {
     expense_decided: false,
     expense_paid: false,
     card_suggestion_proposed: true,
+    showcase_render_ready: false,
+    showcase_render_failed: true, // Try again
+    showcase_taken_down: true, // owners and admins must know a piece came down
     message_reported: true,
     website_profile_asked: true, // the academy asks the member to show their profile
     website_quote_answered: false,
@@ -1896,6 +2061,7 @@ export const NEEDS_YOU: {
     staff_photo_waiting: true, // Approve or reject
     staff_photo_approved: false,
     staff_photo_rejected: true, // Add another photo
+    member_recovery_requested: false, // informational: the member stops it themself
   },
   safeguarding: {
     pickup_notice: true, // Acknowledge
@@ -1911,6 +2077,8 @@ export const NEEDS_YOU: {
     new_sign_in: false,
     password_changed: false,
     access_changed: true, // a credential lapses: renew it
+    member_recovery_requested: true, // stop it if it wasn't you
+    member_recovery_completed: true, // set up a new second step (or close it if it wasn't you)
     trial_reminder: { deadline: "trialEndsAt" },
     subscription_unpaid: true,
     provider_paused: true,
@@ -1924,13 +2092,18 @@ export const NEEDS_YOU: {
     invite_accepted: false,
     invite_expiring: { deadline: "expiresAt" },
     organization_member_changed: false,
+    ownership_transfer: false,
     organization_break_glass: false,
+    organization_domain_lapsed: true, // re-prove the record, or move the people off the domain
     requirement_requested: true, // send the document the academy was asked for
     ai_credits_low: false,
+    ai_approval_waiting: { deadline: "expiresAt" }, // approve or decline before it expires
     ai_credits_used_up: false,
     ai_video_low: false,
     ai_video_used_up: false,
     no_safeguarding_lead: true,
+    email_unlock: true, // This wasn't me, if it wasn't
+    safeguarding_lead_nomination: false, // the person asked answers from their own page
   },
   marketing: { promotion: false },
 };

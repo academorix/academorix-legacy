@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 import { mergeProps, useFocusRing, useHover } from "react-aria";
-import { Button, ButtonContext } from "react-aria-components";
+import { Button, ButtonContext, type ButtonProps } from "react-aria-components";
 
 /*
  * The shared pressable (ui.md "Every interactive element has every state"): React Aria's unstyled
@@ -39,13 +39,23 @@ export function Pressable({
   children,
   className,
   onPress,
+  onKeyDown,
+  onHoverChange,
+  onFocusChange,
   isDisabled,
   isSelected,
   ...aria
 }: Aria & {
-  children: ReactNode;
+  /** Nothing for a press target laid over a card that draws its own content. */
+  children?: ReactNode;
   className?: string;
   onPress?: () => void;
+  /** Keys the press does not take (arrows that move along a strip of cards). */
+  onKeyDown?: ButtonProps["onKeyDown"];
+  /** The pointer came onto or left it (a list row that lights its pin on a map). */
+  onHoverChange?: ButtonProps["onHoverChange"];
+  /** It took or lost focus (the same row, reached by keyboard). */
+  onFocusChange?: ButtonProps["onFocusChange"];
   isDisabled?: boolean;
   /** The chosen one of a list (it also sets `aria-current` / `aria-pressed` through the caller). */
   isSelected?: boolean;
@@ -58,6 +68,9 @@ export function Pressable({
         className={clsx(PRESSABLE, className)}
         data-selected={isSelected || undefined}
         isDisabled={isDisabled}
+        onFocusChange={onFocusChange}
+        onHoverChange={onHoverChange}
+        onKeyDown={onKeyDown}
         onPress={onPress}
       >
         {children}

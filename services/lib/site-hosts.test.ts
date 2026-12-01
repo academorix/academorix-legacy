@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  hasSessionCookie,
   isFormerSiteHost,
   isOpaqueOriginWithSession,
   isSiteHost,
@@ -227,5 +228,12 @@ describe("Origin: null with a cookie session (review R5)", () => {
     expect(isOpaqueOriginWithSession("null", undefined)).toBe(false);
     expect(isOpaqueOriginWithSession("https://console.academorix.com", session)).toBe(false);
     expect(isOpaqueOriginWithSession(undefined, session)).toBe(false);
+  });
+
+  it("knows staging's session cookie, named with its own prefix (ACA-2766)", () => {
+    const staging = "theme=dark; __Secure-academorix-staging.session_token=abc.def";
+    expect(hasSessionCookie(staging)).toBe(true);
+    expect(isOpaqueOriginWithSession("null", staging)).toBe(true);
+    expect(hasSessionCookie("__Secure-academorix-staging.session_data=abc")).toBe(false);
   });
 });

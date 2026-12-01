@@ -25,13 +25,20 @@ import {
   useUploadTrialVideo,
 } from "@academorix/api/react";
 import {
-  TRIAL_VIDEO_CONSENT_TEXT_VERSION,
   VIDEO_UPLOAD_MIMES,
   videoMetricDisplay,
   type RegistrationId,
   type VideoMetricKey,
 } from "@academorix/domain";
-import { CircleCheck, EyeSlash, Play, ShieldCheck, Video } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  EyeSlash,
+  FileArrowUp,
+  FileText,
+  Play,
+  ShieldCheck,
+  Video,
+} from "@gravity-ui/icons";
 import { Button, Chip, Label, NumberField, ProgressBar } from "@heroui/react";
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -40,9 +47,10 @@ import { AiMark } from "@/components/platform/ai-mark";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import { DrawerSection, ResourceDrawer, RouteDrawer, useStackedOverlay } from "../drawer";
 import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers";
+import { PaperFormDrawer, TrialPaperScanLink } from "../safety/paper-consent";
 import { ToneChip } from "../tone-chip";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ProcessedInNotice } from "../video/processed-in-notice";
@@ -51,10 +59,11 @@ import { SampleResultNotice } from "../video/sample-result-notice";
 /*
  * Trial-day assessment from video (video.trialDay, on top of video.analysis). Three pieces:
  *
- * - `TrialVideoConsentSection` (the trialist drawer): the video consent recorded on the trial
- *   registration (the guardian's for a child, the trialist's own from 18). Recording follows the
- *   server's `canRecordVideoConsent`; the consent text (`docs/policies/ai-consent-texts.md` B10)
- *   is shown above the buttons and a grant names its version, which the server checks.
+ * - `TrialVideoConsentSection` (the trialist drawer): the video consent on the trial registration
+ *   (the guardian's for a child, the trialist's own from 18). ACA-2584 (CTO ruling, FIG-88): staff
+ *   never record the family's yes; they put the family's signed paper form on file ("Paper form on
+ *   file", which the family confirms or withdraws in the app) or record a refusal the family made.
+ *   Both follow the server's `canRecordVideoConsent`.
  * - `TrialistVideoSection` (the trialist drawer and the registration review): the trialist's clips
  *   and video stats next to the coach's outcome. The server answers not_found to anyone who
  *   doesn't review registrations at the team, and this section then shows nothing.
@@ -81,95 +90,144 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
   const t = useT();
   const on = useTrialVideoOn();
   const record = useRecordTrialVideoConsent();
+  const stack = useStackedOverlay();
   if (!on) return null;
   const v = c.videoConsent ?? null;
   const adult = c.child.age >= 18;
   const giver = adult ? "trialist" : "guardian";
-  const save = async (granted: boolean) => {
+  const state = trialConsentWord(v);
+  const stackId = `trial-paper-form-${c.id}`;
+  const refuse = async () => {
     try {
-      await record.mutateAsync({
-        candidateId: c.id,
-        granted,
-        givenBy: giver,
-        textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
-      });
-      notify.success(
-        granted
-          ? t("console.trialVideo.consent.saved")
-          : t("console.trialVideo.consent.refusedSaved"),
-      );
+      await record.mutateAsync({ candidateId: c.id, granted: false, givenBy: giver });
+      notify.success(t("console.trialVideo.consent.refusedSaved"));
     } catch (e) {
       notify.danger(isApiError(e) ? e.message : t("console.trialVideo.consent.failed"));
     }
   };
-  const state = v?.valid ? "valid" : v && !v.granted ? "refused" : v ? "stale" : "none";
   return (
     <DrawerSection title={t("console.trialVideo.consent.title")}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <ToneChip
-            label={t(`console.trialVideo.consent.state.${state}`)}
-            tone={state === "valid" ? "success" : state === "none" ? "default" : "warning"}
+            icon={
+              state === "paper" || state === "legacy" || state === "pending" ? FileText : undefined
+            }
+            label={t(TRIAL_CONSENT_STATE[state])}
+            tone={TRIAL_CONSENT_TONE[state]}
           />
-          {v ? (
+          {v && v.givenBy !== "paper_form" ? (
             <span className="type-small text-muted">
               {t(`console.trialVideo.consent.by.${v.givenBy}`)} · {formatDate(v.recordedAt)}
             </span>
           ) : null}
         </div>
+        {v?.givenBy === "paper_form" && v.paperForm ? (
+          <div className="space-y-1">
+            <p className="type-small text-muted">
+              {!v.paperForm.legacy && v.paperForm.formVersion !== null
+                ? t("console.paperForm.metaTrial", {
+                    date: formatDate(v.paperForm.attestedAt),
+                    version: v.paperForm.formVersion,
+                  })
+                : t("console.paperForm.metaLegacy", { date: formatDate(v.paperForm.attestedAt) })}
+            </p>
+            {v.paperForm.hasFile ? <TrialPaperScanLink candidateId={c.id} /> : null}
+          </div>
+        ) : null}
         <p className="type-small text-muted">
-          {state === "valid"
+          {state === "valid" || state === "paper"
             ? t("console.trialVideo.consent.validHelp")
-            : t("console.trialVideo.consent.blurredHelp")}
+            : state === "pending"
+              ? t("console.trialVideo.consent.pending")
+              : t("console.trialVideo.consent.blurredHelp")}
         </p>
         {c.canRecordVideoConsent ? (
-          <figure className="space-y-2 rounded-surface border border-separator bg-surface p-3">
-            <figcaption className="type-small font-medium">
-              {adult
-                ? t("console.trialVideo.consent.instruction.trialist")
-                : t("console.trialVideo.consent.instruction.guardian")}
-            </figcaption>
-            <blockquote className="type-small whitespace-pre-line">
-              {adult
-                ? t("console.trialVideo.consent.text.trialist")
-                : t("console.trialVideo.consent.text.guardian")}
-            </blockquote>
-            <p className="type-small text-muted">
-              {t("console.trialVideo.consent.textVersion", {
-                version: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
-              })}
-            </p>
-          </figure>
+          <p className="type-small text-muted">{t("console.trialVideo.consent.paperHelp")}</p>
         ) : null}
         {c.canRecordVideoConsent ? (
           <div className="flex flex-wrap gap-2">
             <Button
               className="min-h-11 sm:min-h-9"
               isDisabled={state === "valid"}
-              isPending={record.isPending}
               variant="secondary"
-              onPress={() => void save(true)}
+              onPress={() => stack.setIsOpen(stackId, true)}
             >
-              <CircleCheck aria-hidden className="size-4" />
-              {adult
-                ? t("console.trialVideo.consent.recordAdult")
-                : t("console.trialVideo.consent.recordGuardian")}
+              <FileArrowUp aria-hidden className="size-4" />
+              {t("console.paperForm.action")}
             </Button>
             <Button
               className="min-h-11 sm:min-h-9"
               isDisabled={state === "refused" || state === "none"}
               isPending={record.isPending}
               variant="tertiary"
-              onPress={() => void save(false)}
+              onPress={() => void refuse()}
             >
               {t("console.trialVideo.consent.withdraw")}
             </Button>
           </div>
         ) : null}
       </div>
+      {c.canRecordVideoConsent ? (
+        <PaperFormDrawer
+          id={stackId}
+          kinds={null}
+          subtitle={`${c.child.firstName} ${c.child.lastName}`}
+          onSave={async (f) => {
+            const out = await record.mutateAsync({
+              candidateId: c.id,
+              granted: true,
+              givenBy: giver,
+              paperForm: {
+                fileId: f.fileId,
+                formTemplateId: f.formTemplateId,
+                formVersion: f.formVersion,
+              },
+              attest: true,
+              attestationVersion: f.attestationVersion,
+            });
+            return out.videoConsent?.pending === true ? "pending" : "on_file";
+          }}
+        />
+      ) : null}
     </DrawerSection>
   );
 }
+
+/**
+ * Where a trial video consent stands, in the words the drawer shows (ACA-2584 adds paper, and R2
+ * a paper form received after the guardian's own no: waiting for the guardian, video off).
+ */
+type TrialConsentWord = "valid" | "paper" | "pending" | "legacy" | "stale" | "refused" | "none";
+
+function trialConsentWord(v: TrialCandidateView["videoConsent"]): TrialConsentWord {
+  if (!v) return "none";
+  if (v.pending === true) return "pending";
+  if (!v.granted) return "refused";
+  if (v.givenBy === "paper_form")
+    return v.valid ? "paper" : v.paperForm?.legacy ? "legacy" : "stale";
+  return v.valid ? "valid" : "stale";
+}
+
+const TRIAL_CONSENT_STATE = {
+  valid: "console.trialVideo.consent.state.valid",
+  paper: "console.paperForm.onFile",
+  pending: "console.paperForm.pending",
+  legacy: "console.paperForm.legacy",
+  stale: "console.trialVideo.consent.state.stale",
+  refused: "console.trialVideo.consent.state.refused",
+  none: "console.trialVideo.consent.state.none",
+} as const satisfies Record<TrialConsentWord, string>;
+
+const TRIAL_CONSENT_TONE = {
+  valid: "success",
+  paper: "success",
+  pending: "warning",
+  legacy: "warning",
+  stale: "warning",
+  refused: "warning",
+  none: "default",
+} as const satisfies Record<TrialConsentWord, string>;
 
 // --- one trialist's clips and stats ---------------------------------------------------------------
 

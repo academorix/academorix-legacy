@@ -4,6 +4,8 @@ import { defineStrings } from "./i18n";
 export const overviewStrings = defineStrings(
   {
     title: "Website",
+    about:
+      "Everything visitors read on academorix.com. Words and pictures are written in the content engine and opened from Pages.",
     description:
       "Everything visitors read on academorix.com. Words and pictures are written in the content engine and opened from Pages.",
     what: "The Website overview",
@@ -131,6 +133,8 @@ export const overviewStrings = defineStrings(
   },
   {
     title: "الموقع",
+    about:
+      "كل ما يقرؤه الزوار على academorix.com. تُكتب الكلمات والصور في محرّك المحتوى وتُفتح من الصفحات.",
     description:
       "كل ما يقرؤه الزوار على academorix.com. تُكتب الكلمات والصور في محرّك المحتوى وتُفتح من الصفحات.",
     what: "نظرة عامة على الموقع",

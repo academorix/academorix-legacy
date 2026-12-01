@@ -60,7 +60,7 @@ import { VatStatusCard } from "./vat-status";
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { DataRegionChip } from "@/components/platform/data-region";
+import { DataRegionHostingLabel, DataRegionLabel } from "@/components/platform/data-region";
 import { useI18n, useT } from "@/lib/i18n";
 import { workspaceHost } from "@/lib/workspace-host";
 
@@ -71,6 +71,8 @@ import { workspaceHost } from "@/lib/workspace-host";
  * through `BusinessEntitiesCard` on /settings/invoicing (spec 056), with drawers at
  * invoicing/entities/new and invoicing/entities/:entityId; "Create academy"
  * (academies/new) creates a new academy through `POST /signup/academy` and switches into it.
+ * The academies table names two facts per academy (ACA-2872 r3): the academy's region (flag +
+ * the country's full name) and where its personal data is hosted (map pin + the place).
  */
 
 const COUNTRIES = ["AE", "SA", "BH", "OM", "QA", "KW", "GB"] as const;
@@ -325,10 +327,25 @@ function useAcademyColumns() {
         cell: (a: AcademyRow) => <span className="type-small">{a.businessTypeLabel}</span>,
       },
       {
-        // ADR 0046: where the academy's data lives (a property of the academy, read-only).
+        // ACA-2872 r3 (ADR 0046): two facts, never one chip. The region the academy operates in:
+        // its flag, then the country's full name. A property of the academy, read-only.
         id: "region",
-        header: t("console.settings.organization.region"),
-        cell: (a: AcademyRow) => <DataRegionChip id={a.dataRegion} />,
+        header: t("console.settings.organization.academyRegion"),
+        cell: (a: AcademyRow) => {
+          const r = dataRegion(a.dataRegion);
+          return r ? <DataRegionLabel region={r} /> : null;
+        },
+      },
+      {
+        // Where the academy's personal data is hosted: the map pin, then the place, drawn by the
+        // one hosting label every console screen uses (ui.md "Flags", ACA-2872 r2). The flag and
+        // the pin are decorative, so the words are the cell's whole accessible text.
+        id: "hosting",
+        header: t("dataRegion.personalDataHostedIn"),
+        cell: (a: AcademyRow) => {
+          const r = dataRegion(a.dataRegion);
+          return r ? <DataRegionHostingLabel region={r} /> : null;
+        },
       },
       {
         id: "status",
@@ -593,7 +610,7 @@ export function OrganizationSettingsPage() {
                   allLabel={t("console.settings.organization.allRegions")}
                   className="w-48"
                   hideLabel
-                  label={t("console.settings.organization.region")}
+                  label={t("console.settings.organization.academyRegion")}
                   options={academyRegions.flatMap((id) => {
                     const r = dataRegion(id);
                     return r ? [{ id, label: dataRegionName(r, locale) }] : [];

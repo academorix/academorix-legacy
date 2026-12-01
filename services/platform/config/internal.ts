@@ -1,10 +1,21 @@
+/**
+ * config's internal (operator and service) endpoints: flag overrides, release policy, platform
+ * status, attestations, and the module answer the shared gates read (`moduleFlag`, with the kill
+ * switch and `academyOff`).
+ */
 import {
+  ATTESTATION_KEYS,
+  ATTESTATIONS,
+  attestationChange,
+  attestationStatus,
+  attestationWriteProblem,
   FLAG_CATALOGUE,
   flagValueProblem,
   isTypeModule,
   isVersion,
   overrideRefusal,
   TYPE_MODULES,
+  type AttestationStatus,
   type ConfigPlatform,
   type FlagLayer,
   type PlatformStatus,
@@ -19,22 +30,28 @@ import { community, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { killSwitchOf } from "../../lib/flag-answer";
 import { typeGateSink } from "../../lib/module-gate";
 import { reasonRule, validOperatorReason } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { readType, typeVerdict } from "../../lib/type-gate";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
+import { INCIDENT_ONLY_OFF_REFUSAL, incidentOnlyOffRefused } from "./incident-only-off";
 import { idempotencyStore } from "./cache";
 import {
   changeHistory,
   effectiveFlags,
   flagEnv,
   inLayer,
+  globalOverrides,
   isPlatform,
+  latestAttestationRows,
   listOverrides,
   platformStatus,
   releasePolicies,
   tenantOverrides,
+  type SeenGlobal,
+  writeAttestation,
   writeOverride,
   writePlatformStatus,
   writeReleasePolicy,
@@ -50,6 +67,12 @@ import {
  *   POST /internal/config/release-policy    one platform's minimum / force-update versions
  *   POST /internal/config/status            operational | maintenance (+ message, until)
  *   POST /internal/config/history           flag override history, or release / status history
+ *   POST /internal/config/attestations      the attestation flags: status and newest record
+ *
+ * An attestation flag (`ATTESTATIONS` in @academorix/api, ACA-2587) is switched on only with the
+ * version of the statement the operator confirmed (`attestedVersion`, the version in force); the
+ * write appends a `flag_attestations` row (who, when, which version) in the same transaction, and
+ * switching it off appends a withdrawal. It reads on only while that record holds (store.ts).
  *
  * Who may make which change (roster capability), the fresh second factor and the reason of a
  * flag (its length is the platform rule `ops.reason.*`, read by support) are decided where the
@@ -85,6 +108,18 @@ export interface WriteOverrideRequest extends Idem {
   /** The new value (catalogue type), or null to remove the override. */
   value: boolean | number | string | null;
   reason: string;
+  /**
+   * An attestation flag (`ATTESTATIONS`, ACA-2587) switched on: the version of the statement the
+   * operator was shown and confirmed. Required then, and it must be the version in force.
+   */
+  attestedVersion?: string;
+}
+
+/** The attestation row a write appended (ids and the version only). */
+export interface WrittenAttestation {
+  id: string;
+  state: "attested" | "withdrawn";
+  version: string;
 }
 
 export interface WriteOverrideResult {
@@ -93,6 +128,8 @@ export interface WriteOverrideResult {
   key: string;
   before: boolean | number | string | null;
   after: boolean | number | string | null;
+  /** The attestation row this write appended; null for every other flag, or when none was due. */
+  attestation: WrittenAttestation | null;
 }
 
 const scalar = (v: unknown): boolean | number | string | null =>
@@ -147,6 +184,24 @@ async function communityGate(
 export const GLOBAL_GEO_NEEDS_ASSESSMENT =
   "Inference in any geography needs the AI assessment revised first: turn on ai.anthropic.globalAssessed";
 
+/** ACA-2587: an attestation switched on names the version of the statement confirmed. */
+export const ATTESTATION_VERSION_REQUIRED =
+  "Confirm the attestation statement: switching this on records the version you confirmed";
+
+/** ACA-2587: the statement changed since the console loaded it. */
+export const ATTESTATION_VERSION_STALE =
+  "The attestation statement has a newer version. Reload the flags, read it, and confirm again";
+
+/** The attestation row a write appends (`attestationChange`), with its id; null when none is due. */
+function attestationRowDue(
+  key: string,
+  before: unknown,
+  value: unknown,
+): WrittenAttestation | null {
+  const change = attestationChange(key, before, value);
+  return change ? { id: uuidv7(), ...change } : null;
+}
+
 export const setFlagOverride = api(
   {
     expose: false,
@@ -173,6 +228,13 @@ export const setFlagOverride = api(
         );
       const reason = req.reason.trim();
       if (!reason) throw coded.invalidArgument("config_reason_is_required", "a reason is required");
+      // ACA-2919: the revoked-before check goes off only through the Ops incident pause, which
+      // turns it back on by itself after 60 minutes; never through a plain "off" here.
+      if (incidentOnlyOffRefused(req.key, req.value))
+        throw coded.failedPrecondition(
+          "config_token_revocation_check_pause_instead",
+          INCIDENT_ONLY_OFF_REFUSAL,
+        );
       // A text flag that is really a value (a model id, a token cap, a domain list) is checked
       // against its shape: a typo is refused here, with the field named, instead of being read
       // as "unset" later by the code that uses the flag.
@@ -200,6 +262,21 @@ export const setFlagOverride = api(
             GLOBAL_GEO_NEEDS_ASSESSMENT,
           );
       }
+      // ACA-2587: switching an attestation on records the version of the statement confirmed;
+      // a console showing an older statement is refused, so it reloads and shows the new one.
+      const attestationProblem = attestationWriteProblem(req.key, req.value, req.attestedVersion);
+      if (attestationProblem === "version_required")
+        throw withCode(
+          APIError.invalidArgument(ATTESTATION_VERSION_REQUIRED).withDetails({
+            fields: [{ field: "attestedVersion", message: ATTESTATION_VERSION_REQUIRED }],
+          }),
+          "config_attestation_version_required",
+        );
+      if (attestationProblem === "version_stale")
+        throw coded.failedPrecondition(
+          "config_attestation_version_stale",
+          ATTESTATION_VERSION_STALE,
+        );
       const who = subjectOf(req);
       await communityGate(a, req, who.tenantID);
       return idempotent(
@@ -211,25 +288,40 @@ export const setFlagOverride = api(
           key: req.idempotencyKey,
         },
         async (): Promise<WriteOverrideResult> => {
-          const { before } = await inLayer(req.layer, who.tenantID, (em) =>
-            writeOverride(em, {
+          const actorUuid = fromPublicId("user", a.userID);
+          const historyId = uuidv7();
+          const { before, attestation } = await inLayer(req.layer, who.tenantID, async (em) => {
+            const written = await writeOverride(em, {
               layer: req.layer,
               tenantUuid: who.tenantID ? fromPublicId("tenant", who.tenantID) : null,
               userUuid: who.userUuid,
               key: req.key,
               value: req.value,
-              actorUuid: fromPublicId("user", a.userID),
+              actorUuid,
               reason,
               idempotencyKey: req.idempotencyKey,
-              historyId: uuidv7(),
-            }),
-          );
+              historyId,
+            });
+            // The attestation row joins the same transaction: who, when, which version.
+            const due = attestationRowDue(req.key, written.before, req.value);
+            if (due)
+              await writeAttestation(em, {
+                id: due.id,
+                key: req.key,
+                state: due.state,
+                version: due.version,
+                historyId,
+                actorUuid,
+              });
+            return { before: written.before, attestation: due };
+          });
           const result: WriteOverrideResult = {
             layer: req.layer,
             subject: who.subject,
             key: req.key,
             before: scalar(before),
             after: req.value,
+            attestation,
           };
           await announce(a, result, reason, req.idempotencyKey);
           return result;
@@ -303,6 +395,64 @@ export const listFlagOverrides = api(
       const who = subjectOf(req);
       const rows = await listOverrides(req.layer, who.tenantID, who.userUuid);
       return { overrides: rows.map((r) => ({ ...r, value: scalar(r.value) })) };
+    }),
+);
+
+/** One attestation flag as it stands (ACA-2587): what it attests to, and the newest record. */
+export interface FlagAttestationState {
+  key: string;
+  /** The document it is about (repository path). */
+  document: string;
+  /** The version of the statement in force: what a new attestation confirms. */
+  version: string;
+  /** The statement the operator confirms, in English, exactly as shown. */
+  statement: string;
+  /** current · legacy (on before versioning, nobody named) · stale (asked again) · off. */
+  status: AttestationStatus;
+  /** The newest record; null when there is none (never attested, or legacy). */
+  record: {
+    id: string;
+    state: "attested" | "withdrawn";
+    version: string;
+    /** The operator who made it (`usr_…`). */
+    actorUserId: string;
+    at: string;
+  } | null;
+}
+
+/**
+ * Every attestation flag with its status and newest record, for the Ops console's flag list
+ * (support `operatorFlags`). Operators only. Ids, versions and times: no name, no reason (the
+ * reason stays in the override history).
+ */
+export const listFlagAttestations = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/attestations" },
+  async (): Promise<{ attestations: FlagAttestationState[] }> =>
+    guard(async () => {
+      operator();
+      const [global, rows] = await Promise.all([globalOverrides(), latestAttestationRows()]);
+      const latest = new Map(rows.map((r) => [r.key, r]));
+      const attestations = ATTESTATION_KEYS.map((key): FlagAttestationState => {
+        const def = ATTESTATIONS[key];
+        const row = latest.get(key) ?? null;
+        return {
+          key,
+          document: def.document,
+          version: def.version,
+          statement: def.statement,
+          status: attestationStatus(def, global[key], row),
+          record: row
+            ? {
+                id: row.id,
+                state: row.state,
+                version: row.version,
+                actorUserId: toPublicId("user", row.actor),
+                at: row.at,
+              }
+            : null,
+        };
+      });
+      return { attestations };
     }),
 );
 
@@ -643,17 +793,36 @@ export const platformCapabilityText = api(
  * One module flag (e.g. `community`) as effective for the caller's own academy: catalogue default
  * for the environment, then the operator's overrides. For an owning service that must refuse a
  * module's calls while it is switched off, whatever the client shows (spec 055 CD-9). `on` is
- * false whenever the flag store could not be read (`source: "defaults"`).
+ * false whenever the flag store could not be read (`source: "defaults"`). `killSwitch` is the
+ * module's global layer as stored: "engaged" for a stored global OFF, "clear" otherwise, "unknown"
+ * with the store unreadable; the shared server gate refuses every academy while it is engaged
+ * and fails closed while it is unknown (services/lib/flag-answer.ts, CTO ruling 30 Nov).
+ * `academyOff` is true only when the store was read and the academy layer holds a stored OFF for
+ * the module: the gate's reason "academy_off", which alone sends messaging's automatic reply to a
+ * family who writes while the academy has messaging off (ACA-2889 follow-up). Never true for a
+ * catalogue default, the business type or the kill switch.
  */
 export const moduleFlag = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/module" },
-  async (req: { key: string }): Promise<{ on: boolean; source: "store" | "defaults" }> =>
+  async (req: {
+    key: string;
+  }): Promise<{
+    on: boolean;
+    source: "store" | "defaults";
+    killSwitch: "engaged" | "clear" | "unknown";
+    /** Always answered; optional so a caller (or a test double) that predates it still types. */
+    academyOff?: boolean;
+  }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "module")
         throw coded.invalidArgument("config_is_not_module_flag", `${req.key} is not a module flag`);
       const a = getAuthData() as AuthData | null;
       if (!a) throw coded.unauthenticated("sign_in_required", "sign in");
-      const { source, values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const seen: SeenGlobal = { global: null };
+      const { source, values } = await effectiveFlags(
+        { tenantID: a.tenantID, userID: a.userID },
+        seen,
+      );
       // Fails closed: with the store unreadable only the catalogue default is known, and a default
       // of "on" must never bring back a module an operator switched off for this academy. A server
       // gate (community, the module-gated settings, notification categories) answers "off" then.
@@ -661,7 +830,15 @@ export const moduleFlag = api(
       // The business type (CTO ruling 2, ACA-2583): a module the academy's type leaves out is off
       // unless an operator added it to the type for the academy, the Member Config's own rule.
       const on = flagOn && a.tenantID ? await typeLetsIn(a.tenantID, req.key) : flagOn;
-      return { on, source };
+      // A store answer carries the global layer it read; a defaults answer knows nothing of it.
+      const killSwitch = killSwitchOf(source === "store" ? seen.global : null, req.key);
+      // The academy's own stored OFF (the tenant layer as read), only from a store answer.
+      const tenantLayer = source === "store" ? (seen.tenant ?? null) : null;
+      const academyOff =
+        tenantLayer !== null &&
+        Object.hasOwn(tenantLayer, req.key) &&
+        tenantLayer[req.key] === false;
+      return { on, source, killSwitch, academyOff };
     }),
 );
 

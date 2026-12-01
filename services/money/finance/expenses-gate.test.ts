@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, finance } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, idem } from "../../lib/testing";
+import { authAs, endpointsGatedAs, idem, moduleEndpoints, moduleFiles } from "../../lib/testing";
 import { flagEnvForTest } from "../../platform/config/store";
 import { makeWorld, type World } from "../commerce/test-world";
 import { moneyGate } from "./gate";
@@ -90,6 +90,8 @@ function gated(): Record<string, (a: AuthData) => Promise<unknown>> {
     decideExpenses: (a) =>
       finance.decideExpenses({ idempotencyKey: k(), ids: [id], approve: true }, as(a)),
     payExpenses: (a) => finance.payExpenses({ idempotencyKey: k(), ids: [id] }, as(a)),
+    mileageClaim: (a) => finance.mileageClaim({ expenseId: id }, as(a)),
+    mileagePolicy: (a) => finance.mileagePolicy(as(a)),
     recurringExpenses: (a) => finance.recurringExpenses(as(a)),
     saveRecurringExpense: (a) =>
       finance.saveRecurringExpense(
@@ -107,13 +109,32 @@ function gated(): Record<string, (a: AuthData) => Promise<unknown>> {
         },
         as(a),
       ),
+    setMileagePolicy: (a) =>
+      finance.setMileagePolicy(
+        { idempotencyKey: k(), ratePerKmMinor: 80, categoryId: null },
+        as(a),
+      ),
+    submitMileageClaim: (a) =>
+      finance.submitMileageClaim(
+        {
+          idempotencyKey: k(),
+          branchScopeId: "scp_00000000000000000000000000",
+          from: { label: "Downtown Sports Park" },
+          to: { label: "Al Ain Football Centre" },
+          distanceM: 131_000,
+          returnTrip: true,
+          incurredOn: "2026-11-01",
+          purpose: "Away match",
+        },
+        as(a),
+      ),
   };
 }
 
-/** Exposed endpoints whose path is about expenses, categories, vendors or recurring templates. */
+/** Exposed endpoints whose path is about expenses, categories, vendors, recurring templates or mileage. */
 function declaredGatedEndpoints(): { name: string; body: string }[] {
   const out: { name: string; body: string }[] = [];
-  for (const f of ["api.ts", "recurring.ts"]) {
+  for (const f of ["api.ts", "recurring.ts", "mileage.ts"]) {
     const src = readFileSync(join(__dirname, f), "utf8");
     const parts = src.split(/\nexport const (\w+) = api/).slice(1);
     for (let i = 0; i < parts.length; i += 2) {
@@ -121,7 +142,7 @@ function declaredGatedEndpoints(): { name: string; body: string }[] {
       const path = /path:\s*"([^"]+)"/.exec(head)?.[1] ?? "";
       if (
         /expose:\s*true/.test(head) &&
-        /^\/finance\/(expenses|recurring|categories|vendors)\b/.test(path)
+        /^\/finance\/(expenses|recurring|categories|vendors|mileage)\b/.test(path)
       )
         out.push({ name: parts[i]!, body: parts[i + 1]! });
     }
@@ -143,6 +164,14 @@ describe("expenses gate: the module is off", () => {
 
   it("every expenses endpoint is in this test (a new one must be added here)", () => {
     expect(declaredGatedEndpoints().map((e) => e.name)).toEqual(Object.keys(gated()).sort());
+  });
+
+  it("every exposed endpoint of the module's paths is gated, minus the open-on-purpose list", () => {
+    // expensesCaller (the map's `calls`); the endpoints of api.ts payroll or financeOps gates are theirs
+    expect(endpointsGatedAs(moduleFiles("expenses"), "expenses")).toEqual(
+      moduleEndpoints("expenses"),
+    );
+    expect(moduleEndpoints("expenses")).toEqual(Object.keys(gated()).sort());
   });
 
   it("every one of them starts at the gate, before any other work", () => {

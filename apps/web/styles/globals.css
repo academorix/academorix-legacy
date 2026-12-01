@@ -56,11 +56,15 @@
 @import "./land/company.css";
 @import "./land/demo.css";
 @import "./land/apps.css";
+/* The Apps store at apps.academorix.com (ACA-2603): app tiles, store cards, spotlights, partners. */
+@import "./land/apps-store.css";
 @import "./land/library.css";
 /* The template previews on their trays: unlayered, over the live shot's own rules (ACA-2343). */
 @import "./land/library-templates.css";
 @import "./land/flows.css";
 @import "./land/certificate-check.css";
+/* The website's search page (`/search`, ACA-2482). */
+@import "./land/site-search.css";
 /* The states: error pages, cookie banner, preview bar, announcement entrance (components/land/states). */
 @import "./land/states.css";
 /* The end of a product page: one row of related cards. */
@@ -111,6 +115,8 @@
 @import "./land/frame-content.css";
 /* One edge per product picture: a frame's screen root never draws a second edge (owner, 26 Nov). */
 @import "./land/frame-edge.css";
+/* The Staff page's frames: one ring, no grey slab, a one-surface story card (board Section A; ACA-2595). */
+@import "./land/staff-frames.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic

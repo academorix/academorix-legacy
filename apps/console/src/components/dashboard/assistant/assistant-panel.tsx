@@ -25,8 +25,10 @@ import {
   type Turn,
   type TurnAttachment,
 } from "@academorix/api";
+import { composerQualityMode, type AssistantQualityMode } from "@academorix/domain";
 import {
   assistantKeys,
+  useAiQualityModes,
   useAiSettings,
   useApi,
   useAssistantAttachments,
@@ -103,10 +105,11 @@ import {
 import { hasUndo, type UndoValue } from "@/components/platform/ui-tools/runner-model";
 import { useI18n, useT } from "@/lib/i18n";
 
-import { formatNumber } from "../datetime";
+import { formatNumber, formatTime } from "../datetime";
 import { OverlaySheet, StackedOverlayProvider } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
 import { escapeFellToPage } from "./escape-model";
+import { failedReply } from "./failed-reply-model";
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
 import { AssistantConsent, useAssistantConsent } from "./assistant-consent";
@@ -117,10 +120,13 @@ import { approvalEditSteps, creditsLine } from "./settings/sidekick-model";
 import { SidekickSettingsGear } from "./settings/sidekick-settings";
 import { AskCard, type AskAnswer } from "./ask-card";
 import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
+import { useAssistantPageName } from "./assistant-pill";
+import { lookingAtView, type LookingAtView } from "./assistant-pill-model";
 import { OPEN_SIDEKICK_SETTINGS_EVENT } from "@/components/platform/ui-tools/registry";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 import { StepProgress } from "./step-progress";
 import { ConversationsMenu, ThreadTitle } from "./thread-menu";
+import { QualityModePicker } from "./quality-mode-picker";
 import { WebToggle } from "./web-toggle";
 import { ATTACH_ACCEPT, consoleAttachmentFormat, outsideAccept } from "./attachments-model";
 import { MentionMenu, useMention } from "./composer-mentions";
@@ -141,6 +147,9 @@ import { DictationButton, dictationSupported, useSpeechPacks } from "./composer-
  *     registry — never safeguarding or medical.
  *   - Stop cancels the turn; Regenerate re-runs the last question; thumbs up / down go to the
  *     drafts feedback endpoint (the answer's `draftId`).
+ *   - An answer the server stopped after some text (a provider error mid-answer, ACA-2616) keeps
+ *     that text, read-only, under a danger notice "The answer stopped." with Try again
+ *     (`failed-reply-model.ts`); never a silent cut.
  *   - Quick drafts run one capability (`assistantRun`) on the record on screen.
  *   - Every answer is labelled AI-generated and can be edited in place before it is copied —
  *     nothing is saved or sent from here.
@@ -240,11 +249,17 @@ let handledRequestAt = 0;
 function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   const docked = variant === "slot";
   const t = useT();
-  const { formatLocale, locale } = useI18n();
+  const { locale } = useI18n();
   const aiLocale = assistantLocale(locale);
   const { isOpen, close, request } = useAssistant();
   const navigate = useNavigate();
   const pageContext = useCurrentAssistantContext();
+  const pageName = useAssistantPageName();
+  /** "Looking at": the record the page registered, else the page; a closed page names nothing. */
+  const looking = lookingAtView(
+    { kind: pageContext.kind, label: contextLabel(pageContext, t) },
+    pageName,
+  );
   // "Looking at" can be removed: the next question then carries no page context. A new page or
   // record brings the chip back.
   const [stopped, setStopped] = useState(false);
@@ -278,6 +293,15 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   /** ACA-1513: images and PDFs on a question, only while the server says `features.attachments`. */
   const attachOn = availability.data?.features?.attachments === true;
   const attach = useAssistantAttachments({ web: webOn && web });
+  /**
+   * ACA-1515: the Assistant's mode (Fast · Balanced · Smart), only while the server says
+   * `features.qualityModes`. The person's pick lives in memory for this panel; a locked academy's
+   * mode always wins, and the server decides again on every question.
+   */
+  const modesOn = availability.data?.features?.qualityModes === true;
+  const modes = useAiQualityModes(isOpen && modesOn);
+  const [pickedMode, setPickedMode] = useState<AssistantQualityMode | null>(null);
+  const qualityMode = modesOn && modes.data ? composerQualityMode(modes.data, pickedMode) : null;
   const fileFormat = consoleAttachmentFormat(formatNumber);
   const lineText = (l: AttachmentLine) => ("text" in l ? l.text : t(l.key, l.vars));
   /** Each sent question's file ids, in memory only, so Try again sends the same files. */
@@ -429,6 +453,8 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
         ...(onWeb ? { web: true } : {}),
         // A regenerate re-sends the stored question's own files on the server.
         ...(withFiles ? { attachments: withFiles.ids } : {}),
+        // ACA-1515: a web question always runs one way, so it carries no mode.
+        ...(qualityMode && !onWeb ? { qualityMode } : {}),
       },
       {
         thread: (f) => {
@@ -715,7 +741,6 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
 
   const prompts = suggestedPrompts(ctx, t);
   const actions = quickActions(ctx, t);
-  const here = contextLabel(ctx, t);
   const ai = settings.data;
   const savedThreads = threads.data?.threads ?? [];
   const lastId = turns.at(-1)?.id ?? null;
@@ -843,10 +868,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
                       </ChatListView.Preview>
                     </ChatListView.Text>
                     <ChatListView.Meta>
-                      {new Intl.DateTimeFormat(formatLocale, {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      }).format(new Date(r.savedAt))}
+                      {formatTime(new Date(r.savedAt).toISOString())}
                     </ChatListView.Meta>
                   </ChatListView.ItemContent>
                 </ChatListView.Item>
@@ -987,13 +1009,14 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
           </PromptInput.Attachments>
         ) : null}
         <PromptInput.TextArea
+          {...mention.inputAria}
           aria-label={t("console.assistant.input")}
           data-testid="assistant-input"
           placeholder={t("console.assistant.placeholder")}
         />
       </PromptInput.Content>
       <PromptInput.Toolbar>
-        {webOn || attachOn ? (
+        {webOn || attachOn || (modesOn && modes.data) ? (
           <PromptInput.ToolbarStart>
             {attachOn ? (
               <ChatAttachmentInput.Trigger
@@ -1010,6 +1033,14 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
               />
             ) : null}
             {webOn ? <WebToggle isDisabled={busy} selected={web} onChange={setWeb} /> : null}
+            {modesOn && modes.data && qualityMode && !(webOn && web) ? (
+              <QualityModePicker
+                isDisabled={busy}
+                value={qualityMode}
+                view={modes.data}
+                onChange={setPickedMode}
+              />
+            ) : null}
           </PromptInput.ToolbarStart>
         ) : null}
         <PromptInput.ToolbarEnd>
@@ -1148,8 +1179,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
               {choosing ? null : conversationControls}
             </div>
             <LookingAt
-              label={here}
-              kind={pageContext.kind}
+              view={looking}
               stopped={stopped}
               onRestore={() => setStopped(false)}
               onStop={() => setStopped(true)}
@@ -1199,9 +1229,9 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
             <Chip size="sm" variant="soft">
               {t("console.assistant.aiLabel")}
             </Chip>
-            {here ? (
+            {looking ? (
               <span className="min-w-0" data-testid="assistant-context">
-                <ContextSource kind={ctx.kind} label={here} />
+                <ContextSource kind={looking.kind} label={looking.label} />
               </span>
             ) : null}
           </div>
@@ -1426,7 +1456,21 @@ function Reply({
           </Notice>
         </>
       );
-    const f = turn.failure ?? "generic";
+    const { failure: f, partial, retry } = failedReply(turn);
+    const why = (
+      <>
+        {turn.notKept
+          ? t("console.assistant.threads.notKept")
+          : f === "generic" && turn.message
+            ? turn.message
+            : t(AI_FAILURE_KEY[f])}{" "}
+        {!turn.notKept && (f === "off" || f === "notConfigured")
+          ? canManage
+            ? t("console.assistant.error.fixAbove")
+            : t("console.assistant.error.askAdmin")
+          : null}
+      </>
+    );
     return (
       <>
         {progress}
@@ -1434,20 +1478,29 @@ function Reply({
         {f === "cap" && !turn.notKept ? (
           <AiStatus credits={myCredits.data?.used ?? 0} state="paused" />
         ) : null}
-        <ChatMessage.Content className="text-danger" role="alert">
-          {turn.notKept
-            ? t("console.assistant.threads.notKept")
-            : f === "generic" && turn.message
-              ? turn.message
-              : t(AI_FAILURE_KEY[f])}{" "}
-          {!turn.notKept && (f === "off" || f === "notConfigured")
-            ? canManage
-              ? t("console.assistant.error.fixAbove")
-              : t("console.assistant.error.askAdmin")
-            : null}
-        </ChatMessage.Content>
-        {/* No retry for "budget": the same question would spend a credit and stop again. */}
-        {f === "generic" || f === "rate" ? rerun : null}
+        {partial ? (
+          // ACA-2616: the stream stopped after some text. The text stays, read-only (no Copy, Edit
+          // or thumbs: it is not a finished answer), and the notice says it stopped and why.
+          <>
+            <AnswerText className="motion-answer" text={partial} />
+            <Notice
+              actions={retry ? rerun : null}
+              data-testid="assistant-answer-stopped"
+              kind="danger"
+              title={t("console.assistant.error.answerStopped")}
+            >
+              {why}
+            </Notice>
+          </>
+        ) : (
+          <>
+            <ChatMessage.Content className="text-danger" role="alert">
+              {why}
+            </ChatMessage.Content>
+            {/* No retry for "budget": the same question would spend a credit and stop again. */}
+            {retry ? rerun : null}
+          </>
+        )}
       </>
     );
   }
@@ -1616,20 +1669,18 @@ function Suggestions({
 }
 
 /**
- * The docked panel's "Looking at" chip: the page's record, from the context registry, with a
- * button that removes it (the next question then carries no page context). Removed, it says so
- * and offers to look again. A page with no record (and the medical and safeguarding pages, which
- * the registry never gives a record) shows nothing: there is nothing it is looking at.
+ * The docked panel's "Looking at" chip (ui.md "The Assistant's fixed places"): the page's record
+ * from the context registry, else the page's name, with a button that removes it (the next
+ * question then carries no page context). Removed, it says so and offers to look again. A page
+ * the sanitizer closes (medical, safeguarding) names nothing: there is nothing it may look at.
  */
 function LookingAt({
-  label,
-  kind,
+  view,
   stopped,
   onStop,
   onRestore,
 }: {
-  label: string | null;
-  kind: string | null;
+  view: LookingAtView;
   stopped: boolean;
   onStop: () => void;
   onRestore: () => void;
@@ -1644,10 +1695,12 @@ function LookingAt({
         </Button>
       </div>
     );
-  if (!label) return null;
+  if (!view) return null;
+  const { kind, label } = view;
   return (
     <div
       className="flex min-w-0 items-center gap-1.5"
+      data-looking-at={view.source}
       data-testid="assistant-context"
       role="group"
       aria-label={t("console.assistant.lookingAt")}

@@ -1,3 +1,4 @@
+import { ChunkReloadBoundary, ChunkReloadGuard } from "@academorix/chunk-reload/react";
 import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
@@ -6,6 +7,7 @@ import type { ReactNode } from "react";
 
 import "@/styles/globals.css";
 
+import { ConsoleNotice } from "@/components/console-notice";
 import { HelpFooter } from "@/components/help-footer";
 import { HelpHeader } from "@/components/help-header";
 import { LineIcon } from "@/components/line-icons";
@@ -92,6 +94,7 @@ export default async function LangLayout({ children, params }: Props) {
         className="flex min-h-screen flex-col bg-fd-background text-fd-foreground antialiased"
         suppressHydrationWarning
       >
+        <ChunkReloadGuard />
         {/* The search dialog's start lists (nothing typed): roles and Popular. */}
         <SearchStartProvider value={startLists(lang)}>
           <RootProvider
@@ -140,11 +143,12 @@ export default async function LangLayout({ children, params }: Props) {
               }}
               tree={helpTree(lang)}
             >
-              {children}
+              <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
             </DocsLayout>
             <HelpFooter lang={lang} />
           </RootProvider>
         </SearchStartProvider>
+        <ConsoleNotice locale={lang} />
       </body>
     </html>
   );

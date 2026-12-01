@@ -11,7 +11,7 @@ native alerts stay addressed by their English text. On a failure, `state.error` 
 
 | Flow | Persona | What it proves |
 | --- | --- | --- |
-| `parent-pay-invoice.yaml` | Sara Al Mansoori (parent) | sign in → Home → Payments → open invoice → pay with the Stripe **test** card 4242… → invoice shows Paid |
+| `parent-pay-invoice.yaml` (`dev-only`) | Sara Al Mansoori (parent) | sign in → Home → Payments → open invoice → pay with the Stripe **test** card 4242… → invoice shows Paid |
 | `coach-message-parent.yaml` (E2, `dev-only`) | Lina Park (head coach) | compose → add a guardian → send → the thread shows it (attendance is J3) |
 | `account-delete.yaml` (`dev-only`) | Rami Saab (parent, no children) | Settings → Delete account → DELETE → signed out; **deletes the account**, re-seed after |
 | `athlete-profile.yaml` | Zain Rahman (athlete, 15) | Progress/player card → Me profile → sign out |
@@ -37,7 +37,8 @@ EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file)
 | `session-isolation.yaml` (J5) | Sara → Zain → Sara | no data of the previous person after sign-out on a warm app (**expected red** until spec 050 tasks 14.1–14.3) |
 | `family-request-private-session.yaml` (row 4.36) | Sara | Private sessions → Request a session → two preferred times → Requested → withdraw (needs a coach with availability) |
 | `locale-arabic-rtl.yaml` (J6) | Zain | Settings → العربية → restart → mirrored Arabic tabs → back to English |
-| `push-tap.yaml` | any signed-in | a simulator push of `../push/schedule-changed.apns` (names no child; custom data under `body`, where expo-notifications reads it) with the app closed → tap → the linked screen opens; commands in the flow's header |
+| `push-sign-in.yaml`, `push-tap.yaml` (tag `push`, run by the workflow's "Push taps" step, not the journeys run) | Sara (family) | a simulator push of `../push/schedule-changed.apns` (the service's `pushData` shape: ids and `deepLink` only, names no child; custom data under `body`, where expo-notifications reads it) with the app closed → tap → the family schedule opens, not the inbox fallback; commands in the flow's header |
+| `push-tap-offsite.yaml` (tag `push`) | Sara (family) | `../push/offsite-link.apns` (an off-site `deepLink`) → tap → the inbox opens, never the site |
 
 Shared steps live in `../subflows/`: `launch-live.yaml` (clean launch + Metro), `sign-in-live.yaml`
 (pick a seeded account from the sign-in screen's list, type the password), `sign-out-persona.yaml`.
@@ -55,8 +56,10 @@ pnpm mobile                       # Metro on :8082, EXPO_PUBLIC_APP_ENV=developm
 
 # 3. the flows (iPhone 17 Pro simulator only; the Pro Max belongs to another session)
 maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test \
-  -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" \
+  -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" --exclude-tags=push \
   apps/mobile/.maestro/journeys
+# the push taps need a push sent with the app closed: see push-tap.yaml's header (or the e2e
+# workflow's "Push taps" step)
 # one flow:  …test -e DEMO_PASSWORD=… apps/mobile/.maestro/journeys/coach-message-parent.yaml
 ```
 
@@ -71,14 +74,25 @@ display name does (edit `NAME:` in the flow).
   2026-10-18, each run is a paid build): every journey except the `android` and `dev-only` tags on an
   iPhone 17 Pro and an iPad Pro 13" simulator, English then Arabic. Its PR jobs (`--include-tags
   smoke`, English) wait for a PR trigger. Values come from the EAS `preview` environment as
-  `MAESTRO_DEMO_PASSWORD` and `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` (secrets, set by a
-  human). The job cannot pass `-e`, so every flow reads `X` when given with `-e` and falls back to
+  `MAESTRO_DEMO_PASSWORD` and `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` / `_REEM` (secrets,
+  set by a human). The job cannot pass `-e`, so every flow reads `X` when given with `-e` and falls back to
   `MAESTRO_X`. Keep that pattern in new flows.
 - **GitHub (fallback):** `.github/workflows/mobile-e2e.yml`, manual, `macos-15`, suite `smoke` or
   `full`; the plain names from Infisical `/ci` (OIDC; repository secrets of the same names only
   while the vault is not wired) are passed with `-e`. Reports, screenshots and diffs are uploaded.
   Suite `account-deletion` runs `../release/account-deletion-staging.yaml` instead (ACA-278: a
   throwaway account on staging is deleted and its sign-in refused; runbook §4c).
+- **Screenshot baselines (spec 050 tasks 9.1–9.2, ACA-364):** the `smoke` and `full` runs compare
+  every journey screenshot (`takeScreenshot: j1-01-home` …) with `../baselines/<device>/<locale>/<theme>/`
+  through `scripts/compare-screenshot-runs.mjs` (iPhone = `phone-s`, iPad = `tablet-l`, light theme;
+  1 % of unmasked pixels, masks in `../baselines/masks.json`). A device × locale with no reviewed
+  baselines yet is noted and skipped, so the first runs stay green. The first baselines (Phone S and
+  Tablet L × `en` / `ar` × light / dark, J1–J6) are recorded by a person on a Mac: run the journeys
+  into `<out>/<locale>/<udid>/` as the workflow does (dark through `scripts/a11y-appearance.sh --device
+  <udid> --dark -- maestro …`), look at every shot, then from `apps/mobile`
+  `node scripts/compare-screenshot-runs.mjs --out <out> --locales "en ar" --phone <udid> --tablet <udid>
+  --theme <light|dark> --update` and commit `../baselines/` in a pull request. `--update` is refused
+  when `CI` is set.
   Suite `device-qa` (ACA-75; runbook §4d) runs these journeys in English on the iPhone, then
   `../device-qa/` with the accessibility audits (XCUITest, Android ATF), the largest text size,
   the Arabic restart check and simulated Face ID; it replaces the device checklist as the gate.
@@ -102,8 +116,16 @@ display name does (edit `NAME:` in the flow).
   the flow fails there on purpose. Apple Pay and real cards are **not** automated.
 - **coach-message-parent:** the seed has the Al Mansoori family in Lina's squad. The deep link
   shows iOS's "Open in Academorix?" prompt; the flow taps through it.
-- **`dev-only` flows** (`coach-message-parent`, `account-delete`) write real data; CI runs with
+- **`dev-only` flows** (`coach-message-parent`, `account-delete`, `staff-desk-payment-receipt`) write
+  real data; `parent-pay-invoice` and `auth-magic-link` need the local backend (Stripe webhook
+  forwarding, the dev outbox). The `push` flows run in the workflow's "Push taps" step. CI runs with
   `--exclude-tags dev-only`. A local `maestro test …/journeys` runs them — add the same flag to skip.
+- **Staging-ready (ACA-74):** every journey the staging runs pick (no `android` / `dev-only` tag)
+  signs in by typed e-mail through `subflows/sign-in-persona.yaml` (never `sign-in-live.yaml` or
+  `launch-live.yaml` directly, which need the dev account list and Metro), reads each persona as
+  `EMAIL_X` with the `MAESTRO_EMAIL_X` fallback, and every such persona is passed and required by
+  `mobile-e2e.yml` and listed for the EAS `preview` environment. `scripts/lib/maestro-staging.test.ts`
+  fails on a journey or workflow that breaks one of these.
 
 ## Generated: coming-soon sweep and screenshot tours
 

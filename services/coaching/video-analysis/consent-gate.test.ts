@@ -19,7 +19,7 @@ import { FAKE_CLOUD_RUN_TARGET, FakeCloudRunClient } from "./cloudrun-client";
 import { setCloudRunRuntimeForTests, type CloudRunRuntime } from "./cloudrun-config";
 import { VideoJobRow, VideoTrackIdentityRow } from "./entities";
 import { getOrm } from "./orm";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 /*
@@ -42,7 +42,14 @@ const accept: VideoAllowanceHook = {
 const as = () => ({ authData: w.coach });
 const setGlobal = (key: string, value: string | boolean | null) =>
   config.setFlagOverride(
-    { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key,
+      value,
+      reason: "test",
+      ...attestedFor(key, value),
+    },
     { authData: w.operator },
   );
 const job = async (id: string) =>
@@ -82,7 +89,7 @@ async function call(jobId: string, action: string, fields: Record<string, unknow
   const body = JSON.stringify({ v: 1, tenantId: w.tenantId, jobId, action, ...fields });
   const key = action === "start" ? enrolToken(jobId) : (attemptKeys.get(jobId) ?? "00".repeat(32));
   const ts = String(nowS);
-  const nonce = `g${(++nonceN).toString(16).padStart(31, "0")}`;
+  const nonce = `e${(++nonceN).toString(16).padStart(31, "0")}`;
   const headers = { timestamp: ts, nonce, signature: signWorkerCall(key, ts, nonce, body) };
   const r = await handleWorkerCall(body, headers, { secret: SECRET, cloudRun: fake }, nowS);
   if (action === "start" && r.status === 200) attemptKeys.set(jobId, String(r.body.key));
@@ -137,7 +144,7 @@ describe("the consent gate of a match job", () => {
 
   it("is read again at the worker's start: a withdrawal since leaves, and its number is not read", async () => {
     const createdRead = (await job(first.jobId)).consentReadAt?.getTime() ?? 0;
-    await setP3Consent(false);
+    const withdrawal = (await setP3Consent(false)).current.video_analysis;
     fake.setState((await job(first.jobId)).externalId ?? "", "running");
     const r = await call(first.jobId, "start");
     expect(r.status).toBe(200);
@@ -152,6 +159,9 @@ describe("the consent gate of a match job", () => {
     });
     expect(j.consentReadAt?.getTime() ?? 0).toBeGreaterThanOrEqual(createdRead);
     expect(j.workerSpec).toMatchObject({ squadNumbers: [3, 5] });
+    // The read is never recorded before the withdrawal it saw (milliseconds, never whole seconds).
+    expect(withdrawal.granted).toBe(false);
+    expect(j.consentReadAt?.getTime() ?? 0).toBeGreaterThanOrEqual(Date.parse(withdrawal.at ?? ""));
   });
 
   it("the result: the withdrawn player and the unconsented one stay anonymous tracks with no number", async () => {

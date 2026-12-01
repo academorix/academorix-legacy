@@ -1,4 +1,5 @@
 import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
+import { storeOpen, storeOrigin, storeRedirects, storeRewrites } from "./lib/apps-store/hosts.mjs";
 
 /**
  * The language prefixes (`lib/i18n/locale.ts` LOCALES minus English; scripts/locale-table.test.mjs
@@ -40,6 +41,13 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_CONSOLE_URL?.replace(/\/$/, "") ||
       (process.env.NODE_ENV === "development" ? "http://localhost:3200" : undefined);
     return [
+      // ACA-2603: `/store` on the landing's host → the Apps store host, once the build has a store
+      // origin (staging, production) and the store is open there (lib/apps-store/hosts.mjs).
+      ...storeRedirects(
+        PREFIXES,
+        storeOrigin(process.env.NEXT_PUBLIC_APPS_STORE_URL),
+        storeOpen(process.env.NEXT_PUBLIC_APP_ENV),
+      ),
       // www → apex (the Worker serves both hosts), production and staging (academorix.online).
       {
         source: "/:path*",
@@ -175,7 +183,8 @@ const nextConfig = {
   // is a credential, and an answer is about one certificate, so these addresses are never cached,
   // never indexed and never send a Referer (the page also says so in its metadata).
   // Every other address that carries a credential (the pay link, the join link, the share link, the
-  // document signing id, and the magic link whose token is in the query) also sends no Referer: a click
+  // document signing id, the account deletion link, and the magic link whose token is in the query)
+  // also sends no Referer: a click
   // from such a page to another site must not leak the full address. Response headers, in every
   // language prefix; the Worker applies `headers()` (OpenNext), there is no `public/_headers` file.
   // scripts/referrer-policy.test.mjs keeps this list and the locale list in step.
@@ -185,10 +194,11 @@ const nextConfig = {
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Referrer-Policy", value: "no-referrer" },
     ];
-    const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
-    // The token pages (a family invite, a sign link, a sign-in link): never cached, never indexed. A
+    // The token pages (a family invite, a sign link, a sign-in link, an account deletion link): never
+    // cached, never indexed. A
     // share page (`/s/:token`) is a public snapshot cached a minute by the page itself: noindex and no
-    // Referer only. The pay link keeps its own caching: no Referer only.
+    // Referer only. The pay link keeps its own caching: noindex and no Referer (its metadata says
+    // noindex too; the header holds when a client or a crawler never reads the page, ACA-2874).
     const tokenHeaders = private_.filter((h) => h.key !== "Cache-Control");
     return LOCALE_ROOTS.flatMap((l) => [
       ...[
@@ -197,16 +207,20 @@ const nextConfig = {
         "/c/:token",
         "/join/:token",
         "/documents/sign/:id",
+        "/delete-account/:token",
         "/auth/magic",
       ].map((path) => ({ source: `${l}${path}`, headers: private_ })),
       { source: `${l}/s/:token`, headers: tokenHeaders },
-      { source: `${l}/pay/:token`, headers: noReferrer },
+      { source: `${l}/pay/:token`, headers: tokenHeaders },
     ]);
   },
   // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.
   async rewrites() {
     return {
       beforeFiles: [
+        // ACA-2603: on the Apps store host every address is the store's route group
+        // (`/<locale>/store/...`); first, so the English rewrite below never sees them.
+        ...storeRewrites(PREFIXES),
         // "/" has no :path segment (an optional param compiles to "" and OpenNext's matcher throws).
         { source: "/", destination: "/en" },
         // Map unprefixed non-static paths to /en/... (excluding every language prefix, /api, /_next,
@@ -228,6 +242,8 @@ const nextConfig = {
     "@academorix/api",
     "@academorix/domain",
     "@academorix/brand",
+    "@academorix/chunk-reload",
+    "@academorix/console-notice",
     "@academorix/forms",
     "@academorix/i18n",
     "@academorix/analytics",

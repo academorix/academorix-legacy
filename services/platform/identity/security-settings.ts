@@ -94,3 +94,23 @@ export async function sessionMaxAgeHoursFor(userUuid: string): Promise<number> {
   sessionCaps.set(userUuid, { at: Date.now(), hours });
   return hours;
 }
+
+const academyCaps = new Map<string, { at: number; hours: number }>();
+
+/**
+ * One academy's own session lifetime in hours (its `security.session.maxAgeHours`, else the
+ * platform maximum), judged only while it is the academy in use (realm-entry-rule.ts, ACA-2778), so
+ * it no longer ends the session in the person's other academies. Kept in-process for 5 minutes.
+ *
+ * @param tenantId - The academy (ten_…).
+ * @returns The lifetime in hours.
+ */
+export async function academySessionMaxAgeHours(tenantId: string): Promise<number> {
+  const hit = academyCaps.get(tenantId);
+  if (hit && Date.now() - hit.at < SESSION_CAP_TTL_MS) return hit.hours;
+  const values = (await academySecurityValues([tenantId])).get(tenantId);
+  const hours = effectiveSessionMaxAgeHours(values ? [values] : []);
+  if (academyCaps.size > 10_000) academyCaps.clear();
+  academyCaps.set(tenantId, { at: Date.now(), hours });
+  return hours;
+}

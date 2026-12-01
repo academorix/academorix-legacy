@@ -29,12 +29,34 @@ describe("retention windows", () => {
     expect(RETENTION_WINDOWS["retention.stories.days"].default).toBe(90);
   });
 
+  it("pins account erasure to the 30 days Legal v2.2 promises (ACA-2557)", () => {
+    const k = "retention.account.deletionGraceDays";
+    expect(RETENTION_WINDOWS[k]).toEqual({ default: 30, min: 30, max: 30 });
+    // A stored number outside the pin (an old setting of 60, a typo of 3) erases at 30 all the same.
+    for (const stored of [60, 90, 3, 29, 31]) expect(retentionDays(k, stored)).toBe(30);
+    expect(retentionWindowProblem(k, 60)).toBe("Choose a whole number of days from 30 to 30");
+    expect(retentionWindowProblem(k, 30)).toBeNull();
+  });
+
   it("uses a stored number inside the bounds and the default for anything else", () => {
     const k = "retention.ai.workingCopyDays";
     expect(retentionDays(k, 60)).toBe(60);
     expect(retentionDays(k, "45")).toBe(45);
-    for (const bad of [undefined, null, "", "x", 1.5, 6, 366, -1, NaN, {}, true])
+    for (const bad of [undefined, null, "", "x", 1.5, 6, 91, 366, -1, NaN, {}, true])
       expect(retentionDays(k, bad)).toBe(90);
+  });
+
+  it("caps the AI working copies at 90 days, per DPIA C7 (ACA-2709)", () => {
+    const k = "retention.ai.workingCopyDays";
+    expect(RETENTION_WINDOWS[k].max).toBe(90);
+    expect(RETENTION_WINDOWS[k].default).toBeLessThanOrEqual(RETENTION_WINDOWS[k].max);
+    // The settings validator refuses anything longer, so an operator cannot set it.
+    expect(retentionWindowProblem(k, 90)).toBeNull();
+    expect(retentionWindowProblem(k, 7)).toBeNull();
+    for (const longer of [91, 120, 180, 365])
+      expect(retentionWindowProblem(k, longer)).toBe("Choose a whole number of days from 7 to 90");
+    // A value stored before the cap never stretches a purge past 90 days.
+    for (const stored of [91, 180, 365, "365"]) expect(retentionDays(k, stored)).toBe(90);
   });
 
   it("the validator words the bounds", () => {

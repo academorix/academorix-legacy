@@ -25,7 +25,7 @@ import { LocalFakeRunner, runnerFor } from "./runner";
 import { BATCH_REFUSED, CLOUDRUN_NEEDS_ASSESSMENT, CLOUDRUN_UNAVAILABLE } from "./runner-choice";
 import { SAMPLE_RUNNER } from "./sample-result";
 import { LocalFakeSkillRunner, skillRunnerFor } from "./skills-runner";
-import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { attestedFor, setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
  * Video analysis (phase 5a, ADR 0041), Encore test: flag off does nothing; only the coach of the
@@ -495,7 +495,14 @@ describe("the runner seam", () => {
   it("each kind reads its own flag, and cloudrun stays refused until the server reads the assessment as signed", async () => {
     const setGlobal = (key: string, value: string | boolean | null) =>
       config.setFlagOverride(
-        { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+        {
+          idempotencyKey: idem(),
+          layer: "global",
+          key,
+          value,
+          reason: "test",
+          ...attestedFor(key, value),
+        },
         { authData: w.operator },
       );
     for (const kind of ["match", "highlights", "skills", "trialDay"] as const)

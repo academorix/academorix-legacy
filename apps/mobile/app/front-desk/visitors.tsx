@@ -18,6 +18,8 @@ import { splitName } from "@/components/safety/labels";
 import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
+import { PermissionGateState, usePermissionGate } from "@/components/ui/permission-gate";
+import { gateWaits } from "@/components/ui/permission-gate-model";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -58,9 +60,13 @@ export default function VisitorsScreen() {
   const canUse = useCan("reception.use");
   const canManage = useCan("visitors.manage");
   const allowed = (canUse || canManage) && deskAllows;
+  // A permission read that failed is "can't reach", never "your role can't" (ACA-2933).
+  const gate = usePermissionGate(canUse || canManage);
   const log = useVisitorLog();
   const now = useNow(60_000);
 
+  if (deskAllows && gateWaits(gate.view))
+    return <PermissionGateState gate={gate} title={t("mobile.queryState.title.visitors")} />;
   if (!allowed)
     return (
       <View className="flex-1 bg-background">

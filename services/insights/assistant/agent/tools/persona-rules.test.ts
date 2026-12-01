@@ -310,22 +310,26 @@ describe("athlete rules", () => {
 
 describe("owner rules", () => {
   it("trends are academy-level facts with money pre-formatted", () => {
+    // The snapshot's rates are 0–1 ratios (reports engine `ownerSnapshot`); the model reads percents.
     const f = trendFacts({
       asOf: "2026-11-12",
-      attendance: { rate30d: 87.4, delta: -2.2, atRisk: 4 },
+      attendance: { rate30d: 0.874, delta: -2.2, atRisk: 4 },
       collections: {
         collectedThisMonth: AED(1_200_000),
         invoicedThisMonth: AED(1_500_000),
-        rate: 80,
+        rate: 0.8,
       },
       arrears: null,
-      capacity: { occupancy: 71.5, rosterFill: null, fullSquads: 2 },
+      capacity: { occupancy: 0.71, rosterFill: null, fullSquads: 2 },
     });
     expect(f.model.attendance).toEqual({
       ratePercentLast30Days: 87,
       changeInPoints: -2,
       athletesWithFallingAttendance: 4,
     });
+    expect(f.model.collections?.collectedPercent).toBe(80);
+    expect(f.model.capacity.occupancyPercent).toBe(71);
+    expect(f.raw.attendanceRate).toBe(87);
     expect(f.model.collections?.collectedThisMonth).toBe(formatMoney(AED(1_200_000)));
     expect(f.raw.collected).toEqual(AED(1_200_000));
     expect("arrears" in f.model).toBe(false);

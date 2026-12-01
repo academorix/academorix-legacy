@@ -409,8 +409,8 @@ export const STRINGS: Record<string, string> = {
   "Guardians, households and paperwork live on one record.":
     "Родители, домохозяйства и документы живут в одной записи.",
   "One household, every guardian": "Одно домохозяйство, все родители",
-  "Parents, co-guardians and children on one family account. Invite by WhatsApp or SMS and the app does the rest.":
-    "Родители, со-опекуны и дети в одном семейном аккаунте. Пригласите через WhatsApp или СМС, остальное сделает приложение.",
+  "Parents, co-guardians and children on one family account. Invite by SMS and the app does the rest. WhatsApp invites are coming.":
+    "Родители, со-опекуны и дети в одном семейном аккаунте. Пригласите через СМС, остальное сделает приложение. Приглашения через WhatsApp скоро появятся.",
   "A household with two guardians, a grandparent invited by WhatsApp and two children":
     "Домохозяйство с двумя родителями, бабушкой или дедушкой, приглашённым через WhatsApp, и двумя детьми",
   "Documents checked, not chased": "Документы проверяются, а не выпрашиваются",
@@ -452,7 +452,8 @@ export const STRINGS: Record<string, string> = {
   "Families and people": "Семьи и люди",
   "One record for each family.": "Одна запись на каждую семью.",
   "Guardians, households and family links": "Родители, домохозяйства и семейные связи",
-  "Family invites by WhatsApp and SMS": "Приглашения семей через WhatsApp и СМС",
+  "Family invites by SMS": "Приглашения семей через СМС",
+  "Family invites by WhatsApp": "Приглашения семей через WhatsApp",
   "Athlete status and team transfers": "Статус спортсмена и переводы между командами",
   "Append-only history of every change": "История каждого изменения, которую нельзя стереть",
   "Document check with file slots and reasoned rejection":

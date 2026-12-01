@@ -19,9 +19,11 @@ balancer as everything else, behind their **own** Access applications with a str
 workspace exists (`gcp-twenty.md` §2).
 
 **Who does it.** The CTO (Idris) creates the policies, the applications and the DNS records himself, in the
-Figentra account, through the Cloudflare API with the bodies below, after the first ops apply. Agents never call Cloudflare. The repository
-does not manage Access in code (no `cloudflare_zero_trust_access_application` anywhere), as for the Ops hosts
-(`docs/runbooks/ops-access.md`). The identity providers are the ones that page sets up (Zoho, one-time PIN).
+Figentra account, through the Cloudflare API with the bodies below, after the first ops apply. Agents never call Cloudflare. Since
+ACA-2952 f5 the same applications and policies are also declared as code (`infra/cloudflare/access`, scope `figentra`,
+every application `mode = "off"`; `ci/scripts/infra-cloudflare-access.test.mjs` keeps them equal to the bodies below):
+until the CTO adopts them there (import, `infra/cloudflare/README.md` "Wave f5"), these bodies stay the way they are
+made, as for the Ops hosts (`docs/runbooks/ops-access.md`). The identity providers are the ones that page sets up (Zoho, one-time PIN).
 The staff applications leave `allowed_idps` out, so every login method of the account is offered; the two
 admin applications (`Figentra Desk (super admin)`, `Figentra CRM (setup)`) name the Zoho provider only
 (`ZOHO_IDP_ID`) and never offer the one-time PIN (CTO, 28 Nov).

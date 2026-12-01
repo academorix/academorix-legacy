@@ -29,6 +29,8 @@ import { DOCS as INTEGRATIONS } from "./integrations";
 import { DOCS as ADDONS } from "./addons";
 import { DOCS as CERTIFICATE_CHECK } from "./certificate-check";
 import { DOCS as VERIFICATION } from "./verification";
+import { DOCS as SEARCH } from "./search";
+import { DOCS as APPS_STORE } from "./apps-store";
 import { CHILD_SAFETY } from "../legal";
 
 export const LAND_DOCS: AnyDoc[] = [
@@ -57,6 +59,9 @@ export const LAND_DOCS: AnyDoc[] = [
   ...ADDONS,
   ...CERTIFICATE_CHECK,
   ...VERIFICATION,
+  ...SEARCH,
+  // ACA-2603: the Apps store home (apps.academorix.com), before the dataset has a copy.
+  ...APPS_STORE,
   // ACA-971: the child safety standards (a legal draft) are served before the dataset has a copy,
   // so the URL entered in Play Console answers from the first deploy (redesign default 3).
   CHILD_SAFETY,

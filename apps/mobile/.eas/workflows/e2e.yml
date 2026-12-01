@@ -10,7 +10,7 @@
 #
 # Secrets (task 11.5, a human sets each value; nothing is written here): the EAS `preview`
 # environment holds MAESTRO_DEMO_PASSWORD, MAESTRO_EMAIL_SARA, MAESTRO_EMAIL_LINA,
-# MAESTRO_EMAIL_ZAIN and MAESTRO_EMAIL_HESSA as *secret* variables. The `maestro` job cannot pass
+# MAESTRO_EMAIL_ZAIN, MAESTRO_EMAIL_HESSA and MAESTRO_EMAIL_REEM as *secret* variables. The `maestro` job cannot pass
 # `-e`, so the flows also read the MAESTRO_-prefixed names, which Maestro exposes automatically.
 #
 # Unvalidated: `npx -y eas-cli@latest workflow:validate .eas/workflows/e2e.yml` and a first run are

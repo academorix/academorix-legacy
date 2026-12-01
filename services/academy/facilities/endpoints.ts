@@ -55,6 +55,7 @@ import { idempotencyStore } from "./cache";
 import {
   BlockRow,
   BookingRow,
+  HirePackageSaleRow,
   ProfileRow,
   type Block,
   type Booking,
@@ -62,6 +63,8 @@ import {
 } from "./entities";
 import { bookingCancelled, bookingCreated, facilityOccupancyChanged } from "./events";
 import { getOrm } from "./orm";
+import { noteHirerTenant } from "./hire-contact-retention";
+import { isClearedHirer } from "./hire-contact-retention-rule";
 import { readFacilitySettings, writeFacilitySettings } from "./settings";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -287,6 +290,7 @@ export function bookingOf(b: Booking): FacilityBooking {
             name: b.customerName,
             email: b.customerEmail ?? null,
             phone: b.customerPhone ?? null,
+            removed: isClearedHirer(b.customerName),
           }
         : { kind: "internal", label: b.customerName };
   return {
@@ -501,11 +505,16 @@ export async function publishOccupancy(
   a: AuthData & { tenantID: string },
   rows: (Booking | Block)[],
 ) {
+  await publishOccupancyFor(a.tenantID, rows);
+}
+
+/** `publishOccupancy` for a change no member made (a provider's signed payment path): the academy's id alone. */
+export async function publishOccupancyFor(tenantId: string, rows: (Booking | Block)[]) {
   for (const row of rows) {
     const isBooking = "headcount" in row;
     await facilityOccupancyChanged.publish({
       version: 1,
-      tenantId: a.tenantID,
+      tenantId,
       id: row.id,
       kind: isBooking ? "booking" : "block",
       resourceId: row.resourceId,
@@ -546,6 +555,7 @@ export const facilities = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.view", null);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -599,6 +609,7 @@ export const updateFacility = api(
   async (req: UpdateFacilityRequest): Promise<FacilityViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -739,6 +750,7 @@ export const subdivideFacility = api(
   }): Promise<{ facilities: FacilityViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -813,6 +825,7 @@ export const addFacilityBlock = api(
   async (req: AddBlockRequest): Promise<BlockResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       if (req.kind !== "blackout" && req.kind !== "maintenance")
         throw coded.invalidArgument(
           "facilities_kind_is_blackout_maintenance",
@@ -861,6 +874,19 @@ export const addFacilityBlock = api(
             throw coded.failedPrecondition(
               "facilities_booking_clash_cancel_them",
               `${clashing.length} booking${clashing.length === 1 ? "" : "s"} clash — cancel them with the block, or pick other times`,
+            );
+          // A space held for a package quote's pay link (ACA-1498) goes only when the link is withdrawn: a block that
+          // cancelled it would leave the hirer a live link for a space that is no longer held.
+          const held = clashing.length
+            ? await em.count(HirePackageSaleRow, {
+                bookingId: { $in: clashing.map((b) => b.id) },
+                state: { $in: ["quoted", "awaiting_payment"] },
+              })
+            : 0;
+          if (held)
+            throw coded.failedPrecondition(
+              "facilities_booking_held_by_pay_link",
+              "a clashing space is held for a quote's pay link: withdraw the pay link from the quote first, or pick other times",
             );
           const reason = `${req.kind === "maintenance" ? "Maintenance" : "Blackout"}: ${req.reason.trim()}`;
           for (const b of clashing) cancelRow(b, reason);
@@ -947,6 +973,7 @@ export const removeFacilityBlock = api(
   }): Promise<{ removed: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -993,6 +1020,7 @@ export const setFacilitySettings = api(
   }): Promise<{ publicBookingEnabled: boolean; currency: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.manage", null);
       if (req.currency !== undefined && !/^[A-Z]{3}$/.test(req.currency))
         throw coded.invalidArgument(
@@ -1235,6 +1263,8 @@ async function createBooking(
       customer.kind === "member" &&
       !!p.quote &&
       p.quote.totalMinor + p.depositMinor > 0;
+    // An outside hirer's contact is kept 24 months after the hire (hire-contact-retention.ts): note the academy.
+    if (customer.kind === "external") await noteHirerTenant(em);
     const created = em.create(BookingRow, {
       id: newPublicId("facilityBooking"),
       tenantId: a.tenantID as never,
@@ -1408,6 +1438,18 @@ async function cancelBooking(
     if (!booking) throw coded.notFound("facilities_booking_not_found", "booking not found");
     const c = await loadCtx(em, a, booking.startsAt, booking.endsAt);
     mayCancel(booking, c);
+    // A space held for a package quote's pay link (ACA-1498) goes when the link is withdrawn, never by hand: a hand
+    // cancel would leave the hirer a live link for a space that is no longer held.
+    const sale = await em.findOne(HirePackageSaleRow, { bookingId });
+    if (
+      sale &&
+      booking.status !== "cancelled" &&
+      (sale.state === "awaiting_payment" || sale.state === "quoted")
+    )
+      throw coded.failedPrecondition(
+        "facilities_booking_held_by_pay_link",
+        "this space is held for a quote's pay link: withdraw the pay link from the quote instead",
+      );
     const cancelled = cancelRow(booking, reason);
     await em.flush();
     return { b: booking, changed: cancelled, view: bookingView(c, booking, a) };
@@ -1761,6 +1803,7 @@ export const bookFacility = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requireMember(a);
       return idempotent(
         idempotencyStore,
@@ -1824,6 +1867,7 @@ export const cancelMyFacilityBooking = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {

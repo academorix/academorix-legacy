@@ -98,6 +98,18 @@ describe("webauthn helpers", () => {
     ).rejects.toMatchObject({ name: "NotSupportedError" });
   });
 
+  it("names no passkey to match as NotFoundError, before any browser sheet (ACA-2707)", async () => {
+    const get = vi.fn();
+    await expect(
+      getPasskeyAssertion(
+        { challenge: "AQID", allowCredentials: [] },
+        new AbortController().signal,
+        { get },
+      ),
+    ).rejects.toMatchObject({ name: "NotFoundError" });
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it("a passkey needs WebAuthn and a secure context", () => {
     expect(passkeysUsableHere({ PublicKeyCredential: class {}, isSecureContext: true })).toBe(true);
     expect(passkeysUsableHere({ PublicKeyCredential: class {}, isSecureContext: false })).toBe(

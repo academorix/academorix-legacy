@@ -1,0 +1,261 @@
+{
+  "$comment": "ACA-2952 f5: every internal (and near-internal) host of the Academorix and Figentra Cloudflare accounts, what guards it today and the application that covers it in code. today: access = behind Access (made by hand), access-unverified = said to be, not provable from this repository, none = NOT behind Access, runbook = an application the CTO makes by hand per a runbook, machine = a machine endpoint (bypass or its own token), public = public by design, not-served, retired, unknown. Read by access.mjs and ci/scripts/infra-cloudflare-access.test.mjs.",
+  "hosts": [
+    {
+      "host": "ops.academorix.com",
+      "tool": "Ops console (production)",
+      "today": "access",
+      "scope": "academorix-production",
+      "app": "ops",
+      "note": "Made by hand on 26 Nov (\"Academorix Ops (production)\", 8h). The Ops Worker also checks the token itself (apps/operator/worker/access.ts)."
+    },
+    {
+      "host": "staging.ops.academorix.com",
+      "tool": "Ops console (staging)",
+      "today": "access",
+      "scope": "academorix-staging",
+      "app": "ops",
+      "note": "Made by hand on 26 Nov (\"Academorix Ops (staging)\", 24h). The Worker checks the token itself."
+    },
+    {
+      "host": "ops.academorix.online",
+      "tool": "Ops console (staging-aws)",
+      "today": "none",
+      "scope": "academorix-staging",
+      "app": "ops-staging-aws",
+      "note": "No Access application covers it. The Ops Worker refuses every request without a valid token (403 or 503), so it is closed but unusable. Its AUD goes in CF_ACCESS_AUD_OPS_ONLINE."
+    },
+    {
+      "host": "staging.console.academorix.com/api/dev/*",
+      "tool": "Console Dev tools (staging)",
+      "today": "access",
+      "scope": "academorix-staging",
+      "app": "console-dev-routes",
+      "note": "Made by hand on 27 Nov; its AUD is pinned in services/lib/env-config.ts (expected_audiences). The rest of the staging console is public staging."
+    },
+    {
+      "host": "360.academorix.online",
+      "tool": "Internal site (academorix-internal Worker, another repository)",
+      "today": "access-unverified",
+      "scope": "academorix-staging",
+      "app": "internal-sites",
+      "note": "Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists."
+    },
+    {
+      "host": "design.academorix.online",
+      "tool": "Internal site (academorix-internal Worker, another repository)",
+      "today": "access-unverified",
+      "scope": "academorix-staging",
+      "app": "internal-sites",
+      "note": "Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists."
+    },
+    {
+      "host": "brand.academorix.online",
+      "tool": "Internal site (academorix-internal Worker, another repository)",
+      "today": "access-unverified",
+      "scope": "academorix-staging",
+      "app": "internal-sites",
+      "note": "Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists."
+    },
+    {
+      "host": "hub.academorix.online",
+      "tool": "Internal site (academorix-internal Worker, another repository)",
+      "today": "access-unverified",
+      "scope": "academorix-staging",
+      "app": "internal-sites",
+      "note": "Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists."
+    },
+    {
+      "host": "pitch.academorix.online",
+      "tool": "Internal site (academorix-internal Worker, another repository)",
+      "today": "access-unverified",
+      "scope": "academorix-staging",
+      "app": "internal-sites",
+      "note": "Behind Access by hand per the owner's 14-15 Nov direction; this repository cannot confirm it. The CTO adopts the existing application, or turns it on if none exists."
+    },
+    {
+      "host": "app.academorix.online",
+      "tool": "Console (staging-aws)",
+      "today": "none",
+      "scope": "academorix-staging",
+      "app": "online-zone",
+      "note": "Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access."
+    },
+    {
+      "host": "auth.academorix.online",
+      "tool": "Console sign-in (staging-aws)",
+      "today": "none",
+      "scope": "academorix-staging",
+      "app": "online-zone",
+      "note": "Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access."
+    },
+    {
+      "host": "console.academorix.online",
+      "tool": "Console (staging-aws)",
+      "today": "none",
+      "scope": "academorix-staging",
+      "app": "online-zone",
+      "note": "Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access."
+    },
+    {
+      "host": "help.academorix.online",
+      "tool": "Help Centre (staging-aws)",
+      "today": "none",
+      "scope": "academorix-staging",
+      "app": "online-zone",
+      "note": "Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access."
+    },
+    {
+      "host": "www.academorix.online",
+      "tool": "Landing (staging-aws)",
+      "today": "none",
+      "scope": "academorix-staging",
+      "app": "online-zone",
+      "note": "Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access."
+    },
+    {
+      "host": "<slug>.academorix.online",
+      "tool": "Academy websites (staging)",
+      "today": "none",
+      "scope": "academorix-staging",
+      "app": "online-zone",
+      "note": "Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access."
+    },
+    {
+      "host": "<slug>.sites.academorix.online",
+      "tool": "Academy websites (staging-aws)",
+      "today": "none",
+      "scope": "academorix-staging",
+      "app": "online-zone",
+      "note": "Public today (test data only). Owner, 30 Nov: anything on academorix.online goes behind Access."
+    },
+    {
+      "host": "api.academorix.online",
+      "tool": "API (staging-aws)",
+      "today": "machine",
+      "scope": "academorix-staging",
+      "app": "online-zone-machine",
+      "note": "Stays reachable without Access (Bypass): the apps and the console call it from other origins; its own sign-in protects every record."
+    },
+    {
+      "host": "shopify.academorix.online",
+      "tool": "Shopify app (staging-aws)",
+      "today": "machine",
+      "scope": "academorix-staging",
+      "app": "online-zone-machine",
+      "note": "Bypass: Shopify's servers and the Shopify admin frame cannot sign in to Access."
+    },
+    {
+      "host": "uptime-check.academorix.online",
+      "tool": "Better Stack probe (infra/platform/config/betterstack.json)",
+      "today": "machine",
+      "scope": "academorix-staging",
+      "app": "online-zone-machine",
+      "note": "Bypass: the monitor expects the sites Worker's 404 and has no Access token."
+    },
+    {
+      "host": "routecheck.academorix.online",
+      "tool": "Sites route probe (tools/scripts/lib/sites-routes.mjs)",
+      "today": "machine",
+      "scope": "academorix-staging",
+      "app": "online-zone-machine",
+      "note": "Bypass: the probe expects the sites Worker's not-found page."
+    },
+    {
+      "host": "academorix.online",
+      "tool": "Bare domain",
+      "today": "public",
+      "scope": null,
+      "app": null,
+      "note": "A zone redirect answers 301 to https://academorix.com/; nothing is served, so no application."
+    },
+    {
+      "host": "errors.figentra.com",
+      "tool": "Figentra Errors (GlitchTip)",
+      "today": "runbook",
+      "scope": "figentra",
+      "app": "errors",
+      "note": "docs/runbooks/figentra-ops-cloudflare-access.md: the CTO makes it by hand before the first DSN points at the host; the ingest paths are a Bypass (errors-ingest)."
+    },
+    {
+      "host": "desk.figentra.com",
+      "tool": "Figentra Desk (Chatwoot)",
+      "today": "runbook",
+      "scope": "figentra",
+      "app": "desk",
+      "note": "The same runbook: agents (staff), super admin (named admins, MFA, Zoho only), the widget Bypass only once the widget is switched on."
+    },
+    {
+      "host": "crm.figentra.com",
+      "tool": "Figentra CRM (Twenty)",
+      "today": "runbook",
+      "scope": "figentra",
+      "app": "crm",
+      "note": "The same runbook: staff; the setup window's admin application is temporary."
+    },
+    {
+      "host": "staging.academorix.com, staging.console.academorix.com, staging.help.academorix.com, apps-staging.academorix.com, <slug>-sites-staging.academorix.com",
+      "tool": "Google Cloud staging (public pages)",
+      "today": "public",
+      "scope": null,
+      "app": null,
+      "note": "Not an internal tool: public staging, checked daily by Browser Run (f3) without a sign-in. Putting it behind Access is a CTO decision (finding)."
+    },
+    {
+      "host": "pitch.academorix.com",
+      "tool": "Customer pitch deck",
+      "today": "public",
+      "scope": null,
+      "app": null,
+      "note": "Public by design: shared by link, noindex, no personal data (apps/pitch/README.md)."
+    },
+    {
+      "host": "investors.academorix.com",
+      "tool": "Investor site (outside this repository)",
+      "today": "unknown",
+      "scope": null,
+      "app": null,
+      "note": "Private by intent; served outside this repository, so whether it is behind Access is not known here (finding)."
+    },
+    {
+      "host": "turbo-cache.academorix.com, turbo-cache-write.academorix.com",
+      "tool": "CI build cache",
+      "today": "machine",
+      "scope": null,
+      "app": null,
+      "note": "Machine endpoint with its own token (docs/runbooks/infra-platform.md); Access would need a service token in CI (finding)."
+    },
+    {
+      "host": "support.academorix.com, crm.academorix.com, errors.academorix.com",
+      "tool": "Old ops host names",
+      "today": "not-served",
+      "scope": null,
+      "app": null,
+      "note": "The edge answers 404 (the tools moved to figentra.com); nothing to protect."
+    },
+    {
+      "host": "oversight.academorix.com, oversight-demo.academorix.com",
+      "tool": "Oversight",
+      "today": "not-served",
+      "scope": null,
+      "app": null,
+      "note": "The edge answers 404: no production Worker (owner, 29 Nov). Oversight has its own invitation gate."
+    },
+    {
+      "host": "npm.figentra.com",
+      "tool": "Figentra package registry",
+      "today": "machine",
+      "scope": null,
+      "app": null,
+      "note": "Machine endpoint with token sign-in (Figentra account); not an Access candidate."
+    },
+    {
+      "host": "agent-desk (workers.dev, Figentra account)",
+      "tool": "Agent Desk",
+      "today": "retired",
+      "scope": null,
+      "app": null,
+      "note": "Retired with Flow on 25 Nov: workers.dev and previews off, it answers 404. Its hand-made Access application may still exist in the Figentra account (finding)."
+    }
+  ]
+}

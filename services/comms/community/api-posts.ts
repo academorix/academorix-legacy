@@ -35,6 +35,7 @@ import { idemScope, idempotencyStore } from "./cache";
 import {
   audienceWithinReach,
   canModerate,
+  inAudience,
   resolveAudience,
   run,
   staffAllowed,
@@ -57,8 +58,10 @@ import {
 import { announce } from "./fanout";
 import type { CommunityEvent } from "./hub";
 import { markTakeDown, sendTakeDownNotices } from "./external-records";
+import { applyImageCheck, checkPostImages, needsImageScan } from "./image-scan";
 import { followersOf, moderatorIds, sendNotices, type Notice } from "./notify";
 import { postEvent } from "./signals";
+import { homeQuickReactions } from "./quick-reactions";
 import { countWrite } from "./rate";
 import {
   MEDIA_PURPOSE,
@@ -120,6 +123,8 @@ export const communityHome = api(
     guard(async () => {
       const a = await gatedCaller();
       const external = await externalPublishingAvailable();
+      // The academy's three while `comms.quickReactions` is on (ACA-1839), else the standard six.
+      const quickReactions = await homeQuickReactions(a.tenantID, COMMUNITY_QUICK_REACTIONS);
       return run(a, async (_em, c) => {
         const video = (await videoProvider()) !== null;
         const moderatesSomewhere = c.viewer.staffPaths.some((g) => canModerate(a, g));
@@ -139,7 +144,7 @@ export const communityHome = api(
           canModerate: moderatesSomewhere,
           canOversee: c.canOversee,
           video,
-          quickReactions: [...COMMUNITY_QUICK_REACTIONS],
+          quickReactions,
           postsHeld:
             (c.actor.minor && c.settings.holdMinors) ||
             (c.settings.preModeration && !moderatesSomewhere),
@@ -359,7 +364,8 @@ export const communityAlbum = api(
 export async function memberPost(em: Em, c: Ctx, postId: string): Promise<Post> {
   fromPublicId("communityPost", postId);
   const p = await em.findOne(PostRow, { id: postId as never });
-  if (!p || !visiblePost(c, p)) throw APIError.notFound("post not found");
+  if (!p || !visiblePost(c, p) || !inAudience(c, p.scopePath))
+    throw APIError.notFound("post not found");
   return p;
 }
 
@@ -684,6 +690,9 @@ export const createPost = api(
               retainUntil: null,
               mediaPurgeAt: null,
               mediaPurgedAt: null,
+              imageScan: needsImageScan(media) ? "pending" : null,
+              imageScanCode: null,
+              imageScannedAt: null,
             });
             if (req.clipAssetRef && !original)
               await em.nativeUpdate(
@@ -696,6 +705,13 @@ export const createPost = api(
             // The post owns its photos from here; nobody is granted as a reader — members only
             // ever get the derived copy, signed by this service after its own checks.
             if (fileIds.length) await files.attachFiles({ fileIds, ownerId: p.id, readers: [] });
+            // ACA-987: photos are checked before any member sees them (`image-scan.ts`). Ready ones
+            // are checked now, so a flagged post is held before anyone is told about it; the rest
+            // stay unseen until the sweep checks them. A check only ever holds.
+            if (p.imageScan === "pending") {
+              applyImageCheck(p, await checkPostImages(p), at);
+              await em.flush();
+            }
             // Content never enters the audit chain: ids and counts only.
             await recordAudit(a, a.tenantID, {
               action: "community_post.created",
@@ -705,6 +721,7 @@ export const createPost = api(
                 { field: "kind", after: kind, class: "internal" },
                 { field: "state", after: p.state, class: "internal" },
                 { field: "holdReason", after: p.holdReason, class: "internal" },
+                { field: "imageScan", after: p.imageScan, class: "internal" },
                 { field: "media", after: media.length, class: "internal" },
                 { field: "stickers", after: stickers.length, class: "internal" },
                 { field: "taggedAthletes", after: tagged.length, class: "internal" },
@@ -751,7 +768,8 @@ export const createPost = api(
 async function ownPost(em: Em, c: Ctx, postId: string): Promise<Post> {
   fromPublicId("communityPost", postId);
   const p = await em.findOne(PostRow, { id: postId as never });
-  if (!p || p.authorUserId !== c.a.userID || p.state === "removed")
+  // The author's own post, on a node they are still in the audience of (ACA-2649).
+  if (!p || p.authorUserId !== c.a.userID || p.state === "removed" || !inAudience(c, p.scopePath))
     throw APIError.notFound("post not found");
   return p;
 }
@@ -1046,7 +1064,8 @@ export const requestClipUpload = api(
       await countWrite("post", a.tenantID, a.userID);
       return run(a, async (em, c) => {
         requireReady(c);
-        if (c.postPaths.length === 0)
+        // The clip goes to one of the caller's own post nodes: they must be in its audience.
+        if (!c.postPaths.some((p) => inAudience(c, p)))
           throw APIError.permissionDenied("Your role can't post in the community");
         if (!provider) throw APIError.failedPrecondition(VIDEO_OFF);
         const up = await provider.createUpload({

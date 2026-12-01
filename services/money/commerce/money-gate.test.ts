@@ -6,7 +6,7 @@ import { commerce, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { gateKey } from "../../lib/module-gate";
-import { authAs, idem } from "../../lib/testing";
+import { authAs, endpointsGatedAs, idem, moduleEndpoints, moduleFiles } from "../../lib/testing";
 import { flagEnvForTest } from "../../platform/config/store";
 import { moneyGate } from "./gate";
 import { makeWorld, type World } from "./test-world";
@@ -193,6 +193,13 @@ describe("payments gate: the module is off", () => {
     expect(declaredGatedEndpoints().map((e) => e.name)).toEqual(Object.keys(gated(w)).sort());
   });
 
+  it("every exposed endpoint of the module's paths is gated, minus the open-on-purpose list", () => {
+    // paymentsCaller / deskOrdersCaller (the map's `calls`); financeOps' endpoints are its own
+    expect(endpointsGatedAs(moduleFiles("payments"), "payments")).toEqual(
+      moduleEndpoints("payments"),
+    );
+  });
+
   it("every one of them starts at the gate, before any other work", () => {
     for (const { name, body } of declaredGatedEndpoints()) {
       const handler = body.slice(body.indexOf("=>"));
@@ -345,7 +352,9 @@ describe("payments gate: production after the owner's all-on decision", () => {
 
   it("an academy override still switches it off", async () => {
     await setFlag(w.tenantId, "payments", false);
-    expect(await outcome(commerce.adminOrders({}, as(w.owner)))).toBe(OFF);
+    // adminRefunds, not adminOrders: the orders list lets a desk holder through while
+    // frontDesk.mobilePayments is on (requirePaymentsOrDesk), and the owner holds the desk
+    expect(await outcome(commerce.adminRefunds({}, as(w.owner)))).toBe(OFF);
     await setFlag(w.tenantId, "payments", null);
   });
 });

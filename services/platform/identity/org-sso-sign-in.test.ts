@@ -160,6 +160,10 @@ describe("an organization that requires single sign-on", () => {
     await add(openOrg, openOwner, openMember, "viewer");
     deps = {
       memberships: liveOrgSsoDeps.memberships,
+      academyRoles: liveOrgSsoDeps.academyRoles,
+      verifiedDomains: liveOrgSsoDeps.verifiedDomains,
+      emailOf: liveOrgSsoDeps.emailOf,
+      flagGuestRole: liveOrgSsoDeps.flagGuestRole,
       ssoRequired: async (accountId) => accountId === strictOrg,
       ssoLabel: async (accountId) => (accountId === strictOrg ? LABEL : null),
       priorSessionLive: liveOrgSsoDeps.priorSessionLive,
@@ -204,6 +208,21 @@ describe("an organization that requires single sign-on", () => {
       expect(await refusal(enforceOrganizationSso(member.uuid, at(path), deps))).toMatchObject({
         body: { code: ORGANIZATION_SSO_REQUIRED },
       });
+  });
+
+  it("refuses Google One Tap and the phone's native sheets (ID token at /sign-in/social)", async () => {
+    for (const provider of ["google", "apple"]) {
+      const call: OrgSsoCall = {
+        path: "/sign-in/social",
+        body: { provider, idToken: { token: `eyJ.${provider}` } },
+      };
+      expect(await refusal(enforceOrganizationSso(member.uuid, call, deps))).toMatchObject({
+        status: "FORBIDDEN",
+        body: { code: ORGANIZATION_SSO_REQUIRED },
+      });
+      const refused = await eventsOf(member.userId, "sign_in.refused");
+      expect(refused.at(-1)?.details).toMatchObject({ method: provider, route: "sign-in.social" });
+    }
   });
 
   it("lets a member in through single sign-on", async () => {

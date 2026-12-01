@@ -49,7 +49,13 @@ export type OrgAction =
    */
   | "manage_sso"
   /** Turn on directory sync (SCIM) and mint its bearer token: owners only. */
-  | "mint_scim_token";
+  | "mint_scim_token"
+  /**
+   * Set the organization's AI ceiling over its academies (ACA-2744): which channels, roles,
+   * generated tools, approval mode, morning brief and transcript days an academy may choose at
+   * most. An admin holds it only when they reach every academy: it bounds every academy.
+   */
+  | "manage_ai_policy";
 
 const ACTIONS: Readonly<Record<OrgAction, readonly OrgRole[]>> = {
   view: ["owner", "admin", "viewer"],
@@ -60,12 +66,14 @@ const ACTIONS: Readonly<Record<OrgAction, readonly OrgRole[]>> = {
   view_safeguarding_count: ["owner", "admin"],
   manage_sso: ["owner", "admin"],
   mint_scim_token: ["owner"],
+  manage_ai_policy: ["owner", "admin"],
 };
 
 /** The actions that reach the whole organization: an admin holds them only with every academy. */
 const WHOLE_ORGANIZATION: ReadonlySet<OrgAction> = new Set<OrgAction>([
   "manage_sso",
   "mint_scim_token",
+  "manage_ai_policy",
 ]);
 
 export const isOrgAction = (v: unknown): v is OrgAction =>
@@ -165,6 +173,8 @@ export interface MemberChange {
  * Why a membership change is refused, or null when it is allowed.
  *
  *   - anyone may leave (remove themselves), except the last owner;
+ *   - the owner role is never given by an add or a change: it moves only through an ownership
+ *     transfer the new owner accepts (ACA-2774, ownership-transfer.ts);
  *   - an owner may add, change or remove anyone, but never leave the organization ownerless;
  *   - an admin manages viewers only (add a viewer, remove a viewer) — never promotes;
  *   - a viewer manages nobody.
@@ -173,6 +183,8 @@ export function memberChangeProblem(c: MemberChange): string | null {
   const losesOwner = c.current === "owner" && c.next !== "owner";
   if (losesOwner && c.owners <= 1)
     return "an organization needs at least one owner — make someone else owner first";
+  if (c.next === "owner" && c.current !== "owner")
+    return "the owner role moves only through an ownership transfer: offer it to an admin";
   if (c.self && c.next === null) return null;
   if (c.actor === "owner") return null;
   if (c.actor === "admin") {

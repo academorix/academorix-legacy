@@ -301,6 +301,18 @@ export function applyError(
   return { ...base, status: "failed", failure, message: e.message || undefined };
 }
 
+/**
+ * ACA-2616: the text a failed answer had already written ("" when none). The stream rejects on a
+ * provider error after some text (before, it was cut short without a word); the panel keeps that
+ * text, read-only, above "The answer stopped." Nothing for a turn that did not fail, for an answer a
+ * saved conversation did not keep, or after the server refused the question's files (that notice
+ * stands alone).
+ */
+export function partialAnswer(turn: Turn): string {
+  if (turn.status !== "failed" || turn.notKept || turn.attachmentRefusal) return "";
+  return turn.text.trim() ? turn.text : "";
+}
+
 /** The person answered the open question (`label` is what they see in the trail; "" = skip). */
 export function answering(turn: Turn, label: string): Turn {
   return turn.ask ? { ...turn, ask: { ...turn.ask, pending: label, error: null } } : turn;

@@ -18,6 +18,17 @@ import {
 import { useMemo, useState } from "react";
 
 import type { AcademorixClient } from "../client";
+import { endpointKeys } from "../generated/query-keys";
+import {
+  useApprovalsFor,
+  useDayPassesFor,
+  useDayPassVenuesFor,
+  useReceptionBoardFor,
+  useTillDayFor,
+  useTillReceiptFor,
+  useVisitorLogFor,
+  useWalkInLookupFor,
+} from "../generated/hooks/front-desk";
 import { useApi } from "./api-context";
 import { idempotentWriteOptions } from "./idempotent-write";
 import { refreshReportsAfterMoney } from "./reports-refresh";
@@ -27,22 +38,94 @@ import { useEffectiveSettings, useSaveSetting } from "./settings-fw";
  * Front desk (M9) hooks. Reads sit under "frontDesk"; a desk write refreshes the desk plus
  * the modules it wrote through — safety's timeline for check-in / pickup, commerce's orders
  * for a day pass, and every owning module for an approval decision.
+ *
+ * Generated (ACA-183): eleven reads and twelve writes come from `generated/hooks/front-desk.ts`
+ * (`pnpm gen:hooks`; resource "frontDesk" in services/endpoints.json, the "front-desk" domain of
+ * hooks.config.json). Each read is keyed ["frontDesk", <name>, params]; a write refreshes
+ * "frontDesk" and the audit log plus the modules it wrote through, as before, and takes the same
+ * `networkMode` option. This file keeps the names and arguments screens import (a date and a branch
+ * stay separate arguments behind a one-line wrapper).
+ *
+ * Stays here, with its reason:
+ *   - `useStationLookup`: a POST read, and nothing it finds is kept once the screen is left
+ *     (`gcTime: 0`, the answer names children).
+ *   - `useStationCheckIn`, `useDeskVerifyPickup`: the answer names the child and the collector, so
+ *     the mutation is dropped from memory as it settles (`gcTime: 0`); a pickup release is always
+ *     `networkMode: "always"`.
+ *   - `useTakeTillPayment`: a money write, after which the reports are looked at again as the
+ *     projection catches up (`refreshReportsAfterMoney`).
+ *   - `useDeskBranch`, `useKioskAutoSignOutMinutes`: settings at a target scope, no endpoint of the desk.
  */
+
+export {
+  useAssignVisitorEscortMutation as useAssignVisitorEscort,
+  useCheckInGates,
+  useCheckInVisitorMutation as useCheckInVisitor,
+  useCheckOutVisitorMutation as useCheckOutVisitor,
+  useCloseTillMutation as useCloseTill,
+  useDecideApprovalsMutation as useDecideApprovals,
+  useDeskCheckInMutation as useDeskCheckIn,
+  useGateCheckInMutation as useGateCheckIn,
+  useOpenTillMutation as useOpenTill,
+  useRecordTillMovementMutation as useRecordTillMovement,
+  useRedeemDayPassMutation as useRedeemDayPass,
+  useReviewTillMutation as useReviewTill,
+  useSellDayPassMutation as useSellDayPass,
+  useStationBoard,
+  useTillState,
+} from "../generated/hooks/front-desk";
+
+/**
+ * Today's board; polls while mounted so arrivals from the gate and the app show up.
+ * `branchScopeId` narrows it to the desk's branch (`useDeskBranch`).
+ */
+export const useReceptionBoard = (
+  date?: IsoDate,
+  enabled = true,
+  branchScopeId?: Id<"scope"> | null,
+) =>
+  useReceptionBoardFor(
+    date || branchScopeId
+      ? { ...(date ? { date } : {}), ...(branchScopeId ? { branchScopeId } : {}) }
+      : undefined,
+    enabled,
+  );
+
+/** Walk-in search; idle under 2 characters. */
+export const useWalkInLookup = (q: string) => {
+  const query = q.trim();
+  return useWalkInLookupFor(query.length >= 2 ? { q: query } : null);
+};
+export const useVisitorLog = (date?: IsoDate) => useVisitorLogFor(date ? { date } : undefined);
+export const useDayPassVenues = (date?: IsoDate) =>
+  useDayPassVenuesFor(date ? { date } : undefined);
+export const useDayPasses = (date?: IsoDate) => useDayPassesFor(date ? { date } : undefined);
+export const useApprovals = (kind?: ApprovalKind, enabled = true) =>
+  useApprovalsFor(kind ? { kind } : undefined, enabled);
+
+/** End of day / Z-report for `date` (default today). */
+export const useTillDay = (date?: IsoDate, enabled = true) =>
+  useTillDayFor(date ? { date } : undefined, enabled);
+export const useTillReceipt = (movementId: string | null) =>
+  useTillReceiptFor(movementId ? { movementId } : null);
 
 export const frontDeskKeys = {
   board: (date?: IsoDate, branchScopeId?: string | null) =>
-    ["frontDesk", "board", date ?? "today", branchScopeId ?? "all"] as const,
-  lookup: (q: string) => ["frontDesk", "lookup", q] as const,
-  stationBoard: ["frontDesk", "stationBoard"] as const,
+    endpointKeys.frontDesk.receptionBoardFor({
+      ...(date ? { date } : {}),
+      ...(branchScopeId ? { branchScopeId } : {}),
+    }),
+  lookup: (q: string) => endpointKeys.frontDesk.walkInLookupFor({ q }),
+  stationBoard: endpointKeys.frontDesk.stationBoard(),
   stationLookup: (q: string) => ["frontDesk", "stationLookup", q] as const,
-  visitors: (date?: IsoDate) => ["frontDesk", "visitors", date ?? "today"] as const,
-  venues: (date?: IsoDate) => ["frontDesk", "venues", date ?? "today"] as const,
-  passes: (date?: IsoDate) => ["frontDesk", "passes", date ?? "today"] as const,
-  approvals: (kind?: ApprovalKind) => ["frontDesk", "approvals", kind ?? "all"] as const,
-  till: ["frontDesk", "till"] as const,
-  tillDay: (date?: IsoDate) => ["frontDesk", "tillDay", date ?? "today"] as const,
-  receipt: (id: string) => ["frontDesk", "receipt", id] as const,
-  gates: ["frontDesk", "gates"] as const,
+  visitors: (date?: IsoDate) => endpointKeys.frontDesk.visitorLogFor(date ? { date } : {}),
+  venues: (date?: IsoDate) => endpointKeys.frontDesk.dayPassVenuesFor(date ? { date } : {}),
+  passes: (date?: IsoDate) => endpointKeys.frontDesk.dayPassesFor(date ? { date } : {}),
+  approvals: (kind?: ApprovalKind) => endpointKeys.frontDesk.approvalsFor(kind ? { kind } : {}),
+  till: endpointKeys.frontDesk.tillState(),
+  tillDay: (date?: IsoDate) => endpointKeys.frontDesk.tillDayFor(date ? { date } : {}),
+  receipt: (id: string) => endpointKeys.frontDesk.tillReceiptFor({ movementId: id }),
+  gates: endpointKeys.frontDesk.checkInGates(),
 };
 
 /** Options a screen may pass to a desk write (ACA-722, MB-7). */
@@ -104,27 +187,18 @@ function useDeskWrite<K extends keyof AcademorixClient>(
   return useMutation(deskWriteOptions(api, qc, method, extra, gcTime, options));
 }
 
-// --- reads ------------------------------------------------------------------------------------
 /**
- * Today's board; polls while mounted so arrivals from the gate and the app show up.
- * `branchScopeId` narrows it to the desk's branch (`useDeskBranch`).
+ * The reception screen's read (L-C1; `frontDesk.receptionScreen`, not_found while off). No person
+ * on it. Refreshed every 30 seconds while the screen is shown.
  */
-export const useReceptionBoard = (
-  date?: IsoDate,
-  enabled = true,
-  branchScopeId?: Id<"scope"> | null,
-) => {
+export const useReceptionScreen = (branchScopeId?: Id<"scope"> | null, enabled = true) => {
   const api = useApi();
   return useQuery({
-    queryKey: frontDeskKeys.board(date, branchScopeId),
-    queryFn: () =>
-      api.receptionBoard(
-        date || branchScopeId
-          ? { ...(date ? { date } : {}), ...(branchScopeId ? { branchScopeId } : {}) }
-          : undefined,
-      ),
-    refetchInterval: 20_000,
+    queryKey: ["frontDesk", "receptionScreen", branchScopeId ?? "all"] as const,
+    queryFn: () => api.receptionScreen(branchScopeId ? { branchScopeId } : undefined),
+    refetchInterval: 30_000,
     enabled,
+    retry: false,
   });
 };
 
@@ -183,31 +257,6 @@ export function useKioskAutoSignOutMinutes(branchId: string | null, enabled = tr
   const at = (s: typeof base) => s.data?.entries.find((e) => e.key === KIOSK_SIGN_OUT_KEY)?.value;
   return kioskAutoSignOutMinutes(at(node) ?? at(base));
 }
-/** Walk-in search; idle under 2 characters. */
-export const useWalkInLookup = (q: string) => {
-  const api = useApi();
-  const query = q.trim();
-  return useQuery({
-    queryKey: frontDeskKeys.lookup(query),
-    queryFn: () => api.walkInLookup({ q: query }),
-    enabled: query.length >= 2,
-    placeholderData: keepPreviousData,
-    staleTime: 15_000,
-  });
-};
-/**
- * The check-in station's board: counts and expected ids, never names (review M2). Polls while
- * mounted so gate and app arrivals show up. The tenant and scope are the session's.
- */
-export const useStationBoard = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: frontDeskKeys.stationBoard,
-    queryFn: () => api.stationBoard(),
-    refetchInterval: 20_000,
-    enabled,
-  });
-};
 /**
  * The station's search: exact first name + last initial ("Sam K"); idle until the query has both
  * (review H3). Nothing is kept once the screen is left (`gcTime: 0`).
@@ -224,95 +273,12 @@ export const useStationLookup = (q: string) => {
     gcTime: 0,
   });
 };
-export const useVisitorLog = (date?: IsoDate) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: frontDeskKeys.visitors(date),
-    queryFn: () => api.visitorLog(date ? { date } : undefined),
-    refetchInterval: 60_000,
-  });
-};
-export const useDayPassVenues = (date?: IsoDate) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: frontDeskKeys.venues(date),
-    queryFn: () => api.dayPassVenues(date ? { date } : undefined),
-  });
-};
-export const useDayPasses = (date?: IsoDate) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: frontDeskKeys.passes(date),
-    queryFn: () => api.dayPasses(date ? { date } : undefined),
-  });
-};
-export const useApprovals = (kind?: ApprovalKind, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: frontDeskKeys.approvals(kind),
-    queryFn: () => api.approvals(kind ? { kind } : undefined),
-    enabled,
-  });
-};
-
-/** The caller's till (open, or waiting for a variance review). */
-export const useTillState = (enabled = true) => {
-  const api = useApi();
-  return useQuery({ queryKey: frontDeskKeys.till, queryFn: () => api.tillState(), enabled });
-};
-/** End of day / Z-report for `date` (default today). */
-export const useTillDay = (date?: IsoDate, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: frontDeskKeys.tillDay(date),
-    queryFn: () => api.tillDay(date ? { date } : undefined),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
-};
-export const useTillReceipt = (movementId: string | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: frontDeskKeys.receipt(movementId ?? ""),
-    queryFn: () => api.tillReceipt({ movementId: movementId! }),
-    enabled: !!movementId,
-  });
-};
-
-/** The academy's active check-in gates (the staff phone's gate picker). */
-export const useCheckInGates = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: frontDeskKeys.gates,
-    queryFn: () => api.checkInGates(),
-    staleTime: 5 * 60_000,
-    enabled,
-  });
-};
-
-// --- writes -----------------------------------------------------------------------------------
-export const useDeskCheckIn = (options?: DeskWriteOptions) =>
-  useDeskWrite("deskCheckIn", ["safety", "coachToday", "event"], undefined, options);
-/** A band / QR read at a gate (NFC or camera on the staff phone). */
-export const useGateCheckIn = (options?: DeskWriteOptions) =>
-  useDeskWrite("gateCheckIn", ["safety", "coachToday", "event", "attendance"], undefined, options);
 /** A check-in at the station: the answer is a short label and counts, not the roster. */
 export const useStationCheckIn = (options?: DeskWriteOptions) =>
   useDeskWrite("stationCheckIn", ["safety", "coachToday", "event"], 0, options);
 // A pickup's answer names the child and the collector: keep it in memory no longer than it is shown.
 export const useDeskVerifyPickup = () =>
   useDeskWrite("deskVerifyPickup", ["safety"], 0, { networkMode: "always" });
-// The pickup release above is always "always" (F40), so it takes no option a screen could weaken.
-export const useCheckInVisitor = (options?: DeskWriteOptions) =>
-  useDeskWrite("checkInVisitor", [], undefined, options);
-export const useCheckOutVisitor = (options?: DeskWriteOptions) =>
-  useDeskWrite("checkOutVisitor", [], undefined, options);
-export const useAssignVisitorEscort = (options?: DeskWriteOptions) =>
-  useDeskWrite("assignVisitorEscort", [], undefined, options);
-export const useSellDayPass = () => useDeskWrite("sellDayPass", ["admin", "commerce", "invoices"]);
-export const useRedeemDayPass = () => useDeskWrite("redeemDayPass");
-export const useOpenTill = () => useDeskWrite("openTill");
-export const useRecordTillMovement = () => useDeskWrite("recordTillMovement");
 /** Settles an order on the caller's open till — commerce's order + invoice reads change too. */
 export const useTakeTillPayment = () =>
   useDeskWrite(
@@ -321,8 +287,3 @@ export const useTakeTillPayment = () =>
     undefined,
     { money: true },
   );
-export const useCloseTill = () => useDeskWrite("closeTill");
-export const useReviewTill = () => useDeskWrite("reviewTill");
-/** Decisions land in the owning modules: refresh their reads too. */
-export const useDecideApprovals = () =>
-  useDeskWrite("decideApprovals", ["admin", "athlete", "commerce", "family", "team", "myTeams"]);

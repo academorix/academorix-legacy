@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canOpenConsolePath,
   consoleAreaFor,
   consoleRoleCanOpen,
   grantsFromMe,
@@ -162,6 +163,15 @@ describe("the coach console", () => {
     expect(consoleRoleCanOpen("medical", "/people/guardians")).toBe(false);
   });
 
+  it("opens the Vision home (ACA-2830) to the roles that read camera health, and no other", () => {
+    expect(consoleAreaFor("/vision")?.id).toBe("vision");
+    for (const role of CONSOLE_ROLE_KEYS)
+      expect([role, consoleRoleCanOpen(role, "/vision")]).toEqual([
+        role,
+        role === "owner" || role === "admin" || role === "branch_manager",
+      ]);
+  });
+
   it("lets the desk roles open the invoice list to take a payment, and nothing else of finance", () => {
     for (const role of ["front_desk", "branch_manager", "finance", "owner", "admin"])
       expect([role, consoleRoleCanOpen(role, "/finance/invoices")]).toEqual([role, true]);
@@ -183,6 +193,33 @@ describe("the coach console", () => {
         expect([role, path, consoleRoleCanOpen(role, path)]).toEqual([role, path, true]);
     expect(consoleRoleCanOpen("coach", "/settings/general")).toBe(false);
     expect(consoleRoleCanOpen("owner", "/settings/general")).toBe(true);
+  });
+
+  // Workforce (ACA-1364): the console pages are for whoever runs or reads the rota; a staff member
+  // with only their own shifts (`workforce.self`) uses the staff app.
+  it("opens /workforce for workforce.view or workforce.manage only", () => {
+    const pages = [
+      "/workforce",
+      "/workforce/rota",
+      "/workforce/tasks",
+      "/workforce/checklists",
+      "/workforce/templates",
+    ];
+    for (const path of pages) expect(consoleAreaFor(path)?.id).toBe("workforce");
+    for (const role of ["owner", "admin", "branch_manager"])
+      for (const path of pages)
+        expect([role, path, consoleRoleCanOpen(role, path)]).toEqual([role, path, true]);
+    for (const role of ["coach", "head_coach", "front_desk", "finance", "medical", "dsl", "viewer"])
+      for (const path of pages)
+        expect([role, path, consoleRoleCanOpen(role, path)]).toEqual([role, path, false]);
+    const holding =
+      (...held: string[]) =>
+      (p: string) =>
+        p === "console.access" || held.includes(p);
+    expect(canOpenConsolePath(holding("workforce.view"), "/workforce/rota")).toBe(true);
+    expect(canOpenConsolePath(holding("workforce.manage"), "/workforce/templates")).toBe(true);
+    expect(canOpenConsolePath(holding("workforce.self"), "/workforce")).toBe(false);
+    expect(canOpenConsolePath(holding(), "/workforce")).toBe(false);
   });
 
   it("opens nothing for families, athletes or no role", () => {

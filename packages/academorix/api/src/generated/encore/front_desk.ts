@@ -225,6 +225,75 @@ export namespace front_desk {
         }
     }
 
+    /**
+     * A pinned announcement to families or members (title and a short body).
+     */
+    export interface ReceptionScreenNoticeWire {
+        id: string
+        title: string
+        body: string
+        translations: { [key: string]: {
+            title: string
+            body: string
+        } }
+        publishedAt: string
+    }
+
+    /**
+     * Today's match on the lobby screen: counts and club names only.
+     */
+    export interface ReceptionScreenScoreWire {
+        fixtureId: string
+        teamName: string
+        opponent: string | null
+        sportKey: string
+        startsAt: string
+        status: string
+        /**
+         * Null for a team under 9, and before a count exists.
+         */
+        ours: number | null
+
+        theirs: number | null
+        scoresHidden: boolean
+    }
+
+    /**
+     * A session on the lobby screen: never its title, notes, roster or a count of children.
+     */
+    export interface ReceptionScreenSessionWire {
+        eventId: string
+        teamName: string
+        /**
+         * training | match | trial
+         */
+        kind: string
+
+        sportKey: string
+        venue: string
+        startsAt: string
+        endsAt: string
+        /**
+         * upcoming | arriving | live | finished
+         */
+        phase: string
+
+        cancelled: boolean
+    }
+
+    export interface ReceptionScreenWire {
+        date: string
+        timeZone: string
+        /**
+         * The branch (scp_…) the screen is narrowed to; null = everything the caller may see.
+         */
+        branchId: string | null
+
+        sessions: ReceptionScreenSessionWire[]
+        scores: ReceptionScreenScoreWire[]
+        notices: ReceptionScreenNoticeWire[]
+    }
+
     export interface ReceptionSessionWire {
         eventId: string
         title: string

@@ -8,6 +8,7 @@ import { invoicePayments, post } from "./ledger";
 import { actorUserId, userActor, writeOp } from "./op";
 import { holds, me, read, staff } from "./shared";
 import type { Money } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Reversing a payment recorded in error (audit 1, L7): a cash, bank-transfer or card-terminal
@@ -43,6 +44,7 @@ export const invoicePaymentsList = api(
   async (req: { id: string }): Promise<{ payments: InvoicePaymentWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
         throw coded.permissionDenied(
           "commerce_your_role_cannot_see_payments",
@@ -119,6 +121,7 @@ export const reverseInvoicePayment = api(
   ): Promise<{ invoiceId: string; status: string; amountDue: Money; reversed: Money }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       const invoiceUuid = fromPublicId("invoice", req.id);
       const paymentUuid = fromPublicId("ledgerTxn", req.paymentId);

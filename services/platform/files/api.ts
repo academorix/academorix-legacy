@@ -4,9 +4,11 @@ import {
   ASSISTANT_ATTACHMENT_MESSAGE,
   ASSISTANT_ATTACHMENT_PURPOSE,
   ASSISTANT_ATTACHMENT_TTL_MS,
+  MATCH_NOTE_PURPOSE,
   SITE_IMAGE_MIMES,
   storageRefusalBytes,
   validateFile,
+  VOICE_NOTE_TYPES,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
@@ -41,12 +43,22 @@ import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
+import { DOWNLOAD_TTL_S, downloadTtlSeconds } from "./voice-link";
 import { hasPdfMagic, needsPdfMagic, NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE } from "./pdf-magic";
 import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpose";
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
+import { VENUE_RECORDING_PURPOSE } from "./venue-recording-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
 import { CLIP_OUTPUT_FILE, readJobOutput } from "./video-job-files";
+import {
+  isParquet,
+  TRACKING_MAX_BYTES,
+  TRACKING_MIME,
+  TRACKING_OUTPUT_NAME,
+  trackingOwnerOk,
+  VIDEO_TRACKING_PURPOSE,
+} from "./video-tracking-rules";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
@@ -72,7 +84,8 @@ const HIGHLIGHT_MAX_BYTES = 40 * 1024 * 1024;
  * file moves to `scanning`, joins the scan queue and `file-uploaded` goes out. The scanner
  * (`scan.ts`: local EICAR check, or GuardDuty Malware Protection for S3 via a scan-staging
  * copy) marks it `clean`, or quarantines it (`infected` / `unscannable`: object removed,
- * never downloadable). Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
+ * never downloadable). Downloads: a signed GET URL (5 minutes; a message's voice note its length
+ * plus a minute, `voice-link.ts`) for a clean file, to its uploader, the readers
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
  * receipts and finance documents). An export job's file (purpose `export`, row 20.14) answers its
@@ -167,6 +180,29 @@ const PURPOSES = [
   // engine for that question's steps (a two-minute signed URL, `assistant-attachment.ts`) and
   // removed a day after upload (the export purge queue).
   ASSISTANT_ATTACHMENT_PURPOSE,
+  // ACA-2584 (CTO ruling, FIG-88): the scan of a guardian's signed paper consent form (photo,
+  // medical, emergency treatment, transport; trial video). Private, scanned, never public, never a
+  // variant; once attached it belongs to that one paper form record for good (ONE_OWNER_PURPOSES)
+  // and its removal is strict (it shows a child's name and a guardian's signature). Readers are
+  // never granted: `downloadUrl` answers its uploader only, and everyone else gets a 5-minute link
+  // through the owner service's `ownedFileUrl` after its own check (safety: the child's guardians
+  // and staff who see the consent report; people: trial staff and the trialist's guardian).
+  "consent_paper_form",
+  // video-analysis (ADR 0080): a match's tracking file (every track's position per analysed frame,
+  // Parquet), copied from the analysis job's outputs and owned by the match. Sealed: never signed
+  // by `downloadUrl` or `ownedFileUrl`; only the Doha CPU job reads it (`videoJobTrackingInputUrl`).
+  // Strict removal; removed with the raw video (30 days), the match and the academy, and replaced
+  // by its rewrite without a withdrawn athlete's tracks.
+  VIDEO_TRACKING_PURPOSE,
+  // facilities (ACA-2832): a venue recorder's recording of a session, uploaded by the box itself in
+  // parts like a match video and owned by the recording (`vcr_`). Sealed like a match video: never
+  // signed by `downloadUrl` or `ownedFileUrl`, its uploader included; purged after 30 days.
+  VENUE_RECORDING_PURPOSE,
+  // video-analysis (ACA-1430, flag `video.matchNote`): a coach's spoken note on a match. Audio only
+  // (the voice-note types, 5 MB, 5 minutes). Video-analysis attaches it to the match and is the only
+  // service that signs it (`ownedFileUrl`, after its own coach check); never readable through
+  // `downloadUrl`, its uploader included.
+  MATCH_NOTE_PURPOSE,
 ] as const;
 
 /**
@@ -190,6 +226,9 @@ export const MEDIADAY_PURPOSES: ReadonlySet<string> = new Set([
   "portrait_kit",
   "portrait_result",
 ]);
+
+/** Showcase's rendered outputs (spec 059): private, signed only through Showcase. */
+export const SHOWCASE_OUTPUT_PURPOSE = "showcase_output";
 
 /**
  * Safety records (owner rule, November 2026: child safety is never metered and never locked by a
@@ -243,7 +282,6 @@ async function isOwnSafetyUpload(a: AuthData & { tenantID: string }, fileId: str
 }
 
 const UPLOAD_TTL_S = 15 * 60;
-const DOWNLOAD_TTL_S = 5 * 60;
 
 export interface StoredFileWire {
   id: string;
@@ -450,8 +488,12 @@ export const requestUpload = api(
       // A website download is a PDF (canvas EditorEmbedBlocks).
       if (req.purpose === SITE_DOWNLOAD_PURPOSE && req.mime !== SITE_DOWNLOAD_MIME)
         throw coded.invalidArgument("files_invalid_argument", "A website download must be a PDF");
-      // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
-      // same scan queue as every upload and is not attachable or downloadable before a verdict.
+      // A coach's spoken note on a match is a voice recording and nothing else.
+      if (req.purpose === MATCH_NOTE_PURPOSE && !VOICE_NOTE_TYPES[req.mime])
+        throw coded.invalidArgument("files_invalid_argument", "A match note is a voice recording");
+      // Audio is admitted only as a message's voice note or a match's spoken note (≤ 5 MB,
+      // ≤ 5 minutes); it takes the same scan queue as every upload and is not attachable or
+      // downloadable before a verdict.
       // An SVG only as the academy logo, behind the flag (V10); off, it is refused as before.
       const allowSvg =
         req.mime === SVG_MIME &&
@@ -465,7 +507,7 @@ export const requestUpload = api(
           sha256: req.sha256 ?? null,
           durationSeconds: req.durationSeconds ?? null,
         },
-        { voice: req.purpose === "message", allowSvg },
+        { voice: req.purpose === "message" || req.purpose === MATCH_NOTE_PURPOSE, allowSvg },
       );
       if (why) throw coded.invalidArgument("files_invalid_argument", why);
       // An assistant attachment is an image the model reads (no HEIC) or a PDF (ACA-1513).
@@ -776,8 +818,19 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // mediaday (`ownedFileUrl`), after its consent and approval checks; never by the generic
     // route, not even for its uploader.
     MEDIADAY_PURPOSES.has(f.purpose) ||
+    // A Showcase output (spec 059) is signed only through Showcase, after it checks again that
+    // every picture is still listed and every athlete shown still consents; never by this route.
+    f.purpose === SHOWCASE_OUTPUT_PURPOSE ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
     f.purpose === SKILL_CLIP_PURPOSE ||
+    // A match's tracking file (ADR 0080): only the Doha CPU job reads it, through its own link.
+    f.purpose === VIDEO_TRACKING_PURPOSE ||
+    // A venue recorder's recording (ACA-2832) answers nobody, like a match's raw video.
+    f.purpose === VENUE_RECORDING_PURPOSE ||
+    // A coach's spoken note on a match (ACA-1430) is signed only through video-analysis
+    // (`ownedFileUrl`), after it checked the coach and the match; never by the generic route, not
+    // even for its uploader. A coach may say a child's name in it.
+    f.purpose === MATCH_NOTE_PURPOSE ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
     // signed for nobody, its uploader included, from the moment it is hidden.
     f.hiddenAt != null;
@@ -822,10 +875,13 @@ export const downloadUrl = api(
         variant != null && f.variants.includes(variant)
           ? variantKey(f.objectKey, variant)
           : f.objectKey;
-      const signed = await careFiles.signedDownloadUrl(key, { ttl: DOWNLOAD_TTL_S });
+      // A message's voice note is signed for one playback only (FU 47, `voice-link.ts`): the
+      // link anyone holding a copy could replay lives for the note's length plus a minute.
+      const ttl = downloadTtlSeconds(f);
+      const signed = await careFiles.signedDownloadUrl(key, { ttl });
       return {
         url: signed.url,
-        expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
         file: fileWire(f),
       };
     }),
@@ -845,7 +901,12 @@ export const fileStatus = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: fileId as never }),
       );
-      if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
+      // The recorder of a spoken note (ACA-1430) polls the check on their own upload: the status
+      // only, never a link (the generic download stays sealed for a `match_note` file).
+      const ownMatchNote =
+        !!f && f.purpose === MATCH_NOTE_PURPOSE && f.uploadedBy === a.userID && !f.hiddenAt;
+      if (!f || !(mayRead(a, f) || ownMatchNote))
+        throw coded.notFound("files_file_not_found", "file not found");
       // Suspended: the status of a safety record's file only (an upload a safety act needs);
       // anything else answers like every other call of a suspended academy.
       if (a.tenantStatus === "suspended" && !SAFETY_UPLOAD_PURPOSES.has(f.purpose))
@@ -869,6 +930,11 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   // A child's reference and kit photos belong to one athlete's portrait job (Media day).
   "portrait_reference",
   "portrait_kit",
+  // A signed paper consent form belongs to its one paper form record (ACA-2584).
+  "consent_paper_form",
+  // A spoken note belongs to the one match it was kept with (ACA-1430): attached to another match
+  // it would stop signing for the first.
+  MATCH_NOTE_PURPOSE,
 ]);
 
 /**
@@ -884,6 +950,12 @@ const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
   // A website picture may show children and is deleted when photo consent is withdrawn: the
   // original and every width must be gone, or the row stays and the removal is retried.
   SITE_IMAGE_PURPOSE,
+  // A scan of a signed paper consent form shows a child's name and a guardian's signature
+  // (ACA-2584): a failed delete keeps the row for the owner's retry.
+  "consent_paper_form",
+  // A match's tracking file holds children's positions: a rewrite after a consent withdrawal must
+  // leave no old copy, so its removal is retried until the object is gone (ADR 0080).
+  VIDEO_TRACKING_PURPOSE,
 ]);
 
 /**
@@ -923,7 +995,11 @@ export function fileObjectKeys(
 ): CleanupKey[] {
   const keys: CleanupKey[] = [];
   const care = (objectKey: string) => keys.push({ bucket: "care-files", objectKey });
-  if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+  if (
+    f.purpose === MATCH_VIDEO_PURPOSE ||
+    f.purpose === SKILL_CLIP_PURPOSE ||
+    f.purpose === VENUE_RECORDING_PURPOSE
+  )
     for (const k of videoPartKeys(f.objectKey, f.sizeBytes, FAKE_PART_BYTES)) care(k);
   else care(f.objectKey);
   const variants = f.variants.filter(isVariant);
@@ -1089,7 +1165,11 @@ export const removeOwnedFiles = api(
         // A video's copy in the real bucket goes with that bucket's own part layout (K10); its parts
         // in care-files (the local fake) are among `fileObjectKeys`. A real bucket error throws:
         // the rows stay `removing` for the owner's retry.
-        if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+        if (
+          f.purpose === MATCH_VIDEO_PURPOSE ||
+          f.purpose === SKILL_CLIP_PURPOSE ||
+          f.purpose === VENUE_RECORDING_PURPOSE
+        )
           await removeFromVideoBucket(f.objectKey, f.sizeBytes);
         if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) await removeStrictFile(f);
         else {
@@ -1206,6 +1286,12 @@ const GENERATED: Record<string, readonly string[]> = {
   // Media day (services/coaching/mediaday): the portrait a job made, owned by the athlete;
   // removed with the athlete's consent withdrawal. Image types as `checkPortraitResult` accepts.
   portrait_result: ["image/png", "image/jpeg", "image/webp"],
+  // A match's tracking file (ADR 0080), copied from the analysis job's outputs by video-analysis.
+  [VIDEO_TRACKING_PURPOSE]: [TRACKING_MIME],
+  // Showcase (spec 059, services/comms/showcase): a rendered output, owned by the output. Private:
+  // signed only through Showcase (`ownedFileUrl`) after its consent checks; hidden with every copy
+  // on a take-down (`takeDownShowcaseOutputs`). Written without metadata by the renderer.
+  showcase_output: ["image/png", "image/webp", "video/mp4"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 /** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */
@@ -1265,7 +1351,9 @@ async function storeGeneratedBytes(
     ? EXPORT_MAX_BYTES
     : HIGHLIGHT_PURPOSES.has(req.purpose)
       ? HIGHLIGHT_MAX_BYTES
-      : GENERATED_MAX_BYTES;
+      : req.purpose === VIDEO_TRACKING_PURPOSE
+        ? TRACKING_MAX_BYTES
+        : GENERATED_MAX_BYTES;
   if (bytes.length === 0 || bytes.length > max)
     throw coded.invalidArgument(
       "files_generated_file_is_empty_or_too",
@@ -1320,10 +1408,12 @@ async function storeGeneratedBytes(
 }
 
 /**
- * Copy one clip a Doha CPU job wrote into its file slot, as the person who started the job
+ * Copy one file a Doha CPU job wrote into its file slot, as the person who started the job
  * (video-analysis' server-built caller; the tenant comes from the caller, never the request): a
- * blurred MP4 named by its clip or reel id, at most a reel's size, stored like a generated file
- * (scan queue, plan storage room, `file-uploaded`). The job's copy goes when the job settles.
+ * blurred MP4 named by its clip or reel id, at most a reel's size, or a match's tracking file
+ * (`tracking.parquet`, ADR 0080: a Parquet file, owned by a match, at most 128 MB), stored like a
+ * generated file (scan queue, plan storage room, `file-uploaded`). The job's copy goes when the job
+ * settles.
  */
 export const storeVideoJobOutput = api(
   {
@@ -1344,15 +1434,19 @@ export const storeVideoJobOutput = api(
   }): Promise<{ file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!HIGHLIGHT_PURPOSES.has(req.purpose) || !CLIP_OUTPUT_FILE.test(req.name))
-        throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
-      assertGeneratedKind(req.purpose, "video/mp4");
+      const tracking = req.purpose === VIDEO_TRACKING_PURPOSE;
+      const known = tracking
+        ? req.name === TRACKING_OUTPUT_NAME && trackingOwnerOk(req.ownerId)
+        : HIGHLIGHT_PURPOSES.has(req.purpose) && CLIP_OUTPUT_FILE.test(req.name);
+      if (!known) throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
+      const mime = tracking ? TRACKING_MIME : "video/mp4";
+      assertGeneratedKind(req.purpose, mime);
       const bytes = await readJobOutput(
         a.tenantID,
         req.jobId,
         req.attempt,
         req.name,
-        HIGHLIGHT_MAX_BYTES,
+        tracking ? TRACKING_MAX_BYTES : HIGHLIGHT_MAX_BYTES,
         () =>
           coded.invalidArgument(
             "files_generated_file_is_empty_or_too",
@@ -1360,9 +1454,12 @@ export const storeVideoJobOutput = api(
           ),
       );
       if (!bytes) throw coded.notFound("files_job_output_not_found", "the job left no such file");
+      // A tracking file is Parquet or nothing (the worker writes no other format).
+      if (tracking && !isParquet(bytes))
+        throw coded.invalidArgument("files_not_a_tracking_file", "not a tracking file");
       return storeGeneratedBytes(
         a,
-        { purpose: req.purpose, ownerId: req.ownerId, name: req.fileName, mime: "video/mp4" },
+        { purpose: req.purpose, ownerId: req.ownerId, name: req.fileName, mime },
         bytes,
       );
     }),
@@ -1401,6 +1498,9 @@ export const ownedFileUrl = api(
       fromPublicId("file", req.fileId);
       if (req.variant != null && !isVariant(req.variant))
         throw coded.invalidArgument("files_unknown_variant", "unknown variant");
+      // A tracking file (ADR 0080) is read by the Doha CPU job only, never through a signed link.
+      if (req.purpose === VIDEO_TRACKING_PURPOSE || req.purpose === VENUE_RECORDING_PURPOSE)
+        throw coded.notFound("files_file_not_found", "file not found");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {
           id: req.fileId as never,

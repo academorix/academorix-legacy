@@ -1,7 +1,9 @@
 /**
  * New section types of the "integrations" area of the 2026-11 redesign: the directory
  * `/integrations` (board LandIntegrations, canvas v21-4) and one page per provider at
- * `/integrations/<slug>` (board LandIntegrationDetail, worked on QuickBooks). Mirror:
+ * `/integrations/<slug>` (board LandIntegrationDetail, worked on QuickBooks), and the integrations
+ * hub that `/integrations` became (ACA-2609, boards AppsStoreHub v94: `integrationsHub`,
+ * `integrationsApps`, `integrationsRequest`). Mirror:
  * `apps/studio/schemaTypes/sections/land/integrations.ts`; drawn by
  * `apps/web/components/land/sections/integrations/`.
  *
@@ -87,6 +89,8 @@ export interface IntegrationsDirectorySection extends SectionBase {
   /** "All categories". */
   allCategories: string;
   categoryLabel: string;
+  /** Accessible name and tooltip of the category picker's icon-only open button: "Show categories". */
+  categoryTrigger: string;
   statusLabel: string;
   /** "All {count}", "Live {count}", "Coming {count}". */
   allStatus: string;
@@ -110,7 +114,10 @@ export interface IntegrationsControlsSection extends SectionBase {
   shot: ProductShot;
 }
 
-/** `integrationsReach` — what to do when a tool is not listed: three boxes. */
+/**
+ * `integrationsReach` — what to do when a tool is not listed: up to three boxes, each drawn only where
+ * it is true (`hubReachItems` in lib/apps-store/hub.ts).
+ */
 export interface IntegrationsReachSection extends SectionBase {
   _type: "integrationsReach";
   title: string;
@@ -118,7 +125,11 @@ export interface IntegrationsReachSection extends SectionBase {
     title: string;
     body: string;
     icon: IconKey;
-    /** Show this provider's status chip (a catalogue slug); the status is the catalogue's. */
+    /**
+     * The connection (a catalogue slug) the box is true for: drawn, with that status chip, only while
+     * it reads Live where the page is served. A box with none (write to us) is drawn only where the
+     * store's request slab is not.
+     */
     statusOf?: string;
     link?: LinkRef;
   }[];
@@ -155,6 +166,79 @@ export interface IntegrationsCloseSection extends SectionBase {
    * hero. Without it, Book a demo is lime here; the trial never is.
    */
   quiet?: boolean;
+}
+
+/**
+ * The apps of the store a connection lives in, as the hub names them (`lib/apps-store/hub.ts`,
+ * `HUB_APP_KEYS`): which connection lives in which app is code; only the app's name is content.
+ */
+export type IntegrationsHubAppKey =
+  | "payments"
+  | "text-messages"
+  | "email-delivery"
+  | "whatsapp"
+  | "accounting"
+  | "calendar"
+  | "wearables"
+  | "ads-connector"
+  | "sign-in"
+  | "support-desk"
+  | "automation"
+  | "developer-api";
+
+/**
+ * `integrationsHub` — the integrations hub's hero (ACA-2609; boards AppsStoreHub, Dark and Phone
+ * P1-P2; docs/standards/ui.md "The integrations hub"): the words beside the drift-and-connect
+ * drawing of every connection around Academorix. Which connections there are, their status, marks
+ * and places come from the catalogue (`lib/apps-store/hub.ts`); the counts fill `{count}`.
+ */
+export interface IntegrationsHubSection extends SectionBase {
+  _type: "integrationsHub";
+  title: string;
+  /** Beside the eyebrow: "{count} connections". */
+  summary: string;
+  body: string;
+  /** "Book a demo": the page's one lime action. */
+  demo: LinkRef;
+  /** "Open the Apps store": the store's home, drawn only where the store serves. */
+  store: string;
+  /** Where the store does not serve: "How Apps works" (`/product/apps`). */
+  storeClosed: LinkRef;
+  /** The legend: "Live today: {count}", "Coming: {count}", "Works with, not endorsed by". */
+  liveKey: string;
+  comingKey: string;
+  worksWith: string;
+  /** The motion's button: "Pause animation" / "Play animation". */
+  pause: string;
+  play: string;
+}
+
+/**
+ * `integrationsApps` — the hub's directory, "Every connection, by what it does": one card per
+ * connection with its category, status and "In the app: <app>". Connections, categories and
+ * statuses are the catalogue's; the category words are the page's `integrationsWords`.
+ */
+export interface IntegrationsAppsSection extends SectionBase {
+  _type: "integrationsApps";
+  title: string;
+  lede: string;
+  /** At the head's end: "Open the Apps store", drawn only where the store serves. */
+  store: string;
+  /** Where the store does not serve: "How Apps works" (`/product/apps`). */
+  storeClosed: LinkRef;
+  /** Under a card's head: "In the app: {app}." */
+  inApp: string;
+  /** Each app's name, by the hub's app key. */
+  apps: { _key?: string; key: IntegrationsHubAppKey; name: string }[];
+}
+
+/**
+ * `integrationsRequest` — the store's lime request slab on the hub. Its words are the store's own
+ * (`appsStoreHome.request`), so the hub and the store ask the same way; it is drawn only where the
+ * store serves, and its action opens the store's request dialog (`#request`, ACA-2607).
+ */
+export interface IntegrationsRequestSection extends SectionBase {
+  _type: "integrationsRequest";
 }
 
 /** A row of a provider's sync log, as the hero's phone card lists it. */
@@ -296,6 +380,9 @@ export type LandIntegrationsSection =
   | IntegrationsReachSection
   | IntegrationsNextSection
   | IntegrationsCloseSection
+  | IntegrationsHubSection
+  | IntegrationsAppsSection
+  | IntegrationsRequestSection
   | IntegrationHeroSection
   | IntegrationBodySection
   | IntegrationAlikeSection;

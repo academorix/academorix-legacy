@@ -10,9 +10,28 @@
  * → confirm. The first code is the LAST step: Better Auth turns two-step on with it and identity
  * upgrades this session in place (operator-sign-in.ts), so the gate opens the moment it is
  * accepted; the backup codes are saved before that, while nothing has changed yet.
- * The passkey path: choose → passkey (one assertion with the new passkey upgrades the session).
+ * The passkey path: choose → passkeyCodes (when the server issued backup codes with the passkey:
+ * an account with no unused ones, or one enrolling after an approved recovery; ACA-2707) → passkey
+ * (one assertion with the new passkey upgrades the session). The codes are saved before the
+ * assertion, so the gate never opens without them.
  */
-export type EnrolStep = "choose" | "password" | "scan" | "codes" | "confirm" | "passkey";
+export type EnrolStep =
+  | "choose"
+  | "password"
+  | "scan"
+  | "codes"
+  | "confirm"
+  | "passkeyCodes"
+  | "passkey"
+  /** ACA-2764: the floor's new set of backup codes (both factors exist, none left). */
+  | "moreCodes"
+  /** ACA-2764: the proof is too old for an enrolment; confirm it's you, then carry on. */
+  | "reconfirm";
+
+/** After a passkey is registered: the backup codes first when the server issued any. */
+export function afterPasskeyRegistered(codes: readonly string[]): EnrolStep {
+  return codes.length > 0 ? "passkeyCodes" : "passkey";
+}
 
 /**
  * Where "Use an authenticator app" goes first: shared with the console (`twoFactorEnrolStart`

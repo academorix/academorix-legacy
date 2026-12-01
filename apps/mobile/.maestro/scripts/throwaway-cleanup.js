@@ -1,6 +1,6 @@
 // ACA-278 (onFlowComplete, pass or fail): the front desk removes the throwaway guardian from the
 // athlete again, so staging's demo family is left as it was. The account itself stays marked for
-// deletion and the daily erase job removes it after 30 days. Never fails the flow: a refusal is
+// deletion and the hourly erase job removes it within 30 days. Never fails the flow: a refusal is
 // printed with its status only.
 // env: API_URL.
 const t = output.throwaway;

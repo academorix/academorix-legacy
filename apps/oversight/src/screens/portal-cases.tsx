@@ -5,10 +5,8 @@ import { useNavigate } from "react-router";
 
 import { Ltr, useCaseWords } from "@/components/case-kit";
 import { Panel, QueryState } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { StatusChip, EmptyState, PageHeader, PageShell } from "@academorix/console-kit";
 import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { PortalAppealSheet } from "@/components/portal-appeal-sheet";
 import { useRouteSheet } from "@/lib/drawer";

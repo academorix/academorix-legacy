@@ -20,11 +20,16 @@ export const EVENT_NOTICE_KINDS = [
   "closure_started",
   "closure_cancelled",
   "account_deletion_requested",
+  "account_deletion_confirm",
   "account_erased",
   "erasure_certificate_issued",
   "role_granted",
   "role_changed",
   "role_revoked",
+  // ACA-2774: an ownership offer to the person offered it, and its answer to the owner
+  "ownership_offered",
+  "ownership_declined",
+  "ownership_cancelled",
   "invite_expiring",
   "dispute_opened",
   "invoice_voided",
@@ -125,7 +130,13 @@ const en: Table = {
   account_deletion_requested: {
     subject: "We received your request to delete your account",
     eyebrow: "Privacy",
-    body: "Your account will be erased after the 30-day grace period. You were signed out everywhere. If this wasn't you, contact your academy straight away.",
+    body: "Your account data will be erased within 30 days. You were signed out everywhere. If this wasn't you, contact your academy straight away.",
+  },
+  account_deletion_confirm: {
+    subject: "Confirm you want to delete your Academorix account",
+    eyebrow: "Privacy",
+    body: "Someone asked on academorix.com to delete the Academorix account that uses this email address. If it was you, open the link below and confirm. The link works for 60 minutes and only once. Your account data is then erased within 30 days. If it wasn't you, ignore this email: nothing changes.",
+    cta: "Confirm the deletion",
   },
   account_erased: {
     subject: "Your account was erased",
@@ -158,6 +169,23 @@ const en: Table = {
     eyebrow: "Access",
     body: "A role you held was taken away. If you think this is a mistake, ask the academy's owner.",
     detailLabel: "Role",
+  },
+  ownership_offered: {
+    subject: "You were offered ownership",
+    eyebrow: "Ownership",
+    body: "An owner offered to hand ownership to you. Open the console to accept or decline: you'll confirm it's you. The offer lapses after 7 days, and nothing changes until you accept.",
+    cta: "Open the console",
+  },
+  ownership_declined: {
+    subject: "Your ownership offer was declined",
+    eyebrow: "Ownership",
+    body: "The person you offered ownership to declined it. Nothing changed: you are still the owner.",
+    cta: "Open the console",
+  },
+  ownership_cancelled: {
+    subject: "An ownership offer to you was withdrawn",
+    eyebrow: "Ownership",
+    body: "The owner withdrew the offer to hand ownership to you. Nothing changed.",
   },
   invite_expiring: {
     subject: "Your invitation expires soon",
@@ -294,7 +322,13 @@ const ar: Table = {
   account_deletion_requested: {
     subject: "استلمنا طلب حذف حسابك",
     eyebrow: "الخصوصية",
-    body: "سيُمحى حسابك بعد فترة سماح مدتها 30 يوماً، وسُجّل خروجك من كل مكان. إن لم تكن أنت، تواصل مع أكاديميتك فوراً.",
+    body: "ستُمحى بيانات حسابك خلال 30 يوماً، وسُجّل خروجك من كل مكان. إن لم تكن أنت، تواصل مع أكاديميتك فوراً.",
+  },
+  account_deletion_confirm: {
+    subject: "أكّد رغبتك في حذف حسابك في Academorix",
+    eyebrow: "الخصوصية",
+    body: "طلب أحدهم على academorix.com حذف حساب Academorix الذي يستخدم عنوان البريد الإلكتروني هذا. إن كنت أنت، فافتح الرابط أدناه وأكّد الحذف. يعمل الرابط مدة 60 دقيقة ولمرة واحدة فقط، ثم تُمحى بيانات حسابك خلال 30 يوماً. وإن لم تكن أنت، فتجاهل هذه الرسالة ولن يتغيّر شيء.",
+    cta: "تأكيد الحذف",
   },
   account_erased: {
     subject: "تم محو حسابك",
@@ -327,6 +361,23 @@ const ar: Table = {
     eyebrow: "الوصول",
     body: "سُحب منك دور كنت تشغله. إن ظننت أن ذلك خطأ، اسأل مالك الأكاديمية.",
     detailLabel: "الدور",
+  },
+  ownership_offered: {
+    subject: "عُرضت عليك الملكية",
+    eyebrow: "الملكية",
+    body: "عرض عليك أحد المالكين أن يسلّمك الملكية. افتح لوحة التحكم لتقبل أو ترفض، وستؤكد أنك أنت. ينتهي العرض بعد 7 أيام، ولا يتغيّر شيء حتى تقبل.",
+    cta: "فتح لوحة التحكم",
+  },
+  ownership_declined: {
+    subject: "رُفض عرض الملكية الذي قدّمته",
+    eyebrow: "الملكية",
+    body: "رفض الشخص الذي عرضت عليه الملكية العرض. لم يتغيّر شيء: ما زلت المالك.",
+    cta: "فتح لوحة التحكم",
+  },
+  ownership_cancelled: {
+    subject: "سُحب عرض الملكية المقدَّم إليك",
+    eyebrow: "الملكية",
+    body: "سحب المالك عرض تسليمك الملكية. لم يتغيّر شيء.",
   },
   invite_expiring: {
     subject: "دعوتك على وشك الانتهاء",
@@ -463,7 +514,13 @@ const ru: Table = {
   account_deletion_requested: {
     subject: "Мы получили запрос на удаление аккаунта",
     eyebrow: "Конфиденциальность",
-    body: "Аккаунт будет удалён после 30-дневного льготного периода; вы вышли отовсюду. Если это были не вы, немедленно свяжитесь с академией.",
+    body: "Данные аккаунта будут удалены в течение 30 дней; вы вышли отовсюду. Если это были не вы, немедленно свяжитесь с академией.",
+  },
+  account_deletion_confirm: {
+    subject: "Подтвердите удаление аккаунта Academorix",
+    eyebrow: "Конфиденциальность",
+    body: "На academorix.com запросили удаление аккаунта Academorix, привязанного к этому адресу электронной почты. Если это были вы, откройте ссылку ниже и подтвердите удаление. Ссылка действует 60 минут и только один раз. После этого данные аккаунта будут удалены в течение 30 дней. Если это были не вы, просто проигнорируйте это письмо: ничего не изменится.",
+    cta: "Подтвердить удаление",
   },
   account_erased: {
     subject: "Ваш аккаунт удалён",
@@ -496,6 +553,23 @@ const ru: Table = {
     eyebrow: "Доступ",
     body: "Роль, которая у вас была, отозвана. Если это ошибка, обратитесь к владельцу академии.",
     detailLabel: "Роль",
+  },
+  ownership_offered: {
+    subject: "Вам предложили стать владельцем",
+    eyebrow: "Владение",
+    body: "Владелец предложил передать вам права владения. Откройте консоль, чтобы принять или отклонить предложение: потребуется подтвердить, что это вы. Предложение действует 7 дней, и до вашего согласия ничего не меняется.",
+    cta: "Открыть консоль",
+  },
+  ownership_declined: {
+    subject: "Ваше предложение о передаче владения отклонено",
+    eyebrow: "Владение",
+    body: "Человек, которому вы предложили права владения, отказался. Ничего не изменилось: вы по-прежнему владелец.",
+    cta: "Открыть консоль",
+  },
+  ownership_cancelled: {
+    subject: "Предложение о передаче вам владения отозвано",
+    eyebrow: "Владение",
+    body: "Владелец отозвал предложение передать вам права владения. Ничего не изменилось.",
   },
   invite_expiring: {
     subject: "Срок вашего приглашения скоро истекает",
@@ -632,7 +706,13 @@ const hi: Table = {
   account_deletion_requested: {
     subject: "हमें आपका खाता हटाने का अनुरोध मिल गया है",
     eyebrow: "गोपनीयता",
-    body: "30 दिनों की छूट अवधि के बाद आपका खाता मिटा दिया जाएगा। आपको हर जगह से साइन आउट कर दिया गया है। अगर यह आपने नहीं किया, तो तुरंत अपनी अकादमी से संपर्क करें।",
+    body: "आपके खाते का डेटा 30 दिनों के भीतर मिटा दिया जाएगा। आपको हर जगह से साइन आउट कर दिया गया है। अगर यह आपने नहीं किया, तो तुरंत अपनी अकादमी से संपर्क करें।",
+  },
+  account_deletion_confirm: {
+    subject: "पुष्टि करें कि आप अपना Academorix खाता हटाना चाहते हैं",
+    eyebrow: "गोपनीयता",
+    body: "किसी ने academorix.com पर इस ईमेल पते वाले Academorix खाते को हटाने का अनुरोध किया है। अगर यह आप थे, तो नीचे दिया गया लिंक खोलें और पुष्टि करें। यह लिंक 60 मिनट तक और केवल एक बार काम करता है। इसके बाद आपके खाते का डेटा 30 दिनों के भीतर मिटा दिया जाएगा। अगर यह आप नहीं थे, तो इस ईमेल को अनदेखा करें: कुछ नहीं बदलेगा।",
+    cta: "हटाने की पुष्टि करें",
   },
   account_erased: {
     subject: "आपका खाता मिटा दिया गया है",
@@ -665,6 +745,23 @@ const hi: Table = {
     eyebrow: "एक्सेस",
     body: "आपकी एक भूमिका हटा दी गई है। अगर आपको लगता है कि यह गलती है, तो अकादमी के मालिक से पूछें।",
     detailLabel: "भूमिका",
+  },
+  ownership_offered: {
+    subject: "आपको स्वामित्व की पेशकश की गई",
+    eyebrow: "स्वामित्व",
+    body: "एक स्वामी ने आपको स्वामित्व सौंपने की पेशकश की है। स्वीकार या अस्वीकार करने के लिए कंसोल खोलें: आपको पुष्टि करनी होगी कि यह आप ही हैं। पेशकश 7 दिनों बाद समाप्त हो जाती है, और आपके स्वीकार करने तक कुछ नहीं बदलता।",
+    cta: "कंसोल खोलें",
+  },
+  ownership_declined: {
+    subject: "आपकी स्वामित्व पेशकश अस्वीकार कर दी गई",
+    eyebrow: "स्वामित्व",
+    body: "जिस व्यक्ति को आपने स्वामित्व की पेशकश की थी, उसने उसे अस्वीकार कर दिया। कुछ नहीं बदला: आप अब भी स्वामी हैं।",
+    cta: "कंसोल खोलें",
+  },
+  ownership_cancelled: {
+    subject: "आपको दी गई स्वामित्व पेशकश वापस ले ली गई",
+    eyebrow: "स्वामित्व",
+    body: "स्वामी ने आपको स्वामित्व सौंपने की पेशकश वापस ले ली। कुछ नहीं बदला।",
   },
   invite_expiring: {
     subject: "आपका निमंत्रण जल्द समाप्त हो रहा है",
@@ -801,7 +898,13 @@ const ur: Table = {
   account_deletion_requested: {
     subject: "ہمیں آپ کا اکاؤنٹ حذف کرنے کی درخواست موصول ہو گئی",
     eyebrow: "رازداری",
-    body: "30 دن کی مہلت کے بعد آپ کا اکاؤنٹ مٹا دیا جائے گا۔ آپ کو ہر جگہ سے سائن آؤٹ کر دیا گیا ہے۔ اگر یہ آپ نے نہیں کیا تو فوراً اپنی اکیڈمی سے رابطہ کریں۔",
+    body: "آپ کے اکاؤنٹ کا ڈیٹا 30 دن کے اندر مٹا دیا جائے گا۔ آپ کو ہر جگہ سے سائن آؤٹ کر دیا گیا ہے۔ اگر یہ آپ نے نہیں کیا تو فوراً اپنی اکیڈمی سے رابطہ کریں۔",
+  },
+  account_deletion_confirm: {
+    subject: "تصدیق کریں کہ آپ اپنا Academorix اکاؤنٹ حذف کرنا چاہتے ہیں",
+    eyebrow: "رازداری",
+    body: "کسی نے academorix.com پر اس ای میل پتے والے Academorix اکاؤنٹ کو حذف کرنے کی درخواست کی ہے۔ اگر یہ آپ تھے تو نیچے دیا گیا لنک کھولیں اور تصدیق کریں۔ یہ لنک 60 منٹ تک اور صرف ایک بار کام کرتا ہے۔ اس کے بعد آپ کے اکاؤنٹ کا ڈیٹا 30 دن کے اندر مٹا دیا جائے گا۔ اگر یہ آپ نہیں تھے تو اس ای میل کو نظر انداز کریں: کچھ نہیں بدلے گا۔",
+    cta: "حذف کرنے کی تصدیق کریں",
   },
   account_erased: {
     subject: "آپ کا اکاؤنٹ مٹا دیا گیا",
@@ -834,6 +937,23 @@ const ur: Table = {
     eyebrow: "رسائی",
     body: "آپ کا ایک کردار واپس لے لیا گیا ہے۔ اگر آپ کے خیال میں یہ غلطی ہے تو اکیڈمی کے مالک سے پوچھیں۔",
     detailLabel: "کردار",
+  },
+  ownership_offered: {
+    subject: "آپ کو ملکیت کی پیشکش کی گئی",
+    eyebrow: "ملکیت",
+    body: "ایک مالک نے آپ کو ملکیت سونپنے کی پیشکش کی ہے۔ قبول یا مسترد کرنے کے لیے کنسول کھولیں: آپ کو تصدیق کرنی ہوگی کہ یہ آپ ہی ہیں۔ پیشکش 7 دن بعد ختم ہو جاتی ہے، اور آپ کے قبول کرنے تک کچھ نہیں بدلتا۔",
+    cta: "کنسول کھولیں",
+  },
+  ownership_declined: {
+    subject: "آپ کی ملکیت کی پیشکش مسترد کر دی گئی",
+    eyebrow: "ملکیت",
+    body: "جس شخص کو آپ نے ملکیت کی پیشکش کی تھی اس نے اسے مسترد کر دیا۔ کچھ نہیں بدلا: آپ اب بھی مالک ہیں۔",
+    cta: "کنسول کھولیں",
+  },
+  ownership_cancelled: {
+    subject: "آپ کو دی گئی ملکیت کی پیشکش واپس لے لی گئی",
+    eyebrow: "ملکیت",
+    body: "مالک نے آپ کو ملکیت سونپنے کی پیشکش واپس لے لی۔ کچھ نہیں بدلا۔",
   },
   invite_expiring: {
     subject: "آپ کا دعوت نامہ جلد ختم ہو رہا ہے",
@@ -970,7 +1090,13 @@ const bn: Table = {
   account_deletion_requested: {
     subject: "আপনার অ্যাকাউন্ট মুছে ফেলার অনুরোধ আমরা পেয়েছি",
     eyebrow: "গোপনীয়তা",
-    body: "৩০ দিনের গ্রেস পিরিয়ডের পর আপনার অ্যাকাউন্ট মুছে ফেলা হবে। আপনাকে সব জায়গা থেকে সাইন আউট করা হয়েছে। এটি আপনি না করে থাকলে এখনই আপনার একাডেমির সঙ্গে যোগাযোগ করুন।",
+    body: "৩০ দিনের মধ্যে আপনার অ্যাকাউন্টের ডেটা মুছে ফেলা হবে। আপনাকে সব জায়গা থেকে সাইন আউট করা হয়েছে। এটি আপনি না করে থাকলে এখনই আপনার একাডেমির সঙ্গে যোগাযোগ করুন।",
+  },
+  account_deletion_confirm: {
+    subject: "নিশ্চিত করুন যে আপনি আপনার Academorix অ্যাকাউন্ট মুছতে চান",
+    eyebrow: "গোপনীয়তা",
+    body: "কেউ academorix.com-এ এই ইমেল ঠিকানার Academorix অ্যাকাউন্টটি মুছে ফেলার অনুরোধ করেছেন। এটি আপনি হলে নিচের লিংকটি খুলে নিশ্চিত করুন। লিংকটি ৬০ মিনিট এবং শুধু একবার কাজ করে। এরপর ৩০ দিনের মধ্যে আপনার অ্যাকাউন্টের ডেটা মুছে ফেলা হবে। এটি আপনি না হলে এই ইমেলটি উপেক্ষা করুন: কিছুই বদলাবে না।",
+    cta: "মুছে ফেলা নিশ্চিত করুন",
   },
   account_erased: {
     subject: "আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে",
@@ -1003,6 +1129,23 @@ const bn: Table = {
     eyebrow: "অ্যাক্সেস",
     body: "আপনার একটি ভূমিকা সরিয়ে নেওয়া হয়েছে। এটি ভুল মনে হলে একাডেমির মালিককে জিজ্ঞেস করুন।",
     detailLabel: "ভূমিকা",
+  },
+  ownership_offered: {
+    subject: "আপনাকে মালিকানার প্রস্তাব দেওয়া হয়েছে",
+    eyebrow: "মালিকানা",
+    body: "একজন মালিক আপনাকে মালিকানা হস্তান্তরের প্রস্তাব দিয়েছেন। গ্রহণ বা প্রত্যাখ্যান করতে কনসোল খুলুন: আপনাকে নিশ্চিত করতে হবে যে এটি আপনিই। প্রস্তাবটি 7 দিন পরে শেষ হয়ে যায়, আর আপনি গ্রহণ না করা পর্যন্ত কিছুই বদলায় না।",
+    cta: "কনসোল খুলুন",
+  },
+  ownership_declined: {
+    subject: "আপনার মালিকানার প্রস্তাব প্রত্যাখ্যাত হয়েছে",
+    eyebrow: "মালিকানা",
+    body: "যাঁকে আপনি মালিকানার প্রস্তাব দিয়েছিলেন, তিনি তা প্রত্যাখ্যান করেছেন। কিছুই বদলায়নি: আপনি এখনও মালিক।",
+    cta: "কনসোল খুলুন",
+  },
+  ownership_cancelled: {
+    subject: "আপনাকে দেওয়া মালিকানার প্রস্তাব প্রত্যাহার করা হয়েছে",
+    eyebrow: "মালিকানা",
+    body: "মালিক আপনাকে মালিকানা হস্তান্তরের প্রস্তাব প্রত্যাহার করেছেন। কিছুই বদলায়নি।",
   },
   invite_expiring: {
     subject: "আপনার আমন্ত্রণের মেয়াদ শিগগির শেষ হবে",
@@ -1139,7 +1282,13 @@ const ml: Table = {
   account_deletion_requested: {
     subject: "നിങ്ങളുടെ അക്കൗണ്ട് ഇല്ലാതാക്കാനുള്ള അഭ്യർത്ഥന ഞങ്ങൾക്ക് ലഭിച്ചു",
     eyebrow: "സ്വകാര്യത",
-    body: "30 ദിവസത്തെ ഗ്രേസ് കാലയളവിനു ശേഷം നിങ്ങളുടെ അക്കൗണ്ട് മായ്ക്കും. എല്ലായിടത്തുനിന്നും നിങ്ങളെ സൈൻ ഔട്ട് ചെയ്തു. ഇത് നിങ്ങളല്ലെങ്കിൽ ഉടൻ നിങ്ങളുടെ അക്കാദമിയുമായി ബന്ധപ്പെടുക.",
+    body: "30 ദിവസത്തിനുള്ളിൽ നിങ്ങളുടെ അക്കൗണ്ട് ഡാറ്റ മായ്ക്കും. എല്ലായിടത്തുനിന്നും നിങ്ങളെ സൈൻ ഔട്ട് ചെയ്തു. ഇത് നിങ്ങളല്ലെങ്കിൽ ഉടൻ നിങ്ങളുടെ അക്കാദമിയുമായി ബന്ധപ്പെടുക.",
+  },
+  account_deletion_confirm: {
+    subject: "നിങ്ങളുടെ Academorix അക്കൗണ്ട് ഇല്ലാതാക്കണമെന്ന് സ്ഥിരീകരിക്കുക",
+    eyebrow: "സ്വകാര്യത",
+    body: "ഈ ഇമെയിൽ വിലാസം ഉപയോഗിക്കുന്ന Academorix അക്കൗണ്ട് ഇല്ലാതാക്കാൻ ആരോ academorix.com-ൽ അഭ്യർത്ഥിച്ചു. അത് നിങ്ങളാണെങ്കിൽ, താഴെയുള്ള ലിങ്ക് തുറന്ന് സ്ഥിരീകരിക്കുക. ലിങ്ക് 60 മിനിറ്റ് നേരത്തേക്കും ഒരു തവണ മാത്രവും പ്രവർത്തിക്കും. തുടർന്ന് 30 ദിവസത്തിനുള്ളിൽ നിങ്ങളുടെ അക്കൗണ്ട് ഡാറ്റ മായ്ക്കും. അത് നിങ്ങളല്ലെങ്കിൽ, ഈ ഇമെയിൽ അവഗണിക്കുക: ഒന്നും മാറില്ല.",
+    cta: "ഇല്ലാതാക്കൽ സ്ഥിരീകരിക്കുക",
   },
   account_erased: {
     subject: "നിങ്ങളുടെ അക്കൗണ്ട് മായ്ച്ചു",
@@ -1172,6 +1321,23 @@ const ml: Table = {
     eyebrow: "ആക്‌സസ്",
     body: "നിങ്ങൾക്കുണ്ടായിരുന്ന ഒരു റോൾ നീക്കം ചെയ്തു. ഇത് തെറ്റാണെന്ന് തോന്നുന്നുവെങ്കിൽ അക്കാദമിയുടെ ഉടമയോട് ചോദിക്കുക.",
     detailLabel: "റോൾ",
+  },
+  ownership_offered: {
+    subject: "നിങ്ങൾക്ക് ഉടമസ്ഥാവകാശം വാഗ്ദാനം ചെയ്തു",
+    eyebrow: "ഉടമസ്ഥാവകാശം",
+    body: "ഒരു ഉടമ നിങ്ങൾക്ക് ഉടമസ്ഥാവകാശം കൈമാറാൻ വാഗ്ദാനം ചെയ്തു. സ്വീകരിക്കാനോ നിരസിക്കാനോ കൺസോൾ തുറക്കുക: ഇത് നിങ്ങളാണെന്ന് സ്ഥിരീകരിക്കേണ്ടിവരും. വാഗ്ദാനം 7 ദിവസത്തിനുശേഷം അവസാനിക്കും, നിങ്ങൾ സ്വീകരിക്കുന്നതുവരെ ഒന്നും മാറില്ല.",
+    cta: "കൺസോൾ തുറക്കുക",
+  },
+  ownership_declined: {
+    subject: "നിങ്ങളുടെ ഉടമസ്ഥാവകാശ വാഗ്ദാനം നിരസിച്ചു",
+    eyebrow: "ഉടമസ്ഥാവകാശം",
+    body: "നിങ്ങൾ ഉടമസ്ഥാവകാശം വാഗ്ദാനം ചെയ്ത വ്യക്തി അത് നിരസിച്ചു. ഒന്നും മാറിയില്ല: നിങ്ങൾ ഇപ്പോഴും ഉടമയാണ്.",
+    cta: "കൺസോൾ തുറക്കുക",
+  },
+  ownership_cancelled: {
+    subject: "നിങ്ങൾക്കുള്ള ഉടമസ്ഥാവകാശ വാഗ്ദാനം പിൻവലിച്ചു",
+    eyebrow: "ഉടമസ്ഥാവകാശം",
+    body: "നിങ്ങൾക്ക് ഉടമസ്ഥാവകാശം കൈമാറാനുള്ള വാഗ്ദാനം ഉടമ പിൻവലിച്ചു. ഒന്നും മാറിയില്ല.",
   },
   invite_expiring: {
     subject: "നിങ്ങളുടെ ക്ഷണം ഉടൻ കാലഹരണപ്പെടും",
@@ -1308,7 +1474,13 @@ const fil: Table = {
   account_deletion_requested: {
     subject: "Natanggap namin ang hiling mong burahin ang iyong account",
     eyebrow: "Privacy",
-    body: "Buburahin ang iyong account pagkatapos ng 30-araw na grace period. Na-sign out ka na sa lahat ng device. Kung hindi ikaw ito, makipag-ugnayan agad sa iyong akademya.",
+    body: "Buburahin ang data ng iyong account sa loob ng 30 araw. Na-sign out ka na sa lahat ng device. Kung hindi ikaw ito, makipag-ugnayan agad sa iyong akademya.",
+  },
+  account_deletion_confirm: {
+    subject: "Kumpirmahin na gusto mong burahin ang iyong Academorix account",
+    eyebrow: "Privacy",
+    body: "May humiling sa academorix.com na burahin ang Academorix account na gumagamit ng email address na ito. Kung ikaw ito, buksan ang link sa ibaba at kumpirmahin. Gumagana ang link nang 60 minuto at isang beses lang. Pagkatapos, buburahin ang data ng iyong account sa loob ng 30 araw. Kung hindi ikaw ito, huwag pansinin ang email na ito: walang magbabago.",
+    cta: "Kumpirmahin ang pagbura",
   },
   account_erased: {
     subject: "Binura na ang iyong account",
@@ -1341,6 +1513,23 @@ const fil: Table = {
     eyebrow: "Access",
     body: "Inalis ang isang role na hawak mo. Kung sa tingin mo ay pagkakamali ito, tanungin ang may-ari ng akademya.",
     detailLabel: "Role",
+  },
+  ownership_offered: {
+    subject: "Inalok ka ng pagmamay-ari",
+    eyebrow: "Pagmamay-ari",
+    body: "Inalok ka ng isang may-ari na ipasa sa iyo ang pagmamay-ari. Buksan ang console para tanggapin o tanggihan: kukumpirmahin mong ikaw ito. Mawawalan ng bisa ang alok pagkalipas ng 7 araw, at walang magbabago hangga't hindi mo ito tinatanggap.",
+    cta: "Buksan ang console",
+  },
+  ownership_declined: {
+    subject: "Tinanggihan ang iyong alok ng pagmamay-ari",
+    eyebrow: "Pagmamay-ari",
+    body: "Tinanggihan ito ng taong inalok mo ng pagmamay-ari. Walang nagbago: ikaw pa rin ang may-ari.",
+    cta: "Buksan ang console",
+  },
+  ownership_cancelled: {
+    subject: "Binawi ang alok ng pagmamay-ari sa iyo",
+    eyebrow: "Pagmamay-ari",
+    body: "Binawi ng may-ari ang alok na ipasa sa iyo ang pagmamay-ari. Walang nagbago.",
   },
   invite_expiring: {
     subject: "Malapit nang mag-expire ang iyong imbitasyon",
@@ -1477,7 +1666,13 @@ const fa: Table = {
   account_deletion_requested: {
     subject: "درخواست حذف حساب شما را دریافت کردیم",
     eyebrow: "حریم خصوصی",
-    body: "حساب شما پس از مهلت ۳۰ روزه پاک می‌شود. از همه دستگاه‌ها خارج شده‌اید. اگر این کار شما نبوده، فوراً با آکادمی خود تماس بگیرید.",
+    body: "داده‌های حساب شما ظرف ۳۰ روز پاک می‌شود. از همه دستگاه‌ها خارج شده‌اید. اگر این کار شما نبوده، فوراً با آکادمی خود تماس بگیرید.",
+  },
+  account_deletion_confirm: {
+    subject: "تأیید کنید که می‌خواهید حساب Academorix خود را حذف کنید",
+    eyebrow: "حریم خصوصی",
+    body: "کسی در academorix.com درخواست کرده است حساب Academorix که از این نشانی ایمیل استفاده می‌کند حذف شود. اگر این شما بوده‌اید، پیوند زیر را باز کنید و تأیید کنید. این پیوند ۶۰ دقیقه و فقط یک بار کار می‌کند. پس از آن داده‌های حساب شما ظرف ۳۰ روز پاک می‌شود. اگر شما نبوده‌اید، این ایمیل را نادیده بگیرید: چیزی تغییر نمی‌کند.",
+    cta: "تأیید حذف",
   },
   account_erased: {
     subject: "حساب شما پاک شد",
@@ -1510,6 +1705,23 @@ const fa: Table = {
     eyebrow: "دسترسی",
     body: "یکی از نقش‌های شما برداشته شد. اگر فکر می‌کنید اشتباهی رخ داده، از مالک آکادمی بپرسید.",
     detailLabel: "نقش",
+  },
+  ownership_offered: {
+    subject: "مالکیت به شما پیشنهاد شد",
+    eyebrow: "مالکیت",
+    body: "یکی از مالکان پیشنهاد کرده است مالکیت را به شما واگذار کند. برای پذیرفتن یا رد کردن، کنسول را باز کنید: باید تأیید کنید که خودتان هستید. پیشنهاد پس از 7 روز منقضی می‌شود و تا وقتی نپذیرید چیزی تغییر نمی‌کند.",
+    cta: "باز کردن کنسول",
+  },
+  ownership_declined: {
+    subject: "پیشنهاد مالکیت شما رد شد",
+    eyebrow: "مالکیت",
+    body: "کسی که مالکیت را به او پیشنهاد دادید آن را رد کرد. چیزی تغییر نکرد: شما همچنان مالک هستید.",
+    cta: "باز کردن کنسول",
+  },
+  ownership_cancelled: {
+    subject: "پیشنهاد مالکیت به شما پس گرفته شد",
+    eyebrow: "مالکیت",
+    body: "مالک پیشنهاد واگذاری مالکیت به شما را پس گرفت. چیزی تغییر نکرد.",
   },
   invite_expiring: {
     subject: "دعوت‌نامه شما به‌زودی منقضی می‌شود",
@@ -1646,7 +1858,13 @@ const zhHans: Table = {
   account_deletion_requested: {
     subject: "我们已收到你的删除账户请求",
     eyebrow: "隐私",
-    body: "30 天宽限期结束后，你的账户将被清除。你已在所有设备上退出登录。如果这不是你本人操作，请立即联系你的学院。",
+    body: "你的账户数据将在 30 天内被清除。你已在所有设备上退出登录。如果这不是你本人操作，请立即联系你的学院。",
+  },
+  account_deletion_confirm: {
+    subject: "请确认你要删除你的 Academorix 账户",
+    eyebrow: "隐私",
+    body: "有人在 academorix.com 上请求删除使用此邮箱地址的 Academorix 账户。如果是你本人，请打开下方链接并确认。该链接在 60 分钟内有效，且只能使用一次。确认后，你的账户数据将在 30 天内被清除。如果不是你本人，请忽略这封邮件：什么都不会改变。",
+    cta: "确认删除",
   },
   account_erased: {
     subject: "你的账户已清除",
@@ -1679,6 +1897,23 @@ const zhHans: Table = {
     eyebrow: "访问权限",
     body: "你的一个角色已被收回。如果你认为这是误操作，请询问学院的所有者。",
     detailLabel: "角色",
+  },
+  ownership_offered: {
+    subject: "有人向你提出转让所有权",
+    eyebrow: "所有权",
+    body: "一位所有者提出将所有权转让给你。打开控制台接受或拒绝：你需要确认是本人操作。该提议 7 天后失效，在你接受之前不会有任何变化。",
+    cta: "打开控制台",
+  },
+  ownership_declined: {
+    subject: "你的所有权转让提议被拒绝",
+    eyebrow: "所有权",
+    body: "你提议转让所有权的对象拒绝了该提议。没有任何变化：你仍是所有者。",
+    cta: "打开控制台",
+  },
+  ownership_cancelled: {
+    subject: "向你提出的所有权转让已撤回",
+    eyebrow: "所有权",
+    body: "所有者撤回了将所有权转让给你的提议。没有任何变化。",
   },
   invite_expiring: {
     subject: "你的邀请即将过期",
@@ -1815,7 +2050,13 @@ const fr: Table = {
   account_deletion_requested: {
     subject: "Nous avons reçu votre demande de suppression de compte",
     eyebrow: "Confidentialité",
-    body: "Votre compte sera effacé après le délai de grâce de 30 jours. Vous avez été déconnecté partout. Si ce n'était pas vous, contactez immédiatement votre académie.",
+    body: "Les données de votre compte seront effacées dans un délai de 30 jours. Vous avez été déconnecté partout. Si ce n'était pas vous, contactez immédiatement votre académie.",
+  },
+  account_deletion_confirm: {
+    subject: "Confirmez que vous voulez supprimer votre compte Academorix",
+    eyebrow: "Confidentialité",
+    body: "Quelqu'un a demandé sur academorix.com la suppression du compte Academorix qui utilise cette adresse e-mail. Si c'était vous, ouvrez le lien ci-dessous et confirmez. Le lien fonctionne pendant 60 minutes et une seule fois. Les données de votre compte sont ensuite effacées dans un délai de 30 jours. Si ce n'était pas vous, ignorez cet e-mail : rien ne change.",
+    cta: "Confirmer la suppression",
   },
   account_erased: {
     subject: "Votre compte a été effacé",
@@ -1848,6 +2089,23 @@ const fr: Table = {
     eyebrow: "Accès",
     body: "Un de vos rôles vous a été retiré. Si vous pensez qu'il s'agit d'une erreur, adressez-vous au propriétaire de l'académie.",
     detailLabel: "Rôle",
+  },
+  ownership_offered: {
+    subject: "On vous propose la propriété",
+    eyebrow: "Propriété",
+    body: "Un propriétaire propose de vous transférer la propriété. Ouvrez la console pour accepter ou refuser : vous confirmerez votre identité. L'offre expire au bout de 7 jours, et rien ne change tant que vous n'acceptez pas.",
+    cta: "Ouvrir la console",
+  },
+  ownership_declined: {
+    subject: "Votre offre de transfert de propriété a été refusée",
+    eyebrow: "Propriété",
+    body: "La personne à qui vous avez proposé la propriété l'a refusée. Rien n'a changé : vous restez propriétaire.",
+    cta: "Ouvrir la console",
+  },
+  ownership_cancelled: {
+    subject: "Une offre de propriété qui vous était faite a été retirée",
+    eyebrow: "Propriété",
+    body: "Le propriétaire a retiré l'offre de vous transférer la propriété. Rien n'a changé.",
   },
   invite_expiring: {
     subject: "Votre invitation expire bientôt",
@@ -1984,7 +2242,13 @@ const es: Table = {
   account_deletion_requested: {
     subject: "Recibimos tu solicitud para eliminar tu cuenta",
     eyebrow: "Privacidad",
-    body: "Tu cuenta se borrará tras el periodo de gracia de 30 días. Se cerró tu sesión en todas partes. Si no fuiste tú, contacta con tu academia de inmediato.",
+    body: "Los datos de tu cuenta se borrarán en un plazo de 30 días. Se cerró tu sesión en todas partes. Si no fuiste tú, contacta con tu academia de inmediato.",
+  },
+  account_deletion_confirm: {
+    subject: "Confirma que quieres eliminar tu cuenta de Academorix",
+    eyebrow: "Privacidad",
+    body: "Alguien pidió en academorix.com eliminar la cuenta de Academorix que usa esta dirección de correo electrónico. Si fuiste tú, abre el enlace de abajo y confírmalo. El enlace funciona durante 60 minutos y una sola vez. Después, los datos de tu cuenta se borrarán en un plazo de 30 días. Si no fuiste tú, ignora este correo: no cambiará nada.",
+    cta: "Confirmar la eliminación",
   },
   account_erased: {
     subject: "Tu cuenta se ha borrado",
@@ -2017,6 +2281,23 @@ const es: Table = {
     eyebrow: "Acceso",
     body: "Se te retiró un rol que tenías. Si crees que es un error, pregunta al propietario de la academia.",
     detailLabel: "Rol",
+  },
+  ownership_offered: {
+    subject: "Te ofrecieron la propiedad",
+    eyebrow: "Propiedad",
+    body: "Un propietario te ofreció transferirte la propiedad. Abre la consola para aceptar o rechazar: confirmarás que eres tú. La oferta caduca a los 7 días y nada cambia hasta que aceptes.",
+    cta: "Abrir la consola",
+  },
+  ownership_declined: {
+    subject: "Rechazaron tu oferta de propiedad",
+    eyebrow: "Propiedad",
+    body: "La persona a la que ofreciste la propiedad la rechazó. Nada cambió: sigues siendo el propietario.",
+    cta: "Abrir la consola",
+  },
+  ownership_cancelled: {
+    subject: "Se retiró una oferta de propiedad para ti",
+    eyebrow: "Propiedad",
+    body: "El propietario retiró la oferta de transferirte la propiedad. Nada cambió.",
   },
   invite_expiring: {
     subject: "Tu invitación caduca pronto",
@@ -2153,7 +2434,13 @@ const ptBR: Table = {
   account_deletion_requested: {
     subject: "Recebemos seu pedido para excluir sua conta",
     eyebrow: "Privacidade",
-    body: "Sua conta será apagada após o período de carência de 30 dias. Você foi desconectado em todos os lugares. Se não foi você, fale com sua academia imediatamente.",
+    body: "Os dados da sua conta serão apagados em até 30 dias. Você foi desconectado em todos os lugares. Se não foi você, fale com sua academia imediatamente.",
+  },
+  account_deletion_confirm: {
+    subject: "Confirme que você quer excluir sua conta Academorix",
+    eyebrow: "Privacidade",
+    body: "Alguém pediu em academorix.com a exclusão da conta Academorix que usa este endereço de e-mail. Se foi você, abra o link abaixo e confirme. O link funciona por 60 minutos e só uma vez. Depois disso, os dados da sua conta serão apagados em até 30 dias. Se não foi você, ignore este e-mail: nada muda.",
+    cta: "Confirmar a exclusão",
   },
   account_erased: {
     subject: "Sua conta foi apagada",
@@ -2186,6 +2473,23 @@ const ptBR: Table = {
     eyebrow: "Acesso",
     body: "Uma função que você tinha foi removida. Se achar que é um erro, fale com o proprietário da academia.",
     detailLabel: "Função",
+  },
+  ownership_offered: {
+    subject: "Ofereceram a você a propriedade",
+    eyebrow: "Propriedade",
+    body: "Um proprietário ofereceu transferir a propriedade para você. Abra o console para aceitar ou recusar: você vai confirmar que é você. A oferta expira em 7 dias, e nada muda até você aceitar.",
+    cta: "Abrir o console",
+  },
+  ownership_declined: {
+    subject: "Sua oferta de propriedade foi recusada",
+    eyebrow: "Propriedade",
+    body: "A pessoa a quem você ofereceu a propriedade recusou. Nada mudou: você continua sendo o proprietário.",
+    cta: "Abrir o console",
+  },
+  ownership_cancelled: {
+    subject: "Uma oferta de propriedade para você foi retirada",
+    eyebrow: "Propriedade",
+    body: "O proprietário retirou a oferta de transferir a propriedade para você. Nada mudou.",
   },
   invite_expiring: {
     subject: "Seu convite expira em breve",
@@ -2323,7 +2627,13 @@ const de: Table = {
   account_deletion_requested: {
     subject: "Wir haben Ihre Anfrage zur Kontolöschung erhalten",
     eyebrow: "Datenschutz",
-    body: "Ihr Konto wird nach der Kulanzfrist von 30 Tagen gelöscht. Sie wurden überall abgemeldet. Falls Sie das nicht waren, wenden Sie sich sofort an Ihre Akademie.",
+    body: "Ihre Kontodaten werden innerhalb von 30 Tagen gelöscht. Sie wurden überall abgemeldet. Falls Sie das nicht waren, wenden Sie sich sofort an Ihre Akademie.",
+  },
+  account_deletion_confirm: {
+    subject: "Bestätigen Sie, dass Sie Ihr Academorix-Konto löschen möchten",
+    eyebrow: "Datenschutz",
+    body: "Jemand hat auf academorix.com beantragt, das Academorix-Konto mit dieser E-Mail-Adresse zu löschen. Wenn Sie das waren, öffnen Sie den Link unten und bestätigen Sie. Der Link gilt 60 Minuten und nur einmal. Danach werden Ihre Kontodaten innerhalb von 30 Tagen gelöscht. Wenn Sie das nicht waren, ignorieren Sie diese E-Mail: Es ändert sich nichts.",
+    cta: "Löschen bestätigen",
   },
   account_erased: {
     subject: "Ihr Konto wurde gelöscht",
@@ -2356,6 +2666,23 @@ const de: Table = {
     eyebrow: "Zugriff",
     body: "Eine Ihrer Rollen wurde entzogen. Wenn Sie das für einen Fehler halten, fragen Sie die Inhaberin oder den Inhaber der Akademie.",
     detailLabel: "Rolle",
+  },
+  ownership_offered: {
+    subject: "Ihnen wurde die Inhaberschaft angeboten",
+    eyebrow: "Inhaberschaft",
+    body: "Ein Inhaber hat angeboten, Ihnen die Inhaberschaft zu übergeben. Öffnen Sie die Konsole, um anzunehmen oder abzulehnen: Sie bestätigen dabei, dass Sie es sind. Das Angebot verfällt nach 7 Tagen, und bis Sie annehmen, ändert sich nichts.",
+    cta: "Konsole öffnen",
+  },
+  ownership_declined: {
+    subject: "Ihr Angebot zur Übergabe der Inhaberschaft wurde abgelehnt",
+    eyebrow: "Inhaberschaft",
+    body: "Die Person, der Sie die Inhaberschaft angeboten haben, hat abgelehnt. Nichts hat sich geändert: Sie sind weiterhin Inhaber.",
+    cta: "Konsole öffnen",
+  },
+  ownership_cancelled: {
+    subject: "Ein Angebot der Inhaberschaft an Sie wurde zurückgezogen",
+    eyebrow: "Inhaberschaft",
+    body: "Der Inhaber hat das Angebot, Ihnen die Inhaberschaft zu übergeben, zurückgezogen. Nichts hat sich geändert.",
   },
   invite_expiring: {
     subject: "Ihre Einladung läuft bald ab",
@@ -2492,7 +2819,13 @@ const tr: Table = {
   account_deletion_requested: {
     subject: "Hesabınızı silme talebinizi aldık",
     eyebrow: "Gizlilik",
-    body: "Hesabınız 30 günlük ek sürenin ardından silinecek. Tüm cihazlarda oturumunuz kapatıldı. Bu siz değilseniz hemen akademinizle iletişime geçin.",
+    body: "Hesap verileriniz 30 gün içinde silinecek. Tüm cihazlarda oturumunuz kapatıldı. Bu siz değilseniz hemen akademinizle iletişime geçin.",
+  },
+  account_deletion_confirm: {
+    subject: "Academorix hesabınızı silmek istediğinizi onaylayın",
+    eyebrow: "Gizlilik",
+    body: "Birisi academorix.com üzerinden bu e-posta adresini kullanan Academorix hesabının silinmesini istedi. Bu sizseniz aşağıdaki bağlantıyı açın ve onaylayın. Bağlantı 60 dakika boyunca ve yalnızca bir kez çalışır. Ardından hesap verileriniz 30 gün içinde silinir. Bu siz değilseniz bu e-postayı yok sayın: hiçbir şey değişmez.",
+    cta: "Silmeyi onayla",
   },
   account_erased: {
     subject: "Hesabınız silindi",
@@ -2525,6 +2858,23 @@ const tr: Table = {
     eyebrow: "Erişim",
     body: "Sahip olduğunuz bir rol geri alındı. Bunun bir hata olduğunu düşünüyorsanız akademinin sahibine sorun.",
     detailLabel: "Rol",
+  },
+  ownership_offered: {
+    subject: "Size sahiplik teklif edildi",
+    eyebrow: "Sahiplik",
+    body: "Bir sahip, sahipliği size devretmeyi teklif etti. Kabul etmek veya reddetmek için konsolu açın: siz olduğunuzu onaylayacaksınız. Teklif 7 gün sonra geçersiz olur ve siz kabul edene kadar hiçbir şey değişmez.",
+    cta: "Konsolu açın",
+  },
+  ownership_declined: {
+    subject: "Sahiplik teklifiniz reddedildi",
+    eyebrow: "Sahiplik",
+    body: "Sahiplik teklif ettiğiniz kişi teklifi reddetti. Hiçbir şey değişmedi: sahip hâlâ sizsiniz.",
+    cta: "Konsolu açın",
+  },
+  ownership_cancelled: {
+    subject: "Size yapılan sahiplik teklifi geri çekildi",
+    eyebrow: "Sahiplik",
+    body: "Sahip, sahipliği size devretme teklifini geri çekti. Hiçbir şey değişmedi.",
   },
   invite_expiring: {
     subject: "Davetinizin süresi yakında doluyor",

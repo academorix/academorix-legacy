@@ -1,3 +1,10 @@
+/**
+ * messaging's endpoints (M10, spec 054): threads (direct, group, team) and broadcasts, messages,
+ * replies, edits, reactions, reports, read and delivery marks, link previews, search, and the
+ * internal jobs that keep the store (the daily retention purge, which also removes held inbound
+ * replies past their retention, ACA-2889). Every exposed handler starts at the module gate
+ * (`gatedCaller`, gate.ts); tenant and user come from AuthData only.
+ */
 import { randomUUID } from "node:crypto";
 
 import {
@@ -9,6 +16,7 @@ import {
   deliveryState,
   extractLinks,
   inThreadFolder,
+  isCrestReaction,
   isGroupKind,
   isMuted,
   isVoiceNote,
@@ -50,7 +58,7 @@ import { error, warn } from "encore.dev/log";
 import { files, iam, identity, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
+import { academyRootOf, can } from "../../lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -58,10 +66,13 @@ import { allowedOn } from "../../lib/relations";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { requireMessagingCrestAdd } from "./crest-reaction";
 import { messagingUnfurl } from "./events";
+import { afterMessagingRetention } from "./cron-heartbeats";
 import { announceThreadEvent } from "./fanout";
 import { unarchiveForNewMessage } from "./unarchive";
 import { gatedCaller } from "./gate";
+import { subjectOnCreate } from "./naming";
 import {
   EditRow,
   HiddenRow,
@@ -205,7 +216,8 @@ export interface InboxWire {
 
 // --- the viewer ------------------------------------------------------------------------------------
 
-interface Viewer {
+/** Who is asking, as messaging sees them (also read by held-replies.ts). */
+export interface Viewer {
   a: Caller;
   childIds: string[];
   selfAthleteId: string | null;
@@ -216,7 +228,8 @@ interface Viewer {
   canOversee: boolean;
 }
 
-async function viewer(a: Caller): Promise<Viewer> {
+/** The caller's relations and what they may do in messaging. */
+export async function viewer(a: Caller): Promise<Viewer> {
   const rel = await safety.relations();
   const canSend = can(a, "messages.send", null) || rel.coachedTeamIds.length > 0;
   return {
@@ -227,8 +240,22 @@ async function viewer(a: Caller): Promise<Viewer> {
     isStaff: canSend,
     canSend,
     canReply: rel.childIds.length > 0 || !!rel.selfAthleteId,
-    canOversee: can(a, "messages.oversee", null),
+    // Oversight is the academy's safeguarding lead's: on the academy root, never from a branch
+    // grant (ACA-2649).
+    canOversee: can(a, "messages.oversee", academyRootOf(a)),
   };
+}
+
+/**
+ * Whether the caller may message an athlete's family (ACA-2649): `messages.send` on the athlete's
+ * own node or one of their teams', or as the coach of one of their teams. A grant on one branch
+ * never reaches another branch's families.
+ */
+export function sendsAbout(v: Pick<Viewer, "a" | "coachedTeamIds">, x: CareAthlete): boolean {
+  if (can(v.a, "messages.send", x.scopePath)) return true;
+  return x.teams.some(
+    (t) => v.coachedTeamIds.includes(t.teamId) || can(v.a, "messages.send", t.teamPath),
+  );
 }
 
 const fullName = (x: CareAthlete) => `${x.firstName} ${x.lastName}`;
@@ -276,8 +303,7 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
   const coached = new Set(v.coachedTeamIds);
   if (v.canSend)
     for (const x of ctx.athletes)
-      if (can(v.a, "messages.send", null) || x.teams.some((t) => coached.has(t.teamId)))
-        familyOf(x);
+      if (sendsAbout(v, x) || x.teams.some((t) => coached.has(t.teamId))) familyOf(x);
   // Staff ↔ staff (Staff → Message / Request documents, S.7): colleagues, about no child.
   if (v.isStaff)
     for (const p of ctx.people)
@@ -343,6 +369,17 @@ function plan(
   });
   const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
   const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
+  // A family contact is reached through one of their athletes: the caller's own child (or self),
+  // or an athlete the caller may message about on that athlete's own node (ACA-2649). Staff are
+  // colleagues, about no child. Anyone else is not found.
+  const reaches = (c: ContactWire) =>
+    c.kind === "staff" ||
+    c.athleteIds.some((id) => {
+      const x = athletes.get(id);
+      return own.includes(id) || (x !== undefined && sendsAbout(v, x));
+    });
+  if (!chosen.every(reaches))
+    throw coded.notFound("messaging_person_not_found", "person not found");
   const shared = chosen.flatMap((c) => c.athleteIds);
   let about: string[];
   if (aboutId) {
@@ -1375,10 +1412,29 @@ async function teamAudience(a: Caller, teamId: string) {
 }
 
 /**
+ * The subject a new chat group or channel is stored under, the academy's naming rule applied
+ * (ACA-1841) and the result checked like any subject (a prefix can make it too long). Called only
+ * after the caller's permission is checked, so a caller who may not create learns nothing of the
+ * rules.
+ */
+async function namedSubject(
+  tenantId: string,
+  kind: "group" | "channel",
+  typed: string,
+  namePrefix: string | null | undefined,
+): Promise<string> {
+  const subject = await subjectOnCreate(tenantId, kind, typed, namePrefix);
+  const why = validateSubject(subject);
+  if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
+  return subject;
+}
+
+/**
  * Starts a conversation where every member sees every reply (2.70): a `team` conversation
  * (`teamId`: the team's guardians and adult athletes, `messages.broadcast` on the team) or a
  * `group` of chosen people (`userIds`: staff only, the guardian copy for every minor). A
- * family is never in one without staff.
+ * family is never in one without staff. `namePrefix` (ACA-1841): one of the academy's naming
+ * rules kept in front of the subject (a channel prefix for a team, a chat-group prefix for people).
  */
 export const startGroup = api(
   { expose: true, auth: true, method: "POST", path: "/messages/groups" },
@@ -1394,6 +1450,11 @@ export const startGroup = api(
     fileIds?: string[];
     /** Public user ids to mention (thread members only, max 20, validated). */
     mentions?: string[];
+    /**
+     * The naming-rule prefix staff kept (ACA-1841), in front of the subject, never twice; it must
+     * be one the academy offers. Omit to keep the subject exactly as typed.
+     */
+    namePrefix?: string | null;
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1413,10 +1474,13 @@ export const startGroup = api(
             "messaging_team_conversation_holds_up_to_people_send",
             `A team conversation holds up to ${MAX_TEAM_MEMBERS} people — send an announcement instead`,
           );
+        // After the permission check inside `teamAudience`: a caller who may not start the
+        // conversation learns nothing of the naming rules.
+        const subject = await namedSubject(a.tenantID, "channel", req.subject, req.namePrefix);
         return runThreadWrite(a, v, "startGroup", req.idempotencyKey, async (em) => ({
           t: createThread(em, a, {
             kind: "team",
-            subject: req.subject,
+            subject,
             members,
             athleteIds: ctx.athletes.map((x) => x.id),
             audience: { kind: "team", teamId: team.teamId, label: team.teamName },
@@ -1442,10 +1506,12 @@ export const startGroup = api(
           "messaging_api_not_allowed_now",
           p.reason ?? "This conversation isn't allowed",
         );
+      // After the staff and audience checks above, the same as the team path.
+      const subject = await namedSubject(a.tenantID, "group", req.subject, req.namePrefix);
       return runThreadWrite(a, v, "startGroup", req.idempotencyKey, async (em) => ({
         t: createThread(em, a, {
           kind: "group",
-          subject: req.subject,
+          subject,
           members: p.members,
           athleteIds: about,
           audience: null,
@@ -1466,6 +1532,11 @@ export const sendBroadcast = api(
     teamId: string;
     body: string;
     fileIds?: string[];
+    /**
+     * The academy's channel prefix staff kept (naming rules, ACA-1841), in front of the subject,
+     * never twice. Omit to keep the subject exactly as typed.
+     */
+    namePrefix?: string | null;
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1474,10 +1545,12 @@ export const sendBroadcast = api(
       const why = validateSubject(req.subject);
       if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const { ctx, team, members } = await teamAudience(a, req.teamId);
+      // After the permission check inside `teamAudience`.
+      const subject = await namedSubject(a.tenantID, "channel", req.subject, req.namePrefix);
       return runThreadWrite(a, v, "sendBroadcast", req.idempotencyKey, async (em) => ({
         t: createThread(em, a, {
           kind: "broadcast",
-          subject: req.subject,
+          subject,
           members,
           athleteIds: ctx.athletes.map((x) => x.id),
           audience: { kind: "team", teamId: team.teamId, label: team.teamName },
@@ -1915,7 +1988,11 @@ async function memberMessage(em: Em, a: Caller, messageId: string) {
   return { m, me, members };
 }
 
-/** Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op. */
+/**
+ * Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op. `emoji: ":crest:"` is
+ * the academy's crest (ACA-1840): added only while `comms.crestReaction` is on and the academy has
+ * a crest (`crest-reaction.ts`); taking it back always works.
+ */
 export const reactToMessage = api(
   { expose: true, auth: true, method: "PUT", path: "/messages/:messageId/reactions" },
   async (req: {
@@ -1926,8 +2003,12 @@ export const reactToMessage = api(
   }): Promise<{ reactions: ReactionSummary[] }> =>
     guard(async () => {
       const a = await gatedCaller();
-      const why = validateReaction(req.emoji);
-      if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
+      if (isCrestReaction(req.emoji)) {
+        if (req.on) await requireMessagingCrestAdd(a.tenantID);
+      } else {
+        const why = validateReaction(req.emoji);
+        if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
+      }
       const emoji = req.emoji.trim();
       let event: { threadId: string; recipients: string[] } | null = null;
       const out = await idempotent(
@@ -2209,7 +2290,10 @@ export const searchMessages = api(
 
 // --- retention purge -----------------------------------------------------------------------------------
 
-/** One tenant: delete messages past retention (7y minors / 2y adults), then empty threads. */
+/**
+ * One tenant: delete messages past retention (7y minors / 2y adults), the held inbound replies past
+ * theirs (ACA-2889), then empty threads.
+ */
 export async function purgeTenant(
   tenantId: string,
 ): Promise<{ messages: number; threads: number }> {
@@ -2231,6 +2315,12 @@ export async function purgeTenant(
        , rd AS (DELETE FROM message_reads WHERE message_id IN (SELECT id FROM gone))
        , l AS (DELETE FROM message_links WHERE message_id IN (SELECT id FROM gone))
        SELECT count(*)::int AS n FROM gone`,
+      [tenantUuid],
+    );
+    // Held inbound replies (ACA-2889) keep the class of the message they become: past their
+    // retention the row goes too (a reply still held, or the provider id of one replayed).
+    await em.execute(
+      `DELETE FROM inbound_dead_letters WHERE tenant_id = ?::uuid AND retain_until <= now()`,
       [tenantUuid],
     );
     const [{ n: threads } = { n: 0 }] = await em.execute<{ n: number }[]>(
@@ -2267,28 +2357,30 @@ export async function purgeTenant(
 
 export const purgeDaily = api(
   { expose: false, method: "POST", path: "/internal/messaging/retention/daily" },
-  async (): Promise<{ tenants: number; messages: number }> => {
-    const orm = await getOrm();
-    // guard-queries: global known_tenants lists every tenant for the cron
-    const rows = await orm.em
-      .fork()
-      .getConnection()
-      .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
-    const out = { tenants: 0, messages: 0 };
-    for (const row of rows) {
-      const tenantId = toPublicId("tenant", row.tenant_id);
-      try {
-        out.messages += (await purgeTenant(tenantId)).messages;
-        out.tenants++;
-      } catch (e) {
-        error("message retention failed for a tenant", {
-          tenant: tenantId,
-          error: e instanceof Error ? e.message : "unknown",
-        });
+  async (): Promise<{ tenants: number; messages: number }> =>
+    // The Better Stack heartbeat pings after a run that finished (cron-heartbeats.ts, ACA-2933).
+    afterMessagingRetention(async () => {
+      const orm = await getOrm();
+      // guard-queries: global known_tenants lists every tenant for the cron
+      const rows = await orm.em
+        .fork()
+        .getConnection()
+        .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
+      const out = { tenants: 0, messages: 0 };
+      for (const row of rows) {
+        const tenantId = toPublicId("tenant", row.tenant_id);
+        try {
+          out.messages += (await purgeTenant(tenantId)).messages;
+          out.tenants++;
+        } catch (e) {
+          error("message retention failed for a tenant", {
+            tenant: tenantId,
+            error: e instanceof Error ? e.message : "unknown",
+          });
+        }
       }
-    }
-    return out;
-  },
+      return out;
+    }),
 );
 
 export const _retention = new CronJob("messaging-retention", {

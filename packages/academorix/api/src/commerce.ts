@@ -394,6 +394,71 @@ export interface DeskSavedCards {
   blocker: string | null;
 }
 
+/**
+ * Why the desk cannot take a card-present payment (Stripe Terminal, ACA-2792 wave h5), the first that applies: the
+ * academy's Ops switch is off; it has no Stripe account; Stripe does not offer Terminal in that account's country
+ * (the UAE and Qatar today); the account does not take card payments yet; no reader location is set on it.
+ */
+export type TerminalBlocker =
+  | "switch_off"
+  | "no_account"
+  | "not_offered"
+  | "account_inactive"
+  | "no_location";
+
+/** The card terminal's Stripe location on the academy's account: ids and the desk's name only. */
+export interface TerminalLocation {
+  /** Stripe's location id (`tml_…`) the staff app's SDK connects a reader at. */
+  id: string;
+  displayName: string;
+  /** ISO 3166 alpha-2. */
+  country: string;
+}
+
+/** The academy's card terminal as the desk and the payment settings see it (the server's answer; never recomputed). */
+export interface TerminalStatus {
+  /** True only when `blocker` is null. */
+  ready: boolean;
+  blocker: TerminalBlocker | null;
+  /** The academy's Ops switch `peripherals.cardTerminal`. */
+  academySwitch: boolean;
+  /** Stripe offers Terminal in the academy's Stripe account country. */
+  offered: boolean;
+  /** When the country list was checked against Stripe's documents (ISO date). */
+  offeredCheckedOn: string;
+  accountCountry: string | null;
+  accountActive: boolean;
+  location: TerminalLocation | null;
+}
+
+/** The desk's address for its Stripe Terminal location (never a person's address). */
+export interface TerminalLocationAddress {
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string | null;
+  postalCode: string | null;
+  /** ISO 3166 alpha-2; must be the academy's Stripe account country. */
+  country: string;
+}
+
+/** A connection token for the staff app's Stripe Terminal SDK: handed to the SDK once, never kept. */
+export interface TerminalConnectionToken {
+  secret: string;
+  locationId: string;
+}
+
+/**
+ * A card-present payment started at the desk: the staff app's Stripe Terminal SDK collects and confirms it on the
+ * reader with `clientSecret`; the card never reaches us and the invoice settles when the provider confirms.
+ */
+export interface TerminalPayment {
+  intentId: string;
+  clientSecret: string;
+  amount: Money;
+  status: string;
+}
+
 /** A card-on-file charge started at the desk: the invoice is marked paid when the provider confirms. */
 export interface DeskCardCharge {
   amount: Money;
@@ -1278,6 +1343,153 @@ export interface CommerceBulkResult {
 
 // --- the API ----------------------------------------------------------------------------------
 
+// --- schools that pay (ACA-783) ---------------------------------------------------------------
+
+/** A school's postal address on its invoices (every part present). */
+export interface SchoolAddress {
+  street: string;
+  buildingNumber: string;
+  district: string;
+  city: string;
+  postalCode: string;
+  /** ISO 3166-1 alpha-2. */
+  country: string;
+  additionalNumber?: string;
+}
+
+/**
+ * A school billing account (`finance.manage` at the academy root). The contact is a person at
+ * the school, not a user: personal data, shown to finance staff only.
+ */
+export interface SchoolBillingAccount {
+  id: string;
+  kind: "school";
+  legalName: string;
+  taxNumber: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  /** Payment terms in days (0 to 120): a school invoice falls due this many days after issue. */
+  termsDays: number;
+  currency: string;
+  status: "active" | "archived";
+  address: SchoolAddress | null;
+  version: number;
+  athleteCount: number;
+  purchaseOrderCount: number;
+  createdAt: Iso;
+  updatedAt: Iso;
+}
+
+/** An athlete on a school billing account with the school's share. */
+export interface SchoolAccountAthlete {
+  athleteId: Id<"athlete">;
+  /** `percent`: a whole percent 1 to 100; `fixed_minor`: an integer in minor units. */
+  splitKind: "percent" | "fixed_minor";
+  splitValue: number;
+  validFrom: IsoDate;
+  /** Inclusive last day, or null = open ended. */
+  validTo: IsoDate | null;
+}
+
+/**
+ * A purchase order under an account. `capMinor` (VAT included) is a hard cap; `drawnMinor` is the
+ * total of its invoices that are not void, `remainingMinor` what is left (null: no limit).
+ */
+export interface SchoolPurchaseOrder {
+  id: string;
+  accountId: string;
+  number: string;
+  capMinor: number | null;
+  drawnMinor: number;
+  remainingMinor: number | null;
+  validFrom: IsoDate;
+  validTo: IsoDate | null;
+  status: "open" | "closed";
+  version: number;
+  createdAt: Iso;
+  updatedAt: Iso;
+}
+
+/** One school invoice on the account's record: an ordinary invoice billed to the school. */
+export interface SchoolInvoice {
+  invoiceId: Id<"invoice">;
+  number: string;
+  /** `direct`: lines typed for the school; `split`: the school's shares of a split charge. */
+  kind: "direct" | "split";
+  status: string;
+  issuedOn: IsoDate;
+  dueOn: IsoDate;
+  total: Money;
+  amountDue: Money;
+  purchaseOrderId: string | null;
+  purchaseOrderNumber: string | null;
+  /** Athletes a split invoice covers (0 for a direct one). */
+  athleteCount: number;
+}
+
+export interface SchoolInvoices {
+  invoices: readonly SchoolInvoice[];
+  /** What the school still owes over these invoices, in the account's currency. */
+  outstanding: Money;
+}
+
+/** A charge to split between the schools that pay for the athletes and their families. */
+export interface SchoolSplitInput {
+  /** On every invoice it makes, at most 200 characters. */
+  description: string;
+  /** The charge per athlete BEFORE VAT, integer minor units above zero. */
+  amountMinor: number;
+  currency: string;
+  athletes: readonly {
+    athleteId: Id<"athlete">;
+    /** Who pays the family's part; absent: the athlete's membership or registered payer. */
+    payerUserId?: string | null;
+  }[];
+  /** The day whose shares apply; absent: today. */
+  onDay?: IsoDate | null;
+}
+
+/** How a charge divides, per athlete and per account (before VAT), worked out by the server. */
+export interface SchoolSplitQuote {
+  athletes: readonly {
+    athleteId: Id<"athlete">;
+    athleteName: string;
+    charge: Money;
+    shares: readonly {
+      accountId: string;
+      accountName: string;
+      splitKind: "percent" | "fixed_minor";
+      splitValue: number;
+      share: Money;
+    }[];
+    family: Money;
+    /** Whether someone is known to pay the family's part (none is needed when it is zero). */
+    payerKnown: boolean;
+  }[];
+  accounts: readonly {
+    accountId: string;
+    accountName: string;
+    athleteCount: number;
+    total: Money;
+  }[];
+  family: Money;
+}
+
+export interface SchoolSplitResult {
+  schoolInvoices: readonly {
+    accountId: string;
+    invoiceId: Id<"invoice">;
+    number: string;
+    total: Money;
+  }[];
+  familyInvoices: readonly {
+    athleteId: Id<"athlete">;
+    invoiceId: Id<"invoice">;
+    number: string;
+    total: Money;
+  }[];
+}
+
 export interface CommerceApi {
   // family: wallet & cards
   wallet(): Promise<WalletView>;
@@ -1483,6 +1695,29 @@ export interface CommerceApi {
   chargeDeskCardOnFile(
     input: Idempotent & { orderId: OrderId; paymentMethodId: string; payerConsented: boolean },
   ): Promise<{ order: OrderView; cardCharge: DeskCardCharge }>;
+  /**
+   * The academy's card terminal (Stripe Terminal, ACA-2792 wave h5): its Ops switch, whether Stripe offers Terminal in
+   * the academy's Stripe account country, the account and the reader location, and the first blocker
+   * (`payments.record_desk` or `finance.manage`).
+   */
+  terminalStatus(): Promise<TerminalStatus>;
+  /**
+   * Set the card terminal's reader location (the desk's name and address) on the academy's Stripe account
+   * (`finance.manage`); refused while the switch is off or Stripe does not offer Terminal there.
+   */
+  setTerminalLocation(
+    input: Idempotent & { displayName: string; address: TerminalLocationAddress },
+  ): Promise<TerminalStatus>;
+  /**
+   * A connection token for the staff app's Stripe Terminal SDK, on the academy's own account and limited to its
+   * location (`payments.record_desk`). A bearer secret: hand it to the SDK and drop it.
+   */
+  terminalConnectionToken(input: Idempotent): Promise<TerminalConnectionToken>;
+  /**
+   * Start a card-present payment for an order's whole amount due (`payments.record_desk`); the SDK collects and
+   * confirms it on the reader, and the invoice settles when the provider confirms.
+   */
+  startTerminalPayment(input: Idempotent & { orderId: OrderId }): Promise<TerminalPayment>;
   /**
    * A hosted pay link for one open invoice (`finance.manage` or `payments.record_desk`): shown at
    * the desk as a QR to scan, or sent. A newer link revokes the older one; it expires in 14 days.
@@ -1758,4 +1993,82 @@ export interface CommerceApi {
    * athlete or finance staff; anyone else gets not_found. Built per request, never stored.
    */
   invoicePdf(query: { invoiceId: Id<"invoice">; lang: "en" | "ar" }): Promise<InvoiceFile>;
+
+  // console: schools that pay (ACA-783; finance.manage at the academy root)
+  /** School billing accounts with their athlete and purchase order counts. */
+  adminBillingAccounts(): Promise<readonly SchoolBillingAccount[]>;
+  /** Create (no `id`) or update one account; an update carries `version`. */
+  saveBillingAccount(
+    input: Idempotent & {
+      id?: string;
+      legalName: string;
+      taxNumber?: string | null;
+      contactName?: string | null;
+      contactEmail?: string | null;
+      /** 0 to 120 days; absent: 30 on create, unchanged on update. */
+      termsDays?: number;
+      currency: string;
+      status?: "active" | "archived";
+      /** Every part, or null to clear; absent: unchanged. */
+      address?: SchoolAddress | null;
+      version?: number;
+    },
+  ): Promise<SchoolBillingAccount>;
+  /** The athletes on an account with their shares. */
+  billingAccountAthletes(accountId: string): Promise<readonly SchoolAccountAthlete[]>;
+  /** Attach an athlete with a share, or change the share starting the same day. */
+  attachBillingAccountAthlete(
+    input: Idempotent & {
+      accountId: string;
+      athleteId: Id<"athlete">;
+      splitKind: "percent" | "fixed_minor";
+      splitValue: number;
+      validFrom: IsoDate;
+      validTo?: IsoDate | null;
+    },
+  ): Promise<SchoolAccountAthlete>;
+  /** Take an athlete off an account (one share by `validFrom`, or all of them). */
+  detachBillingAccountAthlete(
+    input: Idempotent & { accountId: string; athleteId: Id<"athlete">; validFrom?: IsoDate | null },
+  ): Promise<{ detached: number }>;
+  /** An account's purchase orders with what each drew. */
+  adminPurchaseOrders(accountId: string): Promise<readonly SchoolPurchaseOrder[]>;
+  /** Create (no `purchaseOrderId`) or update a purchase order; the number is unique per account. */
+  savePurchaseOrder(
+    input: Idempotent & {
+      accountId: string;
+      purchaseOrderId?: string;
+      number: string;
+      capMinor?: number | null;
+      validFrom: IsoDate;
+      validTo?: IsoDate | null;
+      status?: "open" | "closed";
+      version?: number;
+    },
+  ): Promise<SchoolPurchaseOrder>;
+  /** An account's invoices with what is still due, and its outstanding total. */
+  schoolInvoices(accountId: string): Promise<SchoolInvoices>;
+  /** Invoice the school: lines before VAT, due after its terms, optionally drawing a purchase order. */
+  issueSchoolInvoice(
+    input: Idempotent & {
+      accountId: string;
+      /** The issuing branch (invoicing entity, VAT, numbering). */
+      scopeId: string;
+      lines: readonly { description: string; quantity: number; unitMinor: number }[];
+      purchaseOrderId?: string | null;
+      notes?: string | null;
+    },
+  ): Promise<SchoolInvoice>;
+  /** How a charge would divide between the schools and each family; nothing is issued. */
+  quoteSchoolSplit(input: SchoolSplitInput): Promise<SchoolSplitQuote>;
+  /** Issue a split charge: one invoice per school, a family invoice per athlete for the rest. */
+  issueSchoolSplitCharge(
+    input: Idempotent &
+      SchoolSplitInput & {
+        /** The branch that issues the school invoices. */
+        scopeId: string;
+        familyDueOn?: IsoDate | null;
+        purchaseOrders?: readonly { accountId: string; purchaseOrderId: string }[];
+      },
+  ): Promise<SchoolSplitResult>;
 }

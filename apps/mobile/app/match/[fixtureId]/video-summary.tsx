@@ -2,8 +2,9 @@ import { anySampleResult, processedAbroadOf, type HighlightReelView } from "@aca
 import { useFixture, useFixtureHighlights, useFlag, useVideoSummary } from "@academorix/api/react";
 import type { Id, VideoMetricKey } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import { PressableFeedback } from "heroui-native";
 import { ChevronRight, Play } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { AiMark } from "@/components/ui/ai-mark";
 import { Empty } from "@/components/ui/empty";
@@ -164,7 +165,7 @@ function HighlightsRow({
     seconds: formatNumber(reel.durationMs / 1000, { maximumFractionDigits: 0 }),
   });
   return (
-    <Pressable
+    <PressableFeedback
       testID={`videoSummary.highlights.${reel.id}`}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${line}`}
@@ -172,8 +173,9 @@ function HighlightsRow({
         void Haptics.selectionAsync();
         router.push({ pathname: "/match/[fixtureId]/highlights", params: { fixtureId } });
       }}
-      className="min-h-14 flex-row items-center gap-3 rounded-md bg-surface-secondary px-3 py-2 active:opacity-70"
+      className="min-h-14 flex-row items-center gap-3 overflow-hidden rounded-md bg-surface-secondary px-3 py-2"
     >
+      <PressableFeedback.Highlight />
       <View className="size-9 items-center justify-center rounded-md bg-surface-tertiary">
         <Icon as={Play} size={16} color="foreground" />
       </View>
@@ -182,6 +184,6 @@ function HighlightsRow({
         <Text className="font-body text-xs text-muted">{line}</Text>
       </View>
       <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </Pressable>
+    </PressableFeedback>
   );
 }

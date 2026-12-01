@@ -220,6 +220,47 @@ export const ConsentRow = defineEntity({
     textVersion: p.text().nullable(),
     /** Where a first-use family consent decision was given (mobile | console); null otherwise. */
     channel: p.text().nullable(),
+    /**
+     * ACA-2584: who stands behind the decision. `person` (the guardian, or an adult athlete for
+     * their own kinds), `paper` (staff attested a signed paper form, `paperFormId`; `byUser` is
+     * the staff member) or `paper_legacy` (a staff-recorded decision migrated from people).
+     */
+    basis: p.text().default("person"),
+    paperFormId: publicIdRef("consentPaperForm").nullable(),
+    /** The migrated decision this row came from (legacy import, idempotent); null for live rows. */
+    sourceRef: p.text().nullable(),
+    /**
+     * ACA-2584 (CTO ruling, 28 Nov): on an adult athlete's first own decision for a kind they
+     * decide themselves, the guardian's decision from their childhood it superseded; null otherwise.
+     */
+    supersedes: publicIdRef("consentEntry").nullable(),
+  },
+});
+
+/**
+ * ACA-2584 (CTO ruling, FIG-88): a guardian's signed paper consent form staff put on file — the
+ * evidence behind a `paper` Consent Centre row (append-only). Never the form's contents: the scan
+ * is a private `consent_paper_form` file, signed per read through `ownedFileUrl`.
+ */
+export const PaperFormRow = defineEntity({
+  name: "PaperFormRow",
+  tableName: "consent_paper_forms",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("consentPaperForm"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    kind: p.text(),
+    /** upload | legacy_people_link | legacy_guest */
+    source: p.text(),
+    fileId: publicIdRef("file").nullable(),
+    formTemplateId: publicIdRef("documentTemplate").nullable(),
+    formVersion: p.integer().nullable(),
+    attestedBy: publicIdRef("user"),
+    attestedByName: p.text(),
+    attestedAt: ts(),
+    attestationVersion: p.text(),
+    createdAt: ts().defaultRaw("now()"),
   },
 });
 
@@ -304,6 +345,30 @@ export const CredentialRow = defineEntity({
     verifiedBy: publicIdRef("user").nullable(),
     recordedAt: ts(),
     remindedDays: p.json<number[]>().defaultRaw("'[]'"),
+    /** Minutes of training the credential needs in its cycle (ACA-1507); null = no target. */
+    trainingMinutesRequired: p.integer().nullable(),
+  },
+});
+
+/**
+ * Training hours logged against a credential (ACA-1507, flag `safety.trainingHours`): minutes, a
+ * course title, the day and an optional certificate file. Deleted with its credential.
+ */
+export const TrainingRow = defineEntity({
+  name: "TrainingRow",
+  tableName: "credential_training",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("credentialTraining"),
+    ...tenantColumns(),
+    credentialId: publicIdRef("credential"),
+    staffId: publicIdRef("staff"),
+    minutes: p.integer(),
+    title: p.text(),
+    doneOn: p.text(),
+    certificateFileId: publicIdRef("file").nullable(),
+    loggedBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
   },
 });
 
@@ -452,10 +517,12 @@ export const ENTITIES = [
   MarkRow,
   StartRow,
   ConsentRow,
+  PaperFormRow,
   AccessRow,
   CaseRow,
   CounterRow,
   CredentialRow,
+  TrainingRow,
   IncidentRow,
   BroadcastRow,
   RecipientRow,
@@ -468,6 +535,8 @@ export type Code = InferEntity<typeof CodeRow>;
 export type PickupEventEntity = InferEntity<typeof PickupEventRow>;
 export type Case = InferEntity<typeof CaseRow>;
 export type Credential = InferEntity<typeof CredentialRow>;
+export type Training = InferEntity<typeof TrainingRow>;
 export type Incident = InferEntity<typeof IncidentRow>;
 export type Broadcast = InferEntity<typeof BroadcastRow>;
 export type Recipient = InferEntity<typeof RecipientRow>;
+export type PaperForm = InferEntity<typeof PaperFormRow>;

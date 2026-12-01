@@ -28,12 +28,18 @@ export const CHECKS = [
   { id: "api-catalogue", module: "./checks/api-catalogue.mjs" },
   { id: "api-compat", module: "./checks/api-compat.mjs" },
   { id: "api-registry", command: ["node", "tools/scripts/endpoint-registry.mjs"] },
+  { id: "backend-closure", module: "./checks/backend-closure.mjs" },
   { id: "casts", module: "./checks/casts.mjs" },
   { id: "events-catalogue", module: "./checks/events-catalogue.mjs" },
   { id: "events-versions", command: ["node", "tools/scripts/event-versions.mjs"] },
   { id: "field-classes", module: "./checks/field-classes.mjs" },
   { id: "flag-expiry", module: "./checks/flag-expiry.mjs" },
   { id: "id-types", module: "./checks/id-types.mjs" },
+  // The i18n check against tools/scripts/data/locale-coverage-baseline.json: a new error fails (train 22d).
+  {
+    id: "locale-coverage",
+    command: ["node", "packages/figentra/i18n/scripts/check.mjs", "--ratchet"],
+  },
   { id: "measures", module: "./checks/measures.mjs" },
   { id: "module-gates", module: "./checks/module-gates.mjs" },
   { id: "product-boundaries", module: "./checks/product-boundaries.mjs" },

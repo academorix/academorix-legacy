@@ -108,6 +108,7 @@ export const athleteProfileFixture: Res<people.ServiceClient, "athleteProfile"> 
       consentLog: {},
       order: 1,
       custodyNote: null,
+      parentalAuthority: false,
       canPickUp: false,
       communication: {
         channels: ["channels"],
@@ -250,6 +251,7 @@ export const createAthleteFixture: Res<people.ServiceClient, "createAthlete"> = 
       consentLog: {},
       order: 1,
       custodyNote: null,
+      parentalAuthority: false,
       canPickUp: false,
       communication: {
         channels: ["channels"],
@@ -332,6 +334,7 @@ export const getAthleteFixture: Res<people.ServiceClient, "getAthlete"> = {
       consentLog: {},
       order: 1,
       custodyNote: null,
+      parentalAuthority: false,
       canPickUp: false,
       communication: {
         channels: ["channels"],
@@ -566,6 +569,21 @@ export const importAthletesFixture: Res<people.ServiceClient, "importAthletes"> 
   queued: false,
 };
 
+/** `GET /people/imports` (people.listAthleteImports) */
+export const listAthleteImportsFixture: Res<people.ServiceClient, "listAthleteImports"> = {
+  items: [
+    {
+      id: "id",
+      kind: "athletes",
+      status: "done",
+      createdAt: "createdAt",
+      count: 1,
+      stillActive: 1,
+      undoneAt: null,
+    },
+  ],
+};
+
 /** `GET /people/athletes` (people.listAthletes) */
 export const listAthletesFixture: Res<people.ServiceClient, "listAthletes"> = {
   items: [
@@ -664,6 +682,7 @@ export const quickAddAthleteFixture: Res<people.ServiceClient, "quickAddAthlete"
       consentLog: {},
       order: 1,
       custodyNote: null,
+      parentalAuthority: false,
       canPickUp: false,
       communication: {
         channels: ["channels"],
@@ -718,6 +737,25 @@ export const setAthleteStatusFixture: Res<people.ServiceClient, "setAthleteStatu
   version: 1,
 };
 
+/** `POST /people/imports/:batchId/undo` (people.undoAthleteImport) */
+export const undoAthleteImportFixture: Res<people.ServiceClient, "undoAthleteImport"> = {
+  archived: 1,
+  kept: 1,
+  inUse: 1,
+};
+
+/** `GET /people/imports/:batchId/undo-preview` (people.undoAthleteImportPreview) */
+export const undoAthleteImportPreviewFixture: Res<people.ServiceClient, "undoAthleteImportPreview"> = {
+  batchId: "batchId",
+  undoable: false,
+  reason: null,
+  willArchive: 1,
+  alreadyArchived: 1,
+  inUse: 1,
+  placementsEnding: 1,
+  limits: "limits",
+};
+
 /** `PATCH /people/athletes/:id` (people.updateAthlete) */
 export const updateAthleteFixture: Res<people.ServiceClient, "updateAthlete"> = {
   id: "id",
@@ -743,8 +781,11 @@ export const athletesFixtures = {
   "people.createAthlete": { method: "POST", path: "/people/athletes", response: createAthleteFixture },
   "people.getAthlete": { method: "GET", path: "/people/athletes/:id", response: getAthleteFixture },
   "people.importAthletes": { method: "POST", path: "/people/athletes/import", response: importAthletesFixture },
+  "people.listAthleteImports": { method: "GET", path: "/people/imports", response: listAthleteImportsFixture },
   "people.listAthletes": { method: "GET", path: "/people/athletes", response: listAthletesFixture },
   "people.quickAddAthlete": { method: "POST", path: "/people/athletes/quick-add", response: quickAddAthleteFixture },
   "people.setAthleteStatus": { method: "PUT", path: "/people/athletes/:id/status", response: setAthleteStatusFixture },
+  "people.undoAthleteImport": { method: "POST", path: "/people/imports/:batchId/undo", response: undoAthleteImportFixture },
+  "people.undoAthleteImportPreview": { method: "GET", path: "/people/imports/:batchId/undo-preview", response: undoAthleteImportPreviewFixture },
   "people.updateAthlete": { method: "PATCH", path: "/people/athletes/:id", response: updateAthleteFixture },
 } as const;

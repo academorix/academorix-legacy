@@ -4,13 +4,17 @@
 // staging on push to main (`--env staging`), production by workflow_dispatch behind the
 // `production` GitHub environment (a human approves).
 // NEXT_PUBLIC_* values are inlined at build time, so each environment needs its own build.
-// Besides its own assets the help centre has two bindings and one secret, all for the "Was this page
-// helpful?" store (lib/feedback.mjs, ACA-2690): HELP_FEEDBACK, a Workers Analytics Engine dataset
-// (created on the first write; Cloudflare keeps a data point three months), HELP_FEEDBACK_LIMITER,
-// a Workers Rate Limiting counter per network, and the Worker secret HELP_FEEDBACK_KEY, the HMAC key
-// of the limiter's per-network key (set by the owner per environment, never in this repo:
-// docs/runbooks/help-centre.md). None holds an address, a cookie or an id. wrangler does not
-// inherit bindings, so every environment names its own.
+// ACADEMORIX_API_URL (a public var, read per request) is the backend the Help Centre Assistant's
+// route asks (app/api/assistant/route.ts, ACA-2732); dev names none, so the Assistant stays hidden
+// there. The route passes the visitor's address only with the optional Worker secret
+// EDGE_WORKER_SHARED_SECRET (the API's EdgeWorkerSharedSecret; a human sets it, never this file).
+// Besides its own assets the help centre has two bindings and one more secret, all for the "Was
+// this page helpful?" store (lib/feedback.mjs, ACA-2690): HELP_FEEDBACK, a Workers Analytics Engine
+// dataset (created on the first write; Cloudflare keeps a data point three months),
+// HELP_FEEDBACK_LIMITER, a Workers Rate Limiting counter per network, and the Worker secret
+// HELP_FEEDBACK_KEY, the HMAC key of the limiter's per-network key (set by the owner per
+// environment, never in this repo: docs/runbooks/help-centre.md). None holds an address, a cookie
+// or an id. wrangler does not inherit bindings, so every environment names its own.
 // Observability: invocation logs and traces are OFF in every environment (each repeats it): an
 // invocation log keeps each request's headers (the address, the user agent, the location), which
 // the store's threat model forbids. Console logs and errors are still kept; the store writes none.
@@ -37,7 +41,10 @@
       "service": "academorix-docs",
     },
   ],
-  "vars": { "ACADEMORIX_APP_ENV": "production" },
+  "vars": {
+    "ACADEMORIX_APP_ENV": "production",
+    "ACADEMORIX_API_URL": "https://api.academorix.com",
+  },
   // The feedback store (lib/feedback.mjs). Rate-limit namespaces 3001-3004 are this Worker's
   // (the landing's forms use 2001-2005).
   "analytics_engine_datasets": [
@@ -78,7 +85,10 @@
           "service": "academorix-docs-staging",
         },
       ],
-      "vars": { "ACADEMORIX_APP_ENV": "staging" },
+      "vars": {
+        "ACADEMORIX_APP_ENV": "staging",
+        "ACADEMORIX_API_URL": "https://staging.api.academorix.com",
+      },
       "analytics_engine_datasets": [
         { "binding": "HELP_FEEDBACK", "dataset": "academorix_help_feedback_staging" },
       ],
@@ -112,7 +122,10 @@
           "service": "academorix-docs-staging-aws",
         },
       ],
-      "vars": { "ACADEMORIX_APP_ENV": "staging" },
+      "vars": {
+        "ACADEMORIX_APP_ENV": "staging",
+        "ACADEMORIX_API_URL": "https://api.academorix.online",
+      },
       "analytics_engine_datasets": [
         { "binding": "HELP_FEEDBACK", "dataset": "academorix_help_feedback_staging_aws" },
       ],

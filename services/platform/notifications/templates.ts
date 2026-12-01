@@ -1,5 +1,12 @@
+/**
+ * @file templates.ts
+ * @description Purpose: The notification template catalogue: each kind's name, description, channels and email template, shown on Settings, Notifications.
+ * Boundary: static data; delivery and copy rendering live in core.ts.
+ * Runtime: Encore service (notifications).
+ * Governing contract: notification centre spec; ACA-379 (academy wording).
+ */
 import type { NotificationTemplate } from "@academorix/api";
-import type { EmailCopy, EmailLocale, EmailTemplateName } from "@academorix/emails";
+import type { EmailLocale, EmailTemplateName, FullCopy } from "@academorix/emails";
 import {
   STAFF_PUSH_COPY,
   type AnnouncementPersona,
@@ -7,12 +14,15 @@ import {
 } from "@academorix/domain";
 
 import { inLocale } from "./family-copy";
+import { STAFF_COPY_MORE } from "./staff-copy-languages";
 
 /**
  * The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`).
  * `emailTemplate` names the `@academorix/emails` template `emailFor()` (core.ts) renders; null
  * means the kind never emails (or falls back to `announcement` if a preference sends one).
  * `account.new_sign_in` is sent by identity directly (sign-in-alert.ts), not through intents.
+ * `account.email_unlock`'s email is sent by identity directly too (email-unlock.ts); its intent is
+ * in-app only.
  * `marketing.promotion` is sent by marketing campaigns (campaigns.ts → `deliverMarketing`).
  * `mandatory`, `sent30d` and `copy` (the academy's own wording, ACA-379) are filled per request.
  */
@@ -90,7 +100,7 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     key: "schedule.booking_changed",
     category: "schedule",
     name: "Booked session cancelled by the academy",
-    description: "Family: the units are back (and a make-up credit when the policy gives one)",
+    description: "Family: the units are back (and a make-up session when the policy gives one)",
     channels: ["in_app", "push"],
     emailTemplate: null,
   },
@@ -275,12 +285,32 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "new-sign-in",
   },
   {
+    // ACA-2901 f4: identity mails it with its "This wasn't me" link (email-unlock.ts); the inbox
+    // copy comes through intents, in-app only. Behind identity.emailStepUpForEnrolled.
+    key: "account.email_unlock",
+    category: "account",
+    name: "Unlocked with an email code",
+    description:
+      "The member's console was unlocked with an email code while they have a passkey or an authenticator app",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
     key: "account.trial_reminder",
     category: "account",
     name: "Trial ending",
     description: "Day 10 and day 14 of the 15-day trial: choose a plan to keep working",
     channels: ["in_app", "email"],
     emailTemplate: "trial-reminder",
+  },
+  {
+    key: "account.ai_approval_waiting",
+    category: "account",
+    name: "Outside AI app waiting for approval",
+    description:
+      "An outside assistant asked to make a change the person approves in Academorix (fixed words, never the change or a child's name)",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
   },
   {
     key: "account.ai_credits_low",
@@ -385,6 +415,15 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "account.safeguarding_lead_nomination",
+    category: "account",
+    name: "Safeguarding lead",
+    description:
+      "Academy-wide owners and admins: a staff member was asked to be safeguarding lead, and their answer; the person asked: the request; the person who asked: it ran out; owners: a lead grant waits for their confirmation",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
     key: "account.invite_expiring",
     category: "account",
     name: "Invite expiring",
@@ -401,11 +440,28 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "event-notice",
   },
   {
+    key: "account.ownership_transfer",
+    category: "account",
+    name: "Ownership offer",
+    description: "An academy or organization offered to you; your offer declined or withdrawn",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
     key: "account.organization_break_glass",
     category: "account",
     name: "Break-glass sign-in",
     description:
       "Owners and admins: an owner used the break-glass passkey while single sign-on is required",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
+    key: "account.organization_domain_lapsed",
+    category: "account",
+    name: "Sign-in domain lapsed",
+    description:
+      "Owners and admins: a verified single sign-on domain lapsed but stays verified so no owner or admin is locked out",
     channels: ["in_app"],
     emailTemplate: null,
   },
@@ -539,6 +595,15 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "staff.member_recovery_requested",
+    category: "staff",
+    name: "Account recovery requested",
+    description:
+      "The academy's owners: a member asked to recover their sign-in (ACA-2768). The member's id only",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "schedule.private_session_update",
     category: "schedule",
     name: "Private session update",
@@ -666,11 +731,13 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
  * Staff push copy per language (spec 054 Requirement 10.3, row 15.12): kind-only — no child's
  * name, no medical detail, no amount. English is the domain's `STAFF_PUSH_COPY` (the text stored
  * on the inbox row); push, SMS and WhatsApp send the recipient's language, and the `staff-task`
- * email carries the same words. An academy's published override (2.47) still wins.
+ * email carries the same words. An academy's published override (2.47) still wins. All fifteen
+ * languages: en / ar / ru here, the twelve others from `staff-copy-languages.ts` (LANG-L04).
  */
-export const STAFF_TEMPLATE_COPY: EmailCopy<
+export const STAFF_TEMPLATE_COPY: FullCopy<
   Partial<Record<StaffNotificationKind, { title: string; body: string }>>
 > = {
+  ...STAFF_COPY_MORE,
   en: STAFF_PUSH_COPY,
   ar: {
     approval_requested: { title: "مطلوب اعتماد", body: "هناك طلب بانتظار قرارك." },
@@ -693,6 +760,12 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     card_suggestion_proposed: {
       title: "اقتراح للبطاقة",
       body: "هناك اقتراح على بطاقة لاعب بانتظار المراجعة.",
+    },
+    showcase_render_ready: { title: "اكتمل إنتاج عملك", body: "افتح المعرض لمشاهدته." },
+    showcase_render_failed: { title: "تعذّر إنتاج أحد الأعمال", body: "افتح المعرض وحاول مرة أخرى." },
+    showcase_taken_down: {
+      title: "أُزيل عمل من المعرض",
+      body: "أُزيل عمل من المعرض لأن إحدى الموافقات تغيّرت.",
     },
     message_reported: {
       title: "تم الإبلاغ عن رسالة",
@@ -726,6 +799,10 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
       title: "لم تُعتمد صورتك",
       body: "لم تُعتمد صورتك الرسمية. افتح ملفك لمعرفة السبب وإضافة صورة أخرى.",
     },
+    member_recovery_requested: {
+      title: "طلب استعادة حساب",
+      body: "طلب أحد أعضاء أكاديميتك استعادة تسجيل دخوله. تُزال خطوة التحقق الثانية لديه بعد مدة الانتظار.",
+    },
   },
   ru: {
     approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
@@ -754,6 +831,18 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     card_suggestion_proposed: {
       title: "Предложение по карточке",
       body: "Для карточки игрока есть предложение на проверку.",
+    },
+    showcase_render_ready: {
+      title: "Рендер готов",
+      body: "Откройте Витрину, чтобы посмотреть его.",
+    },
+    showcase_render_failed: {
+      title: "Рендер не удался",
+      body: "Откройте Витрину и повторите попытку.",
+    },
+    showcase_taken_down: {
+      title: "Работа снята с Витрины",
+      body: "Работа снята с Витрины, потому что изменилось согласие.",
     },
     message_reported: {
       title: "Жалоба на сообщение",
@@ -786,6 +875,10 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     staff_photo_rejected: {
       title: "Фото не одобрено",
       body: "Ваше официальное фото не одобрено. Откройте профиль, чтобы узнать причину и добавить другое.",
+    },
+    member_recovery_requested: {
+      title: "Запрос на восстановление",
+      body: "Участник вашей академии запросил восстановление входа. Его второй шаг будет удалён после периода ожидания.",
     },
   },
 };

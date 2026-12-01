@@ -43,6 +43,7 @@ import { idempotencyStore } from "./cache";
 import { ScopeConfigRow, ScopeRow, TenantRow, type Scope } from "./entities";
 import type { ScopeNodeWire } from "../../lib/contracts/tenancy";
 import { getOrm } from "./orm";
+import { teamNameOnCreate } from "./naming-rules";
 import {
   loadSeasonRules,
   seasonRegistration,
@@ -53,6 +54,7 @@ import {
 import { publishStaff } from "./structure";
 import { activateNode, publishScope, saveNode } from "./tree";
 import { driveProvision, startProvisionIn } from "./workflows";
+import { gate } from "./gate";
 
 /*
  * The console's structure screens (BE-2, 2026-09-30): Structure, Seasons, Sports, Regions,
@@ -512,6 +514,7 @@ export const adminStructure = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("structure", a.tenantID);
       needView(a);
       const x = await read(a, (_em, academy) => academy);
       const counts = await enrollmentCounts(
@@ -620,6 +623,7 @@ export const adminSeasons = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("seasons", a.tenantID);
       needView(a);
       const x = await read(a, (_em, academy) => academy);
       const counts = await enrollmentCounts(
@@ -668,6 +672,7 @@ export const adminSeason = api(
   > =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("seasons", a.tenantID);
       needView(a);
       fromPublicId("season", id);
       const x = await read(a, (_em, academy) => academy);
@@ -798,6 +803,7 @@ export const createSeason = api(
   async (req: Idem & SeasonCreateInput): Promise<SeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("seasons", a.tenantID);
       requirePermission(a, "structure.edit", null);
       return idempotent(
         idempotencyStore,
@@ -818,6 +824,7 @@ export const updateSeasonStatus = api(
   async (req: Idem & { seasonId: string; status: string }): Promise<SeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("seasons", a.tenantID);
       requirePermission(a, "structure.edit", null);
       fromPublicId("season", req.seasonId);
       return idempotent(
@@ -899,6 +906,7 @@ export const adminSports = api(
   async (): Promise<{ sports: AdminSportRowWire[]; canManage: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("sports", a.tenantID);
       needView(a);
       const x = await read(a, (_em, academy) => academy);
       const counts = await enrollmentCounts(
@@ -956,6 +964,7 @@ export const setSportEnabled = api(
   async (req: Idem & { sportKey: string; enabled: boolean }): Promise<TenantSport> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("sports", a.tenantID);
       requirePermission(a, "structure.edit", null);
       if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
         throw coded.invalidArgument(
@@ -1018,6 +1027,7 @@ export const setSportTerminology = api(
   ): Promise<TenantSport> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("sports", a.tenantID);
       requirePermission(a, "structure.edit", null);
       if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
         throw coded.invalidArgument(
@@ -1078,6 +1088,7 @@ export const setSportAttributes = api(
   async (req: Idem & { sportKey: string; activeAttributeKeys: string[] }): Promise<TenantSport> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("sports", a.tenantID);
       requirePermission(a, "structure.edit", null);
       if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
         throw coded.invalidArgument(
@@ -1268,6 +1279,7 @@ export const upsertBranch = api(
   async (req: Idem & BranchSaveInput): Promise<BranchWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("structure", a.tenantID);
       requirePermission(a, "structure.edit", null);
       if (req.scopeId) fromPublicId("scope", req.scopeId);
       return idempotent(
@@ -1430,6 +1442,7 @@ export const adminRegions = api(
   async (): Promise<RegionsBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("regions", a.tenantID);
       needView(a);
       return regionsBoard(a);
     }),
@@ -1441,6 +1454,7 @@ export const moveBranchToRegion = api(
   async (req: Idem & { branchId: string; regionId: string | null }): Promise<RegionsBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("regions", a.tenantID);
       requirePermission(a, "structure.edit", null);
       fromPublicId("scope", req.branchId);
       if (req.regionId) fromPublicId("scope", req.regionId);
@@ -1505,6 +1519,7 @@ export const updateRegion = api(
   ): Promise<RegionRowWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("regions", a.tenantID);
       requirePermission(a, "structure.edit", null);
       fromPublicId("scope", req.regionId);
       if (req.country !== undefined && !/^[A-Z]{2}$/.test(req.country))
@@ -1620,6 +1635,7 @@ export const archiveRegion = api(
   async (req: Idem & { regionId: string }): Promise<ScopeNodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("regions", a.tenantID);
       requirePermission(a, "structure.edit", null);
       fromPublicId("scope", req.regionId);
       return idempotent(
@@ -1691,6 +1707,7 @@ export const saveBillingRegion = api(
   async (req: SaveBillingRegionRequest): Promise<RegionsBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("regions", a.tenantID);
       requirePermission(a, "structure.edit", null);
       if (req.id) fromPublicId("region", req.id);
       const branchIds = [...new Set(req.branchIds ?? [])];
@@ -1806,6 +1823,7 @@ export const adminTeams = api(
   async (): Promise<{ teams: AdminTeamRowWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("teams", a.tenantID);
       needView(a);
       const x = await read(a, (_em, academy) => academy);
       const counts = await enrollmentCounts(
@@ -1835,13 +1853,20 @@ export const adminTeams = api(
 /**
  * `POST /tenancy/teams` — create (no `teamId`: a new `team` node under the branch) or edit a
  * team's profile and coaches. `teams.create` on the branch (owners / admins / branch managers).
+ * `namePrefix` (create only, ACA-1841): one of the academy's team naming rules, filled with the
+ * age group, kept in front of the name; without it the name is saved exactly as typed.
  */
 export const upsertTeam = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/teams" },
-  async (req: Idem & TeamSaveInput): Promise<TeamWire> =>
+  async (req: Idem & TeamSaveInput & TeamNaming): Promise<TeamWire> =>
     guard(async () => {
       const a = tenantCaller();
-      checkTeamInput(req);
+      await gate.requireModule("teams", a.tenantID);
+      // A name prefix reads the flag and the academy's rules: only for a caller who may save the
+      // team at all (the check `saveTeamAs` makes again).
+      if (req.namePrefix) await requireMayCreateTeam(a, req.branchScopeId);
+      const named = { ...req, name: await teamNameOnCreate(a.tenantID, req) };
+      checkTeamInput(named);
       return idempotent(
         idempotencyStore,
         {
@@ -1850,10 +1875,19 @@ export const upsertTeam = api(
           op: "upsertTeam",
           key: req.idempotencyKey,
         },
-        () => saveTeamAs(a, req, req.idempotencyKey),
+        () => saveTeamAs(a, named, req.idempotencyKey),
       );
     }),
 );
+
+/** The naming-rule part of a team create (ACA-1841). */
+export interface TeamNaming {
+  /**
+   * The academy's team prefix staff kept (as offered, `{ageGroup}` filled in), in front of the
+   * name, never twice. Create only; omit to keep the name exactly as typed.
+   */
+  namePrefix?: string | null;
+}
 
 export interface TeamSaveInput {
   teamId?: string;
@@ -1898,6 +1932,28 @@ export function checkTeamInput(req: TeamSaveInput): void {
     throw coded.invalidArgument("tenancy_one_head_coach_per_team", "one head coach per team");
 }
 
+/** `teams.create` (or `structure.edit`) on the branch, or a refusal. */
+function requireTeamCreatePermission(a: AuthData, branchPath: string): void {
+  if (!can(a, "teams.create", branchPath) && !can(a, "structure.edit", branchPath))
+    throw coded.permissionDenied(
+      "tenancy_missing_permission_teams_create",
+      "missing permission teams.create",
+    );
+}
+
+/** The same permission check ahead of any naming-rule read: the branch, then the permission. */
+async function requireMayCreateTeam(
+  a: AuthData & { tenantID: string },
+  branchScopeId: string,
+): Promise<void> {
+  await withTenant(await getOrm(), a, async (em) => {
+    const x = await loadAcademy(em, a.tenantID);
+    const branch = x.branches.find((b) => b.scopeId === branchScopeId);
+    if (!branch) throw coded.notFound("tenancy_branch_not_found", "branch not found");
+    requireTeamCreatePermission(a, branch.path);
+  });
+}
+
 /**
  * Creates or edits one team for the caller (permission checked on the branch). Not idempotent
  * by itself: the caller wraps it (`upsertTeam`) or makes retries safe (the import refuses a
@@ -1913,11 +1969,7 @@ export async function saveTeamAs(
     const x = await loadAcademy(em, a.tenantID);
     const branch = x.branches.find((b) => b.scopeId === req.branchScopeId);
     if (!branch) throw coded.notFound("tenancy_branch_not_found", "branch not found");
-    if (!can(a, "teams.create", branch.path) && !can(a, "structure.edit", branch.path))
-      throw coded.permissionDenied(
-        "tenancy_missing_permission_teams_create",
-        "missing permission teams.create",
-      );
+    requireTeamCreatePermission(a, branch.path);
     if (req.seasonId && !x.seasons.some((s) => s.id === req.seasonId))
       throw coded.notFound("tenancy_season_not_found", "season not found");
     for (const c of req.coaches)
@@ -2056,6 +2108,7 @@ export const applyOnboardingStructure = api(
   ): Promise<OnboardingStructureResult> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("structure", a.tenantID);
       requirePermission(a, "structure.edit", null);
       return idempotent(
         idempotencyStore,
@@ -2236,6 +2289,7 @@ export const adminStaff = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needView(a);
       const { x, photos } = await read(a, async (em, academy) => ({
         x: academy,
@@ -2315,6 +2369,7 @@ export const searchStaff = api(
   }): Promise<{ items: StaffSearchHitWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       const parsed = parseSearchRequest(req.q, req.limit);
       if ("error" in parsed) throw coded.invalidArgument("tenancy_invalid_argument", parsed.error);
       if (!can(a, "structure.view", null)) return { items: [] };
@@ -2381,6 +2436,7 @@ export const branchStaff = api(
   async (req: { branchId: string }): Promise<BranchStaffWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needView(a);
       fromPublicId("scope", req.branchId);
       const { x, notes } = await read(a, async (em, academy) => ({
@@ -2421,6 +2477,7 @@ export const saveBranchNotes = api(
   async (req: Idem & { branchId: string; notes: string }): Promise<BranchNotesWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("structure", a.tenantID);
       requirePermission(a, "structure.edit", null);
       fromPublicId("scope", req.branchId);
       const notes = req.notes.trim();
@@ -2481,6 +2538,7 @@ export const updateStaff = api(
   async (req: Idem & { staffId: string; name: string; title: string }): Promise<StaffWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       requirePermission(a, "structure.edit", null);
       fromPublicId("staff", req.staffId);
       const name = req.name.trim();
@@ -2562,6 +2620,7 @@ export const myTeams = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("teams", a.tenantID);
       const x = await read(a, (_em, academy) => academy);
       const me = x.staff.find((s) => s.userId === a.userID && s.status === "active");
       const mine = x.teams.filter(
@@ -2614,6 +2673,7 @@ export const teamDetail = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("teams", a.tenantID);
       fromPublicId("team", teamId);
       const x = await read(a, (_em, academy) => academy);
       const t = x.teams.find((z) => z.id === teamId);

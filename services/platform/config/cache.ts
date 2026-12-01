@@ -21,3 +21,19 @@ export const hintCounters = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "config/hint/:bucket/:key/:window",
   defaultExpiry: expireInMinutes(2),
 });
+
+/** `GET /internal/deploy/migrations` calls per address per minute (deploy-guard.ts, ACA-2851). */
+export const deployGuardCounters = new IntKeyspace<RateLimitKey>(cluster, {
+  keyPattern: "config/deploy-guard/:bucket/:key/:window",
+  defaultExpiry: expireInMinutes(2),
+});
+
+/**
+ * The Pub/Sub canary's mark (pubsub-canary.ts, ACA-2933): the publish time (epoch ms) of the
+ * newest canary its subscriber was handed. No tenant, no person. Expires after 30 days, so a
+ * long-dead environment reads as "unknown" rather than "stale".
+ */
+export const canaryDeliveries = new IntKeyspace<{ name: string }>(cluster, {
+  keyPattern: "config/canary/:name",
+  defaultExpiry: expireInHours(24 * 30),
+});

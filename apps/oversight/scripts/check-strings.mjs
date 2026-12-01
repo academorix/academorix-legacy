@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import {
   LANGUAGES,
   checkCatalogue,
+  describe,
 } from "../../../packages/figentra/i18n/scripts/oversight-catalogs-lib.mjs";
 import { modeCatalogueProblems, PRODUCTION_SUFFIX } from "./mode-catalogue.mjs";
 
@@ -31,8 +32,17 @@ const ar = JSON.parse(readFileSync(join(locales, "ar/oversight.json"), "utf8"));
 const findings = [];
 
 // 1. parity
-const values = (m) =>
-  [...new Set([...m.matchAll(/\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*[,}]/g)].map((x) => x[1]))].sort();
+// The named values, read with the ICU parser: a select or plural branch whose words are a bare
+// `{on}` / `{off}` is text, not a value. A message that does not parse falls back to the pattern.
+const values = (m) => {
+  try {
+    return [...describe(m).args.keys()].sort();
+  } catch {
+    return [
+      ...new Set([...m.matchAll(/\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*[,}]/g)].map((x) => x[1])),
+    ].sort();
+  }
+};
 for (const key of Object.keys(en)) {
   if (!(key in ar)) findings.push(`ar is missing ${key}`);
   else {

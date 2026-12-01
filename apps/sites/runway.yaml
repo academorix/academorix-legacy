@@ -23,6 +23,8 @@ paths:
     - ci/scripts/check-illustrations.mjs
     - ci/scripts/check-rtl.mjs
     - tools/scripts/worker-smoke.mjs
+    - ci/scripts/check-pressables.mjs
+    - ci/scripts/check-state-illustrations.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]
@@ -75,7 +77,7 @@ health:
 legacy:
   build:
     command: pnpm --filter @academorix/sites build:cf
-    note: deploy-frontends.sh builds the workspace packages the app imports, runs build:cf, smoke:cf under local workerd with a stand-in API, then opennextjs-cloudflare deploy. The KV and D1 page cache binding runs only when SITES_PAGE_CACHE=kv is set in the shell (no workflow sets it).
+    note: deploy-frontends.sh builds the workspace packages the app imports, runs build:cf, smoke:cf under local workerd with a stand-in API, then opennextjs-cloudflare deploy. The KV and D1 page cache bindings (cache-bindings.mjs) run unless SITES_PAGE_CACHE=off, the same rule as the build; frontends.yml sets SITES_PAGE_CACHE=kv.
 
   checks:
     - pnpm --filter @academorix/sites typecheck
@@ -96,6 +98,7 @@ legacy:
     - packages/academorix/domain/**
     - packages/academorix/venue/**
     - packages/figentra/audit/**
+    - packages/figentra/chunk-reload/**
     - packages/figentra/collaboration/**
     - packages/figentra/iam/**
     - pnpm-lock.yaml

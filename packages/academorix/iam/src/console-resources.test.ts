@@ -246,6 +246,16 @@ describe("console access control beyond the legacy matrix", () => {
     expect(decide("front_desk").can).toBe(false);
   });
 
+  it("gates making a boost on marketing.manage (ACA-1521)", () => {
+    const decide = (role: Role) =>
+      createConsoleAccessControl({ getMe: () => meFor(role), moduleLater: availableIn }).decide({
+        resource: "boosts",
+        action: "create",
+      });
+    expect(decide("owner")).toEqual({ can: true });
+    expect(decide("front_desk").can).toBe(false);
+  });
+
   it("honours an active scope: a branch grant doesn't reach a sibling branch", () => {
     const me = {
       user: { id: "usr_bm" },

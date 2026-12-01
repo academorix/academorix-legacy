@@ -65,6 +65,11 @@ export interface AuditEntry {
   changes?: readonly AuditChange[];
   /** The key of the sign-in method the actor used, when the line records it. */
   signedInWith?: string;
+  /**
+   * The other officials the line is about, in its order (ACA-2620): the app writes their names,
+   * in the reader's language, into the sentence's `{officials}`. Never an id in the words.
+   */
+  officials?: readonly OfficialRef[];
 }
 
 export interface AuditQuery extends PageQuery {

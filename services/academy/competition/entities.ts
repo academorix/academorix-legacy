@@ -244,6 +244,44 @@ export const LadderChallengeRow = defineEntity({
   },
 });
 
+/**
+ * L-C1 (ACA-1452, `match.scoreboardLink`): a public live scoreboard link for one match. The
+ * token is never stored, only its SHA-256; the page shows counts and team names, never a person.
+ */
+export const ScoreboardLinkRow = defineEntity({
+  name: "ScoreboardLinkRow",
+  tableName: "scoreboard_links",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("scoreboardLink"),
+    ...tenantColumns(),
+    fixtureId: publicIdRef("fixture"),
+    tokenHash: p.text(),
+    showOpponent: p.boolean().default(false),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    expiresAt: ts(),
+    revokedAt: ts().nullable(),
+    revokedBy: publicIdRef("user").nullable(),
+  },
+});
+
+/**
+ * Global by design: resolves a public scoreboard token to its tenant before any tenant is set.
+ * Holds no PII: the token's SHA-256, the link id, its tenant, expiry and revocation time.
+ */
+export const ScoreboardTokenRow = defineEntity({
+  name: "ScoreboardTokenRow",
+  tableName: "scoreboard_tokens",
+  properties: {
+    tokenHash: p.text().primary(),
+    linkId: publicIdRef("scoreboardLink"),
+    tenantId: publicIdRef("tenant"),
+    expiresAt: ts(),
+    revokedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   CompTeamRow,
   CompAthleteRow,
@@ -256,6 +294,8 @@ export const ENTITIES = [
   LadderRow,
   LadderPlayerRow,
   LadderChallengeRow,
+  ScoreboardLinkRow,
+  ScoreboardTokenRow,
 ];
 
 export type LadderRec = InferEntity<typeof LadderRow>;
@@ -267,3 +307,4 @@ export type Competition = InferEntity<typeof CompetitionRow>;
 export type Entry = InferEntity<typeof EntryRow>;
 export type FixtureRec = InferEntity<typeof FixtureRow>;
 export type MatchEventRec = InferEntity<typeof MatchEventRow>;
+export type ScoreboardLinkRec = InferEntity<typeof ScoreboardLinkRow>;

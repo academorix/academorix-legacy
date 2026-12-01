@@ -127,7 +127,7 @@ describe("the gate: blocked before the consent, allowed after", () => {
       ["dpa", LEGAL_VERSION],
       ["sub_processors", LEGAL_VERSION],
     ]);
-    // CTO ruling of 28 Nov 2026 (2026-11-28.1): stored in Qatar; AI in Sweden + US; video in NL.
+    // CTO rulings of 28 and 29 Nov 2026: stored in Qatar; AI in Sweden + US; video in NL.
     expect(before.locations).toEqual({
       storage: { provider: "google_cloud", region: "me-central1", place: "qa" },
       ai: ["se", "us"],
@@ -291,6 +291,100 @@ describe("withdrawal", () => {
       expect.objectContaining({ athleteId: child, kind: FAMILY_CONSENT_KIND, granted: false }),
     );
     expect((await ledger(A, child)).map((r) => r.granted)).toEqual([true, false]);
+  });
+});
+
+describe("a support session never gives or withdraws the consent (CTO ruling of 28 Nov 2026)", () => {
+  /** The guardian's own session, as an operator acting for them inside a support grant. */
+  const supportSession = (a: AuthData): AuthData => ({
+    ...a,
+    actingFor: {
+      operatorUserID: newPublicId("user"),
+      operatorName: "Sam Support",
+      grantID: newPublicId("supportGrant"),
+      grantScope: "academy",
+      sessionID: newPublicId("impersonationSession"),
+      special: false,
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    },
+  });
+  const NOT_IN_SESSION = ["permission_denied", "safety_consent_not_in_support_session"];
+  /** The family consent's `consent.changed` audit lines published since the spy started. */
+  const consentAudits = (audits: ReturnType<typeof spyAudits>) =>
+    audits.mock.calls
+      .map(([m]) => m)
+      .filter((m) => m.action === "consent.changed" && m.target.label === FAMILY_CONSENT_KIND);
+  const spyAudits = () => vi.spyOn(auditRecorded, "publish");
+
+  it("giving it is refused and nothing is written; the guardian's own yes still goes through", async () => {
+    const { g, ids } = await family(A);
+    const child = ids[0];
+    if (!child) throw new Error("setup: the family has a child");
+    const audits = spyAudits();
+    expect(await refusal(give(supportSession(g)))).toEqual(NOT_IN_SESSION);
+    expect(await refusal(give(supportSession(g), "console"))).toEqual(NOT_IN_SESSION);
+    expect(await ledger(A, child)).toHaveLength(0);
+    expect(consentAudits(audits)).toHaveLength(0);
+    expect((await gates(A, [child])).family).toEqual([]);
+    expect(await safety.familyConsentStatus(as(g))).toMatchObject({
+      state: "required",
+      blocking: true,
+    });
+
+    // The guardian's own call, outside any session, records the yes.
+    expect((await give(g)).state).toBe("given");
+    expect((await ledger(A, child)).map((r) => [r.byUser, r.granted])).toEqual([[g.userID, true]]);
+  });
+
+  it("withdrawing it is refused, nothing is written or announced; the guardian's own withdrawal goes through", async () => {
+    const { g, ids } = await family(A);
+    const child = ids[0];
+    if (!child) throw new Error("setup: the family has a child");
+    await give(g);
+    const audits = spyAudits();
+    const events = vi.spyOn(consentChanged, "publish");
+    expect(
+      await refusal(
+        safety.withdrawFamilyConsent(
+          { idempotencyKey: idem(), channel: "mobile" },
+          as(supportSession(g)),
+        ),
+      ),
+    ).toEqual(NOT_IN_SESSION);
+    expect((await ledger(A, child)).map((r) => r.granted)).toEqual([true]);
+    expect(consentAudits(audits)).toHaveLength(0);
+    expect(events).not.toHaveBeenCalled();
+    expect((await gates(A, [child])).family).toEqual([child]);
+
+    // The guardian's own withdrawal, outside any session, is recorded and announced.
+    const own = await safety.withdrawFamilyConsent(
+      { idempotencyKey: idem(), channel: "mobile" },
+      as(g),
+    );
+    expect(own.state).toBe("required");
+    expect((await ledger(A, child)).map((r) => r.granted)).toEqual([true, false]);
+    expect(events).toHaveBeenCalledWith(
+      expect.objectContaining({ athleteId: child, kind: FAMILY_CONSENT_KIND, granted: false }),
+    );
+  });
+
+  it("reading the guardian's consent state in a support session stays allowed", async () => {
+    const { g, ids } = await family(A);
+    const child = ids[0];
+    if (!child) throw new Error("setup: the family has a child");
+    const before = await safety.familyConsentStatus(as(supportSession(g)));
+    expect(before).toMatchObject({
+      state: "required",
+      blocking: true,
+      children: [{ athleteId: child, unlocked: false, pending: true }],
+    });
+    await give(g);
+    expect(await safety.familyConsentStatus(as(supportSession(g)))).toMatchObject({
+      state: "given",
+      blocking: false,
+      given: { version: FAMILY_CONSENT_VERSION, channel: "mobile" },
+      children: [{ athleteId: child, unlocked: true, pending: false }],
+    });
   });
 });
 

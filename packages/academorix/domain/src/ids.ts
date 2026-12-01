@@ -1,6 +1,12 @@
 /**
- * Public, prefixed identifiers. Internal UUIDs never reach a client; every id a
+ * @file ids.ts
+ * @description Public, prefixed identifiers. Internal UUIDs never reach a client; every id a
  * screen sees carries its kind so a mismatched id is rejected before any lookup.
+ *
+ * Purpose: the prefix of every public id kind (ACA-2885 adds `dslConfirmation`, `dgc`).
+ * Boundary: data only; `pnpm ids:types` derives generated/id-types.ts from it.
+ * Runtime: any (services, apps, tests).
+ * Governing contract: ADR on public ids; AGENTS.md rule 10.
  */
 export const ID_PREFIX = {
   tenant: "ten",
@@ -77,6 +83,36 @@ export const ID_PREFIX = {
   hireExtra: "fhx",
   /** Facilities: a quote for a hire, a sponsorship, a group deal or another one-off (QT-year-NNNN). Wave 6. */
   hireQuote: "fhq",
+  /** Facilities: a venue camera (its own stream, a recorder's camera or a phone), ACA-2830 / ACA-2832. */
+  venueCamera: "vcm",
+  /** Facilities: a venue recorder, the box that records a venue's RTSP cameras (ACA-2832). */
+  venueRecorder: "rcb",
+  /** Facilities: a one-time code that pairs a venue recorder with one venue (10 minutes, once; ACA-2832). */
+  recorderCode: "vrp",
+  /** Facilities: a camera a recorder found on the venue's network, not necessarily added (ACA-2832). */
+  recorderFoundCamera: "vrf",
+  /** Facilities: an arm lease, the consent gate's yes for one camera and one session (ACA-2832). */
+  cameraArmLease: "rcl",
+  /** Facilities: one recording file a venue recorder made and announced (ACA-2832). */
+  cameraRecording: "vcr",
+  /** Facilities: a coach live view of one camera for one session, a short grant renewed by the app (ACA-2833). */
+  cameraLiveView: "vlv",
+  /** Facilities: a camera live input at the streaming provider, a provider reference only (ACA-2833). */
+  cameraLiveInput: "vli",
+  /** Facilities: the live input of a camera that streams itself (its own stream or a phone), ACA-2830. */
+  cameraStreamInput: "vsi",
+  /** Facilities: one window a streaming camera recorded a session, from arm to stop (ACA-2830). */
+  cameraStreamWindow: "vsw",
+  /** Facilities: a one-time code that pairs a phone camera with one venue (10 minutes, once; ACA-2830). */
+  phoneCameraCode: "vpc",
+  /** Facilities: a recorded session filed as its match video, or why not (ACA-2831). */
+  cameraSessionVideo: "vsv",
+  /** Facilities: a camera planned on a venue's plan (LV13): a place, a view and a space, nothing that records. */
+  plannedCamera: "fpc",
+  /** Facilities: an off-peak price suggestion for a space; a manager proposes, another approves (ACA-1495). */
+  priceSuggestion: "fps",
+  /** Facilities: a packaged event or party (spaces, a set length, extras included), sold by a hire quote (ACA-1498). */
+  hirePackage: "fhp",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",
@@ -120,6 +156,8 @@ export const ID_PREFIX = {
   metricReading: "mrd",
   /** Development: a public share link to a snapshot (the token itself is never an id). */
   shareLink: "shl",
+  /** Competition: one public live scoreboard link for a match (L-C1, ACA-1452; token hashed, expiring). */
+  scoreboardLink: "sbl",
   /** Development: a coach-awarded special player card (Player of the Match, Graduate…). */
   specialCard: "spc",
   /** Competition: a league, cup, gala or tournament. */
@@ -142,6 +180,12 @@ export const ID_PREFIX = {
   grant: "grt",
   /** IAM: an academy-defined role (ADR 0032). */
   customRole: "rol",
+  /** IAM / tenancy: an offer to hand an academy or an organization to a new owner (ACA-2774). */
+  ownershipTransfer: "otr",
+  /** IAM: an owner or admin named someone safeguarding lead; it waits for them to accept (ACA-2881). */
+  dslNomination: "dsn",
+  /** IAM: a dsl grant waiting for, or holding, another owner's confirmation (the 90-day rule, ACA-2885). */
+  dslConfirmation: "dgc",
   /** Audit: one event on a tenant's hash chain. */
   auditEvent: "aud",
   /** Identity: a user's membership of an academy (tenant). */
@@ -199,8 +243,16 @@ export const ID_PREFIX = {
   debitNote: "dbn",
   /** Commerce: a catalogue product. */
   product: "prd",
+  /** Commerce: a school billing account (a school that pays for several children; ACA-783). */
+  billingAccount: "bac",
+  /** Commerce: a purchase order under a billing account (ACA-783). */
+  purchaseOrder: "bpo",
   /** Commerce: a Shop collection (a named, ordered group of catalogue products). */
   shopCollection: "shc",
+  /** Commerce: one Shop stock movement (received, adjusted, counted, transferred, sold, returned). */
+  shopStockMovement: "ssm",
+  /** Commerce: a Shop stocktake (a whole-branch count of kit stock, ACA-776). */
+  shopStocktake: "sst",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */
@@ -310,6 +362,14 @@ export const ID_PREFIX = {
   aiConnectorGrant: "acg",
   /** Assistant (AI guides): one curated walkthrough staff saved from an AI guide after review. */
   aiSavedGuide: "agd",
+  /** Assistant (AI data residency): the provider one chat channel passes through, per academy. */
+  aiChannelProvider: "acp",
+  /** Assistant (ACA-2755): one consent record for one of a person's channel switches. */
+  aiChannelConsent: "acn",
+  /** Assistant (ACA-2755): a person's link between one chat channel sender and their account. */
+  aiChannelLink: "acl",
+  /** Assistant (ACA-2723): a write an outside assistant asked for, waiting for the person's approval. */
+  aiOutsideApproval: "aap",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */
@@ -334,8 +394,12 @@ export const ID_PREFIX = {
   pickupEvent: "pke",
   /** Safety: one consent decision (append-only history). */
   consentEntry: "cns",
+  /** Safety: a guardian's signed paper consent form staff put on file (ACA-2584, append-only). */
+  consentPaperForm: "cpf",
   /** Safety: a staff credential (background check, licence, first aid …). */
   credential: "crd",
+  /** Safety: training hours logged against a staff credential (counts toward its renewal). */
+  credentialTraining: "ctr",
   /** Safety: an incident / injury report. */
   incident: "inc",
   /** Safety: a safeguarding case (restricted to the DSL rota). */
@@ -355,6 +419,8 @@ export const ID_PREFIX = {
   supportTicketMessage: "stm",
   /** Support: a file an operator asked for inside a ticket (ACA-949). */
   supportFileRequest: "sfq",
+  /** Ops: a proposal to a lead academy, written by sales from the calculator's quote (ACA-1015). */
+  opsProposal: "opr",
   // --- website control (Ops > Website) ---
   /** Website: one revision of a promotion (announcement bar, callout, banner). */
   websitePromotion: "wpr",
@@ -428,6 +494,8 @@ export const ID_PREFIX = {
   referral: "rfr",
   /** Marketing: a CSV contact import awaiting double opt-in (row 2.75). */
   contactImport: "mci",
+  /** Marketing: a Boost, one promotion on Meta and the academy's own channels (ACA-1521). */
+  boost: "mbo",
   // --- outbound webhooks (BL 20.29, ADR 0022) ---
   /** Webhooks: an academy's endpoint (URL + selected event types + sealed signing secret). */
   webhookEndpoint: "whe",
@@ -469,6 +537,42 @@ export const ID_PREFIX = {
   videoCalibration: "vcl",
   /** Video: one track's (or the ball's) sampled positions, for Coach Studio moments (w2). */
   videoTrackPath: "vtk",
+  // --- match data for the Vision analytics (ACA-2829, video.analysis.matchData) ---
+  /** Video: one half / quarter of a match, in video time (a coach's marks or the detected break). */
+  videoMatchPeriod: "vmq",
+  /** Video: one per-player number per period (or the whole match), the pipeline's analytics data. */
+  videoPeriodMetric: "vpq",
+  /** Video: a coach's tag (a name or a sport's preset, with a theme colour). */
+  videoTag: "vtg",
+  /** Video: a tag put on a moment of a match (a clip window, optionally on an event and a track). */
+  videoTagMark: "vtx",
+  /** Video: a coach's playlist of tagged moments of one match. */
+  videoPlaylist: "vpy",
+  /** Video: one tagged moment in a playlist, with its position and note. */
+  videoPlaylistItem: "vpz",
+  // --- the Vision data platform (ACA-2834, ADR 0080, video.analysis.dataPlatform) ---
+  /** Video: a match's tracking file (Parquet: every track's position per frame), its state and drop list. */
+  videoTrackingStore: "vtf",
+  /** Video: one per-player number for a 5-minute window of a match (recomputed from the tracking file). */
+  videoWindowMetric: "vwm",
+  /** Video: one pass-network edge (passer, receiver, period, count) between two of our tracks. */
+  videoPassEdge: "vpe",
+  /** Video: one who-played-with-whom edge (two of our tracks, period, seconds on the pitch together). */
+  videoTogetherEdge: "vwe",
+  /** Video: one pass-network number of a track or of the team, per period. */
+  videoNetworkMetric: "vnm",
+  /** Video: one approved match's number for a consented player, per period (an aggregate row). */
+  videoPlayerAggregate: "vag",
+  /** Video: one approved match's number for a consented player, per 5-minute window. */
+  videoPlayerWindowAggregate: "vaw",
+  /** Video: one approved match's number for the team, per period (an aggregate row). */
+  videoTeamAggregate: "vaq",
+  /** Video: one season's figure for a player or the team (matches, total, best, average). */
+  videoSeasonAggregate: "vas",
+  /** Video: one text search entry (an event description, a coach's note, a tag, a playlist title). */
+  videoSearchEntry: "vse",
+  /** Video: a coach's spoken note kept with a match (ACA-1430, `video.matchNote`); staff only. */
+  videoMatchNote: "vmn",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
   // --- player highlight reels (AI scope wave 2, video.highlights) ---
@@ -478,6 +582,11 @@ export const ID_PREFIX = {
   highlightClip: "vhc",
   /** Video: one athlete featured in or left visible in a highlight reel (consent re-checked). */
   highlightPerson: "vhp",
+  // --- season in review reel (L-C1, ACA-1452, video.seasonReel) ---
+  /** Video: one child's season in review reel (records + approved highlights, made with a guardian's yes). */
+  seasonReel: "vsr",
+  /** Video: one decision on a season reel (agreed or withdrawn, who and when; append-only). */
+  seasonReelConsent: "vsc",
   // --- trial-day assessment from video (AI scope wave 2, video.trialDay) ---
   /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
   videoTrialSession: "vts",
@@ -514,11 +623,49 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
+  /** Workforce: one shift handover note at the end of a shift (kept 90 days). */
+  workforceHandover: "who",
+  /** Workforce: one staff member's status row (the word they show, and their automatic-status choice). */
+  workforceStatus: "wss",
   // --- Media day: AI studio portraits (services/coaching/mediaday; module flag `mediaday`) ---
   /** Media day: one portrait job (a reference photo and kit photos in, a portrait file out). */
   mediadayPortrait: "mdp",
   /** Media day: one status change of a portrait job (append-only trail). */
   mediadayPortraitEvent: "mde",
+  /** Workforce: one duty task (a checklist item on a shift or for one staff member on a day). */
+  workforceTask: "wtk",
+  /** Workforce: one staff phone bound (or asked to be bound) to a staff account. */
+  workforceDevice: "wdv",
+  /** Workforce: one presence-proof challenge sent to a bound phone (60 seconds, answered once). */
+  workforcePresenceChallenge: "wpc",
+  /** Workforce: one presence proof (a bound phone's signed yes / no, or a manager's manual entry). */
+  workforcePresenceProof: "wpp",
+  /** Workforce: one shift template (a named weekly pattern for a venue). */
+  workforceTemplate: "wtp",
+  /** Workforce: one slot of a shift template. */
+  workforceTemplateSlot: "wts",
+  /** Workforce: one task template (a named list of task lines; an opening or closing checklist). */
+  workforceTaskTemplate: "wtt",
+  /** Import: one run of an import that wrote rows, so it can be undone (the ids it created, by table). */
+  importBatch: "imb",
+  // --- Showcase: the academy's studio (services/comms/showcase; module flag `showcase`) ---
+  /** Showcase: one Piece (a layered design: pictures, words, formats, destinations). */
+  showcasePiece: "shp",
+  /** Showcase: one picture a Piece uses (a media library item, by id). */
+  showcaseSource: "shs",
+  /** Showcase: one render job (one format of one Piece, in one language). */
+  showcaseJob: "shj",
+  /** Showcase: one rendered output (a `showcase_output` file). */
+  showcaseOutput: "sho",
+  /** Showcase: one picture or athlete an output carries (`showcase_output_sources`). */
+  showcaseOutputSource: "sos",
+  /** Showcase: one hand-off still owed after a take-down (community removal, files hide). */
+  showcaseHandoff: "shh",
+  // --- Ops sales leads (ACA-2636) ---
+  /** Support: a school or club the sales team talks to before an academy exists (Ops leads board). */
+  salesLead: "sld",
+  /** Tenancy: a staff member's request that the owners add an app of the Apps store (ACA-2606). */
+  addOnRequest: "aor",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

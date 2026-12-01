@@ -24,6 +24,7 @@ import { onConsentChanged } from "./internal";
 import { getOrm } from "./orm";
 import { jobSpecFor, startWorkflow } from "./pipeline";
 import {
+  GENERIC_WEIGHTS_KEY,
   LOCAL_ONLY,
   LocalWorkerRunner,
   runnerFor,
@@ -418,8 +419,16 @@ describe("runner rfdetr", () => {
     expect(got).toEqual({ ok: 1 });
     expect(seenArgs.slice(0, 3)).toEqual(["-I", "-m", "worker.main"]);
     expect(Object.keys(seenEnv).sort()).toEqual(
-      ["ACADEMORIX_RFDETR_WEIGHTS", "HOME", "PATH", "PYTHONDONTWRITEBYTECODE"].sort(),
+      [
+        "ACADEMORIX_DETECTOR_WEIGHTS",
+        "ACADEMORIX_RFDETR_WEIGHTS",
+        "HOME",
+        "PATH",
+        "PYTHONDONTWRITEBYTECODE",
+      ].sort(),
     );
+    // No weights key given: the generic detector's key (runner.ts), never a per-academy one.
+    expect(seenEnv.ACADEMORIX_DETECTOR_WEIGHTS).toBe(GENERIC_WEIGHTS_KEY);
     // Wait for the cleanup that follows the hook.
     for (let i = 0; i < 50 && existsSync(video); i++) await new Promise((r) => setTimeout(r, 20));
     expect(existsSync(video)).toBe(false);

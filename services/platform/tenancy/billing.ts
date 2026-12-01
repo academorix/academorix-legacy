@@ -68,6 +68,11 @@ import {
   type AcademyPlanWire,
 } from "./plans";
 import { endAddOnsOffPlan } from "./add-on-downgrade";
+import {
+  applyAddOnSubscriptionEvent,
+  isAddOnBillingObject,
+  settleAddOnSubscriptions,
+} from "./add-on-purchase";
 import { checkUrl } from "./return-url";
 import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
 
@@ -525,6 +530,8 @@ export const subscribeAcademyPlan = api(
             await repin();
             // P21: held add-ons the new plan does not sell end with the paid period (or their year).
             await endAddOnsOffPlan(a.tenantID, plan, sub.currentPeriodEnd);
+            // ACA-750: bought add-ons the new plan includes or no longer sells stop being charged.
+            await settleAddOnSubscriptions(a.tenantID);
           } else {
             const customerRef =
               row?.customer_ref ??
@@ -843,6 +850,18 @@ export async function handleBillingWebhook(
   const isSub = event.type.startsWith("customer.subscription.");
   const isInvoice = event.type === "invoice.paid" || event.type === "invoice.payment_failed";
   if (!isSub && !isInvoice) return { status: 200, outcome: "ignored" };
+  // ACA-750: a bought add-on's own subscription (and its invoices) never moves the plan's state or
+  // its unpaid clock; Stripe ending it ends the add-on.
+  if (isAddOnBillingObject(obj))
+    return {
+      status: 200,
+      outcome: await applyAddOnSubscriptionEvent(tenantId, {
+        subscription: isSub && obj.object === "subscription",
+        customer: obj.customer ?? null,
+        status: obj.status ?? null,
+        addOn: obj.metadata?.add_on ?? null,
+      }),
+    };
   const eventAt = event.created ? new Date(event.created * 1000) : now;
 
   const res = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
@@ -926,6 +945,8 @@ export async function handleBillingWebhook(
   // P21: a plan changed in Stripe's portal ends the held add-ons it does not sell (idempotent).
   if ("plan" in res && res.plan && res.status && LIVE.has(res.status))
     await endAddOnsOffPlan(tenantId, res.plan, res.periodEnd);
+  // ACA-750: the plan moved or its subscription ended: settle the bought add-ons' subscriptions.
+  if ("status" in res && res.status) await settleAddOnSubscriptions(tenantId);
   if (res.change && "root" in res) {
     const input: AuditInput = {
       action: "plan.changed",

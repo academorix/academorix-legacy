@@ -8,7 +8,8 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
-  assertVenueReach,
+  assertStaffWrite,
+  assertVenueWrite,
   auditScopePath,
   checkId,
   inReach,
@@ -25,6 +26,7 @@ import {
 import { idempotencyStore } from "./cache";
 import { AssignmentRow, ClockEventRow, ShiftRow, type ShiftEntity } from "./entities";
 import { getOrm } from "./orm";
+import { clockProofOf, spendProof, type SpentProof } from "./presence";
 import type { ClockKind, GeoPoint } from "./rules";
 import { CLOCK_KINDS } from "./rules";
 import {
@@ -38,8 +40,9 @@ import {
   type ClockShift,
   type ClockTimes,
 } from "./rules-clock";
+import { clockProofRule, purposeOfClock, type ProofUseVerdict } from "./rules-presence";
 import { workforceSettings } from "./settings-read";
-import { venuePin } from "./venues";
+import { readAcademy, venuePin } from "./venues";
 import { clockEventWire, type ClockEventWire } from "./wire";
 
 /*
@@ -63,14 +66,33 @@ import { clockEventWire, type ClockEventWire } from "./wire";
  * with no reading and the flag `weak_location`; "refuse" answers `workforce_location_required`
  * before anything is written. An imprecise reading or a venue with no pin is never refused.
  *
- * Venue reach (setting `workforce.rota.branchManagersSeeAll`, `authz.ts` header): with it off, a manual
- * entry that names a shift needs that shift's venue in the manager's reach (else `workforce_shift_not_found`),
- * and the log for `workforce.view` holders shows only events of shifts at venues they reach, plus their
+ * Writes check the record's own node (ACA-2649): a manual entry that names a shift needs
+ * `workforce.manage` on that shift's venue (else `workforce_shift_not_found`), one with no shift on
+ * the staff member's branch (else `workforce_staff_not_found`), whatever the setting says.
+ * Venue reach (setting `workforce.rota.branchManagersSeeAll`, `authz.ts` header): with it off,
+ * the log for `workforce.view` holders shows only events of shifts at venues they reach, plus their
  * own events; an event with no shift is seen by callers with an academy-wide reach only.
  *
  * `at` is always the server's time for a phone event; `phoneSeenAt` keeps the phone's own time and
  * an event older than two minutes is `recordedOffline` with the flag `offline`.
+ *
+ * Presence proof (ACA-1975, `api-presence.ts`): a phone event may carry `proofId`, the caller's own fresh "yes" from their bound
+ * phone for this kind (`in` -> clock_in, `out` -> clock_out). It is spent in the same transaction as the event, and the event's
+ * `proof` keeps `{ v: 1, proofId, deviceId, verified, at }`. A proof that is not usable answers `workforce_presence_proof_invalid`
+ * and writes nothing. Setting `workforce.clock.presenceProof`: `optional` (default) records a phone event without one as before;
+ * `require` refuses it with `workforce_presence_proof_required` (so an offline clock-in is refused: a challenge needs the server).
+ * A manager's manual entry is the fallback and never carries a proof.
  */
+
+const PROOF_REFUSALS: Record<Exclude<ProofUseVerdict, "ok">, string> = {
+  not_found: "that presence check was not found",
+  used: "that presence check was already used; check again",
+  wrong_purpose: "that presence check was for something else; check again",
+  stale: "that presence check is more than five minutes old; check again",
+  not_verified: "your phone did not confirm it was you; check again or ask a manager",
+  manual_not_accepted:
+    "a manager's entry can't be used to clock in; ask a manager to enter the event",
+};
 
 const KINDS: ReadonlySet<string> = new Set(CLOCK_KINDS);
 const SCAN_BATCH = 200;
@@ -150,6 +172,8 @@ interface ClockRequest {
   accuracyM?: number;
   /** When the phone saw the moment (ISO): older than two minutes marks the event offline. */
   phoneSeenAt?: string;
+  /** The caller's presence proof (`wpp_…`, from POST /workforce/presence/proof) for this kind; spent by this event. */
+  proofId?: string;
 }
 
 export const clock = api(
@@ -162,6 +186,7 @@ export const clock = api(
       const kind = kindOf(req.kind);
       const shiftId = req.shiftId ? checkId("workforceShift", req.shiftId) : null;
       const { point, accuracyM } = readPoint(req.lat, req.lng, req.accuracyM);
+      const proofId = req.proofId ? checkId("workforcePresenceProof", req.proofId) : null;
       const phoneSeenAt =
         req.phoneSeenAt === undefined || req.phoneSeenAt === null
           ? null
@@ -180,6 +205,11 @@ export const clock = api(
                 : "the phone's time is more than 7 days old",
             );
           const s = await workforceSettings(a.tenantID);
+          if (clockProofRule(s.presenceProof, proofId !== null) === "required")
+            throw coded.failedPrecondition(
+              "workforce_presence_proof_required",
+              "this academy needs your phone to confirm it's you before you clock in or out",
+            );
           const times: ClockTimes = {
             graceMinutes: s.graceMinutes,
             earlyMinutes: s.earlyMinutes,
@@ -272,8 +302,28 @@ export const clock = api(
             );
 
           const out = await withTenant(await getOrm(), a, async (em) => {
+            const eventId = newPublicId("workforceClockEvent");
+            // The proof is spent in this transaction: the event and the spend commit together or not at all.
+            let spent: SpentProof | null = null;
+            if (proofId) {
+              const r = await spendProof(em, {
+                proofId,
+                callerId: staffId,
+                purpose: purposeOfClock(kind),
+                subject: null,
+                ref: eventId,
+                now,
+                acceptManual: false,
+              });
+              if (r.verdict !== "ok")
+                throw coded.failedPrecondition(
+                  "workforce_presence_proof_invalid",
+                  PROOF_REFUSALS[r.verdict],
+                );
+              spent = r.proof;
+            }
             const row = em.create(ClockEventRow, {
-              id: newPublicId("workforceClockEvent") as never,
+              id: eventId as never,
               tenantId: a.tenantID as never,
               staffId: staffId as never,
               shiftId: (ctx.shift?.id ?? null) as never,
@@ -287,7 +337,7 @@ export const clock = api(
               flags: d.flags,
               reason: null,
               enteredBy: null,
-              proof: {},
+              proof: spent ? { ...clockProofOf(spent) } : {},
               createdAt: now,
             });
             await em.flush();
@@ -318,6 +368,9 @@ async function auditClock(
       { field: "method", after: e.method, class: "internal" },
       { field: "flags", after: e.flags, class: "internal" },
       { field: "atVenue", after: e.atVenue, class: "internal" },
+      ...(e.proof
+        ? [{ field: "proofId", after: e.proof.proofId, class: "internal" as const }]
+        : []),
     ],
     reason: reason ?? null,
     idempotencyKey,
@@ -372,9 +425,14 @@ export const clockManual = api(
           "workforce_missing_permission",
           "you can't enter a clock event for yourself; ask another manager",
         );
+      const staffNotFound = () =>
+        coded.notFound("workforce_staff_not_found", "staff member not found");
       if (!(await iam.activeStaff({ userIds: [staffId] })).userIds.includes(staffId))
-        throw coded.notFound("workforce_staff_not_found", "staff member not found");
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+        throw staffNotFound();
+      // The record's own node (ACA-2649): an entry on a shift is the shift venue's; one with no
+      // shift is the staff member's, whose branch the caller must manage.
+      if (!shiftId) await assertStaffWrite(a, "workforce.manage", staffId, staffNotFound);
+      const { venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -388,7 +446,7 @@ export const clockManual = api(
             if (shiftId) {
               const shift = await em.findOne(ShiftRow, { id: shiftId as never });
               if (!shift) throw coded.notFound("workforce_shift_not_found", "shift not found");
-              assertVenueReach(reach, shift.venueId as string, () =>
+              assertVenueWrite(a, "workforce.manage", venues, String(shift.venueId), () =>
                 coded.notFound("workforce_shift_not_found", "shift not found"),
               );
             }

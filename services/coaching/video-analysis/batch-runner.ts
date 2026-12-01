@@ -14,7 +14,7 @@ import { cloudRunExecutions } from "./cloudrun-config";
 import { workerNonces } from "./cache";
 import { VideoBlurRow } from "./blur-entities";
 import { BLUR_UNAVAILABLE, gpuBlurRefusal } from "./blur-rules";
-import type { VideoConsentSnapshot } from "./consent-snapshot";
+import { consentReadTime, type VideoConsentSnapshot } from "./consent-snapshot";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "./entities";
 import { consentAtStart, inTenant, ingestResult } from "./pipeline";
 import {
@@ -25,7 +25,16 @@ import {
   WORKER_URL_TTL_S,
 } from "./batch-plan";
 import { kindInput } from "./kind-input";
-import { BLUR_KIND, isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
+import {
+  allowedOutputNames,
+  BLUR_KIND,
+  isClipKind,
+  outputNamesRefusal,
+  TRACKING_KIND,
+  TRACKING_NAME,
+} from "./kind-jobs-rules";
+import { trackingTick } from "./tracking-hold";
+import { adoptTrackingFile, trackingAttemptSource } from "./tracking-store";
 import { kindLoader } from "./kind-registry";
 import {
   academySwitchesFor,
@@ -35,7 +44,12 @@ import {
   type KillSwitchReason,
 } from "./kill-switch-rules";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
-import { isCloudRunRunner, rawInputAllowed } from "./runner-choice";
+import {
+  ASSESSMENT_SIGNED_FLAG,
+  GPU_TRANSFER_FLAG,
+  isCloudRunRunner,
+  rawInputAllowed,
+} from "./runner-choice";
 import {
   deriveAttemptKey,
   deriveEnrolKey,
@@ -67,7 +81,8 @@ import {
  *             links asks again instead of holding a long-lived URL.
  *   consent   a match's `start` reads its athletes' video consent again (V3, consent-snapshot.ts): the
  *             job's snapshot only narrows (a withdrawal since it was created leaves), is recorded
- *             with the time it was read, and the spec answered carries only the shirt numbers of
+ *             with the time it was read (milliseconds, taken once the read answered, never before
+ *             the job's earlier read), and the spec answered carries only the shirt numbers of
  *             those still consented (none without a snapshot); a failed read answers 503 (retry).
  *   switches  every call that moves a job on (`start`, `input`, `outputs`, a succeeded `complete`)
  *             reads the kill switches again (kill-switch-rules.ts): the academy's switch for the
@@ -128,6 +143,8 @@ export const WORKER_ERROR_CODES = [
   "engine_not_configured",
   // A blur pass whose version or parameters the worker doesn't know (worker/face_blur.py).
   "blur_version_unknown",
+  // A tracking job whose spec or file the worker refused (worker/tracking_main.py, ADR 0080).
+  "tracking_file_refused",
 ] as const;
 
 export class BatchRunner implements VideoJobRunner {
@@ -293,7 +310,11 @@ export async function loadBatchResult(tenantId: string, job: VideoJob): Promise<
       await failBatchJob(tenantId, job.id, now.errorCode ?? "invalid_result");
     throw e;
   }
+  // The tracking file (ADR 0080): copied into the match's slot before the job's outputs go; best
+  // effort (a match without one only loses the recompute).
+  const adopted = job.matchId ? await adoptTrackingFile(a, job) : false;
   await settleJob(tenantId, job.id, { ok: true });
+  if (adopted && job.matchId) await trackingTick(tenantId, String(job.matchId));
   return true;
 }
 
@@ -341,7 +362,7 @@ async function loadKindJob(
  * worker retries, never a stop decided on a guess (kill-switch-rules.ts `globalSwitchAnswer`).
  */
 async function globalSwitch(
-  key: "video.privacy.assessmentSigned" | "video.privacy.gpuTransferAssessed",
+  key: typeof ASSESSMENT_SIGNED_FLAG | typeof GPU_TRANSFER_FLAG,
 ): Promise<boolean | null> {
   try {
     return globalSwitchAnswer(await config.platformCapabilityFlag({ key }));
@@ -378,8 +399,8 @@ export async function jobSwitches(
     return "unknown";
   }
   const [assessmentSigned, gpuTransferAssessed] = await Promise.all([
-    globalSwitch("video.privacy.assessmentSigned"),
-    globalSwitch("video.privacy.gpuTransferAssessed"),
+    globalSwitch(ASSESSMENT_SIGNED_FLAG),
+    globalSwitch(GPU_TRANSFER_FLAG),
   ]);
   if (assessmentSigned === null || gpuTransferAssessed === null) return "unknown";
   return killSwitchReason(job.runner, { academyOn, assessmentSigned, gpuTransferAssessed });
@@ -559,6 +580,21 @@ async function attemptInput(
   | { parts: { partNumber: number; url: string; sizeBytes: number }[]; expiresAt: string }
   | { refused: WorkerReply }
 > {
+  // A tracking job (ADR 0080) reads the match's tracking file and nothing else, on the Doha CPU job
+  // only: never a video, never another runner.
+  if (job.kind === TRACKING_KIND) {
+    const file = job.runner === "cloudrun" ? await trackingAttemptSource(tenantId, job) : null;
+    if (!file) {
+      await failBatchJob(tenantId, job.id, "input_unavailable");
+      return { refused: reply(409, { error: "tracking file not stored" }) };
+    }
+    return files.videoJobTrackingInputUrl({
+      tenantId,
+      ownerId: file.ownerId,
+      fileId: file.fileId,
+      ttlSeconds: WORKER_URL_TTL_S,
+    });
+  }
   const source = await kindInput(tenantId, job);
   if (!source) {
     await failBatchJob(tenantId, job.id, "input_unavailable");
@@ -622,9 +658,15 @@ async function dispatchWorkerCall(
       const attempt = seen.attempt;
       // V3: a match's consent is read again before the attempt is taken (a failed read is retried).
       let consent: VideoConsentSnapshot | null = null;
+      // When it was read: the millisecond clock once the read has answered, never the
+      // whole-second `nowS` of the signature check (a stamp up to 999 ms early could sit before
+      // the creation read or before a withdrawal this read saw), and never before the job's
+      // earlier read (consent-snapshot.ts `consentReadTime`).
+      let consentReadAt: Date | null = null;
       if (job.kind === "match")
         try {
           consent = await consentAtStart(starterCaller(tenantId, job), job);
+          consentReadAt = consentReadTime(job.consentReadAt, Date.now());
         } catch {
           return reply(503, { error: "not ready" });
         }
@@ -654,7 +696,7 @@ async function dispatchWorkerCall(
             { id: jobId },
             {
               workerSpec: spec,
-              ...(consent ? { consentRecord: consent, consentReadAt: new Date(nowS * 1000) } : {}),
+              ...(consent && consentReadAt ? { consentRecord: consent, consentReadAt } : {}),
             },
           ),
         );
@@ -699,6 +741,8 @@ async function dispatchWorkerCall(
         names,
         clips: isClipKind(job.kind),
         blur: job.kind === BLUR_KIND,
+        // A match with the tracking store on, or a rewrite: the result and the tracking file.
+        tracking: allowedOutputNames(job.kind, job.workerSpec).has(TRACKING_NAME),
         // This attempt's own outputs (the Doha bucket keeps them per attempt).
         attempt: job.attempts,
       });

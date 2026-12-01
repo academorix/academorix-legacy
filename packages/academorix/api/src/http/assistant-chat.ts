@@ -1,6 +1,6 @@
 import type { OpenSocket, SocketOpener } from "@academorix/collaboration";
 
-import type { UiResult } from "@academorix/domain";
+import type { AssistantQualityMode, UiResult } from "@academorix/domain";
 
 import type {
   AssistantBlock,
@@ -60,6 +60,11 @@ export interface AssistantTurnStart extends AssistantChatAsk {
    * an `ask` only, never with `web`; the server checks each one again.
    */
   attachments?: readonly string[];
+  /**
+   * The person's Assistant mode for this question (`features.qualityModes`, ACA-1515). Sent with
+   * an `ask` or a `regenerate`, never with `web` (a web question always runs one way).
+   */
+  qualityMode?: AssistantQualityMode;
 }
 
 export interface AssistantTurnHandlers {
@@ -297,6 +302,7 @@ export function createAssistantChat(open: SocketOpener, path = "/assistant/chat"
         ...(q.attachments?.length && !q.web && !q.regenerate
           ? { attachments: [...q.attachments] }
           : {}),
+        ...(q.qualityMode && !q.web ? { qualityMode: q.qualityMode } : {}),
       };
       connect().send(start);
 

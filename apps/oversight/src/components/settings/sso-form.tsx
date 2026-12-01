@@ -15,7 +15,7 @@ import { useRef, useState } from "react";
 import { FieldLabel } from "@/components/field-label";
 import { Loading } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel } from "@/components/overlay";
 import { Picker } from "@/components/picker";

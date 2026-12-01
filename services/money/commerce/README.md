@@ -102,6 +102,10 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `recordDeskPayment` (internal: via frontdesk `takeTillPayment`, open till required)   | POST               | `/commerce/admin/orders/:id/desk-payment`                | payments.record_desk                                                                                      |
 | `deskSavedCards` (the payer's saved cards: brand, last 4, expiry)                     | GET                | `/commerce/admin/orders/:id/saved-cards`                 | payments.record_desk                                                                                      |
 | `chargeDeskCardOnFile` (card on file, payer consent recorded; ACA-2442)               | POST               | `/commerce/admin/orders/:id/card-on-file`                | payments.record_desk                                                                                      |
+| `terminalStatus` (card terminal: switch, Stripe availability, account, location; ACA-2792 h5) | GET        | `/commerce/admin/terminal`                               | payments.record_desk or finance.manage                                                                    |
+| `setTerminalLocation` (the reader's Stripe location on the academy's account)        | PUT                | `/commerce/admin/terminal/location`                      | finance.manage                                                                                            |
+| `terminalConnectionToken` (Stripe Terminal SDK token, never stored)                  | POST               | `/commerce/terminal/connection-token`                    | payments.record_desk                                                                                      |
+| `startTerminalPayment` (card-present intent for the amount due)                      | POST               | `/commerce/admin/orders/:id/terminal-payment`            | payments.record_desk                                                                                      |
 | `adminInvoices`                                                                     | GET                | `/commerce/admin/invoices`                               | finance.manage; withScope                                                                                 |
 | `adminInvoice`                                                                      | GET                | `/commerce/admin/invoices/:id`                           | finance.manage, or the desk under a scope where it may take a payment; withScope; one list row           |
 | `adminRefunds` / `issueRefund` / `decideRefunds`                                    | GET / POST         | `/commerce/admin/refunds[/decide]`                       | refunds.request / invoices.refund                                                                         |
@@ -131,6 +135,33 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `athleteBalances`                                                                   | POST               | `/internal/commerce/athlete-balances`                    | internal (people households): total − ledger payments over payable invoices, per athlete                  |
 | `invoicePayStates`                                                                  | POST               | `/internal/commerce/invoice-pay-states`                  | internal (people offers): number, status, amount still due and pay path of up to 100 invoices by id        |
 | `runDunning` / `runCreditExpiry` / `relayOutbox`                                    | POST               | `/internal/commerce/…`                                   | internal (crons; tests pass a day; `runDunning` takes `tenantIds` for a one-academy run)                                                                        |
+
+### Schools that pay (ACA-783, backlog P33 / R1-67) — `api-schools.ts`, `api-school-invoices.ts`
+
+A **school** that pays for several children: a billing account (`billing_accounts`, kind `school`, with an optional postal address for its tax documents), the athletes attached to it with a split rule (`billing_account_athletes`) and purchase orders under it (`purchase_orders`), migration 51; the invoices issued to it (`school_invoices`) and how each split charge divided (`school_invoice_shares`), migration 52. Tenant-wide like `products`, RLS enabled + forced, hard-deleted with the academy (the invoices themselves are anonymised, their snapshot with the school's name cleared). Every endpoint needs `finance.manage` at the academy root (checked before the write) and, for an invoice, at the issuing branch; writes carry an `Idempotency-Key`, updates carry `version`. Console: Finance › Schools (`/finance/schools`).
+
+| Endpoint | Method | Path | Gate |
+| --- | --- | --- | --- |
+| `adminBillingAccounts` / `saveBillingAccount` | GET / POST | `/commerce/admin/billing-accounts` | finance.manage; list carries athlete and purchase order counts; create without `id`, update with `id` + `version`; `address` all parts or null |
+| `billingAccountAthletes` / `attachBillingAccountAthlete` | GET / POST | `/commerce/admin/billing-accounts/:id/athletes` | finance.manage; attach, or change the share starting the same day; the athlete must be in the academy (checked with people); percent shares of one athlete valid on one day total at most 100 across accounts |
+| `detachBillingAccountAthlete` | POST | `/commerce/admin/billing-accounts/:id/athletes/:athleteId/detach` | finance.manage; one share by `validFrom`, or all of the athlete's shares on the account |
+| `adminPurchaseOrders` / `savePurchaseOrder` | GET / POST | `/commerce/admin/billing-accounts/:id/purchase-orders` | finance.manage; the number is unique per account; each order carries `drawnMinor` / `remainingMinor` (derived); the limit cannot fall below what is drawn |
+| `schoolInvoices` / `issueSchoolInvoice` | GET / POST | `/commerce/admin/billing-accounts/:id/invoices` | finance.manage at the root and the issuing branch; lines before VAT, due after the account's terms, optional purchase order; the list carries what is due on each and the account's outstanding total |
+| `quoteSchoolSplit` | POST | `/commerce/admin/school-split/quote` | finance.manage; reads only: per athlete each school's share and the family's part, per account the total (before VAT) |
+| `issueSchoolSplitCharge` | POST | `/commerce/admin/school-split` | finance.manage; one invoice per account with a line per athlete, a family invoice per athlete for the rest; all or nothing |
+
+**How a school invoice works.** It is an ordinary invoice (numbering, VAT by the issuing branch's regime, ledger posting, ZATCA document, pay link, recorded payments, void, PDF) billed to the academy's walk-in payer, exactly like a guest invoice (V21): a school is not an identity user, and dunning, reminders and late fees already skip that payer. The snapshot names the SCHOOL as the buyer (legal name, address line, tax number), so the PDF and the console's invoice list show the school. A school with a Saudi VAT number (15 digits, first and last 3) and a full address gets a ZATCA **standard** (B2B, cleared) tax invoice with the school as the buyer party, and a refund's credit note repeats that buyer; any other school invoice keeps the entity's default kind. The account's currency must be the issuing branch's.
+
+**Split charges.** One charge per athlete (before VAT) divided on the chosen day: per account the share valid that day with the latest first day; percent shares first, each the floor of its percent of the charge (a fraction of a minor unit stays with the family), then fixed amounts, each at most what is left; the family pays the rest (`school-split.ts` `splitCharge`: school shares + family always equal the charge). Only active accounts take a share. Each school gets one invoice with a line per athlete (the pupil's name and the rule applied: the school pays for that pupil); each family part is an invoice to the athlete's membership payer (or the payer named at registration, or one chosen per athlete) at the athlete's branch. A missing payer, a purchase order past its limit or a currency that does not match issues nothing; a share that changes while the charge is issued answers `aborted`.
+
+**Owner questions, answered by the recommendation** (owner rule "proceed on recommendations"; change them here if the owner rules otherwise):
+
+- Split per child: both a percent and a fixed amount, on as many accounts as needed (percents at most 100 on a day); they combine as above.
+- A purchase order is a **hard cap**: an invoice (VAT included) that would take what the order drew past its limit is refused; a closed order or one outside its dates is refused; what an order drew is derived from its invoices that are not void, so a void gives it back.
+- The school's contact is a bare person (name, email), not a user with a login: the console shows the pay link and the PDF for staff to send; nothing is emailed to the contact by the platform.
+- One account kind, `school`, for now (a company or sponsor is one migration away: the kind is a closed list).
+
+**Kept from slice 1:** the billing contact is personal data, audited by field name only, kept while the account exists, deleted with the academy; an archived account takes no new athletes, purchase orders or invoices and gives no split shares, its data stays readable; the currency of an account cannot change while it holds a fixed share or a capped purchase order. **Scope and privacy:** the tables carry no scope path, so every endpoint requires `finance.manage` at the ACADEMY root (a finance manager limited to one branch is refused). A write's answer is kept in `financial_idempotency.response` (the repo-wide replay record), which therefore holds a copy of the contact name, email and tax number until the academy is erased; an update that leaves a contact field out keeps it (an empty string clears it). Audit: `school_invoice.issued` carries the invoice id, kind, total, line count and purchase order id; the invoice itself is `invoice.issued`.
 
 ### Pilot billing (BE-1, 2026-09-30)
 
@@ -245,6 +276,16 @@ posts as `platform_fee` and Stripe's processing fee (from the balance transactio
 `payout.paid` / `payout.failed` post `payout` / `payout_reversed`. The merchant wallet is the
 ledger's `cash` account (`GET /commerce/admin/connect/balance`: gross, Stripe fee, Academorix fee,
 refunds, payouts, net); payouts are listed from Stripe.
+
+Card terminal (ACA-2792 wave h5, `terminal.ts`, our StripeTerminalServer): the staff app's Stripe Terminal SDK (a
+Bluetooth reader, Stripe Reader M2 / BBPOS WisePad 3, or Tap to Pay on the phone) gets its connection tokens and its
+reader location from here, both ON the academy's connected account (the tenant from the session, the account from
+`connect_accounts`, the location from `terminal_locations`; never from the request). A desk card-present payment is a
+direct charge like any other (`payment_method_types[]=card_present`, captured at once); the SDK collects and confirms
+it on the reader and the signed `payment_intent.succeeded` settles the invoice. **Off**: the academy's Ops switch
+`peripherals.cardTerminal` is off in every environment, and even when on, every call refuses while Stripe does not
+offer Terminal in the account's country (`stripeTerminalAvailability`, domain `commerce/stripe-terminal.ts`, checked
+29 Nov 2026): the UAE and Qatar are not offered, so it stays off for every academy we serve. Not certified on a device.
 
 ## Cross-service
 

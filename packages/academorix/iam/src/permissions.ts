@@ -28,6 +28,16 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   },
   "settings.billing.manage": { group: "Settings", label: "Manage the academy's plan and billing" },
   "settings.ownership.transfer": { group: "Settings", label: "Transfer academy ownership" },
+  // ACA-2676: the academy's own SMS provider credentials (Unifonic / Twilio, write-only) are split
+  // from `settings.tenant.edit` and from `notifications.settings.edit`. In the Settings group, so a
+  // custom role reaches it exactly as it reached the credentials before (Settings: Full); guests of
+  // an organization that requires single sign-on never hold it (iam org-guest-grant-rule.ts).
+  "notifications.providers.manage": {
+    group: "Settings",
+    label: "Set the academy's SMS provider credentials",
+    description:
+      "Write-only: the credentials are sealed on save and never shown again. Owners and admins by default.",
+  },
   "iam.grants.view": { group: "Users & access", label: "See staff and their access" },
   "iam.grants.manage": { group: "Users & access", label: "Give, change and revoke access" },
   "audit.view": { group: "Users & access", label: "Read the audit log" },
@@ -115,7 +125,7 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "attendance.correct": {
     group: "Teams & scheduling",
     label: "Correct a submitted register",
-    description: "Needs a reason; reverses and re-applies session credits.",
+    description: "Needs a reason; gives back and re-takes the sessions it used.",
   },
   "rsvp.chase": { group: "Teams & scheduling", label: "Chase missing RSVPs" },
   "rsvp.respond": { group: "Teams & scheduling", label: "Answer RSVPs" },
@@ -182,6 +192,23 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     label: "Share a community post to the academy's public social channels",
     description:
       "Owners and admins only, and only while the academy has it switched on. Never reached through a wildcard, an API key or support access. A child leaves the academy only with photo and marketing consent.",
+    restricted: true,
+  },
+
+  // Showcase (spec 059, services/comms/showcase): pieces made from the media library. Making a
+  // draft and queueing a render is `showcase.edit` (owners and admins through "*", a marketing role
+  // if the academy makes one); publishing a child's likeness is restricted `showcase.publish`.
+  "showcase.edit": {
+    group: "Community",
+    label: "Make Showcase pieces and render them",
+    description:
+      "Uses only photos the media library holds with consent; everyone shown is checked when a picture is added and when a render is queued. Never takes a photo down.",
+  },
+  "showcase.publish": {
+    group: "Community",
+    label: "Publish Showcase pieces to the academy community",
+    description:
+      "Owners and admins only. Never reached through a wildcard, an API key or support access. Everyone shown is checked again when the piece goes out and on every view.",
     restricted: true,
   },
 
@@ -264,10 +291,10 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     label: "Manage prices, packs, pay-as-you-go rates and booking policies",
   },
   "entitlements.view": { group: "Commerce", label: "View session entitlements and exceptions" },
-  "entitlements.adjust": { group: "Commerce", label: "Grant or remove session credits" },
+  "entitlements.adjust": { group: "Commerce", label: "Grant or remove athletes' sessions" },
   "entitlements.exception": {
     group: "Commerce",
-    label: "Fund a session past zero credits",
+    label: "Fund a session when none are left",
     description: "Needs a reason; audited.",
   },
   "extras.decide": { group: "Commerce", label: "Approve, waive or invoice extra sessions" },
@@ -376,6 +403,12 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
       "Records Arrived / Checked in on the safety timeline; never starts or ends a session.",
   },
   "visitors.manage": { group: "Front desk", label: "Log visitors and sell day passes" },
+  // Inspection handshake (services/oversight/handshake, ACA-859): the person on duty confirms an
+  // authority's inspector at the gate by typing the code on the inspector's phone.
+  "inspections.confirm": {
+    group: "Front desk",
+    label: "Confirm a licensing authority's inspector at the gate",
+  },
   "approvals.view": {
     group: "Front desk",
     label: "See the approvals inbox",
@@ -395,6 +428,25 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   // restricted, so an academy may add it to a custom role. Adding one's own photo needs no
   // permission (any staff role, tenancy/staff-photos.ts).
   "staff.photos.review": { group: "Staff", label: "Approve or reject staff official photos" },
+  // Reset a staff member's second step (ACA-2767, services/platform/identity/staff-factor-reset.ts):
+  // owners and admins of the whole academy, through "*". Role-only (role-only.ts): never in a custom
+  // role, a direct permission grant or an API key.
+  "staff.security.reset": {
+    group: "Staff",
+    label: "Reset a staff member's second step",
+    description:
+      "Removes their passkeys, authenticator app and backup codes and signs them out everywhere. Needs your own fresh second step and a reason; recorded in the audit log.",
+  },
+  // Propose a staff member's new sign-in address (ACA-2771,
+  // services/platform/identity/email-change-proposal.ts): owners and admins of the whole academy,
+  // through "*". Role-only (role-only.ts): never in a custom role, a direct permission grant or an
+  // API key. The address changes only when the staff member confirms it from the new mailbox.
+  "staff.email.propose": {
+    group: "Staff",
+    label: "Propose a staff member's new sign-in email",
+    description:
+      "Sends a code to the new address; nothing changes until the staff member confirms it themselves. Needs your own fresh second step; recorded in the audit log.",
+  },
   // Workforce (services/academy/workforce): the duty rota, swaps, availability, leave and
   // clocking. Owners / admins through "*"; not restricted, so a custom role may hold any of them.
   "workforce.view": {
@@ -412,6 +464,12 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     description:
       "Acts only on the signed-in person's own records; the staff member is never taken from the request.",
   },
+  "workforce.status.view": {
+    group: "Staff",
+    label: "See who is reachable: a staff member's status word, never a place",
+    description:
+      "The status word only (on the pitch, in a session, off today, at a tournament). A family sees the staff of their own children's teams; staff and the front desk see every staff member. Never a location, a shift or a reason.",
+  },
 
   // --- facilities + bookings (M11) ----------------------------------------------------------
   "facilities.view": { group: "Facilities", label: "View facilities, bookings and utilisation" },
@@ -421,6 +479,27 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   },
   "facilities.book": { group: "Facilities", label: "Hold and hire out facilities" },
   "facilities.book_public": { group: "Facilities", label: "Book a lane or court in the app" },
+  // Venue cameras (ACA-2830 / ACA-2832): owners / admins through "*"; a branch manager sees camera health only.
+  "cameras.view": {
+    group: "Facilities",
+    label: "See the venue's cameras and recorders, their state and the sessions they record",
+  },
+  "cameras.manage": {
+    group: "Facilities",
+    label:
+      "Pair a venue recorder or a phone, add a camera that sends its own stream and see its key once, rename or remove a camera, unpair a recorder and switch recording on for a session",
+    description:
+      "A pairing code works for 10 minutes and once, for one venue. A stream key is shown once; a new key stops the old one at once. Recording still needs the automatic consent gate: it arms only when every checked-in athlete has a filming consent.",
+  },
+  // The coach live view (ACA-2833, ADR 0081; DPIA section 9: coaches only, never families, never public).
+  // Restricted: "*" never reaches it, so an owner or admin watches only with a coach grant on that team.
+  "cameras.live.view": {
+    group: "Facilities",
+    label: "Watch a venue camera live, about a second behind, during their own team's session",
+    description:
+      "Only while the session is armed: recording switched on and every checked-in athlete with a filming consent. Coaches of the team only; never families or the public, and never sent as a link.",
+    restricted: true,
+  },
 
   // --- Planner by Academorix: plans for a new venue or a change (services/academy/planner) ----
   // Owners / admins through "*"; a branch manager is given `planning.view` only (reads plans).
@@ -460,6 +539,26 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
 
   // --- website -----------------------------------------------------------------------------
   "site.content.edit": { group: "Website", label: "Edit the academy website" },
+
+  // --- Oversight (services/oversight): an authority's officials, never an academy ------------
+  // Authority-only (ACA-878, CTO rulings 29 Nov): held only through an authority role's bundle
+  // (oversight.ts, AUTHORITY_ROLE_PERMISSIONS); never in an academy role, a custom role, an API key
+  // or an academy grant (platform/iam refuses them). Restricted, so "*" never reaches them. Two keys,
+  // one per write, so each stays with the one role that held it before ACA-878.
+  "oversight.answers.permit": {
+    group: "Oversight",
+    label: "Record video and voice-note answers on a visit",
+    description:
+      "Asks for a recording permit after the notice was shown and the people present told. Every use is audited with ids only.",
+    restricted: true,
+  },
+  "oversight.answers.settings": {
+    group: "Oversight",
+    label: "Turn video and voice-note answers on or off",
+    description:
+      "Changes the authority's recording setting and how long recordings are kept. Every change is audited with ids only.",
+    restricted: true,
+  },
 });
 
 export type AcademorixPermission = (typeof ACADEMORIX_PERMISSIONS.keys)[number];

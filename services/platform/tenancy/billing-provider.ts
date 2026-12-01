@@ -13,6 +13,9 @@ import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/pr
 import { readAppSecret } from "../../lib/secrets";
 import { assertResponseLivemode, checkStripeKey, stripeKeyKind } from "../../lib/stripe-mode";
 import { coded } from "../../lib/errors";
+import { cardOf, type ProviderCard } from "./ops-billing-card-rule";
+
+export type { ProviderCard } from "./ops-billing-card-rule";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
@@ -151,6 +154,8 @@ export interface BillingProvider {
     subscriptionRef?: string | null;
   }): Promise<ChargeEvidence>;
   listInvoices(customerRef: string, limit: number): Promise<ProviderInvoice[]>;
+  /** ACA-2634: the Customer's default card (brand, last four, expiry); null when none is set. */
+  defaultCard(customerRef: string): Promise<ProviderCard | null>;
   /** Stripe's hosted customer portal: card update, invoices, cancellation. */
   portal(p: { customerRef: string; returnUrl: string }): Promise<string>;
   /**
@@ -187,6 +192,59 @@ export interface BillingProvider {
    * provider settled it at once (the fake); Stripe reports it by `checkout.session.completed`.
    */
   topUpCheckout(p: TopUpCheckoutInput): Promise<{ url: string; sessionRef: string; paid: boolean }>;
+  /**
+   * ACA-750: a self-serve add-on's recurring price (found by lookup key, created on first use) in the
+   * academy's price-book currency, with the plan's interval; a live price is never edited.
+   */
+  addOnPrice(p: AddOnPriceInput): Promise<string>;
+  /**
+   * ACA-750: start a bought add-on as its own Subscription on the academy's Customer (never a line of
+   * the plan subscription, so a plan, interval or price-book change never has to move it), charged
+   * now with the plan subscription's card. `error_if_incomplete`: a declined card starts nothing.
+   */
+  startAddOnSubscription(p: StartAddOnSubscriptionInput): Promise<AddOnSubscription>;
+  /** ACA-750: the academy's add-on Subscriptions that have not ended (ours: metadata kind add_on). */
+  addOnSubscriptions(customerRef: string): Promise<AddOnSubscription[]>;
+  /** ACA-750: stop an add-on Subscription at the end of its paid period, or no longer stop it. */
+  setAddOnCancelAtPeriodEnd(p: {
+    subscriptionRef: string;
+    cancel: boolean;
+    idempotencyKey?: string;
+  }): Promise<AddOnSubscription>;
+  /** ACA-750: end an add-on Subscription now (the plan subscription itself was cancelled). */
+  cancelAddOnSubscriptionNow(p: { subscriptionRef: string; idempotencyKey: string }): Promise<void>;
+}
+
+/** One add-on Subscription (ACA-750): ids, the add-on id, a status and dates only. */
+export interface AddOnSubscription {
+  id: string;
+  addOn: string;
+  status: string;
+  currentPeriodEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface AddOnPriceInput {
+  addOn: string;
+  addOnName: string;
+  interval: BillingInterval;
+  book: string;
+  version: number;
+  amountMinor: number;
+  currency: string;
+}
+
+export interface StartAddOnSubscriptionInput {
+  customerRef: string;
+  priceRef: string;
+  /** The running plan subscription: its card pays the add-on. */
+  planSubscriptionRef: string;
+  tenantId: string;
+  addOn: string;
+  interval: BillingInterval;
+  /** The member buying it (usr_…), stamped as metadata. */
+  purchasedBy: string;
+  idempotencyKey: string;
 }
 
 export interface TopUpCheckoutInput {
@@ -213,6 +271,16 @@ const fakeId = (prefix: string, key: string) =>
   `${prefix}_fake_${createHash("sha256").update(key).digest("hex").slice(0, 24)}`;
 
 const DAY_MS = 86_400_000;
+
+/** The fake's add-on Subscriptions (local / test only), by id. */
+const fakeAddOnSubs = new Map<string, AddOnSubscription & { customerRef: string }>();
+const fakeAddOnView = (s: AddOnSubscription): AddOnSubscription => ({
+  id: s.id,
+  addOn: s.addOn,
+  status: s.status,
+  currentPeriodEnd: s.currentPeriodEnd,
+  cancelAtPeriodEnd: s.cancelAtPeriodEnd,
+});
 
 /** Test double: no network; checkout completes immediately with an active (or trialing) subscription. */
 export const fakeBillingProvider: BillingProvider = {
@@ -264,6 +332,9 @@ export const fakeBillingProvider: BillingProvider = {
   async listInvoices() {
     return [];
   },
+  async defaultCard() {
+    return null;
+  },
   async portal(p) {
     return p.returnUrl;
   },
@@ -276,6 +347,42 @@ export const fakeBillingProvider: BillingProvider = {
   async applyCoupon() {},
   async topUpCheckout(p) {
     return { url: p.successUrl, sessionRef: fakeId("cs", p.idempotencyKey), paid: true };
+  },
+  async addOnPrice(p) {
+    return fakeId(
+      "price",
+      `addon:${p.addOn}:${p.interval}:${p.book}:${p.version}:${p.currency}:${p.amountMinor}`,
+    );
+  },
+  async startAddOnSubscription(p) {
+    const id = fakeId("sub", `addon:${p.idempotencyKey}`);
+    const found = fakeAddOnSubs.get(id);
+    if (found) return fakeAddOnView(found);
+    const sub = {
+      id,
+      addOn: p.addOn,
+      status: "active",
+      currentPeriodEnd: new Date(Date.now() + (p.interval === "month" ? 30 : 365) * DAY_MS),
+      cancelAtPeriodEnd: false,
+      customerRef: p.customerRef,
+    };
+    fakeAddOnSubs.set(id, sub);
+    return fakeAddOnView(sub);
+  },
+  async addOnSubscriptions(customerRef) {
+    return [...fakeAddOnSubs.values()]
+      .filter((s) => s.customerRef === customerRef && s.status !== "canceled")
+      .map(fakeAddOnView);
+  },
+  async setAddOnCancelAtPeriodEnd(p) {
+    const sub = fakeAddOnSubs.get(p.subscriptionRef);
+    if (!sub) throw APIError.unavailable("billing provider: resource_missing");
+    sub.cancelAtPeriodEnd = p.cancel;
+    return fakeAddOnView(sub);
+  },
+  async cancelAddOnSubscriptionNow(p) {
+    const sub = fakeAddOnSubs.get(p.subscriptionRef);
+    if (sub) sub.status = "canceled";
   },
 };
 
@@ -292,7 +399,15 @@ interface StripeCustomer {
   metadata?: Record<string, string>;
   address?: { country?: string | null } | null;
   invoice_settings?: {
-    default_payment_method?: { card?: { country?: string | null } } | null;
+    default_payment_method?: {
+      card?: {
+        country?: string | null;
+        brand?: string | null;
+        last4?: string | null;
+        exp_month?: number | null;
+        exp_year?: number | null;
+      };
+    } | null;
   } | null;
   tax_ids?: { data?: { country?: string | null }[] };
 }
@@ -434,9 +549,64 @@ export function topUpSessionForm(
   };
 }
 
+/** ACA-750: an add-on price's lookup key (same scheme as the plans', `addon_` before the id). */
+export const addOnPriceLookupKey = (p: AddOnPriceInput): string =>
+  `academorix_addon_${p.addOn}_${p.interval}_${p.book}_v${p.version}_${p.currency.toLowerCase()}_${p.amountMinor}_vatex`;
+
+/** ACA-750: the form that creates an add-on's recurring price: before VAT, like the plans. */
+export function addOnPriceForm(p: AddOnPriceInput): Record<string, string | number> {
+  return {
+    currency: p.currency.toLowerCase(),
+    unit_amount: p.amountMinor,
+    tax_behavior: "exclusive",
+    "recurring[interval]": p.interval,
+    "product_data[name]": `Academorix ${p.addOnName}`,
+    "product_data[metadata][add_on]": p.addOn,
+    lookup_key: addOnPriceLookupKey(p),
+    "metadata[add_on]": p.addOn,
+    "metadata[price_book]": p.book,
+    "metadata[price_book_version]": p.version,
+  };
+}
+
+/**
+ * ACA-750: the form that starts an add-on Subscription. No `plan` metadata (the webhook reads that
+ * for the plan subscription only); `kind: add_on` tells the webhook it is an add-on's.
+ */
+export function addOnSubscriptionForm(
+  p: StartAddOnSubscriptionInput,
+  paymentMethod: string | null,
+): Record<string, string | number | undefined> {
+  return {
+    customer: p.customerRef,
+    "items[0][price]": p.priceRef,
+    "items[0][quantity]": 1,
+    payment_behavior: "error_if_incomplete",
+    default_payment_method: paymentMethod ?? undefined,
+    "metadata[tenant_id]": p.tenantId,
+    "metadata[kind]": "add_on",
+    "metadata[add_on]": p.addOn,
+    "metadata[purchased_by]": p.purchasedBy,
+  };
+}
+
+type StripeAddOnSub = StripeSub & { metadata?: Record<string, string> | null };
+
+/** Stripe's Subscription object of an add-on → what billing keeps. */
+export function addOnSubscriptionOf(s: StripeAddOnSub): AddOnSubscription {
+  const sub = subscriptionOf(s);
+  return {
+    id: sub.id,
+    addOn: s.metadata?.add_on ?? "",
+    status: sub.status,
+    currentPeriodEnd: sub.currentPeriodEnd,
+    cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+  };
+}
+
 function stripeBilling(key: string): BillingProvider {
   async function req<T>(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "DELETE",
     path: string,
     body?: Record<string, string | number | undefined>,
     idempotencyKey?: string,
@@ -576,6 +746,21 @@ function stripeBilling(key: string): BillingProvider {
         pdfUrl: i.invoice_pdf ?? null,
       }));
     },
+    async defaultCard(customerRef) {
+      const c = await req<StripeCustomer>(
+        "GET",
+        `customers/${encodeURIComponent(customerRef)}?expand[]=invoice_settings.default_payment_method`,
+      );
+      const card = c.invoice_settings?.default_payment_method?.card;
+      return card
+        ? cardOf({
+            brand: card.brand,
+            last4: card.last4,
+            expMonth: card.exp_month,
+            expYear: card.exp_year,
+          })
+        : null;
+    },
     async portal(p) {
       const s = await req<{ url: string }>("POST", "billing_portal/sessions", {
         customer: p.customerRef,
@@ -629,6 +814,68 @@ function stripeBilling(key: string): BillingProvider {
         p.idempotencyKey,
       );
       return { url: s.url, sessionRef: s.id, paid: false };
+    },
+    async addOnPrice(p) {
+      const lookup = addOnPriceLookupKey(p);
+      const found = await req<{ data: { id: string }[] }>(
+        "GET",
+        `prices?active=true&limit=1&lookup_keys[]=${encodeURIComponent(lookup)}`,
+      );
+      if (found.data[0]) return found.data[0].id;
+      const created = await req<{ id: string }>(
+        "POST",
+        "prices",
+        addOnPriceForm(p),
+        `price:${lookup}`,
+      );
+      return created.id;
+    },
+    async startAddOnSubscription(p) {
+      // The plan subscription's own card (Checkout saved it there); the Customer's default otherwise.
+      const plan = await req<{ default_payment_method?: string | null }>(
+        "GET",
+        `subscriptions/${encodeURIComponent(p.planSubscriptionRef)}`,
+      );
+      return addOnSubscriptionOf(
+        await req<StripeAddOnSub>(
+          "POST",
+          "subscriptions",
+          addOnSubscriptionForm(p, plan.default_payment_method ?? null),
+          p.idempotencyKey,
+        ),
+      );
+    },
+    async addOnSubscriptions(customerRef) {
+      const r = await req<{ data: StripeAddOnSub[] }>(
+        "GET",
+        `subscriptions?customer=${encodeURIComponent(customerRef)}&status=all&limit=100`,
+      );
+      return r.data
+        .filter(
+          (s) =>
+            s.metadata?.kind === "add_on" &&
+            s.status !== "canceled" &&
+            s.status !== "incomplete_expired",
+        )
+        .map(addOnSubscriptionOf);
+    },
+    async setAddOnCancelAtPeriodEnd(p) {
+      return addOnSubscriptionOf(
+        await req<StripeAddOnSub>(
+          "POST",
+          `subscriptions/${encodeURIComponent(p.subscriptionRef)}`,
+          { cancel_at_period_end: p.cancel ? "true" : "false" },
+          p.idempotencyKey,
+        ),
+      );
+    },
+    async cancelAddOnSubscriptionNow(p) {
+      await req<StripeAddOnSub>(
+        "DELETE",
+        `subscriptions/${encodeURIComponent(p.subscriptionRef)}`,
+        undefined,
+        p.idempotencyKey,
+      );
     },
   };
 }

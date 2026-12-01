@@ -1,6 +1,7 @@
 import { toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
+import { alertOnLastAttempt } from "../../lib/account-erased-retry";
 import { accountErased, type AccountErasedV1 } from "../identity/events";
 import { getOrm } from "./orm";
 
@@ -40,7 +41,11 @@ export const _domainAccountErased = new Subscription(
   "tenancy-domain-account-erased",
   {
     handler: async (m) => {
-      await onAccountErasedDomains(m);
+      await alertOnLastAttempt("tenancy-domain-account-erased", m.userId, () =>
+        onAccountErasedDomains(m),
+      );
     },
+    // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
   },
 );

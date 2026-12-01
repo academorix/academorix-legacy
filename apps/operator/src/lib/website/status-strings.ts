@@ -4,6 +4,8 @@ import { defineStrings } from "./i18n";
 export const statusStrings = defineStrings(
   {
     title: "Status chips",
+    about:
+      "One list of what academorix.com, the console Apps page and the trust pages say is live, in beta or coming.",
     description:
       "One list for academorix.com, the console Apps page and the trust pages. {count, plural, one {# item} other {# items}}.",
     exportList: "Export the list",
@@ -83,8 +85,10 @@ export const statusStrings = defineStrings(
   },
   {
     title: "شارات الحالة",
+    about:
+      "قائمة واحدة لما تقول صفحات academorix.com وصفحة التطبيقات في وحدة التحكم وصفحات الثقة إنه مباشر أو تجريبي أو قادم.",
     description:
-      "قائمة واحدة لموقع academorix.com وصفحة التطبيقات في وحدة التحكم وصفحات الثقة. {count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}.",
+      "قائمة واحدة لموقع academorix.com وصفحة التطبيقات في لوحة التحكم وصفحات الثقة. {count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}.",
     exportList: "صدّر القائمة",
     exportFile: "status-chips.csv",
     listWhat: "قائمة الحالات",

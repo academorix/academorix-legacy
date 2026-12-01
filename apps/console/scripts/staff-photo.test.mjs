@@ -14,15 +14,20 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  approvedKeepsShowing,
   canApprove,
   canRemove,
   CHECKING_POLL_MAX,
   ownPhotoView,
   PHOTO_STATUS_LIFECYCLE,
   photoNeeded,
+  photoNoticeView,
   photoToSend,
   photoUsable,
   pollAgain,
+  staffPhotoSeenKey,
+  uploadLabelKey,
+  waitingPhotoLineKey,
   QUEUE_EMPTY_KEY,
   QUEUE_FILTERS,
   queueCount,
@@ -35,6 +40,47 @@ import {
   stillChecking,
   verifiedMarkSize,
 } from "../src/lib/staff-photo.ts";
+
+describe("staff photo notice line (ACA-683)", () => {
+  test("holds the photo from others until the current notice is acknowledged", () => {
+    const held = photoNoticeView({ requireValue: undefined, acknowledgedValue: "", loaded: true });
+    assert.deepEqual(held, {
+      asked: true,
+      acknowledged: false,
+      offerAcknowledge: true,
+      photoHeld: true,
+    });
+    const off = photoNoticeView({ requireValue: false, acknowledgedValue: "", loaded: true });
+    assert.equal(off.photoHeld, false);
+    const done = photoNoticeView({
+      requireValue: true,
+      acknowledgedValue: "2026-11-26",
+      loaded: true,
+    });
+    assert.equal(done.acknowledged, true);
+    assert.equal(done.offerAcknowledge, false);
+    assert.equal(done.photoHeld, false);
+    const stale = photoNoticeView({
+      requireValue: true,
+      acknowledgedValue: "1999-01-01",
+      loaded: true,
+    });
+    assert.equal(stale.photoHeld, true);
+    assert.equal(
+      photoNoticeView({ requireValue: true, acknowledgedValue: "", loaded: false })
+        .offerAcknowledge,
+      false,
+    );
+  });
+
+  test("the notice line is translated in en, ar and ru", () => {
+    for (const l of ["en", "ar", "ru"]) {
+      const c = locale(l);
+      for (const k of ["line", "acknowledge", "acknowledgeA11y", "acknowledged", "held", "saved"])
+        assert.ok(c[`console.staffPhoto.notice.${k}`], `${l} console.staffPhoto.notice.${k}`);
+    }
+  });
+});
 
 const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 const locale = (l) =>
@@ -411,6 +457,90 @@ describe("My profile › Official photo", () => {
       "pending",
       "rejected",
     ]);
+  });
+});
+
+describe("the staff photo screens (ACA-1168, StaffPhotoMine and StaffPhotoEverywhere)", () => {
+  test("Staff 360 says what others see: the character, the approved photo, or approved while a new one waits", () => {
+    assert.equal(
+      staffPhotoSeenKey({ status: "missing", hasApproved: false }),
+      "console.staffPhoto.staff.character",
+    );
+    assert.equal(
+      staffPhotoSeenKey({ status: "pending", hasApproved: false }),
+      "console.staffPhoto.staff.character",
+      "a first photo still waiting: the character shows",
+    );
+    assert.equal(
+      staffPhotoSeenKey({ status: "approved", hasApproved: true }),
+      "console.staffPhoto.staff.approved",
+    );
+    assert.equal(
+      staffPhotoSeenKey({ status: "pending", hasApproved: true }),
+      "console.staffPhoto.staff.pendingOverApproved",
+    );
+    assert.equal(
+      staffPhotoSeenKey({ status: "rejected", hasApproved: true }),
+      "console.staffPhoto.staff.approved",
+      "a rejected newer photo leaves the approved one showing",
+    );
+  });
+
+  test("the waiting photo reads checking, waiting for approval, or could not be checked", () => {
+    assert.equal(waitingPhotoLineKey("checking"), "console.staffPhoto.checking");
+    assert.equal(waitingPhotoLineKey("ready"), "console.staffPhoto.waiting");
+    assert.equal(waitingPhotoLineKey("failed"), "console.staffPhoto.notChecked");
+  });
+
+  test("the approved photo keeps showing only over an approved one that the new one can still replace", () => {
+    assert.equal(approvedKeepsShowing(true, "checking"), true);
+    assert.equal(approvedKeepsShowing(true, "ready"), true);
+    assert.equal(approvedKeepsShowing(true, "failed"), false);
+    assert.equal(approvedKeepsShowing(false, "ready"), false);
+  });
+
+  test("the drop zone asks for a new photo once one is approved", () => {
+    assert.equal(uploadLabelKey(false), "console.staffPhoto.upload");
+    assert.equal(uploadLabelKey(true), "console.staffPhoto.uploadNew");
+  });
+
+  test("a sent photo keeps the dropzone's own id type (no cast at the call)", () => {
+    const file = { id: "fil_1", status: "clean" };
+    assert.equal(photoToSend(file, null, { waitForScan: false }), "fil_1");
+    assert.equal(photoToSend(file, "fil_1", { waitForScan: false }), null);
+  });
+
+  test("every word the two screens show is translated in en, ar, ru, hi and ur", () => {
+    const keys = [
+      "console.staffPhoto.approvedOn",
+      "console.staffPhoto.characterShows",
+      "console.staffPhoto.keepsShowing",
+      "console.staffPhoto.notChecked",
+      "console.staffPhoto.sentAt",
+      "console.staffPhoto.showingEverywhere",
+      "console.staffPhoto.showingNow",
+      "console.staffPhoto.staff.approved",
+      "console.staffPhoto.staff.character",
+      "console.staffPhoto.staff.pendingOverApproved",
+      "console.staffPhoto.uploadNew",
+    ];
+    for (const l of ["en", "ar", "ru", "hi", "ur"]) {
+      const c = locale(l);
+      for (const k of keys) assert.equal(typeof c[k], "string", `${l}: ${k}`);
+    }
+  });
+
+  test("source guard: both screens read their words from the rules above, and the panel keeps the reuse step", () => {
+    const panel = src("components/dashboard/staff/official-photo-panel.tsx");
+    assert.match(panel, /t\(waitingPhotoLineKey\(pending\.state\)\)/);
+    assert.match(panel, /approvedKeepsShowing\(/);
+    assert.match(panel, /t\(uploadLabelKey\(/);
+    assert.match(panel, /<ReusePhotoStep\b/, "ACA-1473's reuse step stays");
+    assert.doesNotMatch(panel, / as FileRef/);
+    assert.match(
+      src("components/dashboard/staff/staff-photo.tsx"),
+      /t\(staffPhotoSeenKey\(row\.officialPhoto\)\)/,
+    );
   });
 });
 

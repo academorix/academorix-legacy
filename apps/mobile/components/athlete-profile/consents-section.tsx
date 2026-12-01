@@ -20,7 +20,9 @@ import { useI18n } from "@/lib/i18n";
 /**
  * The child's consents (photo / medical / transport). Guardians change their own decision —
  * each change asks for confirmation first and records who and when; the latest decision by
- * any guardian is what the academy follows. Everyone else sees them read-only.
+ * any guardian is what the academy follows. Everyone else sees them read-only. A signed paper
+ * form staff put on file reads "Paper form on file" (ACA-2584); the guardian confirms it in
+ * Consents.
  */
 export function ConsentsSection({
   athleteId,
@@ -100,8 +102,11 @@ export function ConsentsSection({
           const title = t(c.titleKey);
           const description = t(c.descriptionKey);
           const v = consents[c.kind];
-          const by =
-            v.byName && v.at
+          // ACA-2584: a paper form staff put on file reads as such, never as the guardian's answer.
+          const paper = v.granted && v.basis !== undefined && v.basis !== "person";
+          const by = paper
+            ? t("mobile.safety.consents.paper.row")
+            : v.byName && v.at
               ? `${v.byName} · ${shortDate(v.at)}`
               : t("mobile.athleteProfile.consents.notRecorded");
           const state = v.granted

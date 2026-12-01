@@ -19,9 +19,8 @@ import { useEffect, useMemo, useState } from "react";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { CountedText, DayField } from "@/components/fields";
 import { PersonAvatar, PersonLine, QueryState } from "@/components/kit";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState, IconButton } from "@academorix/console-kit";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
-import { IconButton } from "@/components/kit-console/icon-button";
 import { LoadMoreFoot, PageSizePicker } from "@/components/kit-console/load-more-foot";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { Notice } from "@/components/notice";
@@ -413,7 +412,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
           </Chip>
         </span>
         <span className="col-span-2 col-start-2 min-w-0 lg:col-span-1 lg:col-start-4 lg:row-start-1">
-          <span className="block">{words(entry.what)}</span>
+          <span className="block">{words(entry.what, entry.officials)}</span>
           {entry.detail ? (
             <span className="block text-xs text-muted">{words(entry.detail)}</span>
           ) : null}

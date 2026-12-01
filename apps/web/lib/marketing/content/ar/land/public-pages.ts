@@ -1,5 +1,5 @@
 /**
- * Public pages (the certificate check, how academies are verified) in Arabic. Only strings no other
+ * Public pages (the certificate check, how academies are verified, the website's search) in Arabic. Only strings no other
  * part of the dictionary has: the same English text never gets two translations.
  */
 export const STRINGS: Record<string, string> = {
@@ -311,6 +311,18 @@ export const STRINGS: Record<string, string> = {
   "Player of the Month": "لاعب الشهر",
   "U10 Boys · October 2026": "فتيان تحت 10 سنوات · أكتوبر 2026",
   "Check at academorix.com/check": "تحقق عبر academorix.com/check",
+  // The website's search (ACA-2482).
+  "Search academorix.com for features, prices, sports, guides and policies.":
+    "ابحث في academorix.com عن الميزات والأسعار والرياضات والأدلة والسياسات.",
+  "Search the website": "ابحث في الموقع",
+  "Find features, prices, sports, guides and policies.":
+    "اعثر على الميزات والأسعار والرياضات والأدلة والسياسات.",
+  "For example attendance or swimming": "مثلًا الحضور أو السباحة",
+  "Search results": "نتائج البحث",
+  "Pages that match “{query}”: {count}": "الصفحات المطابقة لـ «{query}»: {count}",
+  "Type at least two letters to search.": "اكتب حرفين على الأقل للبحث.",
+  "No pages match “{query}”": "لا توجد صفحات تطابق «{query}»",
+  "Check the spelling or try another word.": "تحقق من الإملاء أو جرّب كلمة أخرى.",
 };
 
 export const MARKS: Record<string, string> = { "How academies are verified": "تُوثَّق" };

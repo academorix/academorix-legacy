@@ -162,3 +162,24 @@ export function currentCustomDomainHint(): string | null {
   if (typeof window === "undefined") return null;
   return customDomainFromLocation(window.location.host);
 }
+
+/**
+ * ACA-2778: where a session goes when the realm in use asks it to sign in its own way (the server's
+ * `me.realmSignIn`, or a refused academy switch): an academy's own realm sign-in
+ * (`/sign-in?workspace=<slug>`, the page that offers its single sign-on), else the platform's
+ * sign-in, whose email step finds an organization's single sign-on. On the sign-in host where this
+ * environment has one. Reuses the existing pages; nothing new is drawn.
+ *
+ * @param realm - The realm's kind and, for an academy, its slug.
+ * @param apex - The apex workspaces live under ("" = none).
+ * @returns The sign-in address.
+ */
+export function realmSignInUrl(
+  realm: { kind: string; slug: string | null },
+  apex: string = CONSOLE_APEX,
+): string {
+  const slug =
+    realm.kind === "academy" && realm.slug && isWorkspaceSlug(realm.slug) ? realm.slug : null;
+  const query = slug ? `?workspace=${slug}` : "";
+  return apex ? `https://${authHost(apex)}/sign-in${query}` : `/sign-in${query}`;
+}

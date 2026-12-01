@@ -2,7 +2,7 @@ import { Ellipsis } from "@gravity-ui/icons";
 import { Dropdown, Label } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { MenuButton } from "@/components/menu-button";
 
 /*

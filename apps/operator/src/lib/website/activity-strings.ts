@@ -4,6 +4,7 @@ import { defineStrings } from "./i18n";
 export const activityStrings = defineStrings(
   {
     title: "Activity",
+    about: "Who changed or published what on the website. Every entry is kept.",
     description: "Who changed or published what on the website. Every entry is kept.",
     what: "The activity",
     noAccessTitle: "This page is not available",
@@ -145,6 +146,7 @@ export const activityStrings = defineStrings(
   },
   {
     title: "النشاط",
+    about: "من غيّر أو نشر ماذا على الموقع. كل إدخال محفوظ.",
     description: "من غيّر أو نشر ماذا على الموقع. كل إدخال محفوظ.",
     what: "النشاط",
     noAccessTitle: "هذه الصفحة غير متاحة",

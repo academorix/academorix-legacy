@@ -1,17 +1,21 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { AI_CAPABILITY_PERMISSION } from "@academorix/domain";
+import { AI_CAPABILITY_PERMISSION, ASSISTANT_QUALITY_MODES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
+  QUALITY_MODE_CAPABILITIES,
+  QUALITY_MODE_TIER,
   TIER_MAP,
+  anthropicCallTier,
   anthropicTierFor,
   bedrockCallTier,
   bedrockTierFor,
   capabilitiesWithoutTier,
   mappedTier,
   pickAnthropicModel,
+  qualityModeTier,
   tierOf,
 } from "./routing";
 
@@ -31,6 +35,7 @@ describe("the capability → tier map (owner's final call, 28 Nov 2026)", () => 
       "assistant.web",
       "assistant.ask",
       "public.help",
+      "public.help.docs",
       "onboarding.guide",
     ])
       expect(mappedTier(c), c).toBe("main");
@@ -168,6 +173,7 @@ describe("every capability has a tier (completeness)", () => {
       "assistant.classify",
       "assistant.web",
       "public.help",
+      "public.help.docs",
       "website.section",
       "website.translation",
       "operator.ticket-triage",
@@ -177,6 +183,7 @@ describe("every capability has a tier (completeness)", () => {
       "workflow.coach-brief",
       "workflow.term-report",
       "facilities.venue-draft",
+      "facilities.price-suggestion",
       "athlete.wearables",
       "match.report.owner",
     ])
@@ -273,5 +280,49 @@ describe("pickAnthropicModel", () => {
       expect(
         pickAnthropicModel({ tier: "fast", routingOn: true, mainId: main, smallId }).modelId,
       ).toBe(main);
+  });
+});
+
+describe("assistant quality modes → engine tiers (ACA-1515)", () => {
+  it("Fast runs on the fast tier, Balanced on main, Smart on deep", () => {
+    expect(QUALITY_MODE_TIER).toEqual({ fast: "fast", balanced: "main", smart: "deep" });
+    expect(Object.keys(QUALITY_MODE_TIER).sort()).toEqual([...ASSISTANT_QUALITY_MODES].sort());
+  });
+
+  it("a mode maps to a tier word, never a model id", () => {
+    for (const m of ASSISTANT_QUALITY_MODES) {
+      const tier = QUALITY_MODE_TIER[m];
+      expect(["fast", "main", "deep"]).toContain(tier);
+      expect(tier).not.toMatch(/claude|haiku|sonnet|opus|kimi|llama|nova|:/i);
+    }
+  });
+
+  it("only the Assistant's own answers follow the mode", () => {
+    expect(QUALITY_MODE_CAPABILITIES).toEqual(["assistant.chat"]);
+    expect(qualityModeTier("assistant.chat", "smart")).toBe("deep");
+    expect(qualityModeTier(" assistant.chat ", "fast")).toBe("fast");
+    // The question's side tasks and the web mode keep their own tier.
+    for (const c of ["assistant.title", "assistant.classify", "assistant.web", "coach.brief", null])
+      expect(qualityModeTier(c, "smart"), String(c)).toBeNull();
+    expect(qualityModeTier("assistant.chat", null)).toBeNull();
+  });
+
+  it("Bedrock: the mode wins over the tier map on the chat; an image still runs on vision", () => {
+    expect(bedrockCallTier("assistant.chat", undefined, false)).toBe("main");
+    expect(bedrockCallTier("assistant.chat", undefined, false, "fast")).toBe("fast");
+    expect(bedrockCallTier("assistant.chat", undefined, false, "balanced")).toBe("main");
+    expect(bedrockCallTier("assistant.chat", undefined, false, "smart")).toBe("deep");
+    expect(bedrockCallTier("assistant.chat", undefined, true, "fast")).toBe("vision");
+    // A side task keeps its map entry whatever mode the question runs in.
+    expect(bedrockCallTier("assistant.title", "small", false, "smart")).toBe("fast");
+  });
+
+  it("Claude API: Fast is the small model's tier, Balanced and Smart run on main", () => {
+    expect(anthropicCallTier("assistant.chat", undefined, "fast")).toBe("fast");
+    expect(anthropicCallTier("assistant.chat", undefined, "balanced")).toBe("main");
+    expect(anthropicCallTier("assistant.chat", "small", "smart")).toBe("main");
+    // No mode: the product's own tier, as before.
+    expect(anthropicCallTier("assistant.chat", "small", null)).toBe("fast");
+    expect(anthropicCallTier("assistant.title", "small", "smart")).toBe("fast");
   });
 });

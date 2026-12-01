@@ -7,6 +7,7 @@
 /*jslint-disable*/
 
 import { BROWSER, makeRecord, mustBeSet, BaseClient } from "./base";
+import type { contracts } from "./contracts";
 
 /**
  * iam — grants (a role or one permission on a scope path), the grants cache behind the
@@ -22,6 +23,16 @@ export namespace iam {
             ownerIds?: string[]
         }
     }
+
+    /**
+     * requested: refused, waiting for an owner; confirmed: an owner confirmed it; used: spent.
+     */
+    export type ConfirmationStatus = "requested" | "confirmed" | "used"
+
+    /**
+     * Which way the `dsl` grant is being given.
+     */
+    export type ConfirmationVia = "grant" | "nomination"
 
     export interface CreateGrantRequest {
         idempotencyKey: string
@@ -56,6 +67,157 @@ export namespace iam {
         createdAt: string
         updatedAt: string
     }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    /**
+     * A staff member who may be asked now (the server's answer; the console never works it out).
+     */
+    export interface DslCandidateWire {
+        userId: string
+        name: string
+        /**
+         * They asked someone to be the lead or cancelled a request in the last 90 days: if they accept,
+         * another academy-wide owner confirms first (ACA-2885).
+         */
+        needsConfirmation: boolean
+
+        /**
+         * The end date (`YYYY-MM-DD`) of their in-date safeguarding training (ACA-2886).
+         */
+        trainingValidTo: string
+    }
+
+    /**
+     * A confirmation request, as owners and admins see it. Names from identity per request.
+     */
+    export interface DslConfirmationWire {
+        /**
+         * `dgc_…`
+         */
+        id: string
+
+        subjectUserId: string
+        subjectName: string
+        grantorUserId: string
+        grantorName: string
+        /**
+         * grant: given through iam; nomination: an accepted request.
+         */
+        via: ConfirmationVia
+
+        nominationId: string | null
+        /**
+         * requested: waiting for an owner; confirmed: the grant may go ahead (once).
+         */
+        status: ConfirmationStatus
+
+        createdAt: string
+        expiresAt: string
+        /**
+         * Who confirmed it: an owner's name, or the name Ops shows academies (`confirmedByOps`).
+         */
+        confirmedByName: string | null
+
+        /**
+         * When it was confirmed (ISO), else null (ACA-2885 s2: the owner sees who and when).
+         */
+        confirmedAt: string | null
+
+        /**
+         * An Academorix Ops operator confirmed it (a one-owner academy, ACA-2885 s2).
+         */
+        confirmedByOps: boolean
+
+        /**
+         * The caller may confirm it (an academy-wide owner, own session, not one of the people in it).
+         */
+        canConfirm: boolean
+    }
+
+    /**
+     * Someone who could otherwise be asked, left out by the training filter, and why (ACA-2886).
+     */
+    export interface DslExcludedWire {
+        userId: string
+        name: string
+        /**
+         * training_missing | training_expired | training_unverified
+         */
+        reason: TrainingExclusion
+    }
+
+    /**
+     * Who holds a position now, and since when (ACA-2886).
+     */
+    export interface DslHolderWire {
+        userId: string
+        name: string
+        /**
+         * When they accepted.
+         */
+        since: string
+    }
+
+    /**
+     * One offer, as owners and admins see it. Names come from identity per request, never stored.
+     */
+    export interface DslNominationWire {
+        /**
+         * `dsn_…`
+         */
+        id: string
+
+        nomineeUserId: string
+        nomineeName: string
+        nominatedByUserId: string
+        nominatedByName: string
+        /**
+         * lead | deputy (ACA-2886).
+         */
+        position: DslPosition
+
+        /**
+         * pending | accepted | declined | cancelled | expired
+         */
+        status: NominationStatus
+
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+    }
+
+    /**
+     * One offer, as the person asked sees it.
+     */
+    export interface DslOfferWire {
+        id: string
+        nominatedByName: string
+        /**
+         * lead | deputy (ACA-2886).
+         */
+        position: DslPosition
+
+        status: NominationStatus
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+    }
+
+    /**
+     * Which seat a request is for (ACA-2886): the safeguarding lead, or the deputy who covers.
+     */
+    export type DslPosition = "lead" | "deputy"
 
     export interface GrantWire {
         id: string
@@ -102,6 +264,93 @@ export namespace iam {
         includeRevoked?: boolean
         cursor?: string
         limit?: number
+    }
+
+    /**
+     * What an offer is now. `expired`: still `pending` in storage, past its end.
+     */
+    export type NominationStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired"
+
+    export interface OfferRequest {
+        idempotencyKey: string
+        /**
+         * The admin offered ownership (`usr_…`).
+         */
+        toUserId: string
+
+        /**
+         * admin (default): keep admin afterwards; leave: every role held here directly goes.
+         */
+        afterwards?: string
+    }
+
+    /**
+     * One Ops confirmation, with the academy it was for (read from the record, for the trail).
+     */
+    export interface OpsDslConfirmResult {
+        tenantId: string
+        confirmation: DslConfirmationWire
+    }
+
+    /**
+     * The academy's open requests as Ops sees them (`canConfirm`: this operator may confirm it now).
+     */
+    export interface OpsDslConfirmationsWire {
+        /**
+         * Academy-wide owners in force now: Ops confirms only when this is exactly 1.
+         */
+        ownerCount: number
+
+        confirmations: DslConfirmationWire[]
+    }
+
+    /**
+     * `GET /iam/safeguarding-lead`: what the requirements centre's drawer shows.
+     */
+    export interface SafeguardingLeadWire {
+        /**
+         * The caller may ask someone (an owner or admin in their own session).
+         */
+        canNominate: boolean
+
+        /**
+         * The academy's open request for the LEAD, if any (one per position).
+         */
+        open: DslNominationWire | null
+
+        /**
+         * The academy's open request for the DEPUTY, if any (ACA-2886).
+         */
+        openDeputy: DslNominationWire | null
+
+        /**
+         * Who holds each position now (ACA-2886); a lead named outside this flow reads as null.
+         */
+        current: {
+            lead: DslHolderWire | null
+            deputy: DslHolderWire | null
+        }
+
+        /**
+         * How many people hold the `dsl` role now, however it was given (the drawer's Name or Change).
+         */
+        holderCount: number
+
+        /**
+         * Who may be asked now, each with in-date safeguarding training (ACA-2886); the same people may
+         * be asked for the lead or the deputy. Empty unless `canNominate`.
+         */
+        candidates: DslCandidateWire[]
+
+        /**
+         * Who would otherwise be offered but has no in-date training, and why; empty unless `canNominate`.
+         */
+        excluded: DslExcludedWire[]
+
+        /**
+         * `dsl` grants waiting for, or holding, another owner's confirmation (the 90-day rule).
+         */
+        confirmations: DslConfirmationWire[]
     }
 
     export interface StaffImportResultWire {
@@ -162,6 +411,11 @@ export namespace iam {
         acceptedAt: string | null
     }
 
+    /**
+     * Why a staff member is not offered: no training recorded, it ran out, or nobody verified it.
+     */
+    export type TrainingExclusion = "training_missing" | "training_expired" | "training_unverified"
+
     export interface UpdateGrantRequest {
         idempotencyKey: string
         expiresAt?: string | null
@@ -181,23 +435,80 @@ export namespace iam {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.acceptOwnership = this.acceptOwnership.bind(this)
+            this.acceptSafeguardingLead = this.acceptSafeguardingLead.bind(this)
             this.acceptStaffInvite = this.acceptStaffInvite.bind(this)
+            this.cancelOwnership = this.cancelOwnership.bind(this)
+            this.cancelSafeguardingLeadNomination = this.cancelSafeguardingLeadNomination.bind(this)
             this.check = this.check.bind(this)
+            this.confirmSafeguardingLeadGrant = this.confirmSafeguardingLeadGrant.bind(this)
             this.createCustomRole = this.createCustomRole.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
+            this.declineOwnership = this.declineOwnership.bind(this)
+            this.declineSafeguardingLead = this.declineSafeguardingLead.bind(this)
             this.deleteCustomRole = this.deleteCustomRole.bind(this)
             this.exchangeStaffInvite = this.exchangeStaffInvite.bind(this)
             this.getGrant = this.getGrant.bind(this)
             this.importStaffInvites = this.importStaffInvites.bind(this)
             this.listCustomRoles = this.listCustomRoles.bind(this)
             this.listGrants = this.listGrants.bind(this)
+            this.mySafeguardingLeadOffer = this.mySafeguardingLeadOffer.bind(this)
+            this.nominateSafeguardingLead = this.nominateSafeguardingLead.bind(this)
+            this.offerOwnership = this.offerOwnership.bind(this)
+            this.ownershipCandidates = this.ownershipCandidates.bind(this)
+            this.ownershipView = this.ownershipView.bind(this)
             this.pendingStaffInvite = this.pendingStaffInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
+            this.safeguardingLead = this.safeguardingLead.bind(this)
             this.staffInvites = this.staffInvites.bind(this)
             this.updateCustomRole = this.updateCustomRole.bind(this)
             this.updateGrant = this.updateGrant.bind(this)
+        }
+
+        /**
+         * `POST /iam/ownership/transfers/:id/accept` — the person offered it accepts, from their own
+         * session, with a fresh strong second factor. They must still be an admin with a verified address
+         * and an active member, and the person who offered it must still own it directly. In one
+         * transaction: their owner grant, the old owner's direct owner grant (and the permissions that move
+         * with ownership, so the billing contacts follow) revoked, admin kept or every direct role gone.
+         * Both get a security mail on their own account.
+         */
+        public async acceptOwnership(id: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/ownership/transfers/${encodeURIComponent(id)}/accept`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
+        /**
+         * Accept: the person asked, in their own session (a support session is refused with
+         * `iam_dsl_support_session`), with a second factor proved in the last few minutes
+         * (lib/step-up.ts). They must still be active staff, the person who asked must still manage access,
+         * and the role must not travel back up the chain (offers and direct `dsl` grants). If they asked
+         * someone or cancelled a request in the last 90 days, another academy-wide owner must have
+         * confirmed it (`iam_dsl_confirm_required` until then; dsl-confirmations.ts). Their safeguarding
+         * training must still be in date (ACA-2886). They receive the `dsl` grant on the academy root
+         * (unless they already hold it), which puts them on the safeguarding lead rota; if someone else
+         * held the position, the grant that person's own accepted request gave is taken back in the same
+         * transaction (Change, ACA-2886) and they are told.
+         */
+        public async acceptSafeguardingLead(nominationId: string, params: {
+    idempotencyKey: string
+}): Promise<DslOfferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/safeguarding-lead/offer/${encodeURIComponent(nominationId)}/accept`, undefined, {headers})
+            return await resp.json() as DslOfferWire
         }
 
         /**
@@ -229,6 +540,37 @@ export namespace iam {
         }
 
         /**
+         * `POST /iam/ownership/transfers/:id/cancel` — the owner who offered it withdraws it.
+         */
+        public async cancelOwnership(id: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/ownership/transfers/${encodeURIComponent(id)}/cancel`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
+        /**
+         * Cancel an open offer: the person who asked, or any other owner or admin (`iam.grants.manage`
+         * on the root), in their own session. An offer already answered or run out can't be cancelled.
+         */
+        public async cancelSafeguardingLeadNomination(nominationId: string, params: {
+    idempotencyKey: string
+}): Promise<DslNominationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/iam/safeguarding-lead/nominations/${encodeURIComponent(nominationId)}/cancel`, undefined, {headers})
+            return await resp.json() as DslNominationWire
+        }
+
+        /**
          * `check(caller, relation, object)` — the server's answer; clients only hide UI with it.
          */
         public async check(params: CheckRequest): Promise<{
@@ -239,6 +581,26 @@ export namespace iam {
             return await resp.json() as {
     allowed: boolean
 }
+        }
+
+        /**
+         * Confirm a waiting `dsl` grant: an academy-wide owner (role `owner` on the root, in force), in
+         * their own session, who is not the grantee, the giver nor whoever asked the grantee, nor (ACA-2894)
+         * an owner one of them made in the last 90 days. A refusal is audited (`dsl_grant.confirm_refused`:
+         * ids, the rule, the outcome). The grant
+         * itself still waits for the giver (or the person accepting) to try again; it spends this once.
+         */
+        public async confirmSafeguardingLeadGrant(confirmationId: string, params: {
+    idempotencyKey: string
+}): Promise<DslConfirmationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/iam/safeguarding-lead/confirmations/${encodeURIComponent(confirmationId)}/confirm`, undefined, {headers})
+            return await resp.json() as DslConfirmationWire
         }
 
         /**
@@ -319,6 +681,37 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites`, JSON.stringify(body), {headers})
             return await resp.json() as StaffInviteWire
+        }
+
+        /**
+         * `POST /iam/ownership/transfers/:id/decline` — the person offered it says no.
+         */
+        public async declineOwnership(id: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/ownership/transfers/${encodeURIComponent(id)}/decline`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
+        /**
+         * Decline: the person asked, in their own session (never a support session). Nothing is given;
+         * the academy-wide owners and admins are told so they can ask again.
+         */
+        public async declineSafeguardingLead(nominationId: string, params: {
+    idempotencyKey: string
+}): Promise<DslOfferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/safeguarding-lead/offer/${encodeURIComponent(nominationId)}/decline`, undefined, {headers})
+            return await resp.json() as DslOfferWire
         }
 
         /**
@@ -427,6 +820,94 @@ export namespace iam {
         }
 
         /**
+         * The caller's own latest offer in the active academy (open first), or null.
+         */
+        public async mySafeguardingLeadOffer(): Promise<{
+    offer: DslOfferWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/safeguarding-lead/offer`)
+            return await resp.json() as {
+    offer: DslOfferWire | null
+}
+        }
+
+        /**
+         * Ask another active staff member to be the safeguarding lead, or (`position: "deputy"`,
+         * ACA-2886) the deputy. Nothing is given until they accept; asking for a position someone holds
+         * ("Change") replaces them only then. Refused: the caller themself, a round trip, an open offer
+         * already waiting for that position or that person, someone who is not active staff, someone who
+         * is already a lead, someone without in-date safeguarding training, and any support session.
+         */
+        public async nominateSafeguardingLead(params: {
+    idempotencyKey: string
+    nomineeUserId: string
+    position?: DslPosition
+}): Promise<DslNominationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                nomineeUserId: params.nomineeUserId,
+                position:      params.position,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/safeguarding-lead/nominations`, JSON.stringify(body), {headers})
+            return await resp.json() as DslNominationWire
+        }
+
+        /**
+         * `POST /iam/ownership/transfers` — offer the academy to an admin. Nothing changes until they
+         * accept; the offer lapses after 7 days. A direct owner with a fresh strong second factor; the
+         * person is told (in-app + email), the owner gets a security mail on their own account.
+         */
+        public async offerOwnership(params: OfferRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                afterwards: params.afterwards,
+                toUserId:   params.toUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/ownership/transfers`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
+        /**
+         * `GET /iam/ownership/candidates` — who the caller may offer ownership to: the academy's admins
+         * (over the whole academy) with a verified address who are active members, not owners, not
+         * themself. A direct owner only; anyone else is refused before anything about a person is read.
+         */
+        public async ownershipCandidates(): Promise<{
+    candidates: contracts.OwnershipCandidateWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/ownership/candidates`)
+            return await resp.json() as {
+    candidates: contracts.OwnershipCandidateWire[]
+}
+        }
+
+        /**
+         * `GET /iam/ownership` — the open offer, for the owner who made it, the person offered it and the
+         * academy's other owners (null for anyone else), and whether the caller may make an offer now.
+         */
+        public async ownershipView(): Promise<contracts.OwnershipViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/ownership`)
+            return await resp.json() as contracts.OwnershipViewWire
+        }
+
+        /**
          * `GET /iam/invites/pending` — whether this browser holds an opened invite (the httpOnly cookie
          * from `exchange`), and its academy's public name. No sign-in; nothing about the invitee leaves.
          */
@@ -475,6 +956,18 @@ export namespace iam {
         }
 
         /**
+         * The drawer's answer: the academy's open offer, whether the caller may ask, who may be asked now
+         * (active members of the academy holding a staff role in force, who are not the caller, not
+         * already a lead, and not upstream of the caller), and the `dsl` grants waiting for another
+         * owner's confirmation. Owners and admins (`iam.grants.view` on the root).
+         */
+        public async safeguardingLead(): Promise<SafeguardingLeadWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/safeguarding-lead`)
+            return await resp.json() as SafeguardingLeadWire
+        }
+
+        /**
          * `GET /iam/invites` — pending and past invites, and the plan's staff-login room.
          */
         public async staffInvites(): Promise<{
@@ -498,7 +991,9 @@ export namespace iam {
         }
 
         /**
-         * `PATCH /iam/custom-roles/:id` — rename or change a role; holders get the change at once.
+         * `PATCH /iam/custom-roles/:id` — rename or change a role; holders get the change at once. Refused
+         * (`iam_guest_cannot_hold_role`) when the change would give a guest of the academy's strict
+         * organization a role they may not hold.
          */
         public async updateCustomRole(id: string, params: UpdateRequest): Promise<CustomRoleWire> {
             // Convert our params into the objects we need for the request
@@ -519,7 +1014,10 @@ export namespace iam {
         }
 
         /**
-         * Change a grant's expiry, note or conditions. `iam.grants.manage` on its node.
+         * Change a grant's expiry, note or conditions. `iam.grants.manage` on its node. A restricted grant
+         * is never widened by dropping a condition (B1) nor given more time (B2): revoke it and give a new one.
+         * Its conditions change only for someone who could give it, and never by removing or swapping one
+         * (ACA-2910, `conditionChangeRefusal`).
          */
         public async updateGrant(id: string, params: UpdateGrantRequest): Promise<GrantWire> {
             // Convert our params into the objects we need for the request

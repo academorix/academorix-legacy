@@ -68,6 +68,8 @@ export interface GuardianLinkWire {
   consentLog: Record<string, ConsentRecordWire>;
   order: number;
   custodyNote: string | null;
+  /** Staff only (ACA-2776): false when the academy recorded no parental authority. */
+  parentalAuthority?: boolean;
   canPickUp: boolean;
   communication: CommunicationWire;
 }
@@ -92,6 +94,19 @@ export interface EffectiveConsentWire {
   by: string | null;
   at: string | null;
   byName: string | null;
+  /**
+   * ACA-2584 (CTO ruling, FIG-88): who stands behind the Consent Centre's answer. person (the
+   * guardian's own) | paper ("Paper form on file", attested by staff) | paper_legacy (recorded by
+   * staff before the ruling, no form attached; waiting for the guardian). Absent: no decision.
+   */
+  basis?: "person" | "paper" | "paper_legacy";
+  /**
+   * R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not
+   * confirmed", never counted in coverage.
+   */
+  unattributed?: boolean;
+  /** R2: a paper form received after a guardian's own no, waiting for the guardian to confirm. */
+  pendingPaper?: boolean;
 }
 
 export type ConsentSummaryWire = Record<string, EffectiveConsentWire>;
@@ -642,6 +657,49 @@ export interface RegistrationDetailWire {
   duplicateOf: { id: string; name: string } | null;
 }
 
+/** One kit line staff hand out at registration (ACA-1912): a product, its size, how many. */
+export interface RegistrationKitItemWire {
+  productId: string;
+  /** The size; absent or empty for a product without sizes. */
+  variant?: string | null;
+  /** A whole number from 1 to 50. */
+  quantity: number;
+}
+
+/**
+ * One line of kit a registration was handed (ACA-1912), read from the one stock ledger in
+ * commerce: the `issued` movement and, once the registration was declined or withdrawn, its
+ * compensating reversal. Staff with `registrations.review` only.
+ */
+export interface RegistrationKitLineWire {
+  movementId: string;
+  registrationId: string;
+  /** The member the kit was handed to; null when the registration named no athlete yet. */
+  athleteId: string | null;
+  productId: string;
+  productName: string;
+  variant: string | null;
+  /** The node (branch) whose shelf it came from. */
+  scopeId: string;
+  quantity: number;
+  byUserId: string | null;
+  issuedAt: string;
+  /** The compensating movement; null while the kit is still handed out. */
+  reversalMovementId: string | null;
+  reversedAt: string | null;
+}
+
+/**
+ * The answer of the registration kit put-back retry (ACA-1912 follow-up, 30 Nov): how many of the
+ * registration's dead-lettered put-back rows this call put back on the relay's queue (0 when asked
+ * again), and how many of its rows are queued or retrying now. Ids and counts only.
+ */
+export interface RegistrationKitPutBackRetryWire {
+  registrationId: string;
+  requeued: number;
+  open: number;
+}
+
 export interface RegistrationOptionsWire {
   academyName: string;
   programmes: {
@@ -773,7 +831,10 @@ export interface AdminHouseholdChildWire {
   teams: string;
   status: string;
   balance: MoneyWire | null;
+  /** Given by the guardian themself, in force (ACA-2584). */
   consents: { photo: boolean; medical: boolean; transport: boolean };
+  /** given | paper | paper_legacy | not_given, per consent (ACA-2584). */
+  consentStanding: { photo: string; medical: string; transport: string };
 }
 
 export interface AdminHouseholdRowWire {
@@ -786,7 +847,8 @@ export interface AdminHouseholdRowWire {
   branches: string[];
   branchScopeIds: string[];
   contactPreference: CommunicationWire | null;
-  consents: { status: string; granted: number; total: number };
+  /** ACA-2584: `granted` is the guardian's own yes only; paper and legacy paper apart. */
+  consents: { status: string; granted: number; paper: number; paperLegacy: number; total: number };
 }
 
 export interface AdminHouseholdPageWire {
@@ -841,10 +903,27 @@ export interface TrialCandidateViewWire {
 
 export interface TrialVideoConsentWire {
   granted: boolean;
-  /** guardian | trialist */
+  /**
+   * guardian | trialist | paper_form. ACA-2584 (CTO ruling, FIG-88): staff never record the
+   * family's consent; `paper_form` is a signed paper form staff put on file ("Paper form on
+   * file"), which the guardian may confirm or withdraw in the family app.
+   */
   givenBy: string;
   recordedAt: string;
   valid: boolean;
+  /**
+   * R2 (ACA-2584): a paper form received after the guardian's own no: "received, waiting for the
+   * guardian to confirm". Video stays off until the guardian confirms it in the family app.
+   */
+  pending?: boolean;
+  /** The paper form behind a `paper_form` consent: a scan is attached, its form version; legacy. */
+  paperForm?: {
+    hasFile: boolean;
+    formTemplateId: string | null;
+    formVersion: number | null;
+    attestedAt: string;
+    legacy: boolean;
+  } | null;
 }
 
 export interface TrialBoardWire {

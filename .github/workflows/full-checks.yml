@@ -1,8 +1,8 @@
 # full-checks — the full run's checks that no other job runs, on every push to integrate/** and train/**.
 #
 #   checks   the repository, catalogue and generator checks (catalog:check, repo:check, structure:check,
-#            settings:gen:check, gen:service:check (every service declaration), gen:client:check,
-#            api:registry:check, the API / action / event
+#            settings:gen:check, gen:service:check (every service declaration), gen:check (the API
+#            pipeline), api:registry:check, the API / action / event
 #            catalogues, field classes, legal:check (the legal versions, frozen v1.0 included) ...)
 #            and the tools' own tests (repo:check:test ...)
 #   secrets  gitleaks with .gitleaks.toml over the train's OWN history (the pushed commit's commits on
@@ -59,7 +59,7 @@ jobs:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - name: Encore CLI
-        # gen:client:check runs `encore gen client`.
+        # gen:check's client stage runs `encore gen client`.
         uses: ./.github/actions/encore-cli
       - name: Repository, catalogue and generator checks
         run: bash tools/scripts/full-checks.sh static
@@ -91,7 +91,16 @@ jobs:
           tar -xzf "$dir/$tgz" -C "$dir" gitleaks
           echo "$dir" >> "$GITHUB_PATH"
       - name: Secret scan
-        run: bash tools/scripts/full-checks.sh secrets
+        # tools/scripts/scan-train-commits.sh and ci/scripts/secret-scan.sh take their bases only as immutable shas (CTO
+        # hook ruling 28 Nov, ACA-2654): resolved here, in this fresh checkout, from the branches a train lands on.
+        # full-checks.sh secrets runs both scanners as the first base (origin/development) has them, never the train's.
+        # GITLEAKS: the binary checked above, by absolute path (the scanners never resolve it in the checkout).
+        run: |
+          bases=""
+          for ref in origin/development origin/main; do
+            if sha="$(git rev-parse --verify --quiet "${ref}^{commit}")"; then bases="$bases $sha"; fi
+          done
+          GITLEAKS="$RUNNER_TEMP/gitleaks/gitleaks" SECRETS_BASE="${bases# }" bash tools/scripts/full-checks.sh secrets
 
   pilot:
     name: full-checks pilot

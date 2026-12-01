@@ -5,8 +5,10 @@ import { randomUUID } from "node:crypto";
 import { ai, config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { oauthDiscoveryOn } from "../../platform/identity/oauth/config";
 import { idempotencyStore } from "./cache";
 import { profileOf } from "./agent/profile";
 import { videoAskOn } from "./agent/tools/video-ask";
@@ -201,7 +203,10 @@ export interface AssistantFeaturesWire {
   dictation: boolean;
   /** What Academorix AI may do for me (`ai.permissions`). */
   permissions: boolean;
-  /** Outside assistant consent and Connected apps (`ai.connectors.consent`). */
+  /**
+   * Outside assistant consent and Connected apps (`ai.connectors.consent`, or `ai.oauth` where this
+   * environment serves the OAuth server: Connected apps then lists the OAuth grants, ACA-2726).
+   */
   connectors: boolean;
   /** AI drives the interface through the UI registry (`ai.uiTools`, ADR 0037). */
   uiTools: boolean;
@@ -227,6 +232,13 @@ export interface AssistantFeaturesWire {
    * in effect reads them (the Claude API; never Bedrock). The server checks every file again.
    */
   attachments: boolean;
+  /**
+   * Assistant quality as named modes (`ai.assistant.qualityModes`, ACA-1515): the composer shows
+   * the Fast / Balanced / Smart picker (`GET /ai/quality-modes` says the academy's default and
+   * lock). On only while the operator's `ai.routing.smallModel` is on too. The engine decides the
+   * mode of every question again.
+   */
+  qualityModes: boolean;
 }
 
 /** The boolean flag behind each simple feature (webSearch and studio have their own rules). */
@@ -248,7 +260,10 @@ const FEATURE_FLAG = {
   stories: "stories.auto",
   video: "video.analysis",
 } as const satisfies Record<
-  Exclude<keyof AssistantFeaturesWire, "webSearch" | "studio" | "videoAsk" | "attachments">,
+  Exclude<
+    keyof AssistantFeaturesWire,
+    "webSearch" | "studio" | "videoAsk" | "attachments" | "qualityModes"
+  >,
   string
 >;
 
@@ -276,6 +291,9 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
       "match.eventLog",
       "stories.auto",
       "video.analysis",
+      "ai.oauth",
+      "ai.assistant.qualityModes",
+      "ai.routing.smallModel",
     ],
   });
   const staff = profileOf(a).staff;
@@ -285,6 +303,8 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
     string,
   ][])
     f[feature] = on[key] === true && (staff || !STAFF_ONLY.has(feature));
+  // ACA-2726: where outside assistants connect with OAuth, Connected apps lists those grants too.
+  f.connectors = f.connectors || (oauthDiscoveryOn(envConfig()) && on["ai.oauth"] === true);
   // The web choice needs the flags AND a provider with web search (not Bedrock).
   f.webSearch =
     (await webSearchOn(a as Parameters<typeof webSearchOn>[0])) &&
@@ -292,6 +312,8 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
   f.studio = await studioOn(a as Parameters<typeof studioOn>[0]);
   f.videoAsk = staff && (await videoAskOn(a));
   f.attachments = await attachmentsOn(a, CAPABILITY);
+  // ACA-1515: modes are in effect only with the deep and fast tiers on (the engine's rule too).
+  f.qualityModes = on["ai.assistant.qualityModes"] === true && on["ai.routing.smallModel"] === true;
   return f;
 }
 

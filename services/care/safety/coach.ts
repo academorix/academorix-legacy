@@ -36,6 +36,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { requireIncidentKindOn } from "./incident-kind-gate";
 import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "./no-lead";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -117,6 +118,7 @@ import type {
   SessionSafetyWire,
   VerifyPickupResultWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at
@@ -340,6 +342,7 @@ export const sessionSafety = api(
   async ({ eventId }: { eventId: string }): Promise<SessionSafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       const { s, acc } = await coachSession(a, eventId);
       return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc));
     }),
@@ -454,6 +457,7 @@ export const pickupPersonPhoto = api(
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       fromPublicId("pickupAuthorisation", authorisationId);
       const { s } = await coachSession(a, eventId);
       const w = medicalWindow(s.event);
@@ -555,6 +559,7 @@ export const advanceSession = api(
   }): Promise<SessionSafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       const { s, acc } = await coachSession(a, req.eventId);
       const stage = req.stage as SessionStage;
       const when = req.at ? new Date(req.at) : undefined;
@@ -682,6 +687,7 @@ export const verifyPickup = api(
   async (req: VerifyPickupRequest): Promise<VerifyPickupResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       const { s, acc } = await coachSession(a, req.eventId);
       if (!acc.coach && !can(a, "reception.checkin", s.scopePath))
         throw coded.notFound("safety_session_not_found", "session not found");
@@ -917,6 +923,10 @@ export const reportIncident = api(
   async (req: ReportIncidentRequest): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
+      // ACA-2708 (flag care.safeguardingTypeMinimum): a kind the academy switched off is refused;
+      // injury, illness and other never are.
+      await requireIncidentKindOn(a.tenantID, req.kind);
       const attachments = await ownUploads(a, req.attachmentFileIds, "incident_attachment");
       const s = req.eventId ? (await coachSession(a, req.eventId)).s : null;
       const intents: Parameters<typeof notify>[0][number][] = [];
@@ -1089,6 +1099,7 @@ export const advanceRtp = api(
   }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       if (req.fromStage !== undefined && !isRtpStage(req.fromStage))
         throw coded.invalidArgument(
           "safety_rtp_unknown_stage",
@@ -1172,6 +1183,7 @@ export const raiseConcern = api(
   }): Promise<ConcernReceiptWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("raiseConcern", a.tenantID);
       if (!can(a, "safeguarding.concern.raise", null))
         throw coded.permissionDenied(
           "safety_missing_permission_safeguarding_concern_raise",
@@ -1396,6 +1408,7 @@ export const emergencyBroadcast = api(
   async ({ id }: { id: string }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       fromPublicId("emergencyBroadcast", id);
       return withTenant(await getOrm(), a, async (em) => {
         const b = await em.findOne(BroadcastRow, { id: id as never });

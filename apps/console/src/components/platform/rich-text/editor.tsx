@@ -7,6 +7,7 @@ import {
   ListOl,
   ListUl,
   Minus,
+  QuoteOpen,
 } from "@gravity-ui/icons";
 import { Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
@@ -14,24 +15,35 @@ import {
   useCallback,
   useEffect,
   useId,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
   type ClipboardEvent,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { useT } from "@/lib/i18n";
 
 import { RichTextCounter } from "./counter";
-import { mentionChip, parseHtml, readDoc, renderDoc, tokenChip, type ChipText } from "./dom";
+import {
+  mentionChip,
+  parseHtml,
+  pictureNode,
+  readDoc,
+  renderDoc,
+  tokenChip,
+  type ChipText,
+} from "./dom";
 import {
   counterState,
   effectiveCapabilities,
   filterItems,
+  hrefCheck,
   isEmptyDoc,
-  isSafeHref,
   mentionIds,
   moveIndex,
   parseMarkdown,
@@ -42,6 +54,7 @@ import {
   visibleText,
   activeTrigger,
   type Doc,
+  type FigureBlock,
   type RichTextCapabilities,
   type RichTextFormat,
   type RichTextLimit,
@@ -53,6 +66,7 @@ import {
   NO_ACTIVE,
   RichTextToolbar,
   hasToolbar,
+  type PictureControls,
   type RichTextCommand,
   type ToolbarActive,
 } from "./toolbar";
@@ -68,13 +82,22 @@ export interface RichTextChange {
   isEmpty: boolean;
 }
 
+/** A picture in the text, as the caller draws it. */
+export type RichTextPicture = Omit<FigureBlock, "t">;
+
+/** What a caller can do to the text from outside (a picture chosen under the field). */
+export interface RichTextEditorHandle {
+  /** Put a picture on its own line after the line the caret was on. */
+  insertPicture: (picture: RichTextPicture) => void;
+}
+
 export interface RichTextEditorProps {
   label: ReactNode;
   /** Keep the label for screen readers only (a row whose heading already says it). */
   hideLabel?: boolean;
   description?: ReactNode;
   errorMessage?: ReactNode;
-  /** What is stored: the plain text with `{{field}}`, Markdown or HTML. Default "text". */
+  /** What is stored: the plain text with `{{field}}`, Markdown, HTML or the caller's adapter. Default "text". */
   format?: RichTextFormat;
   value: string;
   onChange: (value: string, details: RichTextChange) => void;
@@ -98,6 +121,18 @@ export interface RichTextEditorProps {
   /** The language of the wording (an Arabic message is written right to left). Default auto. */
   dir?: "ltr" | "rtl" | "auto";
   lang?: string;
+  /** The link field's example and its refusal, when the stored format takes other links (an adapter's `isHref`). */
+  linkPlaceholder?: string;
+  linkInvalidMessage?: ReactNode;
+  /**
+   * Pictures (an adapter with `pictures`): the toolbar's "Add a picture" asks the caller, who
+   * chooses one under the field and places it with `handleRef.insertPicture`; `render` draws a
+   * picture in the text (its remove button calls `remove`).
+   */
+  pictures?: PictureControls & {
+    render: (picture: RichTextPicture, remove: () => void) => ReactNode;
+  };
+  handleRef?: Ref<RichTextEditorHandle>;
   className?: string;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -130,14 +165,34 @@ const anchorOf = (node: Node | null): HTMLAnchorElement | null =>
     ? ((node.nodeType === 1 ? (node as Element) : node.parentElement)?.closest("a") ?? null)
     : null;
 
+/** The quote around a node, inside the text box only. */
+const quoteOf = (node: Node | null, root: HTMLElement | null): HTMLQuoteElement | null => {
+  const el = node instanceof Element ? node : (node?.parentElement ?? null);
+  const quote = el?.closest("blockquote") ?? null;
+  return quote && root?.contains(quote) ? quote : null;
+};
+
+/** A stable id per drawn picture, for its portal's key. */
+const pictureIds = new WeakMap<HTMLElement, number>();
+let nextPictureId = 0;
+const pictureId = (el: HTMLElement): number => {
+  const known = pictureIds.get(el);
+  if (known !== undefined) return known;
+  nextPictureId += 1;
+  pictureIds.set(el, nextPictureId);
+  return nextPictureId;
+};
+
 /**
- * RichTextEditor: the one rich text field of the console (R1-41). It replaces the text boxes of
- * announcements, notification and marketing templates and notes. HeroUI Pro's `rich-text-editor`
- * needs TipTap, which this app does not install, so this is a small editable built on the
- * browser's own editing, with the HeroUI Toolbar, ToggleButton, Popover and Tooltip around it.
+ * RichTextEditor: the one rich text editor of every product app (R1-41; docs/standards/ui.md 5g.6,
+ * CTO ruling 28 Nov 2026 on FIG-88). It holds announcements, notification and marketing templates,
+ * notes, messages and the website's news posts. No editor library (TipTap, ProseMirror): a small
+ * editable built on the browser's own editing, with the HeroUI Toolbar, ToggleButton, Popover and
+ * Tooltip around it.
  *
  * The stored value keeps its format through adapters (`format`): the plain text with
- * `{{field}}`, Markdown, or HTML. The toolbar shows only what that format and the destination
+ * `{{field}}`, Markdown, HTML, or the caller's own (`RichTextAdapter`, such as a post's markup
+ * with quotes and pictures). The toolbar shows only what that format and the destination
  * (`capabilities`) can carry. `@` opens people, `/` opens fields and blocks; a field is a chip
  * that writes back as `{{name}}`.
  */
@@ -162,6 +217,10 @@ export function RichTextEditor({
   isLoading,
   dir = "auto",
   lang,
+  linkPlaceholder,
+  linkInvalidMessage,
+  pictures,
+  handleRef,
   className,
   onFocus,
   onBlur,
@@ -179,6 +238,8 @@ export function RichTextEditor({
     typeof capabilities === "string" ? capabilities : JSON.stringify(capabilities ?? null);
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `capsKey` stands for `capabilities`
   const caps = useMemo(() => effectiveCapabilities(capabilities, format), [capsKey, format]);
+  const isHref = useMemo(() => hrefCheck(format), [format]);
+  const formatKey = typeof format === "object" ? "adapter" : format;
   const tokensKey = caps.tokens
     ? (tokens ?? []).map((x) => `${x.name}:${x.label}:${x.sample ?? ""}`).join("|")
     : "";
@@ -207,11 +268,13 @@ export function RichTextEditor({
 
   const parse = useCallback(
     (src: string): Doc =>
-      format === "text"
-        ? parseText(src, tokenList)
-        : format === "markdown"
-          ? parseMarkdown(src, tokenList)
-          : parseHtml(src, tokenList),
+      typeof format === "object"
+        ? format.parse(src)
+        : format === "text"
+          ? parseText(src, tokenList)
+          : format === "markdown"
+            ? parseMarkdown(src, tokenList)
+            : parseHtml(src, tokenList),
     [format, tokenList],
   );
   const doc = useMemo(() => parse(value), [parse, value]);
@@ -242,35 +305,52 @@ export function RichTextEditor({
   const [linkOpen, setLinkOpen] = useState(false);
   const [href, setHref] = useState("");
   const [hrefBad, setHrefBad] = useState(false);
+  /** The pictures drawn in the text: each gets the caller's view through a portal. */
+  const [figures, setFigures] = useState<HTMLElement[]>([]);
+
+  const syncFigures = useCallback(() => {
+    const el = elRef.current;
+    const next = el ? [...el.querySelectorAll<HTMLElement>("figure[data-picture]")] : [];
+    setFigures((prev) =>
+      prev.length === next.length && prev.every((f, i) => f === next[i]) ? prev : next,
+    );
+  }, []);
 
   // ── value in: draw it, unless the text box already holds exactly it ──
   useEffect(() => {
     const el = elRef.current;
     if (!el) return;
-    if (lastValue.current === value && lastKey.current === `${format}:${tokensKey}`) return;
-    const fresh = lastKey.current === `${format}:${tokensKey}`;
-    if (fresh && document.activeElement === el && serialiseDoc(readDoc(el), format) === value) {
+    const key = `${formatKey}:${tokensKey}`;
+    if (lastValue.current === value && lastKey.current === key) return;
+    const fresh = lastKey.current === key;
+    if (
+      fresh &&
+      document.activeElement === el &&
+      serialiseDoc(readDoc(el, isHref), format) === value
+    ) {
       lastValue.current = value;
       return;
     }
-    renderDoc(el, doc, chipText);
+    renderDoc(el, doc, chipText, isHref);
+    syncFigures();
     lastValue.current = value;
-    lastKey.current = `${format}:${tokensKey}`;
-  }, [value, doc, format, tokensKey, chipText]);
+    lastKey.current = key;
+  }, [value, doc, format, formatKey, tokensKey, chipText, isHref, syncFigures]);
 
   // ── value out ──
   const emit = useCallback(() => {
     const el = elRef.current;
     if (!el) return;
-    const read = readDoc(el);
+    const read = readDoc(el, isHref);
     const out = serialiseDoc(read, format);
     lastValue.current = out;
+    syncFigures();
     onChange(out, {
       mentions: mentionIds(read),
       unknownTokens: caps.tokens ? unknownTokens(serialiseText(read), tokenList) : [],
       isEmpty: isEmptyDoc(read),
     });
-  }, [format, onChange, caps.tokens, tokenList]);
+  }, [format, isHref, onChange, caps.tokens, tokenList, syncFigures]);
 
   // ── selection ──
   const restoreSelection = useCallback(() => {
@@ -301,22 +381,22 @@ export function RichTextEditor({
     }));
     const blocks = t("console.richText.menu.blocks");
     if (caps.headings) {
-      out.push(
-        {
-          id: "block:h2",
-          label: t("console.richText.h2"),
-          group: blocks,
-          icon: <Heading2 className="size-4" />,
-          keywords: ["heading", "title"],
-        },
-        {
-          id: "block:h3",
-          label: t("console.richText.h3"),
-          group: blocks,
-          icon: <Heading3 className="size-4" />,
-          keywords: ["subheading"],
-        },
-      );
+      out.push({
+        id: "block:h2",
+        label: t("console.richText.h2"),
+        group: blocks,
+        icon: <Heading2 className="size-4" />,
+        keywords: ["heading", "title"],
+      });
+    }
+    if (caps.subheadings) {
+      out.push({
+        id: "block:h3",
+        label: t("console.richText.h3"),
+        group: blocks,
+        icon: <Heading3 className="size-4" />,
+        keywords: ["subheading"],
+      });
     }
     if (caps.lists) {
       out.push(
@@ -336,6 +416,15 @@ export function RichTextEditor({
         },
       );
     }
+    if (caps.quote) {
+      out.push({
+        id: "block:quote",
+        label: t("console.richText.quote"),
+        group: blocks,
+        icon: <QuoteOpen className="size-4 rtl:-scale-x-100" />,
+        keywords: ["quote", "citation"],
+      });
+    }
     if (caps.divider) {
       out.push({
         id: "block:hr",
@@ -346,7 +435,7 @@ export function RichTextEditor({
       });
     }
     return out;
-  }, [tokenList, caps.headings, caps.lists, caps.divider, t]);
+  }, [tokenList, caps.headings, caps.subheadings, caps.lists, caps.quote, caps.divider, t]);
 
   const peopleItems = useMemo<SuggestionItem[]>(
     () =>
@@ -463,6 +552,7 @@ export function RichTextEditor({
       h3: block === "h3",
       ul: state("insertUnorderedList"),
       ol: state("insertOrderedList"),
+      quote: quoteOf(sel?.anchorNode ?? null, elRef.current) !== null,
       link: anchorOf(sel?.anchorNode ?? null) !== null,
     };
     setActive((prev) => (shallowSame(prev, next) ? prev : next));
@@ -516,7 +606,88 @@ export function RichTextEditor({
       case "hr":
         exec("insertHorizontalRule");
         break;
+      case "quote":
+        if (active.quote) unquote();
+        else exec("formatBlock", "<blockquote>");
+        break;
+      case "undo":
+        exec("undo");
+        break;
     }
+  };
+
+  /** Quote off: the quote's lines become paragraphs again, where they were. */
+  const unquote = () => {
+    restoreSelection();
+    const quote = quoteOf(window.getSelection()?.anchorNode ?? null, elRef.current);
+    if (!quote) return;
+    const parent = quote.parentNode;
+    if (!parent) return;
+    let loose: HTMLDivElement | null = null;
+    // A copy of the children: each one moves out of the quote as it is read.
+    for (const child of Array.from(quote.childNodes)) {
+      if (child instanceof Element && /^(DIV|P|H2|H3|UL|OL)$/.test(child.tagName)) {
+        loose = null;
+        parent.insertBefore(child, quote);
+      } else {
+        if (!loose) {
+          loose = document.createElement("div");
+          parent.insertBefore(loose, quote);
+        }
+        loose.appendChild(child);
+      }
+    }
+    quote.remove();
+    emit();
+    updateActive();
+  };
+
+  // ── pictures ──
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      insertPicture: (picture) => {
+        const el = elRef.current;
+        if (!el || !caps.pictures) return;
+        restoreSelection();
+        const anchor = window.getSelection()?.anchorNode ?? null;
+        // The line the caret is on, as a child of the text box.
+        let line: Node | null = anchor && anchor !== el && el.contains(anchor) ? anchor : null;
+        while (line && line.parentNode !== el) line = line.parentNode;
+        const figure = pictureNode(document, picture);
+        const blank =
+          line instanceof HTMLDivElement &&
+          !(line.textContent ?? "").replace(/\u200B/g, "").trim() &&
+          !line.querySelector("[data-token], [data-mention], figure");
+        if (line && blank) el.replaceChild(figure, line);
+        else if (line) el.insertBefore(figure, line.nextSibling);
+        else el.appendChild(figure);
+        // A line after the picture, so the words go on below it.
+        let next = figure.nextSibling;
+        if (!next || (next instanceof HTMLElement && next.tagName === "FIGURE")) {
+          const after = document.createElement("div");
+          after.appendChild(document.createElement("br"));
+          el.insertBefore(after, next);
+          next = after;
+        }
+        const sel = window.getSelection();
+        if (sel) {
+          const r = document.createRange();
+          r.setStart(next, 0);
+          r.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(r);
+        }
+        emit();
+        updateActive();
+      },
+    }),
+    [caps.pictures, emit, restoreSelection, updateActive],
+  );
+
+  const removePicture = (figure: HTMLElement) => {
+    figure.remove();
+    emit();
   };
 
   const onTrigger = (char: "@" | "/") => {
@@ -567,7 +738,7 @@ export function RichTextEditor({
   const applyLink = () => {
     let next = href.trim();
     if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(next)) next = `https://${next}`;
-    if (!isSafeHref(next)) {
+    if (!isHref(next)) {
       setHrefBad(true);
       return;
     }
@@ -665,11 +836,6 @@ export function RichTextEditor({
     <div className={clsx("space-y-1.5", className)} data-testid={testId}>
       <div className={clsx("type-label", hideLabel && "sr-only")} id={labelId}>
         {label}
-        {isRequired ? (
-          <span aria-hidden className="ms-0.5 text-danger">
-            *
-          </span>
-        ) : null}
       </div>
       <div
         ref={wrapRef}
@@ -701,7 +867,10 @@ export function RichTextEditor({
               isInvalid: hrefBad,
               onApply: applyLink,
               onRemove: removeLink,
+              invalidMessage: linkInvalidMessage,
+              placeholder: linkPlaceholder,
             }}
+            pictures={pictures}
             onCommand={onCommand}
             onTrigger={onTrigger}
           />
@@ -740,6 +909,7 @@ export function RichTextEditor({
               "w-full min-w-0 px-3 py-2 type-small break-words whitespace-pre-wrap outline-none",
               "before:pointer-events-none data-[empty=true]:before:text-muted data-[empty=true]:before:content-[attr(data-placeholder)]",
               "[&_a]:text-accent [&_a]:underline [&_h2]:type-title [&_h3]:font-semibold [&_hr]:my-2 [&_hr]:border-separator [&_ol]:list-decimal [&_ol]:ps-6 [&_ul]:list-disc [&_ul]:ps-6",
+              "[&_blockquote]:my-1 [&_blockquote]:border-s-2 [&_blockquote]:border-separator [&_blockquote]:ps-3 [&_blockquote]:text-muted [&_figure]:my-2",
               isLoading && "invisible",
             )}
             contentEditable={editable}
@@ -784,6 +954,18 @@ export function RichTextEditor({
             onKeyDown={onKeyDown}
             onPaste={onPaste}
           />
+          {pictures
+            ? figures.map((figure) =>
+                createPortal(
+                  pictures.render(
+                    { key: figure.dataset.picture ?? "", caption: figure.dataset.caption ?? "" },
+                    () => removePicture(figure),
+                  ),
+                  figure,
+                  String(pictureId(figure)),
+                ),
+              )
+            : null}
           {menu ? (
             <SuggestionMenu
               activeIndex={Math.min(index, Math.max(0, items.length - 1))}

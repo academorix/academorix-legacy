@@ -1,10 +1,18 @@
-import { academorixIam, grantStatus, type AcademorixGrant } from "@academorix/iam";
+import {
+  academorixIam,
+  grantStatus,
+  isAuthorityOnlyPermission,
+  isOwnerOnlyPermission,
+  isRoleOnlyPermission,
+  type AcademorixGrant,
+} from "@academorix/iam";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import type { GrantData } from "../../lib/auth-data";
 import { grantsCache } from "./cache";
 import { customRoleIdOf, isCustomRole, resolvable } from "./custom-roles-core";
+import { extendsInTime } from "./dsl-nominations-rules";
 import { CustomRoleRow, GrantRow, GrantVersion, type Grant } from "./entities";
 import { getOrm } from "./orm";
 
@@ -104,7 +112,36 @@ export function validateGrant(g: GrantWire): string[] {
       ? ["The end must be after the start"]
       : [];
   }
+  // ACA-2767: a role-only permission (`staff.security.reset`) comes only with the owner or admin
+  // role, never as a grant of its own (@academorix/iam role-only.ts).
+  if (g.permission && isRoleOnlyPermission(g.permission))
+    return ["This permission comes only with the owner or admin role"];
+  // ACA-2774: the owner-only permission comes only with the owner role (an ownership transfer).
+  if (g.permission && isOwnerOnlyPermission(g.permission))
+    return ["This permission comes only with the owner role"];
   return academorixIam.validateGrant(asIamGrant(g));
+}
+
+/**
+ * Authority-only keys (Oversight, ACA-878) a grant would confer: an academy grant may never carry one,
+ * neither as its permission nor through a role, whatever the giver holds. Pure.
+ */
+export function authorityOnlyIn(
+  g: Pick<
+    GrantWire,
+    | "id"
+    | "subjectUserId"
+    | "role"
+    | "permission"
+    | "scopePath"
+    | "conditions"
+    | "startsAt"
+    | "expiresAt"
+  >,
+): string[] {
+  if (g.permission && isAuthorityOnlyPermission(g.permission)) return [g.permission];
+  if (!g.role || isCustomRole(g.role)) return []; // a custom role can't hold one (custom-roles-core)
+  return [...academorixIam.permissionsOf(asIamGrant(g)).keys()].filter(isAuthorityOnlyPermission);
 }
 
 /** Restricted permissions a grant would confer unconditionally (the giver must hold them there). */
@@ -119,6 +156,42 @@ export function restrictedIn(g: GrantWire): string[] {
         academorixIam.permissions.info(p).restricted && alts.some((a) => a.length === 0),
     )
     .map(([p]) => p);
+}
+
+/**
+ * Restricted permissions a grant confers once its own conditions are set aside (ACA-2885 B1): what
+ * the giver must hold, and what decides whether it gives the safeguarding lead role. A grant's
+ * condition (say `own-records`) narrows every permission it confers, so `restrictedIn` would see
+ * none, yet it could be removed later; a condition never lowers the bar for giving a role.
+ */
+export function restrictedConferred(g: GrantWire): string[] {
+  return restrictedIn({ ...g, conditions: [] });
+}
+
+/**
+ * Restricted permissions a change to a grant's conditions would add (ACA-2885 B1): removing a
+ * condition from a `dsl`, `owner`, `admin` or `medical` grant would widen it to the restricted
+ * role without the checks a new grant runs (who may give it, the round-trip and 90-day rules), so
+ * such a change is refused and a new grant is given instead.
+ */
+export function restrictedWidening(before: GrantWire, after: GrantWire): string[] {
+  const had = new Set(restrictedIn(before));
+  return restrictedIn(after).filter((p) => !had.has(p));
+}
+
+/**
+ * Restricted permissions a change to a grant's end would give more time (ACA-2885 B2): moving the
+ * end of a `dsl`, `owner`, `admin` or `medical` grant later, or removing it, including on a grant
+ * that has already ended (an ended grant is never revoked, so it is still there to change), would
+ * give the restricted role again without the checks a new grant runs (who may give it, the
+ * round-trip and 90-day rules). Such a change is refused and a new grant is given instead; ending
+ * it sooner is allowed. Read with the grant's conditions set aside, as `restrictedConferred`.
+ */
+export function restrictedExtension(before: GrantWire, after: GrantWire): string[] {
+  const end = (iso: string | null): Date | null => (iso ? new Date(iso) : null);
+  return extendsInTime(end(before.expiresAt), end(after.expiresAt))
+    ? restrictedConferred(before)
+    : [];
 }
 
 /** Bump (user, tenant)'s grants version; the cached entry stops matching. */
@@ -188,7 +261,11 @@ export async function resolveGrants(userId: string, tenantId: string): Promise<R
       if (ids.length)
         for (const cr of await em.find(CustomRoleRow, { id: { $in: ids as never[] } }))
           roles.set(cr.id, resolvable(cr.permissions));
-      grants = rows.flatMap((r) => expandCustom(grantData(r), roles));
+      // ACA-2774 (defence in depth): a direct grant of an owner-only permission, given before it
+      // was refused, confers nothing; it comes only with the owner role.
+      grants = rows
+        .filter((r) => !(r.permission && isOwnerOnlyPermission(r.permission)))
+        .flatMap((r) => expandCustom(grantData(r), roles));
       try {
         await grantsCache.set(
           { tenant: tenantId, user: userId },

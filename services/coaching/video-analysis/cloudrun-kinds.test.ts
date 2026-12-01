@@ -31,7 +31,13 @@ import { MAX_OPEN_BATCH_JOBS } from "./pipeline";
 import { runnerFor } from "./runner";
 import { CLOUDRUN_NEEDS_ASSESSMENT, CLOUDRUN_UNAVAILABLE } from "./runner-choice";
 import { CloudRunSkillRunner, skillRunnerFor } from "./skills-runner";
-import { operatorAuth, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import {
+  attestedFor,
+  operatorAuth,
+  setTenantFlag,
+  videoWorld,
+  type VideoWorld,
+} from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 /*
@@ -84,7 +90,7 @@ async function call(jobId: string, action: string, fields: Record<string, unknow
   const body = JSON.stringify({ v: 1, tenantId: w.tenantId, jobId, action, ...fields });
   const key = action === "start" ? enrolToken(jobId) : (attemptKeys.get(jobId) ?? "00".repeat(32));
   const ts = String(nowS);
-  const nonce = `k${(++nonceN).toString(16).padStart(31, "0")}`;
+  const nonce = `3${(++nonceN).toString(16).padStart(31, "0")}`;
   const headers = { timestamp: ts, nonce, signature: signWorkerCall(key, ts, nonce, body) };
   const r = await handleWorkerCall(body, headers, { secret: SECRET, cloudRun: fake }, nowS);
   if (action === "start" && r.status === 200) attemptKeys.set(jobId, String(r.body.key));
@@ -217,7 +223,14 @@ describe("a highlight cut on the CPU job", () => {
   // and video.highlights, and the global signed assessment, as in any environment that cuts one.
   const setGlobal = (key: string, value: boolean | null) =>
     config.setFlagOverride(
-      { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+      {
+        idempotencyKey: idem(),
+        layer: "global",
+        key,
+        value,
+        reason: "test",
+        ...attestedFor(key, value),
+      },
       { authData: operatorAuth() },
     );
   beforeAll(async () => {

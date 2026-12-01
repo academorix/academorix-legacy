@@ -5,7 +5,7 @@ import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
-import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ShortcutTip } from "@/components/platform/command-center/shortcut-tip";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/lib/i18n";
@@ -37,6 +37,11 @@ export type DrawerAction = (
   label: ReactNode;
   isPending?: boolean;
   isDisabled?: boolean;
+  /**
+   * Not now (ui.md): disabled, with this reason as the tooltip and the accessible name. The view also
+   * says it in words near what caused it.
+   */
+  disabledReason?: string;
   /** Ask Refine's access control before enabling. */
   access?: DrawerAccess;
   variant?: "secondary" | "tertiary" | "ghost" | "danger" | "danger-soft";
@@ -80,7 +85,9 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
   });
   const variant = primary ? "primary" : (action.variant ?? "secondary");
   const denied =
-    action.access && can.data && !can.data.can ? (can.data.reason ?? "Not allowed") : null;
+    action.access && can.data && !can.data.can
+      ? (can.data.reason ?? "Not allowed")
+      : (action.disabledReason ?? null);
   const disabled = action.isDisabled || (Boolean(action.access) && can.isPending);
   if (denied)
     return (
@@ -95,7 +102,7 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
         />
       </>
     );
-  return (
+  const button = (
     <Button
       aria-keyshortcuts={primary ? ariaKeyShortcuts(SHORTCUTS.primary) : undefined}
       form={action.form}
@@ -107,16 +114,23 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
     >
       {action.icon}
       {action.label}
-      {primary ? (
-        <PrimaryShortcut action={action} enabled={!disabled && !action.isPending} />
-      ) : null}
     </Button>
+  );
+  if (!primary) return button;
+  return (
+    <>
+      <PrimaryShortcut action={action} enabled={!disabled && !action.isPending} />
+      <ShortcutTip label={action.label} shortcut={SHORTCUTS.primary}>
+        {button}
+      </ShortcutTip>
+    </>
   );
 }
 
 /**
  * ⌘↵ / Ctrl+↵ presses the drawer's one primary (a form action submits its form). Rendered only
- * for the primary, inside the open sheet, so the innermost open drawer owns the key.
+ * for the primary, inside the open sheet, so the innermost open drawer owns the key. It draws
+ * nothing: the key cap is in the primary's tooltip (ui.md "Keyboard keys").
  */
 function PrimaryShortcut({ action, enabled }: { action: DrawerAction; enabled: boolean }) {
   useShortcut(
@@ -129,7 +143,7 @@ function PrimaryShortcut({ action, enabled }: { action: DrawerAction; enabled: b
     },
     enabled,
   );
-  return <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />;
+  return null;
 }
 
 /** A denied primary: holds ⌘↵ (does nothing) and draws no hint. */

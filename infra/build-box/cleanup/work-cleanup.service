@@ -1,0 +1,18 @@
+# Hourly /work inode cleanup on build box 1 (ACA-2389). A systemd *user* unit for the `build` user, started by
+# work-cleanup.timer. Ships as a DRY RUN: it logs what it would remove to /work/state/cleanup.log and removes
+# nothing. Going live (swap --dry-run for --apply) is a box change made through the normal box change path,
+# after a day of dry-run log has been read. See README.md next to this file.
+[Unit]
+Description=Academorix box: /work inode cleanup (idle worktrees, node_modules, /work/tmp cap, usage alert)
+Documentation=https://linear.app/figentra/issue/ACA-2389
+ConditionPathIsDirectory=/work
+
+[Service]
+Type=oneshot
+# Background work: never compete with lanes, builds or test suites for CPU or disk.
+Nice=15
+IOSchedulingClass=idle
+# Optional: WORK_CLEANUP_HEARTBEAT_URL=<Better Stack heartbeat URL>, set on the box by the owner (never in the repo).
+EnvironmentFile=-%h/.config/academorix/work-cleanup.env
+ExecStart=/usr/bin/python3 %h/.local/lib/academorix/work_cleanup.py --dry-run
+TimeoutStartSec=50min

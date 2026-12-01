@@ -33,8 +33,8 @@ environments:
     data: special
     account: ks
   production:
-    trigger: after deploy-staging and approve-production on the same run (a push to main or dispatch; the nightly drift job can queue a deploy, which waits for approval too)
-    target: stacks AcademorixInfraCi, AcademorixSecurity, AcademorixBudgets, AcademorixBedrockAccess, AcademorixRegistry, AcademorixUploadScan-production, AcademorixOpsData-production, AcademorixOpsApps-production, AcademorixStatus, AcademorixCiCache
+    trigger: after deploy-staging and approve-production on the same run (a push to main or dispatch; the nightly drift job can queue a deploy, which waits for approval too); AcademorixBedrockAccess only when the input bedrock or the variable INFRA_BEDROCK is true, AcademorixOpsData-production and AcademorixOpsApps-production only when the input ops or the variable INFRA_OPS_PRODUCTION is true
+    target: stacks AcademorixInfraCi, AcademorixSecurity, AcademorixBudgets, AcademorixRegistry, AcademorixUploadScan-production, AcademorixStatus, AcademorixCiCache
     approval: approve-production
     region: me-central-1
     data: special
@@ -428,7 +428,7 @@ components:
     cost: no budget of its own; ADR 0044 estimates US$0 to 4 a month (custom-resource Lambda)
     notes:
       - AWS Budgets lives in us-east-1 (AWS::Budgets::Budget is not available in me-central-1); the stack holds budget definitions only. The region is allowed by the root exception budgets.
-      - Monthly budgets, alerting the owner at 50, 80 and 100% of actual spend and 100% of forecast, in US$ (config.ts defaults, each a CDK context flag) - account 1500, ops-apps 600, security 60, upload-scan 40, status 40, ci-cache 40, Bedrock 200 (no video-worker budget: the AWS GPU video stack was retired and never deployed).
+      - Monthly budgets, alerting the owner at 50, 80 and 100% of actual spend and 100% of forecast, in US$ (config.ts defaults, each a CDK context flag) - account 1500, ops-apps 600, security 60, upload-scan 40, status 40, ci-cache 40, Bedrock 200 (no video-worker budget - the AWS GPU video stack was retired and never deployed).
 
   bedrock-access:
     kind: platform-stack

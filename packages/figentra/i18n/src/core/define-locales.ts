@@ -3,6 +3,12 @@ import type { PseudoMode } from "./pseudo";
 import { dirOf, languageOf, type Direction } from "./rtl";
 
 /**
+ * Who has read a catalogue: "machine" (machine-translated, native review pending) or "native" (a
+ * native reader signed it off). Tooling lists the unreviewed ones with `machineTranslatedLocales`.
+ */
+export type LocaleReview = "machine" | "native";
+
+/**
  * One UI language. The package ships the factory; the app (or a definitions file) holds the
  * actual list — so no locale code is a closed type in the core.
  */
@@ -23,13 +29,20 @@ export interface LocaleDefinition {
   qa?: boolean;
   /** Labelled "beta" in pickers until a native speaker has reviewed the catalog. */
   beta?: boolean;
+  /** Who has read the catalogue; absent when nothing is recorded. */
+  review?: LocaleReview;
+  /** What the review state means for this catalogue (what is pending, which ruling). */
+  reviewNote?: string;
 }
 
 export interface ResolvedLocale<L extends string = string> extends Required<
-  Omit<LocaleDefinition, "pseudo">
+  Omit<LocaleDefinition, "pseudo" | "review" | "reviewNote">
 > {
   code: L;
   pseudo: PseudoMode | null;
+  /** Null when nothing is recorded. */
+  review: LocaleReview | null;
+  reviewNote: string | null;
 }
 
 export interface LocaleSet<L extends string = string> {
@@ -71,6 +84,8 @@ export function defineLocales<const D extends Readonly<Record<string, LocaleDefi
           pseudo: d.pseudo ?? null,
           qa: d.qa ?? false,
           beta: d.beta ?? false,
+          review: d.review ?? null,
+          reviewNote: d.reviewNote ?? null,
         },
       ];
     }),
@@ -101,4 +116,26 @@ export function defineLocales<const D extends Readonly<Record<string, LocaleDefi
     },
     list: (opts) => [...resolved.values()].filter((r) => opts?.includeQa || !r.qa),
   };
+}
+
+/**
+ * Whose words a catalogue shows for legal and consent text (CTO rulings of 29 Nov 2026), failing
+ * closed: "own" (its own translation) only when a native review is recorded (`review: "native"`,
+ * with who signed it off in `reviewNote`); "approved" (the approved language, English) when it is
+ * machine-translated or nothing is recorded. Ordinary UI text is not affected.
+ */
+export function legalTextWords(locale: Pick<ResolvedLocale, "review">): "approved" | "own" {
+  return locale.review === "native" ? "own" : "approved";
+}
+
+/**
+ * The codes whose catalogue shows the approved language for legal and consent text, in list order:
+ * machine-translated, or with no native review recorded (`legalTextWords` "approved"). A QA
+ * pseudo-locale transforms the source catalogue, so it is never listed.
+ */
+export function machineTranslatedLocales<L extends string>(set: LocaleSet<L>): L[] {
+  return set
+    .list({ includeQa: true })
+    .filter((l) => l.pseudo === null && legalTextWords(l) === "approved")
+    .map((l) => l.code);
 }

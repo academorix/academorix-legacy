@@ -49,8 +49,17 @@ import {
 } from "./endpoints";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { BookingRow, HireSeriesRow, type Booking, type HireSeries } from "./entities";
+import {
+  BookingRow,
+  HirePackageSaleRow,
+  HireSeriesRow,
+  type Booking,
+  type HireSeries,
+} from "./entities";
 import { getOrm } from "./orm";
+import { noteHirerTenant } from "./hire-contact-retention";
+import { isClearedHirer } from "./hire-contact-retention-rule";
+import { gate } from "./gate";
 
 type Caller = AuthData & { tenantID: string };
 
@@ -124,6 +133,8 @@ export interface HireSeriesViewWire {
     name: string;
     email: string | null;
     phone: string | null;
+    /** True once the retention job cleared an outside hirer's contact (ACA-749): show "hirer removed", not the name. */
+    removed: boolean;
   };
   depositMinor: number;
   currency: string;
@@ -234,6 +245,7 @@ function seriesView(c: Ctx, s: HireSeries, rows: Booking[], a: AuthData): HireSe
       name: s.customerName,
       email: s.customerEmail ?? null,
       phone: s.customerPhone ?? null,
+      removed: s.customerKind === "external" && isClearedHirer(s.customerName),
     },
     depositMinor: s.depositMinor,
     currency: s.currency ?? c.currency,
@@ -273,6 +285,7 @@ export const facilityHireSeries = api(
   }): Promise<{ items: HireSeriesViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.view", null);
       if (q.status && q.status !== "active" && q.status !== "cancelled")
         throw coded.invalidArgument(
@@ -310,6 +323,7 @@ export const previewFacilityHireSeries = api(
   async (d: HireSeriesDraftWire): Promise<HireSeriesPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.book", null);
       const title = checkSeriesDraft(d);
       const rule = ruleOf(d.rule);
@@ -363,6 +377,7 @@ export const createFacilityHireSeries = api(
   ): Promise<HireSeriesViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.book", null);
       const { idempotencyKey, skipClashes, acknowledgeWarnings, ...d } = req;
       const title = checkSeriesDraft(d);
@@ -408,6 +423,8 @@ export const createFacilityHireSeries = api(
                 "facilities_confirm_to_book_anyway",
                 `confirm to book anyway: ${warned.o.date}: ${warned.p.check.reason}`,
               );
+            // An outside hirer's contact is kept 24 months after the hire (hire-contact-retention.ts).
+            if (customer.kind === "external") await noteHirerTenant(em);
             const now = new Date();
             const series = em.create(HireSeriesRow, {
               id: newPublicId("hireSeries"),
@@ -531,6 +548,7 @@ export const skipFacilityHireOccurrence = api(
   }): Promise<HireSeriesViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const reason = (req.reason ?? "").trim();
       if (!reason)
         throw coded.invalidArgument(
@@ -615,6 +633,7 @@ export const cancelFacilityHireSeries = api(
   }): Promise<{ series: HireSeriesViewWire; cancelled: number; leftPaid: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const reason = (req.reason ?? "").trim();
       if (!reason)
         throw coded.invalidArgument(
@@ -716,6 +735,13 @@ async function setDeposit(
   });
 }
 
+/** The guest invoice a booking was paid on through a package quote's pay link (`hire-quote:<quoteId>`), or null. */
+async function packageInvoiceRef(a: Caller, bookingId: string): Promise<string | null> {
+  const orm = await getOrm();
+  const sale = await withTenant(orm, a, (em) => em.findOne(HirePackageSaleRow, { bookingId }));
+  return sale?.state === "paid" ? `hire-quote:${sale.quoteId}` : null;
+}
+
 /**
  * Settle a hire's refundable deposit after the hire ended (for a recurring hire: after its last
  * live occurrence): `release` gives it back — a wallet refund of the deposit line when it was
@@ -733,6 +759,7 @@ export const settleFacilityDeposit = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.manage", null);
       if (req.decision !== "release" && req.decision !== "keep")
         throw coded.invalidArgument(
@@ -784,10 +811,14 @@ export const settleFacilityDeposit = api(
           //    booking). If that fails the deposit is held again, so it can be retried.
           let refundedMinor = 0;
           if (decision === "release" && b.orderId && b.orderPaid) {
+            // A hire sold through a package quote's pay link (ACA-1498) was paid on the quote's guest invoice: its
+            // deposit line is refunded from that invoice, the way it was paid (never to a wallet).
+            const paidRef = await packageInvoiceRef(a, b.id);
             try {
               const out = await commerce.releaseBookingDeposit({
                 bookingId: b.id,
                 note: reason || `Deposit released · ${b.title}`,
+                ...(paidRef ? { externalRef: paidRef } : {}),
               });
               refundedMinor = out.amountMinor;
             } catch (err) {

@@ -27,6 +27,8 @@ import { defineSettings } from "@academorix/settings";
 import { DEFAULT_APPEARANCE, MODE_PREFERENCES, TEXT_SIZES } from "@academorix/theming";
 import { VENDORED_PRESETS } from "@academorix/theming/presets";
 
+import { TRUSTED_DEVICE_DAY_OPTIONS, TRUSTED_DEVICE_DEFAULT_OPTION } from "./trusted-device-days";
+
 /*
  * The emailed step-up code's numbers (ID-D11, ACA-1447): platform settings, never an academy override
  * (a security rule is not loosened by an academy). The constants in step-up.ts are the SEED and the
@@ -184,6 +186,32 @@ export default defineSettings("identity", {
     ui: { min: 0, max: 90, unit: "setting.unit.days" },
     surfaces: ["console"],
   },
+  // ACA-2768: how long a member's self-serve recovery waits before their second step is removed
+  // (member-recovery.ts). 72 hours is the platform default AND the floor; an academy may only
+  // lengthen it (stricterOnly max), and a member in several academies waits the longest of them
+  // (member-recovery-rule.ts `memberRecoveryWaitHours`, whose bounds these numbers equal).
+  "security.recovery.waitHours": {
+    type: "integer",
+    default: 72,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 72 && Number(v) <= 720
+        ? null
+        : "Choose a whole number of hours from 72 to 720",
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.recovery.waitHours",
+      description: "setting.security.recovery.waitHours.description",
+    },
+    keywords: ["recovery", "lost phone", "passkey", "second step", "wait", "security"],
+    page: "security",
+    group: "factor",
+    order: 3,
+    ui: { control: "number", min: 72, max: 720, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
   "security.session.maxAgeHours": {
     type: "integer",
     default: PLATFORM_MAX_SESSION_HOURS,
@@ -226,6 +254,57 @@ export default defineSettings("identity", {
     group: "session",
     order: 2,
     ui: { min: 5, max: 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
+  /*
+   * ACA-2770: "Don't ask again on this device" (identity/trusted-device-rule.ts). The platform scope is
+   * the realm policy (Ops): off, 7, 14 or 30 days, 30 by default (the default ruling: members only, up
+   * to 30 days); an academy may only shorten it, and a member's shortest academy wins. Never for
+   * operators or authority officials, whatever is set here. Read by identity at every trust and use.
+   */
+  "security.trustedDevice.days": {
+    type: "enum",
+    default: TRUSTED_DEVICE_DEFAULT_OPTION,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "rank" },
+    i18n: {
+      label: "setting.security.trustedDevice.days",
+      description: "setting.security.trustedDevice.days.description",
+    },
+    keywords: ["trusted device", "remember device", "don't ask again", "2fa", "two-factor"],
+    page: "security",
+    group: "trustedDevice",
+    order: 1,
+    // Strictest first (the `rank` comparator).
+    ui: {
+      options: TRUSTED_DEVICE_DAY_OPTIONS.map((id) => ({
+        id,
+        i18n: `setting.option.trustedDeviceDays.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  /** ACA-2770: roles that are always asked for the second step, on every device (a superset only). */
+  "security.trustedDevice.alwaysAsk": {
+    type: "string[]",
+    default: [],
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "superset" },
+    i18n: {
+      label: "setting.security.trustedDevice.alwaysAsk",
+      description: "setting.security.trustedDevice.alwaysAsk.description",
+    },
+    keywords: ["trusted device", "always ask", "2fa", "two-factor"],
+    page: "security",
+    group: "trustedDevice",
+    order: 2,
+    ui: {
+      options: CONSOLE_ROLE_KEYS.map((r) => ({ id: r, i18n: `setting.option.role.${r}` })),
+    },
     surfaces: ["console"],
   },
   /** 16.6: a staff invite is accepted only by an account verified with UAE PASS (SOP2/3); iam enforces it. */
@@ -1297,6 +1376,32 @@ export default defineSettings("identity", {
       max: STEP_UP_NUMBERS.sendLimit.max,
       unit: "setting.unit.sends",
     },
+    surfaces: ["console"],
+  },
+  // ACA-2707 wave 0: how long an operator recovery request waits before another operator may
+  // approve it. Can only lengthen the wait: 24 hours is the default AND the floor (a stored value
+  // under it, or one that can't be read, counts as 24; operator-recovery-rule.ts
+  // `recoveryWaitHours`, whose RECOVERY_WAIT_HOURS_MIN / _MAX these two numbers equal).
+  "identity.operatorRecovery.waitHours": {
+    type: "integer",
+    default: 24,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 24 && Number(v) <= 168
+        ? null
+        : "Choose a whole number of hours from 24 to 168",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.operatorRecovery.waitHours",
+      description: "setting.identity.operatorRecovery.waitHours.description",
+    },
+    keywords: ["operator", "recovery", "second factor", "wait", "lockout", "security"],
+    page: "platform",
+    group: "security",
+    order: 4,
+    ui: { control: "number", min: 24, max: 168, unit: "setting.unit.hours" },
     surfaces: ["console"],
   },
 });

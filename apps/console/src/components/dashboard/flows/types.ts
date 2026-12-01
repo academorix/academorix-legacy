@@ -53,6 +53,12 @@ export interface FlowStep<V extends FlowValues, D> {
   render?: (props: StepRenderProps<V, D>) => ReactNode;
   /** Cross-field rules for this step: `{ fieldOrKey: message }`. */
   validate?: (values: V, data: D) => Readonly<Record<string, string>>;
+  /**
+   * Why this step can't go on now, or null (ui.md "not now"): while it returns a reason, the footer's
+   * Continue is disabled and carries the reason as its tooltip and accessible name. The step's body
+   * shows the reason in words too (a notice beside what caused it), so it is never hover-only.
+   */
+  blocked?: (values: V, data: D) => string | null;
   /** Review lines for a custom step (field steps summarise themselves). */
   summarize?: (values: V, data: D) => readonly SummaryRow[];
 }
@@ -79,6 +85,17 @@ export interface CreateFlowDefinition<V extends FlowValues = FlowValues, D = unk
   action?: "create" | "edit";
   /** Keep a local draft (default: true for creates, false for edits). */
   draft?: boolean;
+  /**
+   * Who or what the draft is (RegisterAthlete: "Aisha Al Zaabi"): the head's line under the title
+   * reads "<name> · draft saved 10:14" once a draft is kept. Empty: "Draft saved 10:14".
+   */
+  draftName?: (values: V) => string;
+  /**
+   * "When you finish" (RegisterAthlete, CreateFlow): what happens on the last press, beside the
+   * step's fields (below them in a narrow drawer). Plain consequences in the person's words; it
+   * never holds a field or an action.
+   */
+  aside?: (values: V, data: D) => ReactNode;
 }
 
 /** Declare a flow with its value and data types inferred. */

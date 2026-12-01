@@ -11,13 +11,13 @@ import { useNavigate } from "react-router";
 import { ApplicationStatusChip } from "@/components/application-kit";
 import { Ltr } from "@/components/case-kit";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageShell } from "@/components/kit-console/page-header";
+import { PageShell } from "@academorix/console-kit";
 import {
   ResourceTable,
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
-import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { SubPageHeader } from "@/components/sub-page-header";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { StartRegistrationSheet } from "@/components/start-registration-sheet";
 import { APPLICATION_STATUSES } from "@/lib/applications";

@@ -184,9 +184,11 @@ test("the security step shows the added passkey with no TenantProvider above it"
   const status = { requirement: "recommended", passkeys: 1, totp: false, graceEndsAt: null };
   assert.ok(seed(qc, "security", status) > 0, "the step reads the security status");
   const html = render(step, qc);
-  // The enrolled state ("Passkey added" a moment ago): done, and Continue completes the step.
-  assert.match(html, /Your account is protected\./);
+  // The enrolled state ("Passkey added" a moment ago): done, and Continue completes the step. The
+  // subtitle says it once; no second success notice repeats it (ACA-2627).
   assert.match(html, /Your second sign-in step is set up/);
+  assert.doesNotMatch(html, /Your account is protected\./);
+  assert.match(html, /Save and continue/);
 });
 
 test("the tour step after the passkey renders with no TenantProvider (the ACA-2143 crash)", () => {
@@ -200,7 +202,8 @@ test("the tour step after the passkey renders with no TenantProvider (the ACA-21
   assert.match(html, /<ul[^>]*aria-label=/);
   assert.equal((html.match(/<li /g) ?? []).length, 2);
   assert.match(html, /Jump anywhere/);
-  assert.match(html, /Help is one tap away/);
+  assert.match(html, /Help is one click away/);
+  assert.doesNotMatch(html, /\btap\b|sparkles/i);
   assert.doesNotMatch(html, /Choose what you are looking at/);
   assert.deepEqual(calls, []);
 });

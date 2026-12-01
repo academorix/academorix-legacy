@@ -1,7 +1,7 @@
 /**
  * Republish the legal documents from the repo: brings the dataset's copies of the terms, privacy
  * policy, DPA, cookie policy, delete-account page and the /legal index (English, Arabic, Russian)
- * in line with what the site serves from `docs/legal/v1.0.1` (`./legal-republish.ts` says how each
+ * in line with what the site serves from `docs/legal/v1.0.2` (`./legal-republish.ts` says how each
  * document is built). The site never reads these documents; this only stops the Studio (where they
  * are read-only) and anything else reading the dataset from showing stale legal text: a former
  * company form, a licence detail or the former EU hosting.

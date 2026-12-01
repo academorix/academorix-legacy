@@ -33,9 +33,14 @@ export namespace config {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.bootstrap = this.bootstrap.bind(this)
+            this.deployMigrations = this.deployMigrations.bind(this)
             this.health = this.health.bind(this)
             this.healthDeep = this.healthDeep.bind(this)
+            this.healthPubsub = this.healthPubsub.bind(this)
             this.myConfig = this.myConfig.bind(this)
+            this.readDeployRolls = this.readDeployRolls.bind(this)
+            this.recordDeployRetire = this.recordDeployRetire.bind(this)
+            this.recordDeployRoll = this.recordDeployRoll.bind(this)
         }
 
         /**
@@ -43,6 +48,10 @@ export namespace config {
          */
         public async bootstrap(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/config/bootstrap`, body, options)
+        }
+
+        public async deployMigrations(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/internal/deploy/migrations`, body, options)
         }
 
         /**
@@ -70,10 +79,31 @@ export namespace config {
         }
 
         /**
+         * Public by design: the Better Stack monitor "Academorix Pub/Sub delivery" (keyword `"ok":true`).
+         * `{"ok":…,"status":"ok|degraded","checks":{"pubsub":"ok|stale|unknown","store":"ok|fail"},
+         * "checkedAt":"…"}`, 200 when ok and 503 otherwise, held 15 s in memory per instance.
+         */
+        public async healthPubsub(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/health/pubsub`, body, options)
+        }
+
+        /**
          * `GET /me/config` — the caller's Member Config for the active academy (AuthData only).
          */
         public async myConfig(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/me/config`, body, options)
+        }
+
+        public async readDeployRolls(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/internal/deploy/rolls`, body, options)
+        }
+
+        public async recordDeployRetire(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/internal/deploy/retires`, body, options)
+        }
+
+        public async recordDeployRoll(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/internal/deploy/rolls`, body, options)
         }
     }
 }

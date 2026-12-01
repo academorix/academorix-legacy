@@ -172,6 +172,17 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* The Turnstile widget's box (ACA-2952): takes no room until Cloudflare asks the person to act. */
+  .hc-check {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding-block: 8px 0;
+    padding-inline: 16px;
+  }
+  .hc-check:empty {
+    display: none;
+  }
   .hc-f {
     display: flex;
     flex: none;

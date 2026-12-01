@@ -1,3 +1,4 @@
+import { initialOf } from "@academorix/ui/web";
 import { AE, BH, EG, JO, KW, OM, QA, SA } from "country-flag-icons/react/3x2";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { useI18n } from "@/lib/i18n";
@@ -44,7 +45,7 @@ function AcademyCrest({ academy }: { academy: RealmAcademy }) {
           aria-hidden
           className="grid size-6 shrink-0 place-items-center rounded-control bg-accent type-caption font-semibold text-accent-foreground"
         >
-          {academy.name.trim().charAt(0).toUpperCase()}
+          {initialOf(academy.name)}
         </span>
       }
       logo={{ light: academy.logo, dark: academy.logo }}

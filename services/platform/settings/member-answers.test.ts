@@ -6,15 +6,18 @@ import { REGISTRY } from "./registry";
 
 /*
  * `memberAnswers` reads other members' own answers as the system, so it answers for a closed list
- * of keys only (the website's "Show me on the academy website"): any other key, whatever its
- * definition, is refused before a row is read.
+ * of keys only (the website's "Show me on the academy website", the staff photo notice line
+ * acknowledgement): any other key, whatever its definition, is refused before a row is read.
  */
 const TENANT = "ten_AAAAAAAAAAAA";
 const USER = "usr_AAAAAAAAAAAA";
 
 describe("memberAnswers: the key allowlist", () => {
-  it("lists the website's one key, and it is a public per-academy user key", () => {
-    expect([...MEMBER_ANSWER_KEYS]).toEqual(["marketing.website.showMe"]);
+  it("lists the website's key and the staff photo notice (ACA-683), each a public per-academy user key", () => {
+    expect([...MEMBER_ANSWER_KEYS]).toEqual([
+      "marketing.website.showMe",
+      "staff.photo.noticeAcknowledged",
+    ]);
     for (const k of MEMBER_ANSWER_KEYS) {
       expect(REGISTRY[k]).toMatchObject({ sensitivity: "public", perTenantUser: true });
     }

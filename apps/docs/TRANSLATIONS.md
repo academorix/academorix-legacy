@@ -30,7 +30,9 @@ it has them; Pay, Shop, Studio, Desk, Care and Community stay in Latin letters a
 Where the product catalogs had the same phrase (Help Centre, Search, Page not found, Contact support, Light / Dark …)
 their wording is reused; the rest was written for this site and **needs a native review** before launch. The theme switch's words (Appearance, Light, Dark, System) are the app's
 Appearance settings (`mobile.settings.appearance.*`), except Russian System: «Системная» (the Fumadocs wording already
-here) replaces «Как в системе» so three choices fit the sidebar; native review owed.
+here) replaces «Как в системе» so three choices fit the sidebar; native review owed. The Help Centre Assistant's words
+(`COPY.*.assistant`, ACA-2732) were written for this site in Arabic and Russian and need the same native review; its
+declined lines come from the backend (`services/insights/assistant/docs-help-rule.ts`, marked "DRAFT for native read").
 
 The Help canvas v3 parts (29 Nov 2026, ACA-2680: `lib/chrome-copy.ts` and the badge words in
 `lib/status-words.ts`) take English from the boards and Arabic from the Arabic boards where they show the
@@ -158,7 +160,7 @@ it counts as reviewed; until then each row says so.
 | Pay / Refunds: Approve a refund | `pay/refunds/approve-a-refund.mdx` | translated (2026-11-30, written first-hand in Modern Standard Arabic by the assistant from the English of 30 Nov, ACA-2699; a native Arabic reader signs it off) | needs native translation (ACA-2704) |
 | Pay / Memberships: Pause, freeze, change or cancel a membership | `pay/memberships/change-a-membership.mdx` | translated (2026-11-30, written first-hand in Modern Standard Arabic by the assistant from the English of 30 Nov, ACA-2699; a native Arabic reader signs it off) | needs native translation (ACA-2704) |
 | Desk / Reception: Check-in, pickup and ratios | `desk/reception/check-in-and-pickup.mdx` | translated (2026-11-30, written first-hand in Modern Standard Arabic by the assistant from the English of 30 Nov, ACA-2699; a native Arabic reader signs it off) | needs native translation |
-| Academorix / Schedule: Bookings and session credits | `academorix/schedule/bookings-and-credits.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academorix / Schedule: Bookings and sessions | `academorix/schedule/bookings-and-credits.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Competitions / Fixtures: Competitions and matches | `competitions/fixtures/competitions-and-matches.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Academorix / Reports: Reports and exports | `academorix/reports/reports-and-exports.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Studio / Boards: Boards, drills and curricula | `studio/boards/boards-drills-and-curricula.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |

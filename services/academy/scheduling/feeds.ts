@@ -47,6 +47,7 @@ import {
 import { DAY, callerLinks, loadCalendar, type CallerLinks } from "./model";
 import { getOrm } from "./orm";
 import type { CalendarFeedCreatedWire, CalendarFeedListWire, CalendarFeedWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * ICS subscription feeds. The URL carries a revocable, unguessable token; only its SHA-256
@@ -184,6 +185,7 @@ export const calendarFeeds = api(
   async (): Promise<CalendarFeedListWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const links = await callerLinks(em, a);
@@ -217,6 +219,7 @@ export const createCalendarFeed = api(
   }): Promise<CalendarFeedCreatedWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const owner = ownerOf(req.owner);
       return idempotent(
         idempotencyStore,
@@ -315,6 +318,7 @@ export const revokeCalendarFeed = api(
   async ({ id }: { id: string }): Promise<CalendarFeedWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const orm = await getOrm();
       const { f, changed } = await withTenant(orm, a, async (em) => {
         const feed = await em.findOne(FeedRow, { id: id as never, createdBy: a.userID as never });
@@ -418,16 +422,27 @@ function sameHash(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/** The module gate a feed passes once its token resolves it to an academy (ACA-2630). */
+export type FeedGate = (tenantId: string) => Promise<void>;
+
 /**
  * The feed body for `/feeds/<feedId>/<token>.ics`, or null for an unknown / revoked /
- * wrong-token feed (the caller answers each with the same 404).
+ * wrong-token feed (the caller answers each with the same 404). Once the token resolves the feed
+ * to its academy, `admit` decides for that academy (nobody is signed in): a refusal throws before
+ * anything is read, and `limitedFeedIcs` answers it with the same 404, so a switched-off module
+ * tells a link holder nothing more than a revoked feed does.
  */
-export async function renderFeedIcs(feedId: string, file: string): Promise<string | null> {
+export async function renderFeedIcs(
+  feedId: string,
+  file: string,
+  admit: FeedGate,
+): Promise<string | null> {
   if (!tryFromPublicId("calendarFeed", feedId) || !file.endsWith(".ics")) return null;
   const token = decodeURIComponent(file.slice(0, -4));
   const orm = await getOrm();
   const tok = await withGlobal(orm, (em) => em.findOne(FeedTokenRow, { feedId: feedId as never }));
   if (!tok || tok.revokedAt || !sameHash(tok.tokenHash, hashToken(token))) return null;
+  await admit(tok.tenantId);
   const now = new Date();
   return withTenant(orm, { tenantID: tok.tenantId }, async (em) => {
     const f = await em.findOne(FeedRow, { id: feedId as never });
@@ -456,12 +471,12 @@ export const FEED_LIMITS = {
   missIp: { bucket: "feed-miss-ip", max: 30, windowMs: 60_000 },
 } as const satisfies Record<string, RateLimitRule>;
 
-/** `renderFeedIcs` behind FEED_LIMITS: the ICS body, `null` (404) or "limited" (exported for tests). */
+/** A feed's render behind FEED_LIMITS: the ICS body, `null` (404) or "limited" (exported for tests). */
 export async function limitedFeedIcs(
   feedId: string,
   file: string,
   ip: string,
-  render: (feedId: string, file: string) => Promise<string | null> = renderFeedIcs,
+  render: (feedId: string, file: string) => Promise<string | null>,
   now = Date.now(),
 ): Promise<string | null | "limited"> {
   const perIp = !skipIp(ip);
@@ -480,6 +495,7 @@ export async function limitedFeedIcs(
 /**
  * PUBLIC BY DESIGN — calendar apps subscribe without credentials. The token in the path is
  * the credential (hashed at rest, revocable); every miss is the same 404, nothing to probe.
+ * The feed's own academy answers the `schedule` gate (ACA-2630): switched off, the feed 404s.
  */
 export const calendarFeedIcs = api.raw(
   { expose: true, auth: false, method: "GET", path: "/feeds/:feedId/:file", sensitive: true },
@@ -489,6 +505,10 @@ export const calendarFeedIcs = api.raw(
       parts.at(-2) ?? "",
       parts.at(-1) ?? "",
       clientIpFrom(req.headers),
+      (feedId, file) =>
+        renderFeedIcs(feedId, file, (tenantId) =>
+          gate.requireModuleForAcademy("schedule", tenantId),
+        ),
     );
     if (r === "limited") {
       res.statusCode = 429;

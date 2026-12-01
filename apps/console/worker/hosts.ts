@@ -54,6 +54,8 @@ export const AUTH_PATHS: ReadonlySet<string> = new Set([
   "/custom-host",
   // A realm's single sign-on returns here: the hand-off becomes the session on this host (ADR 0056).
   "/sso/complete",
+  // A chat linking to the Academorix Assistant (ACA-2718): the sign-in link in the chat lands here.
+  "/link/chat",
 ]);
 
 export interface Redirect {
@@ -219,6 +221,7 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "downloads",
   "help",
   "id",
+  "investors",
   "login",
   "logout",
   "mail",
@@ -242,6 +245,7 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "sign-up",
   "staff",
   "staging",
+  "staging-app",
   "static",
   "status",
   "studio",

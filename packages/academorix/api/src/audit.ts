@@ -95,6 +95,113 @@ export interface RevealAuditEventInput {
   idempotencyKey: string;
 }
 
+// --- the AI activity view (ACA-2745, `GET /audit/ai-activity`, flag `ai.policies`) -------------
+
+/** What an AI activity row is. */
+export type AiActivityKind =
+  | "grant"
+  | "revoke"
+  | "channel_link"
+  | "tool_call"
+  | "approval"
+  | "refusal"
+  | "control";
+
+/** How a row reached the Assistant: in the app (`chat`), an outside assistant (`mcp`), a chat app. */
+export type AiActivityChannel = "chat" | "mcp" | "whatsapp" | "telegram" | "email" | "apple";
+
+export interface AiActivityFilter {
+  /** A member's user id (`usr_…`). */
+  person?: string;
+  /** An outside app's name or client id (from `AiActivityPage.clients` or a row's `client.id`). */
+  client?: string;
+  channel?: AiActivityChannel;
+  kind?: AiActivityKind;
+  /** Inclusive, ISO date or timestamp. */
+  from?: Iso;
+  /** Exclusive. */
+  to?: Iso;
+  cursor?: string | null;
+  /** 1–50, default 50. */
+  limit?: number;
+}
+
+/**
+ * One AI activity row: ids, words and counts only, never message text, a tool's arguments or
+ * output, a reason or a child. The full event is in the audit log (`id`).
+ */
+export interface AiActivityItem {
+  id: string;
+  seq: number;
+  occurredAt: Iso;
+  kind: AiActivityKind;
+  action: string;
+  /** The catalogue's label ("Outside app used a tool"). */
+  label: string;
+  /** The person it is about (null for an academy-wide system fact). */
+  person: { userId: string | null; name: string | null };
+  /** Who recorded it: the person, an operator acting for them, or the system. */
+  by: { kind: "person" | "operator" | "system"; name: string };
+  client: { id: string; name: string } | null;
+  channel: AiActivityChannel | null;
+  tool: string | null;
+  /** The outcome, refusal reason, on / off or kind word recorded with it. */
+  code: string | null;
+  subject: { type: string; id: string } | null;
+  counts: readonly { field: string; value: number }[];
+  scopes: readonly string[];
+  /** The fields a settings change touched (`control` rows only). */
+  fields: readonly string[];
+  /** A special-category value was hidden from this reader (server's answer). */
+  redacted: boolean;
+}
+
+export interface AiActivityPage {
+  /** `ai.policies` is on for this academy; otherwise the page is empty. */
+  enabled: boolean;
+  items: readonly AiActivityItem[];
+  nextCursor: string | null;
+  /** Filter options in the reader's scopes. */
+  people: readonly { userId: string; name: string }[];
+  clients: readonly { id: string; name: string }[];
+  /** The reader may see special-category words (server's answer — never recompute it). */
+  canRevealSpecial: boolean;
+}
+
+export interface MyAiActivityFilter {
+  channel?: AiActivityChannel;
+  kind?: AiActivityKind;
+  cursor?: string | null;
+  /** 1–50, default 50. */
+  limit?: number;
+}
+
+/** The caller's own AI activity (Settings → Connected apps). */
+export interface MyAiActivityPage {
+  enabled: boolean;
+  items: readonly AiActivityItem[];
+  nextCursor: string | null;
+}
+
+export interface ExportAiActivityInput {
+  person?: string;
+  client?: string;
+  channel?: AiActivityChannel;
+  kind?: AiActivityKind;
+  from?: Iso;
+  to?: Iso;
+  idempotencyKey: string;
+}
+
+/** The AI activity as CSV (at most 2,000 rows, newest first; `truncated` when cut). */
+export interface AiActivityExport {
+  filename: string;
+  contentType: string;
+  csv: string;
+  rows: number;
+  truncated: boolean;
+}
+
 export interface AuditApi {
   /** The tenant's audit log, newest first, cursor-paginated and redacted for the caller. */
   auditLog(filter?: AuditLogFilter): Promise<AuditLogPage>;
@@ -106,6 +213,12 @@ export interface AuditApi {
   revealAuditEvent(input: RevealAuditEventInput): Promise<AuditEventView>;
   /** Re-verify the whole chain now. */
   verifyAuditChain(): Promise<AuditChainStatus>;
+  /** The academy's AI activity (`audit.view`), newest first, within the reader's scopes. */
+  aiActivity(filter?: AiActivityFilter): Promise<AiActivityPage>;
+  /** The caller's own AI activity (any member; always the caller, never another person). */
+  myAiActivity(filter?: MyAiActivityFilter): Promise<MyAiActivityPage>;
+  /** The AI activity as CSV (`audit.view`). Audited: who, the filter words and the row count. */
+  exportAiActivity(input: ExportAiActivityInput): Promise<AiActivityExport>;
 }
 
 export type { AuditEventView, FieldClass };

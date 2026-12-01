@@ -95,6 +95,20 @@ test("fails on BoxMOT, neo4j and vllm in requirements files", () => {
   for (const n of ["boxmot", "neo4j", "vllm"]) assert.match(r.out, new RegExp(`${n} —`));
 });
 
+test("fails on Milvus clients in requirements files and package.json (ADR 0080)", () => {
+  const r = run(
+    tree({
+      ...clean,
+      "workers/w/requirements-cpu.txt": "duckdb==1.4.2\npymilvus==2.5\npyarrow==22.0.0\n",
+      "package.json": JSON.stringify({ dependencies: { "@zilliz/milvus2-sdk-node": "2" } }),
+    }),
+  );
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /pymilvus — Milvus/);
+  assert.match(r.out, /@zilliz\/milvus2-sdk-node — Milvus/);
+  assert.doesNotMatch(r.out, /duckdb —|pyarrow —/);
+});
+
 test("node_modules and virtualenvs are not scanned", () => {
   const r = run(
     tree({
@@ -114,6 +128,9 @@ test("name rules", () => {
   assert.equal(bannedReason("@ai-sdk/anthropic"), null);
   assert.equal(bannedReason("trackers"), null);
   assert.equal(bannedReason("numpy"), null);
+  assert.equal(bannedReason("duckdb"), null);
+  assert.equal(bannedReason("pyarrow"), null);
+  assert.ok(bannedReason("pymilvus"));
   assert.deepEqual(
     packageJsonDeps(JSON.stringify({ peerDependencies: { a: "1" }, overrides: { b: "2" } })).sort(),
     ["a", "b"],

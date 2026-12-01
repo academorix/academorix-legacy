@@ -1,4 +1,4 @@
-import { useConsent } from "@academorix/analytics/react";
+import { useConsent, useTrack } from "@academorix/analytics/react";
 import { formatMoney, money } from "@academorix/domain";
 import {
   ArrowDownToLine,
@@ -25,8 +25,8 @@ import {
   type SVGProps,
 } from "react";
 
-import { Pictogram, type PictogramName } from "@/components/dashboard/pictogram";
-import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { Pictogram } from "@/components/dashboard/pictogram";
+import { ShortcutTip } from "@/components/platform/command-center/shortcut-tip";
 import { RoleAvatar } from "@/components/dashboard/role-avatar";
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import {
@@ -41,7 +41,7 @@ import {
   type ShellPrefs,
 } from "@/lib/desktop";
 import { invokeShell } from "@/lib/desktop-env";
-import { finishWelcome } from "@/lib/desktop-welcome";
+import { finishWelcome, onWelcomeEnd } from "@/lib/desktop-welcome";
 import { useDesktopT, type DesktopKey, type DesktopT } from "@/lib/desktop-i18n";
 import {
   NOTIFY_START,
@@ -52,19 +52,20 @@ import {
 } from "@/lib/desktop-welcome-model";
 import { useI18n } from "@/lib/i18n";
 import {
+  DESKTOP_OPENING_PACE,
   openingSchedule,
-  openingState,
   startOpening,
   type OpeningClock,
-  type OpeningState,
 } from "@/lib/opening-audio";
+
+import { OPENING_SPORTS, Opening } from "./opening";
 
 /*
  * The desktop app's first-run welcome (docs/standards/ui.md, "First-run welcome"), shown once
  * per install, before sign-in, only in the desktop app, over the app's own default window.
  *
- * A short silent brand opening (the sport pictograms cut quickly, then gather into the
- * Academorix mark) leads into five pages with one composition: the idea on the start side (a
+ * A short brand opening, under three seconds and with its sound (the sport pictograms cut
+ * quickly, then gather into the Academorix mark; ACA-2835) leads into five pages with one composition: the idea on the start side (a
  * chip, a display heading, one or two sentences) and a bento of cards on the end side that
  * show the real thing with small samples. Back is a round icon button at the top start from
  * page two, Skip is quiet text at the top end, the progress dashes sit at the bottom centre
@@ -125,144 +126,72 @@ const SAMPLE_COLLECTED = 1_245_000;
 const SAMPLE_CURRENCY = "AED";
 const SAMPLE_BARS = [0.35, 0.6, 0.45, 0.85, 0.7, 1, 0.75] as const;
 const APP_NAME = "Academorix";
-const SPORTS: readonly PictogramName[] = [
-  "sport-football",
-  "sport-swimming",
-  "sport-basketball",
-  "sport-martial-arts",
-  "sport-tennis",
-  "sport-gymnastics",
-  "sport-athletics",
-  "sport-volleyball",
-  "sport-handball",
-  "sport-padel",
-];
+const SPORTS = OPENING_SPORTS;
 
-// --- the opening --------------------------------------------------------------------------------
+// --- the opening (the shared picture, `opening.tsx`) ---------------------------------------------
 
-const OPENING = openingSchedule(SPORTS.length);
-const REDUCED_HOLD_MS = 1500;
-const RING_RADIUS = 128;
+const OPENING = openingSchedule(SPORTS.length, DESKTOP_OPENING_PACE);
 
 /**
- * The opening, about four seconds: each sport's pictogram for a quickening beat, then all of
- * them on a ring that closes into the Academorix mark, which rests before page one. What is on
- * screen is a pure function of the opening's clock (`openingState`), and that clock is the
- * audio clock whenever there is sound, so a tick is heard as its cut is seen. Until the clock
- * starts the first pictogram simply stands there. Any key or click skips it. Under reduced
- * motion it is the mark alone, faded in, silent.
+ * The desktop's clock for the opening, under three seconds (its own pace, `DESKTOP_OPENING_PACE`):
+ * "Play sounds" and the recording's address first, then the clock (the audio clock when there is
+ * sound): the picture does not move until sound can, or it is clear there will be none.
  */
-function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
-  const reduced = useReducedMotion() ?? false;
-  const [state, setState] = useState<OpeningState>({ phase: "cut", index: 0 });
-  const done = useRef(onDone);
-  useEffect(() => {
-    done.current = onDone;
+/** The shell's A/V offset override (staging / debug builds), or undefined. */
+function avOffsetOverride(): number | undefined {
+  const value: unknown = Reflect.get(globalThis, "__ACADEMORIX_OPENING_AV_OFFSET_MS__");
+  return typeof value === "number" ? value : undefined;
+}
+
+async function startDesktopOpening(): Promise<OpeningClock> {
+  const [prefs, url] = await Promise.all([desktopShellPrefs(), openingSound()]);
+  return startOpening(OPENING, {
+    sound: prefs.sounds !== false,
+    hitUrl: url,
+    platform: desktopPlatform() === "mac" ? "mac" : "other",
+    // Staging / debug builds only: the shell passes ACADEMORIX_OPENING_AV_OFFSET_MS.
+    offsetMs: avOffsetOverride(),
+    // Once per opening, into the app's log: what the webview reported and what was used.
+    report: (timing) => void invokeShell("desktop_log_opening", { ...timing }),
   });
+}
 
+/**
+ * The shared opening (`opening.tsx`) in the desktop window: Skip (quiet text at the top end, in
+ * the title-bar row) is the first focus, and screen readers hear "Welcome to Academorix" (a
+ * polite status, filled a beat after the opening mounts so it is announced) (ACA-2835).
+ */
+function DesktopOpening({
+  onDone,
+  hint,
+  skipLabel,
+  announce,
+}: {
+  onDone: () => void;
+  hint: string;
+  skipLabel: string;
+  announce: string;
+}) {
+  const [announced, setAnnounced] = useState(false);
+  // A live region announces only a change: it mounts empty and is filled a beat later.
   useEffect(() => {
-    if (reduced) {
-      const id = window.setTimeout(() => done.current(), REDUCED_HOLD_MS);
-      return () => window.clearTimeout(id);
-    }
-    let live = true;
-    let raf = 0;
-    let clock: OpeningClock | null = null;
-    void (async () => {
-      // "Play sounds" and the recording's address first, then the clock: the picture does not
-      // move until sound can (or it is clear there will be none).
-      const [prefs, url] = await Promise.all([desktopShellPrefs(), openingSound()]);
-      if (!live) return;
-      const started = await startOpening(OPENING, {
-        sound: prefs.sounds !== false,
-        hitUrl: url,
-        platform: desktopPlatform() === "mac" ? "mac" : "other",
-        // Staging / debug builds only: the shell passes ACADEMORIX_OPENING_AV_OFFSET_MS.
-        offsetMs: (globalThis as { __ACADEMORIX_OPENING_AV_OFFSET_MS__?: number })
-          .__ACADEMORIX_OPENING_AV_OFFSET_MS__,
-        // Once per opening, into the app's log: what the webview reported and what was used.
-        report: (timing) => void invokeShell("desktop_log_opening", { ...timing }),
-      });
-      if (!live) return started.close();
-      clock = started;
-      let last = "";
-      const step = () => {
-        const next = openingState(OPENING, started.elapsed());
-        if (next.phase === "done") return done.current();
-        // The gather moves every frame; a cut or the rest only when it changes.
-        const key = next.phase === "cut" ? `cut${next.index}` : next.phase;
-        if (next.phase === "gather" || key !== last) setState(next);
-        last = key;
-        raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
-    })();
-    return () => {
-      live = false;
-      cancelAnimationFrame(raf);
-      clock?.close();
-    };
-  }, [reduced]);
-
-  useEffect(() => {
-    const skip = () => done.current();
-    window.addEventListener("keydown", skip);
-    window.addEventListener("pointerdown", skip);
-    return () => {
-      window.removeEventListener("keydown", skip);
-      window.removeEventListener("pointerdown", skip);
-    };
+    const id = window.setTimeout(() => setAnnounced(true), 150);
+    return () => window.clearTimeout(id);
   }, []);
-
-  // How far the ring has closed and the mark has come in (both 1 once it rests).
-  const ring = state.phase === "gather" ? state.ring : 1;
-  const mark = state.phase === "gather" ? state.mark : 1;
   return (
-    <div className="relative grid h-full place-items-center overflow-hidden">
-      <div aria-hidden className="relative grid size-72 place-items-center">
-        {reduced ? (
-          <motion.span
-            animate={{ opacity: 1 }}
-            className="text-mark"
-            initial={{ opacity: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <Pictogram name="symbol" size={112} />
-          </motion.span>
-        ) : state.phase === "cut" ? (
-          <span key={state.index} className="text-foreground">
-            <Pictogram name={SPORTS[state.index]!} size={112} />
-          </span>
-        ) : (
-          <>
-            {state.phase === "gather"
-              ? SPORTS.map((name, i) => {
-                  const angle = (i / SPORTS.length) * Math.PI * 2;
-                  const out = (1 - ring) * RING_RADIUS;
-                  return (
-                    <span
-                      key={name}
-                      className="absolute text-muted will-change-transform"
-                      style={{
-                        opacity: 1 - ring,
-                        transform: `translate(${Math.cos(angle) * out}px, ${Math.sin(angle) * out}px) scale(${1 - 0.6 * ring})`,
-                      }}
-                    >
-                      <Pictogram name={name} size={32} />
-                    </span>
-                  );
-                })
-              : null}
-            <span
-              className="text-mark will-change-transform"
-              style={{ opacity: mark, transform: `scale(${0.6 + 0.4 * mark})` }}
-            >
-              <Pictogram name="symbol" size={112} />
-            </span>
-          </>
-        )}
+    <div className="relative h-full">
+      <p className="sr-only" role="status">
+        {announced ? announce : ""}
+      </p>
+      <Opening hint={hint} schedule={OPENING} start={startDesktopOpening} onDone={() => onDone()} />
+      <div
+        className="titlebar-pad-lights absolute inset-x-0 top-0 flex h-16 items-center justify-end px-6"
+        data-tauri-drag-region
+      >
+        <Button autoFocus className="text-muted" size="sm" variant="ghost" onPress={() => onDone()}>
+          {skipLabel}
+        </Button>
       </div>
-      <p className="absolute inset-x-0 bottom-8 text-center type-caption text-muted">{hint}</p>
     </div>
   );
 }
@@ -620,13 +549,11 @@ function TrayPreview({ on }: { on: boolean }) {
 
 // --- the welcome ----------------------------------------------------------------------------------
 
-function ReturnHint() {
-  return (
-    <span aria-hidden className="ms-1">
-      <ShortcutKbd always shortcut={{ key: "Enter" }} />
-    </span>
-  );
-}
+/**
+ * Return presses the page's one action (the welcome's keydown listener); its key cap is in the
+ * action's tooltip, never on the button face (ui.md "Keyboard keys").
+ */
+const RETURN = { key: "Enter" };
 
 /** A start-up switch with its live preview beside it. */
 function SwitchRow({
@@ -759,6 +686,31 @@ export default function DesktopWelcome() {
   const heading = useRef<HTMLHeadingElement>(null);
   const view = notifyView(notify);
 
+  // The catalogued events (ACA-2835): finished (`welcome_seen`) or skipped / a link won
+  // (`welcome_skipped`), with how long it was shown, in the props the web and the phone send.
+  // Enums and numbers only; sent only once the person has allowed measurement.
+  const track = useTrack();
+  const [startedAt] = useState(() => Date.now());
+  const reducedAtEnd = useRef(reduced);
+  useEffect(() => {
+    reducedAtEnd.current = reduced;
+  }, [reduced]);
+  useEffect(
+    () =>
+      onWelcomeEnd((how) => {
+        const ms = Math.max(0, Math.round(Date.now() - startedAt));
+        if (how === "finished")
+          track("welcome_seen", { surface: "desktop", reduced_motion: reducedAtEnd.current, ms });
+        else
+          track("welcome_skipped", {
+            surface: "desktop",
+            method: how === "link" ? "link" : "skip",
+            ms,
+          });
+      }),
+    [track, startedAt],
+  );
+
   // Each page starts at its heading, so a screen reader announces the new idea.
   useEffect(() => {
     if (!opening) heading.current?.focus();
@@ -795,10 +747,14 @@ export default function DesktopWelcome() {
     setWay(to > index ? 1 : -1);
     setIndex(to);
   };
-  const next = () => (last ? finishWelcome() : go(index + 1));
+  const next = () => (last ? finishWelcome("finished") : go(index + 1));
   const allowNotifications = async () => {
     setAsking(true);
-    const answer = await allowDesktopNotifications();
+    // Electron shows this at once, so the OS asks now; it names no one (PII table).
+    const answer = await allowDesktopNotifications({
+      title: dt("console.desktop.welcome.notifications.on"),
+      body: dt("console.desktop.welcome.notifications.body"),
+    });
     setAsking(false);
     // The page shows the answer (already on simply confirms); the person presses Continue.
     setNotify((m) => onAnswer(m, answer));
@@ -1132,7 +1088,12 @@ export default function DesktopWelcome() {
       className="desktop-welcome fixed inset-0 isolate flex min-h-0 flex-col overflow-hidden bg-background text-foreground"
     >
       {opening ? (
-        <Opening hint={dt("console.desktop.welcome.introSkip")} onDone={() => setOpening(false)} />
+        <DesktopOpening
+          announce={dt("console.desktop.welcome.announce")}
+          hint={dt("console.desktop.welcome.introSkip")}
+          skipLabel={dt("console.desktop.welcome.skip")}
+          onDone={() => setOpening(false)}
+        />
       ) : (
         <>
           <div
@@ -1158,7 +1119,12 @@ export default function DesktopWelcome() {
               ) : null}
             </div>
             {last ? null : (
-              <Button className="text-muted" size="sm" variant="ghost" onPress={finishWelcome}>
+              <Button
+                className="text-muted"
+                size="sm"
+                variant="ghost"
+                onPress={() => finishWelcome("skipped")}
+              >
                 {dt("console.desktop.welcome.skip")}
               </Button>
             )}
@@ -1247,26 +1213,40 @@ export default function DesktopWelcome() {
                   <Button variant="ghost" onPress={next}>
                     {dt("console.desktop.welcome.notifications.notNow")}
                   </Button>
-                  <Button
-                    isDisabled={asking}
-                    variant="primary"
-                    onPress={() => void allowNotifications()}
+                  <ShortcutTip
+                    always
+                    label={dt("console.desktop.welcome.notifications.allow")}
+                    shortcut={RETURN}
                   >
-                    {dt("console.desktop.welcome.notifications.allow")}
-                    <ReturnHint />
-                  </Button>
+                    <Button
+                      isDisabled={asking}
+                      variant="primary"
+                      onPress={() => void allowNotifications()}
+                    >
+                      {dt("console.desktop.welcome.notifications.allow")}
+                    </Button>
+                  </ShortcutTip>
                 </>
               ) : (
-                <Button
-                  isDisabled={page === "privacy" && !choice}
-                  variant="primary"
-                  onPress={() => primary?.()}
+                <ShortcutTip
+                  always
+                  label={
+                    last
+                      ? dt("console.desktop.welcome.done")
+                      : dt("console.desktop.welcome.continue")
+                  }
+                  shortcut={RETURN}
                 >
-                  {last
-                    ? dt("console.desktop.welcome.done")
-                    : dt("console.desktop.welcome.continue")}
-                  <ReturnHint />
-                </Button>
+                  <Button
+                    isDisabled={page === "privacy" && !choice}
+                    variant="primary"
+                    onPress={() => primary?.()}
+                  >
+                    {last
+                      ? dt("console.desktop.welcome.done")
+                      : dt("console.desktop.welcome.continue")}
+                  </Button>
+                </ShortcutTip>
               )}
             </div>
           </footer>

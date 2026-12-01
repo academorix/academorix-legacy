@@ -1,7 +1,18 @@
 import type { AiSettings } from "@academorix/api";
-import { useAiSettings, useCheckAiProvider, useUpdateAiSettings } from "@academorix/api/react";
+import {
+  useAiSettings,
+  useAssistantAvailability,
+  useCheckAiProvider,
+  useUpdateAiSettings,
+} from "@academorix/api/react";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { AI_NOTICE_VERSION, aiProviderNeedsCheck, aiProviderStatusKind } from "@academorix/domain";
+import {
+  AI_NOTICE_VERSION,
+  FAMILY_CONSENT_DOCUMENTS,
+  aiProviderNeedsCheck,
+  aiProviderStatusKind,
+  familyConsentDocumentUrl,
+} from "@academorix/domain";
 import {
   Button,
   Checkbox,
@@ -15,13 +26,17 @@ import {
 import { useState } from "react";
 
 import { AiMark } from "@/components/platform/ai-mark";
+import { ExternalLink } from "@/components/platform/external-link";
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { AiAllowancesCard } from "./ai-allowances-card";
+import { AiChannelPreviewCard } from "./ai/channel-preview";
 import { AiCreditsCards } from "./ai-credits-card";
+import { AiQualityModesCard } from "./ai-quality-modes-card";
 import { readAiSettings } from "./ai-settings-model";
+import { AiVideoOutsideUsCard } from "./ai-video-outside-us-card";
 import { AiSkewGuard, AiSkewNote } from "./ai-skew-note";
 import { ReadOnlyNote, SettingsPage } from "./kit";
 
@@ -37,6 +52,10 @@ import { ReadOnlyNote, SettingsPage } from "./kit";
  * set by a person in the secret manager, never here. The form is keyed by the saved values, so a
  * save elsewhere resets it. When the notice changed since an admin accepted it
  * (`noticeOutdated`, addendum D3) AI is paused, and the page says so and offers the new notice.
+ * Below it, match video AI outside the US (`ai-video-outside-us-card.tsx`, ACA-2499): its own
+ * switch and words dialog, saved apart from this form.
+ * Everyone who opens the page reads how long each provider keeps requests (`AiRetentionNote`,
+ * ACA-2892) with a link to the published sub-processor list.
  */
 
 export function AiSettingsPage() {
@@ -46,6 +65,9 @@ export function AiSettingsPage() {
   // out, and the page shows a "reload" note for an answer it can't read instead of crashing (ACA-2087).
   const read = q.data ? readAiSettings(q.data) : null;
   const settings = read?.kind === "ok" ? read.settings : null;
+  // Assistant modes (ACA-1515): only while the server says they are on for this academy.
+  const availability = useAssistantAvailability(!!settings?.enabled);
+  const modesOn = availability.data?.features?.qualityModes === true;
   return (
     <SettingsPage title={t("settings.item.ai")} description={t("settings.item.ai.description")}>
       {q.isPending ? (
@@ -68,8 +90,17 @@ export function AiSettingsPage() {
               : `${t("console.assistant.settings.off")}. ${t("console.assistant.error.askAdmin")}`}
         </ReadOnlyNote>
       )}
+      {/* Match video AI outside the US (ACA-2499): everyone sees the state, owners / admins change
+          it after accepting its words. */}
+      {settings ? <AiVideoOutsideUsCard settings={settings} /> : null}
+      {settings ? <AiRetentionNote /> : null}
       {/* The cards below read their own queries; a card that meets an answer it can't read shows the
           same note instead of taking the page down. */}
+      {settings?.enabled && modesOn ? (
+        <AiSkewGuard>
+          <AiQualityModesCard />
+        </AiSkewGuard>
+      ) : null}
       {settings?.enabled ? (
         <AiSkewGuard>
           <AiCreditsCards canManage={settings.canManage} />
@@ -82,7 +113,48 @@ export function AiSettingsPage() {
           <AiAllowancesCard />
         </AiSkewGuard>
       ) : null}
+      {/* How an answer reads in each chat app that is switched on (ACA-2731, `ai.channels.*`):
+          owners / admins; nothing shows while every channel flag is off. */}
+      {settings?.canManage ? <AiChannelPreviewCard /> : null}
     </SettingsPage>
+  );
+}
+
+/** The published sub-processor list (DPA Annex C), the one public list the consent step links to. */
+const SUB_PROCESSORS_PATH =
+  FAMILY_CONSENT_DOCUMENTS.find((d) => d.kind === "sub_processors")?.path ?? "/legal/dpa#annex-c";
+
+/**
+ * How long each AI provider keeps a request (ACA-2892, CTO 30 Nov 2026), said plainly to everyone
+ * who opens Settings → AI: the Claude API keeps requests for Anthropic's standard retention period
+ * (Anthropic declined zero data retention); Amazon Bedrock does not pass them to the company that
+ * makes the model; a request that uses athlete information runs on Amazon Bedrock only, unless the
+ * academy chooses the Claude API here. Links to the sub-processor list. Facts only, no promise.
+ */
+function AiRetentionNote() {
+  const { t, locale } = useI18n();
+  return (
+    <section
+      aria-labelledby="ai-retention-title"
+      className="type-small space-y-1.5 rounded-surface border border-separator px-4 py-3"
+      data-testid="ai-retention-note"
+    >
+      <h2 className="font-semibold" id="ai-retention-title">
+        {t("console.assistant.settings.retention.title")}
+      </h2>
+      <ul className="list-disc space-y-0.5 ps-5 text-muted">
+        <li>{t("console.assistant.settings.retention.claudeApi")}</li>
+        <li>{t("console.assistant.settings.retention.amazonBedrock")}</li>
+        <li>{t("console.assistant.settings.retention.athleteData")}</li>
+      </ul>
+      <ExternalLink
+        className="type-small"
+        data-testid="ai-retention-sub-processors"
+        href={familyConsentDocumentUrl(SUB_PROCESSORS_PATH, locale)}
+      >
+        {t("console.assistant.settings.retention.subProcessors")}
+      </ExternalLink>
+    </section>
   );
 }
 

@@ -12,10 +12,13 @@
  *   - `applyCatalogue(doc, catalogue)`, for the page documents: the content loader
  *     (`lib/marketing/content/index.ts`) runs every loaded document through it, so every plan card,
  *     the plan comparison, the estimator, the home pricing teaser and the currency list draw the
- *     catalogue's amounts without a component changing. It replaces only the PRICE TABLES in the
+ *     price book's amounts without a component changing. It replaces only the PRICE TABLES in the
  *     document (plan monthly / yearly / from / overage, the estimator's add-on prices); a figure
  *     written inside a sentence of the document stays as the document has it (listed in the
- *     report of the change that added this file).
+ *     report of the change that added this file). The plan cards are replaced even when the
+ *     endpoint does not answer (from the price book in code): a price typed into the dataset never
+ *     reaches the page, and a currency the book does not author is left out, so the page shows
+ *     AED until that market has its own prices (ACA-2366, `lib/marketing/prices/plans.ts`).
  *
  * Amounts are integer minor units. The wire's `formatted` strings are per language ("AED 449.00",
  * Arabic digits in Arabic); the site prints prices in one way on every language (code + Latin digits,
@@ -34,6 +37,7 @@ import type {
 } from "@academorix/api";
 
 import { defaultCurrencyFor, priceTable, resolvePrices } from "@/lib/marketing/prices";
+import { planPrices, withBookPlanPrices } from "@/lib/marketing/prices/plans";
 
 import { readCatalogue } from "./client";
 
@@ -97,12 +101,12 @@ export async function foundingPlacesLeftOf(key: string): Promise<number | null> 
 type Table = Record<string, number>;
 
 /** `table` with each currency the wire carries replaced by the wire's amount (others stay). */
-function merge(table: Table, amounts: AmountsWire | null | undefined, perMonthOf = 1): Table {
+function merge(table: Table, amounts: AmountsWire | null | undefined): Table {
   if (!amounts) return table;
   let out: Table | null = null;
   for (const [currency, a] of Object.entries(amounts)) {
     if (!a || !Number.isFinite(a.amountMinor)) continue;
-    const next = a.amountMinor / perMonthOf;
+    const next = a.amountMinor;
     if (table[currency] === next) continue;
     out ??= { ...table };
     out[currency] = next;
@@ -118,18 +122,6 @@ const ownDomainTable = (c: PublicCatalogue): AmountsWire | null => {
   const on = addOnOf(c, "own_domain")?.perPlan.starter;
   return on?.kind === "price" ? (on.amount ?? null) : null;
 };
-
-/** A plan card of the pricing document: `{ id, monthly, yearly, fromPrice?, overage, limits, … }`. */
-function planCard(node: Record<string, unknown>, c: PublicCatalogue): Record<string, unknown> {
-  const plan = typeof node.id === "string" ? planOf(c, node.id) : undefined;
-  if (!plan) return node;
-  const next = { ...node };
-  if (isRecord(node.monthly)) next.monthly = merge(node.monthly as Table, plan.monthly);
-  if (isRecord(node.yearly)) next.yearly = merge(node.yearly as Table, plan.yearly, 12);
-  if (isRecord(node.fromPrice)) next.fromPrice = merge(node.fromPrice as Table, plan.monthly);
-  if (isRecord(node.overage)) next.overage = merge(node.overage as Table, plan.athleteOverage);
-  return next;
-}
 
 /** An estimator add-on: `{ id, label, prices: [{ plan, price?, included? }] }`. */
 function estimatorAddOn(
@@ -163,10 +155,9 @@ function walk(value: unknown, c: PublicCatalogue): unknown {
   }
   if (!isRecord(value)) return value;
   let node: Record<string, unknown> = value;
-  if (typeof node.id === "string") {
-    if ("monthly" in node && "overage" in node && "limits" in node) node = planCard(node, c);
-    else if (Array.isArray(node.prices) && "label" in node) node = estimatorAddOn(node, c);
-  }
+  // Plan cards are the price book's (`withBookPlanPrices`, run before this walk).
+  if (typeof node.id === "string" && Array.isArray(node.prices) && "label" in node)
+    node = estimatorAddOn(node, c);
   let out: Record<string, unknown> | null = null;
   for (const [k, v] of Object.entries(node)) {
     let n = walk(v, c);
@@ -181,11 +172,14 @@ function walk(value: unknown, c: PublicCatalogue): unknown {
 }
 
 /**
- * `doc` with its price tables taken from the catalogue. The same object when nothing differs (so
- * while the endpoint serves the price book in code, a document comes back untouched).
+ * `doc` with its price tables taken from the price book: every plan card from the code book with
+ * the catalogue over it (whether or not the endpoint answered), and the estimator's add-on prices
+ * from the catalogue when it answered. The same object when nothing differs (so a document seeded
+ * from the price book comes back untouched).
  */
 export function applyCatalogue<T>(doc: T, catalogue: PublicCatalogue | null): T {
-  return catalogue ? (walk(doc, catalogue) as T) : doc;
+  const priced = withBookPlanPrices(doc, planPrices(catalogue));
+  return (catalogue ? walk(priced, catalogue) : priced) as T;
 }
 
 const reportedTokens = new Set<string>();
@@ -196,13 +190,15 @@ const reportedTokens = new Set<string>();
  * `locale` opens in (the visitor's own choice, cookie or country, replaces it on the client, as for
  * the plan cards). Run after translation: a dictionary entry carries the same token as its English
  * key. A token nothing carries prints nothing and is logged once; `scripts/prices-in-content.test.mjs`
- * keeps that from shipping.
+ * keeps that from shipping. A token of an add-on that is not on sale prints `notOnSale` (the
+ * locale's "Not on sale yet", English when not given) instead of any amount.
  */
-export async function withPriceTokens<T>(doc: T, locale: string): Promise<T> {
+export async function withPriceTokens<T>(doc: T, locale: string, notOnSale?: string): Promise<T> {
   const { catalogue } = await getCatalogue();
   return resolvePrices(doc, {
     currency: defaultCurrencyFor(locale),
     table: priceTable(catalogue),
+    notOnSale,
     onMissing: (key) => {
       if (reportedTokens.has(key)) return;
       reportedTokens.add(key);
@@ -211,7 +207,7 @@ export async function withPriceTokens<T>(doc: T, locale: string): Promise<T> {
   });
 }
 
-/** The loader's hook: `doc` with the catalogue's prices when the endpoint answers, else as it is. */
+/** The loader's hook: `doc` with the price book's plan prices, and the catalogue's when it answers. */
 export async function withCatalogue<T>(doc: T): Promise<T> {
   const { catalogue } = await getCatalogue();
   return applyCatalogue(doc, catalogue);

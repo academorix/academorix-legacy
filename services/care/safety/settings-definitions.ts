@@ -2,13 +2,20 @@ import {
   DEFAULT_AUTONOMY_POLICY,
   DEFAULT_PICKUP_POLICY,
   DEFAULT_RATIO_RULES,
+  HIDEABLE_INCIDENT_KINDS,
+  incidentKindsHiddenProblem,
   PHOTO_REASK_SETTING,
   validateAutonomyPolicy,
   validateRatioRules,
+  isTriageHours,
+  TRIAGE_HOURS_MIN,
+  TRIAGE_SLA_HOURS,
+  triageHoursKey,
   type AutonomyPolicy,
+  type ConcernSeverity,
   type RatioRule,
 } from "@academorix/domain";
-import { defineSettings } from "@academorix/settings";
+import { defineSettings, type SettingSpec } from "@academorix/settings";
 
 /*
  * Safety policy (row 2.8) as `safety.*` keys: data and pure validators only (the Settings
@@ -43,9 +50,65 @@ export function firstChunkFrom(v: unknown): number {
   return Math.min(FIRST_CHUNK_MAX, Math.max(FIRST_CHUNK_MIN, v));
 }
 
+/*
+ * `incidents.hiddenKinds` (ACA-2708, carried from ACA-1938): the incident kinds an academy does not
+ * use (behaviour, near miss), left out of the report form. Ops sets the platform default for every
+ * academy without its own value; an academy sets its own. Injury, illness and other are the
+ * safeguarding minimum and can never be switched off: the write is refused at every scope, and a
+ * stored value naming one is ignored on every read. With the platform flag
+ * `care.safeguardingTypeMinimum` on, the server refuses a new report of a switched-off kind
+ * (./incident-kind-gate.ts); off, nothing is refused.
+ */
+export const HIDDEN_INCIDENT_KINDS_KEY = "incidents.hiddenKinds";
+
 const asList = (v: unknown): unknown[] | null => (Array.isArray(v) ? v : null);
 
+/*
+ * Safeguarding triage times (HARDCODED-SCAN-PLAN move 9): the hours within which the DSL must triage
+ * a concern, by severity. The code's `TRIAGE_SLA_HOURS` is the default and the ceiling at every
+ * scope: platform scope = the platform standard, which an operator may only make SHORTER than the
+ * code's; tenant scope = the academy's own, which may only be shorter again (stricter-only: a longer
+ * value is refused, and one left above a later, tighter platform value is clamped). Safety reads both
+ * with `triageHoursFrom` (`triage-hours.ts`), which ignores anything longer.
+ */
+const triageHours = (severity: ConcernSeverity, order: number): Record<string, SettingSpec> => {
+  const max = TRIAGE_SLA_HOURS[severity];
+  return {
+    [triageHoursKey(severity)]: {
+      type: "integer",
+      default: max,
+      scopes: ["platform", "tenant"],
+      permission: { tenant: "safety.manage" },
+      sensitivity: "public",
+      stricterOnly: { kind: "max" },
+      validate: (v: unknown) =>
+        isTriageHours(v, max)
+          ? null
+          : `Choose a whole number of hours from ${TRIAGE_HOURS_MIN} to ${max}`,
+      i18n: {
+        label: `setting.${triageHoursKey(severity)}`,
+        description: "setting.safeguarding.triage.hours.description",
+      },
+      keywords: ["safeguarding", "triage", "concern", "deadline", "dsl", "hours"],
+      page: "safety",
+      group: "triage",
+      order,
+      ui: {
+        control: "number",
+        min: TRIAGE_HOURS_MIN,
+        max,
+        unit: "setting.unit.hours",
+      },
+      surfaces: ["console"],
+    },
+  };
+};
+
 export default defineSettings("safety", {
+  ...triageHours("immediate_risk", 1),
+  ...triageHours("high", 2),
+  ...triageHours("medium", 3),
+  ...triageHours("low", 4),
   "safety.ratioRules": {
     type: "json",
     default: DEFAULT_RATIO_RULES as unknown as RatioRule[],
@@ -130,6 +193,29 @@ export default defineSettings("safety", {
     page: "privacy",
     group: "consent",
     surfaces: ["console"],
+  },
+  [HIDDEN_INCIDENT_KINDS_KEY]: {
+    type: "string[]",
+    default: [],
+    scopes: ["platform", "tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    validate: (v) => incidentKindsHiddenProblem(v),
+    i18n: {
+      label: "setting.incidents.hiddenKinds",
+      description: "setting.incidents.hiddenKinds.description",
+    },
+    keywords: ["incident", "kinds", "types", "hide", "behaviour", "near miss", "safeguarding"],
+    page: "privacy",
+    group: "incidents",
+    order: 1,
+    ui: {
+      options: HIDEABLE_INCIDENT_KINDS.map((k) => ({
+        id: k,
+        i18n: `setting.option.incidentKind.${k}`,
+      })),
+    },
+    surfaces: ["console", "mobile"],
   },
   [FIRST_CHUNK_KEY]: {
     type: "integer",

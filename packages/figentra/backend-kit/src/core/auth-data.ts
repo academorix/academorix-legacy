@@ -53,6 +53,19 @@ export interface AuthData<Authority = never> {
   realmFactorDue?: boolean;
   /** The bound realm's step-up window in minutes (lib/step-up.ts); absent = the default ten. */
   stepUpMinutes?: number;
+  /**
+   * The realm in use (the active academy, or the organization it or the session's host belongs to)
+   * doesn't accept how this session signed in, or the session is too old or idle there (identity
+   * realm-entry-rule.ts, ACA-2778): the request has no academy access (no tenant, grants or scope)
+   * and the apps send the person to that realm's sign-in. Set only by the authHandler.
+   */
+  realmSignInRequired?: SessionRealm | null;
+  /**
+   * The organizations (`acc_…`) whose "single sign-on only" refuses this session (r5's rule judged
+   * per request): their endpoints refuse it (tenancy org-sign-in-gate.ts). Set only by the
+   * authHandler.
+   */
+  orgSignInRequired?: string[];
   /** Display name for audit trails ("Sara Haddad"); never used for decisions. */
   displayName: string;
   /** Cross-academy person id (`per_…`), when linked. */
@@ -118,10 +131,19 @@ export interface AuthData<Authority = never> {
   secondFactor?: SecondFactor | null;
   /**
    * When this session last proved a second factor (ISO 8601): at sign-in, or with
-   * POST /identity/me/step-up. Read from the session row by the authHandler; null for a JWT, an
-   * API key and an Impersonation Session. lib/step-up.ts decides whether it is fresh.
+   * POST /identity/me/step-up. Read from the session row by the authHandler, or from the phone
+   * app's access JWT (its `secondFactorAt` claim, minted from the session row: the app mints a new
+   * one after a step-up, ACA-2769); null for an API key and an Impersonation Session.
+   * lib/step-up.ts decides whether it is fresh.
    */
   secondFactorAt?: string | null;
+  /**
+   * When the session last confirmed through its realm's single sign-on provider (a step-up before a
+   * record that names a person: identity sso-step-up.ts, AuthRealmStates F). Read from the session
+   * row by the authHandler; null for a JWT, an API key and an Impersonation Session.
+   * lib/step-up.ts `hasFreshSsoStepUp` decides whether it is fresh.
+   */
+  ssoStepUpAt?: string | null;
   /**
    * Present only for a roster member's own session (never an API key or an Impersonation
    * Session): where that session stands against the operator session policy
@@ -139,6 +161,13 @@ export interface AuthData<Authority = never> {
    * authHandler; absent = not locked.
    */
   sessionLocked?: boolean;
+  /**
+   * A role was given or taken since this session's token was issued (ACA-2769,
+   * identity/session-rotation.ts): every endpoint but the rotation refuses it with
+   * `session_rotation_due` (lib/principal-guard.ts) until the client swaps the token. Set only by
+   * the authHandler for a cookie or bearer session; absent = no rotation due.
+   */
+  sessionRotationDue?: boolean;
   /**
    * Present only on an AuthData issued to a system job by `identity.memberAuthData` (plan
    * 2026-11-11 C10: the scheduled AI workflows): the allow-listed purpose it was issued for
@@ -158,6 +187,21 @@ export interface AuthData<Authority = never> {
    * the session's impersonation record, never from client input.
    */
   actingFor?: ActingFor | null;
+  /**
+   * Present only on the write AuthData `identity.memberAuthData` issues for one approved write from
+   * a linked chat (ACA-2718, purpose `ai.channel.approved_write`): the chat channel and the link it
+   * came through, so services and the audit can tell it from the member's own session. Issued only
+   * for a one-use grant the assistant made for that press. Never set by the authHandler.
+   */
+  aiChannelWrite?: AiChannelWrite | null;
+}
+
+/** The mark on an approved chat write's AuthData (ACA-2718). */
+export interface AiChannelWrite {
+  /** whatsapp | telegram | email | apple */
+  channel: string;
+  /** The chat link (`acl_…`) the write came through. */
+  linkId: string;
 }
 
 /** A roster member's session against the operator session policy (identity/operator-session.ts). */

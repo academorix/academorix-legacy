@@ -133,6 +133,64 @@ export namespace commerce {
         role: string
     }
 
+    export interface AttachAthleteRequest {
+        athleteId: string
+        /**
+         * `percent`: a whole percent 1 to 100; `fixed_minor`: an integer in minor units.
+         */
+        splitKind: "percent" | "fixed_minor"
+
+        splitValue: number
+        /**
+         * First day the share applies, `YYYY-MM-DD`.
+         */
+        validFrom: string
+
+        /**
+         * Last day (inclusive); absent or null: open ended.
+         */
+        validTo?: string | null
+
+        idempotencyKey: string
+    }
+
+    /**
+     * An athlete on a school billing account with the school's share (ACA-783).
+     */
+    export interface BillingAccountAthleteWire {
+        athleteId: string
+        /**
+         * `percent` (a whole percent, 1 to 100) or `fixed_minor` (an integer in minor units).
+         */
+        splitKind: "percent" | "fixed_minor"
+
+        splitValue: number
+        validFrom: string
+        validTo: string | null
+    }
+
+    /**
+     * A school billing account as finance staff see it (ACA-783). The contact is a person at the
+     * school, not a user: personal data, shown to `finance.manage` staff only.
+     */
+    export interface BillingAccountWire {
+        id: string
+        kind: "school"
+        legalName: string
+        taxNumber: string | null
+        contactName: string | null
+        contactEmail: string | null
+        termsDays: number
+        currency: string
+        status: "active" | "archived"
+        address: SchoolAddressWire | null
+        version: number
+        athleteCount: number
+        purchaseOrderCount: number
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface BookingPolicy {
         /**
          * `booking.cancelWindowHours`: cancel at least this long before the start to get units back.
@@ -588,6 +646,15 @@ export namespace commerce {
         blocker: string | null
     }
 
+    export interface DetachAthleteRequest {
+        /**
+         * Only the share that starts on this day; absent: every share of the athlete on the account.
+         */
+        validFrom?: string | null
+
+        idempotencyKey: string
+    }
+
     /**
      * A promotion's session scope: lists empty / ages null = any session.
      */
@@ -870,6 +937,10 @@ export namespace commerce {
         idempotencyKey: string
     }
 
+    export interface Idem {
+        idempotencyKey: string
+    }
+
     export interface ImportOpeningBalancesRequest {
         idempotencyKey: string
         csv: string
@@ -1036,6 +1107,26 @@ export namespace commerce {
 
         reason: string
         note: string
+        idempotencyKey: string
+    }
+
+    export interface IssueSchoolInvoiceRequest {
+        /**
+         * The branch that issues it (its invoicing entity, VAT and numbering).
+         */
+        scopeId: string
+
+        lines: SchoolInvoiceLineInput[]
+        /**
+         * One of the account's open purchase orders to draw down; absent: none.
+         */
+        purchaseOrderId?: string | null
+
+        /**
+         * A note printed on the invoice, at most 1000 characters.
+         */
+        notes?: string | null
+
         idempotencyKey: string
     }
 
@@ -1730,6 +1821,25 @@ export namespace commerce {
         active: boolean
     }
 
+    /**
+     * A purchase order under an account. `capMinor` (VAT included) is a hard cap; `drawnMinor` is the
+     * total of its invoices that are not void, `remainingMinor` what is left (null: no limit).
+     */
+    export interface PurchaseOrderWire {
+        id: string
+        accountId: string
+        number: string
+        capMinor: number | null
+        drawnMinor: number
+        remainingMinor: number | null
+        validFrom: string
+        validTo: string | null
+        status: "open" | "closed"
+        version: number
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface QuoteRequest {
         invoiceId?: string
         orderId?: string
@@ -1943,6 +2053,86 @@ export namespace commerce {
         reason: string
     }
 
+    export interface SaveBillingAccountRequest {
+        /**
+         * Absent: create.
+         */
+        id?: string
+
+        /**
+         * Only `school` for now; a company or sponsor is a later migration.
+         */
+        kind?: "school"
+
+        legalName: string
+        taxNumber?: string | null
+        /**
+         * A person at the school, not a user: personal data.
+         */
+        contactName?: string | null
+
+        contactEmail?: string | null
+        /**
+         * Payment terms in days, 0 to 120; absent: 30 on create, unchanged on update.
+         */
+        termsDays?: number
+
+        /**
+         * Three capital letters; fixed once a fixed share or a capped purchase order exists.
+         */
+        currency: string
+
+        /**
+         * Absent: active on create, unchanged on update. `archived` stops new athletes and orders.
+         */
+        status?: "active" | "archived"
+
+        /**
+         * The school's postal address for its invoices (a ZATCA standard invoice needs it): every part,
+         * or null to clear. Absent: none on create, unchanged on update.
+         */
+        address?: SchoolAddress | null
+
+        /**
+         * An update's expected version (a stale screen answers `aborted`).
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface SavePurchaseOrderRequest {
+        /**
+         * Absent: create.
+         */
+        purchaseOrderId?: string
+
+        /**
+         * The school's own number; unique on the account.
+         */
+        number: string
+
+        /**
+         * The limit in minor units (an integer, 0 or more, VAT included), or null for none. A hard cap:
+         * a school invoice that would draw past it is refused, and it cannot fall below what is drawn.
+         */
+        capMinor?: number | null
+
+        validFrom: string
+        validTo?: string | null
+        /**
+         * Absent: open on create, unchanged on update.
+         */
+        status?: "open" | "closed"
+
+        /**
+         * An update's expected version (a stale screen answers `aborted`).
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
     export interface SavedPaymentMethodWire {
         id: string
         brand: string
@@ -1954,6 +2144,134 @@ export namespace commerce {
         providerRef: string
         autopay: boolean
         addedAt: string
+    }
+
+    /**
+     * A school's postal address on its invoices (all parts, or no address at all).
+     */
+    export interface SchoolAddress {
+        street: string
+        buildingNumber: string
+        district: string
+        city: string
+        postalCode: string
+        /**
+         * ISO 3166-1 alpha-2, capitals.
+         */
+        country: string
+
+        additionalNumber?: string
+    }
+
+    /**
+     * A school's postal address on its invoices (every part present).
+     */
+    export interface SchoolAddressWire {
+        street: string
+        buildingNumber: string
+        district: string
+        city: string
+        postalCode: string
+        /**
+         * ISO 3166-1 alpha-2.
+         */
+        country: string
+
+        additionalNumber?: string
+    }
+
+    export interface SchoolInvoiceLineInput {
+        /**
+         * What is charged, at most 200 characters.
+         */
+        description: string
+
+        /**
+         * A whole number from 1 to 1000.
+         */
+        quantity: number
+
+        /**
+         * The unit price BEFORE VAT, integer minor units above zero.
+         */
+        unitMinor: number
+    }
+
+    /**
+     * One school invoice on an account's record (ACA-783): an ordinary invoice billed to the school.
+     */
+    export interface SchoolInvoiceWire {
+        invoiceId: string
+        number: string
+        /**
+         * `direct`: lines typed for the school; `split`: the school's shares of a split charge.
+         */
+        kind: "direct" | "split"
+
+        status: string
+        issuedOn: string
+        dueOn: string
+        total: Money
+        amountDue: Money
+        purchaseOrderId: string | null
+        purchaseOrderNumber: string | null
+        /**
+         * Athletes covered by a split invoice (0 for a direct one).
+         */
+        athleteCount: number
+    }
+
+    /**
+     * One athlete's part of a split charge, as quoted or issued (integer minor units, before VAT).
+     */
+    export interface SchoolSplitAthleteWire {
+        athleteId: string
+        athleteName: string
+        charge: Money
+        shares: {
+            accountId: string
+            accountName: string
+            splitKind: "percent" | "fixed_minor"
+            splitValue: number
+            share: Money
+        }[]
+        family: Money
+        /**
+         * Whether a payer is known for the family's part (none needed when it is zero).
+         */
+        payerKnown: boolean
+    }
+
+    /**
+     * `quoteSchoolSplit`: how a charge divides, per athlete and per account (before VAT).
+     */
+    export interface SchoolSplitQuoteWire {
+        athletes: SchoolSplitAthleteWire[]
+        accounts: {
+            accountId: string
+            accountName: string
+            athleteCount: number
+            total: Money
+        }[]
+        family: Money
+    }
+
+    /**
+     * `issueSchoolSplitCharge`: the invoices it issued.
+     */
+    export interface SchoolSplitResultWire {
+        schoolInvoices: {
+            accountId: string
+            invoiceId: string
+            number: string
+            total: Money
+        }[]
+        familyInvoices: {
+            athleteId: string
+            invoiceId: string
+            number: string
+            total: Money
+        }[]
     }
 
     export interface SeedCommerceResult {
@@ -2012,6 +2330,242 @@ export namespace commerce {
         updatedAt: string
     }
 
+    /**
+     * One product (and size) at one node: how many are on the shelf (staff only).
+     */
+    export interface ShopStockLevelWire {
+        productId: string
+        productName: string
+        /**
+         * The size; null for a product without sizes.
+         */
+        variant: string | null
+
+        scopeId: string
+        scopeName: string | null
+        onHand: number
+        /**
+         * "Running low" at or below this many; null when not set.
+         */
+        lowAt: number | null
+
+        low: boolean
+        version: number
+        updatedAt: string
+    }
+
+    /**
+     * One movement in the stock history (append-only).
+     */
+    export interface ShopStockMovementWire {
+        id: string
+        productId: string
+        variant: string | null
+        scopeId: string
+        reason: ShopStockReason
+        /**
+         * Signed: what the movement added (positive) or took (negative).
+         */
+        delta: number
+
+        onHandAfter: number
+        /**
+         * Both halves of a transfer carry the same id.
+         */
+        transferId: string | null
+
+        orderId: string | null
+        /**
+         * The stocktake a `counted` movement was posted from (ACA-776); null otherwise.
+         */
+        stocktakeId: string | null
+
+        /**
+         * The registration kit was handed out for (`issued` / `issue_reversed`, ACA-1912); null otherwise.
+         */
+        registrationId: string | null
+
+        /**
+         * The member the kit was handed to, when the registration named one; null otherwise.
+         */
+        athleteId: string | null
+
+        /**
+         * The `issued` movement an `issue_reversed` movement compensates; null otherwise.
+         */
+        reversesId: string | null
+
+        note: string | null
+        /**
+         * The staff member who recorded it; null for a system job.
+         */
+        byUserId: string | null
+
+        createdAt: string
+    }
+
+    /**
+     * Why a Shop stock level changed (ACA-774). `sold` / `returned` come from orders; `issued` is kit
+     * handed out at registration and `issue_reversed` its compensating movement when the registration
+     * is declined or withdrawn (ACA-1912).
+     */
+    export type ShopStockReason = "received" | "adjusted" | "counted" | "transfer_in" | "transfer_out" | "sold" | "returned" | "issued" | "issue_reversed"
+
+    /**
+     * A stocktake with its sheet.
+     */
+    export interface ShopStocktakeDetailWire {
+        stocktake: ShopStocktakeWire
+        lines: ShopStocktakeLineWire[]
+    }
+
+    /**
+     * One product (and size) on a stocktake sheet.
+     */
+    export interface ShopStocktakeLineWire {
+        productId: string
+        productName: string
+        /**
+         * The size; null for a product without sizes.
+         */
+        variant: string | null
+
+        /**
+         * The shelf when the stocktake was opened.
+         */
+        expected: number
+
+        /**
+         * What was counted; null until counted.
+         */
+        counted: number | null
+
+        /**
+         * counted − expected; null until counted.
+         */
+        variance: number | null
+
+        /**
+         * The change posting made to the shelf; null until posted (or when not counted).
+         */
+        postedDelta: number | null
+
+        countedAt: string | null
+    }
+
+    /**
+     * Where a Shop stocktake is (ACA-776): counting, posted to the shelf, or cancelled.
+     */
+    export type ShopStocktakeStatus = "open" | "posted" | "cancelled"
+
+    /**
+     * A whole-branch count of kit stock (staff only).
+     */
+    export interface ShopStocktakeWire {
+        id: string
+        scopeId: string
+        scopeName: string | null
+        status: ShopStocktakeStatus
+        note: string | null
+        /**
+         * Products (and sizes) on the sheet.
+         */
+        lineCount: number
+
+        /**
+         * Lines with a count recorded.
+         */
+        countedCount: number
+
+        /**
+         * Items the counted lines differ from the shelf they were opened against, summed unsigned.
+         */
+        varianceUnits: number
+
+        openedByUserId: string | null
+        openedAt: string
+        /**
+         * Who posted or cancelled it, and when; null while open.
+         */
+        closedByUserId: string | null
+
+        closedAt: string | null
+        version: number
+    }
+
+    export interface SplitAthleteInput {
+        athleteId: string
+        /**
+         * Who pays the family's part; absent: the athlete's membership payer, else the registered one.
+         */
+        payerUserId?: string | null
+    }
+
+    export interface SplitChargeInput {
+        /**
+         * What is charged (a term fee, a camp), at most 200 characters; on every invoice it makes.
+         */
+        description: string
+
+        /**
+         * The charge per athlete BEFORE VAT, integer minor units above zero.
+         */
+        amountMinor: number
+
+        /**
+         * The currency of the charge; every account and issuing branch must use it.
+         */
+        currency: string
+
+        athletes: SplitAthleteInput[]
+        /**
+         * The day whose shares apply, `YYYY-MM-DD`; absent: today.
+         */
+        onDay?: string | null
+    }
+
+    export interface SplitChargeRequest {
+        /**
+         * The branch that issues the SCHOOL invoices; each family invoice is issued at its athlete's.
+         */
+        scopeId: string
+
+        /**
+         * When the families' invoices fall due, `YYYY-MM-DD` (today or later); absent: the branch default.
+         */
+        familyDueOn?: string | null
+
+        /**
+         * A purchase order to draw down per account (`accountId`, `purchaseOrderId`); absent: none.
+         */
+        purchaseOrders?: {
+            accountId: string
+            purchaseOrderId: string
+        }[]
+
+        idempotencyKey: string
+        /**
+         * What is charged (a term fee, a camp), at most 200 characters; on every invoice it makes.
+         */
+        description: string
+
+        /**
+         * The charge per athlete BEFORE VAT, integer minor units above zero.
+         */
+        amountMinor: number
+
+        /**
+         * The currency of the charge; every account and issuing branch must use it.
+         */
+        currency: string
+
+        athletes: SplitAthleteInput[]
+        /**
+         * The day whose shares apply, `YYYY-MM-DD`; absent: today.
+         */
+        onDay?: string | null
+    }
+
     export interface StartAthleteMembershipRequest {
         idempotencyKey: string
         athleteId: string
@@ -2059,6 +2613,115 @@ export namespace commerce {
          * Electronic invoicing scheme the entity must comply with, if any.
          */
         eInvoicing: "zatca" | "uae_einvoicing" | null
+    }
+
+    /**
+     * Why the desk cannot take a card-present payment now (Stripe Terminal, ACA-2792 wave h5), the first that applies:
+     * the academy's Ops switch is off; it has no Stripe account; Stripe does not offer Terminal in that account's
+     * country (today the UAE and Qatar); the account does not take card payments yet; no reader location is set on it.
+     */
+    export type TerminalBlockerWire = "switch_off" | "no_account" | "not_offered" | "account_inactive" | "no_location"
+
+    /**
+     * A connection token for the staff app's Stripe Terminal SDK, minted on the academy's own account and limited to its
+     * reader location. Handed to the SDK once; never stored, logged or audited.
+     */
+    export interface TerminalConnectionTokenWire {
+        secret: string
+        locationId: string
+    }
+
+    export interface TerminalLocationRequest {
+        displayName: string
+        address: {
+            line1: string
+            line2?: string | null
+            city: string
+            state?: string | null
+            postalCode?: string | null
+            country: string
+        }
+        idempotencyKey: string
+    }
+
+    /**
+     * The card terminal's Stripe location on the academy's account: ids and the desk's name, never a person.
+     */
+    export interface TerminalLocationWire {
+        /**
+         * Stripe's location id (`tml_…`), which the staff app's SDK connects a reader at.
+         */
+        id: string
+
+        displayName: string
+        /**
+         * ISO 3166 alpha-2.
+         */
+        country: string
+    }
+
+    export interface TerminalPaymentRequest {
+        idempotencyKey: string
+    }
+
+    /**
+     * A card-present payment started at the desk: the staff app's Stripe Terminal SDK retrieves it with `clientSecret`,
+     * collects the card on the reader (or Tap to Pay) and confirms it. The card never reaches us; the invoice settles when
+     * the provider's signed webhook confirms.
+     */
+    export interface TerminalPaymentWire {
+        /**
+         * Our payment intent id (`pi_…` public id).
+         */
+        intentId: string
+
+        clientSecret: string
+        amount: Money
+        /**
+         * The provider's answer, normally `requires_payment_method`.
+         */
+        status: string
+    }
+
+    /**
+     * The academy's card terminal (Stripe Terminal) as the desk and the payment settings see it.
+     */
+    export interface TerminalStatusWire {
+        /**
+         * True only when `blocker` is null: the desk may take a card-present payment.
+         */
+        ready: boolean
+
+        blocker: TerminalBlockerWire | null
+        /**
+         * The academy's Ops switch `peripherals.cardTerminal` (off everywhere until an operator turns it on).
+         */
+        academySwitch: boolean
+
+        /**
+         * Stripe offers Terminal in the academy's Stripe account country.
+         */
+        offered: boolean
+
+        /**
+         * When the list of countries was checked against Stripe's documents (ISO date).
+         */
+        offeredCheckedOn: string
+
+        /**
+         * The country of the academy's Stripe account (ISO alpha-2), or null without one.
+         */
+        accountCountry: string | null
+
+        /**
+         * The academy's Stripe account takes card payments.
+         */
+        accountActive: boolean
+
+        /**
+         * The reader location on the current account, or null when none is set there.
+         */
+        location: TerminalLocationWire | null
     }
 
     export type UnitOutcome = "release" | "forfeit"
@@ -2388,6 +3051,7 @@ export namespace commerce {
             this.adjustEntitlement = this.adjustEntitlement.bind(this)
             this.adjustWallet = this.adjustWallet.bind(this)
             this.adminAssignees = this.adminAssignees.bind(this)
+            this.adminBillingAccounts = this.adminBillingAccounts.bind(this)
             this.adminCases = this.adminCases.bind(this)
             this.adminDiscounts = this.adminDiscounts.bind(this)
             this.adminDisputes = this.adminDisputes.bind(this)
@@ -2402,9 +3066,14 @@ export namespace commerce {
             this.adminPayers = this.adminPayers.bind(this)
             this.adminPaymentPlans = this.adminPaymentPlans.bind(this)
             this.adminProducts = this.adminProducts.bind(this)
+            this.adminPurchaseOrders = this.adminPurchaseOrders.bind(this)
             this.adminRefunds = this.adminRefunds.bind(this)
             this.adminReturns = this.adminReturns.bind(this)
             this.adminShopCollections = this.adminShopCollections.bind(this)
+            this.adminShopStock = this.adminShopStock.bind(this)
+            this.adminShopStockMovements = this.adminShopStockMovements.bind(this)
+            this.adminShopStocktake = this.adminShopStocktake.bind(this)
+            this.adminShopStocktakes = this.adminShopStocktakes.bind(this)
             this.adminUpdateMembership = this.adminUpdateMembership.bind(this)
             this.adminWallet = this.adminWallet.bind(this)
             this.adminWalletActivity = this.adminWalletActivity.bind(this)
@@ -2415,8 +3084,11 @@ export namespace commerce {
             this.archivePolicyVersion = this.archivePolicyVersion.bind(this)
             this.archivePriceVersion = this.archivePriceVersion.bind(this)
             this.assignCases = this.assignCases.bind(this)
+            this.attachBillingAccountAthlete = this.attachBillingAccountAthlete.bind(this)
+            this.billingAccountAthletes = this.billingAccountAthletes.bind(this)
             this.buyPack = this.buyPack.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
+            this.cancelShopStocktake = this.cancelShopStocktake.bind(this)
             this.chargeDeskCardOnFile = this.chargeDeskCardOnFile.bind(this)
             this.childOffers = this.childOffers.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
@@ -2442,6 +3114,7 @@ export namespace commerce {
             this.decideRefunds = this.decideRefunds.bind(this)
             this.deferredRevenueSummary = this.deferredRevenueSummary.bind(this)
             this.deskSavedCards = this.deskSavedCards.bind(this)
+            this.detachBillingAccountAthlete = this.detachBillingAccountAthlete.bind(this)
             this.exportTaxDocuments = this.exportTaxDocuments.bind(this)
             this.familyBilling = this.familyBilling.bind(this)
             this.familyInvoice = this.familyInvoice.bind(this)
@@ -2452,6 +3125,7 @@ export namespace commerce {
             this.giveExtraAuthorization = this.giveExtraAuthorization.bind(this)
             this.grantException = this.grantException.bind(this)
             this.grantTrial = this.grantTrial.bind(this)
+            this.healthPaymentsWebhook = this.healthPaymentsWebhook.bind(this)
             this.importOpeningBalances = this.importOpeningBalances.bind(this)
             this.invoice = this.invoice.bind(this)
             this.invoicePaymentsList = this.invoicePaymentsList.bind(this)
@@ -2459,6 +3133,8 @@ export namespace commerce {
             this.invoicingSettings = this.invoicingSettings.bind(this)
             this.issueOneOffInvoice = this.issueOneOffInvoice.bind(this)
             this.issueRefund = this.issueRefund.bind(this)
+            this.issueSchoolInvoice = this.issueSchoolInvoice.bind(this)
+            this.issueSchoolSplitCharge = this.issueSchoolSplitCharge.bind(this)
             this.listCreditRules = this.listCreditRules.bind(this)
             this.listEntitlementExceptions = this.listEntitlementExceptions.bind(this)
             this.listEntitlementPlayers = this.listEntitlementPlayers.bind(this)
@@ -2471,6 +3147,7 @@ export namespace commerce {
             this.membershipPauseSuggestion = this.membershipPauseSuggestion.bind(this)
             this.membershipPlans = this.membershipPlans.bind(this)
             this.membershipRecommendation = this.membershipRecommendation.bind(this)
+            this.moveShopStock = this.moveShopStock.bind(this)
             this.myCases = this.myCases.bind(this)
             this.myEntitlements = this.myEntitlements.bind(this)
             this.myExtras = this.myExtras.bind(this)
@@ -2479,6 +3156,7 @@ export namespace commerce {
             this.myOrders = this.myOrders.bind(this)
             this.onboardZatca = this.onboardZatca.bind(this)
             this.openCase = this.openCase.bind(this)
+            this.openShopStocktake = this.openShopStocktake.bind(this)
             this.order = this.order.bind(this)
             this.packCatalogue = this.packCatalogue.bind(this)
             this.payLinkIntent = this.payLinkIntent.bind(this)
@@ -2487,12 +3165,15 @@ export namespace commerce {
             this.payerUpdateMembership = this.payerUpdateMembership.bind(this)
             this.paymentQuote = this.paymentQuote.bind(this)
             this.playerEntitlements = this.playerEntitlements.bind(this)
+            this.postShopStocktake = this.postShopStocktake.bind(this)
             this.publishCreditRule = this.publishCreditRule.bind(this)
             this.publishPolicyVersion = this.publishPolicyVersion.bind(this)
             this.publishPriceVersion = this.publishPriceVersion.bind(this)
             this.publishShopCollection = this.publishShopCollection.bind(this)
             this.quoteOrder = this.quoteOrder.bind(this)
+            this.quoteSchoolSplit = this.quoteSchoolSplit.bind(this)
             this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
+            this.recordShopStocktakeCounts = this.recordShopStocktakeCounts.bind(this)
             this.refundAsPaid = this.refundAsPaid.bind(this)
             this.refundRouteAsPaidEndpoint = this.refundRouteAsPaidEndpoint.bind(this)
             this.remindInvoices = this.remindInvoices.bind(this)
@@ -2506,8 +3187,11 @@ export namespace commerce {
             this.resolveFinanceAlert = this.resolveFinanceAlert.bind(this)
             this.reverseInvoicePayment = this.reverseInvoicePayment.bind(this)
             this.revokeExtraAuthorization = this.revokeExtraAuthorization.bind(this)
+            this.saveBillingAccount = this.saveBillingAccount.bind(this)
+            this.savePurchaseOrder = this.savePurchaseOrder.bind(this)
             this.saveShopCollection = this.saveShopCollection.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
+            this.schoolInvoices = this.schoolInvoices.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
             this.sessionReport = this.sessionReport.bind(this)
@@ -2516,13 +3200,19 @@ export namespace commerce {
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
             this.setFxRate = this.setFxRate.bind(this)
+            this.setShopStockLowAt = this.setShopStockLowAt.bind(this)
+            this.setTerminalLocation = this.setTerminalLocation.bind(this)
             this.shopCatalogue = this.shopCatalogue.bind(this)
             this.startAthleteMembership = this.startAthleteMembership.bind(this)
             this.startConnectOAuth = this.startConnectOAuth.bind(this)
             this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
+            this.startTerminalPayment = this.startTerminalPayment.bind(this)
             this.stripeConnectWebhook = this.stripeConnectWebhook.bind(this)
             this.stripeWebhook = this.stripeWebhook.bind(this)
             this.submitDisputeEvidence = this.submitDisputeEvidence.bind(this)
+            this.terminalConnectionToken = this.terminalConnectionToken.bind(this)
+            this.terminalStatus = this.terminalStatus.bind(this)
+            this.transferShopStock = this.transferShopStock.bind(this)
             this.transitionOrders = this.transitionOrders.bind(this)
             this.updateCase = this.updateCase.bind(this)
             this.updateCommerceSettings = this.updateCommerceSettings.bind(this)
@@ -2671,6 +3361,19 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/assignees`)
             return await resp.json() as {
     assignees: AssigneeWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/billing-accounts` — every account with its athlete and order counts.
+         */
+        public async adminBillingAccounts(): Promise<{
+    accounts: BillingAccountWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts`)
+            return await resp.json() as {
+    accounts: BillingAccountWire[]
 }
         }
 
@@ -2926,6 +3629,19 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/billing-accounts/:id/purchase-orders` — an account's purchase orders.
+         */
+        public async adminPurchaseOrders(id: string): Promise<{
+    purchaseOrders: PurchaseOrderWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/purchase-orders`)
+            return await resp.json() as {
+    purchaseOrders: PurchaseOrderWire[]
+}
+        }
+
+        /**
          * `GET /commerce/admin/refunds` — the approval queue (and history).
          */
         public async adminRefunds(params: {
@@ -2975,6 +3691,80 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/collections`)
             return await resp.json() as {
     collections: ShopCollectionWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/shop/stock`: stock levels per product, size and node the caller manages.
+         */
+        public async adminShopStock(params: shop.AdminShopStockRequest): Promise<{
+    levels: ShopStockLevelWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                productId: params.productId,
+                scopeId:   params.scopeId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/stock`, undefined, {query})
+            return await resp.json() as {
+    levels: ShopStockLevelWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/shop/stock/movements`: the stock history, newest first, paged.
+         */
+        public async adminShopStockMovements(params: shop.AdminShopStockMovementsRequest): Promise<{
+    movements: ShopStockMovementWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:    params.cursor,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                productId: params.productId,
+                scopeId:   params.scopeId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/stock/movements`, undefined, {query})
+            return await resp.json() as {
+    movements: ShopStockMovementWire[]
+    nextCursor: string | null
+}
+        }
+
+        /**
+         * `GET /commerce/admin/shop/stocktakes/:id`: one stocktake with its sheet of lines.
+         */
+        public async adminShopStocktake(id: string): Promise<ShopStocktakeDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/stocktakes/${encodeURIComponent(id)}`)
+            return await resp.json() as ShopStocktakeDetailWire
+        }
+
+        /**
+         * `GET /commerce/admin/shop/stocktakes`: stocktakes at the nodes the caller manages, newest first.
+         */
+        public async adminShopStocktakes(params: shop.AdminShopStocktakesRequest): Promise<{
+    stocktakes: ShopStocktakeWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:  params.cursor,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+                scopeId: params.scopeId,
+                status:  params.status === undefined ? undefined : String(params.status),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/stocktakes`, undefined, {query})
+            return await resp.json() as {
+    stocktakes: ShopStocktakeWire[]
+    nextCursor: string | null
 }
         }
 
@@ -3178,6 +3968,44 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/billing-accounts/:id/athletes` — attach an athlete with a share, or change
+         * the share that starts on the same day. The percent shares valid on one day across all of an
+         * athlete's accounts may not exceed 100.
+         */
+        public async attachBillingAccountAthlete(id: string, params: AttachAthleteRequest): Promise<BillingAccountAthleteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:  params.athleteId,
+                splitKind:  params.splitKind,
+                splitValue: params.splitValue,
+                validFrom:  params.validFrom,
+                validTo:    params.validTo,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/athletes`, JSON.stringify(body), {headers})
+            return await resp.json() as BillingAccountAthleteWire
+        }
+
+        /**
+         * `GET /commerce/admin/billing-accounts/:id/athletes` — the athletes on an account, with shares.
+         */
+        public async billingAccountAthletes(id: string): Promise<{
+    athletes: BillingAccountAthleteWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/athletes`)
+            return await resp.json() as {
+    athletes: BillingAccountAthleteWire[]
+}
+        }
+
+        /**
          * `POST /commerce/packs/:id/buy` — a guardian orders one pack for their child. The order is
          * submitted at once (its invoice is what the family pays); the credits arrive when it is paid.
          * Idempotent on the key: a retried tap returns the same order.
@@ -3219,6 +4047,25 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/payment-plans/cancel`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stocktakes/:id/cancel`: close an open stocktake without moving stock.
+         */
+        public async cancelShopStocktake(id: string, params: shop.CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stocktakes/${encodeURIComponent(id)}/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStocktakeDetailWire
         }
 
         /**
@@ -3741,6 +4588,29 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/billing-accounts/:id/athletes/:athleteId/detach` — take an athlete off.
+         */
+        public async detachBillingAccountAthlete(id: string, athleteId: string, params: DetachAthleteRequest): Promise<{
+    detached: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                validFrom: params.validFrom,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/athletes/${encodeURIComponent(athleteId)}/detach`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    detached: number
+}
+        }
+
+        /**
          * `POST /commerce/admin/exports/tax-documents` — `{ from, to }` (inclusive, ≤ 400 days).
          */
         public async exportTaxDocuments(params: {
@@ -3930,6 +4800,13 @@ export namespace commerce {
         }
 
         /**
+         * Public by design (see the file header): the payments webhook's health, no data.
+         */
+        public async healthPaymentsWebhook(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/health/payments-webhook`, body, options)
+        }
+
+        /**
          * `POST /commerce/admin/opening-balances/import` — dry run = report only (finance.manage). A
          * commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file posts inside the
          * request; a larger one is queued, runs on the worker below as the same member and reports in
@@ -4055,6 +4932,58 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/refunds`, JSON.stringify(body), {headers})
             return await resp.json() as RefundOutWire
+        }
+
+        /**
+         * `POST /commerce/admin/billing-accounts/:id/invoices` — issue an invoice to the school: lines
+         * before VAT, due after the account's payment terms, optionally drawing down a purchase order.
+         */
+        public async issueSchoolInvoice(id: string, params: IssueSchoolInvoiceRequest): Promise<SchoolInvoiceWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                lines:           params.lines,
+                notes:           params.notes,
+                purchaseOrderId: params.purchaseOrderId,
+                scopeId:         params.scopeId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/invoices`, JSON.stringify(body), {headers})
+            return await resp.json() as SchoolInvoiceWire
+        }
+
+        /**
+         * `POST /commerce/admin/school-split` — issue a split charge: for every account with a share, ONE
+         * invoice with a line per athlete it pays for (its share, before VAT); for every athlete whose
+         * family still owes a part, a family invoice to their payer. All of it in one transaction: a
+         * purchase order past its limit, a missing payer or a currency that does not match issues nothing.
+         */
+        public async issueSchoolSplitCharge(params: SplitChargeRequest): Promise<SchoolSplitResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor:    params.amountMinor,
+                athletes:       params.athletes,
+                currency:       params.currency,
+                description:    params.description,
+                familyDueOn:    params.familyDueOn,
+                onDay:          params.onDay,
+                purchaseOrders: params.purchaseOrders,
+                scopeId:        params.scopeId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/school-split`, JSON.stringify(body), {headers})
+            return await resp.json() as SchoolSplitResultWire
         }
 
         /**
@@ -4263,6 +5192,37 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/shop/stock/movements`: receive, adjust or count stock at one node.
+         */
+        public async moveShopStock(params: shop.MoveShopStockRequest): Promise<{
+    level: ShopStockLevelWire
+    movement: ShopStockMovementWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:      params.note,
+                productId: params.productId,
+                quantity:  params.quantity,
+                reason:    params.reason,
+                scopeId:   params.scopeId,
+                variant:   params.variant,
+                version:   params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stock/movements`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    level: ShopStockLevelWire
+    movement: ShopStockMovementWire
+}
+        }
+
+        /**
          * `GET /commerce/cases` — the caller's resolution cases (internal notes stripped).
          */
         public async myCases(): Promise<{
@@ -4391,6 +5351,27 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/cases`, JSON.stringify(body), {headers})
             return await resp.json() as CaseOutWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stocktakes`: open a stocktake at one node, a sheet of every kit
+         * product (and size) with the level the shelf holds now. Refused while one is already open there.
+         */
+        public async openShopStocktake(params: shop.OpenShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:    params.note,
+                scopeId: params.scopeId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stocktakes`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStocktakeDetailWire
         }
 
         /**
@@ -4577,6 +5558,27 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/entitlements/players/${encodeURIComponent(athleteId)}`)
             return await resp.json() as entitlements.PlayerEntitlementsWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stocktakes/:id/post`: set the shelf to every counted line, one
+         * `counted` movement each (delta 0 when the shelf already matched), all in this transaction and
+         * carrying the stocktake id. Uncounted lines are left alone; at least one line must be counted.
+         */
+        public async postShopStocktake(id: string, params: shop.CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stocktakes/${encodeURIComponent(id)}/post`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStocktakeDetailWire
         }
 
         /**
@@ -4777,6 +5779,17 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/school-split/quote` — how a charge would divide on the day: per athlete the
+         * share of each school (percent first, then fixed amounts, capped at what is left) and the family's
+         * part, per account the total. Amounts are before VAT. Reads only; nothing is issued.
+         */
+        public async quoteSchoolSplit(params: SplitChargeInput): Promise<SchoolSplitQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/school-split/quote`, JSON.stringify(params))
+            return await resp.json() as SchoolSplitQuoteWire
+        }
+
+        /**
          * `POST /commerce/admin/invoices/:id/payments` — record a bank transfer or cash payment
          * (finance.manage or payments.record_desk). Posts Dr bank / cash drawer, Cr receivable.
          */
@@ -4796,6 +5809,27 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/${encodeURIComponent(id)}/payments`, JSON.stringify(body), {headers})
             return await resp.json() as AdminInvoiceRowWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stocktakes/:id/counts`: record what was counted for some lines of
+         * an open stocktake. Moves no stock: the shelf changes only when the stocktake is posted.
+         */
+        public async recordShopStocktakeCounts(id: string, params: shop.RecordShopStocktakeCountsRequest): Promise<ShopStocktakeDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                counts:  params.counts,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stocktakes/${encodeURIComponent(id)}/counts`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStocktakeDetailWire
         }
 
         /**
@@ -5093,6 +6127,60 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/billing-accounts` — create or update one account.
+         */
+        public async saveBillingAccount(params: SaveBillingAccountRequest): Promise<BillingAccountWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                address:      params.address,
+                contactEmail: params.contactEmail,
+                contactName:  params.contactName,
+                currency:     params.currency,
+                id:           params.id,
+                kind:         params.kind,
+                legalName:    params.legalName,
+                status:       params.status,
+                taxNumber:    params.taxNumber,
+                termsDays:    params.termsDays,
+                version:      params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts`, JSON.stringify(body), {headers})
+            return await resp.json() as BillingAccountWire
+        }
+
+        /**
+         * `POST /commerce/admin/billing-accounts/:id/purchase-orders` — create or update a purchase order.
+         */
+        public async savePurchaseOrder(id: string, params: SavePurchaseOrderRequest): Promise<PurchaseOrderWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                capMinor:        params.capMinor,
+                number:          params.number,
+                purchaseOrderId: params.purchaseOrderId,
+                status:          params.status,
+                validFrom:       params.validFrom,
+                validTo:         params.validTo,
+                version:         params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/purchase-orders`, JSON.stringify(body), {headers})
+            return await resp.json() as PurchaseOrderWire
+        }
+
+        /**
          * `POST /commerce/admin/shop/collections` — create or update one collection with its products.
          */
         public async saveShopCollection(params: shop.SaveShopCollectionRequest): Promise<ShopCollectionWire> {
@@ -5127,6 +6215,27 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/payment-methods`)
             return await resp.json() as {
     methods: SavedPaymentMethodWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/billing-accounts/:id/invoices` — an account's invoices, newest first.
+         */
+        public async schoolInvoices(id: string): Promise<{
+    invoices: SchoolInvoiceWire[]
+    outstanding: {
+        amountMinor: number
+        currency: string
+    }
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/billing-accounts/${encodeURIComponent(id)}/invoices`)
+            return await resp.json() as {
+    invoices: SchoolInvoiceWire[]
+    outstanding: {
+        amountMinor: number
+        currency: string
+    }
 }
         }
 
@@ -5313,6 +6422,51 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/shop/stock/low-at`: set or clear the "running low" threshold.
+         */
+        public async setShopStockLowAt(params: shop.SetShopStockLowAtRequest): Promise<ShopStockLevelWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                lowAt:     params.lowAt,
+                productId: params.productId,
+                scopeId:   params.scopeId,
+                variant:   params.variant,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stock/low-at`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopStockLevelWire
+        }
+
+        /**
+         * `PUT /commerce/admin/terminal/location` — creates the reader location (the desk's name and address, which Stripe
+         * needs before a reader or Tap to Pay can connect) on the academy's own Stripe account and keeps its id, replacing an
+         * earlier one (`finance.manage`). Refused while the switch is off, Stripe does not offer Terminal in the account's
+         * country, or the account does not take card payments yet. Audited with ids and the desk's name.
+         */
+        public async setTerminalLocation(params: TerminalLocationRequest): Promise<TerminalStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                address:     params.address,
+                displayName: params.displayName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/terminal/location`, JSON.stringify(body), {headers})
+            return await resp.json() as TerminalStatusWire
+        }
+
+        /**
          * `GET /commerce/shop/catalogue` — what the academy's Shop shows a family: published collections
          * in order, each with its active products in order (a collection with none is left out). Prices
          * go through the same family pricer as offers and quotes (VAT shown the way the academy's entity
@@ -5394,6 +6548,24 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/orders/:id/terminal-payment` — a card-present payment for the order's whole amount due, ON the
+         * academy's account (direct charge, Academorix's fee), for the staff app's Stripe Terminal SDK to collect and confirm
+         * on the reader (`payments.record_desk`). The amount is the invoice's amount due, read under its lock. Our intent row
+         * commits first, then the provider is called; the signed `payment_intent.succeeded` webhook settles the invoice. The
+         * answer is the intent's id, client secret, amount and status: never a card field.
+         */
+        public async startTerminalPayment(id: string, params: TerminalPaymentRequest): Promise<TerminalPaymentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/orders/${encodeURIComponent(id)}/terminal-payment`, undefined, {headers})
+            return await resp.json() as TerminalPaymentWire
+        }
+
+        /**
          * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts, signed
          * with `StripeConnectWebhookSecret` — `account.updated`, `payout.*`, and with direct charges the
          * academy's `payment_intent.*`, `setup_intent.succeeded`, `refund.*` / `charge.refunded` and
@@ -5425,6 +6597,68 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/disputes/${encodeURIComponent(id)}/submit`, undefined, {headers})
             return await resp.json() as DisputeOutWire
+        }
+
+        /**
+         * `POST /commerce/terminal/connection-token` — a connection token for the staff app's Stripe Terminal SDK, minted on
+         * the academy's own Stripe account and limited to its reader location, with that location's id
+         * (`payments.record_desk`). The SDK asks for one whenever it needs it; each press is keyed. Refused, before anything
+         * is read, while the academy's switch is off; then while Stripe does not offer Terminal in the account's country, the
+         * account does not take card payments, or no location is set. The token is never stored, logged or audited.
+         */
+        public async terminalConnectionToken(params: Idem): Promise<TerminalConnectionTokenWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/terminal/connection-token`, undefined, {headers})
+            return await resp.json() as TerminalConnectionTokenWire
+        }
+
+        /**
+         * `GET /commerce/admin/terminal` — the academy's card terminal: its Ops switch, whether Stripe offers Terminal in the
+         * academy's Stripe account country, the account's state and the reader location, and the first blocker. Read by the
+         * desk before it offers "Tap to Pay" and by the payment settings.
+         */
+        public async terminalStatus(): Promise<TerminalStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/terminal`)
+            return await resp.json() as TerminalStatusWire
+        }
+
+        /**
+         * `POST /commerce/admin/shop/stock/transfers`: move items from one node to another, as one
+         * `transfer_out` and one `transfer_in` movement sharing a transfer id, in one transaction.
+         */
+        public async transferShopStock(params: shop.TransferShopStockRequest): Promise<{
+    from: ShopStockLevelWire
+    to: ShopStockLevelWire
+    transferId: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fromScopeId: params.fromScopeId,
+                note:        params.note,
+                productId:   params.productId,
+                quantity:    params.quantity,
+                toScopeId:   params.toScopeId,
+                variant:     params.variant,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/stock/transfers`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    from: ShopStockLevelWire
+    to: ShopStockLevelWire
+    transferId: string
+}
         }
 
         /**

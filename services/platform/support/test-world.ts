@@ -38,12 +38,16 @@ async function member(tenantId: string, name: string): Promise<string> {
   return u.userId;
 }
 
-export async function supportWorld(prefix = "sup"): Promise<SupportWorld> {
+/**
+ * `academyName`: the academy's name when a test needs it to sort first (the operator directory lists academies by name, at most
+ * 500, and the full suite's shared database holds far more than that).
+ */
+export async function supportWorld(prefix = "sup", academyName?: string): Promise<SupportWorld> {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${prefix} group`,
     slug: testSlug(prefix),
-    name: `${prefix} academy`,
+    name: academyName ?? `${prefix} academy`,
     businessType: "academy",
     brandColor: "#123456",
     reportingCurrency: "AED",

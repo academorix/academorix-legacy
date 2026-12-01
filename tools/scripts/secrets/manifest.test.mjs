@@ -18,12 +18,14 @@ import {
 } from "./manifest.mjs";
 import {
   encoreHas,
+  infisicalProject,
   listAws,
   listGithub,
   listInfisical,
   listWorker,
   parseEasList,
   parseSecretList,
+  projectIdVariable,
   runCommand,
 } from "./targets.mjs";
 
@@ -43,6 +45,103 @@ test("manifest.yaml is exactly what manifest.mjs --write makes", async () => {
   const { manifest, added, removed } = generate(m, scan(repoRoot()).declared);
   assert.deepEqual({ added, removed }, { added: [], removed: [] });
   assert.equal(serialize(manifest), readFileSync(MANIFEST_PATH, "utf8"));
+});
+
+// ---- the box deploy identity's folder is in its own Infisical project (ACA-2851 r6) ----
+
+const BOX_PROJECT = "academorix-box-deploy";
+const BOX_NAMES = ["ENCORE_CLIENT_ID", "ENCORE_CLIENT_SECRET", "DEPLOY_GUARD_TOKEN"];
+
+test("every box1-deploy row is a runtime row on /box/deploy in the project academorix-box-deploy, for staging and prod", async () => {
+  const m = await readManifest();
+  const boxRows = m.secrets.flatMap((r) =>
+    r.to
+      .filter((d) => d.at === "box1-deploy")
+      .map((d) => [r.name, d.env, d.target, d.path, d.project]),
+  );
+  assert.deepEqual(
+    boxRows.map(([name, env]) => `${name} ${env}`).sort(),
+    BOX_NAMES.flatMap((n) => [`${n} prod`, `${n} staging`]).sort(),
+  );
+  for (const [, , target, path, project] of boxRows) {
+    assert.deepEqual([target, path, project], ["runtime", "/box/deploy", BOX_PROJECT]);
+  }
+  // The plan carries the project, so the doctor asks it.
+  for (const env of ["staging", "prod"]) {
+    assert.deepEqual(
+      plan(m, { env, targets: ["runtime"] })
+        .filter((p) => p.at === "box1-deploy")
+        .map((p) => [p.name, p.path, p.project])
+        .sort(),
+      BOX_NAMES.map((n) => [n, "/box/deploy", BOX_PROJECT]).sort(),
+    );
+  }
+});
+
+test("DEPLOY_GUARD_TOKEN has runtime box1-deploy rows for staging and prod, and its github rows stay on /ci in the default project", async () => {
+  const m = await readManifest();
+  const row = m.secrets.find((r) => r.name === "DEPLOY_GUARD_TOKEN");
+  assert.ok(row);
+  assert.equal(row.infisical, "/ci");
+  for (const env of ["staging", "prod"]) {
+    const runtime = row.to.filter((d) => d.target === "runtime" && d.env === env);
+    assert.deepEqual(
+      runtime.map((d) => [d.at, d.path, d.project]),
+      [["box1-deploy", "/box/deploy", BOX_PROJECT]],
+    );
+  }
+  const github = row.to.filter((d) => d.target === "github");
+  assert.equal(github.length, 3);
+  assert.ok(github.every((d) => d.project === undefined && d.path === undefined));
+  // The two Encore client names keep their github rows on /ci in the default project too.
+  for (const name of ["ENCORE_CLIENT_ID", "ENCORE_CLIENT_SECRET"]) {
+    const r = m.secrets.find((x) => x.name === name);
+    assert.equal(r.infisical, "/ci");
+    assert.ok(r.to.filter((d) => d.target === "github").every((d) => d.project === undefined));
+  }
+});
+
+test("only a runtime row may name an Infisical project, and the name is a plain slug", () => {
+  const m = base();
+  m.secrets[0].to.push({ target: "github", env: "staging", at: "repo", project: BOX_PROJECT });
+  m.secrets[1].to.push({
+    target: "runtime",
+    env: "staging",
+    at: "box1-deploy",
+    project: "Bad Slug",
+  });
+  const errors = validate(m);
+  assert.ok(errors.some((e) => e.includes("project is only for runtime rows")));
+  assert.ok(errors.some((e) => e.includes("project must be an Infisical project slug")));
+  const ok = base();
+  ok.secrets[0].to.push({
+    target: "runtime",
+    env: "staging",
+    at: "box1-deploy",
+    project: BOX_PROJECT,
+  });
+  assert.deepEqual(validate(ok), []);
+});
+
+test("a named project is looked up by its id variable or its slug, never by the default project's id, slug or file", () => {
+  assert.equal(projectIdVariable(BOX_PROJECT), "INFISICAL_PROJECT_ID_ACADEMORIX_BOX_DEPLOY");
+  const defaults = {
+    INFISICAL_PROJECT_ID: "fake-default-id",
+    INFISICAL_PROJECT_SLUG: "fake-default-slug",
+  };
+  assert.deepEqual(infisicalProject("/nonexistent", defaults, BOX_PROJECT), {
+    workspaceSlug: BOX_PROJECT,
+  });
+  assert.deepEqual(
+    infisicalProject(
+      "/nonexistent",
+      { ...defaults, INFISICAL_PROJECT_ID_ACADEMORIX_BOX_DEPLOY: "fake-box-id" },
+      BOX_PROJECT,
+    ),
+    { workspaceId: "fake-box-id" },
+  );
+  // Without a name nothing changes: the default project's id.
+  assert.deepEqual(infisicalProject("/nonexistent", defaults), { workspaceId: "fake-default-id" });
 });
 
 // ---- generation and coverage on a small fake manifest ----

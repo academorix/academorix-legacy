@@ -25,6 +25,7 @@ import type {
 import {
   ADDON_OF,
   ADDON_SLUGS,
+  NOT_CONFIGURED_SLUGS,
   capsuleOf,
   statusOf,
   tableOf,
@@ -88,6 +89,30 @@ const notifyWords = (name: string, slug: AddOnSlug): AoNotify => ({
   list: `addon-${slug}`,
 });
 
+/** Shown where a Live page invites a visitor in: a Coming page says it is being built instead. */
+const COMING_NOTE = "We are building it and have no date to share yet.";
+const COMING_ANSWER =
+  "We are building it and have no date yet. Press Tell me when it is ready and we tell you when it opens.";
+
+/** An answer that tells a visitor the add-on is Live (the generated "How do I get it?"). */
+const saysLive = (a: string) => /\bis Live\b/.test(a);
+
+/**
+ * A step or a row that tells a visitor how to buy or switch the add-on on ("Add it in Apps: the
+ * owner switches on ..."; "Add the add-on: the owner"). A Coming page has nothing to buy, so they go.
+ */
+const isBuyStep = (title: string) => /^Add it in Apps$|^Add the add-on$/.test(title);
+
+/** The needs of a Coming page: what it will need, with no step or row that buys it. */
+function comingNeeds(needs: AddOnWords["needs"]): Pick<AddOnWords["needs"], "steps" | "third"> {
+  const items = needs.steps?.items.filter((i) => !isBuyStep(i.title)) ?? [];
+  const rows = needs.third?.rows.filter((r) => !isBuyStep(r.what)) ?? [];
+  return {
+    ...(items.length ? { steps: { title: "When it opens", items } } : {}),
+    ...(needs.third && rows.length ? { third: { ...needs.third, rows } } : {}),
+  };
+}
+
 const lastWord = (s: string) =>
   s
     .replace(/[.!?]+$/, "")
@@ -144,7 +169,7 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       ...(coming
         ? {
             notify: notifyWords(titleFor(slug), slug),
-            comingNote: "We are building it and have no date to share yet.",
+            comingNote: COMING_NOTE,
           }
         : { action: { label: "Book a demo", href: DEMO_HREF, variant: "primary" as const } }),
       all: { label: "See all add-ons", href: "/pricing/add-ons" },
@@ -196,22 +221,38 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       _key: "need",
       anchor: "need",
       label: "What you need",
-      title: w.needs.heading || "What you need",
-      plan: w.needs.plan,
+      // A Coming page counts no set-up steps ("A plan, then three steps"): it says what it will need.
+      title: coming ? "What it will need" : w.needs.heading || "What you need",
+      // Off sale (CTO 28 Nov): the plan box quotes no price and offers nothing to buy.
+      plan: coming
+        ? {
+            ...w.needs.plan,
+            text: `${[capsule.lead, ...capsule.lines].join(". ")}. Nothing is charged before it opens.`,
+          }
+        : w.needs.plan,
       plans: plansOf(slug),
-      ...(w.needs.steps ? { steps: w.needs.steps } : {}),
-      ...(w.needs.third ? { third: w.needs.third } : {}),
+      ...(coming
+        ? comingNeeds(w.needs)
+        : {
+            ...(w.needs.steps ? { steps: w.needs.steps } : {}),
+            ...(w.needs.third ? { third: w.needs.third } : {}),
+          }),
     };
-    sections.push(needsB(slug, brandNeeds(slug, needs)));
-    sections.push({
-      _type: "addOnPricing",
-      _key: "pricing",
-      anchor: "pricing",
-      label: "Price by plan",
-      title: "What it costs on each plan",
-      titleMark: "on each plan",
-      table: tableOf(slug),
-    });
+    sections.push(needsB(slug, brandNeeds(slug, needs, coming)));
+    // A Coming add-on has no price on any plan (every cell would say "Not on sale yet"), so its page
+    // shows no price table; its page navigation leaves Pricing out too (`AddOnSubnav`). An add-on that
+    // is Coming only because production is not configured for it yet (`NOT_CONFIGURED_SLUGS`,
+    // ACA-2971) keeps its price table: the owner kept it listed with its price.
+    if (!coming || NOT_CONFIGURED_SLUGS.includes(slug))
+      sections.push({
+        _type: "addOnPricing",
+        _key: "pricing",
+        anchor: "pricing",
+        label: "Price by plan",
+        title: "What it costs on each plan",
+        titleMark: "on each plan",
+        table: tableOf(slug),
+      });
     sections.push({
       _type: "addOnQuestions",
       _key: "faq",
@@ -219,7 +260,9 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       label: "Questions",
       title: "Plain answers",
       titleMark: "answers",
-      items: w.questions,
+      items: coming
+        ? w.questions.map((q) => (saysLive(q.a) ? { ...q, a: COMING_ANSWER } : q))
+        : w.questions,
     });
     const related = relatedOf(all, w);
     if (related.length)
@@ -239,8 +282,12 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
         eyebrow: "Add-ons",
         title: closing.headline,
         titleMark: closing.emphasis ?? lastWord(closing.headline),
-        body: closing.text,
-        primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        // A Coming page does not promise a set-up on the practice academy, and offers no demo of it:
+        // its one action leads back to the add-ons on sale.
+        body: coming ? COMING_NOTE : closing.text,
+        primary: coming
+          ? { label: "See all add-ons", href: "/pricing/add-ons", variant: "primary" }
+          : { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         secondary: { label: "Talk to sales", href: "/contact" },
         fine: "No VAT charged on Academorix prices.",
       });

@@ -803,3 +803,320 @@ describe("the public counter takes only the sites Worker's calls (ACA-2451)", ()
     await revokeAll(w);
   });
 });
+
+/*
+ * ACA-925 (SITE-T02): the origin caps held by the table itself, migration
+ * site_widget_counts_cap. Threat model for a public, unauthenticated counter that writes through a
+ * trigger, a CHECK and an advisory lock:
+ *   1. check flooding: the counter is rate limited per key, and what passes leaves a bounded
+ *      number of rows per academy and day (50 origins a key, 200 an academy, then "other");
+ *   2. lock contention: a new origin waits at most the function's lock_timeout and is then
+ *      folded, never failed; a counted origin and a full day take no lock at all; one lock key
+ *      per academy and day, so academies never wait for each other;
+ *   3. past the caps a new origin is stored as "other", by the table and not only by the code,
+ *      and the origin string itself is stored nowhere.
+ * Plus the purge: no row for a future day or a day the 400-day sweep already deleted, and a
+ * counted row's key columns cannot be renamed past the cap or out of the sweep's reach.
+ */
+describe("the table holds the origin caps itself (ACA-925, migration site_widget_counts_cap)", () => {
+  const TOKEN = "fake-sites-worker-token-for-the-test";
+  /** SEEN_KEY in site-widget-keys.ts: widget-seen calls a key admits a minute from one address. */
+  const SEEN_KEY_PER_MINUTE = 240;
+
+  const countsOf = async (w: World, keyId: string) =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ origin: string; listed: boolean; n: number }[]>(
+        `SELECT origin, listed, sum(n)::int AS n FROM site_widget_counts
+          WHERE tenant_id = ?::uuid AND key_id = ? GROUP BY origin, listed`,
+        [tid(em), keyId],
+      ),
+    );
+
+  /** A write straight to the table, as service code that skipped countWidgetEvent would make it. */
+  const insertRow = async (
+    w: World,
+    keyId: string,
+    origin: string,
+    listed: boolean,
+    dayOffset = 0,
+  ) =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO site_widget_counts (tenant_id, day, key_id, origin, widget, listed, event, n)
+         VALUES (?::uuid, current_date + ?::int, ?, ?, 'trial', ?, 'view', 1)
+         ON CONFLICT (tenant_id, day, key_id, origin, widget, listed, event)
+         DO UPDATE SET n = site_widget_counts.n + 1`,
+        [tid(em), dayOffset, keyId, origin, listed],
+      ),
+    );
+
+  /** Every distinct origin string an academy holds for a day (all keys, both flags). */
+  const originsOf = async (w: World) =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) =>
+      (
+        await em.execute<{ origin: string }[]>(
+          `SELECT DISTINCT origin FROM site_widget_counts
+            WHERE tenant_id = ?::uuid AND day = current_date`,
+          [tid(em)],
+        )
+      ).map((r) => r.origin),
+    );
+
+  it("new origins arriving at once never pass 50 for a key: the read-then-insert race is closed", async () => {
+    const w = await world("wke");
+    const k = await create(w, "Main website", ["www.elitesports.example"]);
+    const sent = Array.from(
+      { length: UNLISTED_ORIGINS_PER_DAY + 10 },
+      (_, i) => `https://race${i}.junk.example`,
+    );
+    // Every call reads the day's count before any of them inserts; the trigger decides under its lock.
+    await Promise.all(
+      sent.map((parent) =>
+        countWidgetEvent({ host: w.host, key: k.key, widget: "trial", parent, event: "view" }),
+      ),
+    );
+    const rows = await countsOf(w, k.id);
+    // Never past 50 named origins. Exactly 50 unless the machine is so slow that a waiter hits
+    // the lock_timeout, which folds it into "other" too: the bound only ever tightens.
+    const named = rows.filter((r) => r.origin !== OTHER_ORIGIN).length;
+    expect(named).toBeLessThanOrEqual(UNLISTED_ORIGINS_PER_DAY);
+    expect(rows.find((r) => r.origin === OTHER_ORIGIN)?.n).toBe(sent.length - named);
+    expect(rows.reduce((sum, r) => sum + r.n, 0)).toBe(sent.length);
+    // The folded origins are stored nowhere: every string held is one of those counted by name.
+    const held = (await originsOf(w)).filter((o) => o !== OTHER_ORIGIN);
+    expect(held.length).toBe(named);
+    expect(held.every((o) => sent.includes(o))).toBe(true);
+    await revokeAll(w);
+  });
+
+  it("a write that skips the code is folded the same way; a site named exactly is never folded; a path is refused", async () => {
+    const w = await world("wkf");
+    const k = await create(w, "Main website", ["www.elitesports.example"]);
+    for (let i = 0; i < UNLISTED_ORIGINS_PER_DAY + 3; i++)
+      await insertRow(w, k.id, `https://direct${i}.junk.example`, false);
+    await insertRow(w, k.id, "https://direct0.junk.example", false);
+    await insertRow(w, k.id, "https://www.elitesports.example", true);
+    const rows = await countsOf(w, k.id);
+    const unlisted = rows.filter((r) => !r.listed);
+    expect(unlisted.length).toBe(UNLISTED_ORIGINS_PER_DAY + 1);
+    expect(unlisted.find((r) => r.origin === OTHER_ORIGIN)?.n).toBe(3);
+    expect(unlisted.find((r) => r.origin === "https://direct0.junk.example")?.n).toBe(2);
+    expect(rows.find((r) => r.listed)).toEqual({
+      origin: "https://www.elitesports.example",
+      listed: true,
+      n: 1,
+    });
+    // The three past the cap left no trace of their own.
+    const held = await originsOf(w);
+    for (let i = UNLISTED_ORIGINS_PER_DAY; i < UNLISTED_ORIGINS_PER_DAY + 3; i++)
+      expect(held).not.toContain(`https://direct${i}.junk.example`);
+    // The shape is checked on a key with room (a full key would fold any new origin to "other").
+    for (const bad of [
+      "https://x.junk.example/a/path",
+      "javascript:alert(1)",
+      "https://a b.junk.example",
+    ])
+      expect(await code(insertRow(w, "key-shape", bad, false)), bad).not.toBe("ok");
+    await revokeAll(w);
+  });
+
+  it("the academy holds at most 200 origins a day across its keys, in one statement too; another academy is not touched", async () => {
+    const w = await world("wkg");
+    const other = await world("wkh");
+    const orm = await getOrm();
+    // 205 new origins over five keys in ONE statement (41 a key, under the key cap): the table
+    // stops at the academy's 200 and folds the last five (one "other" row for each key).
+    await withTenant(orm, { tenantID: w.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO site_widget_counts (tenant_id, day, key_id, origin, widget, listed, event, n)
+         SELECT ?::uuid, current_date, 'key-' || (g % 5), 'https://bulk' || g || '.junk.example',
+                'trial', false, 'view', 1
+           FROM generate_series(1, ?) AS g`,
+        [tid(em), UNLISTED_ORIGINS_PER_DAY_ACADEMY + 5],
+      ),
+    );
+    await insertRow(w, "key-9", "https://late.junk.example", false);
+    const [totals] = await withTenant(orm, { tenantID: w.tenantId }, (em) =>
+      em.execute<{ origins: number; folded: number; n: number }[]>(
+        `SELECT count(DISTINCT (key_id, origin)) FILTER (WHERE origin <> 'other')::int AS origins,
+                coalesce(sum(n) FILTER (WHERE origin = 'other'), 0)::int AS folded,
+                sum(n)::int AS n
+           FROM site_widget_counts WHERE tenant_id = ?::uuid AND day = current_date`,
+        [tid(em)],
+      ),
+    );
+    expect(totals).toEqual({
+      origins: UNLISTED_ORIGINS_PER_DAY_ACADEMY,
+      folded: 6,
+      n: UNLISTED_ORIGINS_PER_DAY_ACADEMY + 6,
+    });
+    expect(await originsOf(w)).not.toContain("https://late.junk.example");
+    // The other academy's day is its own: same key name, same origin, counted by name.
+    await insertRow(other, "key-9", "https://late.junk.example", false);
+    expect(await originsOf(other)).toEqual(["https://late.junk.example"]);
+  });
+
+  it("a flood through the public counter is rate limited per key, and what passes keeps 50 origins of the key", async () => {
+    const w = await world("wki");
+    const k = await create(w, "Main website", ["www.elitesports.example"]);
+    let admitted = 0;
+    let refused = "";
+    setSitesWorkerTokenForTests(TOKEN);
+    try {
+      // A fixed window admits up to twice its allowance across a boundary, never more.
+      for (let i = 0; i <= 2 * SEEN_KEY_PER_MINUTE && refused === ""; i++) {
+        const r = await code(
+          marketing.widgetSeen({
+            workerToken: TOKEN,
+            host: w.host,
+            key: k.key,
+            widget: "trial",
+            parent: `https://flood${i}.junk.example`,
+          }),
+        );
+        if (r === "ok") admitted++;
+        else refused = r;
+      }
+    } finally {
+      setSitesWorkerTokenForTests(null);
+    }
+    expect(refused).toBe("resource_exhausted");
+    expect(admitted).toBeGreaterThanOrEqual(SEEN_KEY_PER_MINUTE);
+    expect(admitted).toBeLessThanOrEqual(2 * SEEN_KEY_PER_MINUTE);
+    const rows = await countsOf(w, k.id);
+    expect(rows.filter((r) => r.origin !== OTHER_ORIGIN).length).toBe(UNLISTED_ORIGINS_PER_DAY);
+    expect(rows.find((r) => r.origin === OTHER_ORIGIN)?.n).toBe(
+      admitted - UNLISTED_ORIGINS_PER_DAY,
+    );
+    expect(rows.reduce((sum, r) => sum + r.n, 0)).toBe(admitted);
+    await revokeAll(w);
+  }, 180_000);
+
+  it("a new origin waits at most the lock_timeout for the academy's lock, then is folded; a counted origin never waits", async () => {
+    const w = await world("wkj");
+    const k = await create(w, "Main website", ["www.elitesports.example"]);
+    const view = (parent: string) =>
+      countWidgetEvent({ host: w.host, key: k.key, widget: "trial", parent, event: "view" });
+    await view("https://known.junk.example");
+    const orm = await getOrm();
+    let held: () => void = () => undefined;
+    const lockHeld = new Promise<void>((resolve) => {
+      held = () => resolve();
+    });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = () => resolve();
+    });
+    // Another transaction holds the academy's lock for today (as a slow writer would).
+    const holder = withTenant(orm, { tenantID: w.tenantId }, async (em) => {
+      await em.execute(
+        `SELECT pg_advisory_xact_lock(hashtextextended(
+           'site_widget_counts:' || ?::uuid::text || ':' || to_char(current_date, 'YYYY-MM-DD'), 0))`,
+        [tid(em)],
+      );
+      held();
+      await gate;
+    });
+    await lockHeld;
+    // A safety net only: if the wait were unbounded, the holder lets go after 10 s and the
+    // assertions below fail instead of the test hanging.
+    const safety = setTimeout(release, 10_000);
+    const started = Date.now();
+    await view("https://blocked.junk.example");
+    await view("https://known.junk.example");
+    const waited = Date.now() - started;
+    clearTimeout(safety);
+    release();
+    await holder;
+    expect(waited).toBeLessThan(5_000);
+    const rows = await countsOf(w, k.id);
+    expect(rows.find((r) => r.origin === OTHER_ORIGIN)?.n).toBe(1);
+    expect(rows.find((r) => r.origin === "https://known.junk.example")?.n).toBe(2);
+    expect(await originsOf(w)).not.toContain("https://blocked.junk.example");
+    // The bound is the function's own setting, not the caller's.
+    const [fn] = await withTenant(orm, { tenantID: w.tenantId }, (em) =>
+      em.execute<{ config: string[] | null }[]>(
+        `SELECT proconfig AS config FROM pg_proc WHERE proname = 'site_widget_counts_cap'`,
+      ),
+    );
+    expect(fn?.config ?? []).toContain("lock_timeout=1s");
+    await revokeAll(w);
+  }, 60_000);
+
+  it("only a new origin below the cap takes the lock: a counted origin and a full day take none", async () => {
+    const w = await world("wkk");
+    const orm = await getOrm();
+    /** Insert in a transaction and say whether it now holds an advisory lock. */
+    const locksAfter = (keyId: string, origin: string) =>
+      withTenant(orm, { tenantID: w.tenantId }, async (em) => {
+        await em.execute(
+          `INSERT INTO site_widget_counts (tenant_id, day, key_id, origin, widget, listed, event, n)
+           VALUES (?::uuid, current_date, ?, ?, 'trial', false, 'view', 1)
+           ON CONFLICT (tenant_id, day, key_id, origin, widget, listed, event)
+           DO UPDATE SET n = site_widget_counts.n + 1`,
+          [tid(em), keyId, origin],
+        );
+        const [r] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM pg_locks
+            WHERE locktype = 'advisory' AND pid = pg_backend_pid() AND granted`,
+        );
+        return r?.n ?? 0;
+      });
+    expect(await locksAfter("key-1", "https://first.junk.example")).toBe(1);
+    expect(await locksAfter("key-1", "https://first.junk.example")).toBe(0);
+    for (let i = 1; i < UNLISTED_ORIGINS_PER_DAY; i++)
+      await insertRow(w, "key-1", `https://fill${i}.junk.example`, false);
+    // The key's day is full: a flood of new origins folds at once, without queueing on the lock.
+    expect(await locksAfter("key-1", "https://past.junk.example")).toBe(0);
+    expect(await originsOf(w)).not.toContain("https://past.junk.example");
+  });
+
+  it("refuses a row the 400-day purge could not reach; the sweep keeps the window and drops a deleted key's counts", async () => {
+    const w = await world("wkl");
+    const k = await create(w, "Main website", ["www.elitesports.example"]);
+    const site = "https://www.elitesports.example";
+    expect(await code(insertRow(w, k.id, site, true, 1))).not.toBe("ok");
+    expect(await code(insertRow(w, k.id, site, true, 3650))).not.toBe("ok");
+    expect(await code(insertRow(w, k.id, site, true, -401))).not.toBe("ok");
+    expect(await code(insertRow(w, k.id, site, true, -400))).toBe("ok");
+    expect(await code(insertRow(w, k.id, site, true, 0))).toBe("ok");
+    const orm = await getOrm();
+    const days = async () =>
+      withTenant(orm, { tenantID: w.tenantId }, async (em) =>
+        (
+          await em.execute<{ age: number }[]>(
+            `SELECT (current_date - day)::int AS age FROM site_widget_counts
+              WHERE tenant_id = ?::uuid AND key_id = ? ORDER BY age`,
+            [tid(em), k.id],
+          )
+        ).map((r) => r.age),
+      );
+    // A counted row cannot be renamed or moved out of the window afterwards; its count still moves.
+    const update = (set: string) =>
+      withTenant(orm, { tenantID: w.tenantId }, (em) =>
+        em.execute(
+          `UPDATE site_widget_counts SET ${set} WHERE tenant_id = ?::uuid AND key_id = ?`,
+          [tid(em), k.id],
+        ),
+      );
+    expect(await code(update(`origin = 'https://renamed.junk.example'`))).not.toBe("ok");
+    expect(await code(update(`day = current_date + 30`))).not.toBe("ok");
+    expect(await code(update(`listed = false`))).not.toBe("ok");
+    expect(await code(update(`key_id = 'key-elsewhere'`))).not.toBe("ok");
+    expect(await code(update(`n = n + 1`))).toBe("ok");
+    await sweepWidgetKeys(w.tenantId);
+    expect(await days()).toEqual([0, 400]);
+    // A key stopped 90 days ago is deleted with every count it holds.
+    await marketing.revokeWidgetKey({ idempotencyKey: idem(), id: k.id }, as(fresh(w.owner)));
+    await withTenant(orm, { tenantID: w.tenantId }, (em) =>
+      em.execute(
+        `UPDATE site_widget_keys SET revoked_at = now() - interval '91 days'
+          WHERE tenant_id = ?::uuid AND id = ?`,
+        [tid(em), k.id],
+      ),
+    );
+    const swept = await sweepWidgetKeys(w.tenantId);
+    expect(swept.counts).toBeGreaterThanOrEqual(2);
+    expect(await days()).toEqual([]);
+  });
+});

@@ -1,4 +1,11 @@
-import { isIdentityError, isPasskeyCancel, passkeyErrorName } from "@academorix/identity";
+import {
+  isIdentityError,
+  isPasskeyCancel,
+  isPasskeyCeremonyFailure,
+  passkeyErrorName,
+  passkeyFailure,
+  type PasskeyCeremony,
+} from "@academorix/identity";
 
 import type { AcademorixMessageKey } from "./message";
 
@@ -28,17 +35,27 @@ export function signInNotice(e: unknown, method: AuthMethodTried): AcademorixMes
   return method === "passkey" && passkeyCancelled(e) ? "auth.signIn.passkeyNotUsed" : null;
 }
 
-export function authErrorKey(e: unknown, method: AuthMethodTried): AcademorixMessageKey | null {
+export function authErrorKey(
+  e: unknown,
+  method: AuthMethodTried,
+  ceremony: PasskeyCeremony = "sign_in",
+): AcademorixMessageKey | null {
   if (isIdentityError(e, "cancelled")) return null;
   if (method === "passkey") {
-    const why = passkeyErrorName(e);
-    // Dismissed, timed out, or no passkey for this app on the device.
-    if (isPasskeyCancel(why)) return null;
-    if (why === "SecurityError" || isIdentityError(e, "method_unavailable"))
-      return "mobile.security.passkeyNotConfigured";
-    if (why === "NotSupportedError") return "auth.passkey.error.NotSupportedError";
+    if (isIdentityError(e, "method_unavailable")) return "mobile.security.passkeyNotConfigured";
     if (isIdentityError(e, "unauthenticated") || isIdentityError(e, "invalid_credentials"))
       return "mobile.auth.error.passkey";
+    // The one shared map (ACA-2765): dismissed or timed out says nothing here (sign-in has its
+    // neutral line); every other failure is its plain line. Signing in has other ways (the email
+    // link, a password); adding a passkey has none to offer.
+    const failure = passkeyFailure(e, {
+      ceremony,
+      otherWay: ceremony === "sign_in",
+      surface: "app",
+    });
+    if (failure.cancelled) return null;
+    // A server or network answer keeps its own words below.
+    if (isPasskeyCeremonyFailure(e)) return failure.copyKey;
   }
   if (isIdentityError(e, "console_only")) return "mobile.auth.error.consoleOnly";
   if (isIdentityError(e, "rate_limited")) return "mobile.auth.error.rateLimited";

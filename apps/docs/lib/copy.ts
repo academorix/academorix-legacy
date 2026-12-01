@@ -42,6 +42,29 @@ export interface HelpCopy {
   notFoundTitle: string;
   notFoundBody: string;
   backHome: string;
+  /**
+   * The Help Centre Assistant (ACA-2732), shown only while the backend's `ai.publicHelp` and
+   * `ai.publicHelp.docs` are on: the top bar button, the search dialog's row and its answer view.
+   */
+  assistant: {
+    /** The top bar button and the answer view's heading. */
+    open: string;
+    /** The search dialog's row; the typed words follow it. */
+    askRow: string;
+    asking: string;
+    byline: string;
+    thinking: string;
+    fromPages: string;
+    /** A source number's accessible name (ui.md "Sources in AI answers"). */
+    source: (n: number, title: string) => string;
+    privacy: string;
+    notFound: string;
+    limited: string;
+    unavailable: string;
+    contact: string;
+    back: string;
+    emptyPrompt: string;
+  };
   /** Guide visuals and lists (ACA-2351). `{len}` is a video's length, `{n}` a count. */
   guides: {
     popular: string;
@@ -109,6 +132,25 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Page not found",
     notFoundBody: "This page doesn't exist or has moved. Search the Help Centre instead.",
     backHome: "Back to the Help Centre",
+    assistant: {
+      open: "Ask the Assistant",
+      askRow: "Ask the Assistant, help pages only",
+      asking: "Asking about",
+      byline: "Written by Academorix AI from the Help Centre",
+      thinking: "Looking through the help pages…",
+      fromPages: "From these pages",
+      source: (n, title) => `Source ${n}: Help Centre page, ${title}`,
+      privacy:
+        "Answers come from the public help pages only, never from your academy's records. Don't type a child's name, contact details or health details.",
+      notFound:
+        "The help pages don't answer this yet. Try other words, search the pages or contact support.",
+      limited:
+        "You've asked a lot of questions in the last hour. Try again later, or search the pages.",
+      unavailable: "The Assistant can't answer right now. Search the pages or contact support.",
+      contact: "Contact support instead",
+      back: "Back to search results",
+      emptyPrompt: "Type a question about Academorix in the field above.",
+    },
     guides: {
       popular: "Popular guides",
       latest: "New guides",
@@ -191,6 +233,24 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "الصفحة غير موجودة",
     notFoundBody: "هذه الصفحة غير موجودة أو نُقلت. ابحث في مركز المساعدة بدلاً من ذلك.",
     backHome: "العودة إلى مركز المساعدة",
+    assistant: {
+      open: "اسأل المساعد",
+      askRow: "اسأل المساعد، من صفحات المساعدة فقط",
+      asking: "تسأل عن",
+      byline: "كتبه Academorix AI من مركز المساعدة",
+      thinking: "نبحث في صفحات المساعدة…",
+      fromPages: "من هذه الصفحات",
+      source: (n, title) => `المصدر ${n}: صفحة في مركز المساعدة، ${title}`,
+      privacy:
+        "تأتي الإجابات من صفحات المساعدة العامة فقط، ولا تأتي أبدًا من سجلات أكاديميتك. لا تكتب اسم طفل أو بيانات تواصل أو تفاصيل صحية.",
+      notFound:
+        "لا تجيب صفحات المساعدة عن هذا بعد. جرّب كلمات أخرى، أو ابحث في الصفحات، أو تواصل مع الدعم.",
+      limited: "طرحت أسئلة كثيرة خلال الساعة الماضية. حاول لاحقًا، أو ابحث في الصفحات.",
+      unavailable: "لا يستطيع المساعد الإجابة الآن. ابحث في الصفحات أو تواصل مع الدعم.",
+      contact: "تواصل مع الدعم بدلًا من ذلك",
+      back: "العودة إلى نتائج البحث",
+      emptyPrompt: "اكتب سؤالًا عن Academorix في الحقل أعلاه.",
+    },
     guides: {
       popular: "الأدلة الشائعة",
       latest: "أدلة جديدة",
@@ -282,6 +342,26 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Страница не найдена",
     notFoundBody: "Такой страницы нет или она перемещена. Попробуйте поиск по Справочному центру.",
     backHome: "Вернуться в Справочный центр",
+    assistant: {
+      open: "Спросить ассистента",
+      askRow: "Спросить ассистента, только по страницам справки",
+      asking: "Вопрос",
+      byline: "Ответ Academorix AI по страницам Справочного центра",
+      thinking: "Ищем в страницах справки…",
+      fromPages: "Из этих страниц",
+      source: (n, title) => `Источник ${n}: страница справки, ${title}`,
+      privacy:
+        "Ответы берутся только из открытых страниц справки и никогда из данных вашей академии. Не указывайте имя ребёнка, контакты или сведения о здоровье.",
+      notFound:
+        "В страницах справки пока нет ответа на этот вопрос. Попробуйте другие слова, поищите по страницам или напишите в поддержку.",
+      limited:
+        "За последний час вы задали много вопросов. Попробуйте позже или поищите по страницам.",
+      unavailable:
+        "Ассистент сейчас не может ответить. Поищите по страницам или напишите в поддержку.",
+      contact: "Написать в поддержку",
+      back: "Назад к результатам поиска",
+      emptyPrompt: "Введите вопрос об Academorix в поле выше.",
+    },
     guides: {
       popular: "Популярные руководства",
       latest: "Новые руководства",

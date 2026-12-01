@@ -1,7 +1,8 @@
-import { isIdentityError, isPasskeyCancel, passkeyErrorName } from "@academorix/identity";
+import { isIdentityError, passkeyFailure } from "@academorix/identity";
 import type { SignInOutcome } from "@academorix/identity";
 import { createWebSafeStore } from "@academorix/logic/react";
-import { ArrowLeft, CircleInfo, Fingerprint, Smartphone } from "@gravity-ui/icons";
+import { OtherWays } from "@academorix/web-ui/lock";
+import { ArrowLeft, CircleInfo, Fingerprint } from "@gravity-ui/icons";
 import { Alert, Button, Card, FieldError, Input, InputOTP, Label, TextField } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -35,6 +36,7 @@ import {
   type Step,
   type StepEvent,
 } from "@/lib/sign-in";
+import { reportPasskeyFailure } from "@/lib/passkey-failure";
 import { createSubmitGuard } from "@/lib/submit-guard";
 import { TextDivider } from "@/ui";
 
@@ -152,10 +154,13 @@ export function SignIn({
       // The email field's passkey autofill is opportunistic: a dismissed prompt says nothing.
       if (autoFill) return;
       const c = classify(e);
-      const name = passkeyErrorName(e);
+      // Reported value-free whatever it was (ACA-2765), a closed prompt too.
+      reportPasskeyFailure(e, "sign_in");
+      // The one shared map; the emailed code is the other way in here.
+      const failure = passkeyFailure(e, { ceremony: "sign_in", otherWay: true });
       // Closed, cancelled or timed out: not an error (ui.md 5g.8, the console's shared helper).
       const closed =
-        c.problem === "cancelled" || isIdentityError(e, "cancelled") || isPasskeyCancel(name);
+        c.problem === "cancelled" || isIdentityError(e, "cancelled") || failure.cancelled;
       if (c.problem === "network") show(c, "passkey");
       else if (closed) {
         // Back to where the person was: the emailed code is the other way in (ACA-2432).
@@ -167,9 +172,8 @@ export function SignIn({
         setProblem({ text: t(next.line), detail: null, neutral: true });
         if (next.focusEmail) emailInput.current?.focus();
       } else {
-        // A real failure: one plain sentence, no error name.
-        const key = `auth.passkey.error.${name}`;
-        setProblem({ text: t.dynamic(key, key), detail: null });
+        // A real failure: one plain sentence from the shared map, no error name (ACA-2765).
+        setProblem({ text: t(failure.copyKey), detail: null });
       }
     } finally {
       if (!autoFill) setBusy(null);
@@ -497,20 +501,17 @@ export function SignIn({
           ) : null}
 
           {step === "code" || step === "backup" ? (
-            <div className="flex flex-col items-start gap-1">
-              <Button
-                size="sm"
-                variant="ghost"
-                onPress={() => {
-                  go({ type: "switch_factor" });
-                  setCode("");
-                  setProblem(null);
-                }}
-              >
-                <Smartphone aria-hidden className="size-4" />
-                {t(step === "code" ? "auth.twoFactor.useBackup" : "auth.twoFactor.useApp")}
-              </Button>
-            </div>
+            // The shared "Use another way" (ACA-2707): this step is asked only of an account with an
+            // authenticator app, whose enrolment issued backup codes, so these are its two ways.
+            <OtherWays
+              isDisabled={busy !== null}
+              ways={[step === "code" ? "backup" : "totp"]}
+              onPick={() => {
+                go({ type: "switch_factor" });
+                setCode("");
+                setProblem(null);
+              }}
+            />
           ) : null}
 
           {typeof window.PublicKeyCredential !== "undefined" ? (

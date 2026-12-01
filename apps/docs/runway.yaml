@@ -101,6 +101,7 @@ legacy:
   triggers:
     - apps/docs/**
     - packages/academorix/brand/**
+    - packages/figentra/chunk-reload/**
     - packages/figentra/theming/**
     - pnpm-lock.yaml
     - tools/scripts/deploy-frontends.sh

@@ -56,7 +56,11 @@ const nextConfig = {
       },
     ];
   },
-  transpilePackages: ["@academorix/brand"],
+  transpilePackages: [
+    "@academorix/brand",
+    "@academorix/chunk-reload",
+    "@academorix/console-notice",
+  ],
   turbopack: {
     resolveAlias: {
       // Workspace packages are read from source (tools/scripts/source-aliases.mjs), as in apps/web.

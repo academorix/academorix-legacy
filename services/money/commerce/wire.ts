@@ -301,6 +301,69 @@ export interface DeskCardChargeWire {
   last4: string | null;
 }
 
+/**
+ * Why the desk cannot take a card-present payment now (Stripe Terminal, ACA-2792 wave h5), the first that applies:
+ * the academy's Ops switch is off; it has no Stripe account; Stripe does not offer Terminal in that account's
+ * country (today the UAE and Qatar); the account does not take card payments yet; no reader location is set on it.
+ */
+export type TerminalBlockerWire =
+  | "switch_off"
+  | "no_account"
+  | "not_offered"
+  | "account_inactive"
+  | "no_location";
+
+/** The card terminal's Stripe location on the academy's account: ids and the desk's name, never a person. */
+export interface TerminalLocationWire {
+  /** Stripe's location id (`tml_…`), which the staff app's SDK connects a reader at. */
+  id: string;
+  displayName: string;
+  /** ISO 3166 alpha-2. */
+  country: string;
+}
+
+/** The academy's card terminal (Stripe Terminal) as the desk and the payment settings see it. */
+export interface TerminalStatusWire {
+  /** True only when `blocker` is null: the desk may take a card-present payment. */
+  ready: boolean;
+  blocker: TerminalBlockerWire | null;
+  /** The academy's Ops switch `peripherals.cardTerminal` (off everywhere until an operator turns it on). */
+  academySwitch: boolean;
+  /** Stripe offers Terminal in the academy's Stripe account country. */
+  offered: boolean;
+  /** When the list of countries was checked against Stripe's documents (ISO date). */
+  offeredCheckedOn: string;
+  /** The country of the academy's Stripe account (ISO alpha-2), or null without one. */
+  accountCountry: string | null;
+  /** The academy's Stripe account takes card payments. */
+  accountActive: boolean;
+  /** The reader location on the current account, or null when none is set there. */
+  location: TerminalLocationWire | null;
+}
+
+/**
+ * A connection token for the staff app's Stripe Terminal SDK, minted on the academy's own account and limited to its
+ * reader location. Handed to the SDK once; never stored, logged or audited.
+ */
+export interface TerminalConnectionTokenWire {
+  secret: string;
+  locationId: string;
+}
+
+/**
+ * A card-present payment started at the desk: the staff app's Stripe Terminal SDK retrieves it with `clientSecret`,
+ * collects the card on the reader (or Tap to Pay) and confirms it. The card never reaches us; the invoice settles when
+ * the provider's signed webhook confirms.
+ */
+export interface TerminalPaymentWire {
+  /** Our payment intent id (`pi_…` public id). */
+  intentId: string;
+  clientSecret: string;
+  amount: Money;
+  /** The provider's answer, normally `requires_payment_method`. */
+  status: string;
+}
+
 export interface PaymentResultWire {
   invoice: InvoiceWire;
   fromWallet: Money;
@@ -497,6 +560,137 @@ export interface ShopCatalogueWire {
     description: string | null;
     products: ShopCatalogueProductWire[];
   }[];
+}
+
+/**
+ * Why a Shop stock level changed (ACA-774). `sold` / `returned` come from orders; `issued` is kit
+ * handed out at registration and `issue_reversed` its compensating movement when the registration
+ * is declined or withdrawn (ACA-1912).
+ */
+export type ShopStockReason =
+  | "received"
+  | "adjusted"
+  | "counted"
+  | "transfer_in"
+  | "transfer_out"
+  | "sold"
+  | "returned"
+  | "issued"
+  | "issue_reversed";
+
+/** One product (and size) at one node: how many are on the shelf (staff only). */
+export interface ShopStockLevelWire {
+  productId: string;
+  productName: string;
+  /** The size; null for a product without sizes. */
+  variant: string | null;
+  scopeId: string;
+  scopeName: string | null;
+  onHand: number;
+  /** "Running low" at or below this many; null when not set. */
+  lowAt: number | null;
+  low: boolean;
+  version: number;
+  updatedAt: string;
+}
+
+/** One movement in the stock history (append-only). */
+export interface ShopStockMovementWire {
+  id: string;
+  productId: string;
+  variant: string | null;
+  scopeId: string;
+  reason: ShopStockReason;
+  /** Signed: what the movement added (positive) or took (negative). */
+  delta: number;
+  onHandAfter: number;
+  /** Both halves of a transfer carry the same id. */
+  transferId: string | null;
+  orderId: string | null;
+  /** The stocktake a `counted` movement was posted from (ACA-776); null otherwise. */
+  stocktakeId: string | null;
+  /** The registration kit was handed out for (`issued` / `issue_reversed`, ACA-1912); null otherwise. */
+  registrationId: string | null;
+  /** The member the kit was handed to, when the registration named one; null otherwise. */
+  athleteId: string | null;
+  /** The `issued` movement an `issue_reversed` movement compensates; null otherwise. */
+  reversesId: string | null;
+  note: string | null;
+  /** The staff member who recorded it; null for a system job. */
+  byUserId: string | null;
+  createdAt: string;
+}
+
+/** Where a Shop stocktake is (ACA-776): counting, posted to the shelf, or cancelled. */
+export type ShopStocktakeStatus = "open" | "posted" | "cancelled";
+
+/** A whole-branch count of kit stock (staff only). */
+export interface ShopStocktakeWire {
+  id: string;
+  scopeId: string;
+  scopeName: string | null;
+  status: ShopStocktakeStatus;
+  note: string | null;
+  /** Products (and sizes) on the sheet. */
+  lineCount: number;
+  /** Lines with a count recorded. */
+  countedCount: number;
+  /** Items the counted lines differ from the shelf they were opened against, summed unsigned. */
+  varianceUnits: number;
+  openedByUserId: string | null;
+  openedAt: string;
+  /** Who posted or cancelled it, and when; null while open. */
+  closedByUserId: string | null;
+  closedAt: string | null;
+  version: number;
+}
+
+/** One product (and size) on a stocktake sheet. */
+export interface ShopStocktakeLineWire {
+  productId: string;
+  productName: string;
+  /** The size; null for a product without sizes. */
+  variant: string | null;
+  /** The shelf when the stocktake was opened. */
+  expected: number;
+  /** What was counted; null until counted. */
+  counted: number | null;
+  /** counted − expected; null until counted. */
+  variance: number | null;
+  /** The change posting made to the shelf; null until posted (or when not counted). */
+  postedDelta: number | null;
+  countedAt: string | null;
+}
+
+/** A stocktake with its sheet. */
+export interface ShopStocktakeDetailWire {
+  stocktake: ShopStocktakeWire;
+  lines: ShopStocktakeLineWire[];
+}
+
+/**
+ * One line of kit handed out from stock at registration (ACA-1912): the `issued` movement on the
+ * one stock ledger, read back for the registration it was handed out for. Staff only.
+ */
+export interface RegistrationKitLineWire {
+  /** The `issued` movement (ssm_…). */
+  movementId: string;
+  registrationId: string;
+  /** The member the kit was handed to; null when the registration named no athlete yet. */
+  athleteId: string | null;
+  productId: string;
+  productName: string;
+  /** The size; null for a product without sizes. */
+  variant: string | null;
+  /** The node (branch) whose shelf it came from. */
+  scopeId: string;
+  /** How many were handed out (a positive whole number). */
+  quantity: number;
+  byUserId: string | null;
+  issuedAt: string;
+  /** The compensating `issue_reversed` movement; null while the kit is still handed out. */
+  reversalMovementId: string | null;
+  reversedAt: string | null;
 }
 
 export interface MembershipWire {
@@ -757,4 +951,114 @@ export interface CardSetupWire {
   customerRef: string;
   /** The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform. */
   stripeAccountId: string | null;
+}
+
+/** An athlete on a school billing account with the school's share (ACA-783). */
+export interface BillingAccountAthleteWire {
+  athleteId: string;
+  /** `percent` (a whole percent, 1 to 100) or `fixed_minor` (an integer in minor units). */
+  splitKind: "percent" | "fixed_minor";
+  splitValue: number;
+  validFrom: string;
+  validTo: string | null;
+}
+
+/** A school's postal address on its invoices (every part present). */
+export interface SchoolAddressWire {
+  street: string;
+  buildingNumber: string;
+  district: string;
+  city: string;
+  postalCode: string;
+  /** ISO 3166-1 alpha-2. */
+  country: string;
+  additionalNumber?: string;
+}
+
+/**
+ * A school billing account as finance staff see it (ACA-783). The contact is a person at the
+ * school, not a user: personal data, shown to `finance.manage` staff only.
+ */
+export interface BillingAccountWire {
+  id: string;
+  kind: "school";
+  legalName: string;
+  taxNumber: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  termsDays: number;
+  currency: string;
+  status: "active" | "archived";
+  address: SchoolAddressWire | null;
+  version: number;
+  athleteCount: number;
+  purchaseOrderCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * A purchase order under an account. `capMinor` (VAT included) is a hard cap; `drawnMinor` is the
+ * total of its invoices that are not void, `remainingMinor` what is left (null: no limit).
+ */
+export interface PurchaseOrderWire {
+  id: string;
+  accountId: string;
+  number: string;
+  capMinor: number | null;
+  drawnMinor: number;
+  remainingMinor: number | null;
+  validFrom: string;
+  validTo: string | null;
+  status: "open" | "closed";
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One school invoice on an account's record (ACA-783): an ordinary invoice billed to the school. */
+export interface SchoolInvoiceWire {
+  invoiceId: string;
+  number: string;
+  /** `direct`: lines typed for the school; `split`: the school's shares of a split charge. */
+  kind: "direct" | "split";
+  status: string;
+  issuedOn: string;
+  dueOn: string;
+  total: Money;
+  amountDue: Money;
+  purchaseOrderId: string | null;
+  purchaseOrderNumber: string | null;
+  /** Athletes covered by a split invoice (0 for a direct one). */
+  athleteCount: number;
+}
+
+/** One athlete's part of a split charge, as quoted or issued (integer minor units, before VAT). */
+export interface SchoolSplitAthleteWire {
+  athleteId: string;
+  athleteName: string;
+  charge: Money;
+  shares: {
+    accountId: string;
+    accountName: string;
+    splitKind: "percent" | "fixed_minor";
+    splitValue: number;
+    share: Money;
+  }[];
+  family: Money;
+  /** Whether a payer is known for the family's part (none needed when it is zero). */
+  payerKnown: boolean;
+}
+
+/** `quoteSchoolSplit`: how a charge divides, per athlete and per account (before VAT). */
+export interface SchoolSplitQuoteWire {
+  athletes: SchoolSplitAthleteWire[];
+  accounts: { accountId: string; accountName: string; athleteCount: number; total: Money }[];
+  family: Money;
+}
+
+/** `issueSchoolSplitCharge`: the invoices it issued. */
+export interface SchoolSplitResultWire {
+  schoolInvoices: { accountId: string; invoiceId: string; number: string; total: Money }[];
+  familyInvoices: { athleteId: string; invoiceId: string; number: string; total: Money }[];
 }

@@ -16,10 +16,13 @@ const TENANT_TABLES = [
   "timeline_marks",
   "session_starts",
   "consents",
+  // ACA-2584: paper consent forms (append-only evidence)
+  "consent_paper_forms",
   "access_log",
   "safeguarding_cases",
   "case_counters",
   "credentials",
+  "credential_training",
   "safety_settings",
   "incidents",
   "emergency_broadcasts",

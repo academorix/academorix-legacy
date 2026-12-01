@@ -45,6 +45,7 @@ import type {
   FamilyConsentReportWire,
   FamilyConsentStatusWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * First-use family consent (owner decision of 27 Nov 2026, FIG-88; domain safety/family-consent.ts).
@@ -166,6 +167,19 @@ async function decide(
   });
 }
 
+/**
+ * Consent is the guardian's own act (CTO ruling of 28 Nov 2026): inside a support session (an
+ * operator acting as the guardian, `actingFor`) giving or withdrawing it is refused before anything
+ * is read or written, whoever holds the session. Reading the state stays allowed.
+ */
+function refuseSupportSession(a: Caller): void {
+  if (a.actingFor)
+    throw coded.permissionDenied(
+      "safety_consent_not_in_support_session",
+      "Not allowed in a support session: consent is the guardian's own act.",
+    );
+}
+
 function checkChannel(channel: string): FamilyConsentChannel {
   if (!isFamilyConsentChannel(channel))
     throw coded.invalidArgument(
@@ -196,7 +210,8 @@ export const familyConsentStatus = api(
  * academy. `version` is the version the app showed: when the consent has moved on, the answer is
  * refused (`safety_family_consent_version_changed`) and nothing is recorded, so the app reloads and
  * shows the new words. The same yes to the same version is not recorded again (a retry, a second
- * device). Idempotent per Idempotency-Key.
+ * device). Refused in a support session (`safety_consent_not_in_support_session`): consent is the
+ * guardian's own act. Idempotent per Idempotency-Key.
  */
 export const giveFamilyConsent = api(
   { expose: true, auth: true, method: "POST", path: "/safety/family-consent" },
@@ -207,6 +222,7 @@ export const giveFamilyConsent = api(
   }): Promise<FamilyConsentStatusWire> =>
     guard(async () => {
       const a = tenantCaller();
+      refuseSupportSession(a);
       const channel = checkChannel(req.channel);
       if (req.version !== FAMILY_CONSENT_VERSION)
         throw coded.failedPrecondition(
@@ -240,7 +256,8 @@ export const giveFamilyConsent = api(
  * stands for a child (as for every consent kind), so the gated features stop for those children,
  * and the caller's own app asks again. Announced as `consent-changed` (kind `data_processing`,
  * granted false), which fires the existing withdrawal purges: Academorix AI forgets its drafts
- * about the child, video analysis unlinks the child's tracks and drops skills attempts.
+ * about the child, video analysis unlinks the child's tracks and drops skills attempts. Refused in
+ * a support session (`safety_consent_not_in_support_session`), like giving it.
  */
 export const withdrawFamilyConsent = api(
   { expose: true, auth: true, method: "POST", path: "/safety/family-consent/withdraw" },
@@ -250,6 +267,7 @@ export const withdrawFamilyConsent = api(
   }): Promise<FamilyConsentStatusWire> =>
     guard(async () => {
       const a = tenantCaller();
+      refuseSupportSession(a);
       const channel = checkChannel(req.channel);
       const { out, withdrawn } = await write(
         a,
@@ -311,6 +329,7 @@ export const familyConsentReport = api(
   async (): Promise<FamilyConsentReportWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("consents", a.tenantID);
       requirePermission(a, "console.access", null);
       return read(a, async (em) => {
         const kids = (await em.find(AthleteRow, { status: { $ne: "archived" } })).filter(

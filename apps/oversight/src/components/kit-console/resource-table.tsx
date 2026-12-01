@@ -24,16 +24,19 @@ import { useT } from "@/lib/i18n";
 import { OfflineState, StaleLine } from "@/components/stale-line";
 
 import { ColumnCustomizer } from "./column-customizer";
-import { EmptyState } from "./empty-state";
+import {
+  EmptyState,
+  IconButton,
+  InlineHelp,
+  type InlineHelpContent,
+  usePublishListOrder,
+  useIsDesktopTable,
+} from "@academorix/console-kit";
 import { ErrorState } from "./error-state";
 import { ALL, Filters, type ResourceFilter } from "./filters";
-import { IconButton } from "./icon-button";
-import { InlineHelp, type InlineHelpContent } from "./inline-help";
-import { usePublishListOrder } from "./record-pager";
 import { LoadMoreFoot, PageSizePicker } from "./load-more-foot";
 import { useTableMemory } from "./table-memory";
 import type { CursorPaging } from "./use-cursor-list";
-import { useIsDesktopTable } from "@academorix/console-kit";
 
 /*
  * Oversight's list view, after the console's `ResourceTable`: the HeroUI Table from 768 px and

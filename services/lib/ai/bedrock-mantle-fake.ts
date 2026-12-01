@@ -69,6 +69,21 @@ const ERROR_TYPE: Record<number, string> = {
   503: "ServiceUnavailableException",
 };
 
+/**
+ * The OpenAI-shaped `error.type` Mantle puts in the body beside the exception header, per status
+ * (the hand-written contract fixtures in platform/ai/contract-fixtures/bedrock-mantle/). The
+ * header carries the AWS exception name; the body type is the generic one, so a reader that wants
+ * the exception name must read the header (engine.ts `bedrockExceptionName`).
+ */
+const ERROR_BODY_TYPE: Record<number, string> = {
+  400: "invalid_request_error",
+  403: "permission_error",
+  404: "not_found_error",
+  429: "rate_limit_error",
+  500: "internal_error",
+  503: "service_unavailable",
+};
+
 function usageOf(body: MantleBody, s: MantleScript) {
   const prompt_tokens = words(JSON.stringify(body.messages ?? []));
   const completion_tokens =
@@ -172,7 +187,9 @@ export function mantleFetch(next: (seen: MantleSeen) => MantleScript = echoMantl
     if (s.fail) {
       const type = ERROR_TYPE[s.fail] ?? "InternalServerException";
       return new Response(
-        JSON.stringify({ error: { message: `fake ${type}`, type: "invalid_request_error" } }),
+        JSON.stringify({
+          error: { message: `fake ${type}`, type: ERROR_BODY_TYPE[s.fail] ?? "internal_error" },
+        }),
         {
           status: s.fail,
           headers: { "content-type": "application/json", "x-amzn-errortype": type },

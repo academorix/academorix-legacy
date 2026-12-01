@@ -9,6 +9,7 @@ import type { SignInMethod, SocialProvider } from "@academorix/identity";
 
 import { isCustomHost } from "../../worker/custom-host";
 import { authHost, consoleHost } from "../../worker/hosts";
+import { OAUTH_AUTHORIZE_NEXT } from "./oauth-authorize";
 import { isWorkspaceSlug } from "./workspace-host";
 
 /*
@@ -54,10 +55,15 @@ export interface RealmHostInput {
 const HANDOFF =
   /^\/custom-host\?return=[a-z0-9.-]+&state=[\w-]{16,128}&code_challenge=[\w.~-]{43,128}$/;
 
-/** A destination a note may carry: a plain console path or a realm host's hand-off; else `/`. */
+/**
+ * A destination a note may carry: a plain console path, a realm host's hand-off, or an outside
+ * assistant's OAuth request on this sign-in host (ACA-2715: an academy that signs its people in
+ * through its identity provider sends the consent there and back); else `/`.
+ */
 function plainNext(path: string): string {
   return (/^(\/[\w-]+)*\/?$/.test(path) && !path.startsWith("//") && path !== "/sign-in") ||
-    HANDOFF.test(path)
+    HANDOFF.test(path) ||
+    OAUTH_AUTHORIZE_NEXT.test(path)
     ? path
     : "/";
 }
@@ -348,6 +354,21 @@ export function orgSsoRefusal(realm: {
   return { key: "auth.realm.orgSso.refused", values: { name, label } };
 }
 
+/**
+ * The refusal's words when a guest of an organization that requires single sign-on holds an owner
+ * or admin role there (identity `ORGANIZATION_GUEST_ROLE_REFUSED`, option A).
+ */
+export function orgGuestRoleRefusal(realm: {
+  name: string;
+}):
+  | { key: "auth.realm.orgSso.guestRole"; values: { name: string } }
+  | { key: "auth.realm.orgSso.guestRoleNoName"; values: Record<string, never> } {
+  const name = realm.name.trim();
+  return name
+    ? { key: "auth.realm.orgSso.guestRole", values: { name } }
+    : { key: "auth.realm.orgSso.guestRoleNoName", values: {} };
+}
+
 /** The lookup's methods and providers, narrowed to what the realm allows. */
 export function narrowLookup(
   ways: RealmWays,
@@ -491,7 +512,8 @@ export function afterSsoTarget(input: {
   apex: string;
 }): string {
   const next = input.note?.next ?? "/";
-  if (next.startsWith("/custom-host?")) return next;
+  // The hand-off and the OAuth consent both live on this sign-in host: never another origin.
+  if (next.startsWith("/custom-host?") || OAUTH_AUTHORIZE_NEXT.test(next)) return next;
   const origin = safeReturnOrigin(input.returnHost ?? input.note?.host, {
     apex: input.apex,
     verified: [input.note?.host],

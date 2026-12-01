@@ -17,9 +17,21 @@ import { careWorld, type CareWorld } from "./test-world";
  * AI, with the current notice accepted), never the platform's `ai.engine`, which only picks the
  * provider. The expectations that toggled `ai.engine` to show or hide "ai" changed for that ruling
  * only: they now toggle the academy's switch, and `ai.engine` is checked to change nothing.
+ *
+ * CTO ruling ACA-2584 (28 Nov 2026, FIG-88): emergency treatment and transport to fixtures moved
+ * from people into the Consent Centre as kinds of their own, with no feature behind them, so they
+ * are always asked (CONSENT_CENTER_KINDS order, as consent-features-rule.test.ts already says).
+ * ALWAYS gained those two kinds for that ruling only (ACA-2630); every other expectation stands.
  */
 
-const ALWAYS = ["photo", "video", "medical_sharing", "data_sharing"];
+const ALWAYS = [
+  "photo",
+  "video",
+  "medical_sharing",
+  "emergency_treatment",
+  "transport",
+  "data_sharing",
+];
 const ALL = [
   ...ALWAYS,
   "marketing",
@@ -105,7 +117,7 @@ describe("consent kinds follow the academy's features", () => {
     expect(report.visibleKinds).toHaveLength(ALL.length);
   });
 
-  it("shows only photo, video, medical and data sharing while every feature is off", async () => {
+  it("shows only the always-asked kinds while every feature is off", async () => {
     await features(false);
     await showNames(true);
     expect(await kinds()).toEqual(ALWAYS);

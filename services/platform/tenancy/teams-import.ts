@@ -32,6 +32,7 @@ import { jobInputs } from "./job-inputs";
 import { checkTeamInput, loadAcademy, saveTeamAs } from "./console";
 import { tenancyJobRequested } from "./events";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * `POST /tenancy/teams/import` (row 12.28) — the team CSV behind the console's ImportDrawer.
@@ -179,6 +180,7 @@ export const importTeams = api(
   async (req: ImportTeamsRequest): Promise<TeamImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("teams", a.tenantID);
       if (req.csv.length > MAX_CSV_BYTES)
         throw coded.invalidArgument(
           "tenancy_file_is_too_large_500_kb",

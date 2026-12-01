@@ -4,12 +4,14 @@ import {
   checkRatio,
   checkStaffAssignment,
   consentGrantCurrent,
+  consentInForce,
   credentialStatus,
   latestCredentials,
   leaderboardNameGranted,
   photoBlockedMessage,
   skillsChallengesGranted,
   videoAnalysisGranted,
+  filmingGranted,
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
@@ -78,6 +80,7 @@ import {
   consentSet,
   credentialsOf,
   latestMediaConsents,
+  type MediaConsentDecision,
   photoInForce,
 } from "./views";
 import { unversionedPhotoPolicy } from "./consent-policy";
@@ -577,7 +580,11 @@ export const careContext = api(
                 teamName: t.teamName,
                 teamPath: t.teamPath,
               })),
-            medicalSharing: consentSet(consents, x.id).medical_sharing.granted,
+            // In force (R4, CTO ruling 28 Nov): an unattributed legacy tick past its grace is no.
+            medicalSharing: consentInForce(
+              "medical_sharing",
+              consentSet(consents, x.id).medical_sharing,
+            ),
           })),
           people: [...people.values()],
         };
@@ -808,6 +815,79 @@ export const videoConsents = api(
 );
 
 /**
+ * The Vision home (ACA-2830, board VisionAddStream "Before your first stream"): of the caller's academy's athletes
+ * (archived ones aside), how many video analysis may identify and measure, by the same rule as `videoConsents`.
+ * Two counts and nothing else: no id, no name, no answer per athlete leaves this endpoint.
+ */
+export const videoAnalysisConsentCount = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/safety/video-analysis-consent-count",
+  },
+  async (): Promise<{ athletes: number; withConsent: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(
+          AthleteRow,
+          { status: { $ne: "archived" } },
+          { fields: ["id"], limit: 20_000 },
+        );
+        const ids = rows.map((r) => r.id);
+        let withConsent = 0;
+        for (let i = 0; i < ids.length; i += 500) {
+          const chunk = ids.slice(i, i + 500);
+          const entries = await consentEntries(em, chunk);
+          const athletes = await athletesById(em, chunk);
+          const family = await familyConsentAllowed(em, chunk);
+          withConsent += chunk.filter((id) => {
+            const x = athletes.get(id);
+            return !!x && family.has(id) && videoAnalysisGranted(entries, id, ageOf(x) >= 18);
+          }).length;
+        }
+        return { athletes: ids.length, withConsent };
+      });
+    }),
+);
+
+/**
+ * Venue cameras (ACA-2830): of these athletes in the caller's academy, the ones who may be in a camera
+ * recording at all (`filmingGranted`: a child's current `video` yes from a guardian plus the first-use
+ * family consent; an adult's own `video` or `video_analysis` yes). Facilities' automatic consent gate
+ * arms a camera only when every checked-in athlete is in the answer. Ids in, ids out, nothing else;
+ * an id of another academy is simply not found (RLS), so it is never allowed.
+ */
+export const filmingConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/filming-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        const athletes = await athletesById(em, ids);
+        // A child also needs the first-use family consent (owner decision of 27 Nov 2026).
+        const family = await familyConsentAllowed(em, ids);
+        return {
+          allowed: ids.filter((id) => {
+            const x = athletes.get(id);
+            // The same family-consent rule as `videoConsents` (it answers for adults as the family rule says).
+            return !!x && family.has(id) && filmingGranted(entries, id, ageOf(x) >= 18);
+          }),
+        };
+      });
+    }),
+);
+
+/**
  * Skills challenges (video.skillsChallenges): of these athletes in the caller's academy, the ones
  * whose first name may appear on a team leaderboard other families see (a current
  * `leaderboard_name` yes; opt-in). The video-analysis service asks only while the academy shows
@@ -868,15 +948,17 @@ export const skillsConsents = api(
 
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
 /**
- * The Consent Centre's latest explicit photo, video and marketing decisions for every athlete in
- * the caller's academy (community's backfill; `consent-changed` keeps it current). Marketing is
- * what lets a child appear on the academy's public social channels (spec 055 CD-22). Ids, kinds,
- * answers and times only.
+ * The Consent Centre's current photo, video and marketing answers for every athlete in the
+ * caller's academy (community's backfill and 15-minute re-read, the website's pictures;
+ * `consent-changed` keeps them current). ACA-2584 (D-A): the resolved answer in force, exactly as
+ * the Consent Centre reads and announces it (`latestMediaConsents`), ordered by
+ * (`decisionsThrough`, `resolvedAt`). Marketing is what lets a child appear on the academy's public
+ * social channels (spec 055 CD-22). Ids, kinds, answers and times only.
  */
 export const mediaConsents = api(
   { expose: false, auth: true, method: "GET", path: "/internal/safety/media-consents" },
   async (): Promise<{
-    decisions: { athleteId: string; kind: string; granted: boolean; at: string }[];
+    decisions: MediaConsentDecision[];
   }> =>
     guard(async () => {
       const a = tenantCaller();

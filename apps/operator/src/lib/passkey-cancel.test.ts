@@ -11,6 +11,8 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const SIGN_IN = read("../screens/sign-in.tsx");
 const CONFIRM = read("../components/confirm-factor.tsx");
 const SETUP = read("../components/two-step-setup.tsx");
+// "Confirm it's you" draws the shared second step (ACA-2901, ACA-2707), which runs the unlock flow.
+const PANEL = read("../../../../packages/academorix/web-ui/src/lock/second-factor-panel.tsx");
 const catalog = (lang: string): Record<string, string> =>
   JSON.parse(read(`../../../../packages/figentra/i18n/locales/${lang}.json`));
 
@@ -44,18 +46,23 @@ test("every passkey site reads a cancel through a shared helper, never a list of
   ] as const)
     assert.match(
       source,
-      /import \{[^}]*\bisPasskeyCancel\b[^}]*\} from "@academorix\/identity";/,
+      // ACA-2765: the one shared map (`passkeyFailure`), whose `cancelled` is `isPasskeyCancel`.
+      /import \{[^}]*\bpasskeyFailure\b[^}]*\} from "@academorix\/identity";/,
       name,
     );
-  // "Confirm it's you" runs the shared lock screen's unlock flow, which reads the cancel itself.
+  // "Confirm it's you" draws the shared second step (SecondFactorPanel, ACA-2901 with the ACA-2707
+  // fallbacks), whose unlock flow reads the cancel itself through the one shared map (ACA-2765).
   assert.match(
     CONFIRM,
-    /import \{[^}]*\bcreateUnlockFlow\b[^}]*\} from "@academorix\/web-ui\/lock";/,
+    /import \{[^}]*\bSecondFactorPanel\b[^}]*\buseUnlockActions\b[^}]*\} from "@academorix\/web-ui\/lock";/,
   );
-  assert.match(CONFIRM, /notice\?\.kind === "passkey_not_used"/);
+  assert.match(CONFIRM, /useUnlockActions\(\{ app: "ops" \}\)/);
+  assert.match(PANEL, /import \{[^}]*\bcreateUnlockFlow\b[^}]*\} from "\.\/unlock-flow";/);
+  assert.match(PANEL, /notice\.kind === "passkey_not_used"/);
   for (const [name, source] of [
     ["sign-in", SIGN_IN],
     ["confirm-factor", CONFIRM],
+    ["second-factor-panel", PANEL],
     ["two-step-setup", SETUP],
   ] as const)
     assert.doesNotMatch(source, /"(NotAllowedError|AbortError)"/, name);
@@ -73,27 +80,27 @@ test("sign-in: the cancel line is neutral (muted, role=status) and never marks a
 });
 
 test("confirm it's you: a cancel is a neutral line, a real failure one plain sentence", () => {
-  assert.match(
-    CONFIRM,
-    /notice\?\.kind === "passkey_not_used"\s+\? t\(totp \? "ops\.confirm\.passkeyCancelledCode" : "ops\.confirm\.passkeyNotUsed"\)/,
-  );
-  assert.match(CONFIRM, /const quiet = notice\?\.kind === "passkey_not_used";/);
-  assert.match(CONFIRM, /className=\{quiet \? "text-sm text-muted" : "text-sm text-danger"\}/);
-  assert.match(CONFIRM, /role=\{quiet \? "status" : "alert"\}/);
+  // The shared panel words both from the one map and announces them by kind (ACA-2765).
+  assert.match(PANEL, /const role = passkeyFailureRole\(line\);/);
+  assert.match(PANEL, /role === "status" \? "text-muted" : "text-danger"/);
+  assert.match(PANEL, /role=\{role\}/);
+  assert.match(PANEL, /t\(passkeyFailureCopyKey\(line, \{ otherWay: hasOtherWay \}\)\)/);
   // The code field is never marked invalid by a cancel: only a refused code turns it red.
-  assert.match(CONFIRM, /errorMessage=\{quiet \? null : line\}/);
-  assert.match(CONFIRM, /notice\?\.kind === "bad_code" \? "invalid"/);
-  assert.doesNotMatch(
-    CONFIRM,
-    /t\(totp \? "ops\.confirm\.passkeyCancelledCode" : "auth\.signIn\.error\.passkeyCancelled"\)/,
+  assert.match(
+    PANEL,
+    /errorMessage: s\.notice\?\.kind === "bad_code" \? t\("lock\.badCode"\) : null/,
   );
+  assert.match(PANEL, /s\.notice\?\.kind === "bad_code" \? "invalid" : "idle"/);
+  // "Use another way" is always drawn while there is another way, and it names the ways.
+  assert.match(PANEL, /\{ways\.length > 1 \? \(/);
+  assert.match(PANEL, /t\("lock\.useAnotherWay"\)/);
+  assert.doesNotMatch(CONFIRM, /useEffect\(\(\) => \{[^}]*\.unlock\(\)/);
+  // Ops draws no notice of its own around it (ACA-2707).
+  assert.doesNotMatch(CONFIRM, /passkey_not_used|text-danger|role="alert"/);
 });
 
 test("setting up a passkey: a cancel leaves the choice on screen and says nothing", () => {
-  assert.match(
-    SETUP,
-    /if \(isIdentityError\(err, "cancelled"\) \|\| isPasskeyCancel\(name\)\) return;/,
-  );
+  assert.match(SETUP, /if \(isIdentityError\(err, "cancelled"\) \|\| failure\.cancelled\) return;/);
 });
 
 test("the passkey-only confirm line exists in every full language and names no error", () => {

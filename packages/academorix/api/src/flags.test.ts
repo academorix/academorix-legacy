@@ -1,3 +1,8 @@
+/*
+ * The flag catalogue's defaults and rules per environment (flags.ts): module flags, launch scope,
+ * the AI day-1 set, the provider defaults (Amazon Bedrock is the platform default since ACA-2892)
+ * and who may override what.
+ */
 import { BUSINESS_TYPES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
@@ -20,6 +25,7 @@ import {
   MODULE_FLAGS,
   MODULE_KEYS,
   type AppEnv,
+  type ModuleFlag,
   type ModuleKey,
   moduleEnabled,
   moduleFlags,
@@ -27,7 +33,9 @@ import {
   PILOT_OFF_MODULES,
   resolveAppEnv,
   WEB_SEARCH_SEED_DOMAINS,
+  layerFlags,
 } from "./flags";
+import { FLAG_META } from "./flags.meta";
 
 /**
  * The AI flags on in production from day 1 (owner decision 2026-11-25, "enable all ai day 1",
@@ -83,6 +91,8 @@ const AI_DAY1_OFF = [
   "video.skillsChallenges",
   "video.analysis.calibration",
   "video.analysis.playerStats",
+  "video.analysis.matchData",
+  "video.analysis.dataPlatform",
   "video.studioMoment",
   "billing.packs.video",
 ] as const;
@@ -101,6 +111,8 @@ const STAGING_ONLY = new Set([
   "ai.video.summaries",
   "video.analysis.calibration",
   "video.analysis.playerStats",
+  "video.analysis.matchData",
+  "video.analysis.dataPlatform",
   "video.studioMoment",
   "ai.video.ask",
   "video.highlights",
@@ -110,14 +122,18 @@ const STAGING_ONLY = new Set([
   // Live Board participant that renders only in it.
   "studio.layout.v2",
   "ai.studio.liveParticipant",
+  // Unheld ideas (owner 28 Nov late): every new feature is off by default per academy in production.
+  "palette.actions",
+  "desktop.launcher",
 ]);
 /**
  * The modules off by default in production. The owner's ruling of 28 Nov 2026 ("all on now",
  * FIG-88) changes this expected set: the seventeen modules D2 (ACA-2011, 21 Nov 2026) cut for the
  * Oryx pilot are on again, and only community, globalIds, wearables and workforce stay off, with
- * mediaday (AI portraits of children: waits for its privacy assessment).
+ * mediaday (AI portraits of children: waits for its privacy assessment) and showcase (new pictures
+ * of children: waits for its video renderer and DPIA addendum, spec 059).
  */
-const PILOT_OFF_SET = ["community", "globalIds", "mediaday", "wearables", "workforce"];
+const PILOT_OFF_SET = ["community", "globalIds", "mediaday", "showcase", "wearables", "workforce"];
 /** The seventeen modules the owner switched on on 28 Nov 2026 ("all on now", FIG-88). */
 const ALL_ON_2026_11_28: readonly ModuleKey[] = [
   "awards",
@@ -288,6 +304,32 @@ describe('owner decision 28 Nov 2026 ("all on now", FIG-88)', () => {
       "not_overridable",
     );
   });
+
+  it("keeps the Help Centre Assistant off in every environment, global only (ACA-2732)", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["ai.publicHelp.docs"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.docs", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.docs", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.docs", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(AI_DAY1_ON).not.toContain("ai.publicHelp.docs");
+  });
+
+  it("keeps the public AI's Turnstile check off (inert) in every environment, global only (ACA-2952)", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["ai.publicHelp.turnstile"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.turnstile", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.turnstile", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.turnstile", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(AI_DAY1_ON).not.toContain("ai.publicHelp.turnstile");
+  });
 });
 
 describe("AI platform kill switch", () => {
@@ -317,20 +359,49 @@ describe("Claude API inference location (owner decision: US)", () => {
   });
 });
 
-describe("Bedrock provider flag (the Claude API at launch)", () => {
-  it("is off everywhere and only an operator can turn it on (globally)", () => {
-    for (const env of ["development", "staging", "production"] as const)
-      expect(defaultFlags(env)["ai.provider.bedrock"]).toBe(false);
-    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "global", true)).toBeNull();
-    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "tenant", true)).toBe(
-      "not_overridable",
-    );
+describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging and production)", () => {
+  const KEY = "ai.provider.bedrock";
+
+  it("is on in staging and production and off in development (no key in CI)", () => {
+    expect(defaultFlags("development")[KEY]).toBe(false);
+    expect(defaultFlags("staging")[KEY]).toBe(true);
+    expect(defaultFlags("production")[KEY]).toBe(true);
+    expect(FLAG_META[KEY]).toMatchObject({ permanent: true });
   });
 
-  it("defaults to the Claude API, the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
+  it("no academy or user can turn it off: the write is refused at both layers", () => {
+    expect(FLAG_CATALOGUE[KEY]).toMatchObject({ tenantOverridable: false, userOverridable: false });
+    for (const value of [false, true, null])
+      for (const layer of ["tenant", "user"] as const)
+        expect(
+          overrideRefusal(FLAG_CATALOGUE, KEY, layer, value),
+          `${layer} ${String(value)}`,
+        ).toBe("not_overridable");
+  });
+
+  it("a stored tenant or user OFF is ignored when read", () => {
+    for (const env of ["staging", "production"] as const) {
+      const v = layerFlags(FLAG_CATALOGUE, env, {
+        tenant: { [KEY]: false },
+        user: { [KEY]: false },
+      });
+      expect(v[KEY], env).toBe(true);
+    }
+  });
+
+  it("the only off switch is the operator's global override (the incident kill switch)", () => {
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "global", false)).toBeNull();
+    for (const env of ["staging", "production"] as const)
+      expect(layerFlags(FLAG_CATALOGUE, env, { global: { [KEY]: false } })[KEY], env).toBe(false);
+    // An operator can switch it on in development (a global override).
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "global", true)).toBeNull();
+    expect(layerFlags(FLAG_CATALOGUE, "development", { global: { [KEY]: true } })[KEY]).toBe(true);
+  });
+
+  it("defaults to Amazon Bedrock (ACA-2892), the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       const f = defaultFlags(env);
-      expect(f["ai.provider.default"], env).toBe("anthropic");
+      expect(f["ai.provider.default"], env).toBe("bedrock");
       expect(f["ai.provider.byCapability"], env).toBe("");
       expect(f["ai.model.deep"], env).toBe("moonshotai.kimi-k2.5");
       expect(f["ai.model.main"], env).toBe("zai.glm-5");
@@ -468,6 +539,43 @@ describe("AI capability flags (plan 2026-11-11)", () => {
   });
 });
 
+describe("generated AI tools (ACA-2721)", () => {
+  const envs: readonly Parameters<typeof defaultFlags>[0][] = [
+    "development",
+    "staging",
+    "production",
+  ];
+  it("are off in every environment; only an operator or one academy (the staging demo) turns them on", () => {
+    for (const env of envs)
+      expect([env, defaultFlags(env)["ai.tools.generated"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "user", true)).toBe(
+      "not_overridable",
+    );
+  });
+});
+
+describe("the hand-written role tool set (ACA-2722)", () => {
+  it("is off in every environment; only an operator or one academy (the staging demo) turns it on", () => {
+    const envs: readonly Parameters<typeof defaultFlags>[0][] = [
+      "development",
+      "staging",
+      "production",
+    ];
+    const keys: readonly (keyof ReturnType<typeof defaultFlags>)[] = [
+      "ai.tools.roleSet",
+      "ai.personas.frontdesk",
+    ];
+    for (const key of keys) {
+      for (const env of envs) expect([key, env, defaultFlags(env)[key]]).toEqual([key, env, false]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
+  });
+});
+
 describe("sign-up region picker (ADR 0046 Phase 0)", () => {
   it("is off everywhere and only a platform operator can turn it on", () => {
     for (const env of ["development", "staging", "production"] as const)
@@ -518,11 +626,17 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "ai.video.summaries": "tenant",
     "video.analysis.calibration": "tenant",
     "video.analysis.playerStats": "tenant",
+    "video.analysis.matchData": "tenant",
+    "video.analysis.dataPlatform": "tenant",
     // AI scope wave 2, video core (slice w2-studio-moment-ask).
     "video.studioMoment": "tenant",
     "ai.video.ask": "tenant",
     "video.highlights": "tenant",
     "video.trialDay": "tenant",
+    // K1 (ACA-703): an operator turns it on per academy.
+    "palette.actions": "tenant",
+    // K2 (ACA-1201): the desktop launcher, per academy.
+    "desktop.launcher": "tenant",
   };
   const ENVS = ["development", "staging", "production"] as const;
   const catalogue = FLAG_CATALOGUE as Record<
@@ -781,6 +895,20 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     for (const env of ENVS) expect(at(env, "branding.svgLogo")).toBe(false);
   });
 
+  it("desk hardware switches stay off everywhere until an operator turns one on for one academy (ACA-2792)", () => {
+    for (const key of [
+      "peripherals.barcodeScanner",
+      "peripherals.receiptPrinter",
+      "peripherals.cashDrawer",
+      "peripherals.labelPrinter",
+      "peripherals.cardTerminal",
+    ]) {
+      for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
+  });
+
   it("walkthroughs and early access are not part of the launch scope change", () => {
     expect(ENVS.map((e) => at(e, "walkthroughs"))).toEqual([true, false, false]);
     for (const env of ENVS) expect(at(env, "earlyAccess")).toBe(false);
@@ -794,6 +922,8 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
       "community.externalPublishing.available",
       // Cloudflare Stream stores community video outside the UAE.
       "community.video.available",
+      // Venue cameras (ACA-2830): the platform kill switch; live video sits on Cloudflare Stream.
+      "venue.cameras.available",
     ]) {
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBe("not_overridable");
@@ -802,14 +932,33 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     }
   });
 
+  it("venue cameras (ACA-2830): the academy Ops switch is off everywhere and per academy only", () => {
+    for (const env of ENVS) expect([env, at(env, "venue.cameras")]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras", "user", true)).toBe("not_overridable");
+  });
+
+  it("coach live view (ACA-2833): off everywhere, per academy only, in no all-on list", () => {
+    for (const env of ENVS) expect([env, at(env, "venue.cameras.liveView")]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras.liveView", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras.liveView", "user", true)).toBe(
+      "not_overridable",
+    );
+    // Not on in staging either, and not part of the AI day-1 lists.
+    expect(STAGING_ONLY.has("venue.cameras.liveView")).toBe(false);
+    expect(AI_DAY1_OFF.map(String).includes("venue.cameras.liveView")).toBe(false);
+  });
+
   it("what the owner kept off stays off, and the video runner stays the fake", () => {
     for (const key of [
       "tenancy.signup.regionPicker",
       "ai.anthropic.globalAssessed",
-      "ai.provider.bedrock",
       "billing.packs.video",
       "branding.import.contextDev",
       "marketing.crm.twenty",
+      // ACA-1521: off by default per academy, an Ops switch (owner decision 28 Nov late, FIG-88).
+      "marketing.metaAds",
+      "marketing.boost",
     ])
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
     // ACA-1439: the Coach Studio redesign is on in staging only (the AI Live Board participant
@@ -820,7 +969,8 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     expect(ENVS.map((e) => at(e, "pay.requireBusinessVerification"))).toEqual([false, true, false]);
     for (const env of ENVS) {
       expect(at(env, "video.analysis.runner")).toBe("fake");
-      expect(at(env, "ai.provider.default")).toBe("anthropic");
+      // ACA-2892 (CTO, 30 Nov 2026): Amazon Bedrock is the platform default everywhere.
+      expect(at(env, "ai.provider.default")).toBe("bedrock");
     }
   });
 });
@@ -841,12 +991,12 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
     expect(prod["video.analysis.runner"]).toBe("fake");
   });
 
-  it("keeps routing, caching, the US inference location and the Claude models in production", () => {
+  it("keeps routing, caching, the US inference location and the Claude models in production; Bedrock is the default (ACA-2892)", () => {
     const prod = defaultFlags("production") as Record<string, unknown>;
     expect(prod["ai.routing.smallModel"]).toBe(true);
     expect(prod["ai.promptCaching"]).toBe(true);
     expect(prod["ai.anthropic.inferenceGeo"]).toBe("us");
-    expect(prod["ai.provider.default"]).toBe("anthropic");
+    expect(prod["ai.provider.default"]).toBe("bedrock");
     expect(prod["ai.anthropic.model"]).toBe("claude-sonnet-5-5");
     expect(prod["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
     // Web search domains are the seeded list (ACA-1423); web search itself is off in production.
@@ -966,6 +1116,63 @@ describe("business type as a server rule (CTO ruling 2, ACA-2583)", () => {
     for (const k of TYPE_GATED_MODULES) {
       expect(FLAG_CATALOGUE[k].tenantOverridable).toBe(false);
       expect(TYPE_MODULES).toContain(k);
+    }
+  });
+});
+
+/**
+ * 3.18 / 3.18c (ACA-799): staff and coaches are on for the pilot (owner decision), and the wiring
+ * audit's stale `staff` note ("no backend endpoint yet") is gone: `/staff` reads `GET
+ * /tenancy/staff` and invites through `POST /iam/invites`. No module note may claim a backend that
+ * is missing; a module that truly lacks one is off with the reason in its note.
+ */
+describe("staff and coaches flags (3.18c)", () => {
+  it("are on for the pilot; coaches shares the staff source", () => {
+    expect(MODULE_FLAGS.staff.pilot).toBe(true);
+    expect(MODULE_FLAGS.coaches.pilot).toBe(true);
+    expect(MODULE_FLAGS.coaches.note).toBe("same source as staff.");
+  });
+
+  it("no module note says the backend endpoint is missing", () => {
+    const flags: Record<string, ModuleFlag> = MODULE_FLAGS;
+    for (const [key, flag] of Object.entries(flags)) {
+      expect(flag.note ?? "", key).not.toMatch(/no backend endpoint/i);
+    }
+  });
+});
+
+describe("support.ai.redaction (ACA-2896, HIGH)", () => {
+  const KEY = "support.ai.redaction";
+
+  it("is on in development and staging and off in production until the test track verifies it", () => {
+    expect(defaultFlags("development")[KEY]).toBe(true);
+    expect(defaultFlags("staging")[KEY]).toBe(true);
+    expect(defaultFlags("production")[KEY]).toBe(false);
+    expect(FLAG_META[KEY]).toMatchObject({ owner: "ai", removal: "ACA-2896" });
+  });
+
+  it("is global only: no academy or user decides how support text reaches a model", () => {
+    expect(FLAG_CATALOGUE[KEY]).toMatchObject({
+      kind: "capability",
+      type: "boolean",
+      tenantOverridable: false,
+      userOverridable: false,
+    });
+  });
+});
+
+describe("pass map and spoken note flags (ACA-1430)", () => {
+  const KEYS = ["video.passMap", "video.matchNote"] as const;
+  const valueAt = (env: AppEnv, key: string) =>
+    Object.fromEntries(Object.entries(defaultFlags(env)))[key];
+
+  it("are off in every environment, in no all-on list, set per academy by an operator only", () => {
+    for (const key of KEYS) {
+      for (const env of APP_ENVS) expect([key, env, valueAt(env, key)]).toEqual([key, env, false]);
+      expect(STAGING_ONLY.has(key)).toBe(false);
+      expect(new Set<string>(AI_DAY1_ON).has(key)).toBe(false);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
     }
   });
 });

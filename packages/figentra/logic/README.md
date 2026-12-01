@@ -25,7 +25,8 @@ holds one value for each; an app adopts those entries only after the Build Box d
 
 ## Initials and words from ids
 
-- `initialsOf(name)`: the one shared rule, re-exported from `@academorix/ui/names` (first and last
+- `initialsOf(name)`: the one shared rule, defined here (no UI import, so the backend can reach it; `@academorix/ui/names` re-exports it
+  for the screens). First and last
   word, letters only, never the Arabic article "ال"; "?" for a name with no letter). Only for a tile
   that is not one person (a team, a branch, an academy); a person gets `PersonAvatar`.
 - `humanId("own_domain")` → "Own domain" (camelCase, `_`, `-` and `.` read as words; English only,

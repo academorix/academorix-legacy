@@ -120,31 +120,61 @@ export const ALWAYS = [
   "care/safety/member-erasure-callers.test.ts",
   // Reads the endpoint files of video-analysis and platform/files: a link to a child's video must stay sensitive.
   "coaching/video-analysis/sensitive-links.test.ts",
+  // Scans every service's sources for a Subscription to each wearables topic (ACA-930).
+  "coaching/wearables/src/__tests__/events-subscribers.test.ts",
   "insights/assistant/help-corpus.test.ts",
+  // Scans every service's sources for account-erased subscriptions (and reads Better Stack's config: READS).
+  "lib/account-erased-retry.test.ts",
   // Pins services/encore.app (CORS). Both it and services/lib are foundations (full suite), so this
   // entry only keeps the test with every other selection.
   "lib/env-config.test.ts",
   "lib/error-codes-coverage.test.ts",
   "lib/error-codes-platform.test.ts",
+  // Scans every service's sources for /dev/ endpoints and their local-only guard (ACA-2189).
+  "lib/dev-endpoints-local-only.test.ts",
   // Scans services, apps and workers for a hard-coded Academorix sender (ACA-2163).
   "lib/mail-sender-guard.test.ts",
+  // Scans every service's sources and services/oversight against the oversight-api routes (READS).
+  "lib/oversight-sso-tripwire.test.ts",
   // Scan every service's sources (the principal guard on each encore.service.ts; read-only tags).
   "lib/principal-guard.test.ts",
   "lib/provider-mode.test.ts",
   "lib/read-only.test.ts",
   "lib/secrets.test.ts",
   "money/commerce/financial-tags.test.ts",
+  // Reads docs/legal/v1.0* (the Bedrock route clauses): a legal text is a note, which selects nothing
+  // on its own, so the test runs on every backend change.
+  "platform/ai/bedrock-route-gate.test.ts",
+  // Scans every service's sources: no platform call carries athlete data (ACA-2892).
+  "platform/ai/platform-rule.test.ts",
+  // Scans every service's sources for the AI routing calls.
+  "platform/ai/routing.test.ts",
   "platform/ai/sensitive-endpoints.test.ts",
   "platform/audit/catalog-coverage.test.ts",
   "platform/config/catalog-coverage.test.ts",
+  // Holds the deploy guard's database list to every `new SQLDatabase` and its token to one reader (ACA-2851).
+  "platform/config/deploy-migrations.test.ts",
+  // Holds the roll ledger to two routes under /internal/deploy/, one setter of app.deploy_ledger and append-only SQL (ACA-2851 r3).
+  "platform/config/deploy-ledger.test.ts",
+  // Holds the ledger's retire list to one route under /internal/deploy/ across every service's sources (ACA-2851 r4).
+  "platform/config/deploy-retire.test.ts",
   "platform/config/sentinel.test.ts",
+  // Reads every app's wrangler.jsonc (READS) and the hosts docs/runbooks/*.md names: a runbook is a
+  // note, which selects nothing on its own, so the test runs on every backend change.
+  "platform/identity/trusted-origins.test.ts",
   "platform/iam/catalog-coverage.test.ts",
   // Pins the sender class at every send call site, including the family invite in academy/people.
   "platform/notifications/sender-class.test.ts",
+  // Scans every service's sources for module-prefixed setting keys.
+  "platform/settings/module-prefix-scan.test.ts",
   "platform/support/ops-jobs.test.ts",
   "platform/tenancy/domain-connect.test.ts",
   // Scans every service's sources for tenant-erasure receipts.
   "platform/tenancy/erasure-services.test.ts",
+  // Hashes docs/legal/v1.0/*.md against LEGAL_DOCUMENTS (@academorix/domain, a backend package: full
+  // suite). A legal text is a note, which selects nothing on its own, so the test runs on every
+  // backend change.
+  "platform/tenancy/requirements-documents.test.ts",
   "platform/tenancy/review-run-memory.test.ts",
   "platform/tenancy/review-run.test.ts",
 ];
@@ -155,8 +185,23 @@ export const ALWAYS = [
  * runs the test even when nothing under services/ changed.
  */
 export const READS = {
+  // Reads the workforce settings labels from every locale.
+  "academy/workforce/settings.test.ts": ["packages/figentra/i18n/locales/"],
   "care/safety/consent-text.test.ts": ["packages/figentra/i18n/locales/"],
+  // Reads the emergency strings from every locale.
+  "care/safety/emergency-first-chunk.test.ts": ["packages/figentra/i18n/locales/"],
   "care/safety/video-consent-text.test.ts": ["packages/figentra/i18n/locales/"],
+  // Read gpu_region from the tfvars of infra/gcp-vision (ACA-2506).
+  "coaching/video-analysis/batch-client.test.ts": ["infra/gcp-vision/"],
+  "coaching/video-analysis/gpu-region.test.ts": ["infra/gcp-vision/"],
+  // Holds the rules to the worker's football match-data spec.
+  "coaching/video-analysis/match-data-rules.test.ts": [
+    "workers/video-analysis/tests/match-data-spec-football.json",
+  ],
+  // Reads the competition test world's source (another service), so a change to that file runs it.
+  "coaching/video-analysis/test-world-teams.test.ts": [
+    "services/academy/competition/test-world.ts",
+  ],
   "insights/assistant/help-corpus.test.ts": ["packages/figentra/i18n/locales/"],
   // Pins the request tool cap below the engine guard: it reads MAX_TOOLS from the source of the
   // platform/ai step call (another service), so a change to that one file runs it.
@@ -164,11 +209,30 @@ export const READS = {
   // It imports the marketing pages, whose own imports (facts, copy …) the scan of services/ never
   // follows: any change under the folder runs it.
   "insights/assistant/public-help-corpus.test.ts": ["apps/web/lib/marketing/"],
+  // Reads the Better Stack retention config beside its scan of the services (ALWAYS).
+  "lib/account-erased-retry.test.ts": ["infra/platform/config/betterstack.json"],
   "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/locales/"],
   "lib/mail-sender-guard.test.ts": ["apps/", "workers/", "packages/academorix/emails/"],
+  // Reads the gate files of the four services with their own module gate.
+  "lib/own-module-gates.test.ts": [
+    "services/academy/workforce/authz.ts",
+    "services/coaching/mediaday/authz.ts",
+    "services/comms/community/gate.ts",
+    "services/comms/messaging/gate.ts",
+  ],
+  // Holds services/oversight to the routes of the oversight-api package.
+  "lib/oversight-sso-tripwire.test.ts": ["packages/academorix/oversight-api/src/"],
   "lib/provider-mode.test.ts": ["tests/e2e/preview/support/"],
+  // Reads the video-analysis migrations (another service's folder).
+  "lib/seed/video-coverage-exempt.test.ts": ["services/coaching/video-analysis/migrations/"],
   "platform/config/catalog-coverage.test.ts": ["apps/", "packages/"],
   "platform/iam/catalog-coverage.test.ts": ["apps/console/src/", "apps/mobile/", "packages/"],
+  // Reads the Better Stack retention config.
+  "platform/identity/account-erase-log.test.ts": ["infra/platform/config/betterstack.json"],
+  // Reads apps/<app>/wrangler.jsonc for the hosts our Workers route (its runbook half is under ALWAYS).
+  "platform/identity/trusted-origins.test.ts": ["apps/"],
+  // Reads the product units map (which folder each product binding comes from).
+  "platform/settings/product-registration.test.ts": ["tools/scripts/data/product-units.json"],
   "platform/tenancy/domain-connect.test.ts": ["docs/domain-connect/"],
   "platform/website/locales.test.ts": [
     "packages/academorix/api/src/website.ts",
@@ -178,10 +242,16 @@ export const READS = {
 
 /** Tests that read files of their own service only (covered as tests of a changed service). */
 export const OWN_SERVICE_READERS = [
+  // Reads its own service's migration (academy/people/migrations).
+  "academy/people/crm/registration-kit-rules.test.ts",
   "insights/assistant/agent/studio.test.ts",
   "insights/assistant/agent/tools.test.ts",
   "platform/config/api.test.ts",
   "platform/config/migrations.test.ts",
+  // Reads its own service's migration (platform/config/migrations).
+  "platform/config/owner-all-on-store.test.ts",
+  // Reads dev-seed.test.ts beside it; the "../../care/safety/…" strings are import names it looks for.
+  "platform/tenancy/dev-seed-consents.test.ts",
 ];
 
 const SOURCE = /\.(m|c)?[jt]sx?$/;

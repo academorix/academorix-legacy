@@ -9,6 +9,7 @@ import {
   type AuthorityRole,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
+import { authorityKeysGained } from "@academorix/iam";
 import { renderEmail } from "@academorix/emails";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -210,6 +211,17 @@ export const changeAuthorityMember = api(
         );
       if (req.status !== undefined && req.status !== "active" && req.status !== "suspended")
         throw coded.invalidArgument("identity_authority_status_invalid", "active or suspended");
+      // Rank-bounded (ACA-878): an administrator never raises their own role to one carrying an
+      // authority-only key (oversight.answers.settings, oversight.answers.permit) they do not already hold.
+      if (
+        req.role !== undefined &&
+        req.userId === a.userID &&
+        authorityKeysGained(a.authority.role, req.role).length > 0
+      )
+        throw coded.permissionDenied(
+          "identity_authority_no_self_elevation",
+          "another administrator has to give you this role",
+        );
       return idempotent(
         idempotencyStore,
         {
@@ -578,6 +590,15 @@ export const acceptAuthorityInvitation = api(
           WHERE token_hash = ${tokenHash} AND email_hash = ${sha(normEmail(user.email))}
             AND used_at IS NULL AND expires_at > now()
           RETURNING authority_id, role, is_admin, all_reach, office_ids, area_ids, sports, invited_by`;
+        // Rank-bounded (ACA-878): an invitation an administrator sent to their own address never
+        // raises their role to one carrying an authority-only key they do not already hold.
+        if (inv && inv.invited_by === a.userID) {
+          const was = await tx.queryRow<{ role: string }>`
+            SELECT role FROM authority_members
+            WHERE authority_id = ${inv.authority_id} AND user_id = ${a.userID}`;
+          // Thrown inside the transaction: rolled back, so nothing is burnt or joined.
+          if (authorityKeysGained(was?.role ?? null, inv.role).length > 0) throw refused();
+        }
         if (inv)
           await tx.exec`
             INSERT INTO authority_members (authority_id, user_id, role, is_admin, all_reach, office_ids,

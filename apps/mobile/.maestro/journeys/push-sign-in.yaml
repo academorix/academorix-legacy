@@ -1,0 +1,27 @@
+# Setup for the push taps (spec 050 Requirement 15, row 4.33), not a journey of its own (tag `push`):
+# sign Sara Al Mansoori (family) in, relaunch with notifications allowed so a simulated push shows
+# as a banner, then close the app. The e2e workflow's "Push taps" step runs it, then sends each
+# payload in ../push/ with `xcrun simctl push` and runs push-tap.yaml / push-tap-offsite.yaml.
+appId: app.academorix.mobile
+name: push setup — family sign-in, notifications allowed
+tags: [push]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Sara Al Mansoori
+      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+    label: "Sara's Home did not load"
+- stopApp
+- launchApp:
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+    label: "Sara is still signed in after the relaunch"
+- stopApp

@@ -121,6 +121,8 @@ describe("website migrations", () => {
       for (const k of ["whatsapp", "google_calendar"])
         expect(by[k]!.processing_location, k).toBe(LOCATION_FROM_SOURCE[k]!.location);
       expect(by.intercom).toBeUndefined();
+      // Migration 11 (ACA-2838): the retired self-hosted chat's seeded row is gone.
+      expect(by.chatwoot).toBeUndefined();
       expect(by.resend_byo).toMatchObject({ subprocessor: false });
     });
   });
@@ -288,12 +290,12 @@ describe("website migrations", () => {
       await em.execute(migration6()); // idempotent
       again = await intercomRows(em);
       siblings = await em.execute<{ key: string }[]>(
-        `SELECT key FROM website_providers WHERE key IN ('zendesk', 'chatwoot', 'resend') ORDER BY key`,
+        `SELECT key FROM website_providers WHERE key IN ('zendesk', 'tawk_to', 'resend') ORDER BY key`,
       );
     });
     expect(after).toEqual([]);
     expect(again).toEqual([]);
-    expect(siblings.map((s) => s.key)).toEqual(["chatwoot", "resend", "zendesk"]);
+    expect(siblings.map((s) => s.key)).toEqual(["resend", "tawk_to", "zendesk"]);
   });
 
   it("migration 6 is safe where there is no intercom row at all (rolled back after)", async () => {
@@ -304,6 +306,69 @@ describe("website migrations", () => {
       after = await intercomRows(em);
     });
     expect(after).toEqual([]);
+  });
+
+  it("migration 11 is one guarded DELETE: it never removes a row an operator edited (ACA-2838)", () => {
+    const code = migration11().replace(/--.*$/gm, "").trim();
+    expect(code.match(/\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER)\b/g)).toEqual(["DELETE"]);
+    expect(code).toBe(
+      "DELETE FROM website_providers WHERE key = 'chatwoot' AND changed_by IS NULL;",
+    );
+  });
+
+  const migration11 = () =>
+    readFileSync(join(__dirname, "migrations", "11_drop_chatwoot.up.sql"), "utf8");
+  const chatRows = (em: EntityManager) =>
+    em.execute<
+      { changed_by: string | null; processing_location: string | null; wording: unknown }[]
+    >(
+      `SELECT changed_by, processing_location, wording FROM website_providers WHERE key = 'chatwoot'`,
+    );
+
+  it("migration 11 keeps a chatwoot row an operator edited, exactly as they left it (rolled back after)", async () => {
+    let before: Awaited<ReturnType<typeof chatRows>> = [];
+    let after: Awaited<ReturnType<typeof chatRows>> = [];
+    let again: Awaited<ReturnType<typeof chatRows>> = [];
+    await inRollback(async (em) => {
+      await em.execute(`DELETE FROM website_providers WHERE key = 'chatwoot'`);
+      await em.execute(
+        `INSERT INTO website_providers (key, show_on_site, wording, subprocessor, processing_location, purpose, changed_by, changed_at)
+         VALUES ('chatwoot', false, '{"en":"Operator wording"}', false, 'Doha', '{"en":"Operator purpose"}', gen_random_uuid(), now())`,
+      );
+      before = await chatRows(em);
+      await em.execute(migration11());
+      after = await chatRows(em);
+      await em.execute(migration11()); // a second run changes nothing
+      again = await chatRows(em);
+    });
+    expect(before).toHaveLength(1);
+    expect(before[0]?.changed_by).not.toBeNull();
+    expect(after).toEqual(before);
+    expect(again).toEqual(before);
+  });
+
+  it("migration 11 drops the chatwoot row the system seeded and nothing else (rolled back after)", async () => {
+    let after: Awaited<ReturnType<typeof chatRows>> = [];
+    let again: Awaited<ReturnType<typeof chatRows>> = [];
+    let siblings: { key: string }[] = [];
+    await inRollback(async (em) => {
+      await em.execute(`DELETE FROM website_providers WHERE key = 'chatwoot'`);
+      // The row as migration 2 seeded it.
+      await em.execute(
+        `INSERT INTO website_providers (key, show_on_site, wording, subprocessor, processing_location, purpose, changed_by, changed_at)
+         VALUES ('chatwoot', false, '{}', false, NULL, '{"en":"Self-hosted support chat."}', NULL, now())`,
+      );
+      await em.execute(migration11());
+      after = await chatRows(em);
+      await em.execute(migration11()); // idempotent
+      again = await chatRows(em);
+      siblings = await em.execute<{ key: string }[]>(
+        `SELECT key FROM website_providers WHERE key IN ('zendesk', 'tawk_to', 'twenty') ORDER BY key`,
+      );
+    });
+    expect(after).toEqual([]);
+    expect(again).toEqual([]);
+    expect(siblings.map((s) => s.key)).toEqual(["tawk_to", "twenty", "zendesk"]);
   });
 
   it("migration 7's public claim is the owner's decision, written in the migration (its history row is migration 8's)", () => {
@@ -406,5 +471,141 @@ describe("website migrations", () => {
     for (const s of SPORTS)
       expect(sql.match(new RegExp(`/sports/${s}#ai-and-analysis`, "g"))).toHaveLength(2);
     expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["INSERT", "UPDATE"]);
+  });
+
+  /*
+   * ACA-1087 (WEB-4), CTO decision 26 Nov on the owner's ruling of 25 Nov: the sport AI chips stay Live, the
+   * video AI chip goes back to not-live. Migration 12 writes its history row (live -> coming) and the change.
+   */
+  const VIDEO_KEY = "/pricing/add-ons/video-analysis";
+  const migration12 = () =>
+    readFileSync(join(__dirname, "migrations", "12_video_ai_chip_not_live.up.sql"), "utf8");
+  type ChipRow = { status: string; reason: string | null; changed_by: string | null };
+  const videoChip = async (em: EntityManager) =>
+    (
+      await em.execute<ChipRow[]>(
+        `SELECT status, reason, changed_by::text AS changed_by FROM website_status_chips WHERE key = ?`,
+        [VIDEO_KEY],
+      )
+    )[0];
+
+  it("migration 12: the video AI chip says Coming, with one owner-decision history row and a reason", async () => {
+    let rows: Awaited<ReturnType<typeof ownerDecisionRows>> = [];
+    let chip: ChipRow | undefined;
+    let sportAi: string[] = [];
+    await inRollback(async (em) => {
+      rows = await ownerDecisionRows(em, [VIDEO_KEY]);
+      chip = await videoChip(em);
+      sportAi = (
+        await em.execute<{ status: string }[]>(
+          `SELECT status FROM website_status_chips WHERE key LIKE '/sports/%#ai-and-analysis'`,
+        )
+      ).map((r) => r.status);
+    });
+    expect(chip).toMatchObject({ status: "coming", changed_by: null });
+    expect(chip?.reason).toMatch(/^Owner decision .*video AI is off on day one/);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      subject_key: VIDEO_KEY,
+      from_state: "live",
+      to_state: "coming",
+      fields: ["status"],
+      actor_user_id: NIL_UUID,
+    });
+    expect(rows[0]?.reason).toMatch(/the owner's decision is the approval\.$/);
+    // The other half of the ruling: the ten sport AI chips stay Live.
+    expect(sportAi).toEqual(SPORTS.map(() => "live"));
+  });
+
+  it("migration 12 is idempotent and never touches a chip an operator edited (rolled back after)", async () => {
+    let after = 0;
+    let edited: ChipRow | undefined;
+    await inRollback(async (em) => {
+      await em.execute(migration12());
+      await em.execute(migration12());
+      after = (await ownerDecisionRows(em, [VIDEO_KEY])).length;
+      // An operator sets it Live again with their own reason; a re-run leaves it exactly so.
+      await em.execute(
+        `UPDATE website_status_chips SET status = 'live', changed_by = gen_random_uuid(), reason = 'operator reason' WHERE key = ?`,
+        [VIDEO_KEY],
+      );
+      await em.execute(migration12());
+      edited = await videoChip(em);
+      expect((await ownerDecisionRows(em, [VIDEO_KEY])).length).toBe(after);
+    });
+    expect(after).toBe(1);
+    expect(edited).toMatchObject({ status: "live", reason: "operator reason" });
+  });
+
+  it("migration 12 names only the video AI key, keeps the operator guard and leaves the sport AI chips alone", () => {
+    const sql = migration12().replace(/--.*$/gm, "");
+    expect(sql).not.toMatch(/LIKE|ai-and-analysis/);
+    expect(sql.match(/changed_by IS NULL/g)).toHaveLength(2);
+    expect(sql.match(/\/pricing\/add-ons\/video-analysis/g)).toHaveLength(2);
+    expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["INSERT", "UPDATE"]);
+  });
+
+  /* CTO 28 Nov: the Ads connector is off sale until it connects something; its two chips say Coming. */
+  const ADS_KEYS = ["/product/marketing#ads", "/pricing/add-ons/ads-connector"];
+  const migration13 = () =>
+    readFileSync(join(__dirname, "migrations", "13_ads_connector_coming.up.sql"), "utf8");
+  const adsChips = (em: EntityManager) =>
+    em.execute<{ key: string; status: string; changed_by: string | null; reason: string | null }[]>(
+      `SELECT key, status, changed_by::text AS changed_by, reason FROM website_status_chips
+        WHERE key IN (?, ?) ORDER BY key`,
+      ADS_KEYS,
+    );
+
+  it("migration 13: both Ads connector chips are capped by the code and say Coming, each with an owner-decision row", async () => {
+    let chips: Awaited<ReturnType<typeof adsChips>> = [];
+    let rows: Awaited<ReturnType<typeof ownerDecisionRows>> = [];
+    await inRollback(async (em) => {
+      chips = await adsChips(em);
+      rows = await ownerDecisionRows(em, ADS_KEYS);
+    });
+    for (const key of ADS_KEYS) expect(codeCeiling(key), key).toBe("coming");
+    expect(chips.map((c) => c.key).sort()).toEqual([...ADS_KEYS].sort());
+    for (const c of chips) {
+      expect(c.status, c.key).toBe("coming");
+      expect(c.reason, c.key).toMatch(/^CTO decision \(28 Nov 2026\)/);
+    }
+    // Both were seeded Live by migration 5, so each has its row (an operator may add more of their own).
+    for (const key of ADS_KEYS) {
+      const mine = rows.filter((r) => r.subject_key === key && r.to_state === "coming");
+      expect(mine.length, key).toBeGreaterThanOrEqual(1);
+      expect(mine[0], key).toMatchObject({ fields: ["status"], actor_user_id: NIL_UUID });
+      expect(mine[0]?.reason, key).toMatch(/the CTO's decision is the approval\.$/);
+    }
+  });
+
+  it("migration 13 is idempotent and brings an operator's Live edit down too, keeping who edited it (rolled back after)", async () => {
+    let before = 0;
+    let again = 0;
+    let after: Awaited<ReturnType<typeof adsChips>> = [];
+    let operator: string | undefined;
+    await inRollback(async (em) => {
+      before = (await ownerDecisionRows(em, ADS_KEYS)).length;
+      await em.execute(migration13());
+      again = (await ownerDecisionRows(em, ADS_KEYS)).length;
+      // An operator had set one Live (before the ceiling); the migration still caps it.
+      operator = randomUUID();
+      await em.execute(
+        `UPDATE website_status_chips SET status = 'live', changed_by = ?::uuid WHERE key = ?`,
+        [operator, ADS_KEYS[0]],
+      );
+      await em.execute(migration13());
+      after = await adsChips(em);
+      expect((await ownerDecisionRows(em, ADS_KEYS)).length).toBe(again + 1);
+    });
+    expect(again).toBe(before);
+    for (const c of after) expect(c.status, c.key).toBe("coming");
+    expect(after.find((c) => c.key === ADS_KEYS[0])?.changed_by).toBe(operator);
+  });
+
+  it("migration 13 names only the two Ads connector keys", () => {
+    const sql = migration13().replace(/--.*$/gm, "");
+    expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["INSERT", "UPDATE"]);
+    for (const key of ADS_KEYS) expect(sql.split(key).length - 1, key).toBe(2);
+    expect(sql).not.toMatch(/LIKE/);
   });
 });

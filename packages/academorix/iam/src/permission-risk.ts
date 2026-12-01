@@ -1,4 +1,5 @@
-import type { ActionRisk } from "@academorix/domain";
+import { isOrgAction } from "@academorix/domain";
+import type { ActionRisk, OrgAction } from "@academorix/domain";
 
 import type { AcademorixPermission } from "./permissions";
 
@@ -25,6 +26,7 @@ export const PERMISSION_RISK = {
   "settings.tenant.edit": "L3",
   "settings.billing.manage": "L3",
   "settings.ownership.transfer": "L4",
+  "notifications.providers.manage": "L3",
   "iam.grants.view": "L1",
   "iam.grants.manage": "L3",
   "audit.view": "L1",
@@ -85,6 +87,9 @@ export const PERMISSION_RISK = {
   "community.publish_external": "L4",
   // ACA-893: a take-down hides at once and deletes after the retention window (hard to undo).
   "media.manage": "L3",
+  // Showcase (spec 059): a draft is cheap; publishing a child's likeness is the risky step.
+  "showcase.edit": "L2",
+  "showcase.publish": "L4",
   // --- care
   "safety.manage": "L3",
   "medical.card.read": "L4",
@@ -155,18 +160,27 @@ export const PERMISSION_RISK = {
   "reception.use": "L1",
   "reception.checkin": "L2",
   "visitors.manage": "L2",
+  "inspections.confirm": "L2",
   "approvals.view": "L1",
   "approvals.request": "L1",
   "leave.approve": "L2",
   "staff.photos.review": "L2",
+  // ACA-2767: another person's sign-in factors removed and their sessions ended (access, hard to undo).
+  "staff.security.reset": "L3",
+  // ACA-2771: proposes another person's sign-in address (they confirm it; access, reversible).
+  "staff.email.propose": "L2",
   "workforce.view": "L1",
   "workforce.self": "L1",
+  "workforce.status.view": "L1",
   "workforce.manage": "L3",
   "mediaday.manage": "L3",
   "facilities.view": "L0",
   "facilities.manage": "L2",
   "facilities.book": "L2",
   "facilities.book_public": "L2",
+  "cameras.view": "L1",
+  "cameras.manage": "L3",
+  "cameras.live.view": "L4",
   "planning.plan": "L2",
   "planning.view": "L0",
   "person_links.view": "L1",
@@ -177,11 +191,52 @@ export const PERMISSION_RISK = {
   "reports.finance": "L1",
   "reports.export": "L3",
   "site.content.edit": "L3",
+  // --- oversight (authority-only)
+  "oversight.answers.permit": "L4",
+  "oversight.answers.settings": "L4",
 } as const satisfies Partial<Record<AcademorixPermission, ActionRisk>>;
 
 export type PermissionWithRisk = keyof typeof PERMISSION_RISK;
 
+/** An organization permission as the action catalogue names it (`org:manage_sso`, ADR 0030). */
+export type OrgPermissionKey = `org:${OrgAction}`;
+
+/**
+ * The risk level of every organization action (`orgCan`'s table in @academorix/domain), keyed the
+ * way the action catalogue names an organization guard: `org:<action>` (ACA-2720). A full record,
+ * so an action added to `OrgAction` without a level fails the type check. Same scale as above;
+ * read by tools/scripts/action-catalogue.mjs as text, one pair per line.
+ */
+export const ORG_PERMISSION_RISK: Readonly<Record<OrgPermissionKey, ActionRisk>> = {
+  // the organization's home: roll-up counts and money in minor units, no person
+  "org:view": "L0",
+  // a new academy (a new tenant, its plan and billing)
+  "org:create_academy": "L3",
+  // the name, and with it the hub's domains and site: outside publishing
+  "org:rename": "L3",
+  // who belongs to the organization and how far they reach: access
+  "org:manage_members": "L3",
+  // an academy changes hands: ownership
+  "org:move_academy": "L4",
+  // a count of concerns raised lately: a number, never a case or a child
+  "org:view_safeguarding_count": "L1",
+  // how everyone in every academy signs in: access
+  "org:manage_sso": "L3",
+  // a bearer token for directory sync: a credential that reaches every academy
+  "org:mint_scim_token": "L4",
+  // what the Assistant may do in every academy of the organization (ACA-2744): settings
+  "org:manage_ai_policy": "L3",
+};
+
+/** The level of an `org:<action>` key, or null for an action that does not exist. */
+export function orgPermissionRisk(key: string): ActionRisk | null {
+  if (!key.startsWith("org:")) return null;
+  const action = key.slice("org:".length);
+  return isOrgAction(action) ? ORG_PERMISSION_RISK[`org:${action}`] : null;
+}
+
 /** The level of a key, or null when the table has no row for it (a report-only finding). */
 export function permissionRisk(key: string): ActionRisk | null {
+  if (key.startsWith("org:")) return orgPermissionRisk(key);
   return (PERMISSION_RISK as Readonly<Record<string, ActionRisk>>)[key] ?? null;
 }

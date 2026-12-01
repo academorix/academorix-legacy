@@ -23,6 +23,17 @@ export type IdentityErrorCode =
    * (`realm` names it): every other way in is refused by the server.
    */
   | "sso_required"
+  /**
+   * A guest of an organization that requires single sign-on (an address off its verified domains)
+   * holds an owner or admin role there: refused every way in until an owner changes the role
+   * (`realm` names the organization; owner decision option A, FIG-88).
+   */
+  | "guest_role_refused"
+  /**
+   * A desktop app's own window tried to sign in in place; it signs in through the system browser
+   * instead (identity desktop-window-guard.ts, ACA-2854). Never shown as a wrong password.
+   */
+  | "use_browser"
   /** The user cancelled a passkey / social / biometric prompt. */
   | "cancelled"
   | "rate_limited"
@@ -39,7 +50,7 @@ export class IdentityError extends Error {
   readonly code: IdentityErrorCode;
   /** The provider's own error code (e.g. a WebAuthn `ERROR_INVALID_RP_ID`), for diagnostics. */
   readonly detail: string | undefined;
-  /** `sso_required`: the organization whose single sign-on is the only way in. */
+  /** `sso_required` / `guest_role_refused`: the organization the refusal is about. */
   readonly realm: IdentityErrorRealm | undefined;
   constructor(
     code: IdentityErrorCode,

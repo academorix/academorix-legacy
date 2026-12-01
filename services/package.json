@@ -13,12 +13,14 @@
     "settings:gen": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/settings-gen.ts",
     "settings:gen:check": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/settings-gen.ts --check",
     "evals": "vitest run insights/assistant/evals",
+    "ai:red-team": "vitest run insights/assistant/security insights/assistant/evals/evals.test.ts insights/assistant/confirm-rule.test.ts",
     "ai:live": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/ai-live.ts",
+    "ai:fast-eval": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/ai-fast-tier-eval.ts",
     "help-corpus:gen": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/help-corpus-gen.ts",
     "public-help-corpus:gen": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/public-help-corpus-gen.ts",
     "seed:dev": "node scripts/seed-dev.mjs",
     "seed:documents": "node --no-warnings --experimental-transform-types scripts/render-demo-documents.ts",
-    "lint": "oxlint -c ../.oxlintrc.jsonc . && node ../tools/scripts/event-versions.mjs && node ../tools/scripts/guard-queries.mjs && node ../ci/scripts/check-ai-deps.mjs --root .. && node ../tools/scripts/check-lazy-imports.mjs",
+    "lint": "oxlint -c ../.oxlintrc.jsonc . && node ../tools/scripts/event-versions.mjs && node ../tools/scripts/guard-queries.mjs && node ../ci/scripts/check-ai-deps.mjs --root .. && node ../tools/scripts/check-lazy-imports.mjs && node ../tools/scripts/check-backend-closure.mjs",
     "format": "oxfmt -c ../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../.oxfmtrc.jsonc --check ."
   },
@@ -53,7 +55,6 @@
     "encore.dev": "^1.58.8",
     "heic-decode": "catalog:",
     "jose": "catalog:",
-    "jsonwebtoken": "catalog:",
     "node-forge": "catalog:",
     "pg": "catalog:",
     "qrcode": "catalog:",
@@ -68,7 +69,6 @@
     "@node-saml/node-saml": "catalog:"
   },
   "devDependencies": {
-    "@types/jsonwebtoken": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@types/react": "catalog:",

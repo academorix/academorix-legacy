@@ -97,7 +97,7 @@ test("a loop word that builds apps/$app is renamed, a command-line target is not
     ].join("\n"),
   );
   // a file with no apps/$var path keeps its lists
-  const other = "for svc in chatwoot-web web; do\n  echo $svc\ndone\napps=(web)\n";
+  const other = "for svc in glitchtip-web web; do\n  echo $svc\ndone\napps=(web)\n";
   assert.equal(rewriteText(other, renames), other);
 });
 

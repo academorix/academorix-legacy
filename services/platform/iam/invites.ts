@@ -48,10 +48,12 @@ import {
 import { customRoleIdOf, isCustomRole, resolvable } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { GrantRow } from "./entities";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { staffLoginUserIds } from "./founder";
 import { bumpVersion, restrictedIn, type GrantWire } from "./grants";
+import { academyGrantShape, assertGuestMayHoldAcademyGrant } from "./org-guest-grants";
 import { getOrm } from "./orm";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Staff invites (BE-2, 2026-09-30). Pilot scope: an owner / admin (`iam.grants.manage` on the
@@ -228,34 +230,26 @@ export async function assertInviteRoom(em: EntityManager, tenantUuid: string, ad
   assertPlanRoom(plan, "staffLogins", used, adding, status);
 }
 
-/** `GET /iam/invites` — pending and past invites, and the plan's staff-login room. */
-export const staffInvites = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/invites" },
-  async (): Promise<{
-    invites: StaffInviteWire[];
-    staffLogins: { used: number; pending: number };
-    canInvite: boolean;
-  }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "iam.grants.view", null);
-      return withTenant(await getOrm(), a, async (em) => {
-        const tenantUuid = fromPublicId("tenant", a.tenantID);
-        const rows = await em.execute<InviteRow[]>(
-          `SELECT ${COLS} FROM staff_invites WHERE tenant_id = ?::uuid ORDER BY created_at DESC LIMIT 200`,
-          [tenantUuid],
-        );
-        return {
-          invites: rows.map(wire),
-          staffLogins: {
-            used: (await staffLoginUserIds(em)).size,
-            pending: await pendingCount(em, tenantUuid),
-          },
-          canInvite: can(a, "iam.grants.manage", a.grantedPaths[0] ?? null),
-        };
-      });
-    }),
-);
+/** The body of `staffInvites`: the generated wrapper does the session, the permission, the transaction. */
+export async function staffInvitesHandler({ a, em }: ActionContext): Promise<{
+  invites: StaffInviteWire[];
+  staffLogins: { used: number; pending: number };
+  canInvite: boolean;
+}> {
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  const rows = await em.execute<InviteRow[]>(
+    `SELECT ${COLS} FROM staff_invites WHERE tenant_id = ?::uuid ORDER BY created_at DESC LIMIT 200`,
+    [tenantUuid],
+  );
+  return {
+    invites: rows.map(wire),
+    staffLogins: {
+      used: (await staffLoginUserIds(em)).size,
+      pending: await pendingCount(em, tenantUuid),
+    },
+    canInvite: can(a, "iam.grants.manage", a.grantedPaths[0] ?? null),
+  };
+}
 
 /** `POST /iam/invites` — invite a coach / head coach (on teams) or front desk (academy-wide). */
 export const createStaffInvite = api(
@@ -308,11 +302,13 @@ export async function inviteStaffAs(
   const root = await tenancy.rootScope();
   requirePermission(a, "iam.grants.manage", root.path);
   let customName: string | null = null;
+  let customPermissions: string[] | null = null;
   // The academy's business type sets the grantable roles (decision D-1): a gym has no
   // head coach. The tenant comes from AuthData, never the request.
   if (custom) {
     const cr = await loadCustomRole(a, customRoleIdOf(req.role));
     customName = cr.name;
+    customPermissions = cr.permissions;
     refuseAbove(a, cr.permissions, root.path);
   } else {
     const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
@@ -326,6 +322,13 @@ export async function inviteStaffAs(
   // as medical staff's clinical records, is invited only by someone who holds it themself.
   const over = escalationsOf(a, role, root);
   if (over.length) throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${over[0]}`);
+  // CTO ruling c: an invitee off a strict organization's verified domains is never invited as
+  // owner, admin, a custom role ranking at admin or one managing access or settings.
+  await assertGuestMayHoldAcademyGrant(
+    a.tenantID,
+    { email },
+    { role: req.role, permission: null, customPermissions },
+  );
   // No team chosen (the team is optional): the role is held academy-wide until an
   // admin narrows it to teams, the same scope front desk gets.
   let scopes: { id: string; path: string; type: string }[];
@@ -806,6 +809,13 @@ export const acceptStaffInvite = api(
             return rows[0] ?? null;
           });
           if (!inv || normEmail(me.user.email) !== inv.email) throw notFound();
+          // CTO ruling c, again at acceptance: the organization may have required single sign-on
+          // or changed its domains since the invite was sent.
+          await assertGuestMayHoldAcademyGrant(
+            tenantId,
+            { userId: a.userID },
+            await academyGrantShape(tenantId, { role: inv.role, permission: null }),
+          );
           // 16.6: the academy may require a UAE PASS-verified identity; the invite stays pending.
           if (!me.user.verifiedIdentity?.verified && (await requiresVerifiedIdentity(tenantId)))
             throw coded.failedPrecondition(
@@ -871,8 +881,11 @@ export const acceptStaffInvite = api(
               [fromPublicId("user", a.userID), inv.id, tenantUuid],
             );
             await bumpVersion(em, fromPublicId("tenant", tenantId), fromPublicId("user", a.userID));
+            // ACA-2929: the events commit with the grants (iam's outbox), published just below.
+            for (const g of out) await stageGrantChange(em, tenantId, "given", g);
             return out;
           });
+          await publishGrantChangesSoon(tenantId);
           for (const g of grants) {
             await recordAudit(bound, tenantId, {
               action: "grant.given",
@@ -885,7 +898,6 @@ export const acceptStaffInvite = api(
               ],
               reason: "Staff invite accepted",
             });
-            await publishGrant(tenantId, "given", g);
           }
           // Their staff record, as themselves now that they hold the role.
           // A custom role (ADR 0032) is presented as its permissions, as the resolver does.

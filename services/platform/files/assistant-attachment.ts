@@ -15,6 +15,7 @@ import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { careFiles } from "./bucket";
 import { getOrm } from "./orm";
+import { pgArrayLiteral } from "./pg-array-literal";
 
 /*
  * Assistant attachments (ACA-1513). A person attaches up to five images or PDFs to a chat
@@ -50,7 +51,11 @@ export const isAssistantAttachment = (purpose: string): boolean =>
 /** The MIME types an attachment upload may declare. */
 export const attachmentMimeAllowed = (mime: string): boolean => !!ASSISTANT_ATTACHMENT_TYPES[mime];
 
-/** The hashes among `shas` that a care-service or special-category file of this academy has. */
+/**
+ * The hashes among `shas` that a care-service or special-category file of this academy has. Both
+ * lists are bound as one array literal each (`pgArrayLiteral`): a JS array would be spread into a
+ * comma list and Postgres would refuse the statement.
+ */
 async function restrictedHashes(em: EntityManager, shas: readonly string[]): Promise<Set<string>> {
   if (!shas.length) return new Set();
   const rows = await em.execute<{ sha256: string }[]>(
@@ -58,7 +63,7 @@ async function restrictedHashes(em: EntityManager, shas: readonly string[]): Pro
       WHERE sha256 = ANY(?::text[])
         AND purpose = ANY(?::text[])
         AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-    [shas, RESTRICTED_PURPOSES],
+    [pgArrayLiteral(shas), pgArrayLiteral(RESTRICTED_PURPOSES)],
   );
   return new Set(rows.map((r) => r.sha256));
 }
@@ -104,7 +109,7 @@ async function verdicts(
              FROM files
             WHERE id = ANY(?::uuid[])
               AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-          [uuids],
+          [pgArrayLiteral(uuids)],
         )
       : [];
     const byId = new Map(rows.map((r) => [toPublicId("file", r.id), r]));

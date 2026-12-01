@@ -10,7 +10,9 @@
  * Who the viewer is comes from what the thread read already says: the viewer's own entry in `members`
  * carries the server's `kind`, and `oversight` is the server's flag for a safeguarding reader (staff by
  * definition). Nothing is recomputed from client input. A viewer who is in neither (not expected from
- * the server) is treated as a family: the line stays hidden.
+ * the server) is treated as a family: the line stays hidden. The new-message preview applies the same
+ * rule to the planned members (the server plans the caller in), with `oversight: false`; the session's
+ * staff profile is never used, since a coach writing about their own child is a guardian there.
  */
 import type { ThreadDetail, ThreadMemberView } from "@academorix/api";
 

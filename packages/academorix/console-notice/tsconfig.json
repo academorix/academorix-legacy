@@ -1,0 +1,10 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // The generator (generator/*.ts) runs under Node's type stripping, which needs the .ts extension
+    // on relative imports; tsc never emits here (noEmit) and tsdown builds dist/ from src/ only.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "generator"]
+}

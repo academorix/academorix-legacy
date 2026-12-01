@@ -7,9 +7,10 @@
   `OpsBootstrapOperators` secret, once, on a roster that is empty and was never used; a request with no caller is
   always refused. Capabilities (none implies another; `authority.ts` names what each
   carries): `support` (academy notes, suspend / reinstate, go-live, owner email, access request,
-  tickets, entering a Support Grant, academy invites, dead-letter retry), `platform_config` (global,
+  tickets, entering a Support Grant, academy invites, dead-letter retry, registration kit put-back retry), `platform_config` (global,
   per-academy and per-user flag writes, the platform banner, platform-scope settings), `billing`
-  (plan, trial, credit, founding offer, unpaid hold, billing-country review), `releases`
+  (plan, trial, credit, founding offer, unpaid hold, billing-country review, an academy's
+  add-on grants: `ops-add-ons.ts`, ACA-2501), `releases`
   (minimum / force-update versions), `roster`, `verification_review` (the verification review
   console reads it through `operatorCapabilities`), `website_content` (the websites' words catalogue, starter
   templates, policy templates and the native readers' records, served by marketing under `/marketing/ops/*`
@@ -24,7 +25,9 @@
   capability check (`operatorWith(cap, { stepUp: true })`, `operator_step_up_required`), and a
   10–500 character reason. A new operator write names its capability and decides on step-up in its
   PR; one with only `operatorFor(true)` (support, no step-up) is for low-stakes notes, not for
-  anything that changes platform behaviour, money or what a member sees.
+  anything that changes platform behaviour, money or what a member sees. A low-stakes write that
+  an operator might want to confirm goes through `operatorWithStepUpPolicy(<action>)` and is added
+  to `STEP_UP_OPTIONAL_ACTIONS` (step-up-actions.ts): the step-up policy setting then decides.
 - The operator trail (`operator_tenant_log`, `operator_roster_changes`) and the platform change
   tables are append-only in the database (UPDATE / DELETE / TRUNCATE are refused by trigger,
   migration 8). Nothing may purge or edit them; tenant erasure never touches the trail. Where an
@@ -53,6 +56,14 @@
   roster's `support` capability, a 10–500 character reason and an Idempotency-Key, and land in
   the academy's audit log AND `operator_tenant_log`. It never reads member / athlete records:
   looking inside an academy needs a Support Grant the owner gives (the operator can only ask).
+- Add-on grants (`ops-add-ons.ts`, ACA-2501): an operator grants an add-on from Ops (source `operator`, or
+  `contract` for a signed order form) or ends a grant Ops made, through tenancy's internal
+  `/internal/tenancy/add-ons/start` and `/end`. Roster `billing`, a fresh second factor, a reason and an
+  Idempotency-Key; the request is in the trail before tenancy commits, then the academy's audit log gets
+  `add_on.granted` / `add_on.grant_ended` with the reason. What may be granted or ended is the pure rule in
+  `ops-add-ons-rule.ts`: only `OPS_GRANTABLE_ADD_ONS` (the own domain), never while it runs, never where the
+  plan includes it; an end only for an `operator` / `contract` stretch, passed to tenancy as `sources` so a
+  purchase is never ended from Ops (its Stripe subscription would keep charging). Never add a price here.
 - `GET /support/operator/tenants/:id/payments` (row 20.19) is the one READ that needs the
   roster's `support` capability: the academy's live Stripe balance and recent payouts through
   commerce's internal `opsConnectMoney`. Each read writes an `operator_tenant_log` row
@@ -65,29 +76,24 @@
   `support-recorder.ts`. A new tenant-data service mounts
   `impersonationGuard(supportRecorder)` next to `readOnlyGuard`; a new endpoint that moves money
   or changes bank / card details carries `tags: ["financial"]`.
-- The support chat provider is the platform setting `support.chat.provider` (none | intercom |
-  chatwoot, default none: no chat). `GET /support/chat/identity` (chatwoot.ts) answers the
-  provider for both apps; Intercom keeps `GET /support/intercom/identity`, which answers
-  `not_configured` unless the provider is "intercom". Both use the same audience rule
-  (`chatAudience`) and are off inside an Impersonation Session. The academy's
-  `support.chat.enabled` gates its staff AND its families (owner decision 2026-11-13): a
-  guardian also needs `support.chat.mobile` and their own consent.
-- Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts); Chatwoot receives the user id
-  as its identifier plus exactly `CHATWOOT_ATTRIBUTE_KEYS` (chatwoot.ts) — the same data. Adding a
-  key is a privacy change: DPO sign-off first. `IntercomIdentitySecret` and
-  `ChatwootIdentityValidationToken` are set by a human; never read them except through
-  `secrets.ts` (`readAppSecret`), never log them.
-- `support.chat.mobile` is a setting read here only (`settings-read.ts`). Do not add a flag of the
-  same name to the client catalogue again: the mobile app asks `GET /support/chat/identity` and
-  follows the server's answer, so the two can never disagree.
-- Chatwoot's origin is pinned (`pinnedChatwootOrigin` in @academorix/api, and the
-  `support.chatwoot.baseUrl` validator): desk.figentra.com (Figentra Desk; staging uses its own test
-  inbox there), never an operator-chosen host. The identity hash never expires: the only
-  revocation is rotating the inbox token (docs/runbooks/ops-integrations-uae.md, "Rotation").
+- The support chat provider is the platform setting `support.chat.provider`, whose only choice is
+  none (in-app support: help articles, the Help Centre and contact-support tickets).
+  `GET /support/chat/identity` (chat.ts) answers the provider only, for both apps, and carries no
+  identity. The self-hosted chat was retired on 29 Nov 2026 (ACA-2838, settings migration 4) and
+  the outside chat provider was declined by the owner on 23 Nov 2026 (ACA-2884, settings migration
+  5, which also retired the chat's academy and mobile switches, the guardian consent and the
+  workspace settings). Support runs on Zoho Desk; do not add a chat provider back without a
+  processors-registry row and a privacy review.
+- App requests (`app-requests.ts`, ACA-2607) replace the Apps store's email to hello@: `POST
+  /public/support/app-requests` (signed out, never tied to a session even when one is sent) and `POST
+  /support/app-requests` (a member: the user and, unless `withAcademy: false`, the session's academy from
+  AuthData). The request carries no tenant, user or academy name; `checkAppRequest` (@academorix/domain)
+  keeps five fields. Both are rate limited (`APP_REQUEST_RULES`, the public path fails closed) and answer
+  `not_found` in production while the Apps store is closed (`appsStoreOpen`). `withPrivileged` reads them
+  only for the team mail retry and the 90-day retention sweep.
 - `support.*` settings are declared in `settings.ts` (spec 049) and read through
   `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on
-  `settings-changed`). The console reads the Intercom app id from `GET /support/intercom/identity`
-  and the Chatwoot base URL / website token from `GET /support/chat/identity`.
+  `settings-changed`).
 
 ## PII
 
@@ -100,8 +106,13 @@
 | Screenshot reference                                        | `support_tickets.screenshot_ref`           | pii      | a platform/files id the member chose to attach; may show special-category data (warned)        |
 | Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
 | Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only; the change log and the operator trail are append-only (migration 8)     |
-| Intercom identity                                           | none (computed per request)                | pii      | user id, role, academy id + name, plan, locale only; `intercom_user_jwt` from `IntercomIdentitySecret` |
-| Chatwoot identity                                           | none (computed per request)                | pii      | user id (identifier), role, academy id + name, plan, locale only; `identifier_hash` = HMAC-SHA256 with `ChatwootIdentityValidationToken`; transcripts live in the self-hosted Chatwoot (UAE) |
+| AI triage / Ops assistant placeholder map (ACA-2896)        | none (memory, one request)                 | pii      | names, e-mails, phones and person ids swapped for `[name 1]`… before a model call (`support.ai.redaction`, off in production; ai-redaction.ts); put back on the server for the operator's screen only; never stored, logged or audited (the audit `support_ticket.ai_triaged` carries the ticket id, provider and counts). Flag off: the ai service runs the call on Bedrock or refuses it |
 | Operator notes + action reasons (free text), operator name   | `operator_tenant_log`                      | pii      | operators only (never shown to the academy); the action itself is also in the academy's audit log |
 | Academy owners on the ops academy page                      | none (iam root owners → identity, per request) | pii  | name + masked address (`o•••@domain`) only; the full address never leaves the server           |
+| Organization owner on the ops academies list (ACA-2633)     | none (tenancy `account_members` owner id → identity `userDirectory`, per request) | pii | operators only: the owner's name (founding owner first) in the Owner column, never an address; not in the list's CSV export; "Last active" is a time per academy (identity `tenantActivity`), never who |
+| Academy subscription card + invoices and month figures on the ops academy page (ACA-2634) | none (tenancy `opsBillingCard` → Stripe, ai `opsAcademyCredits`, notifications `opsMessagingUsage`, per request) | internal | operators only: the card that pays the Academorix subscription as brand word, last four and expiry (never the number, holder or address), the academy's own subscription invoices (number, status, amounts, date, Stripe's hosted page) and this month's AI credit and text message counts; nothing stored, logged or put in the trail; the Assistant brief is worked out in the app from these figures (no model call) |
+| Ops sales leads (ACA-2636): prospect academy name, contact name + role, email, phone, country, size, demo time | `sales_leads` (global, code-enforced, migration 15) | pii | operators with `support` only (`sales-leads.ts`); a person who is not a member, so the operator trail records ids and stage words only, never the name, address or phone; Send invitation reuses `issueInviteAs` (note = academy name only); deleted by Delete lead and after 730 days without a change (swept on the list read) |
+| App request: the email to answer, the tool, what it should do (free text), source, language; the member's user id and session academy id when signed in | `app_requests` (ACA-2607) | pii | only to answer: deleted 90 days after it was sent (`support-app-request-retention`), with an erased account (`support-app-requests-account-erased`) or academy (tenant erasure); mailed to the support mailbox with the email as reply-to; never logged (reference and counts only), never in analytics; RLS on app.tenant_id, a row without an academy answers to no tenant |
 | Ops Slack posts (`ops-slack.ts`, row 20.41)                 | none (sent to `SlackOpsWebhook`)           | none     | ids, action, plan / status / country / amount only — never a name, label, actor or free text   |
+| Platform incidents (ACA-1054): title, update words, operator name | `platform_incidents`, `platform_incident_updates` | pii (operator name) | operators only; the words are refused when they hold an email address, phone number or person's id (`checkDeclare` / `checkUpdate`); updates append-only (migration 12), never edited or deleted |
+| Ops proposals (ACA-1015): academy name, quoted terms and amounts, note, operator name | `ops_proposals`, `ops_proposal_events` | pii (operator name) | operators only; the note is refused when it holds an email address, phone number or person's id (`cleanNote`); the trail carries ids and statuses only, never the note or an amount; history append-only (migration 14) |

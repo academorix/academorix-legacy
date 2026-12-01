@@ -10,11 +10,17 @@
  *     request is recorded, payments / payouts / bank details and credentials are refused, and the
  *     apps show a non-dismissible banner from `supportSession().actingFor`.
  *   - Help: articles per route, the Help Centre, contact-support tickets, and the support chat
- *     identity (Chatwoot or Intercom, `support.chat.provider`; allow-listed attributes only).
+ *     provider (`support.chat.provider`: none, the only choice, so the apps load no chat).
  *
  * Tenant, operator and grant never come from the client: the server reads them from the session.
  */
-import type { DataRegionId, Iso } from "@academorix/domain";
+import type { AcademyPlanId, CatalogueCurrency, DataRegionId, Iso } from "@academorix/domain";
+
+import type { OperatorFactorReset } from "./operator-recovery";
+import type {
+  OperatorSafeguardingLeadConfirmations,
+  SafeguardingLeadConfirmation,
+} from "./safeguarding-lead";
 
 export type SupportGrantScope = "account" | "academy";
 export type SupportGrantStatus = "active" | "revoked" | "expired";
@@ -112,14 +118,15 @@ export interface SupportSession {
   /**
    * The operator session policy for this session (null when not an operator; absent from an
    * older server): `idle` = locked until a second factor is proved again, `expired` = past the
-   * operator maximum age (sign in again). The server refuses every operator route in both
-   * states; the Ops app only shows the matching screen and runs its own lock timer.
+   * operator maximum age (sign in again), `enrol` = one second factor or no unused backup codes
+   * (ACA-2764: Ops opens with two factors plus codes). The server refuses every operator route in
+   * these states; the Ops app only shows the matching screen and runs its own lock timer.
    */
   operatorSession?: OperatorSessionState | null;
 }
 
 export interface OperatorSessionState {
-  state: "active" | "idle" | "expired";
+  state: "active" | "idle" | "expired" | "enrol";
   /** When the session passes the operator maximum age. */
   expiresAt: Iso;
   /** The idle timeout in minutes. */
@@ -138,6 +145,11 @@ export const OPERATOR_STEP_UP_CODE = "operator_step_up_required";
 export const OPERATOR_SESSION_LOCKED_CODE = "operator_session_locked";
 /** The operator session passed its maximum age: sign in again. */
 export const OPERATOR_SESSION_EXPIRED_CODE = "operator_session_expired";
+/**
+ * ACA-2764: the operator has one second factor or no unused backup codes. Ops opens with two
+ * factors (a passkey and the app, or two passkeys) plus backup codes; the gate asks for the rest.
+ */
+export const OPERATOR_ENROLMENT_INCOMPLETE_CODE = "operator_enrolment_incomplete";
 
 export interface OperatorTenant {
   id: string;
@@ -164,6 +176,19 @@ export interface OperatorTenant {
    * null when the care service could not say. Drives the "No safeguarding lead" attention item.
    */
   noSafeguardingLead: boolean | null;
+  /**
+   * ACA-2633 (board OpsAcademies "Monthly"): what the academy pays a month for its plan, integer
+   * minor units (a yearly plan spread over 12, as the MRR tile counts it; show with `formatMoney`);
+   * `amountMinor` 0 while it is not billed. Null when billing could not be read; absent on older
+   * answers and on the academy page's own tenant.
+   */
+  monthly?: { amountMinor: number; currency: string } | null;
+  /** When anyone in the academy was last active (a time only, never who); null when unknown. */
+  lastActiveAt?: Iso | null;
+  /** The organization's owner as a name only (founding owner first); null when none is known. */
+  owner?: { userId: string; name: string } | null;
+  /** The founding offer key the academy holds (L13), or null without one. */
+  foundingOffer?: string | null;
 }
 
 /** An academy owner on the ops console: a name and a masked address only. */
@@ -174,6 +199,12 @@ export interface OperatorOwner {
   emailVerified: boolean;
 }
 
+/**
+ * Where an operator action came from (ACA-2446): "assistant" = the operator confirmed it on an
+ * Ops assistant card (the trail shows "AI suggested"). A mark only; it grants nothing.
+ */
+export type OperatorActionOrigin = "assistant";
+
 /** A note or an operator action (with its reason) on one academy. */
 export interface OperatorLogEntry {
   id: string;
@@ -182,6 +213,8 @@ export interface OperatorLogEntry {
   body: string;
   operatorName: string;
   at: Iso;
+  /** ACA-2446: "assistant" when confirmed on an Ops assistant card; null or absent = typed. */
+  origin?: OperatorActionOrigin | null;
 }
 
 export type OperatorFlagValue = boolean | number | string | null;
@@ -209,6 +242,73 @@ export interface OperatorTenantDetail {
   dpa: OperatorDpaAcceptance | null;
   /** The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say. */
   typeModules: OperatorTypeModules | null;
+  /**
+   * ACA-2634 (board OpsAcademy tiles): AI credits and text messages used this month. Absent on older
+   * answers; each tile is null when its service could not say.
+   */
+  usageCounters?: OperatorUsageCounters;
+  /**
+   * ACA-2634 (board OpsAcademy Subscription card and Recent payments): the price the academy pays,
+   * its held price and card, and its own subscription invoices. Null when billing could not say;
+   * absent on older answers.
+   */
+  billing?: OperatorBillingCard | null;
+  /**
+   * Stacking governance for this academy (ACA-2492): its add-ons against every higher plan that
+   * includes them, and the Ops exception in force. Null when the server could not read it.
+   */
+  stacking: OperatorStacking | null;
+}
+
+/**
+ * The academy page's usage tiles (ACA-2634). Counts only, never a member or a message.
+ * `aiCredits`: credits this month in the unit that applies (`allowance` null = unlimited).
+ * `texts`: SMS sent on Academorix's own account this month that count toward the plan's allowance
+ * (`limit` null = unlimited); `ownAccount` = the academy sends on its own provider account (its own
+ * bill, never limited). Both reset at `resetsAt` (00:00 UTC on the 1st).
+ */
+export interface OperatorUsageCounters {
+  aiCredits: {
+    tokenPriced: boolean;
+    used: number;
+    allowance: number | null;
+    remaining: number | null;
+    resetsAt: Iso;
+  } | null;
+  texts: { used: number; limit: number | null; ownAccount: boolean; resetsAt: Iso } | null;
+}
+
+/**
+ * The academy's Academorix subscription on the ops console (ACA-2634). Money in integer minor
+ * units (show with `formatMoney`). `price.heldListMinor` is the list price in force when the
+ * academy keeps an older, different price (held until `heldUntil`, a `YYYY-MM-DD` day, when set).
+ * A card is its brand word, last four and expiry only.
+ */
+export interface OperatorBillingCard {
+  configured: boolean;
+  price: {
+    amountMinor: number;
+    currency: string;
+    interval: "month" | "year";
+    heldListMinor: number | null;
+    heldUntil: string | null;
+  } | null;
+  card: { brand: string; last4: string; expMonth: number; expYear: number } | null;
+  /** Newest first, drafts left out; null when Stripe could not be read. */
+  invoices: readonly OperatorInvoice[] | null;
+}
+
+/** One of the academy's own Academorix subscription invoices (Stripe's number, status, amounts). */
+export interface OperatorInvoice {
+  id: string;
+  number: string | null;
+  /** paid · open · uncollectible · void */
+  status: string;
+  amountDue: { amountMinor: number; currency: string };
+  amountPaid: { amountMinor: number; currency: string };
+  createdAt: Iso;
+  /** Stripe's hosted invoice page (https); null when there is none. */
+  hostedUrl: string | null;
 }
 
 /**
@@ -220,6 +320,52 @@ export interface OperatorTypeModules {
   businessType: string;
   businessTypeLabel: string;
   modules: readonly { key: string; label: string; added: boolean }[];
+}
+
+/**
+ * One higher plan that includes some of the academy's paid add-ons (ACA-769 / ACA-2492). Amounts
+ * are integer minor units of `currency`, the academy's own quote: show with `formatMoney`.
+ */
+export interface OperatorStackingOffer {
+  plan: string;
+  /** Catalogue add-on ids (`ADD_ONS` in `@academorix/domain`), catalogue order. */
+  addOns: readonly string[];
+  /** What those add-ons cost a month on the academy's plan. */
+  stackedMonthlyMinor: number;
+  /** How much more the higher plan costs a month (never below 0). */
+  gapMonthlyMinor: number;
+  /** The higher plan's monthly price as quoted to the academy (Enterprise: its "from" price). */
+  planMonthlyMinor: number;
+  /** The add-ons cost at least the step up: upgrading is the better deal. */
+  passesGap: boolean;
+  currency: string;
+}
+
+/**
+ * An Ops stacking exception in force (ACA-2492): until `endsAt` the academy is shown no comparison
+ * on Settings > Plan or at checkout. Display only. `setByName` is null when the operator's account
+ * is gone.
+ */
+export interface OperatorStackingException {
+  reason: string;
+  endsAt: Iso;
+  setAt: Iso;
+  setByName: string | null;
+}
+
+/** An academy's stacking governance as Ops sees it (ACA-2492). */
+export interface OperatorStacking {
+  /** The plan the add-ons are priced on; null when there is nothing to compare. */
+  plan: string | null;
+  /**
+   * The comparison the academy itself sees now on Settings > Plan and at checkout (self-serve
+   * plans only). Null when it sees none: an exception runs, or only a plan it can't choose itself
+   * (Enterprise) includes the add-ons.
+   */
+  shown: OperatorStackingOffer | null;
+  /** Every higher plan that includes at least one of the add-ons, cheapest first, Enterprise included. */
+  offers: readonly OperatorStackingOffer[];
+  exception: OperatorStackingException | null;
 }
 
 /**
@@ -293,6 +439,37 @@ export interface OperatorFlag {
   override: OperatorFlagValue;
   tenantOverridable: boolean;
   plans: readonly string[] | null;
+  /** An attestation flag's statement, status and newest record (ACA-2587); null for the rest. */
+  attestation: OperatorAttestation | null;
+}
+
+/**
+ * current: on, attested at the version in force · legacy: on before versioning, nobody named ·
+ * stale: on, but the statement changed, so it reads off until confirmed again · off.
+ */
+export type OperatorAttestationStatus = "current" | "legacy" | "stale" | "off";
+
+/**
+ * An attestation flag (ACA-2587): what switching it on confirms, and who confirmed which version
+ * when. Ids, versions and times only.
+ */
+export interface OperatorAttestation {
+  /** The document it is about (repository path). */
+  document: string;
+  /** The version in force: what switching it on now confirms (sent as `attestedVersion`). */
+  version: string;
+  /** The statement confirmed, in English, exactly as shown (never translated). */
+  statement: string;
+  status: OperatorAttestationStatus;
+  /** The newest record; null when there is none (never attested, or legacy). */
+  record: {
+    id: string;
+    state: "attested" | "withdrawn";
+    version: string;
+    /** The operator (`usr_…`). */
+    actorUserId: string;
+    at: Iso;
+  } | null;
 }
 
 /** The platform status: an operational banner (`message`) or maintenance. */
@@ -502,6 +679,40 @@ export interface OperatorTenantPayments {
   fetchedAt: Iso;
 }
 
+/** How an add-on stands on an academy's plan (`ADD_ONS[…].perPlan` in `@academorix/domain`). */
+export type OperatorAddOnOnPlan = "included" | "price" | "contract" | "not_sold";
+
+/** Who started a running add-on: the academy's purchase, an Ops grant, a contract or a trial. */
+export type OperatorAddOnSource = "purchase" | "operator" | "contract" | "trial";
+
+/**
+ * One catalogue add-on on an academy's Ops page (ACA-2501). The server decides `grantable` and
+ * `endable` (roster `billing` still checked on every write).
+ */
+export interface OperatorAddOn {
+  id: string;
+  /** The catalogue name in English. */
+  name: string;
+  active: boolean;
+  since: Iso | null;
+  source: OperatorAddOnSource | null;
+  /** Not running: when its last stretch ended. */
+  endedAt: Iso | null;
+  /** Running with an end already set: it runs until then. */
+  endsAt: Iso | null;
+  /** Null when the academy has no known plan. */
+  onPlan: OperatorAddOnOnPlan | null;
+  grantable: boolean;
+  endable: boolean;
+}
+
+/** `GET /support/operator/tenants/:id/add-ons` (ACA-2501). */
+export interface OperatorTenantAddOns {
+  tenantId: string;
+  plan: string | null;
+  addOns: readonly OperatorAddOn[];
+}
+
 export interface OperatorGrant {
   id: string;
   scope: SupportGrantScope;
@@ -572,6 +783,226 @@ export const SUPPORT_TICKET_STATUSES = ["open", "waiting_on_member", "resolved",
 export type SupportTicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
 /** Server limit on one reply. */
 export const SUPPORT_TICKET_MESSAGE_MAX = 5000;
+
+/*
+ * Platform incidents (R1-108d, ACA-1054; boards OpsIncidents, OpsIncident): an outage or a
+ * degradation of Academorix itself, declared and updated by operators in Ops. Operators read them;
+ * the public status page stays on Better Stack. The words may be read outside Ops one day, so they
+ * carry no personal data: `platformIncidentTextProblem` refuses an email address, a phone number
+ * or a person's id, on the server and in the form.
+ */
+export const PLATFORM_INCIDENT_SEVERITIES = ["minor", "major", "critical"] as const;
+export type PlatformIncidentSeverity = (typeof PLATFORM_INCIDENT_SEVERITIES)[number];
+/** In the order an incident usually moves through them; `resolved` closes it. */
+export const PLATFORM_INCIDENT_STATUSES = [
+  "investigating",
+  "identified",
+  "monitoring",
+  "resolved",
+] as const;
+export type PlatformIncidentStatus = (typeof PLATFORM_INCIDENT_STATUSES)[number];
+/** The parts of the platform an incident can affect. */
+export const PLATFORM_INCIDENT_AREAS = [
+  "api",
+  "console",
+  "mobile",
+  "websites",
+  "payments",
+  "notifications",
+  "video",
+  "ops",
+] as const;
+export type PlatformIncidentArea = (typeof PLATFORM_INCIDENT_AREAS)[number];
+/** Which incidents a list asks for (open = not resolved). */
+export const PLATFORM_INCIDENT_STATES = ["open", "resolved", "all"] as const;
+export type PlatformIncidentState = (typeof PLATFORM_INCIDENT_STATES)[number];
+export const PLATFORM_INCIDENT_TITLE_MAX = 120;
+export const PLATFORM_INCIDENT_BODY_MAX = 2000;
+
+const INCIDENT_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+const INCIDENT_PERSON_ID = /\b(?:ath|per|usr|stf|enr|doc|dcs|gdn)_[A-Za-z0-9_-]+/;
+const INCIDENT_DATE_OR_TIME = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b/g;
+const INCIDENT_DIGIT_RUN = /\+?\d[\d\s().-]*\d/g;
+/** A run of this many digits (spaces, dots, dashes and brackets between them) reads as a phone number. */
+const INCIDENT_PHONE_DIGITS = 9;
+
+/**
+ * Why an incident's words may not be kept, or null when they may: an email address, a phone
+ * number (nine digits or more in one run; dates and times of day are not counted) or a person's
+ * public id (athlete, person, user, staff, enrolment, document, consent, guardian). Pure.
+ */
+export function platformIncidentTextProblem(text: string): "email" | "phone" | "person_id" | null {
+  if (INCIDENT_EMAIL.test(text)) return "email";
+  if (INCIDENT_PERSON_ID.test(text)) return "person_id";
+  const rest = text.replace(INCIDENT_DATE_OR_TIME, " ");
+  for (const m of rest.matchAll(INCIDENT_DIGIT_RUN))
+    if (m[0].replace(/\D/g, "").length >= INCIDENT_PHONE_DIGITS) return "phone";
+  return null;
+}
+
+/** One update an operator posted on a platform incident (the first one is the declaration). */
+export interface PlatformIncidentUpdate {
+  /** evt_… */
+  id: string;
+  status: PlatformIncidentStatus;
+  severity: PlatformIncidentSeverity;
+  body: string;
+  postedByName: string;
+  postedAt: Iso;
+}
+
+/** A platform incident; its status and severity are those of its latest update. */
+export interface PlatformIncident {
+  /** inc_… */
+  id: string;
+  title: string;
+  severity: PlatformIncidentSeverity;
+  status: PlatformIncidentStatus;
+  areas: readonly PlatformIncidentArea[];
+  declaredByName: string;
+  declaredAt: Iso;
+  updatedAt: Iso;
+  resolvedAt: Iso | null;
+  updateCount: number;
+}
+
+/*
+ * Ops proposals (R1-32c, ACA-1015; board OpsProposal): what Academorix offers one lead academy,
+ * written by sales in Ops from the calculator's quote (the catalogue's own rater) and moved
+ * draft -> sent -> accepted / declined, or withdrawn. A proposal keeps the quote as it was rated
+ * when it was written (the charges, the price book version), so a later price change never alters
+ * an offer already made. Accepting records the academy's yes; it changes no plan (the plan is
+ * changed on the academy's page, as today). The note may be pasted to the academy, so it carries
+ * no personal data (`opsProposalTextProblem`, the incidents rule), on the server and in the form.
+ */
+export const OPS_PROPOSAL_STATUSES = [
+  "draft",
+  "sent",
+  "accepted",
+  "declined",
+  "withdrawn",
+] as const;
+export type OpsProposalStatus = (typeof OPS_PROPOSAL_STATUSES)[number];
+/** Which proposals a list asks for: open = draft or sent; closed = the other three. */
+export const OPS_PROPOSAL_STATES = ["open", "closed", "all"] as const;
+export type OpsProposalState = (typeof OPS_PROPOSAL_STATES)[number];
+/** How a quoted charge is billed (the calculator's cadences). */
+export const OPS_PROPOSAL_CADENCES = ["period", "monthly", "yearly", "once"] as const;
+export type OpsProposalCadence = (typeof OPS_PROPOSAL_CADENCES)[number];
+export const OPS_PROPOSAL_PERIODS = ["month", "year"] as const;
+export type OpsProposalPeriod = (typeof OPS_PROPOSAL_PERIODS)[number];
+export const OPS_PROPOSAL_NOTE_MAX = 1000;
+/** A proposal is valid for at most this many days from the day it is written. */
+export const OPS_PROPOSAL_VALID_DAYS_MAX = 180;
+export const OPS_PROPOSAL_CHARGES_MAX = 60;
+/** The most of any count (athletes, academies, branches, staff logins, add-on units). */
+export const OPS_PROPOSAL_COUNT_MAX = 100_000;
+/** The largest single charge, in minor units (ten million in the currency). */
+export const OPS_PROPOSAL_CHARGE_MAX_MINOR = 1_000_000_000;
+
+/** Where a proposal may move from each status; accepted, declined and withdrawn are final. */
+export const OPS_PROPOSAL_MOVES: Readonly<Record<OpsProposalStatus, readonly OpsProposalStatus[]>> =
+  {
+    draft: ["sent", "withdrawn"],
+    sent: ["accepted", "declined", "withdrawn"],
+    accepted: [],
+    declined: [],
+    withdrawn: [],
+  };
+
+/** Why a proposal note may not be kept (email, phone, person id), or null: the incidents rule. */
+export const opsProposalTextProblem = (text: string): "email" | "phone" | "person_id" | null =>
+  platformIncidentTextProblem(text);
+
+/** One quoted charge: the calculator's line key, how it is billed, its amount in that cadence. */
+export interface OpsProposalCharge {
+  key: string;
+  cadence: OpsProposalCadence;
+  amountMinor: number;
+}
+
+/** A held add-on and its units (0 for a flat one). */
+export interface OpsProposalAddOn {
+  id: string;
+  units: number;
+}
+
+/** The totals of a quote, the calculator's sums. Pure; the server stores what this answers. */
+export interface OpsProposalTotals {
+  /** Charged with each billing period (a month, or a year). */
+  periodMinor: number;
+  /** Usage billed every month. */
+  monthlyMinor: number;
+  /** Charged once a year whatever the period. */
+  yearlyMinor: number;
+  /** Charged once. */
+  onceMinor: number;
+  /** Everything recurring over a year (the one-off excluded). */
+  perYearMinor: number;
+}
+
+export function opsProposalTotals(
+  charges: readonly OpsProposalCharge[],
+  period: OpsProposalPeriod,
+): OpsProposalTotals {
+  const sum = (c: OpsProposalCadence) =>
+    charges.reduce((s, x) => (x.cadence === c ? s + x.amountMinor : s), 0);
+  const periodMinor = sum("period");
+  const monthlyMinor = sum("monthly");
+  const yearlyMinor = sum("yearly");
+  return {
+    periodMinor,
+    monthlyMinor,
+    yearlyMinor,
+    onceMinor: sum("once"),
+    perYearMinor:
+      (period === "year" ? periodMinor : periodMinor * 12) + monthlyMinor * 12 + yearlyMinor,
+  };
+}
+
+/** A proposal to one lead academy (`opr_…`). Money is integer minor units of `currency`. */
+export interface OpsProposal extends OpsProposalTotals {
+  /** opr_… */
+  id: string;
+  /** The lead academy (ten_…). */
+  tenantId: string;
+  /** The academy's name when the proposal was written. */
+  academyName: string;
+  /** The plan sales chose. */
+  plan: AcademyPlanId;
+  /** The plan the quote bills (the best-price rule may move it up). */
+  billedPlan: AcademyPlanId;
+  period: OpsProposalPeriod;
+  currency: CatalogueCurrency;
+  athletes: number;
+  academies: number;
+  branches: number;
+  staffLogins: number;
+  addOns: readonly OpsProposalAddOn[];
+  /** The price book version the quote was rated at. */
+  priceBookVersion: string;
+  charges: readonly OpsProposalCharge[];
+  /** The last day the offer stands (YYYY-MM-DD). */
+  validUntil: string;
+  note: string | null;
+  status: OpsProposalStatus;
+  createdByName: string;
+  createdAt: Iso;
+  updatedAt: Iso;
+  sentAt: Iso | null;
+  /** When it was accepted, declined or withdrawn. */
+  closedAt: Iso | null;
+}
+
+/** One step in a proposal's history (the first is its writing, as a draft). */
+export interface OpsProposalEvent {
+  /** evt_… */
+  id: string;
+  status: OpsProposalStatus;
+  note: string | null;
+  byName: string;
+  at: Iso;
+}
 
 /** A ticket in "My requests" (own; owners / admins also see the academy's). */
 export interface SupportTicketSummary {
@@ -946,6 +1377,84 @@ export interface OperatorAcademyInvite {
   status: AcademyInviteStatus;
 }
 
+/*
+ * Ops sales leads (ACA-2636, board `OpsLeads`): a school or club the sales team talks to before an
+ * academy exists. Roster `support` only. The contact is personal data of someone who is not a
+ * member: shown to operators only, never logged, cached past the screen or sent to analytics.
+ */
+export const SALES_LEAD_STAGES = [
+  "new",
+  "contacted",
+  "demo_booked",
+  "invited",
+  "signed_up",
+] as const;
+export type SalesLeadStage = (typeof SALES_LEAD_STAGES)[number];
+/** The stages an operator sets by hand; Invited comes from the invitation, Signed up from its use. */
+export const MANUAL_SALES_LEAD_STAGES = [
+  "new",
+  "contacted",
+  "demo_booked",
+] as const satisfies readonly SalesLeadStage[];
+export type ManualSalesLeadStage = (typeof MANUAL_SALES_LEAD_STAGES)[number];
+export const SALES_LEAD_SOURCES = [
+  "website_demo",
+  "referral",
+  "event",
+  "outbound",
+  "other",
+] as const;
+export type SalesLeadSource = (typeof SALES_LEAD_SOURCES)[number];
+
+export interface OperatorSalesLead {
+  /** sld_… */
+  id: string;
+  academyName: string;
+  contactName: string | null;
+  contactRole: string | null;
+  email: string | null;
+  phone: string | null;
+  /** ISO 3166-1 alpha-2. */
+  country: string | null;
+  athletes: number | null;
+  branches: number | null;
+  source: SalesLeadSource;
+  stage: SalesLeadStage;
+  demoAt: Iso | null;
+  /** The plan talked about (`@academorix/domain` plan id). */
+  plan: string | null;
+  /** The academy invite sent from this lead (null before Send invitation). */
+  invitation: {
+    id: string;
+    /** null when the invite is older than the invite list keeps. */
+    status: AcademyInviteStatus | null;
+    sentAt: Iso | null;
+    expiresAt: Iso | null;
+    offer: string | null;
+  } | null;
+  /** The operator who added it (`usr_…`). */
+  createdBy: string;
+  createdAt: Iso;
+  updatedAt: Iso;
+  /** When the stage last changed (the board's age). */
+  stageAt: Iso;
+}
+
+/** The fields an operator adds or edits; an edit sends only what changed (null clears). */
+export interface SalesLeadInput {
+  academyName?: string;
+  contactName?: string | null;
+  contactRole?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  country?: string | null;
+  athletes?: number | null;
+  branches?: number | null;
+  source?: SalesLeadSource;
+  demoAt?: Iso | null;
+  plan?: string | null;
+}
+
 /** Which record a Change history line comes from. */
 export const OPERATOR_CHANGE_SOURCES = ["flags", "settings", "platform", "trail"] as const;
 export type OperatorChangeSource = (typeof OPERATOR_CHANGE_SOURCES)[number];
@@ -990,83 +1499,19 @@ export interface OperatorTrailEntry {
   operatorName: string;
   body: string;
   at: Iso;
+  /** ACA-2446: "assistant" when confirmed on an Ops assistant card; null or absent otherwise. */
+  origin?: OperatorActionOrigin | null;
 }
-
-/** The only attributes Intercom ever receives (criterion 6.9). */
-export const INTERCOM_ATTRIBUTE_KEYS = [
-  "user_id",
-  "role",
-  "academy_id",
-  "academy_name",
-  "plan",
-  "locale",
-] as const;
-export type IntercomAttributeKey = (typeof INTERCOM_ATTRIBUTE_KEYS)[number];
-
-export interface IntercomIdentity {
-  enabled: boolean;
-  reason: string | null;
-  appId: string | null;
-  intercomUserJwt: string | null;
-  attributes: Record<IntercomAttributeKey, string | null> | null;
-  region: "us" | "eu" | "au";
-}
-
-/** Which support chat the platform runs (`support.chat.provider`; "none" until an operator picks one). */
-export type SupportChatProvider = "none" | "intercom" | "chatwoot";
 
 /**
- * The Chatwoot custom-attribute allow-list: Intercom's attributes, with the user id sent as the
- * Chatwoot identifier instead. Adding a key is a privacy change (DPO sign-off first).
+ * Which support chat the platform runs (`support.chat.provider`): "none", the only choice. Support
+ * is in the app (help articles, the Help Centre, contact-support tickets) and runs on Zoho Desk.
  */
-export const CHATWOOT_ATTRIBUTE_KEYS = [
-  "role",
-  "academy_id",
-  "academy_name",
-  "plan",
-  "locale",
-] as const;
-export type ChatwootAttributeKey = (typeof CHATWOOT_ATTRIBUTE_KEYS)[number];
+export type SupportChatProvider = "none";
 
-/**
- * Figentra Desk: the self-hosted Chatwoot, a Figentra company-wide service in the UAE (owner decision
- * 27 Nov; docs/runbooks/gcp-chatwoot.md). Academorix's inbox is "Academorix Support"; staging uses a
- * separate test inbox on the same instance, so there is one origin for every environment.
- */
-export const CHATWOOT_PRODUCTION_ORIGIN = "https://desk.figentra.com";
-
-/**
- * The only Chatwoot origin the apps and the server accept: Figentra Desk. Never an operator-chosen
- * host: the console loads a script from it and the app hands it the member's identity. Keep in step
- * with the `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
- */
-export const CHATWOOT_ORIGIN_PATTERN = /^https:\/\/desk\.figentra\.com$/;
-
-/** The pinned Chatwoot origin (lower case, no trailing slash), or null for anything else. */
-export function pinnedChatwootOrigin(url: string | null | undefined): string | null {
-  if (typeof url !== "string") return null;
-  const origin = url.trim().replace(/\/+$/, "").toLowerCase();
-  return CHATWOOT_ORIGIN_PATTERN.test(origin) ? origin : null;
-}
-
-/** Chatwoot widget identity, computed on the server (HMAC identity validation). */
-export interface ChatwootIdentity {
-  /** The self-hosted Chatwoot origin; the widget script loads from `${baseUrl}/packs/js/sdk.js`. */
-  baseUrl: string;
-  websiteToken: string;
-  /** The member's user id. */
-  identifier: string;
-  /** HMAC-SHA256 of the identifier with the inbox's identity validation token. */
-  identifierHash: string;
-  attributes: Record<ChatwootAttributeKey, string | null>;
-}
-
-/** `GET /support/chat/identity`: the provider, and for Chatwoot whether / how the widget loads. */
+/** `GET /support/chat/identity`: the provider only, and no identity. */
 export interface SupportChatIdentity {
   provider: SupportChatProvider;
-  enabled: boolean;
-  reason: string | null;
-  chatwoot: ChatwootIdentity | null;
 }
 
 export interface SupportApi {
@@ -1101,12 +1546,14 @@ export interface SupportApi {
     idempotencyKey: string;
     id: string;
     reason: string;
+    origin?: OperatorActionOrigin;
   }): Promise<{ status: string }>;
   /** `PUT /support/operator/tenants/:id/reinstate` — back to active. */
   reinstateAcademy(input: {
     idempotencyKey: string;
     id: string;
     reason: string;
+    origin?: OperatorActionOrigin;
   }): Promise<{ status: string }>;
   /** `GET /support/operator/tenants/:id` — one academy's ops page. */
   operatorTenant(id: string): Promise<OperatorTenantDetail>;
@@ -1119,11 +1566,14 @@ export interface SupportApi {
     idempotencyKey: string;
     id: string;
     body: string;
+    origin?: OperatorActionOrigin;
   }): Promise<OperatorLogEntry>;
   extendAcademyTrial(
-    input: OperatorTenantActionInput & { days: number },
+    input: OperatorTenantActionInput & { days: number; origin?: OperatorActionOrigin },
   ): Promise<{ trialEndsAt: Iso }>;
-  changeAcademyPlan(input: OperatorTenantActionInput & { plan: string }): Promise<{ plan: string }>;
+  changeAcademyPlan(
+    input: OperatorTenantActionInput & { plan: string; origin?: OperatorActionOrigin },
+  ): Promise<{ plan: string }>;
   /**
    * `PUT /support/operator/tenants/:id/founding-offer` — set (a catalogue key) or clear (null) the
    * founding offer on an academy that has not subscribed yet (L13). Roster `support`, a reason,
@@ -1134,6 +1584,38 @@ export interface SupportApi {
   setAcademyFoundingOffer(
     input: OperatorTenantActionInput & { offer: string | null },
   ): Promise<{ offer: OperatorFoundingOffer | null; changed: boolean }>;
+  /**
+   * `PUT /support/operator/tenants/:id/stacking-exception` (ACA-2492) — excuse the academy from the
+   * add-on stacking comparison for `days` (1–365), or clear it (`days: null`). Roster `billing` and
+   * the second factor, a reason, audited. Display only: nothing is charged or refused. Clearing an
+   * academy with none in force answers `changed: false`.
+   */
+  setAcademyStackingException(
+    input: OperatorTenantActionInput & { days: number | null },
+  ): Promise<{ exception: OperatorStackingException | null; changed: boolean }>;
+  /**
+   * `GET /support/operator/tenants/:id/add-ons` (ACA-2501) — every catalogue add-on of the academy:
+   * running or not, since, source, end, how its plan has it and whether Ops may grant or end it.
+   */
+  operatorTenantAddOns(id: string): Promise<OperatorTenantAddOns>;
+  /**
+   * `POST /support/operator/tenants/:id/add-ons/:addOn/grant` (ACA-2501) — start an add-on as an
+   * Ops grant (`operator`, the default) or a `contract`. Roster `billing`, a fresh second factor, a
+   * reason, audited. Refused while it runs, when the plan includes it, or for an add-on Ops does
+   * not grant (the own domain today). `changed: false` when the academy's own purchase or trial
+   * started it in between.
+   */
+  grantAcademyAddOn(
+    input: OperatorTenantActionInput & { addOn: string; source?: "operator" | "contract" },
+  ): Promise<{ addOn: OperatorAddOn; changed: boolean }>;
+  /**
+   * `POST /support/operator/tenants/:id/add-ons/:addOn/end` (ACA-2501) — end an add-on Ops granted,
+   * now (`at` null) or on a date up to a year ahead. Roster `billing`, a fresh second factor, a
+   * reason, audited. A purchase or a trial is never ended from Ops.
+   */
+  endAcademyAddOn(
+    input: OperatorTenantActionInput & { addOn: string; at: Iso | null },
+  ): Promise<{ addOn: OperatorAddOn; ended: boolean }>;
   /** A customer-balance credit in the academy's billing currency (minor units). */
   applyAcademyCredit(
     input: OperatorTenantActionInput & { amountMinor: number },
@@ -1176,11 +1658,17 @@ export interface SupportApi {
   ): Promise<OperatorTypeModules>;
   operatorLeads(): Promise<readonly OperatorLead[]>;
   operatorFlags(): Promise<{ flags: readonly OperatorFlag[]; environment: string }>;
+  /**
+   * Roster `platform_config` + a fresh second factor. Switching an attestation flag on
+   * (`OperatorFlag.attestation`, ACA-2587) sends the version of the statement the operator
+   * confirmed; without it, or with a version no longer in force, the server refuses.
+   */
   setGlobalFlag(input: {
     idempotencyKey: string;
     key: string;
     value: OperatorFlagValue;
     reason: string;
+    attestedVersion?: string;
   }): Promise<{ key: string; value: OperatorFlagValue }>;
   /**
    * Roster `platform_config` (read too): the overrides one account has (`usr_…`). Only a key the
@@ -1292,6 +1780,101 @@ export interface SupportApi {
     channel: string;
     reason: string;
   }): Promise<OperatorCopyDetail>;
+  /**
+   * `GET /support/operator/incidents` — platform incidents, open ones first, then the newest
+   * (every operator reads; R1-108d, ACA-1054). `state` defaults to `all`.
+   */
+  operatorIncidents(q?: { state?: PlatformIncidentState }): Promise<{
+    items: readonly PlatformIncident[];
+  }>;
+  /** One platform incident and its updates, oldest first (every operator reads). */
+  operatorIncident(id: string): Promise<{
+    incident: PlatformIncident;
+    updates: readonly PlatformIncidentUpdate[];
+  }>;
+  /**
+   * Declare a platform incident (roster `support`): its title, severity, the areas affected and
+   * the first update's words. No personal data (`platformIncidentTextProblem`); on the trail.
+   */
+  declareOperatorIncident(input: {
+    idempotencyKey: string;
+    title: string;
+    severity: PlatformIncidentSeverity;
+    areas: readonly PlatformIncidentArea[];
+    body: string;
+  }): Promise<PlatformIncident>;
+  /**
+   * Post an update (roster `support`): the status it is in now, what changed and, when it
+   * changed, the severity. `resolved` closes the incident; a resolved one takes no more updates.
+   */
+  postOperatorIncidentUpdate(input: {
+    idempotencyKey: string;
+    id: string;
+    status: PlatformIncidentStatus;
+    body: string;
+    severity?: PlatformIncidentSeverity;
+  }): Promise<PlatformIncident>;
+  /**
+   * `GET /support/operator/proposals` — proposals to lead academies, open ones first, then the
+   * newest (every operator reads; R1-32c, ACA-1015). `state` defaults to `all`.
+   */
+  operatorProposals(q?: { state?: OpsProposalState }): Promise<{
+    items: readonly OpsProposal[];
+  }>;
+  /** One proposal and its history, oldest first (every operator reads). */
+  operatorProposal(id: string): Promise<{
+    proposal: OpsProposal;
+    events: readonly OpsProposalEvent[];
+  }>;
+  /**
+   * Write a proposal to a lead academy, as a draft (roster `billing`): the calculator's terms and
+   * the quote it rated. The server checks the ids against the catalogue and works out the totals
+   * from the charges. No personal data in the note; on the operator trail of that academy.
+   */
+  createOperatorProposal(input: {
+    idempotencyKey: string;
+    tenantId: string;
+    plan: AcademyPlanId;
+    billedPlan: AcademyPlanId;
+    period: OpsProposalPeriod;
+    currency: CatalogueCurrency;
+    athletes: number;
+    academies: number;
+    branches: number;
+    staffLogins: number;
+    addOns: readonly OpsProposalAddOn[];
+    priceBookVersion: string;
+    charges: readonly OpsProposalCharge[];
+    validUntil: string;
+    note?: string;
+  }): Promise<OpsProposal>;
+  /**
+   * Move a proposal (roster `billing`): send a draft, record the academy's answer to a sent one
+   * (accepted after `validUntil` is refused), or withdraw it. `OPS_PROPOSAL_MOVES` lists the moves.
+   */
+  moveOperatorProposal(input: {
+    idempotencyKey: string;
+    id: string;
+    status: OpsProposalStatus;
+    note?: string;
+  }): Promise<OpsProposal>;
+  /**
+   * `GET /support/operator/tenants/:id/safeguarding-lead/confirmations` (ACA-2885 s2) — the
+   * academy's open safeguarding-lead confirmation requests. Roster `support`.
+   */
+  operatorSafeguardingLeadConfirmations(id: string): Promise<OperatorSafeguardingLeadConfirmations>;
+  /**
+   * `POST /support/operator/safeguarding-lead/confirmations/:confirmationId/confirm` (ACA-2885 s2) —
+   * Academorix Ops confirms a waiting safeguarding-lead change in an academy with exactly one owner.
+   * Roster `support`, a fresh second factor and a reason (10–500), audited with the operator's id.
+   * Refused with two or more owners (`iam_dsl_ops_confirm_not_single_owner`) and for an operator in
+   * the grant or an owner (`iam_dsl_ops_confirmer_in_grant`).
+   */
+  confirmOperatorSafeguardingLead(input: {
+    idempotencyKey: string;
+    confirmationId: string;
+    reason: string;
+  }): Promise<{ tenantId: string; confirmation: SafeguardingLeadConfirmation }>;
   /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
   operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
   /**
@@ -1354,15 +1937,16 @@ export interface SupportApi {
     reason: string;
   }): Promise<{ removed: boolean }>;
   /**
-   * Roster `roster`: clears another roster member's two-step and passkeys (never your own, never
-   * a non-operator: `not_found`), ends their sessions and emails them. A reason (10–500) lands in
-   * the operator trail.
+   * Roster `roster`: ASKS to clear another roster member's second step (never your own, never a
+   * non-operator: `not_found`). Nothing is cleared until ANOTHER operator holding `roster` or
+   * `platform_config` approves it (`decideOperatorFactorReset`); asking again returns the pending
+   * request. A reason (10–500) lands in the operator trail.
    */
   resetOperatorFactor(input: {
     idempotencyKey: string;
     userId: string;
     reason: string;
-  }): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }>;
+  }): Promise<OperatorFactorReset>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
   /**
@@ -1378,7 +1962,9 @@ export interface SupportApi {
    * mode (families start receiving push and email). `changed` is false when it was live already;
    * a sandbox is refused (`failed_precondition`).
    */
-  markAcademyLive(input: OperatorTenantActionInput): Promise<{ liveAt: Iso; changed: boolean }>;
+  markAcademyLive(
+    input: OperatorTenantActionInput & { origin?: OperatorActionOrigin },
+  ): Promise<{ liveAt: Iso; changed: boolean }>;
   /** `GET /support/operator/tenants/:id/erasure`: one academy's erasure progress (any operator). */
   operatorErasure(id: string): Promise<OperatorErasureStatus>;
   /**
@@ -1429,6 +2015,41 @@ export interface SupportApi {
    * false when the invite held no place.
    */
   releaseFoundingOfferPlace(input: { id: string; reason: string }): Promise<{ released: boolean }>;
+  /**
+   * `GET /support/operator/sales-leads` (ACA-2636): roster `support`, the sales leads newest change
+   * first; a lead untouched for two years is deleted on this read. Signed up is the invitation's
+   * own status (redeemed).
+   */
+  operatorSalesLeads(): Promise<readonly OperatorSalesLead[]>;
+  /** `POST /support/operator/sales-leads`: add a lead (an academy name is required). */
+  createSalesLead(input: SalesLeadInput & { academyName: string }): Promise<{
+    lead: OperatorSalesLead;
+  }>;
+  /**
+   * `PATCH /support/operator/sales-leads/:id`: edit fields and / or move to a manual stage. A lead
+   * with an open or used invitation cannot be moved (`support_sales_lead_invitation_open`).
+   */
+  updateSalesLead(
+    input: SalesLeadInput & { id: string; stage?: ManualSalesLeadStage },
+  ): Promise<{ lead: OperatorSalesLead }>;
+  /** `DELETE /support/operator/sales-leads/:id`: the prospect's data goes; any invite stays. */
+  deleteSalesLead(id: string): Promise<{ deleted: boolean }>;
+  /**
+   * `POST /support/operator/sales-leads/:id/invitation`: issue an academy invite to the lead's
+   * email (fresh second factor, same refusals, trail and founder email as `issueAcademyInvite`).
+   * The code is in this answer only: show it once, never store or log it.
+   */
+  inviteSalesLead(input: {
+    id: string;
+    ttlDays?: number;
+    language?: "en" | "ar" | "ru";
+    offer?: string | null;
+  }): Promise<{
+    lead: OperatorSalesLead;
+    invite: OperatorAcademyInvite;
+    code: string;
+    emailSent: boolean;
+  }>;
   /** Technical ops: background jobs, dead letters and crons (every operator). */
   operatorJobs(): Promise<OperatorJobs>;
   /** Roster `support`; a reason (10–500) is required and lands in the operator trail. */
@@ -1473,7 +2094,6 @@ export interface SupportApi {
   apiKeyRequests(q: { keyId: string; cursor?: string; limit?: number }): Promise<ApiKeyRequests>;
   /** `GET /support/routing` (ACA-949): premium support routing for the caller's academy. */
   supportRouting(): Promise<SupportRouting>;
-  intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
-  /** `GET /support/chat/identity` — the chat provider; Chatwoot's identity when it may load. */
-  supportChatIdentity(q?: { locale?: string }): Promise<SupportChatIdentity>;
+  /** `GET /support/chat/identity` — the chat provider (none). */
+  supportChatIdentity(): Promise<SupportChatIdentity>;
 }

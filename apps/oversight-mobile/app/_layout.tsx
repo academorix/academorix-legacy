@@ -11,6 +11,7 @@ import { useEffect, useMemo, type ReactNode } from "react";
 import { I18nManager, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { SessionLock } from "@/components/session-lock";
 import { api } from "@/lib/api";
 import { DataLayerProvider } from "@/lib/data/provider";
 import { AppI18n, applyStoredDirection, useI18n } from "@/lib/i18n";
@@ -117,7 +118,10 @@ export default function RootLayout() {
           <OversightApiProvider client={api}>
             <AppI18n>
               <PhoneData>
-                <RootStack />
+                {/* The biometric lock (flag oversight-mobile.biometricUnlock, off in production). */}
+                <SessionLock>
+                  <RootStack />
+                </SessionLock>
               </PhoneData>
             </AppI18n>
           </OversightApiProvider>

@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { EDGE_HEADER, type Env, handle, sitesResolveLookup } from "./index.ts";
+import { bindingOf, EDGE_HEADER, type Env, handle, sitesResolveLookup } from "./index.ts";
+import { DETACH_PENDING } from "./detach.ts";
 import { OWNED } from "./owned.ts";
 import {
   type AppKey,
@@ -13,6 +14,7 @@ import {
   EDGE_WORKER,
   type EdgeEnv,
   patternHost,
+  PENDING_WORKERS,
   looksLikeUs,
   punycodeLabel,
   resolveHost,
@@ -54,8 +56,9 @@ const APP_DIRS: Record<AppKey, { dir: string; production: string | null; staging
     ops: { dir: "operator", production: "", staging: "staging" },
     web: { dir: "web", production: "", staging: "staging" },
     sites: { dir: "sites", production: "", staging: "staging" },
-    // The oversight demo address is its own env; its `staging` is on academorix.online.
-    oversight: { dir: "oversight", production: "demo", staging: null },
+    // Oversight is "Beta, by invitation": no production Worker behind the edge (owner 29 Nov). Its staging
+    // Worker is the one the staging edge binds; its demo address is not on the edge in any environment.
+    oversight: { dir: "oversight", production: null, staging: "staging" },
     pitch: { dir: "pitch", production: "", staging: null },
   };
 const block = (key: AppKey, e: EdgeEnv) => {
@@ -137,8 +140,11 @@ test("ACA-2171: staging academy sites are one label under the zone, so Universal
   const route = ROUTES.staging.find((r) => r.pattern === "*-sites-staging.academorix.com/*");
   assert.equal(route?.probe, "edge-check-sites-staging.academorix.com");
   assert.equal(route?.fallback, "academorix-sites-staging");
-  // Production academy hosts are unchanged.
-  assert.deepEqual(TABLES.production.families, [{ suffix: "sites.academorix.com", app: "sites" }]);
+  // Production academy hosts: the interim apex and the sites' own domain (ACA-2095).
+  assert.deepEqual(TABLES.production.families, [
+    { suffix: "sites.academorix.com", app: "sites" },
+    { suffix: "academorix.site", app: "sites" },
+  ]);
 });
 
 // --- reserved hosts -------------------------------------------------------------------------------
@@ -206,13 +212,77 @@ test("host normalising: port, case and trailing dot", () => {
   );
 });
 
-test("a Worker without EDGE_ENV fails closed; a missing binding is a 502, never another app", async () => {
+test("a Worker without EDGE_ENV fails closed: 500, nothing is asked", async () => {
   const res = await handle(new Request("https://help.academorix.com/"), {} as Env, never);
   assert.equal(res.status, 500);
-  const { env, stubs } = stubEnv("production", { DOCS: undefined });
-  const res2 = await handle(new Request("https://help.academorix.com/"), env, never);
-  assert.equal(res2.status, 502);
-  for (const [b, s] of Object.entries(stubs)) assert.deepEqual(s.seen, [], `${b} was not asked`);
+  assert.equal(res.headers.get(EDGE_HEADER), "error");
+});
+
+// ACA-2088 (staging deploy fix): a host whose app has no service binding in this environment answers the
+// branded 404 (reason "unknown"), never a throw and never a 5xx, and no other app is asked.
+for (const e of EDGE_ENVS) {
+  test(`${e}: an app whose binding is absent answers the branded 404, never throws, never asks another app`, async () => {
+    for (const [host, app] of Object.entries(TABLES[e].exact)) {
+      const { env, stubs } = stubEnv(e, { [BINDINGS[app]]: undefined });
+      const res = await handle(new Request(`https://${host}/sign-in?x=1`), env, never);
+      assert.equal(res.status, 404, `${e}: ${host} without ${BINDINGS[app]}`);
+      assert.equal(res.headers.get(EDGE_HEADER), "unknown", `${e}: ${host}`);
+      assert.equal(res.headers.get("X-Robots-Tag"), "noindex, nofollow");
+      assert.match(res.headers.get("Content-Type") ?? "", /^text\/html/);
+      assert.match(await res.text(), /Page not found/);
+      for (const [b, st] of Object.entries(stubs)) assert.deepEqual(st.seen, [], `${b} asked`);
+    }
+  });
+
+  test(`${e}: a binding that is not a Fetcher counts as absent`, async () => {
+    const [host, app] = Object.entries(TABLES[e].exact)[0];
+    const { env } = stubEnv(e, { [BINDINGS[app]]: {} });
+    assert.equal(bindingOf(env, app), null);
+    const res = await handle(new Request(`https://${host}/`), env, never);
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get(EDGE_HEADER), "unknown");
+  });
+
+  test(`${e}: the real wrangler bindings serve every host of the table, except an app whose Worker is pending`, async () => {
+    // The env the Worker really gets: one stand-in per service binding wrangler.jsonc declares.
+    const declared = new Set<string>(
+      (edgeConfig(e).services ?? []).map((x: { binding: string }) => x.binding),
+    );
+    const stubs = Object.fromEntries([...declared].map((b) => [b, stub(b)]));
+    const env: Env = { EDGE_ENV: e, ...stubs };
+    for (const [host, app] of Object.entries(TABLES[e].exact)) {
+      const res = await handle(new Request(`https://${host}/`), env, never);
+      if (PENDING_WORKERS[e].includes(app)) {
+        assert.equal(declared.has(BINDINGS[app]), false, `${e}: ${BINDINGS[app]} is bound`);
+        assert.equal(res.status, 404, `${e}: ${host}`);
+        assert.equal(res.headers.get(EDGE_HEADER), "unknown", `${e}: ${host}`);
+      } else {
+        assert.ok(declared.has(BINDINGS[app]), `${e}: ${BINDINGS[app]} is not bound`);
+        assert.equal(res.status, 200, `${e}: ${host}`);
+        assert.equal(res.headers.get(EDGE_HEADER), app, `${e}: ${host}`);
+      }
+    }
+  });
+}
+
+test("the oversight hosts answer the branded 404 in production and in staging when OVERSIGHT is not bound", async () => {
+  const hosts: [EdgeEnv, string][] = [
+    ["production", "oversight.academorix.com"],
+    ["production", "oversight-demo.academorix.com"],
+    ["production", "oversight-staging.academorix.com"],
+    ["staging", "oversight-staging.academorix.com"],
+  ];
+  for (const [e, host] of hosts) {
+    const { env, stubs } = stubEnv(e, { OVERSIGHT: undefined });
+    const res = await handle(new Request(`https://${host}/`), env, never);
+    assert.equal(res.status, 404, `${e}: ${host}`);
+    assert.match(res.headers.get(EDGE_HEADER) ?? "", /^(unknown|reserved)$/, `${e}: ${host}`);
+    for (const st of Object.values(stubs)) assert.deepEqual(st.seen, [], `${e}: ${host}`);
+  }
+  // Staging: the table keeps the host as Oversight's, the missing binding is what makes it a 404.
+  assert.equal(resolveHost("oversight-staging.academorix.com", TABLES.staging).kind, "app");
+  assert.equal(PENDING_WORKERS.staging.includes("oversight"), true);
+  assert.equal(PENDING_WORKERS.production.length, 0);
 });
 
 test("an EDGE_ENV that is not staging or production (prod, Production, '') fails closed: 500", async () => {
@@ -386,11 +456,19 @@ test("every app host on academorix.com (custom domains + zone routes, the ACA-20
         if (!r.custom_domain && r.zone_name !== "academorix.com") continue;
         if (!/(^|\.)academorix\.com(\/|$)|^\*\/\*$/.test(pattern)) continue;
         const got = resolveHost(sampleHost(pattern), TABLES[e]);
+        // docs.academorix.com is the docs Worker's old Custom Domain: the edge answers it with a
+        // permanent redirect to help.
+        if (got.kind === "redirect") {
+          assert.equal(key, "docs", `${e}: ${pattern}`);
+          assert.equal(got.to, "help.academorix.com");
+          seen++;
+          continue;
+        }
         assert.ok(
-          got.kind !== "unknown" && got.kind !== "reserved",
+          got.kind !== "unknown" && got.kind !== "reserved" && got.kind !== "excluded",
           `${e}: ${pattern} (${key}) is not in the table`,
         );
-        assert.equal((got as { app: string }).app, key, `${e}: ${pattern} must go to ${key}`);
+        assert.equal(got.app, key, `${e}: ${pattern} must go to ${key}`);
         seen++;
       }
     }
@@ -401,7 +479,6 @@ test("every app host on academorix.com (custom domains + zone routes, the ACA-20
 test("the hosts of the 23 Nov host check are all in the production table", () => {
   const want: Record<string, string> = {
     "help.academorix.com": "docs",
-    "oversight-demo.academorix.com": "oversight",
     "oryx.sites.academorix.com": "sites",
     "ops.academorix.com": "ops",
     "pitch.academorix.com": "pitch",
@@ -411,7 +488,13 @@ test("the hosts of the 23 Nov host check are all in the production table", () =>
   };
   for (const [host, app] of Object.entries(want))
     assert.equal((resolveHost(host, TABLES.production) as { app: string }).app, app, host);
-  for (const host of ["support.academorix.com", "crm.academorix.com", "errors.academorix.com"])
+  for (const host of [
+    "support.academorix.com",
+    "crm.academorix.com",
+    "errors.academorix.com",
+    // Oversight has no production Worker: its demo host is a branded 404, not a binding.
+    "oversight-demo.academorix.com",
+  ])
     assert.equal(resolveHost(host, TABLES.production).kind, "reserved");
   for (const host of [
     "staging.help.academorix.com",
@@ -469,29 +552,74 @@ for (const e of EDGE_ENVS) {
   });
 }
 
-test("staging: the edge owns every staging host, and no retired route", () => {
+test("staging: the edge owns every staging host whose Worker exists, and no retired route", () => {
+  // Oversight's staging Worker is missing (PENDING_WORKERS): its route is catalogued, not attached.
+  const pending = ROUTES.staging
+    .filter((r) => {
+      const hit = resolveHost(r.probe, TABLES.staging);
+      return hit.kind === "app" && PENDING_WORKERS.staging.includes(hit.app);
+    })
+    .map((r) => r.pattern);
+  assert.deepEqual(pending, ["oversight-staging.academorix.com/*"]);
   assert.deepEqual(
     new Set(OWNED.staging),
-    new Set(ROUTES.staging.filter((r) => !r.retired).map((r) => r.pattern)),
+    new Set(
+      ROUTES.staging
+        .filter((r) => !r.retired && !r.excluded && !pending.includes(r.pattern))
+        .map((r) => r.pattern),
+    ),
   );
   for (const e of EDGE_ENVS)
     for (const r of ROUTES[e].filter((x) => x.retired))
       assert.equal(OWNED[e].includes(r.pattern), false, `${e}: ${r.pattern} is retired`);
 });
 
-test("production moves follow the order help → sites → oversight → the rest", () => {
-  const groups = [
-    ["help.academorix.com/*"],
-    ["*.sites.academorix.com/*"],
-    ["oversight-demo.academorix.com/*"],
-  ];
-  const owned = new Set(OWNED.production);
-  const rest = ROUTES.production.map((r) => r.pattern).filter((p) => !groups.flat().includes(p));
+// ACA-2928 (CTO ruling 30 Nov): the maintenance move. Maintenance mode is answered by the edge, so
+// console. and ops. may move first, ahead of help and sites; they never pull another host with them.
+const MAINTENANCE_MOVE = ["console.academorix.com/*", "ops.academorix.com/*"];
+
+test("production moves follow the order help → sites → the rest (Oversight has no production route)", () => {
+  assert.equal(
+    ROUTES.production.some((r) => r.pattern.startsWith("oversight")),
+    false,
+  );
+  const groups = [["help.academorix.com/*"], ["*.sites.academorix.com/*"]];
+  const owned = new Set(OWNED.production.filter((p) => !MAINTENANCE_MOVE.includes(p)));
+  const rest = ROUTES.production
+    .map((r) => r.pattern)
+    .filter((p) => !groups.flat().includes(p) && !MAINTENANCE_MOVE.includes(p));
   const stages = [...groups, rest];
   for (let i = 1; i < stages.length; i++) {
     if (!stages[i].some((p) => owned.has(p))) continue;
     for (const p of stages.slice(0, i).flat())
       assert.ok(owned.has(p), `${p} moves before ${stages[i].join(", ")}`);
+  }
+});
+
+test("production: the maintenance move owns console. and ops. only, each with its Custom Domain on the 24-hour watch (ACA-2928)", () => {
+  for (const p of MAINTENANCE_MOVE)
+    assert.ok(
+      ROUTES.production.some((r) => r.pattern === p && r.fallback === null && !r.excluded),
+      `${p} is a production route handed back to its Custom Domain`,
+    );
+  // Nothing else is attached in production yet: auth., go., the academy hosts and the catch-alls
+  // move in their own change, after the watch.
+  assert.deepEqual([...OWNED.production].sort(), [...MAINTENANCE_MOVE].sort());
+  assert.deepEqual(
+    [...DETACH_PENDING.production].sort(),
+    MAINTENANCE_MOVE.map((p) => p.slice(0, -2)).sort(),
+  );
+  // The two catch-alls stay with the console: the edge never takes academy hosts by accident.
+  for (const p of ["*.academorix.com/*", "*/*"])
+    assert.equal(OWNED.production.includes(p), false, p);
+  // The hosts resolve to their apps in the production table.
+  for (const [host, app] of [
+    ["console.academorix.com", "console"],
+    ["ops.academorix.com", "ops"],
+  ] as const) {
+    const hit = resolveHost(host, TABLES.production);
+    assert.equal(hit.kind, "app", host);
+    assert.equal((hit as { app: string }).app, app, host);
   }
 });
 
@@ -519,12 +647,25 @@ for (const e of EDGE_ENVS) {
       (c.services ?? []).map((s: any) => [s.binding, s.service]),
     );
     for (const key of apps) {
+      // An app whose Worker does not exist yet has no binding (a binding to a missing Worker fails the
+      // deploy); its host answers the branded 404 until it does (PENDING_WORKERS).
+      if (PENDING_WORKERS[e].includes(key)) {
+        assert.equal(
+          services.has(BINDINGS[key]),
+          false,
+          `${e}: ${BINDINGS[key]} must not be bound`,
+        );
+        continue;
+      }
       assert.equal(
         services.get(BINDINGS[key]),
         block(key, e)?.name,
         `${e}: ${BINDINGS[key]} → ${key}'s Worker`,
       );
     }
+    // Every binding wrangler.jsonc declares is a name the router reads (no dead binding).
+    const known = new Set(Object.values(BINDINGS));
+    for (const b of services.keys()) assert.ok(known.has(b), `${e}: ${b} is not a router binding`);
   });
 }
 

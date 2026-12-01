@@ -63,6 +63,11 @@ export interface EngineRequest {
    * that takes images: any other model refuses the call before the SDK is reached (`sdkEngine`).
    */
   images?: readonly EngineImage[];
+  /**
+   * The AI SDK's retries for this call; absent = the SDK's default (2). api.ts sets 0 for a call
+   * that has a Bedrock model fallback, so it falls back after one attempt as ai.step does.
+   */
+  maxRetries?: number;
 }
 
 export interface EngineTool {
@@ -280,6 +285,31 @@ export function providerFailure(e: unknown): {
   };
 }
 
+/** One field of an unknown value, read without a cast; undefined for a non-object. */
+function fieldOf(v: unknown, key: string): unknown {
+  return typeof v === "object" && v !== null ? Reflect.get(v, key) : undefined;
+}
+
+/**
+ * The Bedrock exception name behind a failure (AccessDeniedException, ThrottlingException, ...):
+ * the `x-amzn-errortype` header of the error, cut at the first ":", read through an AI SDK
+ * RetryError's last error and a wrapped error's cause. Bedrock Mantle answers in OpenAI's body
+ * shape, so `providerFailure(e).type` is the generic body type (`permission_error`,
+ * `rate_limit_error`); the operator's Bedrock checks show this name instead. A name, never the
+ * provider's text; null when there is no such header (a network error, a timeout, another
+ * provider) or it is not a plain name.
+ */
+export function bedrockExceptionName(e: unknown): string | null {
+  let cur: unknown = e;
+  for (let depth = 0; depth < 4 && typeof cur === "object" && cur !== null; depth++) {
+    const raw = fieldOf(fieldOf(cur, "responseHeaders"), "x-amzn-errortype");
+    const name = typeof raw === "string" ? (raw.split(":").at(0) ?? "").trim() : "";
+    if (/^[A-Za-z]{1,40}$/.test(name)) return name;
+    cur = fieldOf(cur, "lastError") ?? fieldOf(cur, "cause");
+  }
+  return null;
+}
+
 let engineOverride: TextEngine | null = null;
 
 /**
@@ -398,6 +428,10 @@ export function promptFor(
   ];
 }
 
+/** The request's SDK retries when it sets them; otherwise the SDK's default. */
+const retriesOf = (r: EngineRequest): { maxRetries?: number } =>
+  r.maxRetries === undefined ? {} : { maxRetries: r.maxRetries };
+
 /** The engine over an AI SDK model (the real providers, and Bedrock's SDK under its fake). */
 function sdkEngine(
   p: AiProvider,
@@ -427,6 +461,7 @@ function sdkEngine(
         system: r.system,
         prompt,
         maxOutputTokens: r.maxOutputTokens,
+        ...retriesOf(r),
         ...(tools ? { tools, toolChoice: "auto" as const } : {}),
         ...providerOptionsFor(p, geo, modelId),
       });
@@ -447,6 +482,7 @@ function sdkEngine(
         system: r.system,
         prompt,
         maxOutputTokens: r.maxOutputTokens,
+        ...retriesOf(r),
         ...providerOptionsFor(p, geo, modelId),
       });
       const done = Promise.resolve(res.finishReason).then((f) => {
@@ -455,7 +491,17 @@ function sdkEngine(
       done.catch(() => undefined); // never an unhandled rejection when a caller stops early
       const usage = Promise.resolve(res.usage).then(usageOf);
       usage.catch(() => undefined); // a failed stream's usage is never awaited (api.ts meters 0)
-      return { deltas: res.textStream, usage, done };
+      // The SDK's `textStream` drops an error part and ends as if the answer were empty, so a
+      // throttle, an outage or a rejected key would reach api.ts as an empty answer and the tier's
+      // fallback (`fallbackFor`) would never run. Read every part and throw the error part's error
+      // itself (a RetryError when the SDK retried, the AI_APICallError when `maxRetries` is 0).
+      const deltas = async function* (): AsyncGenerator<string> {
+        for await (const part of res.fullStream) {
+          if (part.type === "text-delta") yield part.text;
+          else if (part.type === "error") throw part.error;
+        }
+      };
+      return { deltas: deltas(), usage, done };
     },
   };
 }

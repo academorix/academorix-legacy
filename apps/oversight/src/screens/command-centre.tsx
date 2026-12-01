@@ -30,7 +30,7 @@ import { Widget } from "@/components/widget";
 import { ActionLink } from "@/components/pressable";
 import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
 import { OfficeBandKey } from "@/components/map/office-key";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { PageHeader, PageShell } from "@academorix/console-kit";
 import { useAddressValue } from "@/lib/address";
 import { useDrawers } from "@/lib/drawer";
 import { sameDay, useFmt } from "@/lib/format";

@@ -9,8 +9,8 @@ import { loadSettings } from "./settings";
 
 /*
  * What the academy website's VAT note may say (sites revamp wave 3g, board SitePolicies "Prices
- * include 5% VAT" / "No VAT charged"): the academy's own VAT answer in Finance, never typed on the
- * website. One internal read for marketing, which passes the tenant it resolved from the website
+ * include 5% VAT" / "This academy does not charge VAT"): the academy's own VAT answer in Finance,
+ * never typed on the website. One internal read for marketing, which passes the tenant it resolved from the website
  * host or from the editor's session (never client input).
  *
  *   status    `unconfirmed`: the academy has not answered "are you registered for VAT?", or has no

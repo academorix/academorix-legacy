@@ -15,8 +15,10 @@ services/
   coaching/             development, studio, studio-sync, wearables, video-analysis, mediaday
   care/                 safety, medical, documents
   money/                commerce, finance
-  comms/                messaging, marketing, community, site-sync
+  comms/                messaging, marketing, community, site-sync, showcase
   insights/             reports, assistant
+  oversight/            oversight (Academorix Oversight: authority figures, ACA-845)
+  oversight/            handshake (the inspection handshake of Academorix Oversight)
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
 ```
@@ -40,10 +42,8 @@ pnpm --filter @academorix/backend dev            # encore run → http://127.0.0
 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev   # demo world (local / development only)
 pnpm --filter @academorix/backend test           # encore test (all services; zero secrets)
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
-pnpm --filter @academorix/backend gen:client     # typed client → packages/academorix/api/src/generated/ (commit it)
-pnpm --filter @academorix/backend gen:client:check   # CI: fails when the committed client is stale
-pnpm gen:hooks                                   # from the repo root: hooks, query keys, fixtures from services/endpoints.json (commit them)
-pnpm gen:hooks:check                             # from the repo root: fails when they are stale (part of the api package's lint)
+pnpm gen                                         # from the repo root: typed client, contract, hooks + Refine map (commit them)
+pnpm gen:check                                   # from the repo root (CI): names each stage whose committed output is stale
 ```
 
 ## Frontends against the local backend
@@ -173,6 +173,13 @@ Also read by the code and not yet listed in that runbook:
 | `BetterStackHeartbeatNotifications` | notifications | optional (production only) | Better Stack heartbeat URL, pinged every 5 min while the delivery path is healthy (notifications DB answers; no delivery or workflow-outbox row pending over 10 min); unset = no ping |
 | `BetterStackHeartbeatEmergency` | safety | optional (production only) | Better Stack heartbeat URL, pinged every 5 min while emergency alerts can fan out (safety DB answers; no stored alert unfinished after 2 min with no live hand-off attempt); unset = no ping |
 | `BetterStackHeartbeatScheduler` | config | optional (production only) | Better Stack heartbeat URL, pinged hourly: the cron scheduler is running; unset = no ping |
+| `BetterStackHeartbeatLatePickups` | safety | optional (production only) | Better Stack heartbeat URL, pinged after every finished run of `safety-late-pickups` (5 min); unset = no ping (ACA-2933) |
+| `BetterStackHeartbeatCommerceRelay` | commerce | optional (production only) | Better Stack heartbeat URL, pinged after every finished run of `commerce-outbox-relay` (1 min); unset = no ping (ACA-2933) |
+| `BetterStackHeartbeatReconcile` | commerce | optional (production only) | Better Stack heartbeat URL, pinged after every finished run of `commerce-reconcile` (daily 04:30 UTC); unset = no ping (ACA-2933) |
+| `BetterStackHeartbeatAccountErase` | identity | optional (production only) | Better Stack heartbeat URL, pinged after every finished run of `identity-erase-deleted-accounts` (hourly); unset = no ping (ACA-2933) |
+| `BetterStackHeartbeatMedicalFlags` | medical | optional (production only) | Better Stack heartbeat URL, pinged after every finished run of `medical-alert-flag-republish` (hourly); unset = no ping (ACA-2933) |
+| `BetterStackHeartbeatMessagingRetention` | messaging | optional (production only) | Better Stack heartbeat URL, pinged after every finished run of `messaging-retention` (daily 03:30 UTC); unset = no ping (ACA-2933) |
+| `BetterStackHeartbeatPubsubCanary` | config | optional (production only) | Better Stack heartbeat URL, pinged when a Pub/Sub canary (published every 5 min on `monitoring-canary`) reaches its subscriber within 15 min AND safety's `safety-dsl-rota` routing is healthy (no delay, retry or dead letter past its limit; `docs/runbooks/incident.md` §5b); unset = no ping (ACA-2933) |
 | `EsriApiKey` | facilities | optional | Esri API key: satellite imagery on the venue maps (owner item E2), read through `readAppSecret`, sent only to signed-in `facilities.view` members on an Academorix origin; unset = `available: false`, the map keeps its own base style |
 
 **Tests never call real providers; local secrets are ignored under `encore test`.** Every secret is

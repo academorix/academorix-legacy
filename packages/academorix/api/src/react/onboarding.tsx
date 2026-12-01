@@ -8,18 +8,25 @@ import {
   type OnboardingSurface,
   type RunAction,
   type RunState,
-  type SampleSize,
   type StepId,
 } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { AcademorixClient } from "../client";
+import { endpointKey, type EndpointSpec } from "../endpoint-registry";
 import { isApiError, isRetryableError } from "../errors";
+import {
+  useLoadOnboardingSampleMutation,
+  useRemoveOnboardingSampleMutation,
+  useStartConnectOnboardingMutation,
+  useStartOnboardingRunMutation,
+} from "../generated/hooks/onboarding";
+import { endpointKeys, endpointSpecs } from "../generated/query-keys";
 import { newIdempotencyKey } from "../idempotency";
 import type { Answers, JourneyRunView, OnboardingDraft, OnboardingSummary } from "../onboarding";
 import { useApi } from "./api-context";
-import { signupKeys } from "./signup";
+import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 /*
  * Onboarding hooks (spec 045). `useJourney` runs one journey with a dual-written, resumable
@@ -35,13 +42,35 @@ import { signupKeys } from "./signup";
  *
  * The step's owner writes (preferences, structure, invites …) are the screen's job and happen
  * before `complete` with `stepWriteKey(runId, step, record)`.
+ *
+ * Generated (ACA-183): the summary, the funnel and the sample data reads, start / load / remove, the
+ * Stripe Connect reads and the OAuth completion, the settings pages the academy steps write and the
+ * invoicing entity come from `generated/hooks/onboarding.ts` (`pnpm gen:hooks`; resources
+ * "onboardingSummary", "onboardingPosition", "connect", "connectLinks", "scopeSettings" and
+ * "businessEntities" in services/endpoints.json, the "onboarding" domain of hooks.config.json). The
+ * summary reads sit under their own "onboardingSummary" root, so loading sample data refreshes them
+ * without refetching a run; the Connect, settings and entity reads keep the "admin" root they had.
+ *
+ * Stays here, with its reason:
+ *   - `useJourney`: the resumable state machine (device copy, queue, drain); its run read is the
+ *     runtime query over a spec of its own (a POST that reads), not a generated hook.
+ *   - `useSaveJourneyPosition`: the screen passes the journey along so the cached run is updated
+ *     before the request goes out, which the wire input does not carry (generated write, adapted).
+ *   - `useStartConnectOAuth`, `useConnectPayoutsCsv`: the server takes no idempotency key for them
+ *     (a one-time link; an audited export taken on a press), so they cannot be generated writes.
  */
 
+/**
+ * The run read: `startOnboardingRun` is "start or get" (one run per journey), so the journey asks it
+ * as a query. A POST that reads has no registry entry of its own; this is its spec.
+ */
+const runSpec: EndpointSpec = { resource: "onboarding", op: "get", key: ["onboarding", "run"] };
+
+/** The summary and sample keys are the generated ones, so a cache write reaches the read. */
 export const onboardingKeys = {
-  summary: ["onboarding", "summary"] as const,
-  run: (journey: JourneyId) => ["onboarding", "run", journey] as const,
-  sample: ["onboarding", "sample"] as const,
-  analytics: (journey: JourneyId) => ["onboarding", "analytics", journey] as const,
+  summary: endpointKeys.onboarding.onboardingSummary(),
+  run: (journey: JourneyId) => endpointKey(runSpec, { journey }),
+  sample: endpointKeys.onboarding.sampleData(),
 };
 
 /** Storage the journey state survives in (sync or async). Values are JSON strings. */
@@ -192,13 +221,16 @@ export function useJourney(
   }, [cache, key, enabled]);
 
   // 2. The server copy (start-or-get), then drain anything queued.
-  const runQuery = useQuery({
-    queryKey: onboardingKeys.run(journey),
-    queryFn: () => api.startOnboardingRun({ idempotencyKey: newIdempotencyKey(), journey }),
-    enabled: enabled && local !== null,
-    retry: (n, e) => n < 1 && isRetryableError(e),
-    staleTime: 30_000,
-  });
+  const runQuery = useEndpointQuery(
+    runSpec,
+    { journey },
+    (client) => client.startOnboardingRun({ idempotencyKey: newIdempotencyKey(), journey }),
+    {
+      enabled: enabled && local !== null,
+      retry: (n, e) => n < 1 && isRetryableError(e),
+      staleTime: 30_000,
+    },
+  );
 
   const drain = useCallback(async (): Promise<void> => {
     try {
@@ -384,148 +416,72 @@ export function useJourney(
 
 // --- summary / start / sample ---------------------------------------------------------------
 
-export const useOnboardingSummary = (enabled = true) => {
-  const api = useApi();
-  return useQuery<OnboardingSummary>({
-    queryKey: onboardingKeys.summary,
-    queryFn: () => api.onboardingSummary(),
-    enabled,
-    staleTime: 60_000,
-    retry: (n, e) => n < 2 && isRetryableError(e),
-  });
-};
+export {
+  useBusinessEntities,
+  useCompleteConnectOAuthMutation as useCompleteConnectOAuth,
+  useConnectBalance,
+  useConnectPayouts,
+  useConnectStatus,
+  useCreateBusinessEntityMutation as useCreateBusinessEntity,
+  useOnboardingAnalytics,
+  useOnboardingSummary,
+  useSampleData,
+  useSaveScopeSettingsMutation as useSaveSettingsValues,
+  useSettingsValues,
+  useUpdateBusinessEntityMutation as useUpdateBusinessEntity,
+} from "../generated/hooks/onboarding";
 
 /** Start a journey without opening it (sign-up and invite acceptance call this). */
 export const useStartJourney = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { journey: JourneyId; idempotencyKey?: string }) =>
-      api.startOnboardingRun({
-        journey: input.journey,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSuccess: (run) => {
-      qc.setQueryData(onboardingKeys.run(run.journey), run);
-      void qc.invalidateQueries({ queryKey: onboardingKeys.summary });
-    },
+  return useStartOnboardingRunMutation({
+    onSuccess: (run) => qc.setQueryData(onboardingKeys.run(run.journey), run),
   });
 };
 
 /**
  * Resume (map R10 / S16): record the step on screen. It writes the cached run's `lastStep` at once
- * and never invalidates or refetches the run or the summary, so calling it on every step change
- * cannot start a refetch loop. A failed save is dropped: the next step change records again.
+ * and never refreshes the run or the summary (its resource has no read), so calling it on every step
+ * change cannot start a refetch loop. A failed save is dropped: the next step change records again.
  */
 export const useSaveJourneyPosition = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: {
-      journey: JourneyId;
-      runId: string;
-      step: StepId;
-      idempotencyKey?: string;
-    }) =>
-      api.saveOnboardingPosition({
-        runId: input.runId,
-        step: input.step,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onMutate: (input) => {
-      qc.setQueryData<JourneyRunView>(onboardingKeys.run(input.journey), (run) =>
-        run && run.id === input.runId && run.status !== "complete"
-          ? { ...run, lastStep: input.step }
-          : run,
-      );
+  return useEndpointMutation(
+    endpointSpecs.onboarding.saveOnboardingPosition,
+    (api, input: Parameters<AcademorixClient["saveOnboardingPosition"]>[0]) =>
+      api.saveOnboardingPosition(input),
+    {
+      onMutate: (input) => {
+        qc.setQueryData<JourneyRunView>(onboardingKeys.run(input.journey), (run) =>
+          run && run.id === input.runId && run.status !== "complete"
+            ? { ...run, lastStep: input.step }
+            : run,
+        );
+      },
     },
-  });
+    (input: { journey: JourneyId; runId: string; step: StepId; idempotencyKey?: string }) => ({
+      runId: input.runId,
+      step: input.step,
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+    }),
+  );
 };
-
-/** The academy's funnel for one journey (row 12.14) — owner / admin; counts only. */
-export const useOnboardingAnalytics = (journey: JourneyId, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: onboardingKeys.analytics(journey),
-    queryFn: () => api.onboardingAnalytics(journey),
-    enabled,
-    staleTime: 60_000,
-    retry: (n, e) => n < 2 && isRetryableError(e),
-  });
-};
-
-export const useSampleData = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: onboardingKeys.sample,
-    queryFn: () => api.onboardingSample(),
-    enabled,
-    staleTime: 60_000,
-    // Rows 20.3 / 20.14: a load runs in the background — follow it until it settles.
-    refetchInterval: (query) => (query.state.data?.status === "loading" ? 3_000 : false),
-  });
-};
-
-const invalidateSample = (qc: ReturnType<typeof useQueryClient>) =>
-  Promise.all([
-    qc.invalidateQueries({ queryKey: onboardingKeys.sample }),
-    qc.invalidateQueries({ queryKey: onboardingKeys.summary }),
-    // Sample rows show up (or vanish) everywhere.
-    qc.invalidateQueries({ queryKey: ["admin"] }),
-  ]);
 
 export const useLoadSampleData = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { size: SampleSize; idempotencyKey?: string }) =>
-      api.loadOnboardingSample({
-        size: input.size,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
+  return useLoadOnboardingSampleMutation({
     onSuccess: (s) => qc.setQueryData(onboardingKeys.sample, s),
-    onSettled: () =>
-      Promise.all([
-        invalidateSample(qc),
-        // The queued load shows up in the bell's "Running" group at once.
-        qc.invalidateQueries({ queryKey: ["notifications", "jobs"] }),
-      ]),
   });
 };
 
 export const useRemoveSampleData = () => {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input?: { idempotencyKey?: string }) =>
-      api.removeOnboardingSample({ idempotencyKey: input?.idempotencyKey ?? newIdempotencyKey() }),
+  return useRemoveOnboardingSampleMutation({
     onSuccess: (s) => qc.setQueryData(onboardingKeys.sample, s),
-    onSettled: () => invalidateSample(qc),
   });
 };
 
 // --- Stripe Connect (commerce) for the fees step -------------------------------------------
-
-export const useConnectStatus = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: ["admin", "connect-status"],
-    queryFn: () => api.connectStatus(),
-    enabled,
-    retry: false,
-  });
-};
-
-/** Recent payouts of the academy's connected account (Settings › Payments). */
-export const useConnectPayouts = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: ["admin", "connect-payouts"],
-    queryFn: () => api.connectPayouts(),
-    enabled,
-    retry: false,
-  });
-};
 
 /**
  * The recent payouts as a CSV (spec 058 E.41). A mutation: every export is audited on the
@@ -536,26 +492,8 @@ export const useConnectPayoutsCsv = () => {
   return useMutation({ mutationFn: () => api.connectPayoutsCsv(), gcTime: 0 });
 };
 
-/** The Academorix Pay merchant wallet (ledger-derived balance per currency). */
-export const useConnectBalance = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: ["admin", "connect-balance"],
-    queryFn: () => api.connectBalance(),
-    enabled,
-    retry: false,
-  });
-};
-
 /** The hosted onboarding link is a bearer link: cache time zero, never kept once unused (ACA-676). */
-export const useStartConnectOnboarding = () => {
-  const api = useApi();
-  return useMutation({
-    gcTime: 0,
-    mutationFn: (input: { returnUrl: string; refreshUrl: string; country?: string | null }) =>
-      api.startConnectOnboarding({ ...input, idempotencyKey: newIdempotencyKey() }),
-  });
-};
+export const useStartConnectOnboarding = () => useStartConnectOnboardingMutation({ gcTime: 0 });
 
 /** "I already have a Stripe account": the Stripe OAuth URL to send the owner to (one-time; cache time zero). */
 export const useStartConnectOAuth = () => {
@@ -563,99 +501,5 @@ export const useStartConnectOAuth = () => {
   return useMutation({
     gcTime: 0,
     mutationFn: (input: { redirectUri: string }) => api.startConnectOAuth(input),
-  });
-};
-
-/** Finish the OAuth round trip with the `code` + `state` Stripe returned. */
-export const useCompleteConnectOAuth = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { code: string; state: string }) =>
-      api.completeConnectOAuth({ ...input, idempotencyKey: newIdempotencyKey() }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["admin"] });
-      void qc.invalidateQueries({ queryKey: signupKeys.readiness });
-    },
-  });
-};
-
-// --- settings values the academy steps write ------------------------------------------------
-// Settings pages (`<scopeId|tenant>:<page>`) are Setting Values of the Settings Service: the
-// tenancy endpoints behind these two hooks store each page as the key `pages.<page>` (row 2.8d), so
-// the console's settings pages and the academy steps share one store. The step components call only
-// these two hooks.
-
-export const useSettingsValues = (key: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: ["admin", "scope-settings", key],
-    queryFn: () => api.scopeSettings(key),
-    enabled,
-  });
-};
-
-export const useSaveSettingsValues = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: {
-      key: string;
-      values: Parameters<AcademorixClient["saveScopeSettings"]>[0]["values"];
-      idempotencyKey?: string;
-    }) =>
-      api.saveScopeSettings({
-        key: input.key,
-        values: input.values,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSettled: (_d, _e, input) =>
-      qc.invalidateQueries({ queryKey: ["admin", "scope-settings", input.key] }),
-  });
-};
-
-// --- invoicing entity for the fees step (tenancy `/account/entities`) ---------------------------
-
-export const useBusinessEntities = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: ["admin", "business-entities"],
-    queryFn: () => api.businessEntities(),
-    enabled,
-  });
-};
-
-export const useCreateBusinessEntity = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input: Omit<Parameters<AcademorixClient["createBusinessEntity"]>[0], "idempotencyKey"> & {
-        idempotencyKey?: string;
-      },
-    ) =>
-      api.createBusinessEntity({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
-  });
-};
-
-/** Edit the academy's invoicing entity in place (the fees step); the server checks the VAT number. */
-export const useUpdateBusinessEntity = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      input: Omit<Parameters<AcademorixClient["updateBusinessEntity"]>[0], "idempotencyKey"> & {
-        idempotencyKey?: string;
-      },
-    ) =>
-      api.updateBusinessEntity({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
 };

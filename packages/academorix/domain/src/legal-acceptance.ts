@@ -2,9 +2,10 @@
  * Which recorded acceptance of a legal document still counts (ACA-2165, ACA-2547). An acceptance
  * records the version and the SHA-256 of the text the signer was shown, and is never rewritten.
  * A new version asks for a new acceptance only when it is material: a non-material correction
- * (v1.0.1 corrects only the company's registered name, `docs/legal/v1.0.1/CHANGES.md`) names the
- * version it supersedes, and an acceptance of that version (or of anything it in turn superseded
- * without a material change) still satisfies the current one. The founding agreement's versions are
+ * (v1.0.1 corrects only the company's registered name, `docs/legal/v1.0.1/CHANGES.md`; v1.0.2
+ * adds the Terms' trial clause and the "pilot agreement" naming, `docs/legal/v1.0.2/CHANGES.md`)
+ * names the version it supersedes, and an acceptance of that version (or of anything it in turn
+ * superseded without a material change) still satisfies the current one: nobody is asked again. The founding agreement's versions are
  * platform settings, not in this list: only its exact current version counts.
  */
 
@@ -21,6 +22,7 @@ export interface LegalVersionInfo {
 export const LEGAL_VERSIONS: readonly LegalVersionInfo[] = [
   { version: "1.0", material: true, supersedes: null },
   { version: "1.0.1", material: false, supersedes: "1.0" },
+  { version: "1.0.2", material: false, supersedes: "1.0.1" },
 ];
 
 /**

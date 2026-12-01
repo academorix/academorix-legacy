@@ -1,5 +1,6 @@
 import type { SupportTicketCategory } from "@academorix/api";
 import { useHelpForRoute } from "@academorix/api/react";
+import { STATUS_URL } from "@academorix/domain";
 import { useTrack } from "@academorix/analytics/react";
 import {
   ArrowUpRightFromSquare,
@@ -13,6 +14,7 @@ import {
   FileText,
   ListUl,
   Magnifier,
+  Pulse,
   ShieldKeyhole,
   Smartphone,
   Xmark,
@@ -30,7 +32,6 @@ import { hasPageHelp, usePageHelp } from "@/components/platform/page-info";
 import { useStories } from "@/components/platform/story-host";
 import { useOpenPageHelp } from "@/components/dashboard/help/page-help";
 import { useI18n } from "@/lib/i18n";
-import type { SupportChatNotice } from "@/lib/support-chat";
 
 import { ContactSupportForm } from "./contact-form";
 import { MyRequests, RequestThread } from "./my-requests";
@@ -39,7 +40,8 @@ import { PremiumRouting } from "./premium-routing";
 /*
  * Help & support (spec 046, criteria 6.1, 6.2, 6.6, 7.3): a top-bar button on every console
  * route opens this panel — articles for the current page (or, when there are none, the Help
- * Centre search instead of an empty list), the Help Centre, Contact support, My requests (the
+ * Centre search instead of an empty list), the Help Centre, System status (ACA-2938, the public
+ * status page), Contact support, My requests (the
  * member's tickets and their threads, row 2.50), Grant support access, the Support access page
  * and Get the apps (also the account menu's entry). Opening it records `help_opened`.
  */
@@ -48,8 +50,8 @@ type View = "home" | "contact" | "requests" | "ticket" | "apps";
 
 const EXTERNAL = "noopener noreferrer";
 
-/** The top-bar trigger + its panel. `chat` is the support chat notice (privacy line when on). */
-export function HelpButton({ wide, chat }: { wide: boolean; chat: SupportChatNotice | null }) {
+/** The top-bar trigger + its panel. */
+export function HelpButton({ wide }: { wide: boolean }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const track = useTrack();
@@ -101,7 +103,6 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: SupportChatNot
       </Button>
       <HelpPanel
         key={opening}
-        chat={chat}
         contact={contact}
         first={first}
         isOpen={open}
@@ -114,13 +115,11 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: SupportChatNot
 function HelpPanel({
   isOpen,
   onOpenChange,
-  chat,
   contact,
   first,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  chat: SupportChatNotice | null;
   contact: SupportTicketCategory | null;
   first: View;
 }) {
@@ -139,7 +138,6 @@ function HelpPanel({
   return (
     <OverlaySheet ariaLabel={title} isOpen={isOpen} size="md" onOpenChange={onOpenChange}>
       <HelpPanelContent
-        chat={chat}
         contact={contact}
         enabled={isOpen}
         ticketId={ticketId}
@@ -161,7 +159,6 @@ function HelpPanelContent({
   onView,
   title,
   enabled,
-  chat,
   contact,
   ticketId,
   onOpenTicket,
@@ -170,7 +167,6 @@ function HelpPanelContent({
   onView: (v: View) => void;
   title: string;
   enabled: boolean;
-  chat: SupportChatNotice | null;
   contact: SupportTicketCategory | null;
   ticketId: string | null;
   onOpenTicket: (id: string) => void;
@@ -227,7 +223,7 @@ function HelpPanelContent({
             <AppLinks area="help" />
           </div>
         ) : (
-          <HelpHome chat={chat} enabled={enabled} onClose={done} onView={onView} />
+          <HelpHome enabled={enabled} onClose={done} onView={onView} />
         )}
       </Sheet.Body>
     </>
@@ -380,12 +376,10 @@ function ThisPage({ onClose }: { onClose: () => void }) {
 
 function HelpHome({
   enabled,
-  chat,
   onView,
   onClose,
 }: {
   enabled: boolean;
-  chat: SupportChatNotice | null;
   onView: (v: View) => void;
   onClose: () => void;
 }) {
@@ -466,6 +460,18 @@ function HelpHome({
         </section>
       )}
 
+      {/* ACA-2938: the public status page, always (it answers when the console cannot). */}
+      <a
+        className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
+        data-testid="help-system-status"
+        href={STATUS_URL}
+        rel={EXTERNAL}
+        target="_blank"
+      >
+        <Pulse aria-hidden className="size-4" />
+        {t("support.help.systemStatus")}
+      </a>
+
       <section aria-label={t("support.help.actions")} className="flex flex-col gap-3">
         <PremiumRouting enabled={enabled} />
         <ActionCard
@@ -505,11 +511,14 @@ function HelpHome({
         />
       </section>
 
-      {chat?.enabled ? (
-        <p className="type-caption border-t border-separator pt-3 text-muted">
-          {t("support.chat.privacy.chatwoot")}
-        </p>
-      ) : null}
+      {/* Where support runs (ACA-2838): Zoho Desk is the support desk behind Contact support and
+          My requests, so its privacy line follows the support section, not a chat switch. */}
+      <p
+        className="type-caption border-t border-separator pt-3 text-muted"
+        data-testid="help-support-privacy"
+      >
+        {t("support.chat.privacy.zohoDesk")}
+      </p>
     </div>
   );
 }

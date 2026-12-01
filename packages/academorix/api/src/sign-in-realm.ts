@@ -34,7 +34,39 @@ export type SignInDiscovery =
       startUrl: string;
     };
 
+/** The kind of a place a person holds: each opens on its own address (AuthRealmStates E). */
+export type MyRealmKind = "academy" | "organization" | "authority";
+
+/**
+ * One place the signed-in person holds (`GET /me/realms`): only their own, never anyone else's.
+ * An authority place carries its public facts only (no reach, office or record).
+ */
+export interface MyRealm {
+  kind: MyRealmKind;
+  /** `ten_…`, `acc_…` or `aut_…`. */
+  id: string;
+  name: string;
+  /** An authority's name in its languages; null for the others. */
+  names: Readonly<Record<string, string>> | null;
+  /**
+   * The person's role there as a key the console words: an academy persona (`coach`, `staff`,
+   * `family`, `athlete`, `member`), an organization role (`owner`, `admin`, `viewer`) or an
+   * official's role (`inspector` …).
+   */
+  role: string;
+  /** The address it opens on, or null when it has none yet. */
+  host: string | null;
+  /** A public https logo, or null. */
+  logoUrl: string | null;
+}
+
 export interface SignInRealmApi {
+  /**
+   * `GET /me/realms` (signed in, no academy needed): the caller's own academies, organizations
+   * and authority places, academies first, each with the address it opens on (board AuthRealmStates
+   * E, "Choose where to go").
+   */
+  myRealms(): Promise<readonly MyRealm[]>;
   /**
    * `GET /public/sign-in/context?host=` (public, rate-limited): what a host stands for. `found`
    * carries the realm (kind, name), its published brand, copy, languages, methods and the single

@@ -13,13 +13,14 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
   owner: {
     label: "Owner",
     description: "Everything, including billing and deleting the academy.",
-    // `community.publish_external` is restricted (never reached by "*"), so it is named here.
-    permissions: ["*", "community.publish_external"],
+    // `community.publish_external` and `showcase.publish` are restricted (never reached by "*"),
+    // so they are named here.
+    permissions: ["*", "community.publish_external", "showcase.publish"],
   },
   admin: {
     label: "Admin",
     description: "Everything except billing and ownership.",
-    permissions: ["*", "community.publish_external"],
+    permissions: ["*", "community.publish_external", "showcase.publish"],
     except: ["settings.billing.manage", "settings.ownership.transfer"],
   },
   branch_manager: {
@@ -30,6 +31,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "facilities.view",
       "facilities.manage",
       "facilities.book",
+      "cameras.view",
       "planning.view",
       "person_links.view",
       "person_links.request",
@@ -77,17 +79,22 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "reception.use",
       "reception.checkin",
       "visitors.manage",
+      "inspections.confirm",
       "approvals.view",
       "leave.approve",
       "workforce.view",
       "workforce.manage",
       "workforce.self",
+      "workforce.status.view",
       "expenses.view",
       "expenses.submit",
       "payments.record_desk",
       "reports.view",
       "reports.export",
     ],
+    // ACA-2676: `notifications.*` keeps the academy's notification defaults (a guest may run a
+    // branch), never the SMS provider credentials: those stay owner / admin.
+    except: ["notifications.providers.manage"],
   },
   front_desk: {
     label: "Front desk",
@@ -128,10 +135,12 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "reception.use",
       "reception.checkin",
       "visitors.manage",
+      "inspections.confirm",
       "approvals.view",
       "expenses.submit",
       "payments.record_desk",
       "workforce.self",
+      "workforce.status.view",
     ],
   },
   finance: {
@@ -173,6 +182,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "reports.finance",
       "reports.export",
       "workforce.self",
+      "workforce.status.view",
     ],
   },
   head_coach: {
@@ -194,6 +204,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "community.participate",
       { permission: "community.post", when: "own-teams" },
       { permission: "community.live", when: "own-teams" },
+      // The coach live view (ACA-2833): restricted, their own teams' armed sessions only.
+      { permission: "cameras.live.view", when: "own-teams" },
       { permission: "pickup.release", when: "own-teams" },
       { permission: "studio.team.edit", when: "own-teams" },
       { permission: "playercard.assess", when: "own-teams" },
@@ -216,6 +228,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       // node, so the mobile "Front desk" view shows for head coaches and covers their teams.
       "reception.checkin",
       "workforce.self",
+      "workforce.status.view",
     ],
   },
   coach: {
@@ -239,6 +252,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "community.participate",
       { permission: "community.post", when: "own-teams" },
       { permission: "community.live", when: "own-teams" },
+      // The coach live view (ACA-2833): restricted, their own teams' armed sessions only.
+      { permission: "cameras.live.view", when: "own-teams" },
       { permission: "pickup.release", when: "own-teams" },
       { permission: "studio.team.edit", when: "own-teams" },
       { permission: "playercard.assess", when: "own-teams" },
@@ -257,6 +272,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "studio.use",
       "safeguarding.concern.raise",
       "workforce.self",
+      "workforce.status.view",
     ],
   },
   dsl: {
@@ -273,6 +289,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "audit.reveal_pii",
       "audit.reveal_special",
       "workforce.self",
+      "workforce.status.view",
     ],
   },
   guardian: {
@@ -299,6 +316,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       { permission: "goals.propose", when: "own-children" },
       "registrations.submit",
       "safeguarding.concern.raise",
+      // The status WORD of the coaches of their children's teams only (the server narrows it).
+      "workforce.status.view",
     ],
   },
   athlete: {
@@ -316,6 +335,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       { permission: "goals.view", when: "self" },
       { permission: "goals.propose", when: "self" },
       "safeguarding.concern.raise",
+      // The status WORD of the coaches of their own teams only (the server narrows it).
+      "workforce.status.view",
     ],
   },
   medical: {
@@ -337,6 +358,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "community.participate",
       "safeguarding.concern.raise",
       "workforce.self",
+      "workforce.status.view",
     ],
   },
   viewer: {

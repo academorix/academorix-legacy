@@ -40,7 +40,7 @@ import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summa
 import { EntityLink } from "@/components/entity-link";
 import { CountedText } from "@/components/fields";
 import { CountValue, Loading, LoadError, RateValue, SafetyValue } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip, IconButton } from "@academorix/console-kit";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
 import {
@@ -52,7 +52,6 @@ import {
 } from "@/lib/assistant";
 import { useDrawers } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
-import { IconButton } from "@/components/kit-console/icon-button";
 import { useI18n, type AppKey } from "@/lib/i18n";
 import { phaseOf, canStop, limitLeft, writtenBlocks } from "@/lib/assistant-run";
 import { useAlertText, useNames } from "@/lib/names";

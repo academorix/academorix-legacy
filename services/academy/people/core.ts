@@ -6,7 +6,6 @@ import {
   normalizeGuardianOrder,
   type AthleteStatus,
   type CommunicationPrefs,
-  type ConsentKind,
   type Relationship,
   type SquadRole,
 } from "@academorix/domain";
@@ -22,14 +21,17 @@ import { can } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import {
+  AthleteHandoverRow,
   AthleteRow,
   EnrollmentRow,
+  AthleteConsentRow,
   GuardianLinkRow,
   GuardianRow,
   TeamRefRow,
   TenantRootRow,
   type Athlete,
   type EnrollmentEntity,
+  type AthleteConsentEntity,
   type GuardianLinkEntity,
   type TeamRef,
 } from "./entities";
@@ -40,6 +42,8 @@ import {
   guardianLinked,
   type AthleteRegisteredV1,
 } from "./events";
+import { latestLegacy, linkLegacyRows } from "./consent-legacy-rows";
+import { mirrorGranted } from "./consent-mirror";
 import { getOrm } from "./orm";
 import { selfLoginOf } from "./self-access";
 import { eligibilityFor, today } from "./views";
@@ -143,8 +147,9 @@ export interface GuardianInput {
    */
   via?: "staff" | "family";
   isPrimary?: boolean;
-  consents?: Partial<Record<ConsentKind, boolean>>;
   custodyNote?: string | null;
+  /** The academy's custody record: false = no parental authority (ACA-2776). Default true. */
+  parentalAuthority?: boolean;
   canPickUp?: boolean;
   communication?: CommunicationPrefs;
 }
@@ -241,12 +246,12 @@ export async function saveGuardian(em: EntityManager, tenantId: string, g: Resol
   });
 }
 
-export function consentsFrom(
-  input: Partial<Record<ConsentKind, boolean>> | undefined,
-  recorder: Actor,
-  prev?: GuardianLinkEntity,
-) {
-  const at = new Date().toISOString();
+/**
+ * The link's frozen consent columns (ACA-2584): people no longer records a consent on a guardian
+ * link (the Consent Centre is the one store, read here through the mirror). A new link starts with
+ * every kind undecided; an existing link keeps its history untouched.
+ */
+export function consentsFrom(prev?: GuardianLinkEntity) {
   const consents: Record<string, boolean> = { ...prev?.consents };
   const consentLog: Record<
     string,
@@ -255,11 +260,6 @@ export function consentsFrom(
   for (const k of CONSENT_KINDS) {
     if (consents[k] === undefined) consents[k] = false;
     if (!consentLog[k]) consentLog[k] = { by: null, at: null };
-    const v = input?.[k];
-    if (v !== undefined && (v !== consents[k] || !consentLog[k]!.at)) {
-      consents[k] = v;
-      consentLog[k] = { by: recorder.userId, at, byName: recorder.name };
-    }
   }
   return { consents, consentLog };
 }
@@ -271,15 +271,20 @@ export async function linkGuardian(
   athleteId: string,
   g: ResolvedGuardian,
   input: GuardianInput & { order?: number },
-  recorder: Actor,
 ): Promise<GuardianLinkEntity> {
   await saveGuardian(em, tenantId, g);
   const now = new Date();
   const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
   let link = links.find((l) => l.userId === g.userId);
-  const { consents, consentLog } = consentsFrom(input.consents, recorder, link);
+  const { consents, consentLog } = consentsFrom(link);
   if (!link) {
-    const status = await newLinkStatus(em, g.userId, input.via ?? "staff");
+    // ACA-2775: an athlete who took over at 18 decides who sees their record; a guardian added
+    // afterwards starts `former` (no access) until the athlete shares with them.
+    const handedOver = await em.findOne(AthleteHandoverRow, {
+      athleteId: toPublicId("athlete", fromPublicId("athlete", athleteId)),
+      stage: "handed_over",
+    });
+    const status = handedOver ? "former" : await newLinkStatus(em, g.userId, input.via ?? "staff");
     link = em.create(GuardianLinkRow, {
       tenantId: tenantId as never,
       athleteId: athleteId as never,
@@ -290,9 +295,11 @@ export async function linkGuardian(
       consents,
       consentLog,
       custodyNote: input.custodyNote ?? null,
+      parentalAuthority: input.parentalAuthority ?? true,
       canPickUp: input.canPickUp ?? true,
       communication: toComm(input.communication ?? DEFAULT_COMMUNICATION),
       status,
+      shared: [],
       createdAt: now,
       updatedAt: now,
     });
@@ -301,10 +308,9 @@ export async function linkGuardian(
     link.relationship = input.relationship;
     if (input.isPrimary !== undefined) link.isPrimary = input.isPrimary;
     if (input.custodyNote !== undefined) link.custodyNote = input.custodyNote;
+    if (input.parentalAuthority !== undefined) link.parentalAuthority = input.parentalAuthority;
     if (input.canPickUp !== undefined) link.canPickUp = input.canPickUp;
     if (input.communication) link.communication = toComm(input.communication);
-    link.consents = consents;
-    link.consentLog = consentLog;
     link.updatedAt = now;
   }
   if (input.isPrimary) for (const l of links) if (l.userId !== g.userId) l.isPrimary = false;
@@ -312,7 +318,12 @@ export async function linkGuardian(
   return link;
 }
 
-export type LinkStatus = "pending_claim" | "pending_confirmation" | "active" | "suspended";
+export type LinkStatus =
+  | "pending_claim"
+  | "pending_confirmation"
+  | "active"
+  | "suspended"
+  | "former";
 
 /**
  * A new link's status (spec 052). A guardian who already holds an active link here is a known,
@@ -556,6 +567,47 @@ export function liveAthlete(
   );
 }
 
+/**
+ * The snapshot's `photoConsent` (ACA-2584): the Consent Centre's photo answer, from the mirror. A
+ * paper form on file counts (the ruling makes paper count as on file); a migrated staff-recorded
+ * yes counts as the Consent Centre reads it when it is mirrored. The mirror holds the answer IN
+ * FORCE as safety resolved it (re-ask and grace, ACA-1883, R5): a migrated staff yes or an
+ * unversioned photo yes past its grace reads false here (`mirrorGranted`), so development's cards
+ * and avatars follow; the facts sweep republishes when the grace ends.
+ *
+ * Until an academy's old decisions are handed over (`consent-legacy-export.ts`, minutes after the
+ * deploy) an athlete with no mirrored answer is read from the frozen links exactly as the hand-over
+ * will keep them (D5: `linkLegacyRows` + `latestLegacy`, as `consentSummary` reads them), and only
+ * a guardian's OWN standing yes counts: a staff-recorded yes or a tick nobody's name was recorded
+ * with is never in force for development before safety resolved it.
+ */
+export function snapshotPhotoConsent(
+  photo: Pick<AthleteConsentEntity, "granted" | "inForceUntil"> | null,
+  links: readonly Pick<
+    GuardianLinkEntity,
+    "athleteId" | "userId" | "consents" | "consentLog" | "createdAt"
+  >[],
+  now: Date = new Date(),
+  /** The athlete's date of birth: a legacy row from after their 18th birthday never counts (r8). */
+  dateOfBirth: string | null = null,
+): boolean {
+  if (photo) return mirrorGranted(photo, now);
+  const standing = latestLegacy(
+    links.flatMap((l) =>
+      linkLegacyRows({
+        athleteId: l.athleteId,
+        userId: l.userId,
+        guardianName: "",
+        consents: l.consents,
+        consentLog: l.consentLog,
+        linkedAt: l.createdAt.toISOString(),
+      }),
+    ),
+    () => dateOfBirth,
+  ).find((r) => r.kind === "photo");
+  return standing?.granted === true && standing.basis === "person";
+}
+
 export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
   const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     // Every writer of the snapshot's data (the athlete row, a guardian link) bumps
@@ -574,10 +626,11 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     );
     if (!x) return null;
     const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
+    const photo = await em.findOne(AthleteConsentRow, { athleteId, kind: "photo" });
     return {
       x,
       sourceSeq: Number(seqRows[0]!.seq),
-      photoConsent: links.length > 0 && links.every((l) => l.consents.photo === true),
+      photoConsent: snapshotPhotoConsent(photo, links, new Date(), x.dateOfBirth),
     };
   });
   if (!facts) return;
@@ -638,6 +691,19 @@ export async function retryOnDeadlock<T>(fn: () => Promise<T>): Promise<T> {
  * Tenants with athletes whose snapshot is owed (ids only, oldest first), found through the partial
  * index by `athletes_owing_facts_tenants()` (migration 18): no marker table to keep in step.
  */
+/**
+ * ACA-1883: turn off mirrored yeses whose in-force time passed (`athlete_consents_lapse`), up to
+ * `limit`; each raises its athlete's facts seq, so the owed-facts pass republishes the snapshot.
+ */
+export async function lapseMirroredConsents(limit: number): Promise<number> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ athlete_consents_lapse: number }[]>(`SELECT athlete_consents_lapse(?::int)`, [
+      limit,
+    ]),
+  );
+  return Number(rows[0]?.athlete_consents_lapse ?? 0);
+}
+
 export async function tenantsOwingFacts(limit: number): Promise<string[]> {
   const rows = await withGlobal(await getOrm(), (em) =>
     em.execute<{ athletes_owing_facts_tenants: string }[]>(

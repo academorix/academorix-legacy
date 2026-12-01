@@ -122,6 +122,17 @@ export namespace safety {
         visibleKinds: string[]
 
         history: ConsentEntryWire[]
+        /**
+         * R6 (ACA-2584, CTO ruling 28 Nov), the server's answer for the caller: `self` when the caller is
+         * the adult athlete reading their own, `guardian` otherwise.
+         */
+        viewer?: "guardian" | "self"
+
+        /**
+         * R6: may the caller record a new decision here? A guardian of an athlete who is 18 or over may
+         * not (on any kind): the athlete decides. The adult athlete, and a child's guardian, may.
+         */
+        canDecide?: boolean
     }
 
     export interface ConsentEntryWire {
@@ -137,6 +148,31 @@ export namespace safety {
          * The wording version the decision was given against (A9); null if unversioned or older.
          */
         textVersion: string | null
+
+        /**
+         * ACA-2584: who stands behind the decision (see `ConsentStateWire.basis`).
+         */
+        basis?: "person" | "paper" | "paper_legacy"
+
+        paperForm?: PaperFormRefWire | null
+        /**
+         * ACA-2584 (CTO ruling, 28 Nov): from 18 the athlete's own decision supersedes a guardian's
+         * decision from their childhood for that kind; on the athlete's first own decision, the id of the
+         * guardian's decision it superseded. Ids only; null or absent otherwise.
+         */
+        supersedes?: string | null
+
+        /**
+         * R6: the athlete themself made this decision (their own account, from 18).
+         */
+        byAthlete?: boolean
+
+        /**
+         * CTO ruling (1) (ACA-2584 r8): a legacy record brought over from people dated on or after the
+         * athlete's 18th birthday, by a guardian (`basis: person`) or staff (otherwise). Shown in the
+         * history as "Recorded after 18, not counted"; never counted. Absent = counted as usual.
+         */
+        recordedAfterAdult?: boolean
     }
 
     export interface ConsentReportRowWire {
@@ -153,43 +189,24 @@ export namespace safety {
         visibleKinds: string[]
 
         rows: ConsentReportRowWire[]
+        /**
+         * Coverage per kind over the athletes in reach (ACA-2584): `granted` counts only the person's
+         * own yes in force (guardian, or an adult athlete for their own kinds); `paper` a paper form on
+         * file, in force; `paperLegacy` a migrated staff-recorded yes with no form, in force. A report
+         * never adds them together.
+         */
         totals: {
-            photo: {
-                granted: number
-                total: number
-            }
-            video: {
-                granted: number
-                total: number
-            }
-            "medical_sharing": {
-                granted: number
-                total: number
-            }
-            "data_sharing": {
-                granted: number
-                total: number
-            }
-            marketing: {
-                granted: number
-                total: number
-            }
-            ai: {
-                granted: number
-                total: number
-            }
-            "video_analysis": {
-                granted: number
-                total: number
-            }
-            "leaderboard_name": {
-                granted: number
-                total: number
-            }
-            "skills_challenges": {
-                granted: number
-                total: number
-            }
+            photo: ConsentTotalWire
+            video: ConsentTotalWire
+            "medical_sharing": ConsentTotalWire
+            "emergency_treatment": ConsentTotalWire
+            transport: ConsentTotalWire
+            "data_sharing": ConsentTotalWire
+            marketing: ConsentTotalWire
+            ai: ConsentTotalWire
+            "video_analysis": ConsentTotalWire
+            "leaderboard_name": ConsentTotalWire
+            "skills_challenges": ConsentTotalWire
         }
     }
 
@@ -197,6 +214,16 @@ export namespace safety {
         photo: ConsentStateWire
         video: ConsentStateWire
         "medical_sharing": ConsentStateWire
+        /**
+         * ACA-2584: emergency medical treatment (moved here from people's link consents).
+         */
+        "emergency_treatment": ConsentStateWire
+
+        /**
+         * ACA-2584: transport to fixtures (moved here from people's link consents).
+         */
+        transport: ConsentStateWire
+
         "data_sharing": ConsentStateWire
         marketing: ConsentStateWire
         /**
@@ -239,9 +266,57 @@ export namespace safety {
 
         /**
          * ACA-1883: a photo yes with no wording version that is asked again still counts until this
-         * time, then counts as no until it is answered again. Absent otherwise.
+         * time, then counts as no until it is answered again. R4 (ACA-2584, CTO ruling 28 Nov): also an
+         * unattributed legacy tick of any kind but emergency treatment and medical sharing (R6),
+         * whatever the re-ask setting. Absent otherwise.
          */
         graceUntil?: string | null
+
+        /**
+         * ACA-2584 (CTO ruling, FIG-88): who stands behind the latest decision. person (the guardian,
+         * or an adult athlete for their own kinds) | paper (staff attested the guardian's signed paper
+         * form: "Paper form on file") | paper_legacy (a decision staff recorded before the ruling,
+         * migrated with no form attached). The guardian may confirm a paper one or withdraw it.
+         */
+        basis?: "person" | "paper" | "paper_legacy"
+
+        /**
+         * The paper form behind a paper / paper_legacy decision; null otherwise.
+         */
+        paperForm?: PaperFormRefWire | null
+
+        /**
+         * R2 (ACA-2584): a signed paper form received after a guardian's own "no" that still stands:
+         * "received, waiting for the guardian to confirm". Not a yes; the guardian's confirmation in the
+         * app makes it their own. null when there is none.
+         */
+        pendingPaper?: PaperFormRefWire | null
+
+        /**
+         * The latest decision time on record for the kind (set-aside ones included); consumers that keep
+         * the answer order by it, never by `at`. null when nothing is on record.
+         */
+        decisionsThrough?: string | null
+
+        /**
+         * R6 (ACA-2584, CTO ruling 28 Nov): the athlete is 18 or over and has not answered this kind
+         * themself yet. A guardian's answer from their childhood still stands until they do; nobody else
+         * may decide it now, and the athlete's own Consent Centre asks them.
+         */
+        adultToAnswer?: boolean
+
+        /**
+         * CTO ruling (1) (ACA-2584 r8): legacy records of this kind made on or after the athlete's 18th
+         * birthday by a guardian or staff, kept in the history and not counted. Absent when none.
+         */
+        notCountedAfterAdult?: number
+    }
+
+    export interface ConsentTotalWire {
+        granted: number
+        paper: number
+        paperLegacy: number
+        total: number
     }
 
     export interface CredentialBoardWire {
@@ -262,6 +337,8 @@ export namespace safety {
         referenceLast4: string | null
     }
 
+    export type CredentialKind = "background_check" | "licence" | "first_aid" | "safeguarding_training"
+
     export interface CredentialRowWire {
         staffId: string
         name: string
@@ -270,6 +347,19 @@ export namespace safety {
         assignmentBlocked: string | null
         credentials: CredentialCellWire[]
         teams: string[]
+    }
+
+    export type CredentialStatus = "valid" | "expiring" | "expired" | "missing" | "unverified"
+
+    export interface CredentialTrainingWire {
+        credential: TrainingCredentialWire
+        entries: TrainingEntryWire[]
+        /**
+         * The caller may log hours against it (its holder, or safety.manage) and it is current.
+         */
+        canLog: boolean
+
+        canSetTarget: boolean
     }
 
     export interface EmergencyAlertWire {
@@ -532,6 +622,29 @@ export namespace safety {
         attachmentFileIds: string[]
     }
 
+    export interface LogTrainingRequest {
+        idempotencyKey: string
+        /**
+         * Whole minutes, 1 to 6,000.
+         */
+        minutes: number
+
+        /**
+         * The course, at most 120 characters.
+         */
+        title: string
+
+        /**
+         * The day of the training (YYYY-MM-DD), from the credential's issue date to today.
+         */
+        doneOn: string
+
+        /**
+         * A certificate photo or PDF the caller uploaded as `staff_credential`.
+         */
+        certificateFileId?: string | null
+    }
+
     export interface MedicalAccessWire {
         allowed: boolean
         basis: string
@@ -541,6 +654,49 @@ export namespace safety {
             opensAt: string
             closesAt: string
         } | null
+    }
+
+    export interface MyTrainingWire {
+        credentials: TrainingCredentialWire[]
+    }
+
+    /**
+     * ACA-2584: a paper form staff put on file, as the staff answer shows it.
+     */
+    export interface PaperFormRecordedWire {
+        athleteId: string
+        kind: string
+        paperForm: PaperFormRefWire
+        current: ConsentSetWire
+    }
+
+    /**
+     * A paper form on file, as every reader sees it: ids, version, who attested and when.
+     */
+    export interface PaperFormRefWire {
+        id: string
+        source: "upload" | "legacy_people_link" | "legacy_guest"
+        formTemplateId: string | null
+        formVersion: number | null
+        /**
+         * A scan is attached (signed per read: `paperFormFileUrl`); a legacy record has none.
+         */
+        hasFile: boolean
+
+        attestedByName: string
+        attestedAt: string
+        /**
+         * R4 (ACA-2584): a migrated tick nobody's name was recorded with: "Recorded by the academy, not
+         * confirmed", never counted in coverage. For every kind but emergency treatment and medical
+         * sharing (R6) it counts only through its grace (`graceUntil` on the state), then as not given
+         * until a guardian confirms.
+         */
+        unattributed?: boolean
+
+        /**
+         * When the record was put on file in the Consent Centre (a migrated tick: its hand-over).
+         */
+        filedAt?: string
     }
 
     export interface PickupCodeWire {
@@ -631,6 +787,35 @@ export namespace safety {
         underAge: number | null
         athletesPerStaff: number
         minStaff: number
+    }
+
+    export interface RecordPaperFormRequest {
+        idempotencyKey: string
+        /**
+         * photo | medical_sharing | emergency_treatment | transport
+         */
+        kind: string
+
+        /**
+         * The scan: the caller's own clean upload of purpose `consent_paper_form`.
+         */
+        fileId: string
+
+        /**
+         * The academy's consent form (documents template of kind `consent`) and the version signed.
+         */
+        formTemplateId: string
+
+        formVersion: number
+        /**
+         * The staff attestation was ticked …
+         */
+        attest: boolean
+
+        /**
+         * … against this wording (PAPER_FORM_ATTESTATION_VERSION).
+         */
+        attestationVersion: string
     }
 
     export interface ReportIncidentRequest {
@@ -768,6 +953,15 @@ export namespace safety {
         queue: SafeguardingCaseRowWire[]
         closed: SafeguardingCaseRowWire[]
         dslNames: string[]
+        /**
+         * Hours to triage by severity that apply to this academy (the platform standard or its own, shorter, value).
+         */
+        triageHours: {
+            "immediate_risk": number
+            high: number
+            medium: number
+            low: number
+        }
     }
 
     export interface SafetyPickupOptionWire {
@@ -883,6 +1077,14 @@ export namespace safety {
         pickedUpBy: string | null
     }
 
+    export interface SetTrainingTargetRequest {
+        idempotencyKey: string
+        /**
+         * Whole minutes, 0 to 60,000; null for no target.
+         */
+        minutesRequired: number | null
+    }
+
     export interface TimelineStepWire {
         stage: string
         label: string
@@ -890,6 +1092,62 @@ export namespace safety {
         at: string | null
         note: string | null
     }
+
+    export interface TrainingBoardWire {
+        rows: TrainingCredentialWire[]
+        counts: {
+            done: number
+            toGo: number
+            noTarget: number
+        }
+    }
+
+    export interface TrainingCredentialWire {
+        credentialId: string
+        staffId: string
+        staffName: string
+        kind: string
+        label: string
+        issuer: string
+        /**
+         * The last 4 of the reference only.
+         */
+        referenceLast4: string | null
+
+        issuedOn: string
+        expiresOn: string
+        status: CredentialStatus
+        /**
+         * The newest credential of its kind for the person: hours count only toward this one.
+         */
+        current: boolean
+
+        progress: TrainingProgress
+    }
+
+    export interface TrainingEntryWire {
+        id: string
+        credentialId: string
+        minutes: number
+        title: string
+        doneOn: string
+        certificateFileId: string | null
+        loggedBy: string | null
+        createdAt: string
+    }
+
+    export interface TrainingProgress {
+        minutesLogged: number
+        minutesRequired: number | null
+        /**
+         * 0 when done or with no target.
+         */
+        minutesToGo: number
+
+        state: TrainingProgressState
+    }
+
+    export type TrainingProgressState = "no_target" | "to_go" | "done"
 
     export interface VerifyPickupRequest {
         idempotencyKey: string
@@ -944,6 +1202,7 @@ export namespace safety {
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
             this.credentialBoard = this.credentialBoard.bind(this)
+            this.credentialTraining = this.credentialTraining.bind(this)
             this.discardEmergencyBroadcast = this.discardEmergencyBroadcast.bind(this)
             this.emergencyBroadcast = this.emergencyBroadcast.bind(this)
             this.emergencyBroadcasts = this.emergencyBroadcasts.bind(this)
@@ -956,10 +1215,14 @@ export namespace safety {
             this.incidentAttachmentUrl = this.incidentAttachmentUrl.bind(this)
             this.incidents = this.incidents.bind(this)
             this.issuePickupCode = this.issuePickupCode.bind(this)
+            this.logTraining = this.logTraining.bind(this)
             this.myEmergencyAlerts = this.myEmergencyAlerts.bind(this)
+            this.myTraining = this.myTraining.bind(this)
+            this.paperFormFileUrl = this.paperFormFileUrl.bind(this)
             this.pickupOverview = this.pickupOverview.bind(this)
             this.pickupPersonPhoto = this.pickupPersonPhoto.bind(this)
             this.raiseConcern = this.raiseConcern.bind(this)
+            this.recordPaperConsentForm = this.recordPaperConsentForm.bind(this)
             this.recordRtpClearance = this.recordRtpClearance.bind(this)
             this.reportIncident = this.reportIncident.bind(this)
             this.resendEmergencyBroadcast = this.resendEmergencyBroadcast.bind(this)
@@ -977,7 +1240,9 @@ export namespace safety {
             this.sessionSafety = this.sessionSafety.bind(this)
             this.sessionTracker = this.sessionTracker.bind(this)
             this.setConsent = this.setConsent.bind(this)
+            this.setTrainingTarget = this.setTrainingTarget.bind(this)
             this.signOffIncident = this.signOffIncident.bind(this)
+            this.trainingHoursBoard = this.trainingHoursBoard.bind(this)
             this.updateSafeguardingCase = this.updateSafeguardingCase.bind(this)
             this.verifyPickup = this.verifyPickup.bind(this)
             this.withdrawFamilyConsent = this.withdrawFamilyConsent.bind(this)
@@ -1250,6 +1515,12 @@ export namespace safety {
             return await resp.json() as CredentialBoardWire
         }
 
+        public async credentialTraining(credentialId: string): Promise<CredentialTrainingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/credentials/${encodeURIComponent(credentialId)}/training`)
+            return await resp.json() as CredentialTrainingWire
+        }
+
         /**
          * "Discard" an alert nobody was told about: it is closed and kept for the record
          * (`emergency.discarded`) and never handed off. Refused once anyone was told (`notified_at`) and
@@ -1320,6 +1591,13 @@ export namespace safety {
             return await resp.json() as FamilyConsentStatusWire
         }
 
+        /**
+         * The family's safety home. Its own cards (each child, autonomy, team photos) are the family's;
+         * each module's part is filled only while that module is on for the caller (ACA-2630): the
+         * tracker and live codes are `pickup`'s, the incidents to sign `incidents`', the open alerts
+         * `emergency`'s. A module switched off answers its part empty (no session, nothing counted), the
+         * same as a quiet day, so the home never shows what the module's own endpoints refuse.
+         */
         public async familySafety(): Promise<FamilySafetyWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/family`)
@@ -1331,7 +1609,8 @@ export namespace safety {
          * academy. `version` is the version the app showed: when the consent has moved on, the answer is
          * refused (`safety_family_consent_version_changed`) and nothing is recorded, so the app reloads and
          * shows the new words. The same yes to the same version is not recorded again (a retry, a second
-         * device). Idempotent per Idempotency-Key.
+         * device). Refused in a support session (`safety_consent_not_in_support_session`): consent is the
+         * guardian's own act. Idempotent per Idempotency-Key.
          */
         public async giveFamilyConsent(params: {
     idempotencyKey: string
@@ -1419,6 +1698,25 @@ export namespace safety {
             return await resp.json() as PickupCodeWire
         }
 
+        public async logTraining(credentialId: string, params: LogTrainingRequest): Promise<CredentialTrainingWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                certificateFileId: params.certificateFileId,
+                doneOn:            params.doneOn,
+                minutes:           params.minutes,
+                title:             params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/credentials/${encodeURIComponent(credentialId)}/training`, JSON.stringify(body), {headers})
+            return await resp.json() as CredentialTrainingWire
+        }
+
         public async myEmergencyAlerts(): Promise<{
     alerts: EmergencyAlertWire[]
 }> {
@@ -1426,6 +1724,29 @@ export namespace safety {
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/alerts/mine`)
             return await resp.json() as {
     alerts: EmergencyAlertWire[]
+}
+        }
+
+        public async myTraining(): Promise<MyTrainingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/my-training`)
+            return await resp.json() as MyTrainingWire
+        }
+
+        /**
+         * A 5-minute link to a paper form's scan: the child's guardians (it is their form), or staff who
+         * may put paper forms on file for the child. Anyone else, a legacy record with no scan, or a
+         * record of another child answers not_found.
+         */
+        public async paperFormFileUrl(athleteId: string, paperFormId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/consents/${encodeURIComponent(athleteId)}/paper-forms/${encodeURIComponent(paperFormId)}/file`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
 }
         }
 
@@ -1486,6 +1807,27 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/safety/concerns`, JSON.stringify(body), {headers})
             return await resp.json() as ConcernReceiptWire
+        }
+
+        public async recordPaperConsentForm(athleteId: string, params: RecordPaperFormRequest): Promise<PaperFormRecordedWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                attest:             params.attest,
+                attestationVersion: params.attestationVersion,
+                fileId:             params.fileId,
+                formTemplateId:     params.formTemplateId,
+                formVersion:        params.formVersion,
+                kind:               params.kind,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/admin/consents/${encodeURIComponent(athleteId)}/paper-forms`, JSON.stringify(body), {headers})
+            return await resp.json() as PaperFormRecordedWire
         }
 
         public async recordRtpClearance(incidentId: string, params: {
@@ -1790,6 +2132,22 @@ export namespace safety {
             return await resp.json() as ConsentCenterWire
         }
 
+        public async setTrainingTarget(credentialId: string, params: SetTrainingTargetRequest): Promise<CredentialTrainingWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                minutesRequired: params.minutesRequired,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/credentials/${encodeURIComponent(credentialId)}/training-target`, JSON.stringify(body), {headers})
+            return await resp.json() as CredentialTrainingWire
+        }
+
         public async signOffIncident(incidentId: string, params: {
     idempotencyKey: string
     agreed: boolean
@@ -1809,6 +2167,12 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/safety/incidents/${encodeURIComponent(incidentId)}/sign-off`, JSON.stringify(body), {headers})
             return await resp.json() as IncidentWire
+        }
+
+        public async trainingHoursBoard(): Promise<TrainingBoardWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/training-hours`)
+            return await resp.json() as TrainingBoardWire
         }
 
         public async updateSafeguardingCase(caseId: string, params: {
@@ -1864,7 +2228,8 @@ export namespace safety {
          * stands for a child (as for every consent kind), so the gated features stop for those children,
          * and the caller's own app asks again. Announced as `consent-changed` (kind `data_processing`,
          * granted false), which fires the existing withdrawal purges: Academorix AI forgets its drafts
-         * about the child, video analysis unlinks the child's tracks and drops skills attempts.
+         * about the child, video analysis unlinks the child's tracks and drops skills attempts. Refused in
+         * a support session (`safety_consent_not_in_support_session`), like giving it.
          */
         public async withdrawFamilyConsent(params: {
     idempotencyKey: string

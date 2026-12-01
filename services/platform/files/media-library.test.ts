@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
@@ -38,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
   _mediaOwners.check = undefined;
+  _mediaOwners.noticePending = undefined;
   vi.restoreAllMocks();
 });
 
@@ -362,5 +363,148 @@ describe("RLS", () => {
     );
     expect(inB).toHaveLength(0);
     expect(fromPublicId("file", photo.id)).toBeTruthy();
+  });
+});
+
+describe("a Showcase review hold (spec 059 requirement 6.6, spec 055 CD-19)", () => {
+  const showcase = () => ({ authData: authAs({ tenantID: A.tenantId, name: "Showcase" }) });
+
+  /** A clean `showcase_output` file owned by a new output id, with its objects in the bucket. */
+  async function output(w: OpsWorld) {
+    const outputId = newPublicId("showcaseOutput");
+    const s = await seed(w, "community_media");
+    await withTenant(await getOrm(), w.owner, async (em) => {
+      const f = await em.findOneOrFail(FileRow, {
+        id: toPublicId("file", fromPublicId("file", s.id)),
+      });
+      f.purpose = "showcase_output";
+      f.ownerId = outputId;
+    });
+    return { ...s, outputId };
+  }
+
+  const entries = async (key: string) =>
+    withGlobal(await getOrm(), (em) =>
+      em.execute<{ reason: string; held: boolean; due: boolean }[]>(
+        `SELECT reason, next_attempt_at = 'infinity'::timestamptz AS held,
+                next_attempt_at > now() + interval '29 days' AS due
+           FROM object_cleanup WHERE object_key LIKE ?`,
+        [`${key}%`],
+      ),
+    );
+
+  it("keeps a taken-down output's objects while held, and lets them go a window after release", async () => {
+    const o = await output(A);
+    await files.takeDownShowcaseOutputs(
+      { outputIds: [o.outputId], reason: "post_removed" },
+      showcase(),
+    );
+    expect((await entries(o.key)).length).toBeGreaterThan(0);
+    const held = await files.holdShowcaseOutputs(
+      { outputIds: [o.outputId], held: true },
+      showcase(),
+    );
+    expect(held.objects).toBeGreaterThan(0);
+    for (const e of await entries(o.key))
+      expect(e).toMatchObject({ reason: "media_takedown", held: true });
+    expect(await hiddenAt(A, o.id)).not.toBeNull();
+    await files.holdShowcaseOutputs({ outputIds: [o.outputId], held: false }, showcase());
+    const after = await entries(o.key);
+    expect(after.length).toBeGreaterThan(0);
+    // Closing starts the window again: due files.media.takedownDays (30) from the release.
+    for (const e of after) expect(e).toMatchObject({ held: false, due: true });
+    expect(await hiddenAt(A, o.id)).not.toBeNull();
+  });
+
+  it("holds even when the hold lands before the hide", async () => {
+    const o = await output(A);
+    await files.holdShowcaseOutputs({ outputIds: [o.outputId], held: true }, showcase());
+    await files.takeDownShowcaseOutputs(
+      { outputIds: [o.outputId], reason: "post_removed" },
+      showcase(),
+    );
+    const e = await entries(o.key);
+    expect(e.length).toBeGreaterThan(0);
+    for (const x of e) expect(x.held).toBe(true);
+  });
+
+  it("a release before the hide leaves the hide to record its own window", async () => {
+    const o = await output(A);
+    await files.holdShowcaseOutputs({ outputIds: [o.outputId], held: true }, showcase());
+    await files.holdShowcaseOutputs({ outputIds: [o.outputId], held: false }, showcase());
+    expect(await entries(o.key)).toHaveLength(0);
+  });
+
+  it("reaches no other academy's output", async () => {
+    const o = await output(A);
+    await files.takeDownShowcaseOutputs(
+      { outputIds: [o.outputId], reason: "post_removed" },
+      showcase(),
+    );
+    const r = await files.holdShowcaseOutputs(
+      { outputIds: [o.outputId], held: true },
+      { authData: authAs({ tenantID: B.tenantId, name: "Showcase" }) },
+    );
+    expect(r.objects).toBe(0);
+    for (const e of await entries(o.key)) expect(e.held).toBe(false);
+  });
+});
+
+/*
+ * ACA-683 promotion #8b: a staff photo whose staff member has not acknowledged the photo notice is
+ * not offered by Showcase's picker, is named as waiting to Showcase's checks (which refuse it) and
+ * its bytes are refused to the renderer; the staff media library is unchanged. Tenancy's own
+ * answer (setting, acknowledgement, fail safe) is covered in tenancy/staff-photos.test.ts.
+ */
+describe("the staff photo notice line in Showcase's library", () => {
+  const waiting = new Set<string>();
+  beforeEach(() => {
+    waiting.clear();
+    _mediaOwners.noticePending = async (_tenant, items) =>
+      items.filter((i) => waiting.has(i.fileId)).map((i) => i.fileId);
+  });
+  const showcaseIds = async (w: OpsWorld) =>
+    (
+      await files.showcaseLibrary(
+        { purpose: "staff_official_photo", limit: 60 },
+        { authData: w.owner },
+      )
+    ).items.map((i) => i.id);
+
+  it("the picker hides it until the acknowledgement, then shows it", async () => {
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    waiting.add(staff.id);
+    expect(await showcaseIds(A)).not.toContain(staff.id);
+    // The staff media library is a staff view: unchanged.
+    expect(await listIds(A, "staff_official_photo")).toContain(staff.id);
+    waiting.delete(staff.id);
+    expect(await showcaseIds(A)).toContain(staff.id);
+  });
+
+  it("Showcase's check names it as waiting, still listed for the take-down sweep", async () => {
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const community = await seed(A, "community_media");
+    waiting.add(staff.id);
+    waiting.add(community.id); // only staff photos are asked about the notice
+    const r = await files.libraryMediaShown(
+      { fileIds: [staff.id, community.id] },
+      { authData: A.owner },
+    );
+    expect(r.items.map((i) => i.fileId)).toEqual(expect.arrayContaining([staff.id, community.id]));
+    expect(r.noticePending).toEqual([staff.id]);
+    waiting.delete(staff.id);
+    const after = await files.libraryMediaShown({ fileIds: [staff.id] }, { authData: A.owner });
+    expect(after.noticePending).toEqual([]);
+  });
+
+  it("refuses its bytes to the renderer while it waits", async () => {
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    waiting.add(staff.id);
+    await expect(
+      files.libraryMediaContent({ fileId: staff.id }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    waiting.delete(staff.id);
+    const ok = await files.libraryMediaContent({ fileId: staff.id }, { authData: A.owner });
+    expect(ok.base64.length).toBeGreaterThan(0);
   });
 });

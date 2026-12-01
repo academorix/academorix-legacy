@@ -24,8 +24,8 @@
  * else. Every other file, living docs and the legal texts we serve included, is held to the rule in
  * full. A name split over two lines is read as one (`violations` joins each line to the next).
  *
- * The legal text we serve is v1.0.1 (`docs/legal/v1.0.1`, ACA-2547): it names the company by its
- * registered name and no licence detail. The frozen v1.0 (`docs/legal/v1.0`, as production published
+ * The legal text we serve is v1.0.2 (`docs/legal/v1.0.2`, ACA-2753; v1.0.1, ACA-2547, is the archive
+ * that corrected the name): it names the company by its registered name and no licence detail. The frozen v1.0 (`docs/legal/v1.0`, as production published
  * it) still names the unregistered company: it is in `EXEMPT`, never edited. The one thing in either
  * that still matches the pattern is the governing law and courts of the Emirate of Ras Al Khaimah
  * (Terms clause 20 and its short version): a legal choice for counsel (a later legal version,
@@ -232,13 +232,15 @@ export const EMIRATE_ONLY = {
   "docs/legal/v1.0/":
     "the frozen legal text v1.0 (SHA256SUMS-pinned, as production published it): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (ACA-2138)",
   "docs/legal/v1.0.1/":
-    "the legal text v1.0.1 we serve (SHA256SUMS-pinned): the same governing law and courts as v1.0 (ACA-2138); the company is named by its registered name (COMPANY_NAME)",
+    "the legal text v1.0.1, archived (SHA256SUMS-pinned): the same governing law and courts as v1.0 (ACA-2138); the company is named by its registered name (COMPANY_NAME)",
+  "docs/legal/v1.0.2/":
+    "the legal text v1.0.2 we serve (SHA256SUMS-pinned): the same governing law and courts as v1.0 (ACA-2138); the company is named by its registered name (COMPANY_NAME)",
   "docs/legal/pilot-agreement.md":
     "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by a later legal version (ACA-2138), not edited here",
   "apps/web/lib/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
+    "generated from docs/legal/v1.0.2 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
   "apps/web/lib/marketing/content/ar/legal-v1.generated.ts":
-    "generated from docs/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
+    "generated from docs/legal/v1.0.2 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
   "docs/legal/v2.2/terms.en.md":
     "CTO-approved 27 Nov (Idris), decision 24 of the Legal Framework v2.2 record: Academy Terms 20, UAE law and the competent courts of Ras Al Khaimah for B2B disputes (the record's wording); the company is {{company}}, filled from COMPANY_FACTS (the registered name), with no licence details",
   "apps/web/lib/marketing/content/docs/legal-v22.generated.ts":
@@ -291,13 +293,13 @@ const SWITCH_LINES = [
 export const isSwitchLine = (path, line) => path === SWITCH_POINT && SWITCH_LINES.includes(line);
 
 /**
- * The unregistered name standing alone, however its spaces are written (a line break included, for
- * a name split over two lines): not the start of "… LLC-FZ" or "… LLC (FZ)". "… LLC (processor)"
- * is the name standing alone.
+ * The unregistered name standing alone, in any case and however its spaces are written (a line
+ * break included, for a name split over two lines): not the start of "… LLC-FZ" or "… LLC (FZ)".
+ * "… LLC (processor)" is the name standing alone.
  */
 const UNREGISTERED_ALONE = new RegExp(
   UNREGISTERED_NAME.split(" ").join(String.raw`\s+`) + String.raw`(?![\w-]|\s*\(\s*FZ\s*\))`,
-  "g",
+  "gi",
 );
 
 /** History quotes the unregistered name: blanked to spaces, so offsets and line ends stay put. */
@@ -335,12 +337,12 @@ export const CODE_ONLY_FIELDS = {
 
 /**
  * The English content sources that may type the company's name: the module generated from the
- * versioned legal text we serve (`docs/legal/v1.0.1`, its own source of truth, SHA256SUMS-pinned).
+ * versioned legal text we serve (`docs/legal/v1.0.2`, its own source of truth, SHA256SUMS-pinned).
  * Every other English content source reads it from `LEGAL_ENTITY` (`lib/marketing/site.ts`).
  */
 export const TYPED_NAME_SOURCES = {
   "apps/web/lib/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the pinned legal text names the company itself",
+    "generated from docs/legal/v1.0.2 by tools/scripts/legal-v1.mjs: the pinned legal text names the company itself",
 };
 
 const under = (paths, path) =>
@@ -379,7 +381,7 @@ export function isLegalTranslation(key, value, legal) {
 }
 
 /**
- * Every string of the legal text we serve (v1.0.1) as the generated modules hold it (English and
+ * Every string of the legal text we serve (v1.0.2) as the generated modules hold it (English and
  * Arabic), plus the translation of each such string in the language dictionaries
  * (`public/i18n/*.json`; Arabic and Russian are generated from their TypeScript sources), e.g. a
  * document's summary in its hero, when it passes `isLegalTranslation`.
@@ -411,6 +413,12 @@ const literals = (line) => [...line.matchAll(LITERAL)].map((m) => JSON.parse(`"$
 /** Lines of context read on each side of a line or a joint (a name of three words spans at most two). */
 const CONTEXT = 2;
 
+/** A comment or quote marker opening a continued line (` * `, `// `, `# `, `> `), never a comment's end. */
+const MARKER = /^\s*(?:\/\/+|\*(?!\/)|#+|>+)/;
+
+/** A line as it continues the one before it: its leading spaces and comment or quote marker dropped. */
+const continued = (line) => line.replace(MARKER, "").trimStart();
+
 /**
  * Lines `from`..`to` (0-based, inclusive) joined as `violations` reads them: each line end and the
  * spaces around it become one space (trimEnd + " " + trimStart), plus up to `CONTEXT` lines on each
@@ -425,7 +433,7 @@ function window(lines, from, to, history) {
   const ends = [];
   for (let k = first; k <= last; k++) {
     let part = lines[k];
-    if (k > first) part = part.trimStart();
+    if (k > first) part = continued(part);
     if (k < last) part = part.trimEnd();
     if (k > first) text += " ";
     starts.push(text.length);
@@ -501,12 +509,20 @@ export function violations(text, legal, path) {
   // A form split over two lines: it spans the joint, and neither line holds a form alone.
   for (let i = 0; i + 1 < lines.length; i++) {
     if (alone[i] || alone[i + 1] || switchLine[i] || switchLine[i + 1]) continue;
-    const joined = `${lines[i].trimEnd()} ${lines[i + 1].trimStart()}`;
+    const joined = `${lines[i].trimEnd()} ${continued(lines[i + 1])}`;
     if (!forms.test(history ? stripHistory(joined) : joined)) continue;
     const w = window(lines, i, i + 1, history);
     const joint = w.end(i);
     if (formSpans(w.text, formsAll).some(([a, b]) => a < joint && b > joint)) found.add(i + 1);
   }
+  // The former emirate split over two lines ("Ras Al" then "Khaimah"), where the emirate may not
+  // stand: neither line names it alone, so the joint does.
+  if (!emirateOnly && !placeOnly && !exempt)
+    for (let i = 0; i + 1 < lines.length; i++) {
+      if (switchLine[i] || switchLine[i + 1] || EMIRATE.test(read[i]) || EMIRATE.test(read[i + 1]))
+        continue;
+      if (EMIRATE.test(`${read[i].trimEnd()} ${continued(read[i + 1])}`)) found.add(i + 1);
+    }
   return [...found].sort((x, y) => x - y);
 }
 

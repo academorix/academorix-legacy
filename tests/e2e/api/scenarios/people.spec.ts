@@ -1219,7 +1219,7 @@ test.describe("guardians, families and consents", () => {
     expect(arr(rec(adult.res.json).guardians), "adults need no guardian").toHaveLength(0);
   });
 
-  test("consents and contact preferences: staff on behalf, validation, idempotency", async ({
+  test("consents and contact preferences: staff never record consent, validation, preferences", async ({
     as,
     cleanup,
   }) => {
@@ -1228,32 +1228,29 @@ test.describe("guardians, families and consents", () => {
     const put = (c: ApiClient, body: unknown, key?: string) =>
       c.put(`/people/athletes/${a.id}/consents`, body, key ? { idempotencyKey: key } : undefined);
 
-    const on = await must(
-      owner,
+    // ACA-2584 (CTO ruling, FIG-88): this test used to have staff record a consent on the
+    // guardian's behalf; staff can never record a guardian's consent now (they put the signed
+    // paper form on file through safety instead), so every staff attempt is refused.
+    verdict(
+      await put(owner, {
+        consents: { photo: true, medical: false },
+        guardianUserId: a.guardianUserId,
+      }),
       "owner",
-      "PUT",
-      `/people/athletes/${a.id}/consents`,
-      "2xx",
-      "staff record a consent",
-      { body: { consents: { photo: true, medical: false }, guardianUserId: a.guardianUserId } },
+      [403],
+      "staff can't record a guardian's consent",
     );
-    expect(rec(rec(on.json).consents).photo).toBe(true);
-    expect(rec(rec(on.json).consents).medical).toBe(false);
-    expect(
-      Object.keys(rec(on.json).consentLog as object).length,
-      "the change is logged",
-    ).toBeGreaterThan(0);
-    expect(
-      rec(rec(arr(rec((await owner.get(`/people/athletes/${a.id}`)).json).guardians)[0]).consents)
-        .photo,
-      "visible on the detail",
-    ).toBe(true);
     verdict(
       await put(owner, { consents: { photo: true } }),
       "owner",
-      [400],
-      "staff must name the guardian",
+      [403],
+      "staff can't record one without naming the guardian either",
     );
+    expect(
+      rec(rec(arr(rec((await owner.get(`/people/athletes/${a.id}`)).json).guardians)[0]).consents)
+        .photo,
+      "nothing was recorded",
+    ).toBe(false);
     verdict(
       await put(owner, { consents: {}, guardianUserId: a.guardianUserId }),
       "owner",
@@ -1272,29 +1269,8 @@ test.describe("guardians, families and consents", () => {
       [400],
       "consent value must be a boolean",
     );
-    verdict(
-      await put(owner, {
-        consents: { photo: true },
-        guardianUserId: "usr_00000000000000000000000000",
-      }),
-      "owner",
-      [404],
-      "a guardian who is not linked",
-    );
-    const key = `e2e-${hex(8)}`;
-    const r1 = await put(
-      owner,
-      { consents: { transport: true }, guardianUserId: a.guardianUserId },
-      key,
-    );
-    const r2 = await put(
-      owner,
-      { consents: { transport: true }, guardianUserId: a.guardianUserId },
-      key,
-    );
-    expect(r2.json, "replay returns the same").toEqual(r1.json);
 
-    await matrix(as, STAFF_EDIT, "set consent", (c) =>
+    await matrix(as, [], "set consent", (c) =>
       put(c, { consents: { photo: true }, guardianUserId: a.guardianUserId }),
     );
 

@@ -6,6 +6,8 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
+import type { people } from "./people";
+
 export namespace crm {
     export interface BookTrialRequest {
         idempotencyKey: string
@@ -29,7 +31,12 @@ export namespace crm {
         } | null
         sportKey?: string | null
         branchScopeId?: string | null
+        /**
+         * ACA-2584 (CTO ruling, FIG-88): marketing consent is never given by staff. `true` answers
+         * `people_lead_marketing_consent_family_only`; the family gives it on the website or in the app.
+         */
         marketingConsent: boolean
+
         followUpOn?: string | null
         note?: string | null
     }
@@ -50,6 +57,20 @@ export namespace crm {
 
         reason?: string
         ageOverride?: boolean
+    }
+
+    export interface HandOutRegistrationKitRequest {
+        idempotencyKey: string
+        /**
+         * The node (branch) whose shelf the kit comes from.
+         */
+        scopeId: string
+
+        items: people.RegistrationKitItemWire[]
+        /**
+         * A short note kept on the stock movements (never in the audit).
+         */
+        note?: string | null
     }
 
     export interface JoinWaitlistRequest {
@@ -170,6 +191,10 @@ export namespace crm {
         reason?: string
     }
 
+    export interface RetryRegistrationKitPutBackRequest {
+        idempotencyKey: string
+    }
+
     export interface SendOfferRequest {
         idempotencyKey: string
         expiresAt?: string
@@ -215,6 +240,13 @@ export namespace crm {
             version: number
             answers: { [key: string]: any }
         } | null
+
+        /**
+         * ACA-2550: the guardian's "I am 18 or older and can act for this child" (`GUARDIAN_ATTESTATION_TEXT`,
+         * both ticked, and the text version shown). Required while `people.guardianAttestation` is on;
+         * stored as evidence whenever valid.
+         */
+        guardianAttestation?: people.GuardianAttestationWire | null
     }
 
     export interface UpdateLeadRequest {
@@ -231,7 +263,8 @@ export namespace crm {
                 phone: string | null
             }
             /**
-             * Recorded on the lead's behalf (in person / phone); every change is logged.
+             * Only `false` (ACA-2584): staff record a stop request the person made in person or by phone;
+             * an opt-in from staff answers `people_lead_marketing_consent_family_only`. Logged on the lead.
              */
             marketingConsent?: boolean
         }

@@ -46,6 +46,31 @@ export namespace messaging {
      */
     export type DeliveryState = "sent" | "delivered" | "read"
 
+    /**
+     * The notice as the client gets it (ids are public ids, times ISO).
+     */
+    export interface HeldRepliesNoticeWire {
+        /**
+         * How many replies arrived while messaging was off (replayed in the last 7 days, own threads).
+         */
+        count: number
+
+        /**
+         * The conversations they went into, newest replay first (at most 20).
+         */
+        threads: {
+            threadId: string
+            subject: string
+            count: number
+            replayedAt: string
+        }[]
+
+        /**
+         * The newest replay: the notice's identity (a dismissal holds until the next one).
+         */
+        replayedAt: string | null
+    }
+
     export interface InboxWire {
         threads: ThreadSummaryWire[]
         unread: number
@@ -276,6 +301,14 @@ export namespace messaging {
         archived: boolean
     }
 
+    export interface UpdateMessagingQuickReactionsRequest {
+        idempotencyKey: string
+        /**
+         * Exactly three different reactions from `choices`, in the order they show.
+         */
+        reactions: string[]
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -283,12 +316,15 @@ export namespace messaging {
             this.baseClient = baseClient
             this.archiveThread = this.archiveThread.bind(this)
             this.editMessage = this.editMessage.bind(this)
+            this.heldRepliesNotice = this.heldRepliesNotice.bind(this)
             this.hideMessage = this.hideMessage.bind(this)
             this.markDelivered = this.markDelivered.bind(this)
             this.markThreadRead = this.markThreadRead.bind(this)
             this.messageContacts = this.messageContacts.bind(this)
             this.messageInbox = this.messageInbox.bind(this)
             this.messageThread = this.messageThread.bind(this)
+            this.messagingCrestReaction = this.messagingCrestReaction.bind(this)
+            this.messagingQuickReactions = this.messagingQuickReactions.bind(this)
             this.muteThread = this.muteThread.bind(this)
             this.pinThread = this.pinThread.bind(this)
             this.previewThread = this.previewThread.bind(this)
@@ -301,6 +337,7 @@ export namespace messaging {
             this.startGroup = this.startGroup.bind(this)
             this.startThread = this.startThread.bind(this)
             this.stream = this.stream.bind(this)
+            this.updateMessagingQuickReactions = this.updateMessagingQuickReactions.bind(this)
         }
 
         /**
@@ -351,6 +388,12 @@ export namespace messaging {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/messages/${encodeURIComponent(messageId)}`, JSON.stringify(body), {headers})
             return await resp.json() as MessageWire
+        }
+
+        public async heldRepliesNotice(): Promise<HeldRepliesNoticeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/held-replies`)
+            return await resp.json() as HeldRepliesNoticeWire
         }
 
         /**
@@ -443,6 +486,18 @@ export namespace messaging {
             return await resp.json() as ThreadDetailWire
         }
 
+        public async messagingCrestReaction(): Promise<lib.CrestReactionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/crest-reaction`)
+            return await resp.json() as lib.CrestReactionWire
+        }
+
+        public async messagingQuickReactions(): Promise<lib.QuickReactionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/quick-reactions`)
+            return await resp.json() as lib.QuickReactionsWire
+        }
+
         /**
          * The caller mutes (8 h / 1 week / forever) or unmutes one thread; a repeat is a no-op.
          */
@@ -517,7 +572,9 @@ export namespace messaging {
         }
 
         /**
-         * Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op.
+         * Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op. `emoji: ":crest:"` is
+         * the academy's crest (ACA-1840): added only while `comms.crestReaction` is on and the academy has
+         * a crest (`crest-reaction.ts`); taking it back always works.
          */
         public async reactToMessage(messageId: string, params: {
     idempotencyKey: string
@@ -633,6 +690,11 @@ export namespace messaging {
     teamId: string
     body: string
     fileIds?: string[]
+    /**
+     * The academy's channel prefix staff kept (naming rules, ACA-1841), in front of the subject,
+     * never twice. Omit to keep the subject exactly as typed.
+     */
+    namePrefix?: string | null
 }): Promise<ThreadDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -641,10 +703,11 @@ export namespace messaging {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body:    params.body,
-                fileIds: params.fileIds,
-                subject: params.subject,
-                teamId:  params.teamId,
+                body:       params.body,
+                fileIds:    params.fileIds,
+                namePrefix: params.namePrefix,
+                subject:    params.subject,
+                teamId:     params.teamId,
             }
 
             // Now make the actual call to the API
@@ -688,7 +751,8 @@ export namespace messaging {
          * Starts a conversation where every member sees every reply (2.70): a `team` conversation
          * (`teamId`: the team's guardians and adult athletes, `messages.broadcast` on the team) or a
          * `group` of chosen people (`userIds`: staff only, the guardian copy for every minor). A
-         * family is never in one without staff.
+         * family is never in one without staff. `namePrefix` (ACA-1841): one of the academy's naming
+         * rules kept in front of the subject (a channel prefix for a team, a chat-group prefix for people).
          */
         public async startGroup(params: {
     idempotencyKey: string
@@ -710,6 +774,12 @@ export namespace messaging {
      * Public user ids to mention (thread members only, max 20, validated).
      */
     mentions?: string[]
+
+    /**
+     * The naming-rule prefix staff kept (ACA-1841), in front of the subject, never twice; it must
+     * be one the academy offers. Omit to keep the subject exactly as typed.
+     */
+    namePrefix?: string | null
 }): Promise<ThreadDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -718,13 +788,14 @@ export namespace messaging {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                athleteId: params.athleteId,
-                body:      params.body,
-                fileIds:   params.fileIds,
-                mentions:  params.mentions,
-                subject:   params.subject,
-                teamId:    params.teamId,
-                userIds:   params.userIds,
+                athleteId:  params.athleteId,
+                body:       params.body,
+                fileIds:    params.fileIds,
+                mentions:   params.mentions,
+                namePrefix: params.namePrefix,
+                subject:    params.subject,
+                teamId:     params.teamId,
+                userIds:    params.userIds,
             }
 
             // Now make the actual call to the API
@@ -776,6 +847,22 @@ export namespace messaging {
          */
         public async stream(): Promise<StreamIn<MessagingFrame>> {
             return await this.baseClient.createStreamIn(`/messaging/stream`)
+        }
+
+        public async updateMessagingQuickReactions(params: UpdateMessagingQuickReactionsRequest): Promise<lib.QuickReactionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reactions: params.reactions,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messages/quick-reactions`, JSON.stringify(body), {headers})
+            return await resp.json() as lib.QuickReactionsWire
         }
     }
 }

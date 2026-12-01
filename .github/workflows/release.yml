@@ -3,8 +3,8 @@
 #   1. push to main → changesets: opens / updates the "Version Packages" PR while changesets are
 #      pending. Every member is private, so nothing is published to npm (.changeset/config.json).
 #   2. workflow_dispatch ("Run workflow" on main) → the owner's /approve on the approval issue
-#      (approve-production.yml), then EAS Build production (iOS + Android) in the `mobile-production`
-#      environment, then EAS Submit (TestFlight / Play internal track, draft). Only when the `mobile`
+#      (approve-production.yml), then the API-compatibility gate against production (ACA-2928 w2), then
+#      EAS Build production (iOS + Android) in the `mobile-production` environment, then EAS Submit (TestFlight / Play internal track, draft). Only when the `mobile`
 #      input is ticked.
 #   Console + landing: frontends.yml (staging on main, production by hand). Backend: backend.yml.
 #   EAS never runs on push or pull_request.
@@ -95,6 +95,13 @@ jobs:
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      # API-compatibility release gate (deploy split w2, ACA-2928): never ship an app that calls an endpoint, or
+      # expects a shape, the production API lacks. One GET of https://api.academorix.com/health (no credential) names
+      # the commit production serves; that commit's tests/e2e/api/inventory.json and this commit's generated client
+      # and inventory come from git (one shallow fetch of the served commit). Refused or undecidable: no build.
+      - if: steps.guard.outputs.ok == 'true'
+        name: API compatibility gate (production)
+        run: node ci/scripts/api-compat-gate.mjs live --env production --release "$GITHUB_SHA" --git-dir .
       - if: steps.guard.outputs.ok == 'true'
         uses: expo/expo-github-action@v9
         with:

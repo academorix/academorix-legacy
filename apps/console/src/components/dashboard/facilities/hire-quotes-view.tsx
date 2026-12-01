@@ -204,7 +204,9 @@ export function HireQuotesPanel() {
               header: t("console.facilities.quotes.col.hirer"),
               cell: (r) => (
                 <span className="block min-w-0">
-                  <span className="block truncate">{r.hirerName}</span>
+                  <span className="block truncate">
+                    {r.hirerRemoved ? t("console.facilities.hirerRemoved") : r.hirerName}
+                  </span>
                   {r.hirerOrganisation ? (
                     <span className="type-small text-muted">{r.hirerOrganisation}</span>
                   ) : null}
@@ -335,7 +337,8 @@ function QuoteDetail({
   if (editing)
     return (
       <QuoteEditor
-        replacing={quote}
+        // a cleared hirer's placeholder never pre-fills the form: the manager types the new hirer
+        replacing={quote.hirerRemoved ? { ...quote, hirerName: "", hirerEmail: "" } : quote}
         terms={terms.data ?? []}
         onClose={() => setEditing(false)}
         onSaved={(next) => {
@@ -523,12 +526,20 @@ function QuoteDetail({
           <DrawerSection title={t("console.facilities.quotes.hirer")}>
             <DrawerFacts
               items={[
-                { label: t("console.facilities.quotes.name"), value: quote.hirerName },
+                {
+                  label: t("console.facilities.quotes.name"),
+                  value: quote.hirerRemoved
+                    ? t("console.facilities.hirerRemoved")
+                    : quote.hirerName,
+                },
                 {
                   label: t("console.facilities.quotes.organisationShort"),
                   value: quote.hirerOrganisation ?? "—",
                 },
-                { label: t("console.facilities.quotes.email"), value: quote.hirerEmail },
+                {
+                  label: t("console.facilities.quotes.email"),
+                  value: quote.hirerRemoved ? "—" : quote.hirerEmail,
+                },
                 {
                   label: t("console.facilities.quotes.phoneShort"),
                   value: quote.hirerPhone ?? "—",

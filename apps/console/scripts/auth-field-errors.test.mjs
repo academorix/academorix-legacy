@@ -74,3 +74,11 @@ test("network failures and the unknown stay form-level", () => {
   assert.equal(authErrors(idErr("network"), "otp").form, "auth.error.network");
   assert.equal(authErrors(api("internal"), "signUp").form, "auth.signIn.error.generic");
 });
+
+test("a member of an organization that requires single sign-on: no password to set", () => {
+  const sso = api("failed_precondition", "Your organisation signs you in with SSO");
+  assert.deepEqual(authErrors(sso, "reset"), { fields: {}, form: "auth.password.orgSso" });
+  // Never read as a weak password or an expired link.
+  assert.equal(authErrors(sso, "reset").fields.password, undefined);
+  assert.equal(authErrors(sso, "reset").expired, undefined);
+});

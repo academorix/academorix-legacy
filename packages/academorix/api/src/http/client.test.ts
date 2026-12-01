@@ -60,6 +60,9 @@ const snapshot = (tenantId = "ten_real", slug = "elite") => ({
 
 const noSleep = { sleep: async () => undefined, random: () => 0.5 };
 
+/** The harmless expired cookie the server sends when an answer replaces no session cookie (ACA-2769). */
+const NO_COOKIE = "academorix-rotation-none=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
+
 function client(
   handler: Handler,
   extra: {
@@ -183,9 +186,13 @@ describe("createHttpClient — bearer auth", () => {
   it("stores a rotated session token and drops a cached JWT when the tenant changes", async () => {
     const onToken = vi.fn();
     const invalidate = vi.fn();
-    const { api } = client(() => json(snapshot("ten_b", "ace"), 200, { "set-auth-token": "rot" }), {
-      auth: { kind: "bearer", token: async () => "t", onToken, invalidate },
-    });
+    const { api } = client(
+      () =>
+        json(snapshot("ten_b", "ace"), 200, { "set-auth-token": "rot", "set-cookie": NO_COOKIE }),
+      {
+        auth: { kind: "bearer", token: async () => "t", onToken, invalidate },
+      },
+    );
     await api.switchTenant({ idempotencyKey: "k", tenantId: "ten_b" });
     expect(onToken).toHaveBeenCalledWith("rot");
     expect(invalidate).toHaveBeenCalledTimes(1);
@@ -360,7 +367,8 @@ describe("createHttpClient — no fixture, ever", () => {
     const { api, calls } = client((c) => {
       if (c.url.endsWith("/identity/switch-tenant")) {
         entered = true;
-        return json(snapshot("ten_real", "elite"));
+        // The server always sends a Set-Cookie here (ACA-2769: the session's token is replaced).
+        return json(snapshot("ten_real", "elite"), 200, { "set-cookie": NO_COOKIE });
       }
       if (c.url.endsWith("/identity/me")) return json(meWire(entered ? "ten_real" : null));
       return json({});

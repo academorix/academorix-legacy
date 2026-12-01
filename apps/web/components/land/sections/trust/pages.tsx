@@ -43,6 +43,7 @@ import { CertificateSeal } from "../verification/seal";
 import { InverseStage } from "../../kit/inverse-stage";
 import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { ProviderName } from "./provider-name";
+import { legalLangAttrs } from "@/lib/marketing/content/legal-text";
 
 const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "" };
 
@@ -171,8 +172,10 @@ function Caption({ lead, text }: { lead?: string; text?: string }) {
 /* ------------------------------------------------------------------- grouped provider table */
 
 /** `subProcessorTable` — the providers, grouped by purpose (cards on a phone). */
-export function SubProcessorTable({ section }: SectionProps<SubProcessorTableSection>) {
+export function SubProcessorTable({ section, site }: SectionProps<SubProcessorTableSection>) {
   const id = section.anchor ?? section._key;
+  // The sub-processor list is DPA text: the approved English in a language with no native review.
+  const legal = legalLangAttrs(site.locale);
   const where = (r: SubProcessorTableSection["groups"][number]["rows"][number]) => {
     const code = r.country?.toUpperCase();
     return (
@@ -185,7 +188,7 @@ export function SubProcessorTable({ section }: SectionProps<SubProcessorTableSec
   const [purpose, data, location] = section.columns;
   return (
     <Sec guides={false} id={id} tone={section.tone}>
-      <div className="mb-10 flex max-w-[640px] flex-col items-start gap-4 max-md:mb-8">
+      <div className="mb-10 flex max-w-[640px] flex-col items-start gap-4 max-md:mb-8" {...legal}>
         <Words
           upper
           eyebrow={section.eyebrow}
@@ -195,7 +198,10 @@ export function SubProcessorTable({ section }: SectionProps<SubProcessorTableSec
           title={section.title}
         />
       </div>
-      <div className="overflow-hidden rounded-(--radius-lg) bg-surface shadow-(--surface-shadow) max-md:hidden">
+      <div
+        className="overflow-hidden rounded-(--radius-lg) bg-surface shadow-(--surface-shadow) max-md:hidden"
+        {...legal}
+      >
         <table className="tr-gtab">
           <colgroup>
             <col className="w-[32%]" />
@@ -235,7 +241,7 @@ export function SubProcessorTable({ section }: SectionProps<SubProcessorTableSec
           ))}
         </table>
       </div>
-      <div className="flex flex-col gap-6 md:hidden">
+      <div className="flex flex-col gap-6 md:hidden" {...legal}>
         {section.groups.map((g) => (
           <div key={g.label} className="flex flex-col gap-2">
             <h3 className="ld-label text-muted">{g.label}</h3>
@@ -264,7 +270,11 @@ export function SubProcessorTable({ section }: SectionProps<SubProcessorTableSec
           </div>
         ))}
       </div>
-      {section.note ? <p className="ld-fine mt-4 text-muted">{section.note}</p> : null}
+      {section.note ? (
+        <p className="ld-fine mt-4 text-muted" {...legal}>
+          {section.note}
+        </p>
+      ) : null}
     </Sec>
   );
 }

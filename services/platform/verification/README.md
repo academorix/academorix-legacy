@@ -12,7 +12,8 @@ KYC orchestration (backlog 17.4, first slice). Didit is the first provider behin
 | `POST /verification/requests` | owner / admin asks a member to verify (staff onboarding, guardian step-up; 17.6) |
 | `GET /verification/badges?userIds=` | verified yes / no + when, for members (display only, never grants access) |
 | `GET /verification/mine` | my own checks in the active academy, newest first (what an admin asked, my part of the KYB; 17.6) |
-| `GET /internal/verification/business-verified` | internal: is the caller's academy's latest business case verified (commerce's Pay gate, 17.6) |
+| `GET /internal/verification/business-verified` | internal: is the caller's academy's business verification approved (commerce's Pay gate, 17.6); it reads the requirements register's row `business_verification`, which mirrors the newest KYB case (ACA-2586) |
+| `/internal/verification/register*`, `/internal/ops/verification/register/*` | internal (ACA-2586): the one requirements register — the academy's rows, sending, signed document links, the Ops queue of ACA-2165, the move from tenancy and the counts (`register.ts`) |
 | `POST /verification/cases/:id/appeal` | the subject asks for another look at a rejection (once, 30 days) |
 | `POST /verification/business` | owner / admin opens (or reuses) the academy's KYB case; the caller is linked as authorized representative |
 | `GET /verification/business` | owner / admin: the latest KYB case and its linked people with their check status |

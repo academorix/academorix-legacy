@@ -36,16 +36,14 @@ through the \`fixture-changed\` event (scheduling owns the event).`,
       "LadderRow",
       "LadderPlayerRow",
       "LadderChallengeRow",
+      "ScoreboardLinkRow",
+      "ScoreboardTokenRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
   audit: { recorders: ["recordAudit"] },
-  erasure: {
-    mode: "standard",
-    summary: `competition's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
-every tenant-owned table — competitions, fixtures and line-ups are operational data.
-\`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
-  },
+  // Written by hand (erasure.ts): the global scoreboard_tokens rows go with the academy too.
+  erasure: { mode: "hand" },
   resources: {
     topics: [
       { name: "fixture-changed", export: "fixtureChanged", file: "./events" },
@@ -100,6 +98,8 @@ every tenant-owned table — competitions, fixtures and line-ups are operational
       { export: "syncTeam", file: "./internal" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "linkFixtureEvent", file: "./internal" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "videoFixture", file: "./video-fixture" },
       // the endpoint is called as a function from other code of its own file
       { export: "ladders", file: "./ladders" },
       // the endpoint is called as a function from other code of its own file
@@ -124,6 +124,18 @@ every tenant-owned table — competitions, fixtures and line-ups are operational
       { export: "saveTeamSite", file: "./site-results" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "siteResults", file: "./site-results" },
+      // live scoreboard links (L-C1, ACA-1452): a second transaction (the global token table, withGlobal)
+      { export: "createScoreboardLink", file: "./scoreboard-links" },
+      // live scoreboard links (L-C1, ACA-1452): written by hand in their own file beside the public read
+      { export: "scoreboardLinks", file: "./scoreboard-links" },
+      // live scoreboard links (L-C1, ACA-1452): a second transaction (the global token table, withGlobal)
+      { export: "revokeScoreboardLink", file: "./scoreboard-links" },
+      // PUBLIC (auth: false): the token is the credential; a global read before the tenant's (withGlobal)
+      { export: "publicScoreboardLink", file: "./scoreboard-links" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "athleteSeasonMatches", file: "./season-reads" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "receptionScores", file: "./season-reads" },
     ],
   },
 });

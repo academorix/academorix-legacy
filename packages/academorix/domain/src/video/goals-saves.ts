@@ -51,10 +51,32 @@ export const videoCountedFromConfirmed = (metric: string): boolean =>
   CONFIRMED_METRICS.includes(metric);
 
 /**
+ * Heuristic kinds (ACA-2829): a press (an intensity proxy: opponents closing a ball carrier down)
+ * and a set piece (the ball resting at a restart spot, then played) come from rules with no
+ * evaluation on consented footage yet. Like a goal or a save they are guesses: stored below the
+ * family floor and listed for a coach's check, but unlike a goal they have no per-player number a
+ * coach's confirmation turns into a reading; confirming one only lifts its confidence to 1.
+ */
+export const VIDEO_HEURISTIC_KINDS = [
+  "press",
+  "set_piece",
+] as const satisfies readonly VideoEventKind[];
+
+/** The highest confidence a heuristic event may carry (the worker's `HEURISTIC_MAX_CONFIDENCE` is the same number). */
+export const VIDEO_HEURISTIC_MAX_CONFIDENCE = 0.6;
+
+const HEURISTIC_KINDS: readonly string[] = VIDEO_HEURISTIC_KINDS;
+
+/** A kind that is a guess until a coach confirms it (heuristic ones; goals and saves are separate). */
+export const videoIsHeuristic = (kind: string): boolean => HEURISTIC_KINDS.includes(kind);
+
+/**
  * The confidence a detection is stored with: a goal or save (event kind or metric key) is capped
- * below the family floor; anything else keeps its own.
+ * below the family floor, a heuristic event (press, set piece) is capped at
+ * `VIDEO_HEURISTIC_MAX_CONFIDENCE`; anything else keeps its own.
  */
 export function videoDetectedConfidence(kindOrMetric: string, confidence: number): number {
+  if (videoIsHeuristic(kindOrMetric)) return Math.min(confidence, VIDEO_HEURISTIC_MAX_CONFIDENCE);
   return videoNeedsCoachConfirm(kindOrMetric) || videoCountedFromConfirmed(kindOrMetric)
     ? Math.min(confidence, VIDEO_GOAL_SAVE_DETECTED_MAX_CONFIDENCE)
     : confidence;

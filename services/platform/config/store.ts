@@ -1,10 +1,17 @@
+/**
+ * config's flag store: the layered overrides (global, tenant, user), attestations, release policy
+ * and platform status, and what one read saw of the global and academy layers (`SeenGlobal`).
+ */
 import {
+  attestedOverrides,
   CONFIG_PLATFORMS,
   FLAG_CATALOGUE,
   layerFlags,
   legacyKeyOf,
   moveLegacyOverrides,
+  needsAttestationRecords,
   permissiveRelease,
+  type AttestationRecord,
   type AppEnv,
   type ConfigPlatform,
   type EffectiveFlags,
@@ -18,6 +25,11 @@ import { warn } from "encore.dev/log";
 
 import { envConfig, type EnvName } from "../../lib/env-config";
 import { assertFakesAllowed } from "../../lib/provider-mode";
+import {
+  LATEST_ATTESTATIONS_SQL,
+  latestAttestationsParams,
+  withoutAttestationFlags,
+} from "./attestation-read";
 import { getOrm } from "./orm";
 
 /*
@@ -123,20 +135,41 @@ export function flagStoreUnreachableForTest(on: boolean): void {
 }
 
 /**
+ * What a read saw of the global layer as stored: `null` until (unless) it read the store. `tenant`
+ * is the academy layer it read (left out when the read named no academy), so moduleFlag can say
+ * whether the academy itself stores an OFF (ACA-2889 follow-up: messaging's automatic reply).
+ */
+export interface SeenGlobal {
+  global: Readonly<Overrides> | null;
+  tenant?: Readonly<Overrides> | null;
+}
+
+/**
  * Effective flags for a caller (or for nobody: the bootstrap's global flags). When the store
  * cannot be read the answer is the catalogue default with `source: "defaults"` (Requirement 9.2).
+ * `seen`, when given, gets the global layer as read (moduleFlag answers a module's kill switch
+ * from it, services/lib/flag-answer.ts) and the academy layer (moduleFlag's `academyOff`); it is
+ * meaningful only with `source: "store"`.
  */
 export async function effectiveFlags(
   who: { tenantID: string | null; userID: string } | null,
+  seen?: SeenGlobal,
 ): Promise<EffectiveFlags> {
   const env = flagEnv();
   try {
     if (unreachableForTest) throw new Error("flag store unreachable (test seam)");
-    const [global, tenant, user] = await Promise.all([
+    const [stored, tenant, user] = await Promise.all([
       globalOverrides(),
       who?.tenantID ? tenantOverrides(who.tenantID) : Promise.resolve({}),
       who ? userOverrides(who.userID) : Promise.resolve({}),
     ]);
+    if (seen) {
+      seen.global = stored;
+      seen.tenant = tenant;
+    }
+    // ACA-2587: an attestation flag reads on only while a record holds it at the version in
+    // force. The records are read only when one of those flags is switched on (rare).
+    const global = needsAttestationRecords(stored) ? await attestedGlobal(stored) : stored;
     return { source: "store", values: layerFlags(FLAG_CATALOGUE, env, { global, tenant, user }) };
   } catch (e) {
     warn("config: flag store unreachable, serving catalogue defaults", {
@@ -144,6 +177,95 @@ export async function effectiveFlags(
     });
     return { source: "defaults", values: layerFlags(FLAG_CATALOGUE, env) };
   }
+}
+
+/**
+ * The global layer with each switched-on attestation flag checked against its newest record. A
+ * ledger that can't be read never takes the other flags with it (ACA-2630, 22d round 4b): the
+ * store's answer stands with every attestation flag at its catalogue default (off), and one warn
+ * line names the error's class only.
+ */
+async function attestedGlobal(stored: Overrides): Promise<Overrides> {
+  try {
+    return attestedOverrides(stored, await latestAttestations());
+  } catch (e) {
+    warn("config: attestation records unreadable, attestation flags read off", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return withoutAttestationFlags(stored);
+  }
+}
+
+// --- attestations (ACA-2587; migration 6) ---------------------------------------------------
+
+/** The newest attestation row of one key, with who and when. */
+export interface AttestationRow extends AttestationRecord {
+  id: string;
+  key: string;
+  /** The operator, a uuid. */
+  actor: string;
+  at: string;
+}
+
+const asState = (v: string): AttestationRecord["state"] =>
+  v === "attested" ? "attested" : "withdrawn";
+
+/** The newest row of every attestation key that has one. Global table, read through withGlobal. */
+export async function latestAttestationRows(): Promise<AttestationRow[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<
+      {
+        id: string;
+        key: string;
+        state: string;
+        version: string;
+        actor: string;
+        at: Date | string;
+      }[]
+    >(
+      // One array literal, never a JavaScript array: em.execute spreads an array parameter into
+      // a list and Postgres answers 42601 (./attestation-read.ts).
+      LATEST_ATTESTATIONS_SQL,
+      latestAttestationsParams(),
+    ),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    key: r.key,
+    state: asState(r.state),
+    version: r.version,
+    actor: r.actor,
+    at: new Date(r.at).toISOString(),
+  }));
+}
+
+/** The newest record per key, as the flag layering reads it. */
+export async function latestAttestations(): Promise<Record<string, AttestationRecord>> {
+  return Object.fromEntries(
+    (await latestAttestationRows()).map((r) => [r.key, { state: r.state, version: r.version }]),
+  );
+}
+
+/**
+ * Append one attestation row inside the override write's transaction (`em`): who, when, which
+ * version, and the override_history row it belongs to. Never updates: the table is append-only.
+ */
+export async function writeAttestation(
+  em: EntityManager,
+  w: {
+    id: string;
+    key: string;
+    state: AttestationRecord["state"];
+    version: string;
+    historyId: string;
+    actorUuid: string;
+  },
+): Promise<void> {
+  await em.execute(
+    `INSERT INTO flag_attestations (id, key, state, version, history_id, actor, at)
+     VALUES (?, ?, ?, ?, ?, ?, now())`,
+    [w.id, w.key, w.state, w.version, w.historyId, w.actorUuid],
+  );
 }
 
 interface PolicyRow {

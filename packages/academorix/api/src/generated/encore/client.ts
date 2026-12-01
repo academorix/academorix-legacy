@@ -29,11 +29,14 @@ import { wearables } from "./wearables";
 import { community } from "./community";
 import { marketing } from "./marketing";
 import { messaging } from "./messaging";
+import { showcase } from "./showcase";
 import { site_sync } from "./site_sync";
 import { assistant } from "./assistant";
 import { reports } from "./reports";
 import { commerce } from "./commerce";
 import { finance } from "./finance";
+import { handshake } from "./handshake";
+import { oversight } from "./oversight";
 import { activity } from "./activity";
 import { ai } from "./ai";
 import { audit } from "./audit";
@@ -82,11 +85,14 @@ export default class Client {
     public readonly community: community.ServiceClient
     public readonly marketing: marketing.ServiceClient
     public readonly messaging: messaging.ServiceClient
+    public readonly showcase: showcase.ServiceClient
     public readonly site_sync: site_sync.ServiceClient
     public readonly assistant: assistant.ServiceClient
     public readonly reports: reports.ServiceClient
     public readonly commerce: commerce.ServiceClient
     public readonly finance: finance.ServiceClient
+    public readonly handshake: handshake.ServiceClient
+    public readonly oversight: oversight.ServiceClient
     public readonly activity: activity.ServiceClient
     public readonly ai: ai.ServiceClient
     public readonly audit: audit.ServiceClient
@@ -144,11 +150,14 @@ export default class Client {
         this.community = new community.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
+        this.showcase = new showcase.ServiceClient(base)
         this.site_sync = new site_sync.ServiceClient(base)
         this.assistant = new assistant.ServiceClient(base)
         this.reports = new reports.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
         this.finance = new finance.ServiceClient(base)
+        this.handshake = new handshake.ServiceClient(base)
+        this.oversight = new oversight.ServiceClient(base)
         this.activity = new activity.ServiceClient(base)
         this.ai = new ai.ServiceClient(base)
         this.audit = new audit.ServiceClient(base)

@@ -122,6 +122,8 @@ export const OVERSIGHT_READ_EXCEPTIONS: Partial<Record<OversightMethod, string>>
   submitSecondFactor: "a step of the sign-in conversation: counts an attempt against the lock",
   beginPasskeyRegistration: "creates a `state` with WebAuthn creation options; asks for a step-up",
   beginStepUp: "creates a step-up `state` (what may be used, attempts left)",
+  beginSsoStepUp:
+    "creates a single sign-on step-up `state` and answers the provider's single-use address",
   completeStepUp:
     "consumes a step-up `state`, counts an attempt and moves the session to `elevated`",
   beginPortalSignIn: "a step of the portal's sign-in conversation: creates a `state`",
@@ -671,6 +673,24 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     providerSide: true,
     domain: "session",
     note: "**Provider-side.** what a step-up asks for: a second-factor code, its length and the attempts left (the server has no begin: `completeStepUp` is the one call)",
+  },
+  beginSsoStepUp: {
+    verb: "POST",
+    path: "/identity/me/step-up/sso",
+    pathParams: [],
+    query: [],
+    body: ["returnHost", "returnPath"],
+    headers: ["X-Oversight-Request"],
+    level: "B",
+    levels: "-",
+    who: "signed-in official",
+    session: "official",
+    idempotent: false,
+    stepUp: null,
+    success: 200,
+    service: "identity",
+    domain: "session",
+    note: "**Write:** no (a new provider round trip each time). The single sign-on confirmation before a record that names a person (board AuthRealmStates F): `{ startUrl, provider }`, the authority's provider page and the connection's label. The provider comes back to `returnPath` on `returnHost` (a host of this authority, else `invalid_argument`) with `#sso_step_up=confirmed` or `failed`; only the session that asked is stamped, and only when the provider names the person who asked. A named record answers `permission_denied`, reason `sso_reauth_required` (details `purpose`, `provider`), without a confirmation in the last ten minutes",
   },
   completeStepUp: {
     verb: "POST",
@@ -1437,7 +1457,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     service: "oversight",
     domain: "inspections",
     group: "field",
-    note: "the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it, `expiresAt` when the device asks again. `Cache-Control: no-store`; never logged or audited by value; the device holds it in memory only and drops it at sign-out",
+    note: "the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it (every 30 days), `expiresAt` when the device asks again (12 hours at most), `previous` the key the last rotation retired for 14 days after it (the device re-seals what it holds under it, then drops it) or `null`. Drawn at random and kept sealed by services/oversight; `Cache-Control: no-store`; never logged, traced or audited by value; the device holds it in memory only and drops it at sign-out",
   },
   reportDeviceEvent: {
     verb: "POST",
@@ -1456,7 +1476,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     service: "oversight",
     domain: "inspections",
     group: "field",
-    note: "an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id)",
+    note: "an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id, the other officials named on the line). The step-up id is checked against the caller's own step-up records (ACA-2620): one the server does not hold, or a deletion day outside that session, still records the line with the detail `step_up_unverified`",
   },
   getVisitChecklist: {
     verb: "GET",

@@ -1287,7 +1287,8 @@ const ENROLMENT: PageDoc = {
       figures: [
         {
           title: "One household, every guardian",
-          body: "Parents, co-guardians and children on one family account. Invite by WhatsApp or SMS and the app does the rest.",
+          // WhatsApp invites are Coming: production has no WhatsApp number yet (ACA-2971).
+          body: "Parents, co-guardians and children on one family account. Invite by SMS and the app does the rest. WhatsApp invites are coming.",
           shot: shot(
             "enrolment-families-1",
             1152,
@@ -1370,7 +1371,9 @@ const ENROLMENT: PageDoc = {
           note: "One record for each family.",
           items: [
             { text: "Guardians, households and family links" },
-            { text: "Family invites by WhatsApp and SMS" },
+            { text: "Family invites by SMS" },
+            // Listed with the Coming chip until production has a WhatsApp number (ACA-2971).
+            { text: "Family invites by WhatsApp", status: "coming" },
             { text: "Athlete status and team transfers" },
             { text: "Append-only history of every change" },
             { text: "Document check with file slots and reasoned rejection" },

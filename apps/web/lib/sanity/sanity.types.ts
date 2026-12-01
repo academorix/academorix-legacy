@@ -2771,6 +2771,22 @@ export type Explainer = {
   href: string;
 };
 
+export type SiteSearchForm = {
+  label: string;
+  placeholder: string;
+  button: string;
+};
+
+export type None = {
+  title: string;
+  line: string;
+};
+
+export type Home = {
+  label: string;
+  href: string;
+};
+
 export type Board = {
   label: string;
   heading?: string;
@@ -3644,25 +3660,71 @@ export type AoAdsHeroSubnav = {
   questions: string;
 };
 
-export type AoAdsHeroFlow = {
-  event: string;
-  gate: string;
-  hashed: string;
-  notSent: string;
-  foot: string;
-  lanes: Array<{
-    who: string;
-    yes: boolean;
-    _type: "aoAdLane";
-    _key: string;
-  }>;
-  targets: Array<{
+export type Boost = {
+  title: string;
+  crumb: string;
+  steps?: Array<string>;
+  current: number;
+  question: string;
+  area: Area;
+  lock: Lock;
+  ad: Ad;
+  caption: string;
+};
+
+export type Connect = {
+  name: string;
+  sub: string;
+  chip: string;
+  line: string;
+};
+
+export type Promote = {
+  question: string;
+  options?: Array<string>;
+};
+
+export type Consent = {
+  title: string;
+  rows: Array<{
     name: string;
     state: string;
-    note: string;
-    _type: "aoAdTarget";
+    ok: boolean;
+    _type: "aoAdConsentRow";
     _key: string;
   }>;
+};
+
+export type Results = {
+  name: string;
+  chip: string;
+  stats: Array<{
+    label: string;
+    value: string;
+    _type: "aoAdStat";
+    _key: string;
+  }>;
+};
+
+export type Meta = {
+  name: string;
+  text: string;
+  note: string;
+};
+
+export type Academy = {
+  title: string;
+  text: string;
+};
+
+export type Payee = {
+  title: string;
+  text: string;
+};
+
+export type AoAdsMoneyNever = {
+  title: string;
+  text: string;
 };
 
 export type Sent = {
@@ -3929,7 +3991,7 @@ export type AoStoreHeroSubnav = {
   questions: string;
 };
 
-export type Home = {
+export type AoStoreHeroHome = {
   time: string;
   own: string;
   apps: Array<{
@@ -4663,7 +4725,7 @@ export type AoShopHeroSubnav = {
   questions: string;
 };
 
-export type Academy = {
+export type AoShopHeroAcademy = {
   name: string;
   area: string;
   basket: string;
@@ -4828,6 +4890,293 @@ export type Signoff = {
     _type: "aoOpsSignoff";
     _key: string;
   }>;
+};
+
+export type AppsStoreHomeBar = {
+  label: string;
+  home: string;
+  request: string;
+  plan: string;
+  signIn: LinkRef;
+  bookDemo: LinkRef;
+};
+
+export type AppsStoreHomeHero = {
+  photo: string;
+  caption: string;
+  panel: HeroPanel;
+  toast: HeroToast;
+};
+
+export type Search = {
+  label: string;
+  placeholder: string;
+  placeholderShort: string;
+  key: string;
+  try: string;
+  results: string;
+  count: string;
+  worksWith: string;
+  uses: string;
+  empty: SearchEmpty;
+};
+
+export type Categories = {
+  title: string;
+  note: string;
+  count: string;
+  all: string;
+  items: Array<{
+    category: "grow" | "money" | "brand" | "reach" | "pitch" | "developers" | "room";
+    name: string;
+    lede: string;
+    alsoTitle: string;
+    also: Array<string>;
+    rulesTitle: string;
+    rules: Array<{
+      icon: "shield" | "lock" | "log" | "eye" | "key";
+      title: string;
+      body: string;
+      _type: "appsStoreCategoryRule";
+      _key: string;
+    }>;
+    stages?: Array<{
+      app: string;
+      fragment: Fragment;
+      _type: "appsStoreCardStage";
+      _key: string;
+    }>;
+    _type: "appsStoreCategory";
+    _key: string;
+  }>;
+};
+
+export type CategoryPage = {
+  eyebrow: string;
+  crumbs: string;
+  menu: string;
+  facts: CategoryPageFacts;
+  filter: Filter;
+  alsoNote: string;
+};
+
+export type AppPage = {
+  price: AppPagePrice;
+  gallery: AppPageGallery;
+  does: string;
+  access: Access;
+  removed: string;
+  questions: string;
+  reviews: Reviews;
+  related: AppPageRelated;
+  plans: AppPagePlans;
+  processing: Processing;
+  before: AppPageBefore;
+  see: string;
+  items: Array<{
+    app: string;
+    lede: string;
+    facts: Array<{
+      icon:
+        | "globe"
+        | "lock"
+        | "brush"
+        | "people"
+        | "home"
+        | "mail"
+        | "key"
+        | "receipt"
+        | "bell"
+        | "calendar"
+        | "card"
+        | "code"
+        | "shield"
+        | "chat";
+      text: string;
+      _type: "appsStoreAppFact";
+      _key: string;
+    }>;
+    ownLine?: string;
+    poster?: AppsStoreAppWordsPoster;
+    frames: Array<{
+      caption: string;
+      fragment: AppsStoreGalleryFrameFragment;
+      _type: "appsStoreGalleryFrame";
+      _key: string;
+    }>;
+    does: Array<{
+      icon:
+        | "globe"
+        | "lock"
+        | "brush"
+        | "people"
+        | "home"
+        | "mail"
+        | "key"
+        | "receipt"
+        | "bell"
+        | "calendar"
+        | "card"
+        | "code"
+        | "shield"
+        | "chat";
+      title: string;
+      body: string;
+      _type: "appsStoreAppCard";
+      _key: string;
+    }>;
+    removed: string;
+    questions: Array<{
+      q: string;
+      a: string;
+      _type: "appsStoreAppQuestion";
+      _key: string;
+    }>;
+    priceNote?: string;
+    partnersNote?: PartnersNote;
+    before: Array<{
+      icon:
+        | "globe"
+        | "lock"
+        | "brush"
+        | "people"
+        | "home"
+        | "mail"
+        | "key"
+        | "receipt"
+        | "bell"
+        | "calendar"
+        | "card"
+        | "code"
+        | "shield"
+        | "chat";
+      text: string;
+      _type: "appsStoreAppNeed";
+      _key: string;
+    }>;
+    _type: "appsStoreAppWords";
+    _key: string;
+  }>;
+};
+
+export type Cards = {
+  by: string;
+  worksWith: string;
+  free: string;
+  included: string;
+  includedOn: string;
+  needs: string;
+};
+
+export type Shelves = {
+  free: Free;
+  addOns: ShelvesAddOns;
+  coming: Coming;
+};
+
+export type Spotlight = {
+  title: string;
+  note: string;
+  eyebrow: string;
+  items: Array<{
+    app: string;
+    photo: string;
+    title: string;
+    body: string;
+    fragment: AppsStoreSpotlightFragment;
+    _type: "appsStoreSpotlight";
+    _key: string;
+  }>;
+};
+
+export type Partners = {
+  title: string;
+  note: string;
+  all: LinkRef;
+};
+
+export type AppsStoreHomeStatusWords = {
+  live: string;
+  beta: string;
+  coming: string;
+};
+
+export type PriceLines = {
+  month: string;
+  monthSetup: string;
+  year: string;
+  yearSetup: string;
+  once: string;
+  employees: string;
+  check: string;
+  athlete: string;
+};
+
+export type Request = {
+  eyebrow: string;
+  title: string;
+  body: string;
+  action: LinkRef;
+  fine: string;
+  dialog: Dialog;
+};
+
+export type AppsStoreHomeFooter = {
+  blurb: string;
+  apps: string;
+  moreApps: string;
+  columns: Array<{
+    title: string;
+    links: Array<
+      {
+        _key: string;
+      } & LinkRef
+    >;
+    _type: "appsStoreFooterColumn";
+    _key: string;
+  }>;
+  worksWith: string;
+  prices: string;
+  copyright: string;
+};
+
+export type AppsLandingHero = {
+  eyebrow: string;
+  title: string;
+  titleMark?: string;
+  lede: string;
+  demo: LinkRef;
+  store: string;
+  notes: HeroNotes;
+};
+
+export type AppsLandingShelf = {
+  plan: "starter" | "pro" | "business" | "enterprise";
+  apps: Array<{
+    app: string;
+    on?: boolean;
+    _type: "appsLandingShelfApp";
+    _key: string;
+  }>;
+  total: string;
+  label: string;
+  labelNone: string;
+};
+
+export type AppsLandingCards = {
+  anchor?: string;
+  title: string;
+  lede: string;
+  search: CardsSearch;
+  price: CardsPrice;
+  request: CardsRequest;
+};
+
+export type Band = {
+  eyebrow: string;
+  title: string;
+  body: string;
+  action: string;
 };
 
 export type BookingPicker = {
@@ -6664,7 +7013,7 @@ export type Related = {
   items: Array<string>;
 };
 
-export type Band = {
+export type LibraryArticleExtraBand = {
   eyebrow?: string;
   title: string;
   titleMark?: string;
@@ -6996,6 +7345,26 @@ export type Views = {
   label: string;
 };
 
+export type Area = {
+  title: string;
+  note: string;
+};
+
+export type Lock = {
+  title: string;
+  note: string;
+  chip: string;
+};
+
+export type Ad = {
+  academy: string;
+  sponsored: string;
+  text: string;
+  host: string;
+  headline: string;
+  cta: string;
+};
+
 export type Front = {
   status: string;
   reference: string;
@@ -7205,6 +7574,307 @@ export type Actions = {
   back: string;
 };
 
+export type HeroPanel = {
+  crumb: string;
+  title: string;
+  billed: string;
+  free: string;
+  states: PanelStates;
+  rows: Array<{
+    app: string;
+    detail: string;
+    state: "on" | "connected" | "added";
+    _type: "appsStoreSampleRow";
+    _key: string;
+  }>;
+};
+
+export type PanelStates = {
+  on: string;
+  connected: string;
+  added: string;
+};
+
+export type HeroToast = {
+  title: string;
+  line: string;
+};
+
+export type SearchEmpty = {
+  title: string;
+  body: string;
+  request: string;
+  seeAll: string;
+  browse: string;
+};
+
+export type Fragment = {
+  kind: "email" | "text" | "chat";
+  from: string;
+  via: string;
+  time: string;
+  subject?: string;
+  body: string;
+  badge?: string;
+};
+
+export type CategoryPageFacts = {
+  apps: string;
+  services: string;
+  service: string;
+  free: string;
+  paid: string;
+  mixed: string;
+};
+
+export type Filter = {
+  label: string;
+  worksWith: string;
+  all: string;
+  ours: string;
+  price: string;
+  any: string;
+  free: string;
+  paid: string;
+  sort: string;
+  sorts: Sorts;
+  shown: string;
+  empty: FilterEmpty;
+};
+
+export type Sorts = {
+  az: string;
+  free: string;
+};
+
+export type FilterEmpty = {
+  title: string;
+  body: string;
+  reset: string;
+};
+
+export type AppPagePrice = {
+  per: Per;
+  add: string;
+  addNamed: string;
+  opens: string;
+  who: string;
+  setUp: string;
+  includedOn: string;
+  invoice: string;
+  soon: string;
+  ask: string;
+  askNamed: string;
+};
+
+export type Per = {
+  month: string;
+  monthSetup: string;
+  year: string;
+  yearSetup: string;
+  once: string;
+  employees: string;
+  check: string;
+  athlete: string;
+};
+
+export type AppPageGallery = {
+  label: string;
+  position: string;
+  drawn: string;
+  previous: string;
+  next: string;
+  watch: string;
+};
+
+export type Access = {
+  title: string;
+  reads: string;
+  changes: string;
+  never: string;
+  notBuilt: string;
+};
+
+export type Reviews = {
+  title: string;
+  empty: string;
+};
+
+export type AppPageRelated = {
+  title: string;
+  note: string;
+  all: string;
+};
+
+export type AppPagePlans = {
+  title: string;
+  included: string;
+  contract: string;
+  notSold: string;
+  source: string;
+};
+
+export type Processing = {
+  title: string;
+  untraced: string;
+  where: Where;
+};
+
+export type Where = {
+  cell: string;
+  us: string;
+  eu: string;
+  saudi: string;
+  uae: string;
+  global: string;
+  device: string;
+  academy: string;
+  unconfirmed: string;
+};
+
+export type AppPageBefore = {
+  title: string;
+  billing: string;
+  tenant: string;
+  finance: string;
+  member: string;
+};
+
+export type AppsStoreAppWordsPoster = {
+  photo: string;
+  caption: string;
+  video?: string;
+};
+
+export type AppsStoreGalleryFrameFragment = {
+  kind: "address" | "sender";
+  head: string;
+  badge: string;
+  title: string;
+  note?: string;
+  action?: string;
+  field?: FragmentField;
+  listLabel: string;
+  rows: Array<{
+    time: string;
+    text: string;
+    strong?: string;
+    _type: "appsStoreGalleryRow";
+    _key: string;
+  }>;
+};
+
+export type FragmentField = {
+  label: string;
+  value: string;
+  badge: string;
+};
+
+export type PartnersNote = {
+  body: string;
+  note: string;
+};
+
+export type Free = {
+  title: string;
+  note: string;
+};
+
+export type ShelvesAddOns = {
+  title: string;
+  note: string;
+  install: string;
+  installNamed: string;
+};
+
+export type Coming = {
+  title: string;
+  note: string;
+};
+
+export type AppsStoreSpotlightFragment = {
+  kind: "address" | "sender";
+  head: string;
+  badge: string;
+  title: string;
+  note?: string;
+  action?: string;
+  field?: AppsStoreSpotlightFragmentField;
+  listLabel: string;
+  rows: Array<{
+    time: string;
+    text: string;
+    strong?: string;
+    _type: "appsStoreFragmentRow";
+    _key: string;
+  }>;
+};
+
+export type AppsStoreSpotlightFragmentField = {
+  label: string;
+  value: string;
+  badge: string;
+};
+
+export type Dialog = {
+  title: string;
+  lede: string;
+  close: string;
+  tool: string;
+  purpose: string;
+  email: string;
+  emailHint: string;
+  academy: string;
+  remove: string;
+  cancel: string;
+  send: string;
+  sending: string;
+  retry: string;
+  errors: DialogErrors;
+  limited: string;
+  failed: string;
+  doneTitle: string;
+  done: string;
+};
+
+export type DialogErrors = {
+  tool: string;
+  purpose: string;
+  email: string;
+};
+
+export type HeroNotes = {
+  price: string;
+  ask: string;
+};
+
+export type CardsSearch = {
+  title: string;
+  body: string;
+  query: string;
+  foot: string;
+};
+
+export type CardsPrice = {
+  title: string;
+  body: string;
+  app: string;
+};
+
+export type CardsRequest = {
+  title: string;
+  body: string;
+  app: string;
+  photo: string;
+  name: string;
+  asks: string;
+  who: string;
+  waiting: string;
+  priceOn: string;
+  review: string;
+  decline: string;
+};
+
 export type Feature = {
   title: string;
   badge?: string;
@@ -7223,6 +7893,56 @@ export type Module = {
   link: LinkRef;
   photo?: string;
   seconds?: number;
+};
+
+export type AppsLanding = {
+  _type: "appsLanding";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  hero: AppsLandingHero;
+  shelf: AppsLandingShelf;
+  cards: AppsLandingCards;
+  band: Band;
+};
+
+export type AppsStoreHome = {
+  _type: "appsStoreHome";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  bar: AppsStoreHomeBar;
+  hero: AppsStoreHomeHero;
+  search: Search;
+  categories: Categories;
+  categoryPage: CategoryPage;
+  appPage: AppPage;
+  cards: Cards;
+  shelves: Shelves;
+  spotlight: Spotlight;
+  partners: Partners;
+  statusWords: AppsStoreHomeStatusWords;
+  plans: Array<{
+    plan: "starter" | "pro" | "business" | "enterprise";
+    name: string;
+    _type: "appsStorePlan";
+    _key: string;
+  }>;
+  addOnNames: Array<{
+    addOn: string;
+    name: string;
+    _type: "appsStoreAddOnName";
+    _key: string;
+  }>;
+  priceLines: PriceLines;
+  request: Request;
+  footer: AppsStoreHomeFooter;
 };
 
 export type AoOpsDesk = {
@@ -7426,7 +8146,7 @@ export type AoShopHero = {
   notify?: AoShopHeroNotify;
   comingNote?: string;
   subnav: AoShopHeroSubnav;
-  academy: Academy;
+  academy: AoShopHeroAcademy;
   products: Array<{
     art: "top" | "bag" | "bottle";
     name: string;
@@ -8222,7 +8942,7 @@ export type AoStoreHero = {
   notify?: AoStoreHeroNotify;
   comingNote?: string;
   subnav: AoStoreHeroSubnav;
-  home: Home;
+  home: AoStoreHeroHome;
   listing: Listing;
   alt: string;
   listingAlt: string;
@@ -8430,6 +9150,63 @@ export type AoAdsLeaves = {
   neverAlt: string;
 };
 
+export type AoAdsMoney = {
+  _type: "aoAdsMoney";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body: string;
+  academy: Academy;
+  lines: Array<{
+    title: string;
+    text: string;
+    _type: "aoAdMoneyLine";
+    _key: string;
+  }>;
+  payee: Payee;
+  never: AoAdsMoneyNever;
+  alt: string;
+};
+
+export type AoAdsChannels = {
+  _type: "aoAdsChannels";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body?: string;
+  meta: Meta;
+};
+
+export type AoAdsSteps = {
+  _type: "aoAdsSteps";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  body?: string;
+  steps: Array<{
+    title: string;
+    text: string;
+    _type: "aoAdStep";
+    _key: string;
+  }>;
+  connect: Connect;
+  promote: Promote;
+  consent: Consent;
+  results: Results;
+};
+
 export type AoAdsHero = {
   _type: "aoAdsHero";
   eyebrow?: string;
@@ -8467,7 +9244,7 @@ export type AoAdsHero = {
   notify?: AoAdsHeroNotify;
   comingNote?: string;
   subnav: AoAdsHeroSubnav;
-  flow: AoAdsHeroFlow;
+  boost: Boost;
   alt: string;
 };
 
@@ -8988,6 +9765,67 @@ export type IntegrationHero = {
   gallery?: Gallery;
 };
 
+export type IntegrationsRequest = {
+  _type: "integrationsRequest";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+};
+
+export type IntegrationsApps = {
+  _type: "integrationsApps";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  store: string;
+  storeClosed: LinkRef;
+  inApp: string;
+  apps: Array<{
+    key:
+      | "payments"
+      | "text-messages"
+      | "email-delivery"
+      | "whatsapp"
+      | "accounting"
+      | "calendar"
+      | "wearables"
+      | "ads-connector"
+      | "sign-in"
+      | "support-desk"
+      | "automation"
+      | "developer-api";
+    name: string;
+    _type: "integrationsHubApp";
+    _key: string;
+  }>;
+};
+
+export type IntegrationsHub = {
+  _type: "integrationsHub";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  summary: string;
+  body: string;
+  demo: LinkRef;
+  store: string;
+  storeClosed: LinkRef;
+  liveKey: string;
+  comingKey: string;
+  worksWith: string;
+  pause: string;
+  play: string;
+};
+
 export type IntegrationsClose = {
   _type: "integrationsClose";
   eyebrow?: string;
@@ -9119,6 +9957,7 @@ export type IntegrationsDirectory = {
   searchLabel: string;
   allCategories: string;
   categoryLabel: string;
+  categoryTrigger: string;
   statusLabel: string;
   allStatus: string;
   liveStatus: string;
@@ -9856,6 +10695,22 @@ export type ModuleHero = {
   bleed?: boolean;
 };
 
+export type SiteSearch = {
+  _type: "siteSearch";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  form: SiteSearchForm;
+  results: string;
+  count: string;
+  short: string;
+  none: None;
+  home: Home;
+};
+
 export type CertificateCheck = {
   _type: "certificateCheck";
   eyebrow?: string;
@@ -10021,7 +10876,7 @@ export type LibraryKit = {
       _key: string;
     }>;
     related?: Related;
-    band?: Band;
+    band?: LibraryArticleExtraBand;
     _type: "libraryArticleExtra";
     _key: string;
   }>;
@@ -18030,6 +18885,27 @@ export type LinkGrid = {
   columns?: 2 | 3 | 4;
 };
 
+export type AccountDeletionRequest = {
+  _type: "accountDeletionRequest";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  submit: string;
+  note: string;
+  sentTitle: string;
+  sentBody: string;
+  again: string;
+  invalidEmail: string;
+  limited: string;
+  failed: string;
+};
+
 export type Prose = {
   _type: "prose";
   eyebrow?: string;
@@ -19639,6 +20515,10 @@ export type SiteSettings = {
     sticky: {
       label: string;
     };
+    fold?: {
+      more: string;
+      less: string;
+    };
     pbar: {
       overview: string;
       help: string;
@@ -20154,6 +21034,9 @@ export type Legal = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -20838,6 +21721,9 @@ export type Legal = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -20925,6 +21811,15 @@ export type Legal = {
       } & IntegrationsClose)
     | ({
         _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
+    | ({
+        _key: string;
       } & IntegrationHero)
     | ({
         _key: string;
@@ -20983,6 +21878,15 @@ export type Legal = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -21085,6 +21989,12 @@ export type Legal = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -21140,6 +22050,9 @@ export type Resource = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -21824,6 +22737,9 @@ export type Resource = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -21911,6 +22827,15 @@ export type Resource = {
       } & IntegrationsClose)
     | ({
         _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
+    | ({
+        _key: string;
       } & IntegrationHero)
     | ({
         _key: string;
@@ -21969,6 +22894,15 @@ export type Resource = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -22071,6 +23005,12 @@ export type Resource = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -22161,6 +23101,9 @@ export type Solution = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -22845,6 +23788,9 @@ export type Solution = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -22932,6 +23878,15 @@ export type Solution = {
       } & IntegrationsClose)
     | ({
         _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
+    | ({
+        _key: string;
       } & IntegrationHero)
     | ({
         _key: string;
@@ -22990,6 +23945,15 @@ export type Solution = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -23092,6 +24056,12 @@ export type Solution = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -23185,6 +24155,9 @@ export type Sport = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -23869,6 +24842,9 @@ export type Sport = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -23956,6 +24932,15 @@ export type Sport = {
       } & IntegrationsClose)
     | ({
         _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
+    | ({
+        _key: string;
       } & IntegrationHero)
     | ({
         _key: string;
@@ -24014,6 +24999,15 @@ export type Sport = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -24116,6 +25110,12 @@ export type Sport = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -24170,6 +25170,9 @@ export type Page = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -24854,6 +25857,9 @@ export type Page = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -24941,6 +25947,15 @@ export type Page = {
       } & IntegrationsClose)
     | ({
         _key: string;
+      } & IntegrationsHub)
+    | ({
+        _key: string;
+      } & IntegrationsApps)
+    | ({
+        _key: string;
+      } & IntegrationsRequest)
+    | ({
+        _key: string;
       } & IntegrationHero)
     | ({
         _key: string;
@@ -24999,6 +26014,15 @@ export type Page = {
     | ({
         _key: string;
       } & AoAdsHero)
+    | ({
+        _key: string;
+      } & AoAdsSteps)
+    | ({
+        _key: string;
+      } & AoAdsChannels)
+    | ({
+        _key: string;
+      } & AoAdsMoney)
     | ({
         _key: string;
       } & AoAdsLeaves)
@@ -25101,6 +26125,12 @@ export type Page = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -25381,6 +26411,9 @@ export type AllSanitySchemaTypes =
   | Limited
   | Unavailable
   | Explainer
+  | SiteSearchForm
+  | None
+  | Home
   | Board
   | ModuleSplitCard
   | Extra
@@ -25448,7 +26481,15 @@ export type AllSanitySchemaTypes =
   | AoAdsHeroCapsule
   | AoAdsHeroNotify
   | AoAdsHeroSubnav
-  | AoAdsHeroFlow
+  | Boost
+  | Connect
+  | Promote
+  | Consent
+  | Results
+  | Meta
+  | Academy
+  | Payee
+  | AoAdsMoneyNever
   | Sent
   | AoAdsLeavesNever
   | AoAdsLeavesExtra
@@ -25472,7 +26513,7 @@ export type AllSanitySchemaTypes =
   | AoStoreHeroCapsule
   | AoStoreHeroNotify
   | AoStoreHeroSubnav
-  | Home
+  | AoStoreHeroHome
   | Listing
   | AoVideoHeroCapsule
   | AoVideoHeroNotify
@@ -25523,7 +26564,7 @@ export type AllSanitySchemaTypes =
   | AoShopHeroCapsule
   | AoShopHeroNotify
   | AoShopHeroSubnav
-  | Academy
+  | AoShopHeroAcademy
   | Pick
   | AoShopHeroAdd
   | Paid
@@ -25536,6 +26577,24 @@ export type AllSanitySchemaTypes =
   | Rota
   | Tasks
   | Signoff
+  | AppsStoreHomeBar
+  | AppsStoreHomeHero
+  | Search
+  | Categories
+  | CategoryPage
+  | AppPage
+  | Cards
+  | Shelves
+  | Spotlight
+  | Partners
+  | AppsStoreHomeStatusWords
+  | PriceLines
+  | Request
+  | AppsStoreHomeFooter
+  | AppsLandingHero
+  | AppsLandingShelf
+  | AppsLandingCards
+  | Band
   | BookingPicker
   | Time
   | Marketing
@@ -25711,7 +26770,7 @@ export type AllSanitySchemaTypes =
   | FormStates
   | Salary
   | Related
-  | Band
+  | LibraryArticleExtraBand
   | PlaybookFacts
   | LibraryPlaybookStepHelp
   | LibraryPlaybookExtraRelated
@@ -25742,6 +26801,9 @@ export type AllSanitySchemaTypes =
   | LogColumns
   | AoDxReqAnswer
   | Views
+  | Area
+  | Lock
+  | Ad
   | Front
   | AoBgHeroCardBack
   | AoBgRowCheck
@@ -25769,8 +26831,44 @@ export type AllSanitySchemaTypes =
   | OpenShift
   | RotaLegend
   | Actions
+  | HeroPanel
+  | PanelStates
+  | HeroToast
+  | SearchEmpty
+  | Fragment
+  | CategoryPageFacts
+  | Filter
+  | Sorts
+  | FilterEmpty
+  | AppPagePrice
+  | Per
+  | AppPageGallery
+  | Access
+  | Reviews
+  | AppPageRelated
+  | AppPagePlans
+  | Processing
+  | Where
+  | AppPageBefore
+  | AppsStoreAppWordsPoster
+  | AppsStoreGalleryFrameFragment
+  | FragmentField
+  | PartnersNote
+  | Free
+  | ShelvesAddOns
+  | Coming
+  | AppsStoreSpotlightFragment
+  | AppsStoreSpotlightFragmentField
+  | Dialog
+  | DialogErrors
+  | HeroNotes
+  | CardsSearch
+  | CardsPrice
+  | CardsRequest
   | Feature
   | Module
+  | AppsLanding
+  | AppsStoreHome
   | AoOpsDesk
   | AoOpsHero
   | AoShopSizes
@@ -25805,6 +26903,9 @@ export type AllSanitySchemaTypes =
   | AoBgHero
   | AoAdsConsent
   | AoAdsLeaves
+  | AoAdsMoney
+  | AoAdsChannels
+  | AoAdsSteps
   | AoAdsHero
   | AoLiveReplays
   | AoLiveWatch
@@ -25825,6 +26926,9 @@ export type AllSanitySchemaTypes =
   | IntegrationAlike
   | IntegrationBody
   | IntegrationHero
+  | IntegrationsRequest
+  | IntegrationsApps
+  | IntegrationsHub
   | IntegrationsClose
   | IntegrationsNext
   | IntegrationsReach
@@ -25854,6 +26958,7 @@ export type AllSanitySchemaTypes =
   | ModuleCards
   | ModuleOverview
   | ModuleHero
+  | SiteSearch
   | CertificateCheck
   | StatusBoard
   | LibraryChangelogTop
@@ -26082,6 +27187,7 @@ export type AllSanitySchemaTypes =
   | Stats
   | Table
   | LinkGrid
+  | AccountDeletionRequest
   | Prose
   | Cta
   | Faq
@@ -26188,6 +27294,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -26239,6 +27348,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -26246,6 +27358,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -26381,6 +27499,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -26611,6 +27735,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -26623,10 +27750,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -26948,6 +28081,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -27172,6 +28308,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -27223,6 +28362,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -27230,6 +28372,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -27365,6 +28513,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -27595,6 +28749,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -27607,10 +28764,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -27932,6 +29095,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -28157,6 +29323,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -28208,6 +29377,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -28215,6 +29387,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -28350,6 +29528,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -28580,6 +29764,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -28592,10 +29779,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -28917,6 +30110,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -29177,6 +30373,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -29228,6 +30427,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -29235,6 +30437,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -29370,6 +30578,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -29600,6 +30814,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -29612,10 +30829,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -29937,6 +31160,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -30200,6 +31426,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -30251,6 +31480,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -30258,6 +31490,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -30393,6 +31631,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -30623,6 +31867,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -30635,10 +31882,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -30960,6 +32213,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -31196,6 +32452,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -31247,6 +32506,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -31254,6 +32516,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -31389,6 +32657,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -31619,6 +32893,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -31631,10 +32908,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -31956,6 +33239,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -32180,6 +33466,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -32231,6 +33520,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -32238,6 +33530,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -32373,6 +33671,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -32603,6 +33907,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -32615,10 +33922,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -32940,6 +34253,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -33165,6 +34481,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -33216,6 +34535,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -33223,6 +34545,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -33358,6 +34686,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -33588,6 +34922,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -33600,10 +34937,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -33925,6 +35268,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -34185,6 +35531,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -34236,6 +35585,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -34243,6 +35595,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -34378,6 +35736,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -34608,6 +35972,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -34620,10 +35987,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -34945,6 +36318,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -35208,6 +36584,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -35259,6 +36638,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AnchorNav)
           | ({
               _key: string;
+            } & AoAdsChannels)
+          | ({
+              _key: string;
             } & AoAdsConsent)
           | ({
               _key: string;
@@ -35266,6 +36648,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AoAdsLeaves)
+          | ({
+              _key: string;
+            } & AoAdsMoney)
+          | ({
+              _key: string;
+            } & AoAdsSteps)
           | ({
               _key: string;
             } & AoBgCredentials)
@@ -35401,6 +36789,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -35631,6 +37025,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationHero)
           | ({
               _key: string;
+            } & IntegrationsApps)
+          | ({
+              _key: string;
             } & IntegrationsClose)
           | ({
               _key: string;
@@ -35643,10 +37040,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & IntegrationsHero)
           | ({
               _key: string;
+            } & IntegrationsHub)
+          | ({
+              _key: string;
             } & IntegrationsNext)
           | ({
               _key: string;
             } & IntegrationsReach)
+          | ({
+              _key: string;
+            } & IntegrationsRequest)
           | ({
               _key: string;
             } & IntegrationsWords)
@@ -35968,6 +37371,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -37140,6 +38546,10 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     };
     sticky: {
       label: string;
+    };
+    fold?: {
+      more: string;
+      less: string;
     };
     pbar: {
       overview: string;

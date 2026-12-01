@@ -1,11 +1,11 @@
 import { withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { AthleteRow } from "./entities";
+import { AthleteConsentRow, AthleteRow } from "./entities";
 import { getOrm } from "./orm";
-import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
+import { buildTestWorld, draft, idem, untilSafetyKnowsGuardian, type TestWorld } from "./testing";
 
 /*
  * Tenant isolation: tenant B gets not_found / zero rows for tenant A's athletes, documents,
@@ -111,9 +111,53 @@ describe("people isolation", () => {
     expect(other.children).toEqual([]);
   });
 
+  it("consents (ACA-2584): B can't answer for A's child, and A's Consent Centre mirror stays in A", async () => {
+    // A's guardian answers in A; the mirror row exists under A's tenant only.
+    await untilSafetyKnowsGuardian(athleteId, A.guardianAuth(guardianUserId));
+    await people.setConsents(
+      { idempotencyKey: idem(), athleteId, consents: { photo: true } },
+      { authData: A.guardianAuth(guardianUserId) },
+    );
+    await vi.waitFor(async () => {
+      const n = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.count(AthleteConsentRow, { athleteId }),
+      );
+      expect(n).toBeGreaterThan(0);
+    });
+    // The same person acting in B, and B's owner, reach nothing of A's child.
+    await expect(
+      people.setConsents(
+        { idempotencyKey: idem(), athleteId, consents: { photo: false } },
+        { authData: B.guardianAuth(guardianUserId) },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      people.setConsents(
+        { idempotencyKey: idem(), athleteId, consents: { photo: false } },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect(
+      await withTenant(await getOrm(), { tenantID: B.tenantId }, (em) =>
+        em.count(AthleteConsentRow, { athleteId }),
+      ),
+    ).toBe(0);
+    // A's answer is unchanged by B's attempts.
+    const p = await people.athleteProfile({ id: athleteId }, { authData: A.owner });
+    expect(p.consents.photo).toMatchObject({ granted: true, basis: "person" });
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
-    for (const t of ["athletes", "guardian_links", "athlete_documents", "enrollments", "leads"]) {
+    for (const t of [
+      "athletes",
+      "guardian_links",
+      "athlete_documents",
+      "enrollments",
+      "leads",
+      // ACA-2584: the Consent Centre mirror (A's row exists from the test above)
+      "athlete_consents",
+    ]) {
       const rows = await orm.em
         .fork()
         .getConnection()

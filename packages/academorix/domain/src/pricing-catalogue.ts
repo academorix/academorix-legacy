@@ -16,7 +16,8 @@
  * Money is integer minor units per currency (fils, halalas, cents), authored, never converted at
  * run time. SAR uses the AED digits for plans, add-ons and packs (D11); SAR message prices come
  * from the KSA cost. USD = AED ÷ 3.6725 × 1.0298, flat prices up to the dollar, unit prices up to
- * the cent (R10, D12). No VAT is charged (Figentra is not VAT-registered, owner 2026-11-14).
+ * the cent (R10, D12). Prices exclude VAT; VAT is added where the law requires it (the VAT ruling,
+ * owner 29 Nov 2026, ACA-2812).
  */
 
 import {
@@ -356,9 +357,10 @@ export interface AddOnDefinition {
   onDowngrade: "convert_to_paid" | "end_at_period_end" | "run_to_term_end";
   /**
    * Whether it can be bought today. Owner decision (2026-11-16, ACA-1542): every add-on is `live`,
-   * so `live` is the default of `addOn()`. `soon` / `after_launch` stay in the type for a future
-   * add-on that really ships later (it must be named in `COMING_ADD_ONS` in the catalogue test, with
-   * the plan's reason). `unlisted` stays for an add-on that must never be shown; none is today (the
+   * so `live` is the default of `addOn()`. `soon` / `after_launch` are Coming: shown, never sold
+   * (add-on-availability.ts reads them for every surface; it must be named in `COMING_ADD_ONS` in
+   * the catalogue test, with the reason). The Ads connector is `soon` (CTO 28 Nov: off sale until it
+   * connects something). `unlisted` stays for an add-on that must never be shown; none is today (the
    * SMS sender IDs are Live at "price on request", D4: no quote yet, so no invented amount).
    */
   launchState: "live" | "soon" | "after_launch" | "unlisted";
@@ -525,6 +527,8 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
     onDowngrade: "run_to_term_end",
     rule: "R3",
   }),
+  // CTO 28 Nov: off sale until it connects something. Its prices stay the plan's (shown nowhere as
+  // a purchase while Coming); an academy that already holds it keeps it (tenancy add-on-sale-rule.ts).
   ads_connector: addOn({
     id: "ads_connector",
     name: "Ads connector",
@@ -538,6 +542,7 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
       enterprise: inc(),
     },
     onDowngrade: "end_at_period_end",
+    launchState: "soon",
     rule: "R3",
   }),
   extra_academy: addOn({
@@ -582,9 +587,10 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
     },
     rule: "R2",
   }),
+  // No WhatsApp line: our own WhatsApp Business account is not set up (landing truth, ACA-2971).
   premium_support: addOn({
     id: "premium_support",
-    name: "Premium support (4 h response, WhatsApp line, quarterly review)",
+    name: "Premium support (4 h response, quarterly review)",
     kind: "service",
     billing: "plan_interval",
     minimumPlan: "starter",

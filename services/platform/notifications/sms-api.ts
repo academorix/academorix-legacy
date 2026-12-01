@@ -31,13 +31,16 @@ import {
   setSmsStatus,
   writeSecret,
 } from "./sms-config";
+import { gate } from "./gate";
 
 /*
  * The academy's SMS provider (spec 048, 7.1–7.4): provider + account model + sender, BYO
  * credentials (write-only: stored encrypted, never returned or logged — the view says only
  * "set on <date> by <name>"), and verification by a provider call plus a test SMS to the
- * admin's own number. Reads: `marketing.view` or `settings.tenant.edit`; writes:
- * `settings.tenant.edit` (the Academy Admin).
+ * admin's own number. Reads: `marketing.view` or `settings.tenant.edit`; provider, sender and
+ * verification: `settings.tenant.edit` (the Academy Admin); the credentials themselves:
+ * `notifications.providers.manage` only (ACA-2676), never `notifications.settings.edit`, so a
+ * guest of an organization that requires single sign-on never writes or replaces them.
  */
 
 type Caller = AuthData & { tenantID: string };
@@ -59,6 +62,8 @@ export interface SmsProviderViewWire {
     fields: { name: string; label: string; secret: boolean }[];
   }[];
   canEdit: boolean;
+  /** Whether the caller may write or replace the credentials (`notifications.providers.manage`). */
+  canEditCredentials: boolean;
   version: number;
 }
 
@@ -93,6 +98,7 @@ async function view(em: EntityManager, a: Caller): Promise<SmsProviderViewWire> 
       fields: SMS_REGISTRY[p].credentialFields.map((f) => ({ ...f })),
     })),
     canEdit: can(a, "settings.tenant.edit", null),
+    canEditCredentials: can(a, "notifications.providers.manage", null),
     version: cfg?.version ?? 0,
   };
 }
@@ -106,6 +112,7 @@ export const smsProviderConfig = api(
   async (): Promise<SmsProviderViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
         throw coded.permissionDenied(
           "notifications_missing_permission_marketing_view",
@@ -121,13 +128,55 @@ export const messagingUsage = api(
   async (): Promise<{ items: ManagedUsage[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
         throw coded.permissionDenied(
           "notifications_missing_permission_marketing_view",
           "missing permission marketing.view",
         );
+      return { items: await usageOf(a) };
+    }),
+);
+
+/** This month's managed sends of the session's academy (BYO is unlimited, never counted). */
+async function usageOf(a: Caller): Promise<ManagedUsage[]> {
+  const limit = await managedLimit(a.tenantID);
+  return inTenant(a, (em) => managedUsage(em, limit));
+}
+
+/**
+ * `POST /internal/notifications/managed-usage` — the same counts for another service that has
+ * already decided who may see them: tenancy's usage ledger (R1-73, ACA-840) answers billing
+ * managers (`settings.billing.manage`), who may hold neither `marketing.view` nor
+ * `settings.tenant.edit`. The tenant is the session's; nothing is written.
+ */
+export const managedSendUsage = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/notifications/managed-usage" },
+  async (): Promise<{ items: ManagedUsage[] }> =>
+    guard(async () => ({ items: await usageOf(tenantCaller()) })),
+);
+
+/**
+ * Internal (ACA-2634, board OpsAcademy "Text messages used"): this month's managed sends against the
+ * plan's limits, and whether the academy sends SMS on its own provider account (BYO: its own bill,
+ * never limited). For the Support Service, which checks the Operator Flag and the second factor
+ * first and calls as the academy (synthetic auth, tenant from the server). Counts only.
+ */
+export const opsMessagingUsage = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/ops-messaging-usage",
+  },
+  async (): Promise<{ items: ManagedUsage[]; smsAccountModel: AccountModel }> =>
+    guard(async () => {
+      const a = tenantCaller();
       const limit = await managedLimit(a.tenantID);
-      return { items: await inTenant(a, (em) => managedUsage(em, limit)) };
+      return inTenant(a, async (em) => ({
+        items: await managedUsage(em, limit),
+        smsAccountModel: (await loadSmsConfig(em))?.accountModel ?? "managed",
+      }));
     }),
 );
 
@@ -144,6 +193,7 @@ export const updateSmsProviderConfig = api(
   async (req: SmsProviderInputWire): Promise<SmsProviderViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "settings.tenant.edit", null);
       if (!isSmsProvider(req.provider))
         throw coded.invalidArgument(
@@ -244,7 +294,8 @@ interface SmsCredentialsWire extends Idem {
 /**
  * `PUT /notifications/admin/providers/sms/credentials` — write-only BYO credentials (7.2, 7.4).
  * Encrypted at rest; the response and the audit event carry no value. `sensitive` keeps the
- * request out of traces.
+ * request out of traces. Needs `notifications.providers.manage` (ACA-2676); settings checks it
+ * again on the write itself.
  */
 export const setSmsProviderCredentials = api(
   {
@@ -257,7 +308,8 @@ export const setSmsProviderCredentials = api(
   async (req: SmsCredentialsWire): Promise<SmsProviderViewWire> =>
     guard(async () => {
       const a = tenantCaller();
-      requirePermission(a, "settings.tenant.edit", null);
+      await gate.requireModule("announcements", a.tenantID);
+      requirePermission(a, "notifications.providers.manage", null);
       if (!isSmsProvider(req.provider))
         throw coded.invalidArgument(
           "notifications_pick_unifonic_or_twilio",
@@ -319,6 +371,7 @@ export const verifySmsProviderConfig = api(
   async (req: SmsVerifyWire): Promise<{ status: SmsProviderViewWire["status"]; message: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "settings.tenant.edit", null);
       const to = req.testNumber.replace(/[\s()-]/g, "");
       if (!isE164(to))

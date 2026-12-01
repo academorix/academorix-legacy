@@ -204,6 +204,70 @@ export namespace contracts {
         canMoveAcademies: boolean
     }
 
+    /**
+     * Someone the owner may offer ownership to: an admin with a verified address.
+     */
+    export interface OwnershipCandidateWire {
+        userId: string
+        name: string
+    }
+
+    export interface OwnershipPersonWire {
+        /**
+         * `usr_…`
+         */
+        userId: string
+
+        /**
+         * Their display name (the offerer and the person offered it see each other's).
+         */
+        name: string
+    }
+
+    export interface OwnershipTransferWire {
+        /**
+         * `otr_…`
+         */
+        id: string
+
+        /**
+         * academy | organization
+         */
+        of: string
+
+        /**
+         * pending | accepted | declined | cancelled | expired (an open offer past its 7 days reads expired).
+         */
+        status: string
+
+        from: OwnershipPersonWire
+        to: OwnershipPersonWire
+        /**
+         * admin | leave: what the person who offered it holds once it is accepted.
+         */
+        afterwards: string
+
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+        /**
+         * offerer | recipient | owner: how the caller relates to it.
+         */
+        viewer: string
+    }
+
+    export interface OwnershipViewWire {
+        /**
+         * The open offer the caller may see, or null.
+         */
+        transfer: OwnershipTransferWire | null
+
+        /**
+         * Whether the caller may make an offer now (they own it directly and none is open).
+         */
+        canOffer: boolean
+    }
+
     export interface ScopeLabelOverrideWire {
         label?: string
         pluralLabel?: string
@@ -349,5 +413,111 @@ export namespace contracts {
          * The academy's home data region (ADR 0046): a registry id, e.g. `uae`. Read-only.
          */
         dataRegion: string
+    }
+
+    export type WorkforceTaskState = "open" | "done" | "cancelled"
+
+    /**
+     * A duty task: a checklist item on a shift, or for one staff member on a day. Version 1 of the shape,
+     * served by workforce's `/workforce/tasks` endpoints. The title is the academy's own words
+     * (1..120 characters on one line); a task never names a child.
+     */
+    export interface WorkforceTaskWire {
+        id: string
+        /**
+         * The shift it belongs to (`wsh_…`); null for a task given to a person directly.
+         */
+        shiftId: string | null
+
+        /**
+         * Who it is for (`usr_…`); null = whoever is on the shift.
+         */
+        staffId: string | null
+
+        title: string
+        /**
+         * The local date it is due (YYYY-MM-DD); with a shift, the shift's start date.
+         */
+        dueOn: string
+
+        state: WorkforceTaskState
+        doneBy: string | null
+        doneAt: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+    }
+
+    /**
+     * One worked stretch: an `in` paired with the next `out`, or an assigned shift with no clock.
+     */
+    export interface WorkforceTimesheetEntryWire {
+        /**
+         * The local date (academy time zone) of the clock-in, or of the out / the shift when there is none.
+         */
+        date: string
+
+        /**
+         * The shift the stretch belongs to (`wsh_…`); null for work outside any shift.
+         */
+        shiftId: string | null
+
+        /**
+         * The clock events paired (`wck_…`); null when that side is missing.
+         */
+        inEventId: string | null
+
+        outEventId: string | null
+        inAt: string | null
+        outAt: string | null
+        /**
+         * Whole minutes between `inAt` and `outAt`; 0 when either side is missing.
+         */
+        workedMinutes: number
+
+        /**
+         * The shift's length in whole minutes; null with no shift.
+         */
+        scheduledMinutes: number | null
+
+        flags: WorkforceTimesheetFlag[]
+    }
+
+    /**
+     * What a timesheet entry says about itself. From the pairing: `missing_in` (an out with no in before it),
+     * `missing_out` (an in never closed), `in_progress` (an in whose shift has not ended yet), `no_clock` (an
+     * assigned shift that ended with no clock event at all). From the events: `manual` (a manager entered one
+     * of its events), `not_at_venue` (a phone event checked away from the venue), `no_shift` (worked outside
+     * any shift), `late`, `early`, `offline`, `off_site`, `remote`. From the sums: `overtime` (worked more than
+     * the shift's length).
+     */
+    export type WorkforceTimesheetFlag = "missing_in" | "missing_out" | "in_progress" | "no_clock" | "manual" | "not_at_venue" | "no_shift" | "late" | "early" | "offline" | "off_site" | "remote" | "overtime"
+
+    /**
+     * One person's timesheet for a range of local dates.
+     */
+    export interface WorkforceTimesheetWire {
+        staffId: string
+        /**
+         * Inclusive local dates.
+         */
+        from: string
+
+        to: string
+        entries: WorkforceTimesheetEntryWire[]
+        /**
+         * Sum of the entries' worked minutes.
+         */
+        workedMinutes: number
+
+        /**
+         * Sum of the lengths of the distinct shifts the entries belong to.
+         */
+        scheduledMinutes: number
+
+        /**
+         * Entries that need a person to look (any flag other than late, early, offline, off_site, remote).
+         */
+        exceptions: number
     }
 }

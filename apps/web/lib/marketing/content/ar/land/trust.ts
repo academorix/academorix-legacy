@@ -61,7 +61,7 @@ export const STRINGS: Record<string, string> = {
     "صدر كل بيانات الأكاديمية، أو نزل تقرير البيانات، في أي وقت.",
   "Map: where academy data is stored and processed": "خريطة: أين تخزن بيانات الأكاديمية وأين تعالج",
   "Processed, not used to train models": "تعالج ولا تستخدم لتدريب النماذج",
-  "The console, the apps and your academy website.": "وحدة التحكم والتطبيقات وموقع أكاديميتك.",
+  "The console, the apps and your academy website.": "لوحة التحكم والتطبيقات وموقع أكاديميتك.",
   "What you enter is hosted on Google Cloud in Doha, Qatar":
     "ما تدخله يُستضاف على Google Cloud في الدوحة، قطر",
   [`Assistant questions leave ${DL_EN.country} only if your academy turns the Assistant on`]: `أسئلة المساعد لا تغادر ${DL_AR.country} إلا إذا فعلت أكاديميتك المساعد`,
@@ -264,7 +264,7 @@ export const STRINGS: Record<string, string> = {
   "Everything that moves is wrapped in TLS, and everything stored is encrypted: databases, backups and the files families upload.":
     "كل ما يتحرك مغلف بـ TLS، وكل ما يخزن مشفر: قواعد البيانات والنسخ الاحتياطية والملفات التي ترفعها العائلات.",
   "TLS for every connection to the console, apps and website":
-    "TLS لكل اتصال بوحدة التحكم والتطبيقات والموقع",
+    "TLS لكل اتصال بلوحة التحكم والتطبيقات والموقع",
   "Databases, backups and file storage encrypted at rest":
     "قواعد البيانات والنسخ الاحتياطية وتخزين الملفات مشفرة عند التخزين",
   "Files kept in a private store, opened by short-lived signed links, never public addresses":
@@ -273,7 +273,7 @@ export const STRINGS: Record<string, string> = {
   "Bank details masked everywhere; a full value leaves only in an audited export":
     "التفاصيل البنكية مخفية في كل مكان؛ ولا تخرج القيمة الكاملة إلا في تصدير مدقق",
   "Backups in the console's data settings: automatic backups of databases and files in Doha, Qatar, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
-    "النسخ الاحتياطية في إعدادات البيانات بوحدة التحكم: نسخ احتياطي تلقائي لقواعد البيانات والملفات في الدوحة، قطر، واستعادة إلى أي لحظة مفعلة، وتدريب على الاستعادة مجدول، وتشفير أثناء النقل وعند التخزين.",
+    "النسخ الاحتياطية في إعدادات البيانات بلوحة التحكم: نسخ احتياطي تلقائي لقواعد البيانات والملفات في الدوحة، قطر، واستعادة إلى أي لحظة مفعلة، وتدريب على الاستعادة مجدول، وتشفير أثناء النقل وعند التخزين.",
   [`are stored ${DL_EN.short}, like the records, with point-in-time recovery.`]: `تُخزَّن ${DL_AR.short} مثل السجلات، مع استعادة إلى أي لحظة.`,
   "Access control and roles": "التحكم بالوصول والأدوار",
   "Each person sees what their job needs": "يرى كل شخص ما تحتاجه مهمته",
@@ -421,7 +421,7 @@ export const STRINGS: Record<string, string> = {
   "Where each kind is kept": "أين يحفظ كل نوع",
   "Shown in your own settings, checked daily": "يظهر في إعداداتك، ويفحص يوميا",
   "You do not have to take this page's word for it. The console lists each kind of data, where it is stored and where it is processed.":
-    "لا يلزمك أن تصدق كلام هذه الصفحة. تعرض وحدة التحكم كل نوع من البيانات، وأين يخزن وأين يعالج.",
+    "لا يلزمك أن تصدق كلام هذه الصفحة. تعرض لوحة التحكم كل نوع من البيانات، وأين يخزن وأين يعالج.",
   "Hosted in Doha, Qatar: records, files, video, backups and logs":
     "مستضافة في الدوحة، قطر: السجلات والملفات والفيديو والنسخ الاحتياطية والسجلات",
   "One exception, switched off by one toggle": "استثناء واحد، يغلق بمفتاح واحد",
@@ -454,8 +454,8 @@ export const STRINGS: Record<string, string> = {
   "A short list, each with a reason": "قائمة قصيرة، لكل بند سبب",
   "Everything else stays in the cell. These are the services that need a piece of data to do their job, and what each one receives.":
     "كل شيء آخر يبقى في الخلية. هذه هي الخدمات التي تحتاج قطعة من البيانات لتؤدي عملها، وما يتلقاه كل منها.",
-  "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back and nothing is stored there.":
-    "سؤال بعد حذف بيانات التواصل وأرقام الهوية منه. لا سجلات طبية ولا سجلات حماية أبدا، وبيانات الطفل فقط بموافقة العائلة على الذكاء الاصطناعي. تعود الإجابة ولا يخزن هناك شيء.",
+  "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back; Anthropic keeps the request for its standard retention period.":
+    "سؤال بعد حذف بيانات التواصل وأرقام الهوية منه. لا سجلات طبية ولا سجلات حماية أبدا، وبيانات الطفل فقط بموافقة العائلة على الذكاء الاصطناعي. تعود الإجابة، وتحتفظ Anthropic بالطلب طوال مدة الاحتفاظ المعتادة لديها.",
   "Payments are made through Stripe, to the academy's own account.":
     "تتم المدفوعات عبر Stripe، إلى حساب الأكاديمية نفسها.",
   "Payment details, never stored by us": "بيانات الدفع، ولا نخزنها نحن أبدا",
@@ -490,9 +490,9 @@ export const STRINGS: Record<string, string> = {
     "يسأل أحدهم المساعد شيئا في التطبيق، في واحد من تسعة أماكن.",
   "Contact details removed": "حذف بيانات التواصل",
   [`Email addresses and ID numbers are stripped before anything leaves ${DL_EN.country}.`]: `تحذف عناوين البريد وأرقام الهوية قبل أن يغادر أي شيء ${DL_AR.country}.`,
-  "Processed, not stored": "تعالج ولا تخزن",
-  "The model reads the facts it needs in the US or EU, and keeps nothing.":
-    "يقرأ النموذج الوقائع التي يحتاجها في الولايات المتحدة أو الاتحاد الأوروبي، ولا يحتفظ بشيء.",
+  "Processed in the EU or the US": "تعالج في الاتحاد الأوروبي أو الولايات المتحدة",
+  "The model reads the facts it needs. Amazon Bedrock doesn't pass them to the model maker; the Claude API keeps requests for its standard retention period.":
+    "يقرأ النموذج الوقائع التي يحتاجها. لا تمرّرها Amazon Bedrock إلى الشركة المطوِّرة للنموذج، وتحتفظ Claude API بالطلبات طوال مدة الاحتفاظ المعتادة لديها.",
   "The answer comes back": "تعود الإجابة",
   "It appears in the app with its sources. Your records never moved.":
     "تظهر في التطبيق مع مصادرها. وسجلاتك لم تتحرك.",

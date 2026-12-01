@@ -17,6 +17,11 @@
       "types": "./dist/names.d.mts",
       "default": "./dist/names.mjs"
     },
+    "./opening": {
+      "academorix-source": "./src/opening.ts",
+      "types": "./dist/opening.d.mts",
+      "default": "./dist/opening.mjs"
+    },
     "./person": {
       "academorix-source": "./src/person.ts",
       "types": "./dist/person.d.mts",
@@ -39,6 +44,10 @@
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
+  },
+  "dependencies": {
+    "@academorix/domain": "workspace:^",
+    "@academorix/logic": "workspace:^"
   },
   "peerDependencies": {
     "@gravity-ui/icons": "catalog:",

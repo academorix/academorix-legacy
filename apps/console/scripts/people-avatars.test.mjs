@@ -162,6 +162,10 @@ function personLetters(s, { helperAllowed = false } = {}) {
  */
 const NON_PERSON_MARKS = {
   "components/auth/auth-frame.tsx": "the academy on the sign-in frame, before its logo loads",
+  "components/auth/realm-academies.tsx":
+    "an academy of the organization on the sign-in frame, before its logo loads",
+  "routes/choose-realm.tsx":
+    "a place (an academy or an organization) to sign in to, before its logo loads",
   "components/onboarding/academy-chip.tsx": "the academy being set up",
   "components/dashboard/map/venue-map.tsx": "a venue or branch pin on the map",
   "components/dashboard/community/stories.tsx":
@@ -309,12 +313,14 @@ describe("no screen draws a person's letters, in any spelling", () => {
 describe("the cast heads", () => {
   const CONSOLE_CAST = fileURLToPath(new URL("../public/cast/", import.meta.url));
   const WEB_CAST = fileURLToPath(new URL("../../web/public/cast/", import.meta.url));
-  const UI_PERSON = fileURLToPath(
-    new URL("../../../packages/academorix/ui/src/person.ts", import.meta.url),
+  const CAST_SOURCE = fileURLToPath(
+    new URL("../../../packages/academorix/domain/src/cast.ts", import.meta.url),
   );
 
   test("every head the default can pick is served from /cast, byte-equal to the landing's", () => {
-    const ids = [...readFileSync(UI_PERSON, "utf8").matchAll(/"(char-[a-z]+)",/g)].map((m) => m[1]);
+    const ids = [...readFileSync(CAST_SOURCE, "utf8").matchAll(/"(char-[a-z]+)",/g)].map(
+      (m) => m[1],
+    );
     assert.equal(ids.length, 8, "CAST_IDS");
     const served = readdirSync(CONSOLE_CAST).filter((f) => f.endsWith(".webp"));
     assert.deepEqual(served.sort(), ids.map((id) => `${id}.webp`).sort());

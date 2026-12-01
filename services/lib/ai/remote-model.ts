@@ -33,6 +33,10 @@ export interface RemoteStepRequest {
   conversationId?: string | null;
   /** The question's attachments: file ids only (the engine signs and adds them itself). */
   attachments?: string[];
+  /** The channel the question serves (ACA-2751); absent = in the app. */
+  channel?: string;
+  /** The Assistant's quality mode (ACA-1515): a mode word, never a model. */
+  qualityMode?: string | null;
 }
 export interface RemoteStepFrame {
   t: string;
@@ -124,6 +128,17 @@ export interface RemoteModelOptions {
    * engine checks each again and adds it to the question as a short-lived signed link.
    */
   attachments?: readonly string[];
+  /**
+   * The channel the question serves (ACA-2751): "whatsapp", "telegram", "email", "apple" or
+   * "brief", sent with every step so the engine meters it there (the credits are the in-app ones).
+   * Absent or "in_app" = in the app.
+   */
+  channel?: string;
+  /**
+   * The question's quality mode (ACA-1515): "fast", "balanced" or "smart", sent with every step.
+   * The engine checks it against the academy's lock on each step; absent = the academy's default.
+   */
+  qualityMode?: string | null;
   onStepDone?: (d: RemoteStepDone) => void;
 }
 
@@ -185,6 +200,8 @@ export function remoteModel(o: RemoteModelOptions): RemoteModel {
             ...(o.mode === "web" ? { mode: "web" } : {}),
             ...(o.conversationId ? { conversationId: o.conversationId } : {}),
             ...(o.attachments?.length ? { attachments: [...o.attachments] } : {}),
+            ...(o.channel && o.channel !== "in_app" ? { channel: o.channel } : {}),
+            ...(o.qualityMode ? { qualityMode: o.qualityMode } : {}),
           });
           let ended = false;
           for await (const f of sock) {

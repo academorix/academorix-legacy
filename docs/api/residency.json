@@ -49,7 +49,7 @@
    "placeConfirmed": true,
    "personalData": [
     "web traffic and form submissions",
-    "Chatwoot and Twenty traffic through the Tunnel"
+    "Twenty traffic through the Tunnel"
    ],
    "group": "in_use",
    "status": "live",
@@ -365,9 +365,9 @@
   },
   {
    "key": "bedrock",
-   "name": "Amazon Bedrock (Z.ai GLM-5)",
+   "name": "Amazon Bedrock",
    "category": "ai",
-   "purpose": "A second AI model provider for the same AI features.",
+   "purpose": "Academorix AI: the default provider for the same drafts, answers and summaries.",
    "where": "eu",
    "place": "European Union (eu-north-1)",
    "placeConfirmed": true,
@@ -376,14 +376,14 @@
    ],
    "group": "available_off",
    "status": "off",
-   "turnedOnBy": "operator",
-   "note": "A platform flag, off; the same recorded exception as Anthropic."
+   "turnedOnBy": "academy",
+   "note": "The default AI provider since 26 Nov 2026 (ACA-2391), off until the academy turns AI on; the same recorded exception as Anthropic. Processing stays in eu-north-1 (Stockholm), and Amazon Bedrock does not pass inputs or outputs to the model maker. For an academy that has not chosen a provider, a call without athlete data that Amazon Bedrock cannot answer (a timeout, an overload or a server error) is tried once on Anthropic; a call with athlete data never is (ACA-2892). The provider is always on in staging and production (owner ruling, 30 Nov 2026): no academy or user override turns it off; an operator's global off is the incident kill switch, and then a request with athlete data is refused."
   },
   {
    "key": "anthropic",
    "name": "Anthropic (Claude API)",
    "category": "ai",
-   "purpose": "Academorix AI: drafts, answers and summaries for staff and families.",
+   "purpose": "Academorix AI: drafts, answers and summaries for staff and families, when the academy chooses it instead of the default, for web searches, or, for requests without athlete data, when Amazon Bedrock is unavailable.",
    "where": "us",
    "place": "United States",
    "placeConfirmed": true,
@@ -395,7 +395,7 @@
    "group": "available_off",
    "status": "off",
    "turnedOnBy": "academy",
-   "note": "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us); nothing is stored there."
+   "note": "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us). Zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies. The second provider since 26 Nov 2026 (ACA-2391): used when the academy chooses it, for web searches (Amazon Bedrock cannot search), and, for an academy that has not chosen a provider, as the automatic fallback when Amazon Bedrock is unavailable, for requests without athlete data only (ACA-2892)."
   },
   {
    "key": "videoAnalysisWorker",
@@ -631,7 +631,6 @@
   "Amazon SES",
   "Amazon Web Services (databases, files)",
   "Apple Wallet",
-  "Chatwoot (self-hosted support chat)",
   "GlitchTip (self-hosted)",
   "GuardDuty malware protection",
   "Turborepo remote cache (self-hosted)",

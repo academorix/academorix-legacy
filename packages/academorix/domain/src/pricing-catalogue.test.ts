@@ -345,7 +345,8 @@ describe("add-on prices by plan (table 2.4)", () => {
     expect(ADD_ONS.branded_app.billing).toBe("year");
     expect(ADD_ONS.sms_sender_ae.launchState).toBe("live");
     expect(ADD_ONS.sms_sender_sa.launchState).toBe("live");
-    expect(ADD_ONS.ads_connector.launchState).toBe("live");
+    // CTO 28 Nov: the Ads connector is off sale until it connects something.
+    expect(ADD_ONS.ads_connector.launchState).toBe("soon");
   });
 
   it("every amount is a non-negative integer in every currency", () => {
@@ -699,9 +700,12 @@ describe("fix round (review 2026-11-14)", () => {
   });
 });
 
-describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542)", () => {
-  /** An add-on that is not Live, with the plan's reason. Empty today: add one here, or it fails. */
-  const COMING_ADD_ONS: Readonly<Record<string, string>> = {};
+describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542) unless named Coming", () => {
+  /** An add-on that is not Live, with the reason. Add one here, or it fails. */
+  const COMING_ADD_ONS: Readonly<Record<string, string>> = {
+    ads_connector:
+      "CTO 28 Nov: off sale until it connects something (ACA-1416 runs on local fakes until its DPIA is signed)",
+  };
 
   it("no add-on is left Coming unless the plan says so", () => {
     const notLive = ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState !== "live");
@@ -715,11 +719,15 @@ describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542)", () 
       expect(Object.values(ADD_ONS[id].perPlan).every((on) => on.kind === "contract")).toBe(true);
   });
 
-  it("the priced add-ons are Live", () => {
+  it("the priced add-ons are Live, except the ones named Coming above", () => {
     const priced = ADD_ON_IDS.filter((id) =>
       Object.values(ADD_ONS[id].perPlan).some((on) => on.kind === "price"),
     );
     expect(priced.length).toBeGreaterThan(0);
-    expect(priced.filter((id) => ADD_ONS[id].launchState !== "live")).toEqual([]);
+    expect(
+      priced.filter((id) => ADD_ONS[id].launchState !== "live" && !(id in COMING_ADD_ONS)),
+    ).toEqual([]);
+    for (const id of Object.keys(COMING_ADD_ONS))
+      expect(ADD_ON_IDS.find((x) => x === id && ADD_ONS[x].launchState === "soon")).toBe(id);
   });
 });

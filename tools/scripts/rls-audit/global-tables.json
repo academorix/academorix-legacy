@@ -1,11 +1,13 @@
 {
   "_": "Tables that carry a tenant_id but are global by design (code-enforced access, no RLS). Each list mirrors the global-table assertion in that service's migrations.test.ts (person_registry: person-registry.test.ts); adding a table here without that test is a finding.",
+  "assistant": ["assistant_channel_routes"],
   "calendar_sync": ["calendar_channels", "calendar_oauth_states"],
   "commerce": ["known_tenants", "provider_refs", "stripe_events"],
   "community": ["known_tenants"],
   "development": ["known_tenants", "share_tokens"],
   "documents": ["known_tenants"],
   "files": ["export_expiry", "object_cleanup", "scan_queue"],
+  "facilities": ["hire_known_tenants"],
   "finance": ["known_tenants"],
   "frontdesk": ["desk_tenants"],
   "marketing": ["known_tenants", "site_connect_requests", "site_schedule_due"],
@@ -16,7 +18,7 @@
   "reports": ["schedule_index"],
   "safety": ["known_tenants"],
   "scheduling": ["feed_tokens"],
-  "support": ["impersonation_requests", "impersonation_sessions"],
+  "support": ["impersonation_requests", "impersonation_sessions", "ops_proposals"],
   "video_analysis": ["known_tenants"],
   "wearables": ["footbar_users", "oauth_states"]
 }

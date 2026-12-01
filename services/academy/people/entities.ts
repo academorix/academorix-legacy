@@ -6,6 +6,7 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
+import type { GuardianAttestationEvidence, TrialVideoConsent } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -108,13 +109,25 @@ export const GuardianLinkRow = defineEntity({
     consents: p.json<Consents>(),
     consentLog: p.json<ConsentLog>(),
     custodyNote: p.text().nullable(),
+    /**
+     * The academy's record under its custody notes (ACA-2776, migration 29): false when this
+     * guardian holds no parental authority, so they can't help the child back into their own
+     * login. Staff set it; true for every existing link.
+     */
+    parentalAuthority: p.boolean().fieldName("parental_authority").default(true),
     canPickUp: p.boolean(),
     communication: p.json<Communication>(),
     /**
-     * pending_claim | pending_confirmation | active | suspended — only `active` grants family
-     * access (spec 052; see core.ts `newLinkStatus`).
+     * pending_claim | pending_confirmation | active | suspended | former — only `active` grants
+     * family access (spec 052; see core.ts `newLinkStatus`). `former`: the athlete turned 18 and
+     * took over (ACA-2775, handover.ts).
      */
     status: p.text(),
+    /**
+     * What an athlete who took over gave this former guardian back (`payments`; `everything` makes
+     * the link `active` again). Empty for every other link (migration 28).
+     */
+    shared: p.array().columnType("text[]").defaultRaw("'{}'"),
     createdAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },
@@ -136,11 +149,14 @@ export const FamilyInviteRow = defineEntity({
     athleteIds: p.array().columnType("uuid[]"),
     guardianUserId: publicIdRef("user"),
     guardianEmail: p.text(),
-    /** email | paper */
+    /** email | paper | sms (`sms`: a guardian's help, by text only to the athlete's verified number, ACA-2776) */
     channel: p.text(),
     tokenHash: p.text(),
     expiresAt: p.datetime().columnType("timestamptz"),
-    /** sent | accepted | revoked | expired */
+    /**
+     * held | awaiting_approval | sent | accepted | revoked | expired. `awaiting_approval`: a minor's
+     * own-login invite staff sent, waiting for a guardian's yes (ACA-2775, own-login-invites.ts).
+     */
     status: p.text(),
     resendCount: p.integer(),
     resendDay: p.date().nullable(),
@@ -150,6 +166,36 @@ export const FamilyInviteRow = defineEntity({
     updatedAt: p.datetime().columnType("timestamptz"),
     acceptedAt: p.datetime().columnType("timestamptz").nullable(),
     revokedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** The guardian who said yes to a minor's own-login invite, and when (ACA-2775). */
+    approvedBy: publicIdRef("user").nullable(),
+    approvedAt: p.datetime().columnType("timestamptz").nullable(),
+    /**
+     * ACA-2550 (migration 30): the invitee's 18+ and authority attestation, set when they accepted
+     * a guardian invite (who, when, text version); null before that, for an own-login invite, or
+     * when none was given while `people.guardianAttestation` was off.
+     */
+    guardianAttestation: p.json<GuardianAttestationEvidence>().nullable(),
+  },
+});
+
+/**
+ * The 18th-birthday handover job's record (ACA-2775, handover.ts): one row per athlete and stage
+ * (`notice` | `handed_over`), so a rerun never tells anyone twice or flips twice. `completedAt` is
+ * set once the notices and events after the commit went out. `formerGuardianIds` holds user row
+ * uuids (toPublicId("user", …) at the boundary).
+ */
+export const AthleteHandoverRow = defineEntity({
+  name: "AthleteHandoverRow",
+  tableName: "athlete_handovers",
+  filters: tenantFilters(),
+  properties: {
+    ...tenantColumns(),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    stage: p.text().primary(),
+    academyDay: p.date(),
+    formerGuardianIds: p.array().columnType("uuid[]").defaultRaw("'{}'"),
+    createdAt: p.datetime().columnType("timestamptz"),
+    completedAt: p.datetime().columnType("timestamptz").nullable(),
   },
 });
 
@@ -438,15 +484,7 @@ export const TrialCandidateRow = defineEntity({
     invitedAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
     /** Trial-day video (video.trialDay, migration 16): the recorded consent; null = never asked. */
-    videoConsent: p
-      .json<{
-        granted: boolean;
-        givenBy: "guardian" | "trialist";
-        recordedByUserId: string;
-        recordedAt: string;
-        textVersion: string;
-      }>()
-      .nullable(),
+    videoConsent: p.json<TrialVideoConsent>().nullable(),
   },
 });
 
@@ -500,6 +538,20 @@ export const RegistrationRow = defineEntity({
         waitlistEntryId: string | null;
       }>()
       .nullable(),
+    /**
+     * ACA-1912 (migration 26): what people knows about the request's kit (`KitState` in
+     * `crm/registration-kit-rules.ts`). The column defaults to NULL (unknown); the create path sets
+     * `none` explicitly. Only the create writes it through the ORM: the hand-out and its settle
+     * move it with conditional SQL (`crm/registration-kit-outbox.ts`), and a decision reads it
+     * under the row lock, never from this property.
+     */
+    kitState: p.text().nullable(),
+    /**
+     * ACA-2550 (migration 30): the requesting guardian's 18+ and authority attestation (who, when,
+     * text version), written with the request; null for the front desk, older rows, or none given
+     * while `people.guardianAttestation` was off.
+     */
+    guardianAttestation: p.json<GuardianAttestationEvidence>().nullable(),
   },
 });
 
@@ -591,13 +643,85 @@ export const SweepScheduleRow = defineEntity({
   },
 });
 
+/**
+ * ACA-2584 (CTO ruling, FIG-88): the Consent Centre's current answer per athlete for the kinds
+ * people used to keep on guardian links (photo, emergency_treatment, transport), mirrored from
+ * safety's `consent-changed` and the guardian's own write. people never decides a consent here.
+ */
+export const AthleteConsentRow = defineEntity({
+  name: "AthleteConsentRow",
+  tableName: "athlete_consents",
+  filters: tenantFilters(),
+  properties: {
+    ...tenantColumns(),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    kind: p.text().primary(),
+    /** The answer in force when announced (ACA-1883), never the raw yes. */
+    granted: p.boolean(),
+    /** When an in-force yes stops counting on its own (end of a photo grace); null: no end. */
+    inForceUntil: p.datetime().columnType("timestamptz").nullable(),
+    /** person | paper | paper_legacy */
+    basis: p.text(),
+    decidedAt: p.datetime().columnType("timestamptz"),
+    byUser: publicIdRef("user").nullable(),
+    /**
+     * D1 (ACA-2584): the latest decision on record when announced, and when safety read the
+     * answer. The mirror keeps the greater (decisions_through, resolved_at), never the newer
+     * `decidedAt` (a standing guardian no can be older than the desk yes it outranks).
+     */
+    decisionsThrough: p.datetime().columnType("timestamptz").nullable(),
+    resolvedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not confirmed". */
+    unattributed: p.boolean().default(false),
+    /** R2: a paper form received after a guardian's own no, waiting for the guardian to confirm. */
+    pendingPaper: p.boolean().default(false),
+    updatedAt: p.datetime().columnType("timestamptz").defaultRaw("now()"),
+  },
+});
+
+/** The academies whose staff-recorded consents were handed to the Consent Centre (once). */
+export const ConsentLegacyExportRow = defineEntity({
+  name: "ConsentLegacyExportRow",
+  tableName: "consent_legacy_exports",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    exportedAt: p.datetime().columnType("timestamptz"),
+    rowCount: p.integer(),
+  },
+});
+
+/**
+ * One athlete-import run that created athletes (row MS-1e / ACA-688): who ran it, when, and the athlete ids it created, so the run can
+ * be undone. Ids only; no name or contact is kept here.
+ */
+export const ImportBatchRow = defineEntity({
+  name: "ImportBatchRow",
+  tableName: "import_batches",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("importBatch"),
+    ...tenantColumns(),
+    kind: p.text(),
+    runKey: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: p.datetime().columnType("timestamptz"),
+    status: p.text(),
+    createdIds: p.json<string[]>(),
+    undoneAt: p.datetime().columnType("timestamptz").nullable(),
+    undoneBy: publicIdRef("user").nullable(),
+  },
+});
+
 export const PEOPLE_ENTITIES = [
+  ImportBatchRow,
   AthleteRow,
   StatusChangeRow,
   GuardianRow,
   GuardianLinkRow,
   FamilyInviteRow,
   FamilyInviteInboxRow,
+  AthleteHandoverRow,
   DocumentRow,
   EnrollmentRow,
   TransferRow,
@@ -613,11 +737,15 @@ export const PEOPLE_ENTITIES = [
   OfferRow,
   TenantRootRow,
   SweepScheduleRow,
+  AthleteConsentRow,
+  ConsentLegacyExportRow,
 ];
 
 export type Athlete = InferEntity<typeof AthleteRow>;
 export type GuardianLinkEntity = InferEntity<typeof GuardianLinkRow>;
+export type AthleteConsentEntity = InferEntity<typeof AthleteConsentRow>;
 export type FamilyInviteEntity = InferEntity<typeof FamilyInviteRow>;
+export type AthleteHandoverEntity = InferEntity<typeof AthleteHandoverRow>;
 export type GuardianEntity = InferEntity<typeof GuardianRow>;
 export type DocumentEntity = InferEntity<typeof DocumentRow>;
 export type EnrollmentEntity = InferEntity<typeof EnrollmentRow>;

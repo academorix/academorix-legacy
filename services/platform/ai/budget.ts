@@ -5,6 +5,7 @@ import { config } from "~encore/clients";
 
 import { coded } from "../../lib/errors";
 import { notifyBudgetAlert } from "./budget-alerts";
+import type { AiPlatformBudgetWire } from "./credits-wire";
 import { getOrm } from "./orm";
 
 /*
@@ -65,6 +66,10 @@ export async function platformSpend(month: string = aiCreditMonth()): Promise<nu
 /** Pure: whether spend has reached a ceiling (0 = no ceiling). */
 export const budgetReached = (spendMicros: number, capMicros: number): boolean =>
   capMicros > 0 && spendMicros >= capMicros;
+
+/** Pure: whole percent of a ceiling used, rounded down; null when there is no ceiling (0). */
+export const budgetPercent = (spendMicros: number, capMicros: number): number | null =>
+  capMicros > 0 ? Math.floor((whole(spendMicros) * 100) / capMicros) : null;
 
 /** Refuse a new question or one-shot call once this month's platform spend reached the ceiling. */
 export async function assertMonthlyBudget(): Promise<void> {
@@ -128,11 +133,8 @@ async function publicDailyCapMicros(): Promise<number> {
 export const utcDayStart = (now: Date): Date =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
-/** Refuse a public help question once today's public spend reached the daily cap. */
-export async function assertPublicDailyCap(now: Date = new Date()): Promise<void> {
-  const cap = await publicDailyCapMicros();
-  if (cap <= 0)
-    throw coded.resourceExhausted("ai_public_help_daily_cap_reached", AI_PUBLIC_DAILY_CAP_REACHED);
+/** Today's (UTC) public help chat spend, micro-US$. */
+async function publicSpendToday(now: Date): Promise<number> {
   const rows = await (
     await getOrm()
   ).em
@@ -143,6 +145,47 @@ export async function assertPublicDailyCap(now: Date = new Date()): Promise<void
         WHERE bucket = 'public' AND created_at >= ?`,
       [utcDayStart(now)],
     );
-  if (Number(rows[0]?.cost ?? 0) >= cap)
+  return Number(rows[0]?.cost ?? 0);
+}
+
+/** Refuse a public help question once today's public spend reached the daily cap. */
+export async function assertPublicDailyCap(now: Date = new Date()): Promise<void> {
+  const cap = await publicDailyCapMicros();
+  if (cap <= 0)
     throw coded.resourceExhausted("ai_public_help_daily_cap_reached", AI_PUBLIC_DAILY_CAP_REACHED);
+  if ((await publicSpendToday(now)) >= cap)
+    throw coded.resourceExhausted("ai_public_help_daily_cap_reached", AI_PUBLIC_DAILY_CAP_REACHED);
+}
+
+/**
+ * The owner's cap reading for the Ops AI spend screen (ACA-1400, AI-D15): the monthly ceiling and
+ * this month's spend against it, the operator alerts already sent, and the public help chat's
+ * daily cap with today's spend. The same figures the 80% / 100% alert and the gates use; read as
+ * the caller (the flags are global, so an operator reads the platform's value). Money only.
+ */
+export async function platformBudgetReading(now: Date = new Date()): Promise<AiPlatformBudgetWire> {
+  const month = aiCreditMonth(now);
+  const [capMicros, spendMicros, publicDailyCap, publicTodayMicros, alerts] = await Promise.all([
+    monthlyCapMicros(),
+    platformSpend(month),
+    publicDailyCapMicros(),
+    publicSpendToday(now),
+    (await getOrm()).em
+      .fork()
+      .getConnection()
+      .execute<{ threshold: string | number }[]>(
+        "SELECT threshold FROM ai_platform_budget_alerts WHERE month = ? ORDER BY threshold",
+        [month],
+      ),
+  ]);
+  return {
+    month,
+    capMicros,
+    spendMicros,
+    percent: budgetPercent(spendMicros, capMicros),
+    reached: budgetReached(spendMicros, capMicros),
+    alertsSent: alerts.map((r) => Number(r.threshold)),
+    publicDailyCapMicros: publicDailyCap,
+    publicTodayMicros,
+  };
 }

@@ -1,14 +1,46 @@
-import type { DocumentReviewState, Id, SignatureRequestStatus } from "@academorix/domain";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { DocumentReviewState } from "@academorix/domain";
 
 import type { AcademorixClient } from "../client";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 
+import { useDocumentTemplateList } from "../generated/hooks/documents";
+
 /*
  * Documents & e-signature hooks. Reads sit under "documents"; a write refreshes documents
  * plus M2's athlete reads (a record's state changed), the approvals inbox and the audit log.
+ *
+ * Generated (ACA-183): 6 reads and 8 writes come from `generated/hooks/documents.ts`
+ * (`pnpm gen:hooks`; resource "documents" in services/endpoints.json, the "documents" domain of
+ * hooks.config.json). Each read is keyed ["documents", <name>, params]; a write refreshes
+ * "documents" and the roots it listed before (athlete, admin, frontDesk, family, audit,
+ * notifications). `documentsKeys` below are the hand-shaped keys the console's own queue query
+ * still uses; every one sits under "documents", so a write refreshes it. This file keeps the
+ * names and arguments screens import.
+ *
+ * Stays here, with its reason:
+ *   - `useAttachDocumentFile`: the registry's file endpoint is the upload flow (request, signed
+ *     PUT, complete, attach), which one registry entry cannot describe.
  */
+
+export {
+  useDocumentQueue,
+  useDocumentTemplateVersions,
+  useMyDocuments,
+  useSignatureRequest,
+  useSignatureRequests,
+  useRejectDocumentMutation as useRejectDocument,
+  useReplaceDocumentMutation as useReplaceDocument,
+  useRunExpiryRemindersMutation as useRunExpiryReminders,
+  useSaveDocumentTemplateMutation as useSaveDocumentTemplate,
+  useSendForSignatureMutation as useSendForSignature,
+  useSignDocumentMutation as useSignDocument,
+  useDeclineSignatureMutation as useDeclineSignature,
+  useCancelSignatureRequestMutation as useCancelSignatureRequest,
+} from "../generated/hooks/documents";
+
+export const useDocumentTemplates = (includeArchived = false, enabled = true) =>
+  useDocumentTemplateList({ includeArchived }, enabled);
 
 export const documentsKeys = {
   queue: (
@@ -31,86 +63,4 @@ function useDocumentsWrite<K extends keyof AcademorixClient>(method: K) {
   });
 }
 
-export const useDocumentQueue = (
-  q: {
-    state?: DocumentReviewState | "all";
-    expiring?: boolean;
-    athleteId?: Id<"athlete">;
-    uploadedBy?: Id<"user">;
-  } = {},
-  enabled = true,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: documentsKeys.queue(
-      q.state ?? "all",
-      q.expiring ?? false,
-      q.athleteId ?? "",
-      q.uploadedBy ?? "",
-    ),
-    queryFn: () => api.documentQueue(q),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
-};
-export const useMyDocuments = (enabled = true) => {
-  const api = useApi();
-  return useQuery({ queryKey: documentsKeys.mine(), queryFn: () => api.myDocuments(), enabled });
-};
-export const useDocumentTemplates = (includeArchived = false, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: documentsKeys.templates(includeArchived),
-    queryFn: () => api.documentTemplates({ includeArchived }),
-    enabled,
-  });
-};
-export const useDocumentTemplateVersions = (templateId: Id<"documentTemplate"> | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: documentsKeys.versions(templateId ?? ""),
-    queryFn: () => api.documentTemplateVersions(templateId!),
-    enabled: !!templateId,
-  });
-};
-export const useSignatureRequests = (
-  q: {
-    status?: SignatureRequestStatus | "all";
-    athleteId?: Id<"athlete">;
-    templateId?: Id<"documentTemplate">;
-    signerUserId?: Id<"user">;
-  } = {},
-  enabled = true,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: documentsKeys.requests(
-      q.status ?? "all",
-      q.athleteId ?? "",
-      q.templateId ?? "",
-      q.signerUserId ?? "",
-    ),
-    queryFn: () => api.signatureRequests(q),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
-};
-export const useSignatureRequest = (id: Id<"signatureRequest"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: documentsKeys.request(id ?? ""),
-    queryFn: () => api.signatureRequest(id!),
-    enabled: !!id,
-  });
-};
-
-export const useRejectDocument = () => useDocumentsWrite("rejectDocument");
 export const useAttachDocumentFile = () => useDocumentsWrite("attachDocumentFile");
-/** New copy of an expired / rejected record; attach the scan to the returned record. */
-export const useReplaceDocument = () => useDocumentsWrite("replaceDocument");
-export const useRunExpiryReminders = () => useDocumentsWrite("runExpiryReminders");
-export const useSaveDocumentTemplate = () => useDocumentsWrite("saveDocumentTemplate");
-export const useSendForSignature = () => useDocumentsWrite("sendForSignature");
-export const useSignDocument = () => useDocumentsWrite("signDocument");
-export const useDeclineSignature = () => useDocumentsWrite("declineSignature");
-export const useCancelSignatureRequest = () => useDocumentsWrite("cancelSignatureRequest");

@@ -14,7 +14,7 @@ import { OfficialLine } from "@/components/case-kit";
 import { useEditGuard } from "@/components/conflict-guard";
 import { CountedText } from "@/components/fields";
 import { Fact, Facts, Loading } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlayConfirm, OverlaySheet } from "@/components/overlay";

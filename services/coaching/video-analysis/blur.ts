@@ -35,7 +35,7 @@ import type { KindInput } from "./kind-input";
 import { SWITCHED_OFF } from "./kill-switch-rules";
 import { submitCloudRunKindJob } from "./kind-jobs";
 import { inTenant } from "./pipeline";
-import { CLOUDRUN_GPU } from "./runner-choice";
+import { CLOUDRUN_GPU, US_FALLBACK_FLAG } from "./runner-choice";
 
 /*
  * The flow (every step re-checked on the server):
@@ -265,7 +265,7 @@ export async function settleHeldGpuJobs(tenantId: string, now = new Date()): Pro
     );
     if (won !== 1) continue;
     if (gpu === undefined) {
-      const sel = cloudRunSelection(CLOUDRUN_GPU, await storeSwitch("video.gpu.usFallback"));
+      const sel = cloudRunSelection(CLOUDRUN_GPU, await storeSwitch(US_FALLBACK_FLAG));
       gpu = sel.primary ? new CloudRunJobRunner(sel.primary, sel.fallback) : null;
     }
     try {

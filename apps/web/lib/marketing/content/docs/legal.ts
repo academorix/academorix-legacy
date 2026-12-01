@@ -3,10 +3,13 @@
  * how to delete an account (the Play / App Store account-deletion page) and the child safety
  * standards (the Google Play child-safety standards page, ACA-971).
  *
- * Terms, privacy and DPA are version 1.0.1: version 1.0, effective 1 December 2026, approved by the
- * owner in English and Arabic on 23 November 2026 (ACA-2108), with only the company's registered
- * name corrected (28 Nov 2026, ACA-2547, non-material). Their text is NOT written here: it comes from
- * `docs/legal/v1.0.1/*.md` through `tools/scripts/legal-v1.mjs` (`./legal-v1.generated.ts`), so the
+ * Terms, privacy and DPA are version 1.0.2: version 1.0, effective 1 December 2026, approved by the
+ * owner in English and Arabic on 23 November 2026 (ACA-2108), with the company's registered name
+ * corrected (28 Nov 2026, ACA-2547) and the Terms' trial clause and "pilot agreement" naming added
+ * (29 Nov 2026, ACA-2753), both non-material. The Terms print "Version 1.0.2" with no effective date
+ * (a version is in effect from the release that carries it); privacy and the DPA keep their version
+ * line. Their text is NOT written here: it comes from
+ * `docs/legal/v1.0.2/*.md` through `tools/scripts/legal-v1.mjs` (`./legal-v1.generated.ts`), so the
  * page shows the approved text exactly. They are indexed, and final in Arabic (`translationFinal`);
  * in every other language they show the English text with the translation-pending notice
  * (noindex: English prevails).
@@ -39,7 +42,7 @@ import { RETENTION_WINDOWS } from "@academorix/domain";
 import { COMPANY_FACTS, LEGAL_CONTACT_EMAIL } from "@academorix/domain/company-facts";
 
 import { LEGAL_SETTINGS, longDate, type LegalSettings } from "../legal-version";
-import type { LegalDoc, PageDoc, ProseBlock } from "../schema";
+import type { AccountDeletionRequestSection, LegalDoc, PageDoc, ProseBlock } from "../schema";
 
 import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
 import {
@@ -54,10 +57,11 @@ import {
 const UPDATED_V1 = "2026-11-23";
 
 /**
- * Days between a deletion request and the erasure: the registry default of the platform setting
- * `retention.account.deletionGraceDays` (an operator may only lengthen it). The Arabic and Russian
- * texts are keyed by this English sentence, so a changed default fails their coverage test until
- * the text is reviewed and translated again.
+ * Days between a deletion request and the erasure the page states: the registry default of the
+ * platform setting `retention.account.deletionGraceDays` (the promise; identity erases two days
+ * before it, `account-erase-job.ts`). The Arabic and Russian texts are keyed by this English
+ * sentence, so a changed default fails their coverage test until the text is reviewed and
+ * translated again.
  */
 const ACCOUNT_GRACE_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
 
@@ -70,6 +74,9 @@ const ACCOUNT_GRACE_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDay
  */
 const COMPANY = COMPANY_FACTS.legalName;
 const CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
+
+/** How long the website's deletion link works (identity `WEB_DELETION_LINK_MINUTES`). */
+const DELETION_LINK_MINUTES = 60;
 
 const ENTITY = `Academorix is a brand of ${COMPANY}, a limited liability company in the United Arab Emirates.`;
 
@@ -148,6 +155,8 @@ interface LegalSource {
   summary: string;
   shortVersion: string[];
   clauses: Clause[];
+  /** The delete-account page's web request form, between the hero and the text (ACA-2557). */
+  request?: Omit<AccountDeletionRequestSection, "_type" | "_key">;
 }
 
 function legal(opts: LegalSource, confirmed: LegalConfirmation): LegalDoc {
@@ -171,6 +180,9 @@ function legal(opts: LegalSource, confirmed: LegalConfirmation): LegalDoc {
         tone: "default",
         visual: "none",
       },
+      ...(opts.request
+        ? [{ _type: "accountDeletionRequest" as const, _key: "request", ...opts.request }]
+        : []),
       {
         _type: "prose",
         _key: "body",
@@ -300,7 +312,7 @@ const COOKIES_SOURCE: LegalSource = {
           "academorix.console.consent (local storage): remembers your cookie choices.",
           "academorix.console.theme, academorix.console.locale and academorix.console.digits (local storage): your theme, language and number style.",
           "academorix.console.lastActive and academorix.scope.<workspace> (local storage): the last academy workspace and branch or team you opened.",
-          "academorix.settings.scope, academorix.athletes.views, academorix.console.structure.map, academorix.console.focus:<page> and academorix.console.filter-rail:<page> (local storage): layout choices and saved views.",
+          "academorix.settings.scope, academorix.athletes.views, academorix.console.structure.map and academorix.console.filter-rail:<page> (local storage): layout choices and saved views.",
           "academorix.draft.<form> (local storage): unsaved form drafts, removed when you save or discard them.",
           "academorix.console.lastRoute and academorix.console.assistant.thread (session storage): the last settings page and the assistant conversation in the current tab.",
           "academorix.console.token (local storage): used only in demonstration environments to keep a sample session.",
@@ -360,7 +372,10 @@ const COOKIES_SOURCE: LegalSource = {
 
 /* -------------------------------------------------------- delete account */
 
-/** Facts from `services/platform/identity/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
+/**
+ * Facts from `services/platform/identity/account-deletion.ts`, `account-deletion-web.ts` (the form and
+ * its emailed link, ACA-2557) and `account-erase-job.ts`; retention from PRIVACY.
+ */
 const DELETE_ACCOUNT_SOURCE: LegalSource = {
   slug: "delete-account",
   title: "Delete your account",
@@ -372,6 +387,22 @@ const DELETE_ACCOUNT_SOURCE: LegalSource = {
     `Sign-in stops at once. We erase your account data ${ACCOUNT_GRACE_DAYS} days later.`,
     "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.",
   ],
+  request: {
+    anchor: "request",
+    eyebrow: "On the web",
+    title: "Delete your account without the app",
+    body: "Enter the email address of your Academorix account. We email a link to that address; open it and confirm to delete the account.",
+    emailLabel: "Email address",
+    emailPlaceholder: "name@example.com",
+    submit: "Email me the link",
+    note: `The link works for ${DELETION_LINK_MINUTES} minutes and only once. Nothing is deleted until you confirm.`,
+    sentTitle: "Check your email",
+    sentBody: `If an Academorix account uses {email}, we have sent it a link to confirm the deletion. It works for ${DELETION_LINK_MINUTES} minutes. If nothing arrives, check your spam folder or write to ${CONTACT_EMAIL}.`,
+    again: "Use another address",
+    invalidEmail: "Enter a valid email address",
+    limited: "Too many requests. Try again in {seconds} seconds.",
+    failed: "We couldn't send the link. Check your connection and try again.",
+  },
   clauses: [
     {
       anchor: "in-the-app",

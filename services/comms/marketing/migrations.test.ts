@@ -9,6 +9,7 @@ import { getOrm } from "./orm";
 const GLOBAL = [
   "crm_leads",
   "known_tenants",
+  "meta_ad_oauth_states",
   "short_link_codes",
   "site_connect_requests",
   "site_language_reads",
@@ -27,6 +28,8 @@ describe("marketing migrations", () => {
     const s = await rlsState(await getOrm());
     const tenantOwned = [
       "marketing_settings",
+      "meta_ad_connections",
+      "boosts",
       "audiences",
       "templates",
       "campaigns",
@@ -163,6 +166,76 @@ describe("marketing migrations", () => {
         ),
       ),
     ).rejects.toThrow(/content_check|check constraint/);
+  });
+
+  it("a boost keeps Meta's counts and review in range (migration 54)", async () => {
+    const orm = await getOrm();
+    const tenant = newPublicId("tenant");
+    const t = fromPublicId("tenant", tenant);
+    const insert = (extra: string, values: string) =>
+      withTenant(orm, { tenantID: tenant }, (em) =>
+        em.execute(
+          `INSERT INTO boosts (tenant_id, id, name, state, starts_at, ends_at, meta, created_by,
+             created_at, updated_at${extra})
+           VALUES (?::uuid, ?::uuid, 'Open day', 'draft', now(), now() + interval '1 day',
+             '{"headline":"Open day"}'::jsonb, ?::uuid, now(), now()${values})`,
+          [t, randomUUID(), randomUUID()],
+        ),
+      );
+    // The defaults: no reach yet, sign-ups not reported, no review.
+    await insert("", "");
+    const [row] = await withTenant(orm, { tenantID: tenant }, (em) =>
+      em.execute<{ reach: string; sign_ups: string | null; meta_review: string | null }[]>(
+        `SELECT reach::text AS reach, sign_ups::text AS sign_ups, meta_review FROM boosts`,
+      ),
+    );
+    expect(row).toEqual({ reach: "0", sign_ups: null, meta_review: null });
+    await expect(insert(", meta_review", ", 'maybe'")).rejects.toThrow(/boosts_meta_review_check/);
+    await expect(insert(", reach", ", -1")).rejects.toThrow(/boosts_reach_check/);
+    await expect(insert(", sign_ups", ", -1")).rejects.toThrow(/boosts_reach_check/);
+    await expect(insert(", pause_reason", ", 'bored'")).rejects.toThrow(
+      /boosts_pause_reason_check/,
+    );
+    await insert(", pause_reason, meta_review", ", 'consent_withdrawn', 'not_approved'");
+  });
+
+  it("an own boost approval needs a step-up reference, spent once (migration 55)", async () => {
+    const orm = await getOrm();
+    const tenant = newPublicId("tenant");
+    const t = fromPublicId("tenant", tenant);
+    const sender = randomUUID();
+    const other = randomUUID();
+    const ref = () => `sup_${randomUUID().replaceAll("-", "")}`;
+    const insert = (approvedBy: string, stepUp: string | null) =>
+      withTenant(orm, { tenantID: tenant }, (em) =>
+        em.execute(
+          `INSERT INTO boosts (tenant_id, id, name, state, starts_at, ends_at, meta, created_by,
+             submitted_by, approved_by, approval_step_up, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, 'Open day', 'launching', now(), now() + interval '1 day',
+             '{"headline":"Open day"}'::jsonb, ?::uuid, ?::uuid, ?::uuid, ?, now(), now())`,
+          [t, randomUUID(), sender, sender, approvedBy, stepUp],
+        ),
+      );
+    // Another member: no reference needed. The sender: only with one.
+    await insert(other, null);
+    await expect(insert(sender, null)).rejects.toThrow(/boosts_two_person_check/);
+    const once = ref();
+    await insert(sender, once);
+    // The same step-up can't approve a second boost; a malformed reference is refused.
+    await expect(insert(sender, once)).rejects.toThrow(/boosts_approval_step_up_once/);
+    await expect(insert(sender, "sup_not-a-hash")).rejects.toThrow(/boosts_approval_step_up_check/);
+    // A reference without an approver is refused.
+    await expect(
+      withTenant(orm, { tenantID: tenant }, (em) =>
+        em.execute(
+          `INSERT INTO boosts (tenant_id, id, name, state, starts_at, ends_at, meta, created_by,
+             approval_step_up, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, 'Open day', 'draft', now(), now() + interval '1 day',
+             '{"headline":"Open day"}'::jsonb, ?::uuid, ?, now(), now())`,
+          [t, randomUUID(), sender, ref()],
+        ),
+      ),
+    ).rejects.toThrow(/boosts_approval_step_up_check/);
   });
 
   it("a form request that is not pending cannot hold the family's details (F7)", async () => {

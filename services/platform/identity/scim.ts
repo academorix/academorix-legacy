@@ -13,9 +13,10 @@ import { coded, guard } from "../../lib/errors";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
+import { onDirectoryDisabled } from "./oauth/lifecycle";
 import { requireOrgPermission } from "./org-guard";
 import { recordSecurityEvent } from "./security-events-store";
-import { applyRole, roleFromGroups, secureClaimedAccount } from "./sso";
+import { applyRole, DOMAIN_FAILURES, roleFromGroups, secureClaimedAccount } from "./sso";
 
 /*
  * SCIM 2.0 provisioning, an option a realm switches on (sign-in by realm, step d). The realm's
@@ -29,6 +30,9 @@ import { applyRole, roleFromGroups, secureClaimedAccount } from "./sso";
  *
  * The token is stored as SHA-256 only. A SCIM user's address must be on one of the connection's
  * verified domains. Counts per day go to `scim_events`; no person data is logged.
+ *
+ * A person the directory switches off (`active: false`, or deleted) also loses every outside
+ * assistant's OAuth grant at once, in every academy (ACA-2715, oauth/lifecycle.ts).
  */
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -148,15 +152,26 @@ function emailOf(body: Record<string, unknown>): string | null {
   return typeof v === "string" && v.includes("@") ? normalizeEmail(v) : null;
 }
 
-async function onVerifiedDomain(connId: string, email: string): Promise<boolean> {
+/**
+ * Whether SCIM may provision a person with this address: it is on one of the connection's verified
+ * domains, and that domain is not `lapsed_protected` (CTO ruling, 28 Nov 2026; auth realm r4: a
+ * lapsed domain keeps only the lockout protection, so no account is made or taken over through it).
+ */
+async function provisionsAddress(connId: string, email: string): Promise<boolean> {
   const domain = email.slice(email.lastIndexOf("@") + 1);
   return !!(await db.queryRow`
-    SELECT 1 AS x FROM sso_domains WHERE connection_id = ${connId} AND domain = ${domain} AND status = 'verified'`);
+    SELECT 1 AS x FROM sso_domains
+    WHERE connection_id = ${connId} AND domain = ${domain} AND status = 'verified'
+      AND failed_checks < ${DOMAIN_FAILURES}`);
 }
 
 /** Recompute a person's realm role from the groups the directory put them in. */
 async function recompute(conn: ScimConnection, userId: string, active: boolean) {
-  if (!active) return applyRole(conn, userId, null, "scim");
+  if (!active) {
+    await applyRole(conn, userId, null, "scim");
+    await onDirectoryDisabled(userId);
+    return;
+  }
   const groups = (
     await db.queryAll<{ group_name: string }>`
       SELECT group_name FROM scim_group_members WHERE connection_id = ${conn.id} AND user_id = ${userId}`
@@ -190,8 +205,12 @@ async function userResource(userId: string, conn: ScimConnection) {
 
 async function createUserFrom(conn: ScimConnection, body: Record<string, unknown>) {
   const email = emailOf(body);
-  if (!email || !(await onVerifiedDomain(conn.id, email)))
-    throw new ScimError(400, "the address must be on a verified domain", "invalidValue");
+  if (!email || !(await provisionsAddress(conn.id, email)))
+    throw new ScimError(
+      400,
+      "the address must be on a verified domain in good standing",
+      "invalidValue",
+    );
   const name =
     (typeof body["displayName"] === "string" && body["displayName"].trim()) ||
     [

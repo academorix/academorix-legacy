@@ -18,7 +18,8 @@ import type { NativePasskeyAssertionWire, PasskeyRequestOptionsWire } from "./pa
 import { recordSecurityEvent } from "./security-events-store";
 import { recordLockEvent } from "./session-lock-events";
 import { passkeyOriginAllowed, reportedOrigin } from "./session-lock-rule";
-import { STEP_UP_LIMIT, stampSecondFactor } from "./step-up";
+import { rotateCallerSession } from "./session-rotation";
+import { auditStepUp, STEP_UP_LIMIT, stampSecondFactor, type StepUpResponse } from "./step-up";
 
 /*
  * Step-up with a passkey on the EXISTING session (CTO 27 Nov 2026; the lock screen's "Unlock" and
@@ -41,6 +42,9 @@ import { STEP_UP_LIMIT, stampSecondFactor } from "./step-up";
  * The wrong-code limits of today's step-up apply (STEP_UP_LIMIT, 5 per 15 minutes per member,
  * shared with the code path). Refused inside an Impersonation Session (an operator never proves
  * the member's factor). A failure is one answer for every reason and a `step_up.failed` event.
+ * ACA-2769: a success is audited with the way (`passkey`), in the academy's log or, for an
+ * operator, the operator trail (step-up.ts `auditStepUp`), and replaces the session's token
+ * (session-rotation.ts), as the code path does.
  */
 
 /** The ceremony's own timeout: the browser closes its sheet after this. */
@@ -63,8 +67,11 @@ const transportsOf = (v: string | null): AuthenticatorTransportFuture[] =>
     .map((t) => t.trim())
     .flatMap((t) => TRANSPORTS.filter((known) => known === t));
 
-export const STEP_UP_PASSKEY_FAILED =
-  "that passkey couldn't confirm it's you; try again or use a code";
+/**
+ * The refusal of a passkey step-up. It offers no code (ACA-2765): the account may have none, and the
+ * page adds "or use another way" itself only when the server's list of ways holds one.
+ */
+export const STEP_UP_PASSKEY_FAILED = "that passkey couldn't confirm it's you; try again";
 
 function sessionCaller() {
   const a = caller();
@@ -99,7 +106,7 @@ export const passkeyStepUpOptions = api(
       if (!keys.length)
         throw coded.failedPrecondition(
           "identity_step_up_no_passkey",
-          "this account has no passkey: use a code instead",
+          "this account has no passkey",
         );
       const options = await generateAuthenticationOptions({
         rpID: envConfig().passkeyRpId,
@@ -144,10 +151,10 @@ export const passkeyStepUpVerify = api(
     path: "/identity/me/step-up/passkey/verify",
     tags: ["personal", "lock-open"],
   },
-  async (req: PasskeyStepUpVerifyRequest): Promise<{ confirmedAt: string }> =>
+  async (req: PasskeyStepUpVerifyRequest): Promise<StepUpResponse> =>
     guard(async () => {
       const { a, sessionID } = sessionCaller();
-      return idempotent(
+      const proved = await idempotent(
         idempotencyStore,
         {
           tenant: null,
@@ -204,6 +211,7 @@ export const passkeyStepUpVerify = api(
           await db.exec`UPDATE passkey SET counter = ${v.authenticationInfo.newCounter}
             WHERE id = ${key.id}`;
           const confirmedAt = await stampSecondFactor(sessionID, uid, "passkey");
+          await auditStepUp(a, "passkey", confirmedAt);
           await recordSecurityEvent({
             action: "step_up.succeeded",
             actorId: a.userID,
@@ -215,5 +223,7 @@ export const passkeyStepUpVerify = api(
           return { confirmedAt };
         },
       );
+      // A new token for the proved session, outside the replay store (a token is never kept there).
+      return { ...proved, ...(await rotateCallerSession(a, "step_up")) };
     }),
 );

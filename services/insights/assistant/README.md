@@ -22,10 +22,13 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `GET /assistant/permissions` | `aiPermissions` | the caller (`ai.permissions`; the effective view: groups by role, counts, rows the academy locked) |
 | `PUT /assistant/permissions` | `setAiPermissions` | the caller (preset + Custom switches; `Idempotency-Key`; audited, ids + counts) |
 | `GET` / `PUT /assistant/academy-features` | `academyAiFeatures` / `setAcademyAiFeatures` | owners / admins (`ai.permissions`; the academy's AI ceiling; audited) |
-| `GET /assistant/connectors/consent?client=&name=` | `connectorConsent` | the caller (`ai.connectors.consent`; the consent screen's scopes and expiry) |
-| `POST /assistant/connectors/grants` | `createConnectorGrant` | a guardian (scopes ⊂ billing.read, bookings.with_confirmation; returns the token once) |
-| `GET /assistant/connectors/grants` | `connectorGrants` | the caller (own live grants) |
-| `DELETE /assistant/connectors/grants/:id` | `revokeConnectorGrant` | the grant's owner (anyone else: `not_found`) |
+| `GET /assistant/connectors/consent?client=&name=&catalogue=` | `connectorConsent` | the caller (`legacy`: `ai.connectors.consent`; `area`: either side's flag; the scopes in force for them in the session academy now, the academy and the expiry) |
+| `POST /assistant/connectors/grants` | `createConnectorGrant` | `legacy`: a guardian (scopes ⊂ billing.read, bookings.with_confirmation); `area`: anyone the four layers offer every chosen scope (a staff scope makes a `staff` grant and needs the staff switch); returns the token once |
+| `GET /assistant/connectors/grants` | `connectorGrants` | the caller (own live grants in this academy, each with `kind` and `scopesInEffect`) |
+| `DELETE /assistant/connectors/grants/:id` | `revokeConnectorGrant` | the grant's owner (anyone else, or another academy's grant: `not_found`) |
+| `GET /assistant/connectors/staff-switch` | `connectorStaffSwitch` | owners / admins (`ai.connectors.staff`; not_found while off; `canChange` = the academy's owner) |
+| `PUT /assistant/connectors/staff-switch` | `setConnectorStaffSwitch` | the academy's owner only (an `owner` grant on the academy root + `settings.tenant.edit`; `Idempotency-Key`; audited `assistant.connectors_staff_changed`) |
+| `GET /internal/assistant/connectors/scopes` | `connectorScopesNow` | internal: identity's OAuth server, as the grant's member in the grant's academy (the area scopes in force now) |
 | `GET /assistant/guides?app=` | `savedGuides` | academy members (`ai.guides`; each guide narrowed to the steps the caller may follow) |
 | `POST /assistant/guides` | `saveGuide` | owners / admins (`settings.tenant.edit`; anchors checked against the manifest) |
 
@@ -73,7 +76,11 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   keys and the Help Centre articles in `apps/docs/content/docs`, the single source of
   help.academorix.com; special-category lines left out) as the engine's cached reference block.
   Regenerate with `pnpm --filter @academorix/backend help-corpus:gen` after changing either;
-  `help-corpus.test.ts` (and `pnpm --filter @academorix/docs test`) fails when stale.
+  `help-corpus.test.ts` (and `pnpm --filter @academorix/docs test`) fails when stale. The engine's
+  120 000-character limit is kept and the cut is deliberate: the in-product help, then the articles
+  in `HELP_ARTICLE_PRIORITY` order (the Help Centre editor's Popular list first), each whole, until
+  the next would cross the limit; the articles left out are named in `HELP_CORPUS_LEFT_OUT`, and
+  the generator and the test fail when the cut moves. Nothing is sliced mid-article.
 - Web questions (`ai.webSearch`, off, tenant-overridable; `ai.webSearch.allowedDomains`, global,
   seeded with the rule and federation sites, ACA-1423): a v2 `ask` with `mode: "web"` runs `agent/web-turn.ts` — the question alone (no page
   record, no history, no tool) in the engine's web mode (`capability = assistant.web`), the output
@@ -171,3 +178,34 @@ encore test ./assistant/...
   `ping`, lists only the tools the scopes cover and refuses the rest; each grant, use and revoke is
   audited. Grants are deleted 30 days after expiry or revocation (cron
   `assistant-connector-expiry`), with the member (`identity.account-erased`) and with the academy.
+- `ai.mcp.server` (off everywhere; production also dark in code, `mcp/resource.ts` `MCP_SERVER_ON`): the
+  MCP server for outside assistants (ACA-2725, `mcp/`), at `https://mcp.<apex>/mcp` and `<api>/mcp`.
+  Streamable HTTP, one JSON answer per POST (GET and DELETE answer 405), protocol 2025-06-18 and
+  2025-11-25. OAuth only: `GET /.well-known/oauth-protected-resource/mcp` is the RFC 9728 metadata
+  (authorization server `auth.<apex>`), a request without a token gets 401 with
+  `WWW-Authenticate: Bearer resource_metadata=…, scope=…`, and a token must be identity's, for exactly
+  this resource, live for its own academy (introspection). `tools/list` is the caller's tools by the
+  grant's scopes, their grants, their AI permissions and the academy's `ai.academy.tools` switch; a call
+  outside the grant's scopes answers 403 `insufficient_scope` (step-up). `prompts/list` / `prompts/get`
+  serve the playbooks the caller can run. The session endpoint `POST /assistant/mcp` (`mcp/legacy.ts`)
+  stays on the billing tools. Where OAuth is on it is retired with the pasted token (ACA-2726,
+  `connectors/retirement.ts`): no new token, an old one only through its live grant until it expires or is
+  revoked, never the session alone; the phone sheet is the OAuth consent screen instead.
+- `ai.mcp.apps` (off everywhere; needs `ai.mcp.server`): cards inside outside assistants (MCP Apps,
+  ACA-2727, `mcp/apps/`). The opted-in reads (`@academorix/domain` `MCP_CARD_TOOLS`) and every write name a
+  card (`ui://academorix/kpis`, `table`, `chart`, `approval`) in `tools/list`, visible to the model only;
+  `resources/list` / `resources/read` serve the four single-file bundles the console builds from the Stackra
+  parts (`apps/console/src/mcp-apps`, `pnpm --filter @academorix/console mcp-apps:gen`, generated into
+  `mcp/apps/generated/bundles.ts`); a result carries its card model in `_meta` only when the result backs every
+  value and the card holds no record id. Each bundle allows only its own inline script and style by hash (no
+  network, no form, no base) and the frame policy names no domain. The approval preview has no control: the
+  person approves in Academorix. Off: nothing names a card, the list is empty, a read is "Resource not found".
+- `ai.connectors.staff` (off everywhere, in no all-on list; ACA-2716, connector grants v2): staff
+  (coaches, owners and admins, finance and front desk) may connect an outside assistant with the
+  staff area scopes (attendance.write, people.read, finance.read, finance.remind, reports.read,
+  drafts.write) only while this flag AND the academy owner's switch (`connectors/staff-switch.ts`,
+  off by default) are on. Effective access is the overlap of four layers read on every use
+  (`connectors/layers.ts`: the academy's ceiling incl. its data region, the person's role and iam
+  grants, their AI permissions, the grant's scopes); the decision is pure in `@academorix/domain`
+  `ai-connector-scopes.ts`. Off: every staff grant stops at once and the staff-switch endpoints
+  answer not_found; family grants never depend on it. A grant is for one academy, the session's.

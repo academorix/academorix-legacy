@@ -17,24 +17,23 @@ import {
   supersededVersion,
   type ReviewKey,
 } from "@academorix/domain";
-import { api, APIError, ErrCode, type Header } from "encore.dev/api";
-import { error as logError, warn } from "encore.dev/log";
+import { api, type Header } from "encore.dev/api";
+import { error as logError } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { files } from "~encore/clients";
+import { files, verification } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { consoleRoleOf } from "../../lib/audit";
-import { requirePermission, tenantCaller } from "../../lib/authz";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
+import { alertOnLastAttempt } from "../../lib/account-erased-retry";
 import { accountErased, type AccountErasedV1 } from "../identity/events";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import {
-  ensureItem,
-  fileUuids,
   ITEM_COLUMNS,
   loadRequirementsInput,
   MAX_REQUIREMENT_FILES,
@@ -43,11 +42,14 @@ import {
   toItemRecord,
   type ItemDbRow,
 } from "./requirements-store";
+import { loadRequirementsInputAdopted } from "./requirements-adopt";
+import { reconcileVerified } from "./requirements-sync";
 import {
   buildRequirements,
   checkAcceptance,
   requirementRowsOf,
   signerNameProblem,
+  type RequirementsViewer,
   type RequirementsWire,
 } from "./requirements-view";
 
@@ -59,6 +61,12 @@ import {
  * and facts read from other services (payouts, background checks, the safeguarding lead).
  * The rules are `@academorix/domain` requirements.ts and requirements-view.ts; this file is wiring.
  *
+ * ACA-2586: the review items are rows of the ONE requirements register, which lives in the
+ * verification service (`services/platform/verification/register.ts`). This file validates, then sends
+ * and reads through that register; `requirements-store.ts` reads it for the page and the go-live gate,
+ * so the page and the gates see the same rows. Agreements stay here: their append-only acceptance
+ * records are the legal proof, and the page lists them beside the register's items.
+ *
  *   GET  /tenancy/requirements                          `settings.tenant.view`: the whole page
  *   POST /tenancy/agreements/accept                     `settings.tenant.edit`: record an acceptance
  *   POST /tenancy/requirements/:key/submit              `settings.tenant.edit`: send an item for review
@@ -67,13 +75,22 @@ import {
  * Tenant, scope and user come from AuthData. An acceptance records the version, the signer, the time
  * and the SHA-256 of the exact document the signer was shown; it is append-only, and a second accept
  * of the same version is a replay. Documents are private `requirement_document` file slots owned by
- * the item and read only through a signed link (5 minutes). An identity number is never stored past
+ * the register row and read only through a signed link (5 minutes). An identity number is never stored past
  * its last four characters. The audit records ids, keys, versions, hashes and status words: never a
  * document, a number, a name, or the reviewer's free-text reason. Operators work the other side in
  * requirements-ops.ts.
  */
 
 const rootOf = (a: { grantedPaths: string[] }) => a.grantedPaths[0]?.split(".")[0] ?? null;
+
+/**
+ * What the caller may do on the page (ACA-2585): accept only as an owner or admin of the academy
+ * (`settings.tenant.edit` at its root) in their own session. The same checks `acceptAgreement` runs;
+ * the console shows Accept only on this answer and never works it out itself.
+ */
+export function requirementsViewerOf(a: AuthData): RequirementsViewer {
+  return { canAccept: !a.actingFor && can(a, "settings.tenant.edit", rootOf(a)) };
+}
 
 /** A support session (an operator acting as the member) never signs or uploads for them. */
 function refuseSupportSession(a: AuthData): void {
@@ -107,7 +124,13 @@ export const getRequirements = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.view", null);
-      return buildRequirements(await loadRequirementsInput(a));
+      const input = await loadRequirementsInputAdopted(a);
+      const viewer = requirementsViewerOf(a);
+      const wire = buildRequirements(input, viewer);
+      // The badge follows the register: a decision's word that never arrived is healed by this read.
+      if (input.registerKnown && (await reconcileVerified(a, wire.verified, input.verifiedAt)))
+        return buildRequirements(await loadRequirementsInput(a), viewer);
+      return wire;
     }),
 );
 
@@ -172,7 +195,7 @@ export const acceptAgreement = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const input = await loadRequirementsInput(a);
+          const input = await loadRequirementsInputAdopted(a);
           // Only an agreement this academy owes (no founding agreement without an offer).
           if (!requirementRowsOf(input).some((r) => r.key === kind)) notNeeded();
           const check = checkAcceptance(
@@ -239,7 +262,7 @@ export const acceptAgreement = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
-          return buildRequirements(await loadRequirementsInput(a));
+          return buildRequirements(await loadRequirementsInput(a), requirementsViewerOf(a));
         },
       );
     }),
@@ -333,7 +356,7 @@ export const submitRequirement = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const input = await loadRequirementsInput(a);
+          const input = await loadRequirementsInputAdopted(a);
           if (!requirementRowsOf(input).some((r) => r.key === key)) notNeeded();
           const wanted = payloadFor(key, req);
           const problem = submissionProblem(key, {
@@ -352,12 +375,7 @@ export const submitRequirement = api(
           const status = before?.status ?? "todo";
           if (!canSubmit(status)) refuseResubmit(status);
 
-          const orm = await getOrm();
-          const tenantUuid = fromPublicId("tenant", a.tenantID);
-          const itemUuid = await withTenant(orm, a, (em) => ensureItem(em, tenantUuid, key));
-          const itemId = toPublicId("requirementItem", itemUuid);
-
-          // The documents: this caller's own, clean, uploaded for this purpose; new ones attach to the item.
+          // The documents: this caller's own, clean, uploaded for this purpose (the register attaches them).
           const held = new Set(before?.fileIds ?? []);
           if (wanted.fileIds.length) {
             const { files: info } = await files.fileInfo({ fileIds: wanted.fileIds });
@@ -372,90 +390,31 @@ export const submitRequirement = api(
                   "A document is still being checked for viruses. Try again in a moment.",
                 );
             }
-            const fresh = wanted.fileIds.filter((id) => !held.has(id));
-            if (fresh.length)
-              try {
-                await files.attachFiles({
-                  fileIds: fresh,
-                  ownerId: itemId,
-                  readers: [],
-                  purposes: [REQUIREMENT_DOCUMENT_PURPOSE],
-                });
-              } catch (e) {
-                // A file already attached to another record is indistinguishable from a missing one.
-                if (e instanceof APIError && e.code === ErrCode.NotFound) choose();
-                throw e;
-              }
           }
 
-          const done = await withTenant(orm, a, async (em) => {
-            // Locked, so two submissions (or a submission and a decision) cannot interleave.
-            const [cur] = await em.execute<{ status: string; attempt: number }[]>(
-              `SELECT status, attempt FROM requirement_items
-                WHERE id = ?::uuid AND tenant_id = ?::uuid FOR UPDATE`,
-              [itemUuid, tenantUuid],
-            );
-            if (!cur) throw coded.notFound("tenancy_requirements_item_not_found", "item not found");
-            if (!canSubmit(cur.status as never)) refuseResubmit(cur.status);
-            const attempt = Number(cur.attempt) + 1;
-            await em.execute(
-              `UPDATE requirement_items
-                  SET status = 'in_review', file_ids = ?::uuid[], number_last4 = ?, text = ?,
-                      submitted_by = ?::uuid, submitted_at = now(), decided_by = NULL, decided_at = NULL,
-                      decision_reason = NULL, attempt = ?, updated_at = now()
-                WHERE id = ?::uuid AND tenant_id = ?::uuid`,
-              [
-                fileUuids(wanted.fileIds),
-                wanted.numberLast4,
-                wanted.text,
-                fromPublicId("user", a.userID),
-                attempt,
-                itemUuid,
-                tenantUuid,
-              ],
-            );
-            await em.execute(
-              `INSERT INTO requirement_reviews (id, tenant_id, item_id, attempt, action, actor_user_id)
-               VALUES (?::uuid, ?::uuid, ?::uuid, ?, 'submitted', ?::uuid)`,
-              [
-                fromPublicId("requirementReview", newPublicId("requirementReview")),
-                tenantUuid,
-                itemUuid,
-                attempt,
-                fromPublicId("user", a.userID),
-              ],
-            );
-            return { from: cur.status, attempt, path: await rootPathOf(em) };
+          // The one requirements register (ACA-2586, services/platform/verification/register.ts) holds the
+          // item: it attaches the documents, moves the row to `in_review`, records the submission in its
+          // history and the academy's audit log (ids, counts and status words only).
+          const sent = await verification.registerSubmit({
+            idempotencyKey: req.idempotencyKey,
+            kind: key,
+            fileIds: wanted.fileIds,
+            ...(wanted.numberLast4 ? { numberLast4: wanted.numberLast4 } : {}),
+            ...(wanted.text ? { text: wanted.text } : {}),
           });
-
-          // A resubmission may drop documents: they leave the bucket (best effort; an unlisted file is harmless).
-          const dropped = [...held].filter((id) => !wanted.fileIds.includes(id));
-          if (dropped.length)
-            await files
-              .removeOwnedFiles({
-                ownerId: itemId,
-                purpose: REQUIREMENT_DOCUMENT_PURPOSE,
-                fileIds: dropped,
-              })
-              .catch((e: unknown) =>
-                warn("tenancy: replaced requirement documents not removed", {
-                  item: itemId,
-                  error: e instanceof Error ? e.constructor.name : "error",
-                }),
-              );
-
+          // Ids, status words and counts only: never a document, a number, a name or the reviewer's words.
           await recordAudit(a, a.tenantID, {
             action: "requirement.submitted",
-            scopePath: done.path,
-            target: { type: "requirement", id: itemId, label: key },
+            scopePath: rootOf(a) ?? "root",
+            target: { type: "requirement", id: sent.item.id, label: key },
             changes: [
-              { field: "status", before: done.from, after: "in_review", class: "public" },
-              { field: "attempt", after: done.attempt, class: "public" },
-              { field: "documents", after: wanted.fileIds.length, class: "public" },
+              { field: "state", before: sent.previousState, after: "submitted", class: "public" },
+              { field: "attempt", after: sent.item.attempt, class: "public" },
+              { field: "documents", after: sent.documents, class: "public" },
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return buildRequirements(await loadRequirementsInput(a));
+          return buildRequirements(await loadRequirementsInput(a), requirementsViewerOf(a));
         },
       );
     }),
@@ -495,29 +454,8 @@ export const requirementDocumentUrl = api(
       if (!isReviewKey(req.key)) unknownKey();
       if (!tryFromPublicId("file", req.fileId))
         throw coded.notFound("tenancy_requirements_document_not_found", "document not found");
-      const orm = await getOrm();
-      const tenantUuid = fromPublicId("tenant", a.tenantID);
-      const found = await withTenant(orm, a, async (em) => {
-        const [row] = await em.execute<ItemDbRow[]>(
-          `SELECT ${ITEM_COLUMNS} FROM requirement_items
-            WHERE tenant_id = ?::uuid AND key = ? AND ?::uuid = ANY(file_ids)`,
-          [tenantUuid, req.key, fromPublicId("file", req.fileId)],
-        );
-        return row ? { item: toItemRecord(row), path: await rootPathOf(em) } : null;
-      });
-      if (!found)
-        throw coded.notFound("tenancy_requirements_document_not_found", "document not found");
-      const signed = await files.ownedFileUrl({
-        fileId: req.fileId,
-        ownerId: found.item.itemId,
-        purpose: REQUIREMENT_DOCUMENT_PURPOSE,
-      });
-      await recordAudit(a, a.tenantID, {
-        action: "requirement.document_viewed",
-        scopePath: found.path,
-        target: { type: "requirement", id: found.item.itemId, label: req.key },
-      });
-      return signed;
+      // The register signs the link for the academy's owners and admins and audits the opening.
+      return verification.registerDocumentUrl({ kind: req.key, fileId: req.fileId });
     }),
 );
 
@@ -625,7 +563,11 @@ export const _requirementsAccountErased = new Subscription(
   "tenancy-requirements-account-erased",
   {
     handler: async (m) => {
-      await onRequirementsAccountErased(m);
+      await alertOnLastAttempt("tenancy-requirements-account-erased", m.userId, () =>
+        onRequirementsAccountErased(m),
+      );
     },
+    // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
   },
 );

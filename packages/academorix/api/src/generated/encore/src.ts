@@ -6,6 +6,8 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
+import type { attendance } from "./attendance";
+import type { people } from "./people";
 import type { studio } from "./studio";
 import type { reports } from "./reports";
 import type { finance } from "./finance";
@@ -56,6 +58,16 @@ export namespace src {
      */
     export type AbVariantKey = "a" | "b" | "c"
 
+    export type AcademyPlanId = "starter" | "pro" | "business" | "enterprise"
+
+    /**
+     * Where an academy stands with its plan.
+     * trialing  — inside the 15-day trial (Pro features and limits).
+     * active    — a plan has been chosen.
+     * read_only — the trial ended without a plan: reads work, writes are refused.
+     */
+    export type AcademyPlanStatus = "trialing" | "active" | "read_only"
+
     /**
      * The authority the member accepted with, as the server knew it at that moment:
      * console_role      their owner or admin role in the academy (the role word is kept beside it)
@@ -89,9 +101,19 @@ export namespace src {
     export type AddOnId = "basic_look" | "e_signatures" | "own_domain" | "white_label" | "email_sender" | "whatsapp_number" | "payroll" | "live_streaming" | "developer_api" | "branded_app" | "ads_connector" | "extra_academy" | "extra_branch" | "extra_staff_login" | "premium_support" | "guided_onboarding" | "identity_checks" | "background_checks" | "wearables" | "sms_sender_ae" | "sms_sender_sa"
 
     /**
+     * What the store, the landing and the console say about an add-on's availability.
+     */
+    export type AddOnStoreStatus = "live" | "beta" | "coming"
+
+    /**
      * The agreement an item records (the item's key is the agreement's kind).
      */
     export type AgreementKind = "terms" | "dpa" | "founding_agreement" | "privacy_notice"
+
+    /**
+     * The same words as ACA-2723's `OutsideApprovalMode` (insights/assistant approvals/outside-rule.ts).
+     */
+    export type AiApprovalMode = "elicitation_or_app" | "app_only" | "off"
 
     /**
      * The AI part of a member's awareness (ADR 0039): where their AI is working, in board metres,
@@ -103,10 +125,82 @@ export namespace src {
         drafting: string[]
     }
 
+    export interface AiConnectAction {
+        kind: AiConnectActionKind
+        /**
+         * `open`: the https page or the app link; `copy`: the text copied.
+         */
+        value: string
+
+        /**
+         * Set for `copy` only.
+         */
+        format: AiConnectCopyFormat | null
+    }
+
     /**
-     * What an outside assistant may be granted. Paying is never a scope.
+     * What a button does: open a page or an app link, or copy a text (an address or a command).
      */
-    export type AiConnectorScope = "billing.read" | "bookings.with_confirmation"
+    export type AiConnectActionKind = "open" | "copy"
+
+    /**
+     * What a copied text is, so the button can say so ("Copy address", "Copy command").
+     */
+    export type AiConnectCopyFormat = "url" | "command"
+
+    /**
+     * Why the server shows no connect buttons (the person sees one line, never the reason's detail).
+     */
+    export type AiConnectHiddenReason = "server_off" | "oauth_off" | "mcp_off" | "policy_channel_off" | "policy_role_cannot_connect" | "nothing_to_share" | "no_address"
+
+    /**
+     * An outside assistant with a connect button. Explicit unions (not `(typeof X)[number]`): the
+     * Encore parser reads these on wire types.
+     */
+    export type AiConnectHost = "claude" | "chatgpt" | "cursor" | "codex"
+
+    export interface AiConnectHostOption {
+        host: AiConnectHost
+        /**
+         * The main button first, "Copy address" last.
+         */
+        actions: AiConnectAction[]
+    }
+
+    /**
+     * The area scopes (v2): what a new grant may hold.
+     */
+    export type AiConnectorAreaScope = "family.read" | "family.book" | "schedule.read" | "attendance.write" | "people.read" | "finance.read" | "finance.remind" | "reports.read" | "drafts.write" | "help.read"
+
+    /**
+     * Which catalogue a consent screen offers: v1 (guardians, pasted token) or the area scopes.
+     */
+    export type AiConnectorCatalogue = "legacy" | "area"
+
+    /**
+     * The v1 billing scopes: still valid on the guardian grants that hold them, never offered by v2.
+     */
+    export type AiConnectorLegacyScope = "billing.read" | "bookings.with_confirmation"
+
+    /**
+     * Any scope a stored grant may hold.
+     */
+    export type AiConnectorScope = AiConnectorAreaScope | AiConnectorLegacyScope
+
+    /**
+     * The switch a scope comes through: families and adult athletes, or staff.
+     */
+    export type AiConnectorSide = "family" | "staff"
+
+    /**
+     * What a generated tool is (the catalogue's safety lines decide; anything else is no tool).
+     */
+    export type AiGeneratedToolKind = "read" | "approved_act"
+
+    /**
+     * How far an organization lets its academies switch generated tools on.
+     */
+    export type AiGeneratedToolsCeiling = "off" | "reads" | "reads_and_acts"
 
     /**
      * Never on any setting: the AI points to the control and the person presses it.
@@ -118,7 +212,7 @@ export namespace src {
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
-    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
+    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "attendance.mark" | "leads.act" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
 
     /**
      * read = answers from records; draft = text the person reviews; act = an action (approval card).
@@ -126,6 +220,11 @@ export namespace src {
     export type AiPermissionKind = "read" | "draft" | "act"
 
     export type AiPermissionPreset = "read_only" | "ask_first" | "custom"
+
+    /**
+     * The roles a policy names (several grant roles map to one: branch manager → admin).
+     */
+    export type AiPolicyRole = "owner" | "admin" | "finance" | "front_desk" | "coach" | "guardian" | "athlete"
 
     /**
      * Filters over guardians and adult athletes (3.1, Phase 1 subset).
@@ -231,6 +330,56 @@ export namespace src {
     export type BackgroundJobStatus = "running" | "done" | "failed"
 
     export type BillingInterval = "month" | "year"
+
+    /**
+     * The area an advert is shown in: a circle around a point (the venue).
+     */
+    export interface BoostArea {
+        latitude: number
+        longitude: number
+        radiusKm: number
+    }
+
+    /**
+     * Who sees an advert (CTO ruling 29 Nov, ACA-1521 round 2): one of the server's two audiences, both
+     * Meta's OWN targeting inside the circle around the venue, both from `META_AGE_MIN`:
+     * 
+     * guardians_nearby  parents within the area (Meta's own "Parents (All)" family status)
+     * adults_18_plus    every adult within the area
+     * 
+     * There is no third choice and no age choice, and an audience is never made from the academy's
+     * members: no member list, no custom or lookalike audience is ever uploaded to Meta. Spelled out
+     * (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type BoostAudience = "guardians_nearby" | "adults_18_plus"
+
+    /**
+     * Meta's review of the advert, from the ad's `effective_status` (null: Meta has not said).
+     */
+    export type BoostMetaReview = "in_review" | "approved" | "not_approved"
+
+    /**
+     * Why a boost is paused: a member pressed Pause, or the server stopped spending on its own (a switch
+     * or the add-on ended, a disconnect, or a family took back the consent its picture needs).
+     */
+    export type BoostPauseReason = "member" | "switched_off" | "add_on_ended" | "disconnected" | "consent_withdrawn"
+
+    /**
+     * What a boost promotes (the flow's first step): the list's label and the words' starting point.
+     */
+    export type BoostPromote = "trial" | "event" | "open_day" | "post"
+
+    /**
+     * How a boost is shown in the console: one word with an icon (board BoostFlowP2), from its state
+     * and, for an advert, what Meta said in its review. Never colour alone; the console maps each to
+     * its icon and words.
+     */
+    export type BoostShownStatus = "draft" | "waiting_approval" | "sending" | "in_review" | "running" | "paused" | "finished" | "not_approved" | "stopped" | "cancelled"
+
+    /**
+     * The life of a boost. Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type BoostState = "draft" | "submitted" | "launching" | "active" | "paused" | "ended" | "failed" | "cancelled"
 
     export interface CampaignResults {
         recipients: number
@@ -396,6 +545,11 @@ export namespace src {
          */
         dismissible: boolean
     }
+
+    /**
+     * Why the drawer offers neither Install nor Request.
+     */
+    export type InstallRefusal = "coming" | "unlisted" | "included" | "not_sold" | "unpriced" | "running" | "not_staff" | "billing_pending"
 
     /**
      * ISO-8601 timestamp (UTC).
@@ -593,6 +747,16 @@ export namespace src {
          */
         canEdit: boolean
     }
+
+    /**
+     * The app that saw the failure (value-free: one of ours, never a host the page chose).
+     */
+    export type PasskeyApp = "console" | "ops" | "realm" | "oversight" | "mobile" | "desktop"
+
+    /**
+     * Which ceremony failed: a sign-in, a step-up on the session (lock, "Confirm it's you"), adding one.
+     */
+    export type PasskeyCeremony = "sign_in" | "step_up" | "register"
 
     export interface PeerWire {
         /**
@@ -1360,7 +1524,7 @@ export namespace src {
      */
     export type RealmSurface = "console" | "officials" | "register" | "portal"
 
-    export type RequirementKey = "terms" | "dpa" | "founding_agreement" | "privacy_notice" | "trade_licence" | "owner_identity" | "coach_identity" | "signatory_authority" | "payout_details" | "sms_sender_name" | "staff_background_checks" | "safeguarding_lead"
+    export type RequirementKey = "terms" | "dpa" | "founding_agreement" | "privacy_notice" | "trade_licence" | "owner_identity" | "coach_identity" | "signatory_authority" | "payout_details" | "business_verification" | "sms_sender_name" | "staff_background_checks" | "safeguarding_lead"
 
     export type RequirementSource = "agreement" | "review" | "derived"
 
@@ -3833,6 +3997,43 @@ export namespace src {
         emailed: boolean
     }
 
+    /**
+     * One page that matched, in the visited language.
+     */
+    export interface SiteSearchHit {
+        /**
+         * The page's path in the document (`/`, `/programmes`): the caller adds the language.
+         */
+        path: string
+
+        title: string
+        /**
+         * Up to `SITE_SEARCH_LIMITS.snippet` characters of the page's own words, around the match.
+         */
+        snippet: string
+    }
+
+    /**
+     * What the search answers.
+     */
+    export interface SiteSearchResult {
+        /**
+         * The query as it was read (trimmed and cut to the limit).
+         */
+        query: string
+
+        /**
+         * The language the pages were read in (the visited one when the site publishes it).
+         */
+        locale: SiteLocale
+
+        hits: SiteSearchHit[]
+        /**
+         * Pages that matched, before the `results` cut.
+         */
+        total: number
+    }
+
     export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection | SiteEventsSection
 
     export type SiteSectionV2 = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | SiteGallerySection | SiteQuotesSection | SiteProgrammesSection | SiteScheduleSection | SiteTrialsSection | SiteFeesSection | SiteBranchesSection | SiteCoachesSection | SiteNewsSection | SiteResultsSection | SiteVideoSection | SiteDownloadSection | SiteMapSection | SiteSocialSection | SiteOpenDaySection | SitePartnersSection | SiteFormSection | SiteAppSection
@@ -4171,21 +4372,21 @@ export namespace src {
     export type SiteTypePairing = "sport" | "clean" | "plain" | "modern"
 
     /**
-     * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+     * "Prices include 5% VAT" or "This academy does not charge VAT"; Finance owns the rate.
      */
     export type SiteVatNote = {
         /**
-         * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+         * "Prices include 5% VAT" or "This academy does not charge VAT"; Finance owns the rate.
          */
         note: "included"
 
         /**
-         * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+         * "Prices include 5% VAT" or "This academy does not charge VAT"; Finance owns the rate.
          */
         rateBps: number
     } | {
         /**
-         * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+         * "Prices include 5% VAT" or "This academy does not charge VAT"; Finance owns the rate.
          */
         note: "none"
     }
@@ -4433,6 +4634,13 @@ export namespace src {
 
     export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
 
+    /**
+     * Where a shown status came from. Only "manual" is stored as a person's choice; the rest are worked out.
+     */
+    export type StaffStatusSource = "manual" | "schedule" | "clock"
+
+    export type StaffStatusWord = "on_the_pitch" | "in_a_session" | "off_today" | "at_a_tournament"
+
     export interface StarterInput {
         defaultLocale: SiteLocale
         /**
@@ -4564,6 +4772,12 @@ export namespace src {
      * What a step asks of the member — the renderer picks the screen shape from it.
      */
     export type StepType = "choice" | "form" | "action" | "info"
+
+    /**
+     * The kinds of data an app's disclosure names. The words for each are each surface's own (the
+     * store's catalogue in en and ar, the console's i18n); the ids are one list here.
+     */
+    export type StoreDataKind = "academy_name" | "academy_records" | "academy_address" | "ad_click_ids" | "api_records" | "app_listing" | "brand_look" | "busy_times" | "calendar_entries" | "card_numbers" | "check_result" | "check_subject" | "children_data" | "chosen_events" | "community_posts" | "domain_records" | "email_recipients" | "email_text" | "hashed_contacts" | "home_addresses" | "identity_document" | "imported_records" | "invoices" | "leads" | "medical" | "message_text" | "names" | "national_id_number" | "passwords" | "pay_runs" | "payer_billing" | "payments" | "phone_numbers" | "player_stats" | "powered_by" | "provider_account" | "safeguarding" | "sender_address" | "sender_name" | "staff_credentials" | "staff_pay" | "stream_video" | "support_conversations" | "verified_identity" | "wearable_sessions"
 
     /**
      * One line of "What changes". `changed`: something that was there is different; `added`: a section
@@ -4791,6 +5005,32 @@ export namespace src {
         checkedAt: string
     }
 
+    /**
+     * What the plugin sends when the shop leaves (`POST /sites/connect/left`).
+     */
+    export interface WidgetConnectLeftRequest {
+        /**
+         * The academy's website host (the poll's `siteHost`).
+         */
+        host: string
+
+        /**
+         * The publishable key the connection made.
+         */
+        key: string
+
+        /**
+         * The shop's address (the poll's `shop`).
+         */
+        shop: string
+
+        /**
+         * The connection's left proof from the approved poll (`leftProof`). Without it, or with a wrong
+         * one, the mark is recorded unproven and the console's card shows nothing.
+         */
+        leftProof?: string
+    }
+
     export type WidgetConnectPlatform = "wordpress" | "shopify"
 
     /**
@@ -4818,6 +5058,15 @@ export namespace src {
         approvedByName?: string
 
         approvedAt?: string
+        /**
+         * The connection's left proof (ACA-2625): 43 base64url characters the plugin keeps with the key
+         * and sends back on `POST /sites/connect/left`, so the console can believe "the shop left". Present
+         * on an approved answer for the request that made or renewed the connection; absent for a request
+         * a newer Allow of the same shop replaced. The same value on every poll of one request (it is
+         * worked out from the poll value only the plugin holds); the server keeps only its SHA-256.
+         * Never logged, never shown, never sent anywhere but `left`.
+         */
+        leftProof?: string
     }
 
     /**

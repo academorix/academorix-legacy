@@ -17,6 +17,7 @@ import { HireExtraRow, type HireExtraRecord } from "./entities";
 import { hireIdempotency, isHireable, requireHireOn } from "./hire-shared";
 import { getOrm } from "./orm";
 import { actorIdOf, resourcesOf, supportReason, type Resource } from "./venues";
+import { gate } from "./gate";
 
 /*
  * Venue income, slice 2 (wave 6; flag `facilities.hireIncome`, off everywhere): the academy's catalogue of extras
@@ -121,6 +122,7 @@ export const hireExtras = api(
   async (): Promise<{ extras: HireExtraWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       requirePermission(a, "facilities.view", null);
       const orm = await getOrm();
@@ -153,6 +155,7 @@ export const createHireExtra = api(
   async (req: CreateHireExtraRequest): Promise<HireExtraWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       return idempotent(
         idempotencyStore,
@@ -225,6 +228,7 @@ export const updateHireExtra = api(
   async (req: UpdateHireExtraRequest): Promise<HireExtraWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       return idempotent(
         idempotencyStore,
@@ -315,6 +319,7 @@ export const setHireExtraActive = api(
   async (req: SwitchHireExtraRequest): Promise<HireExtraWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       return idempotent(
         idempotencyStore,

@@ -13,7 +13,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { assistant } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { operatorWithCapabilities } from "../../platform/support/test-world";
 import { changedFields, checkPlatformGuide, overlayTours } from "./guides-platform";
@@ -285,6 +285,109 @@ describe("platform tour endpoints", () => {
       await assistant.resetPlatformGuide(
         { idempotencyKey: idem(), id: t.id, reason: REASON },
         { authData: editor },
+      );
+  });
+});
+
+/*
+ * The three tour writes are Ops-only (ACA-2654, declared "operator" in
+ * tools/scripts/data/write-permissions.json): operatorToWrite asks the roster first (an operator
+ * outside a support session holding platform_config), so no academy role reaches them. An academy
+ * owner, admin or custom role is answered not_found by each write, with a fresh second factor and
+ * with or without an active academy, and nothing is stored; the operator passes all three.
+ */
+describe("platform tour writes: an operator with platform_config, never an academy's staff", () => {
+  let staff: { who: string; authData: AuthData }[];
+  let operator: AuthData;
+
+  const tourToSave = (): PlatformTour => {
+    const base = PLATFORM_TOURS_SEED.find((t) => t.id === "console.people");
+    if (!base) throw new Error("the code seed has no console.people tour");
+    return { ...structuredClone(base), enabled: false };
+  };
+
+  beforeAll(async () => {
+    const w = await opsWorld("tours-staff");
+    const fresh: Pick<AuthData, "secondFactor" | "secondFactorAt"> = {
+      secondFactor: "totp",
+      secondFactorAt: new Date().toISOString(),
+    };
+    const admin = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("admin", w.rootPath)],
+      name: "Ada Admin",
+    });
+    const custom = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("tours-editor", w.rootPath)],
+      name: "Cora Custom",
+    });
+    staff = [
+      { who: "academy owner", authData: { ...w.owner, ...fresh } },
+      { who: "academy admin", authData: { ...admin, ...fresh } },
+      { who: "custom academy role", authData: { ...custom, ...fresh } },
+      { who: "owner with no active academy", authData: { ...w.owner, ...fresh, tenantID: null } },
+    ];
+    operator = await operatorWithCapabilities(["platform_config"], { name: "Petra Platform" });
+  });
+
+  it("an academy owner, admin or custom role is answered not_found by save, reset and seed", async () => {
+    const tour = tourToSave();
+    for (const s of staff) {
+      expect(
+        await outcome(
+          assistant.savePlatformGuide(
+            { idempotencyKey: idem(), id: tour.id, tour, reason: REASON },
+            { authData: s.authData },
+          ),
+        ),
+        `${s.who}: save`,
+      ).toMatch(/^not_found\//);
+      expect(
+        await outcome(
+          assistant.resetPlatformGuide(
+            { idempotencyKey: idem(), id: tour.id, reason: REASON },
+            { authData: s.authData },
+          ),
+        ),
+        `${s.who}: reset`,
+      ).toMatch(/^not_found\//);
+      expect(
+        await outcome(
+          assistant.seedPlatformGuides(
+            { idempotencyKey: idem(), reason: REASON },
+            { authData: s.authData },
+          ),
+        ),
+        `${s.who}: seed`,
+      ).toMatch(/^not_found\//);
+    }
+    const list = await assistant.operatorPlatformGuides({ authData: operator });
+    expect(list.tours.find((t) => t.id === tour.id)).toMatchObject({ stored: false });
+  });
+
+  it("the operator holding platform_config saves, resets and seeds", async () => {
+    const tour = tourToSave();
+    const saved = await assistant.savePlatformGuide(
+      { idempotencyKey: idem(), id: tour.id, tour, reason: REASON },
+      { authData: operator },
+    );
+    expect(saved).toMatchObject({ id: tour.id, stored: true, enabled: false });
+    const reset = await assistant.resetPlatformGuide(
+      { idempotencyKey: idem(), id: tour.id, reason: REASON },
+      { authData: operator },
+    );
+    expect(reset.tour).toMatchObject({ id: tour.id, stored: false });
+    const stored = await assistant.seedPlatformGuides(
+      { idempotencyKey: idem(), reason: REASON },
+      { authData: operator },
+    );
+    expect(stored.total).toBe(PLATFORM_TOURS_SEED.length);
+    // Put the table back so other files see the empty store.
+    for (const t of PLATFORM_TOURS_SEED)
+      await assistant.resetPlatformGuide(
+        { idempotencyKey: idem(), id: t.id, reason: REASON },
+        { authData: operator },
       );
   });
 });

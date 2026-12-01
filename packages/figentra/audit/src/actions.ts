@@ -1404,6 +1404,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  // ACA-2584 f2: safety's one-off resync filled athlete birth dates missing in its copy from people
+  // (an unknown birth date fails closed); counts only (filled, left empty), never a date or a child.
+  "consistency.athlete_birth_dates_resynced": a(
+    "Athlete birth dates filled from people by the resync",
+    "safety",
+    "consistency_check",
+    "update",
+  ),
   // ACA-2894: a confirmer refused (not an owner, in the grant, or an owner made lately by someone
   // in it); ids, the rule and the outcome only
   "dsl_grant.confirm_refused": a(

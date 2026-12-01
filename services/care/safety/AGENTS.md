@@ -52,6 +52,13 @@
   in the gate or the report, gets no row (a guardian with no child to record for is refused,
   `safety_consent_age_unreadable`; adults only, `safety_adult_decides_consent`) and every gated
   feature answers no for them whatever the ledger holds; withdrawing still covers them.
+  The block is temporary for every athlete people has a date for (ACA-2584 f2, `dob-resync.ts`):
+  `POST /internal/safety/birth-dates/resync` (internal, never exposed, no cron, not a migration)
+  fills each EMPTY copy (archived aside) from `people.athleteFacts`, per academy in `withTenant`,
+  under the athlete's lock and only `WHERE btrim(date_of_birth) = ''`, so a set value is never
+  replaced and a rerun changes 0. `dryRun: true` counts only. A real run that filled anything
+  records `consistency.athlete_birth_dates_resynced` (counts only); logs carry tenant ids and
+  counts, never a date. Run it per environment after the fail-closed change is deployed there.
   Give and withdraw are not `safety-always`: while
   the academy is read-only they get the read-only answer and the status says `canRecord: false`.
   Consent is the guardian's own act (CTO ruling 28 Nov 2026): inside a support session

@@ -7,21 +7,21 @@ import { describe, expect, it } from "vitest";
 import {
   LATEST_ATTESTATIONS_SQL,
   latestAttestationsParams,
-  textArrayLiteral,
   withoutAttestationFlags,
 } from "../modules/config/functions/attestation-read";
+import { pgArrayLiteral } from "@academorix/db";
 
 /*
  * The attestation ledger read (ACA-2630, 22d round 4b), as plain code. Lukas's 22d phase A log
  * (services/platform/config/src/modules/flags/services/store.service.ts:174, 42601 `syntax error at or near ","`) showed the ledger
- * query binding a JavaScript array, which MikroORM spreads into a list: every flag read then
+ * query binding a JavaScript array, which MikroORM writes as a comma list: every flag read then
  * served the catalogue only. These tests fail when the binding goes back to an array, when the
  * literal stops round-tripping, or when a ledger failure stops leaving the other flags standing.
  */
 
 const ENVS: readonly AppEnv[] = ["development", "staging", "production"];
 
-/** Reads a Postgres text[] literal back into its elements (the subset textArrayLiteral writes). */
+/** Reads a Postgres text[] literal back into its elements (the subset pgArrayLiteral writes). */
 function parseLiteral(literal: string): string[] {
   expect(literal.startsWith("{") && literal.endsWith("}")).toBe(true);
   const body = literal.slice(1, -1);
@@ -65,8 +65,8 @@ describe("the ledger query binds one array literal", () => {
 
   it("round-trips any value: empty, commas, braces, quotes and backslashes", () => {
     const values = ["", "a,b", "{x}", 'say "hi"', "back\\slash", "plain"];
-    expect(parseLiteral(textArrayLiteral(values))).toEqual(values);
-    expect(textArrayLiteral([])).toBe("{}");
+    expect(parseLiteral(pgArrayLiteral(values))).toEqual(values);
+    expect(pgArrayLiteral([])).toBe("{}");
   });
 
   it("store.ts sends this query and these parameters, not an array of keys", () => {

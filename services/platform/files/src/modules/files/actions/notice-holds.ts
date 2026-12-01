@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -25,7 +25,6 @@ import {
   type SourcePhotoState,
 } from "./notice-hold";
 import { getOrm } from "../../../database/orm";
-import { pgArrayLiteral } from "../functions/pg-array-literal.function";
 
 /*
  * Staff photo notice holds (ACA-683 promotion #8c: ACA-2964 Showcase, ACA-2965 library copies),

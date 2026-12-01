@@ -9,7 +9,7 @@ import {
   type LedgerTxnKind,
   type PaidByChannel,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 
@@ -107,9 +107,6 @@ export async function post(
 }
 
 const num = (v: unknown) => Number(v ?? 0);
-
-/** A Postgres array literal for `= ANY(?::uuid[])` (the driver would expand a JS array into a list). */
-const pgArray = (ids: readonly string[]) => `{${ids.join(",")}}`;
 
 /** Debit-positive sum of one account (optionally one currency). */
 export async function accountBalance(
@@ -449,14 +446,14 @@ export async function transactions(
        FROM ledger_entries
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         AND txn_id = ANY(?::uuid[]) ORDER BY id`,
-    [pgArray(ids)],
+    [pgArrayLiteral(ids)],
   );
   const allocs = await em.execute<{ txn_id: string; grant_id: string; amount_minor: string }[]>(
     `SELECT txn_id::text AS txn_id, grant_id::text AS grant_id, amount_minor::text AS amount_minor
        FROM credit_allocations
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         AND txn_id = ANY(?::uuid[]) ORDER BY id`,
-    [pgArray(ids)],
+    [pgArrayLiteral(ids)],
   );
   const pid = (kind: Parameters<typeof toPublicId>[0], v: string | null) =>
     v ? toPublicId(kind, v) : null;

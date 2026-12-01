@@ -9,6 +9,10 @@
 //
 // Rule 2 (ACA-683 #8d d6), every non-test services file: no JS array bound into raw SQL (see
 // `arrayParamProblems` below; ARRAY_PARAM_ALLOW holds the known exceptions with their reasons).
+//
+// Rule 3 (ACA-3001), every non-test services file: no local copy of the Postgres array literal
+// builder. `pgArrayLiteral` / `pgIntArrayLiteral` from @academorix/db quote and escape each element;
+// the ~35 local copies they replaced mostly joined values unquoted (see `arrayLiteralCopies`).
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, relative } from "node:path";
@@ -307,6 +311,75 @@ function checkParams(ts, checker, params, ph, report) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Rule 3, `local-array-literal-copy` (ACA-3001).
+//
+// A function whose whole result is a template shaped like a Postgres array literal,
+// `{${xs.join(",")}}` (with or without a `.map(…)` before the join), is a local copy of the shared
+// builder: it fails, and the fix is `pgArrayLiteral(xs)` from @academorix/db (escaped, never
+// stripped). A helper that maps its input first and then calls `pgArrayLiteral` is fine. A function
+// that builds something else of that shape (a JSON object, say) carries
+// `guard-queries: not-array <reason>` on its line or one of the two lines above.
+// ---------------------------------------------------------------------------------------------
+
+const NOT_ARRAY = /guard-queries:\s*not-array\s+\S/;
+
+/** Whether a node is the template `{${<expr>.join(",")}}`. */
+function isArrayLiteralTemplate(ts, node) {
+  while (node && (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)))
+    node = node.expression;
+  if (!node || !ts.isTemplateExpression(node) || node.templateSpans.length !== 1) return false;
+  const [span] = node.templateSpans;
+  if (node.head.text !== "{" || span.literal.text !== "}") return false;
+  const e = span.expression;
+  return (
+    ts.isCallExpression(e) &&
+    ts.isPropertyAccessExpression(e.expression) &&
+    e.expression.name.text === "join" &&
+    e.arguments.length === 1 &&
+    ts.isStringLiteralLike(e.arguments[0]) &&
+    e.arguments[0].text === ","
+  );
+}
+
+/** The single result expression of a function (its expression body, or a lone `return`). */
+function resultOf(ts, fn) {
+  if (!fn.body) return undefined;
+  if (!ts.isBlock(fn.body)) return fn.body;
+  const [only, ...rest] = fn.body.statements;
+  return only && !rest.length && ts.isReturnStatement(only) ? only.expression : undefined;
+}
+
+/**
+ * The `local-array-literal-copy` problems of one source file: each function whose whole result is a
+ * `{${….join(",")}}` template. Each problem: { line, fn (the function's name), message }.
+ */
+export function arrayLiteralCopies(ts, sf) {
+  const lines = sf.text.split("\n");
+  const problems = [];
+  const visit = (node) => {
+    if (
+      (ts.isArrowFunction(node) ||
+        ts.isFunctionDeclaration(node) ||
+        ts.isFunctionExpression(node) ||
+        ts.isMethodDeclaration(node)) &&
+      isArrayLiteralTemplate(ts, resultOf(ts, node))
+    ) {
+      const holder = ts.isVariableDeclaration(node.parent) ? node.parent : node;
+      const i = sf.getLineAndCharacterOfPosition(holder.getStart(sf)).line;
+      if (!lines.slice(Math.max(0, i - 2), i + 1).some((l) => NOT_ARRAY.test(l)))
+        problems.push({
+          line: i + 1,
+          fn: holder.name && ts.isIdentifier(holder.name) ? holder.name.text : "",
+          message: "a local Postgres array literal builder",
+        });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return problems;
+}
+
 /** A program over services files, with the services compiler options. */
 export function servicesProgram(ts, rootNames) {
   const dir = join(REPO, "services");
@@ -336,6 +409,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = [];
   const uncovered = [];
   const sqlFiles = [];
+  const joinFiles = [];
   let covered = 0;
   for (const file of walk(root)) {
     const rel = relative(root, file);
@@ -347,6 +421,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       continue;
     const source = readFileSync(file, "utf8");
     if (RAW_SQL_CALL.test(source)) sqlFiles.push(file);
+    if (source.includes(".join(")) joinFiles.push([file, source]);
     if (!isEndpointFile(rel)) {
       if (report && DECLARES_ENDPOINT.test(source)) {
         const lines = directQueries(source);
@@ -397,6 +472,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     problems.push(
       `${p.file}:${p.line}: ${p.message} in raw SQL — MikroORM writes a JS array as 'a', 'b' (22P02 / 42601); bind pgArrayLiteral(xs) with ?::<type>[] (or list ${p.fn || "the function"} in ARRAY_PARAM_ALLOW with a reason)`,
     );
+  // Rule 3: no local copy of the array literal builder (a syntax-only parse is enough).
+  for (const [file, source] of joinFiles) {
+    const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    for (const p of arrayLiteralCopies(ts, sf))
+      problems.push(
+        `${relative(REPO, file)}:${p.line}: ${p.message}${p.fn ? ` (${p.fn})` : ""} — import pgArrayLiteral (or pgIntArrayLiteral) from @academorix/db: it quotes and escapes every element (or mark a non-array builder with \`// guard-queries: not-array <reason>\`)`,
+      );
+  }
   if (calls < MIN_EXECUTE_CALLS) {
     console.error(
       `guard-queries: checked ${calls} raw SQL calls, fewer than the floor of ${MIN_EXECUTE_CALLS}: the types stopped resolving and the array rule checks nothing`,
@@ -408,6 +491,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   console.log(
-    `guard-queries: no direct queries in ${covered} endpoint files; no JS array bound in ${calls} raw SQL calls (${sqlFiles.length} files)`,
+    `guard-queries: no direct queries in ${covered} endpoint files; no JS array bound in ${calls} raw SQL calls (${sqlFiles.length} files); no local array literal builder`,
   );
 }

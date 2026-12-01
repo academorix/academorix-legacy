@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-
-import { pgArrayLiteral } from "../functions/pg-array-literal.function";
+import { pgArrayLiteral } from "@academorix/db";
 
 /*
  * ACA-1513: the assistant-attachment reads bind their id and hash lists as ONE parameter. A JS
- * array would be spread into `($1,$2)` by `em.execute` and Postgres would refuse the statement.
+ * array would be written into the SQL as a comma list ('a', 'b') by `em.execute` and Postgres would
+ * refuse the statement (22P02 for one element, 42601 for more). The builder is the shared
+ * `pgArrayLiteral` from @academorix/db (ACA-3001).
  */
 describe("pgArrayLiteral", () => {
   it("writes several uuids as one array literal", () => {

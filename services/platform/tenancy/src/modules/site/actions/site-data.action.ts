@@ -1,5 +1,5 @@
 import { SITE_GROUP_FLOOR } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import type { AuthData } from "#lib/auth-data";
@@ -7,9 +7,6 @@ import { can, tenantCaller } from "#lib/authz";
 import { guard } from "#lib/errors";
 import { ScopeRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-
-/** A uuid list as one Postgres array literal for `= ANY(?::uuid[])` (the ORM would expand an array). */
-const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
 
 /*
  * What an academy website may show about the teams and branches the academy chose, one by one,
@@ -94,7 +91,7 @@ export const siteTeams = api(
         const tenant = fromPublicId("tenant", req.tenantId);
         const rows = await em.execute<{ input: TeamInputJson }[]>(
           `SELECT input FROM structure_teams WHERE tenant_id = ?::uuid AND team_id = ANY(?::uuid[])`,
-          [tenant, pgArray(ids)],
+          [tenant, pgArrayLiteral(ids)],
         );
         const nodes = await em.find(ScopeRow, {
           id: { $in: rows.flatMap((r) => teamScope(r.input.teamId) ?? []) } as never,
@@ -143,7 +140,7 @@ export const siteBranches = api(
                   profile->'location'->'lat' AS lat, profile->'location'->'lng' AS lng
              FROM structure_nodes
             WHERE tenant_id = ?::uuid AND kind = 'branch' AND scope_id = ANY(?::uuid[])`,
-          [fromPublicId("tenant", req.tenantId), pgArray(ids)],
+          [fromPublicId("tenant", req.tenantId), pgArrayLiteral(ids)],
         );
         const live = new Set(
           (

@@ -6,6 +6,7 @@ import {
   useWithdrawSeasonReel,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
+import { pendingReviewLine } from "@academorix/i18n";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Alert, Text, View } from "react-native";
@@ -86,7 +87,10 @@ function SeasonReelBody({ s, refresh }: { s: SeasonReelState; refresh: () => Pro
         illustration="sample-data"
         testID="seasonReel.failed"
         title={t("mobile.seasonReel.failed.title")}
-        description={t("mobile.seasonReel.failed.body")}
+        description={withPending(
+          t("mobile.seasonReel.failed.body"),
+          pendingReviewLine(t, ["mobile.seasonReel.failed.body"]),
+        )}
         action={
           s.canDecide && online
             ? {
@@ -258,10 +262,15 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
   const withdraw = useWithdrawSeasonReel();
   const name = s.firstName;
   const when = s.consent.agreedAt;
+  // ACA-2987: the agreement's words show the approved English until their translation is signed off.
+  const pending = pendingReviewLine(t, [
+    "mobile.seasonReel.consent.given",
+    "mobile.seasonReel.withdraw.body",
+  ]);
   const ask = () =>
     Alert.alert(
       t("mobile.seasonReel.withdraw.title"),
-      t("mobile.seasonReel.withdraw.body", { name }),
+      withPending(t("mobile.seasonReel.withdraw.body", { name }), pending),
       [
         { text: t("mobile.seasonReel.withdraw.keep"), style: "cancel" },
         {
@@ -304,6 +313,11 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
         <Text className="font-body text-sm text-muted">
           {t("mobile.seasonReel.consent.drawn", { name })}
         </Text>
+        {pending ? (
+          <Text testID="seasonReel.consent.pending" className="font-body text-xs text-muted">
+            {pending}
+          </Text>
+        ) : null}
         {s.canDecide ? (
           <Button
             testID="seasonReel.withdraw"
@@ -322,4 +336,9 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
       </Card>
     </Section>
   );
+}
+
+/** A message with the "translation pending review" line under it, when there is one (ACA-2987). */
+function withPending(text: string, pending: string | null): string {
+  return pending ? `${text}\n\n${pending}` : text;
 }

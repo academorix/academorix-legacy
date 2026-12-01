@@ -140,6 +140,18 @@
       {
         "match": "^mobile\\.cardPhoto\\.((agree|withdraw)(A11y|Body|Title)?|onBody|offBody)$",
         "why": "consent: the guardian's agreement to a photo on the player card, its withdrawal and what each answer means"
+      },
+      {
+        "match": "^console\\.setup\\.requirements\\.centre\\.(accept\\.|(key|unlocks)\\.(terms|dpa|founding_agreement|privacy_notice)$|(group|groupWho)\\.acceptance$|reviewAccept$|reviewAcceptOf$|reviewChangesOf$|acceptedBy$)",
+        "why": "legal acceptance: the Requirements centre's clickwrap, where an owner or admin accepts the terms, the DPA, the privacy notice or the founding agreement on behalf of the academy, with its dialog and the record of who accepted (ACA-2585; ACA-2987 triage, 1 Dec 2026)"
+      },
+      {
+        "match": "^mobile\\.seasonReel\\.(consent|withdraw)\\.|^mobile\\.seasonReel\\.failed\\.body$",
+        "why": "consent: the guardian's agreement to make a child's season reel from their records, what goes in and stays out, and its withdrawal (L-C1, flag video.seasonReel; ACA-2987 triage, 1 Dec 2026)"
+      },
+      {
+        "match": "^console\\.staffPhoto\\.notice\\.",
+        "why": "privacy notice: the staff photo notice a member acknowledges (\"I understand that my photo is shown to families and children\"), whose version is recorded, and the setting lines that say what it asks (ACA-683 SP-4; ACA-2987 triage F1, 1 Dec 2026)"
       }
     ],
     "keys": {
@@ -194,8 +206,7 @@
       "mobile.safety.incident.signOffIntro": "sign-off statement: a guardian confirms an incident report",
       "identity.uaePass.consent": "consent notice: the details shared from UAE Pass when a member signs in with it",
       "marketing.import.attest": "attestation: the academy confirms imported people agreed to marketing",
-      "setting.support.chat.consent.description": "consent notice: what support chat shares with the support provider",
-      "support.chat.privacy": "privacy notice: what support chat shares and keeps",
+      "setting.retention.account.deletionGraceDays.description": "legal promise: the account deletion window Legal v2.2 promises (30 days), shown to operators beside the pinned setting; its earlier wording was one of the 226 keys main showed machine-translated (ACA-2987, CTO 1 Dec 2026)",
       "mobile.skills.privacyNote": "privacy notice: who sees skills challenge clips and how long they are kept",
       "mobile.video.highlights.privacyNote": "privacy notice: who sees match highlights and how long they are kept",
       "console.skills.clipNote": "privacy notice: skills challenge clips are private, never downloadable and deleted after retention",

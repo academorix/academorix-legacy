@@ -2309,6 +2309,7 @@
   "auth.uaePass.unlinked": "UAE PASS unlinked",
   "common.academy": "Academy",
   "common.applyingLanguage": "Applying language…",
+  "common.translationPendingReview": "Translation pending review. Shown in English until it is approved.",
   "common.cancel": "Cancel",
   "common.comingSoon": "Coming soon",
   "common.digits": "Digits",

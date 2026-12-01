@@ -5,7 +5,9 @@
  *      arguments and valid syntax (stale extra keys and untranslated copies are warnings);
  *   2. the shell files listed in check.config.json have no hard-coded user-facing strings;
  *   3. every literal key those files pass to t() exists in the source catalog;
- *   4. no catalog repeats a key (JSON.parse would silently keep the last one).
+ *   4. no catalog repeats a key (JSON.parse would silently keep the last one);
+ *   5. legal-fallback.keys is the legal detector's output, and no catalogue but the approved ones
+ *      (en, ar) carries a key it lists (ACA-2987: the reader sees the approved English).
  * Exit 1 on any error. Node 24 runs the TS module directly (type stripping).
  *
  * --ratchet (pnpm locales:baseline): exit 1 only on an error that tools/scripts/data/locale-coverage-baseline.json
@@ -54,7 +56,35 @@ const hostingText = (target, key) =>
 // Legal and consent texts a machine-translated catalogue leaves to the approved language (CTO ruling 29 Nov 2026).
 const legal = config.legalTexts ?? { targets: [], patterns: [], keys: {}, except: {} };
 const legalKeys = new Set(legalTextKeys(source, legal));
-const legalText = (target, key) => (legal.targets ?? []).includes(target) && legalKeys.has(key);
+// legal-fallback.keys (ACA-2987): the keys the legal detector generates, plus the legalTexts ones,
+// absent from every catalogue but the approved ones it names (en, ar). Read only where the package
+// has the file (a test copy of this script may not); the package's own tests require it.
+const legalFallbackFile = join(pkg, "legal-fallback.keys");
+const legalFallback = existsSync(legalFallbackFile)
+  ? await (async () => {
+      const detector = await import(
+        pathToFileURL(join(pkg, "src", "check", "legal-detector.ts")).href
+      );
+      const file = detector.parseLegalFallbackKeys(readFileSync(legalFallbackFile, "utf8"));
+      const generated = detector.legalFallbackKeys(
+        source,
+        detector.parseLegalReview(readJson("legal-detector.json")),
+        [...legalKeys],
+      );
+      if (generated.join("\n") !== file.keys.join("\n"))
+        error(
+          "legal-fallback.keys is not the legal detector's output: run node packages/figentra/i18n/scripts/legal-fallback-keys.mjs --write",
+        );
+      return { approved: file.approved, keys: new Set(file.keys) };
+    })()
+  : null;
+const approvedForLegal = (target) =>
+  legalFallback !== null &&
+  legalFallback.approved.includes(target.replace(/^.*\//, "").replace(/\.json$/, ""));
+const listedLegal = (target, key) =>
+  legalFallback !== null && !approvedForLegal(target) && legalFallback.keys.has(key);
+const legalText = (target, key) =>
+  ((legal.targets ?? []).includes(target) && legalKeys.has(key)) || listedLegal(target, key);
 const fallsBack = (target, key) => hostingText(target, key) || legalText(target, key);
 for (const file of [config.source, ...config.targets, ...partialTargets])
   for (const k of duplicateKeys(readFileSync(join(pkg, file), "utf8")))
@@ -65,7 +95,14 @@ console.log(`Catalogs (source ${config.source}, ${Object.keys(source).length} ke
 // as one line with the percent present. Move the file to `targets` when it is complete.
 for (const target of [...config.targets, ...partialTargets]) {
   const partial = partialTargets.includes(target);
-  const r = compareCatalogs(source, readJson(target), { allowIdentical: config.allowIdentical });
+  const catalog = readJson(target);
+  const r = compareCatalogs(source, catalog, { allowIdentical: config.allowIdentical });
+  if (legalFallback !== null && !approvedForLegal(target))
+    for (const k of legalFallback.keys)
+      if (Object.hasOwn(catalog, k))
+        error(
+          `${target}: carries the legal or consent text "${k}" (legal-fallback.keys); remove it so the reader sees the approved English`,
+        );
   if (partial) {
     const total = Object.keys(source).length;
     console.log(

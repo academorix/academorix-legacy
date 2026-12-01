@@ -18,6 +18,7 @@
  */
 import type { GoLiveRequirements } from "@academorix/api";
 import { useGoLiveRequirements, useSafeguardingLead } from "@academorix/api/react";
+import { pendingReviewLine } from "@academorix/i18n";
 import type { RequirementKey } from "@academorix/domain";
 import {
   ArrowRight,
@@ -200,6 +201,16 @@ function CentreBody({ page, onReload }: { page: GoLiveRequirements; onReload: ()
           if (its.length === 0) return null;
           const c = groupCount(rows, g);
           const GroupIcon = GROUP_ICON[g];
+          // ACA-2987: the acceptance group (agreements accepted for the academy) shows the approved
+          // English until its translation is signed off, and says so. Only that group is legal
+          // text: another group's English in a partial catalogue is an ordinary gap.
+          const pending =
+            g === "acceptance"
+              ? pendingReviewLine(t, [
+                  "console.setup.requirements.centre.group.acceptance",
+                  "console.setup.requirements.centre.groupWho.acceptance",
+                ])
+              : null;
           return (
             <section key={g} aria-labelledby={`requirements-group-${g}`}>
               <SettingsCard
@@ -217,6 +228,11 @@ function CentreBody({ page, onReload }: { page: GoLiveRequirements; onReload: ()
                   <GroupIcon aria-hidden className="size-3.5 shrink-0" />
                   {t.dynamic(`console.setup.requirements.centre.groupWho.${g}`, "")}
                 </p>
+                {pending ? (
+                  <p className="type-caption border-b border-separator px-4 py-2 text-muted">
+                    {pending}
+                  </p>
+                ) : null}
                 <ul className="divide-y divide-separator">
                   {its.map((r) => (
                     <CentreRowView

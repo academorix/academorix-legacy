@@ -2309,6 +2309,7 @@
   "auth.uaePass.unlinked": "تم إلغاء ربط UAE PASS",
   "common.academy": "الأكاديمية",
   "common.applyingLanguage": "جارٍ تطبيق اللغة…",
+  "common.translationPendingReview": "الترجمة قيد المراجعة. يظهر هذا النص بالإنجليزية إلى أن تُعتمد ترجمته.",
   "common.cancel": "إلغاء",
   "common.comingSoon": "قريبًا",
   "common.digits": "الأرقام",

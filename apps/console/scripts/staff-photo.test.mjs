@@ -73,12 +73,32 @@ describe("staff photo notice line (ACA-683)", () => {
     );
   });
 
-  test("the notice line is translated in en, ar and ru", () => {
-    for (const l of ["en", "ar", "ru"]) {
+  test("the notice line is written in en and ar; ru shows the approved English", () => {
+    const keys = [
+      "line",
+      "acknowledge",
+      "acknowledgeA11y",
+      "acknowledged",
+      "held",
+      "saved",
+      "settingOn",
+      "settingOff",
+    ];
+    for (const l of ["en", "ar"]) {
       const c = locale(l);
-      for (const k of ["line", "acknowledge", "acknowledgeA11y", "acknowledged", "held", "saved"])
+      for (const k of keys)
         assert.ok(c[`console.staffPhoto.notice.${k}`], `${l} console.staffPhoto.notice.${k}`);
     }
+    // ACA-2987 (CTO 29 Nov ruling, 1 Dec promotion): a machine-translated catalogue never carries
+    // the acknowledged notice; ru reads the approved English with the pending-review line.
+    const ru = locale("ru");
+    for (const k of keys)
+      assert.equal(
+        ru[`console.staffPhoto.notice.${k}`],
+        undefined,
+        `ru console.staffPhoto.notice.${k}`,
+      );
+    assert.ok(ru["common.translationPendingReview"]);
   });
 });
 
@@ -91,6 +111,16 @@ const locale = (l) =>
     ),
   );
 const catalogs = { en: locale("en"), ar: locale("ar"), ru: locale("ru") };
+// ACA-2987: the legal and consent keys a catalogue that is not approved (ru) leaves to the approved English.
+const legalFallback = new Set(
+  readFileSync(
+    new URL("../../../packages/figentra/i18n/legal-fallback.keys", import.meta.url),
+    "utf8",
+  )
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l !== "" && !l.startsWith("#")),
+);
 const en = catalogs.en;
 
 describe("StaffAvatar: photo or character", () => {
@@ -557,7 +587,7 @@ describe("the old admin-set photo is retired", () => {
     for (const k of Object.keys(en)) assert.ok(!k.startsWith("files.staffPhoto."), k);
   });
 
-  test("source guard: every staff photo key the console names exists in en, ar and ru", () => {
+  test("source guard: every staff photo key the console names exists in en, ar and ru (ru: unless it is legal text)", () => {
     const files = [
       "components/dashboard/staff-avatar.tsx",
       "components/dashboard/staff/staff-photo.tsx",
@@ -571,7 +601,9 @@ describe("the old admin-set photo is retired", () => {
         /"((?:console\.)?staffPhoto\.[\w.]+|setting\.(?:staff|option\.staffPhoto)\.[\w.]+|error\.code\.tenancy_[\w]+)"/g,
       ))
         for (const [l, c] of Object.entries(catalogs))
-          assert.ok(c[m[1]]?.trim(), `${p}: ${l} is missing ${m[1]}`);
+          if (l === "ru" && legalFallback.has(m[1]))
+            assert.equal(c[m[1]], undefined, `${p}: ru carries the legal text ${m[1]}`);
+          else assert.ok(c[m[1]]?.trim(), `${p}: ${l} is missing ${m[1]}`);
   });
 });
 

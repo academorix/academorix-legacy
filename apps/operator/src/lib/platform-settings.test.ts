@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import type { SettingFormMeta } from "@academorix/api";
@@ -11,6 +12,8 @@ import {
   filterGroups,
   humanise,
   isEditable,
+  LEGAL_SETTING_TEXTS,
+  legalTextsOf,
   linkOf,
   numberFrom,
   platformGroups,
@@ -235,4 +238,21 @@ test("a deletion kill switch turned on asks for care; turning it off does not", 
   }
   // A switch that merely mentions deletion in its name is not one of them.
   assert.equal(careOf(meta({ key: "retention.purge.days" }), 30, 60), null);
+});
+
+test("a legal setting text is one legal-fallback.keys lists, and only it gets the pending line (ACA-2987)", () => {
+  const file = readFileSync(
+    new URL("../../../../packages/figentra/i18n/legal-fallback.keys", import.meta.url),
+    "utf8",
+  );
+  const listed = new Set(file.split("\n").filter((l) => l.trim() !== "" && !l.startsWith("#")));
+  for (const key of LEGAL_SETTING_TEXTS) assert.ok(listed.has(key), key);
+  const deletion = meta({
+    key: "retention.account.deletionGraceDays",
+    description: "setting.retention.account.deletionGraceDays.description",
+  });
+  assert.deepEqual(legalTextsOf(deletion), [
+    "setting.retention.account.deletionGraceDays.description",
+  ]);
+  assert.deepEqual(legalTextsOf(meta({ key: "retention.purge.days" })), []);
 });

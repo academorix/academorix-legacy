@@ -47,6 +47,18 @@ const PUBLIC_GET = {
     "READ",
     "SCIM with the directory's bearer token; GET reads, writes are POST/PUT/PATCH/DELETE",
   ],
+  "* /mcp": [
+    "READ",
+    "MCP endpoint for outside assistants (assistant mcp/endpoint.ts): an OAuth bearer token only, no token answers 401 with the challenge; no link, no cookie, no session",
+  ],
+  "GET /.well-known/oauth-protected-resource": [
+    "READ",
+    "RFC 9728 protected-resource metadata of /mcp (public facts, multi-use)",
+  ],
+  "GET /.well-known/oauth-protected-resource/mcp": [
+    "READ",
+    "RFC 9728 protected-resource metadata of /mcp (public facts, multi-use)",
+  ],
   "GET /assistant/public/help/status": ["READ", "help assistant availability"],
   "GET /assistant/public/docs-help/status": ["READ", "Help Centre Assistant availability"],
   "GET /commerce/connect/oauth-return": ["OAUTH", "Stripe Connect onboarding return"],
@@ -91,6 +103,11 @@ const PUBLIC_GET = {
   ],
   "GET /notifications/webhooks/whatsapp": ["WEBHOOK", "Meta hub.challenge verification"],
   "GET /ops/seed-demo/runs/:runId": ["READ", "demo seed run status behind X-Seed-Key"],
+  "GET /oauth/jwks": ["READ", "the OAuth server's public signing keys (multi-use, cached)"],
+  "GET /oauth/metadata": [
+    "READ",
+    "the OAuth server's discovery document (public facts, multi-use)",
+  ],
   "GET /people/invites/preview/:token": [
     "READ",
     "LEGACY invite preview for older app builds (ACA-2952 R1: the body form is POST /people/invites/preview); a hint only once identity.appLinksInFragment is on; accepting is PUT with a session",
@@ -99,6 +116,10 @@ const PUBLIC_GET = {
   "GET /public/authority/invitations/:token": [
     "READ",
     "LEGACY invitation lookup (ACA-2952 u5; the body form is POST /public/authority/invitations/lookup); accepting is POST with a session",
+  ],
+  "GET /public/console-content": [
+    "READ",
+    "the console sign-in / sign-up slides (public words, rate-limited per visitor, no person)",
   ],
   "GET /public/marketing/l/:code": [
     "READ",
@@ -135,6 +156,10 @@ const PUBLIC_GET = {
   "GET /sites/search": [
     "READ",
     "academy website search (ACA-2482): the host's live published pages, a path, title and extract per hit, no person (marketing/site-search.ts)",
+  ],
+  "GET /sites/tours": [
+    "READ",
+    "the academy's published venue tours (places only, no person; rate-limited, the same not_found for every miss)",
   ],
   "GET /sites/widget-access": [
     "READ",
@@ -542,7 +567,17 @@ test("the TEST_ENV endpoints check the environment and Cloudflare Access first",
 
 test("the Better Auth mount runs the one-time-link guard first", () => {
   const src = readFileSync(join(repo, found.get("* /auth/*path")), "utf8");
-  const body = src.slice(src.indexOf('path: "/auth/*path"'));
+  // The route hands every request to serveAuthMount (exported so a test can serve it) ...
+  const route = src.slice(src.indexOf('path: "/auth/*path"'));
+  assert.match(
+    route,
+    /serveAuthMount\(req, resp\)/,
+    "the /auth route serves through serveAuthMount",
+  );
+  // ... and that function runs the guard before Better Auth's handler.
+  const at = src.indexOf("function serveAuthMount(");
+  assert.ok(at >= 0, "serveAuthMount is in the same file as the route");
+  const body = src.slice(at, src.indexOf('path: "/auth/*path"'));
   const guard = body.indexOf("handleOneTimeLink(");
   const handler = body.indexOf("toNodeHandler(");
   assert.ok(guard > 0 && handler > guard, "handleOneTimeLink runs before Better Auth's handler");

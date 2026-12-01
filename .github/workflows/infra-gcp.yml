@@ -76,7 +76,9 @@ env:
 jobs:
   test:
     name: test (${{ matrix.root }}; no cloud)
-    if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.action == 'apply')
+    # CI trim t5 (FIG-88): no test on a GitHub-hosted runner, and GCP is retired (ADR 0088): `false &&` keeps this job,
+    # and every apply that needs it, from running.
+    if: false && (github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.action == 'apply'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:

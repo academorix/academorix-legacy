@@ -22,7 +22,11 @@ name: previews
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    # CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers";
+    # FIG-88; runbooks/ci.md §0): no pull request builds anything here any more (previews were retired on 27 Nov:
+    # staging only). Only `closed` is left, so the `closed` job still cleans up the EAS branch and the comment of a
+    # pull request that made one; every build job's `if` already excludes `closed`.
+    types: [closed]
     branches: [main, "integrate/**"]
     # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): only a pull request that
     # changes what a preview shows runs it, else it skips: the console, the landing, the mobile app, the workspace

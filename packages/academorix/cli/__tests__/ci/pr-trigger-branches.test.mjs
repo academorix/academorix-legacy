@@ -6,6 +6,9 @@
 // branches. CTO 1 Dec (option b): backend keeps `pull_request` into main only, so a promotion runs "encore tests"
 // (required by the ruleset "main", id 27145495, which targets the default branch, development: a pull request into
 // development lands through the owner's admin bypass after the box gates). Never on a pull request into development.
+// CI trim t5 (owner 1 Dec: "GitHub is for deploying and distribution; all testing is done on our servers"): no test
+// workflow runs on a pull request or a push any more (backend's PRs into main included); they run by hand on our
+// self-hosted runners, and every deploy needs the box gate (github-deploy-only.test.mjs pins the rest).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -31,28 +34,35 @@ const wf = (file) => parse(text(file));
 /** The events a workflow listens to. @param {string} file */
 const events = (file) => Object.keys(wf(file).on ?? {});
 
-/** Every workflow a pull request may start, each with whether it must carry a `paths` filter. */
+/**
+ * Every workflow a pull request may start, each with whether it must carry a `paths` filter. CI trim t5 (owner 1 Dec:
+ * "GitHub is for deploying and distribution; all testing is done on our servers"): only change detection and previews'
+ * clean-up on close; github-deploy-only.test.mjs pins that nothing heavy runs on one.
+ */
 const ON_PULL_REQUESTS = {
-  "backend.yml": false,
-  "ci.yml": false,
   "deploy-plan.yml": false,
-  "security-scans.yml": true,
   "previews.yml": true,
-  "seed-coverage.yml": true,
-  "plumbing-tests.yml": true,
-  "video-worker.yml": true,
 };
 
-/** The workflows moved off pull requests: the push branches each runs on now. */
-const MOVED_TO_PUSH = {
-  "backend.yml": ["main", "development", "integrate/**", "!integrate/train-*"],
-  "backend-memory.yml": ["main", "development"],
-  "desktop-e2e.yml": ["main", "development"],
-  "secrets-doctor.yml": ["main", "development"],
-  "infra-platform.yml": ["development"],
+/**
+ * The test workflows t5 took off every pull request and push: by hand on our self-hosted runners, plus the nightly
+ * schedule where they had one. box-green and the box gate checks test every change on our machines instead.
+ */
+const BY_HAND = {
+  "api-e2e.yml": ["workflow_dispatch"],
+  "backend-memory.yml": ["workflow_dispatch"],
+  "ci.yml": ["workflow_dispatch"],
+  "desktop-e2e.yml": ["workflow_dispatch"],
+  "full-checks.yml": ["workflow_dispatch"],
+  "infra-platform.yml": ["workflow_dispatch"],
+  "plumbing-tests.yml": ["workflow_dispatch"],
+  "secrets-doctor.yml": ["schedule", "workflow_dispatch"],
+  "security-scans.yml": ["schedule", "workflow_dispatch"],
+  "seed-coverage.yml": ["workflow_dispatch"],
+  "video-worker.yml": ["workflow_dispatch"],
 };
 
-test("a pull request starts only ci, deploy-plan, security-scans and the workflows filtered to their own folders", () => {
+test("a pull request starts only deploy-plan and previews' clean-up (CI trim t5)", () => {
   const onPr = readdirSync(workflows)
     .filter((f) => f.endsWith(".yml"))
     .filter((f) => events(f).includes("pull_request") || events(f).includes("pull_request_target"))
@@ -64,57 +74,44 @@ test("a pull request starts only ci, deploy-plan, security-scans and the workflo
       assert.ok(Array.isArray(paths) && paths.length > 0, `${file}: pull_request has paths`);
     else assert.equal(paths, undefined, `${file}: every pull request`);
   }
+  assert.deepEqual(wf("previews.yml").on.pull_request.types, ["closed"], "previews: clean-up only");
 });
 
-test("backend runs on pull requests into main only, never on a pull request into development", () => {
+test("backend runs on no pull request at all, and a push only where it deploys (CI trim t5)", () => {
   const on = wf("backend.yml").on;
-  assert.deepEqual(
+  assert.equal(
     on.pull_request,
-    { branches: ["main"] },
-    "backend: pull requests into main, no paths",
-  );
-  assert.ok(
-    !on.pull_request.branches.includes("development"),
-    "backend: never on a PR into development",
+    undefined,
+    "backend: no pull_request (t2's PRs into main are gone)",
   );
   assert.equal("pull_request_target" in on, false, "backend: no pull_request_target");
-  // A pull request into main always plans the full suite (notes only: nothing).
-  assert.match(
-    text("backend.yml"),
-    /elif \[ "\$BASE_REF" = main \]; then plan --full-unless-notes "pull request into main"/,
+  assert.equal("merge_group" in on, false, "backend: no merge_group");
+  assert.deepEqual(
+    on.push.branches,
+    ["main", "integrate/launch"],
+    "backend: the deploy branches only",
   );
+  assert.ok("workflow_dispatch" in on, "backend: keeps a run by hand");
 });
 
-test("no backend deploy can start from a pull request", () => {
+test("no backend deploy can start from a pull request, nor without the box gate", () => {
   const jobs = wf("backend.yml").jobs;
   assert.match(
     jobs.deploy.if,
     /\(github\.event_name == 'workflow_dispatch' \|\|\s*\(github\.event_name == 'push' &&/,
   );
   assert.doesNotMatch(jobs.deploy.if, /pull_request/);
+  assert.match(jobs.deploy.if, /needs\.box-gate\.result == 'success'/);
+  assert.deepEqual(jobs.deploy.needs, ["box-gate", "approve-production"]);
   assert.match(jobs["approve-production"].if, /github\.event_name == 'workflow_dispatch'/);
   assert.match(jobs["prod-region-guard"].if, /inputs\.env == 'prod'/);
 });
 
-test("backend, backend memory, desktop-e2e, secrets-doctor and infra-platform run on the push; only backend also on a PR into main", () => {
-  for (const [file, branches] of Object.entries(MOVED_TO_PUSH)) {
+test("the test workflows run by hand (and nightly where they were), never on a pull request or a push (t5)", () => {
+  for (const [file, want] of Object.entries(BY_HAND)) {
     const on = wf(file).on;
-    if (file === "backend.yml")
-      assert.deepEqual(
-        on.pull_request?.branches,
-        ["main"],
-        `${file}: pull requests into main only`,
-      );
-    else assert.equal(on.pull_request, undefined, `${file}: no pull_request`);
-    assert.equal("merge_group" in on, false, `${file}: no merge_group`);
-    assert.deepEqual(on.push.branches, branches, `${file}: push branches`);
-    assert.ok("workflow_dispatch" in on, `${file}: keeps a run by hand`);
+    assert.deepEqual(Object.keys(on).sort(), want, `${file}: ${Object.keys(on).join(", ")}`);
   }
-  assert.deepEqual(
-    events("api-e2e.yml"),
-    ["workflow_dispatch"],
-    "api-e2e: by hand only, as before",
-  );
 });
 
 // CI trim t3 (CTO 1 Dec, FIG-88): e2e runs by hand (Lukas dispatches it once on the head of a pull request into main
@@ -164,7 +161,7 @@ test("e2e runs by hand and on exactly one weekly schedule; never on a pull reque
   assert.match(runbook, /Lukas dispatches `e2e` once on the pull request's head/);
 });
 
-test("the backend deploy still starts only from a push to main or integrate/launch (a push to development tests only)", () => {
+test("the backend deploy still starts only from a push to main or integrate/launch", () => {
   const deploy = wf("backend.yml").jobs.deploy.if;
   assert.match(
     deploy,
@@ -175,7 +172,7 @@ test("the backend deploy still starts only from a push to main or integrate/laun
   assert.match(
     staging,
     /github\.ref == 'refs\/heads\/main'/,
-    "infra-platform's development push never deploys",
+    "infra-platform deploys from main only",
   );
   const doctor = wf("secrets-doctor.yml").jobs.staging.if;
   assert.match(doctor, /github\.event_name != 'push'/, "a push answers the manifest job alone");
@@ -187,20 +184,13 @@ test("the deploy guards keep their triggers", () => {
   assert.deepEqual(events("deploy-plan.yml"), ["pull_request", "push"]);
 });
 
-test("the six path-filtered workflows watch their own folders", () => {
+test("the path filters left watch their own folders; the old pull-request filters are gone with their trigger", () => {
   const paths = (file, event) => wf(file).on[event].paths;
-  assert.ok(
-    paths("seed-coverage.yml", "pull_request").includes("services/platform/service-kit/seed/**"),
-  );
-  assert.ok(
-    !paths("seed-coverage.yml", "pull_request").includes("services/**"),
-    "seed coverage: not every service change",
-  );
   assert.ok(paths("previews.yml", "pull_request").includes("apps/academorix/console/**"));
-  assert.ok(paths("plumbing-tests.yml", "pull_request").includes(".github/actions/**"));
-  assert.ok(paths("video-worker.yml", "pull_request").includes("workers/vision/video-analysis/**"));
   assert.ok(paths("ui-measure.yml", "push").includes("apps/academorix/console/**"));
   assert.ok(paths("landing-touch-targets.yml", "push").includes("apps/academorix/landing/**"));
+  for (const f of ["seed-coverage.yml", "plumbing-tests.yml", "video-worker.yml"])
+    assert.equal(wf(f).on.pull_request, undefined, `${f}: no pull_request (t5)`);
   for (const f of [
     "seed-coverage.yml",
     "plumbing-tests.yml",

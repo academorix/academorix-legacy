@@ -3,9 +3,10 @@ name: desktop-e2e
 # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): was pull requests into main;
 # now the push that lands a change to the Tauri shell (main, development) and by hand. Same paths.
 on:
-  push:
-    branches: [main, development]
-    paths: [apps/academorix/console/src-tauri/**, .github/workflows/desktop-e2e.yml]
+  # CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers";
+  # FIG-88; runbooks/ci.md §0): by hand only, and only the Linux row, on our self-hosted runners. The macOS and
+  # Windows rows ran on GitHub-hosted runners (10x and 2x minutes) and we have no self-hosted Mac or Windows runner
+  # yet, so they are off; the release build (desktop-release.yml) still builds and signs all three.
   workflow_dispatch:
 concurrency:
   group: desktop-e2e-${{ github.ref }}
@@ -17,8 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        # The row keeps its name `ubuntu-latest` (the steps below branch on it); it runs on our runners (t5).
+        os: [ubuntu-latest]
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable

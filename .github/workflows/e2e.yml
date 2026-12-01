@@ -3,8 +3,9 @@
 #   Run by hand (workflow_dispatch), plus ONE scheduled run a week on `development` (Sunday 02:37 UTC). No
 #   pull_request and no push trigger (CI trim t3, CTO 1 Dec, FIG-88): on GitHub-hosted runners a daily run would
 #   cost about 230 hosted minutes x 30 = 6,900 a month.
-#   Runs on OUR self-hosted runners by default (CI trim t4): 0 hosted minutes. The dispatch input `runner` picks
-#   `hosted` (GitHub's ubuntu-latest, billed) only when someone chooses it; the weekly run is always self-hosted.
+#   Runs on OUR self-hosted runners ONLY (CI trim t4 made them the default; t5, owner 1 Dec 2026: "GitHub is for
+#   deploying and distribution; all testing is done on our servers", removed the GitHub-hosted option): 0 hosted
+#   minutes, always.
 #   Pull requests into `main`: Lukas dispatches this workflow ONCE on the pull request's head before the owner
 #   merges it (`gh workflow run e2e.yml --ref <head branch>`), and the owner reads that run's result before the
 #   merge (apps/academorix/docs/src/internal/runbooks/ci.md §0, §1, "Production approval").
@@ -34,24 +35,22 @@
 # every job finds its Postgres container by its own Encore namespace only, and removes the app, the
 # container and the namespace at its end (`if: always()`, so also after a cancel).
 #
-# Runners (CI trim t4, CTO 1 Dec, FIG-88). Every job's `runs-on` is the same expression:
-#   inputs.runner == 'hosted' -> `ubuntu-latest` (GitHub-hosted, billed; a fresh VM per job with passwordless sudo)
-#   otherwise (the default, and the weekly schedule, which has no inputs) -> vars.CI_TEST_RUNNER || vars.CI_RUNNER,
-#   the labels backend.yml's `encore test` shards already run on (its ENCORE_SELF_RUNNER; 7 runners online: box 2
-#   has 3, the runner box 4). There is no silent hosted fallback: with neither variable set, the run fails at start
-#   instead of spending hosted minutes.
+# Runners (CI trim t4 + t5, FIG-88). Every job's `runs-on` is vars.CI_TEST_RUNNER || vars.CI_RUNNER, the labels
+#   backend.yml's `encore test` shards run on (its ENCORE_SELF_RUNNER; 7 runners online: box 2 has 3, the runner box
+#   4). There is no hosted fallback: with neither variable set, the run fails at start instead of spending hosted
+#   minutes. The dispatch input `runner` keeps its one option, self-hosted, so `-f runner=self-hosted` still works.
 # On our machines several runners share one machine: Chromium's system libraries install under one machine-wide
 # apt lock and the browser goes into the runner's own temp folder (the `Chromium` steps, as before ACA-2112), and
-# the seven backend rows run ONE AT A TIME (`max-parallel: 1` on self-hosted, 7 = every row at once on hosted):
+# the seven backend rows run ONE AT A TIME (`max-parallel: 1`):
 # a backend row's console sits on :3200 or :4200, the only local origins the API accepts, and the Encore daemon
 # holds fixed ports (9400, 9500) per machine, so two rows on one machine collided ("encore run exited before
 # /health answered", 17 Nov). The cap also leaves runners free: at most 3 rows of `e2e` + the demo world, then 1
 # backend row, of 7, so backend.yml's shards still find runners.
 # History (ACA-2112, CTO ruling 23 Nov): every job ran on GitHub-hosted `ubuntu-latest` because the console shards
 # waited 32-61 minutes for one of our runners on train 20i. With e2e off pull requests and pushes (t3), queueing
-# matters less than minutes; `runner: hosted` brings that shape back for one run.
+# matters less than minutes. t5 removed the hosted option altogether.
 # No job here holds a deploy credential (packages/academorix/cli/src/core/scripts/ci/prod-jobs-hosted.script.mjs); the only secrets are the HeroUI /
-# Uniwind Pro licence tokens, as ci.yml's hosted-production-path passes them. packages/academorix/cli/__tests__/ci/e2e-hosted.test.mjs pins
+# Uniwind Pro licence tokens, as ci.yml's verify passes them. packages/academorix/cli/__tests__/ci/e2e-hosted.test.mjs pins
 # this shape (its name is from ACA-2112). Hosted minutes of a run: `node packages/academorix/cli/bin/academorix.mjs ci hosted-minutes --run <id>` (apps/academorix/docs/src/internal/runbooks/ci.md).
 #
 # Ports: a row without a backend gets its own console / landing port (E2E_CONSOLE_PORT, E2E_LANDING_PORT),
@@ -69,10 +68,10 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        # CI trim t4: our machines by default (0 hosted minutes); `hosted` only when chosen for one run.
-        description: "Where the jobs run: self-hosted (our runners, default) or hosted (GitHub ubuntu-latest, billed)"
+        # CI trim t5: our machines only (0 hosted minutes); the GitHub-hosted option t4 kept is gone.
+        description: "Where the jobs run: self-hosted (our runners; the only option since CI trim t5)"
         type: choice
-        options: [self-hosted, hosted]
+        options: [self-hosted]
         default: self-hosted
   schedule:
     # Weekly, NOT daily. GitHub starts a schedule from the default branch (development); every checkout below also
@@ -91,8 +90,8 @@ permissions:
 jobs:
   e2e:
     name: e2e ${{ matrix.name }}
-    # Our runners (backend.yml's labels) unless the run was dispatched with runner=hosted (header).
-    runs-on: ${{ inputs.runner == 'hosted' && 'ubuntu-latest' || vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
+    # Our runners only (backend.yml's labels; header).
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     # The rows without a backend (a11y, landing), each on its own ports. The backend rows run in `e2e-backend`.
     timeout-minutes: 45
     strategy:
@@ -149,9 +148,9 @@ jobs:
   # The demo world, loaded once: its databases' rows are the artifact the backend rows restore.
   e2e-world:
     name: e2e demo world
-    # Our runners unless dispatched with runner=hosted (header; CI trim t4). RUN_JOBS_RUNNER (the owner's 18 Nov larger
+    # Our runners only (header; CI trim t4 + t5). RUN_JOBS_RUNNER (the owner's 18 Nov larger
     # runner) is not read here; full-checks.yml's pilot still reads it.
-    runs-on: ${{ inputs.runner == 'hosted' && 'ubuntu-latest' || vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     # Setup + start (~10 min) + the seed (≤ 45 min) + the dump.
     timeout-minutes: 90
     env:
@@ -241,8 +240,8 @@ jobs:
   e2e-backend:
     name: e2e ${{ matrix.name }}
     needs: e2e-world
-    # Our runners unless dispatched with runner=hosted (header; CI trim t4).
-    runs-on: ${{ inputs.runner == 'hosted' && 'ubuntu-latest' || vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
+    # Our runners only (header; CI trim t4 + t5).
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     # Setup + start + restore (~15 min) + the shard's tests; the 45-minute seed is in `e2e-world`.
     timeout-minutes: 80
     strategy:
@@ -251,8 +250,8 @@ jobs:
       # API accepts, and the Encore daemon holds fixed ports (9400, 9500) per machine; several runners share one
       # machine (box 2: 3, the runner box: 4), so rows that ran together collided ("encore run exited before /health
       # answered", 17 Nov: console 3/4 and 4/4, journeys 1/2 and 2/2, mobile-contract). A row that has not started holds
-      # no runner, which a lock inside the job would. On hosted VMs (runner=hosted) nothing is shared: all 7 at once.
-      max-parallel: ${{ inputs.runner == 'hosted' && 7 || 1 }}
+      # no runner, which a lock inside the job would.
+      max-parallel: 1
       matrix:
         include:
           - { name: "journeys (1/2)", id: journeys-1, only: journeys, projects: "--project=journeys", shard: "1/2", console_dev: true, browser: true, api_port: 4001 }

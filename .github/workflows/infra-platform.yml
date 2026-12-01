@@ -6,15 +6,18 @@
 # PAUSED (ACA-2133, CTO ruling 23 Nov): paused until ACA-96 (AWS UAE): the OIDC bootstrap and the
 # me-central-1 launch block. The KS account has no GitHub OIDC provider or CI roles yet, so every push,
 # nightly and same-repo PR diff run failed, and a run that is always red hides a real one. Until then
-# only `workflow_dispatch` and the no-cloud `test` job on a push into development (pull requests until the
-# CI trim, FIG-88) run; the `diff` job is off.
+# only `workflow_dispatch` runs; the `diff` job is off.
 # Restore the push and schedule triggers (commented out below) and the `diff` job's `if` when the
 # bootstrap has run (ACA-96).
 #
-#   pull_request       → test (typecheck, template tests, cdk synth with placeholders; no AWS)
-#                        → diff (same-repo PRs): `cdk diff` of every stack against what is deployed,
-#                          posted as one sticky PR comment (read-only plan role)
-#   push to main       → test → deploy staging (Environment `staging`, automatic)
+# CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers";
+# FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): the no-cloud `test` job (typecheck, template tests,
+# cdk synth) runs in the box gate checks (packages/academorix/cli/src/core/scripts/box/box-gate-checks.sh, step
+# infra-platform) on every change to infra/platform, and here only by hand (action=test) on our self-hosted runners.
+# The deploys need the job `box-gate` (.github/workflows/box-gate.yml): the box's verdict on the exact commit.
+#
+#   pull_request       → nothing (t5; `diff` below stays off until ACA-96 and then needs a box-side home)
+#   push to main       → box-gate → deploy staging (Environment `staging`, automatic)
 #                        → approve-production (reusable approve-production.yml: an issue, `/approve` by a
 #                          listed admin) → deploy production (Environment `production`)
 #   schedule (nightly) → drift: CloudFormation drift detection on every stack (an issue on drift)
@@ -45,17 +48,8 @@
 name: infra-platform
 
 on:
-  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): was pull requests into main /
-  # integrate/**; now the push that lands a change into development runs the no-cloud `test` job. development
-  # ONLY: deploy-staging's `if` needs main, and a push to main stays paused (below), so this push never deploys.
-  push:
-    branches: [development]
-    paths:
-      - infra/platform/**
-      - services/**/buckets.ts
-      - services/**/bucket.service.ts
-      - services/platform/files/src/modules/files/actions/scan.action.ts
-      - .github/workflows/infra-platform.yml
+  # CI trim t5 (owner 1 Dec, FIG-88; runbooks/ci.md §0): no push into development any more (it ran only the `test`
+  # job, which the box gate checks run now). By hand only until ACA-96 restores the push to main below.
   # Paused until ACA-96 (see the header); restore when the AWS bootstrap has run (merge its `main` into the push above):
   # push:
   #   branches: [main]
@@ -68,9 +62,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: deploy (staging, then production after approval) or drift (check only)
+        description: deploy (staging, then production after approval), drift (check only) or test (the no-cloud test job, on our self-hosted runners)
         type: choice
-        options: [deploy, drift]
+        options: [deploy, drift, test]
         default: deploy
       ops:
         description: "Include the production ops apps (Chatwoot, Twenty, GlitchTip: AcademorixOpsData and AcademorixOpsApps, about $127 a month idle). Default off."
@@ -105,10 +99,11 @@ env:
   INFRA_PROFILE: ${{ vars.INFRA_PROFILE || '' }}
 
 jobs:
+  # t5: by hand only (action=test), on our self-hosted runners only; the box gate checks run it on every change.
   test:
     name: test (typecheck, template tests, synth)
-    if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.action == 'deploy')
-    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'test'
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -193,9 +188,22 @@ jobs:
             gh pr comment "$PR" --body-file comment.md
           fi
 
+  # t5: the box's verdict on this commit; both deploys need it (production through deploy-staging).
+  box-gate:
+    name: box gate
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'))
+    uses: ./.github/workflows/box-gate.yml
+    permissions:
+      contents: read
+      statuses: read
+    with:
+      sha: ${{ github.sha }}
+
   deploy-staging:
     name: deploy staging
-    needs: [test]
+    needs: [box-gate]
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'))

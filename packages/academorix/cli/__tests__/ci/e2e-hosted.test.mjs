@@ -1,8 +1,8 @@
 // The e2e jobs' runners (the file's name is from ACA-2112, when every e2e job ran on GitHub-hosted ubuntu-latest).
 // CI trim t4 (CTO 1 Dec, FIG-88): every e2e job (a11y, landing, demo world, journeys, console, mobile-contract) runs on
 // OUR self-hosted runners by default, on the labels backend.yml's `encore test` shards already use
-// (vars.CI_TEST_RUNNER || vars.CI_RUNNER); GitHub-hosted ubuntu-latest only when a run is dispatched with
-// runner=hosted. The weekly schedule has no inputs, so it is always self-hosted. On our shared machines the backend
+// (vars.CI_TEST_RUNNER || vars.CI_RUNNER). CI trim t5 (owner 1 Dec: "all testing is done on our servers") removed the
+// GitHub-hosted option: self-hosted only, the dispatch input keeps one option. On our shared machines the backend
 // rows run one at a time and Chromium installs under the machine-wide apt lock. No deploy credential anywhere; the
 // Encore test shards take their runner from the planner's matrix.
 import assert from "node:assert/strict";
@@ -29,18 +29,17 @@ const E2E_JOBS = ["e2e", "e2e-world", "e2e-backend"];
 
 /** Our runners: the labels backend.yml's `encore test` shards run on (its ENCORE_SELF_RUNNER, minus the hosted tail). */
 const SELF_HOSTED = "vars.CI_TEST_RUNNER || vars.CI_RUNNER";
-/** Every e2e job's runs-on: hosted only when the dispatch input says so. */
-const RUNS_ON = `\${{ inputs.runner == 'hosted' && 'ubuntu-latest' || ${SELF_HOSTED} }}`;
+/** Every e2e job's runs-on: our runners only (t5). */
+const RUNS_ON = `\${{ ${SELF_HOSTED} }}`;
 
 /**
  * What RUNS_ON resolves to, written out in JavaScript with GitHub's `&&` / `||` semantics (an empty string is falsy).
  * @param {string | undefined} runner the dispatch input (undefined on the weekly schedule)
  * @param {{ CI_TEST_RUNNER?: string, CI_RUNNER?: string }} vars
  */
-const resolve = (runner, vars) =>
-  (runner === "hosted" && "ubuntu-latest") || vars.CI_TEST_RUNNER || vars.CI_RUNNER || "";
+const resolve = (runner, vars) => vars.CI_TEST_RUNNER || vars.CI_RUNNER || "";
 
-test("every e2e job runs on our self-hosted labels by default; GitHub-hosted only via the runner input", () => {
+test("every e2e job runs on our self-hosted labels only (t5: no GitHub-hosted option)", () => {
   assert.deepEqual(Object.keys(e2e.jobs).sort(), [...E2E_JOBS].sort());
   for (const id of E2E_JOBS) assert.equal(e2e.jobs[id]["runs-on"], RUNS_ON, id);
   // The self-hosted labels are backend.yml's: its shards' runner variable starts with the same two.
@@ -49,11 +48,11 @@ test("every e2e job runs on our self-hosted labels by default; GitHub-hosted onl
     plan.env.ENCORE_SELF_RUNNER.startsWith(`\${{ ${SELF_HOSTED} `),
     plan.env.ENCORE_SELF_RUNNER,
   );
-  // The input: a choice, self-hosted by default; nothing else to pick.
+  // The input: a choice with one option, self-hosted (so `-f runner=self-hosted` still works).
   const input = e2e.on.workflow_dispatch.inputs.runner;
   assert.deepEqual(Object.keys(e2e.on.workflow_dispatch.inputs), ["runner"]);
   assert.equal(input.type, "choice");
-  assert.deepEqual(input.options, ["self-hosted", "hosted"]);
+  assert.deepEqual(input.options, ["self-hosted"]);
   assert.equal(input.default, "self-hosted");
   // Resolved: the default and the weekly schedule (no input) land on our runners; hosted only when asked; with no
   // runner variable set the label is empty (the run fails at start) instead of a silent hosted fallback.
@@ -61,16 +60,11 @@ test("every e2e job runs on our self-hosted labels by default; GitHub-hosted onl
   assert.equal(resolve("self-hosted", vars), "academorix-test");
   assert.equal(resolve(undefined, vars), "academorix-test");
   assert.equal(resolve(undefined, { CI_RUNNER: "academorix-ci" }), "academorix-ci");
-  assert.equal(resolve("hosted", vars), "ubuntu-latest");
   assert.equal(resolve(undefined, {}), "");
-  // `ubuntu-latest` appears in a job only behind the hosted input.
+  // No GitHub-hosted label anywhere in a job (t5).
   for (const id of E2E_JOBS) {
     const text = JSON.stringify(e2e.jobs[id]);
-    assert.equal(
-      text.split("ubuntu-latest").length - 1,
-      1,
-      `${id}: ubuntu-latest once, in runs-on`,
-    );
+    assert.doesNotMatch(text, /ubuntu-latest/, `${id}: no GitHub-hosted label`);
     assert.doesNotMatch(text, /vars\.RUN_JOBS_RUNNER\b/, id);
   }
   const rows = [
@@ -90,14 +84,11 @@ test("every e2e job runs on our self-hosted labels by default; GitHub-hosted onl
   assert.equal(e2e.jobs["e2e-world"].name, "e2e demo world");
 });
 
-test("the backend rows run one at a time on our machines, all at once on hosted VMs", () => {
+test("the backend rows run one at a time on our machines", () => {
   const backend = e2e.jobs["e2e-backend"];
   const rows = backend.strategy.matrix.include.length;
   assert.equal(rows, 7);
-  assert.equal(
-    backend.strategy["max-parallel"],
-    `\${{ inputs.runner == 'hosted' && ${rows} || 1 }}`,
-  );
+  assert.equal(backend.strategy["max-parallel"], 1);
   // The rows without a backend have their own ports and need no cap; the demo world is one job.
   assert.equal(e2e.jobs.e2e.strategy["max-parallel"], undefined);
   assert.equal(e2e.jobs["e2e-world"].strategy, undefined);

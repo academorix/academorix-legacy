@@ -75,6 +75,9 @@ env:
 jobs:
   test:
     name: test (gcp-vision; no cloud)
+    # CI trim t5 (FIG-88): no test on a GitHub-hosted runner, and GCP is retired (ADR 0088): `false &&` keeps this job,
+    # and every apply that needs it, from running.
+    if: false && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -391,7 +394,10 @@ jobs:
   # file on refs/heads/main in an Environment; from any other ref the token exchange is refused.
   images-staging:
     name: images staging (gcp-vision; build, push, read back the digests)
+    # CI trim t5 (FIG-88): GCP is retired (ADR 0088) and every deploy needs the box gate; `false &&` keeps this image
+    # push, and images-pr after it, from running.
     if: >-
+      false &&
       github.event_name == 'workflow_dispatch' &&
       inputs.images &&
       github.ref == 'refs/heads/main'

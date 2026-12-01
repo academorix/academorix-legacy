@@ -7,15 +7,9 @@
 name: plumbing-tests
 
 on:
-  pull_request:
-    paths:
-      - .github/actions/**
-      - .github/workflows/backend.yml
-      - .github/workflows/plumbing-tests.yml
-      - packages/academorix/cli/**/*.test.sh
-      - packages/academorix/cli/src/core/scripts/ci/ci-*.sh
-      - packages/academorix/cli/src/core/scripts/deploy/cost-gate.sh
-      - packages/academorix/cli/src/core/scripts/deploy/encore-test-db-reset.sh
+  # CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers"; FIG-88;
+  # apps/academorix/docs/src/internal/runbooks/ci.md §0): by hand only, on our self-hosted runners
+  # only. The box gate checks run these shell tests on every change (box-gate-checks.sh, step plumbing).
   workflow_dispatch:
 
 permissions:
@@ -28,7 +22,7 @@ concurrency:
 jobs:
   plumbing:
     name: ci plumbing (stub tests)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7

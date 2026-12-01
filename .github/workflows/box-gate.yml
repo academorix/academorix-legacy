@@ -1,0 +1,51 @@
+# box gate — the guard every deploy and release job needs (CI trim t5, owner 1 Dec 2026: "GitHub is for deploying
+# and distribution; all testing is done on our servers"; FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0).
+#
+# GitHub no longer tests anything before a deploy. The build box tests every commit it lands (box-green: the Encore
+# suite; the box gate checks: format, lint, typecheck, build, unit and CLI tests, scans), then writes its verdict
+# for that SHA (packages/academorix/cli/src/core/scripts/box/box-gate-verdict). The relay posts the verdict as the
+# commit status `box-gate/green`, the same way it posts `box-green` today. This job reads that status for the EXACT
+# commit the caller ships and fails unless its newest one is `success`. It re-tests nothing: about ten seconds on a
+# hosted runner, no checkout beyond the one script, no secret (the run's GITHUB_TOKEN with `statuses: read`).
+#
+# A refusal names the reason. Once the box has posted the status, re-run the run's failed jobs
+# (`gh run rerun <run id> --failed`): the guard and the deploy it holds run again; nothing else does.
+# BOX_GATE_POSTERS (repository variable, optional): the logins allowed to post the status; set it to the relay's
+# login so nobody else's status counts. No workflow here holds `statuses: write`, so no run can post its own pass
+# (packages/academorix/cli/__tests__/ci/github-deploy-only.test.mjs pins both).
+name: box gate
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: The full commit SHA the caller deploys (a rollback's target, or github.sha)
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  box-gate:
+    name: box-gate/green on the commit
+    # A guard with no credential: GitHub-hosted is fine and costs well under a minute.
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: packages/academorix/cli/src/core/scripts/ci/box-gate-status.script.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: The box's verdict on this commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+          BOX_GATE_POSTERS: ${{ vars.BOX_GATE_POSTERS }}
+        run: node packages/academorix/cli/src/core/scripts/ci/box-gate-status.script.mjs "$SHA"

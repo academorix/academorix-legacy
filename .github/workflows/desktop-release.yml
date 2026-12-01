@@ -76,11 +76,22 @@ jobs:
     with:
       what: desktop ${{ github.ref_name }} → downloads.academorix.com
 
+  # CI trim t5 (owner 1 Dec, FIG-88; runbooks/ci.md §0): a desktop release ships only a commit the box gate passed
+  # (the tag's commit, or the dispatched one), staging channel or production.
+  box-gate:
+    name: box gate
+    uses: ./.github/workflows/box-gate.yml
+    permissions:
+      contents: read
+      statuses: read
+    with:
+      sha: ${{ github.sha }}
+
   build:
-    needs: [approve-production]
+    needs: [box-gate, approve-production]
     # Staging: approve-production is skipped, hence !cancelled(). Production: it must have succeeded.
     if: >-
-      !cancelled() &&
+      !cancelled() && needs.box-gate.result == 'success' &&
       ((inputs.channel || 'production') != 'production' || needs.approve-production.result == 'success')
     strategy:
       fail-fast: false

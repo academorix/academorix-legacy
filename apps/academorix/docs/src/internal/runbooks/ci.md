@@ -1,118 +1,179 @@
 # CI: what runs where, and why
 
-Status as of 2026-12-01. Two gate checks: **encore tests** (`.github/workflows/backend.yml`) and **verify**
-(`.github/workflows/ci.yml`). Both always report. Values are never written here, only names. When Actions itself
-is down, see `ci-fallback.md`. The human gate in front of production is the last section, "Production approval".
+Status as of 2026-12-01 (CI trim t5). **GitHub is for deploying and distribution; all testing is done on our
+servers** (owner, 1 Dec 2026, via the CTO; FIG-88). No test, lint, typecheck or scan runs on a GitHub-hosted runner.
+The build box tests every change (box-green: the Encore suite; the box gate checks: everything `verify` and the scans
+did), and every deploy or release job on GitHub needs the box's verdict on the exact commit it ships: the commit
+status **`box-gate/green`** (§0). Values are never written here, only names. When Actions itself is down, see
+`ci-fallback.md`. The human gate in front of production is the last section, "Production approval".
 
 **What GitHub enforces (since 1 Dec 2026).** The organization is on GitHub Team, so rulesets are enforced:
 - The ruleset named "main" (id 27145495) targets the **default branch, which is `development`**, not `main`. It
   requires **verify** and **encore tests** there.
-- The owner added a **Repository-admin bypass for pull requests only**. After the CI trim, pull requests into
-  `development` no longer run encore tests, so they land through that bypass once the box gates are green.
+- After t5 neither check runs on a pull request any more (both run by hand only, on our self-hosted runners). The
+  owner added a **Repository-admin bypass for pull requests only** on 1 Dec, so pull requests into `development` land
+  through that bypass once the box gates are green. **Owner step:** replace the two required checks with the box's
+  status **`box-gate/green`** (or keep relying on the bypass). See "Required checks after t5" in §0.
 - `main` has **no required reviewers**: that needs GitHub Enterprise for a private repository.
-- **Production** is protected by other means: Encore manual deploys, the box approvers file, and pull requests into
-  `main` that only the owner merges. Pull requests into `main` run encore tests again.
+- **Production** is protected by other means: the box gate on the exact commit, Encore manual deploys, the box
+  approvers file, and pull requests into `main` that only the owner merges.
 
 No agent edits a ruleset. Nobody pushes to `main` directly, and nobody force-pushes it.
 
-## 0. Which workflow runs when (CI trim, owner 1 Dec 2026, FIG-88)
+## 0. Which workflow runs when (CI trim t1–t5, owner 1 Dec 2026, FIG-88)
 
-GitHub Actions minutes are billed, and box-green already runs every suite on a pull request's head on our own
-machines before Mergify merges it (`.mergify.yml`). So a pull request runs only **ci**, **deploy-plan** and
-**security-scans**, plus the few workflows whose paths are their own folder, and a pull request into `main` (a
-promotion) also runs **backend** (**encore tests**, CTO 1 Dec, option b). The heavy suites run once, on the push
-that lands a change, and every trimmed workflow keeps a run by hand (`workflow_dispatch`). **e2e** runs on no pull
-request and no push at all (t3, CTO 1 Dec): by hand, and once a week on `development`. For a pull request into
-`main`, **Lukas dispatches `e2e` once on the pull request's head** before the owner merges it
-(`gh workflow run e2e.yml --ref <head branch>`), and gives the owner the run's link and result. **e2e** runs on our
-self-hosted runners by default (t4, CTO 1 Dec): the dispatch input `runner` is `self-hosted` unless someone picks
-`hosted` for one run, and the weekly run is always self-hosted, so e2e costs **0 hosted minutes** by default (§6a).
-The deploy guards (`approve-production`, `environment-gate-check`, the deploy jobs' `if`s) are unchanged.
-`packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs` pins this table's triggers.
+GitHub Actions minutes are billed (2,661 of 3,000 used on 1 Dec, mostly the backend's 9 Encore shards, e2e, seed
+coverage and backend memory on every push and pull request). t1–t4 moved the heavy suites off pull requests and put
+e2e on our runners; **t5** applies the owner's rule to every workflow in `.github/workflows`. What stays on GitHub:
 
-| Workflow | When it runs | Why |
-| --- | --- | --- |
-| `ci` (**verify**) | every pull request; push to `main`, `development`, `integrate/**` (not `integrate/train-*`); merge group; by hand | the one hosted gate on a pull request: format, lint, typecheck, build, tests (§1, §3) |
-| `deploy-plan` | pull request and push into `main` or `integrate/**` | which deploy units a change reaches: a deploy guard |
-| `security-scans` | pull request touching a lockfile, a manifest, `osv-scanner.toml`, `mise.toml` or `.github/**`; push to `main`, `development`; nightly; by hand | OSV-Scanner, actionlint, zizmor |
-| `previews` | pull request into `main` or `integrate/**` touching `apps/academorix/console/**`, `apps/academorix/landing/**`, `apps/academorix/mobile/**`, `packages/**`, `pnpm-lock.yaml` (else skipped) | review links: console, website, mobile update |
-| `seed coverage` | pull request into `main` touching `services/platform/service-kit/seed/**`, `services/**/src/database/seeders/**`, `services/**/src/database/migrations/**` or a seed-named file under `services/` (else skipped); by hand | the demo world fills every tenant-owned table |
-| `plumbing-tests` | pull request touching `.github/actions/**`, `backend.yml`, the CLI's shell tests, `ci-*.sh`, `cost-gate.sh`, `encore-test-db-reset.sh` (else skipped); by hand | the CI plumbing's stub tests; not required |
-| `video-worker-tests` | pull request / push into `main` touching `workers/vision/video-analysis/**` (else skipped); by hand | the worker's CPU pytest |
-| `backend` (**encore tests**) | pull request into `main` (the full suite; never deploys); push to `main`, `development`, `integrate/**` (not `integrate/train-*`) touching what an Encore test reads; by hand. **Not on pull requests into `development`** or any other branch | the full Encore suite before a promotion and once per landing; `main` → staging deploy, `integrate/launch` → dev deploy, prod by hand after `/approve` (unchanged) |
-| `e2e` | by hand; **once a week** on `development` (Sunday 02:37 UTC). **Not on pull requests, not on a push.** Lukas dispatches it once on the head of every pull request into `main` before the owner merges. **On our self-hosted runners** (`vars.CI_TEST_RUNNER` / `vars.CI_RUNNER`, backend.yml's labels); GitHub-hosted only with the dispatch input `runner=hosted` | the Playwright suites before a promotion and once a week; **0 hosted minutes** by default (t4). A hosted run costs about 91–230 minutes, so a daily hosted run would have been about 6,900 a month (§6a) |
-| `api-e2e` | by hand (unchanged; never was on pull requests) | the ~45-minute API sweep |
-| `backend memory` | push to `main`, `development` touching `services/**`, `packages/**`, the lockfile or its scripts; by hand. **Not on pull requests** | the backend's memory budget |
-| `desktop-e2e` | push to `main`, `development` touching `apps/academorix/console/src-tauri/**`; by hand. **Not on pull requests** | the Tauri shell smoke (macOS / Windows minutes) |
-| `secrets-doctor` | push to `main`, `development` touching the manifest, the secrets tools, secret-declaring code or `.github/**`; nightly; by hand (its `staging` job: nightly and by hand only). **Not on pull requests** | every secret has a manifest row; staging has them |
-| `infra-platform` | push into `development` touching `infra/platform/**` (no-cloud `test` only); by hand (deploy, drift). **Not on pull requests** | AWS infra (push to `main` and nightly drift stay paused until ACA-96) |
-| `infra-gcp`, `infra-gcp-vision` | **disabled**: by hand only, and an apply is the owner's call (ADR 0088, GCP → AWS) | the files stay for the move's export and teardown |
-| `machine-fault-retry` | after a failed `ci` / `backend` / `e2e` run: attempt 1 decides, attempt 2 only logs, attempt 3+ never starts | one retry per run at most (§7) |
-| `approve-production` | called by every production deploy job | the owner's `/approve` (last section) |
-| `environment-gate-check` | by hand | checks the production Environments |
-| `frontends` | push to `main`, `integrate/launch` touching a frontend; by hand | deploys the Workers |
-| `release` | push to `main`; by hand (mobile) | versions and the mobile release |
-| `full-checks` | push to `integrate/**`, `train/**`; merge group | the box gate's checks on a train |
-| `secrets-all-refs` | nightly; by hand | gitleaks over every ref |
-| `browser-run` | nightly; by hand; called | Cloudflare browser shots |
-| `landing-touch-targets`, `ui-measure` | push to their `measure/*` branch touching what they measure; by hand | report-first measurements |
-| `sites-smoke`, `measure-hosted` | push to their `measure/*` branch; by hand (sites-smoke) | report-first measurements |
-| `content-import`, `seed-staging`, `update snapshots`, `mobile-e2e` | by hand | one-off operations |
-| `desktop-release` | tag `desktop-v*`; by hand | the desktop app release |
+- **deploy jobs** (dev, staging, production): `backend.yml` `deploy`, `frontends.yml` `deploy` and `edge`,
+  `infra-platform.yml` `deploy-staging` / `deploy-production`;
+- **release and distribution**: `release.yml` (changesets versions, the EAS store build), `desktop-release.yml`
+  (desktop builds, signing, publishing);
+- **cheap guards that run no test**: the production region guard, `approve-production`, `environment-gate-check`,
+  `deploy-plan` (change detection), the box gate (`box-gate.yml`), `machine-fault-retry`, the staging secrets
+  presence check (`secrets-doctor.yml` `staging`), the infra drift plans (by hand).
 
-**Required checks after the trim (the ruleset facts).** The repository ruleset named **"main"** (id `27145495`)
+Every test workflow keeps a run by hand (`workflow_dispatch`) on **our self-hosted runners only**
+(`vars.CI_TEST_RUNNER || vars.CI_RUNNER`, no GitHub-hosted fallback: with neither variable set the job fails at
+start). Nothing heavy runs on a pull request: only `deploy-plan` (change detection, pull requests into `main` and
+`integrate/**`) and the clean-up of `previews` when a pull request closes. Renovate / Dependabot pull requests
+therefore start no test job at all. `packages/academorix/cli/__tests__/ci/github-deploy-only.test.mjs` parses every
+workflow and pins all of this; `pr-trigger-branches.test.mjs` pins the triggers.
+
+**The box gate (t5).** Every deploy and release job `needs:` a job `box-gate` that calls `.github/workflows/box-gate.yml`
+with the SHA it ships (a rollback's `sha`, else `github.sha`). That job (about 10 seconds, no secret, the run's
+`GITHUB_TOKEN` with `statuses: read`) runs `packages/academorix/cli/src/core/scripts/ci/box-gate-status.script.mjs`:
+the newest commit status **`box-gate/green`** on that SHA must be `success`, else the deploy does not start and the
+run says why. It re-tests nothing. Once the status is there, re-run the run's failed jobs
+(`gh run rerun <run id> --failed`): only the guard and the deploy it held run again. No workflow holds
+`statuses: write`, so no run can post its own pass. The repository variable `BOX_GATE_POSTERS` (optional; Lukas
+sets it to the relay's login) limits who may post it.
+
+**Who posts `box-gate/green` (the relay pattern, no new credential).** Box 1's own GitHub login cannot post a commit
+status (404 on the repository, Lukas 1 Dec), so the box never calls GitHub:
+
+1. the box gate runs on a commit: box-green (the Encore suite) and
+   `packages/academorix/cli/src/core/scripts/box/box-gate-checks.sh <worktree>` (the BASE's copy, as the secret scan
+   runs the base's `full-checks.sh`), which records `/work/state/box-gate/checks/<sha>.log` ending `RESULT pass` or
+   `RESULT fail` (**Lukas step:** call it, then `box-gate-verdict` below, from the train gate after box-green; the
+   train-gate scripts live on the box, outside this repository, so t5 adds the two tools and does not wire them);
+2. `packages/academorix/cli/src/core/scripts/box/box-gate-verdict <sha> success|failure "<description>" [<label>]`
+   appends one line to `/work/state/box-gate-status.tsv` (the four columns of `box-green-status.tsv`). It refuses
+   `success` unless box-green passed on that exact SHA (`box-green-status.tsv`'s newest verdict, else
+   `box-green.log`'s `<sha> DONE`, the rule `academorix-deploy` uses, line 174) **and** the checks record says
+   `RESULT pass`;
+3. the relay on Lukas's Mac, which already posts `box-green` from `box-green-status.tsv`, posts each new line of
+   `box-gate-status.tsv` as the commit status `box-gate/green` (**Lukas step:** add that file and context to the
+   relay). A box account with status-write access instead is the owner's choice and is not needed.
+
+A push to `main` usually reaches GitHub before the box has judged the merge commit, so the first deploy run stops at
+the box gate; it is re-run once the status is posted. A rollback target needs `box-gate/green` too: for a commit from
+before t5, the box writes the verdict after checking its box-green record, and the relay posts it.
+
+| Workflow | When it runs (after t5) | Where its tests run | Why it is on GitHub |
+| --- | --- | --- | --- |
+| `backend` | push to `main` (staging), `integrate/launch` (dev); by hand (staging, staging-aws, dev, prod; rollback `sha`). **No pull request, no push to `development`** | box-green on box 1 (the Encore suite); by hand `run-tests=true` runs the full suite on our runners as **encore tests**, never waited for | deploy (after `box-gate`) |
+| `frontends` | push to `main`, `integrate/launch` touching a frontend; by hand | the box gate checks (`verify`; the edge's host table tests: step `edge`) | deploy (`deploy`, `edge` after `box-gate`) |
+| `infra-platform` | by hand: `deploy`, `drift`, `test` (push to `main` paused until ACA-96) | the box gate checks, step `infra-platform`; `action=test` on our runners | deploy (after `box-gate`), drift plan |
+| `release` | push to `main` (changesets); by hand (`mobile`: EAS build + submit) | — | release; the store build needs `box-gate` |
+| `desktop-release` | tag `desktop-v*`; by hand | — | distribution: builds, signs, publishes after `box-gate` |
+| `box-gate` | called by every deploy / release job | — | guard |
+| `approve-production` | called by every production job | — | guard (the owner's `/approve`) |
+| `environment-gate-check` | by hand | — | guard (checks the production Environments) |
+| `deploy-plan` | pull request and push into `main` or `integrate/**` | — | guard: which deploy units a change reaches |
+| `machine-fault-retry` | after a failed `ci` / `backend` / `e2e` run: attempt 1 decides, attempt 2 only logs, attempt 3+ never starts | — | one retry of a machine fault per run (§7) |
+| `previews` | a pull request into `main` / `integrate/**` **closes** (clean-up only) | — | removes the EAS branch and closes the comment; no preview builds (retired 27 Nov) |
+| `content-import`, `seed-staging` | by hand | — | content and demo data into staging / production (no code) |
+| `secrets-doctor` | nightly; by hand. **No push** | box gate checks, step `secrets` (the `manifest` job; on our runners by hand) | the `staging` job: presence of staging's secrets (a guard; it holds the staging credential, so hosted) |
+| `ci` (**verify**) | **by hand only**, our runners | box gate checks, step `verify` (+ train-gates' backend typecheck) | a run by hand can still report **verify** on a commit |
+| `e2e` | by hand; once a week on `development` (Sunday 02:37 UTC). Our runners only (t4 + t5) | our self-hosted runners | the Playwright suites. Lukas dispatches `e2e` once on the pull request's head of every pull request into `main` before the owner merges (`gh workflow run e2e.yml --ref <head branch>`) |
+| `api-e2e`, `backend memory`, `seed coverage`, `full-checks`, `update snapshots` | by hand, our runners only | our self-hosted runners (Encore and browser suites: no box script yet) | long suites the box gate does not run on every change |
+| `security-scans` | nightly; by hand, our runners only. **No pull request, no push** | box gate checks, step `security` (OSV-Scanner, actionlint blocking, zizmor report) | a nightly scan of the default branch |
+| `secrets-all-refs` | nightly; by hand, our runners only | `full-checks.sh secrets` per train (gitleaks, canary first) | gitleaks over every ref |
+| `plumbing-tests` | by hand, our runners only. **No pull request** | box gate checks, step `plumbing` | the CI plumbing's stub tests |
+| `video-worker-tests` | by hand, our runners only. **No pull request, no push** | box gate checks, step `video-worker` (when the worker changed) | the worker's CPU pytest |
+| `desktop-e2e` | by hand, the Linux row only, our runners | our self-hosted runners | macOS / Windows rows off: no self-hosted Mac or Windows runner yet |
+| `mobile-e2e` | by hand; **both jobs off** (`if: false`) | none yet (needs a Mac runner, and the Android job holds vault secrets, which never go to a self-hosted runner, ACA-2148) | kept for when it has a home |
+| `browser-run`, `landing-touch-targets`, `ui-measure`, `sites-smoke`, `measure-hosted` | nightly / by hand / their `measure/*` branch, our runners only (measure-hosted: its self-hosted row only) | our self-hosted runners | report-first measurements |
+| `infra-gcp`, `infra-gcp-vision` | **disabled** (ADR 0088, GCP → AWS): by hand only, and their `test` jobs (`if: false`) and the image push hold back every apply | — | the files stay for the move's export and teardown |
+
+**Every job t5 took off GitHub-hosted runners, and where it runs now.**
+
+| Removed from GitHub-hosted | Now runs |
+| --- | --- |
+| `ci` `verify` (format, lint, typecheck, build, repository checks, test layout, structure, write permissions, locale ratchet, AI red-team, unit tests) | box gate checks, step `verify` (`packages/academorix/cli/src/core/scripts/box/box-gate-checks.sh:79`); the backend typecheck in train-gates (Lukas's `train-gates.sh`); by hand on our runners |
+| `ci` `hosted-production-path` | removed: the deploys themselves run hosted (ACA-2115) and show a break in their own run |
+| `ci` `runner-tools` | by hand, our runners |
+| `backend` `changes` / `encore test (n/9)` / `encore tests` | box-green (the Encore suite on box 1); by hand `run-tests=true` on our runners (every shard: `ENCORE_SELF_HOSTED_ONLY`) |
+| `frontends` `edge` "Host table tests" | box gate checks, step `edge` (`box-gate-checks.sh:120`) |
+| `security-scans` `dependencies`, `workflows` | box gate checks, step `security` (`box-gate-checks.sh:91`); nightly on our runners |
+| `secrets-all-refs` `scan` | `full-checks.sh secrets` on every train (`packages/academorix/cli/src/core/scripts/ci/full-checks.sh:139`); nightly on our runners |
+| `secrets-doctor` `manifest` | box gate checks, step `secrets` (`box-gate-checks.sh:108`); nightly on our runners |
+| `plumbing-tests` `plumbing` | box gate checks, step `plumbing` (`box-gate-checks.sh:100`) |
+| `video-worker-tests` `test` | box gate checks, step `video-worker` (`box-gate-checks.sh:112`) |
+| `infra-platform` `test` | box gate checks, step `infra-platform` (`box-gate-checks.sh:116`); `action=test` on our runners |
+| `full-checks` `checks`, `secrets`, `pilot` | box-green runs `full-checks.sh` on every train (`full-checks.sh:61`, `:139`, `:179`); by hand on our runners |
+| `e2e` (t4's `runner=hosted` option) | our runners only |
+| `seed coverage`, `backend memory`, `api-e2e`, `update snapshots`, `browser-run`, `landing-touch-targets`, `ui-measure`, `sites-smoke` | by hand (or their measure branch / nightly) on our runners only |
+| `measure-hosted` rows `run-4core`, `standard` | removed (it keeps its self-hosted row) |
+| `desktop-e2e` macOS and Windows rows | off until a self-hosted Mac / Windows runner exists; the Linux row by hand on our runners |
+| `mobile-e2e` `journeys` (macOS) and `device-qa-android` | off (`if: false`): no self-hosted Mac, and the Android job's vault secrets never go to a self-hosted runner |
+| `infra-gcp` / `infra-gcp-vision` `test` (and through it every apply), `images-staging` | off (ADR 0088) |
+
+**Hosted minutes per event after t5** (estimate; hosted Linux minutes, a job bills at least 1 minute; the full
+table is in FIG-88's digest): a pull request into `development` **0**; a Renovate / Dependabot pull request **0**
+(about 1–2 for `deploy-plan` when it targets `main`); a pull request into `main` about **2** (`deploy-plan`); a push to
+`development` **0**; a push to `main` about **40–50**, all deploy and release (two box gates, the backend rollout,
+the frontends build and deploy, the edge, changesets, `deploy-plan`); a push to `integrate/launch` about 30
+(dev deploys); a tag `desktop-v*` the desktop builds as before plus 1; the schedules about **2 a day** (the staging
+secrets presence check); everything by hand on our runners **0**.
+
+**Required checks after t5 (the ruleset facts).** The repository ruleset named **"main"** (id `27145495`)
 targets `~DEFAULT_BRANCH`, and the default branch is **`development`**, not `main`. It requires **verify** and
 **encore tests** on `development`. On 1 Dec the owner added a **Repository admin bypass (pull requests only)** to
-it. After the trim:
+it. After t5:
 
-- **Pull requests into `development` never get encore tests.** They land only through the admin bypass, after the
-  box gates (box-green on the head, Mergify's queue). That is the agreed path. **verify** still runs on them.
-- **Pull requests into `main` run encore tests again** (the full suite, 9 shards; nothing only when every changed
-  file is a note) together with **verify**. No deploy can start from a pull request: `backend.yml`'s deploy job
-  admits only a push to `main` or `integrate/launch`, or a run by hand.
-
-Mergify's only condition, `box-green`, is a commit status the build box posts, so the queue into `development` is
-unaffected. No agent edits the ruleset or branch protection: any change to it is the owner's.
+- **Neither required check runs on a pull request any more** (both run by hand only, on our runners). A pull request
+  into `development` lands only through the admin bypass, after the box gates (box-green on the head, Mergify's
+  queue). **The owner must either replace `verify` + `encore tests` in the ruleset with the commit status
+  `box-gate/green` (posted by the relay for the box's verdict), or keep relying on the bypass.** No agent edits the
+  ruleset.
+- **Pull requests into `main`** are not covered by that ruleset (it targets `development`), so nothing GitHub-side
+  blocks their merge; only the owner merges them. Before he does, Lukas confirms box-green on the head and dispatches
+  `e2e` once on it (above). The staging deploy that follows the merge waits for `box-gate/green` on the merge commit.
+- `box-green` (Mergify's only condition, `.mergify.yml`) is unchanged.
 
 ## 1. The gates
 
-| Event | encore tests (backend.yml) | verify (ci.yml) |
+| Event | GitHub (hosted) | Our machines |
 | --- | --- | --- |
-| Pull request into `development`, `staging`, `integrate/**` or `launch/**` | not run (CI trim, §0): box-green runs every suite on the head before it merges | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
-| Pull request into `main` | the **full** suite, 9 shards (nothing only when every changed file is a note, `*.md`); kept by the CI trim (CTO 1 Dec, option b, §0); never deploys. **e2e** does not start by itself: Lukas dispatches it once on the head before the owner merges (§0) | everything |
-| Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
-| Push to `development` (every merge) | the **full** suite (CI trim, §0); no deploy | everything, every commit, never cancelled (ACA-2356 step 3) |
-| Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
-| Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
-| Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod); staging, staging-aws and prod run only when dispatched from `main`, dev only from `integrate/launch` (ACA-1798), otherwise the deploy job is skipped | everything |
-
-A pull request gets **verify** and box-green, and a pull request into `main` also gets the full **encore tests**;
-everything that lands is still tested in full on the push that follows the merge (§0). **e2e** is the exception
-(t3, CTO 1 Dec): it runs on no pull request and no push. Before the owner merges a pull request into `main`, Lukas
-dispatches it once on the pull request's head (`gh workflow run e2e.yml --ref <head branch>`) and puts the run's
-link and result in the promotion's digest; on `development` it runs once a week (Sunday 02:37 UTC) and by hand. Pushes run
-backend.yml when anything an Encore test reads changes: `services/`, `packages/`, `apps/`, `docs/`, `tools/`,
-`tests/`, `tools/ci/`, the root manifests and the backend CI.
+| Pull request into `development`, `staging`, `integrate/**` or `launch/**` | nothing (`deploy-plan` only for `integrate/**`) | box-green + the box gate checks on the head, before Mergify merges |
+| Pull request into `main` | `deploy-plan` | box-green on the head; Lukas dispatches `e2e` once on the head (our runners) |
+| Push to `development` or `integrate/**` (not `integrate/launch`) | nothing | box-green + box gate checks on the landing |
+| Push to `integrate/launch` | `box-gate` → the **dev** deploys | the box's verdict on the commit |
+| Push to `main` | `box-gate` → the **staging** deploys, `release` | the box's verdict on the merge commit |
+| Manual run | `box-gate` → the chosen deploy (staging, staging-aws, dev, prod after `/approve`); `run-tests=true` adds the suite on our runners | the box's verdict on the commit (or the rollback `sha`) |
 
 **Deploys.** A push to `integrate/launch` rolls out to dev: the Encore environment named by the repository variable
 `DEV_ENCORE_ENV` (unset: the job skips with a notice; `staging` and production names are refused), GitHub Environment
 `dev`, then it queues the demo-world seed. A push to `main` rolls out to staging (`staging`, or
-`STAGING_ENCORE_ENV` once the owner sets it). Both wait for **encore tests** in the same run and for `verify` on
-the same commit. Production is a manual run with `env` = `prod` and waits for the owner ("Production approval"
-below); its Encore environment is `prod`, or `prod-aws` once the owner sets `PROD_ENCORE_ENV`.
+`STAGING_ENCORE_ENV` once the owner sets it). Both wait for the **box gate** on the commit (t5; before, they waited
+for **encore tests** in the same run and for `verify` on the same commit). Production is a manual run with `env` =
+`prod`, needs the box gate too and waits for the owner ("Production approval" below); its Encore environment is
+`prod`, or `prod-aws` once the owner sets `PROD_ENCORE_ENV`.
 
 The Workers (landing, console, academy websites, ops console, help centre: `frontends.yml`) and the mobile release
-(`release.yml`) are not gates. `review-loop.md` section 3 shows which push updates which environment and section 1
-which URL shows what; their production runs are in "Production approval" below.
+(`release.yml`) need the box gate as well. `review-loop.md` section 3 shows which push updates which environment and
+section 1 which URL shows what; their production runs are in "Production approval" below.
 
-The demo seed coverage job (`encore test (seed)`, hours, never gating) runs on pull requests into `main` only, and
-only when they touch the seed or a migration (§0).
+The demo seed coverage job (`encore test (seed)`, hours, never gating) runs by hand only, on our runners (§0).
 
 ## 2. Which Encore tests a pull request into integrate runs
 
-**Dormant since the CI trim (§0):** `backend.yml`'s `pull_request` trigger covers pull requests into `main` only,
-which always plan the full suite, so this selection runs only if the owner widens the trigger again. The planner and
-its tests stay.
+**Dormant since the CI trim (§0):** `backend.yml` has no `pull_request` trigger at all since t5 (a run by hand with
+`run-tests=true` always plans the full suite), so this selection runs only if the owner brings a trigger back. The
+planner and its tests stay; box-green runs the Encore suite on our machines.
 
 The `changes` job runs `pnpm academorix ci encore-affected --github-output` on GitHub's merge commit, so the change
 set is `HEAD^1..HEAD`: exactly what the tested tree changes on its base. It is read with
@@ -199,6 +260,10 @@ or cancelled shard, a planned shard that did not run, or a failed `changes` job 
 
 ## 3. verify on pull requests
 
+**Since CI trim t5 (§0) `ci.yml` runs by hand only, on our self-hosted runners.** Its steps run on every change in
+the box gate checks (`box-gate-checks.sh`, step `verify`), over the workspaces the change reaches (`turbo
+--filter "...[<base>]"`). What follows describes the narrowing logic the workflow keeps for a run by hand.
+
 `ci.yml` checks out the merge commit with its first parent (`fetch-depth: 2`) and asks
 `pnpm academorix ci changed-files verify-scope` whether it may narrow. It runs `turbo run lint typecheck build` and
 `turbo run test` with `--affected` (`TURBO_SCM_BASE=HEAD^1`) only for a pull request (into `development`, `staging` or `integrate/**`) whose every
@@ -233,6 +298,10 @@ A piece whose keys live in a sibling piece reads red alone: say so in the verdic
 status and the first error lines into the verdict.
 
 ## 4. Push to main: one full run gating the deploy
+
+**Superseded by CI trim t5 (§0):** a push to `main` runs no suite on GitHub. The staging deploy needs the box gate
+(`box-gate/green` on the merge commit) instead of **encore tests**; the reuse mode below is dormant (it only ever
+skipped a GitHub-hosted suite). Kept for the record.
 
 The deploy job needs **encore tests** green on the pushed commit. **By default every push to `main` runs the full
 suite (9 shards).**
@@ -344,6 +413,11 @@ run the shards waited 9–15 minutes in the queue before starting: with 24 jobs 
 time, set the wall clock. Fewer shards per pull request is the main saving.
 
 ## 6a. Hosted runners for e2e, and their minutes (ACA-2112, CTO ruling 23 Nov)
+
+**Since CI trim t5 (§0) e2e runs on our self-hosted runners only:** the `hosted` option of the input `runner` is
+gone (the input keeps `self-hosted`, so `-f runner=self-hosted` still works), `e2e-backend` has `max-parallel: 1`,
+and no e2e job names a GitHub-hosted label. The t4 text below is kept for the history; where it mentions
+`runner=hosted`, that option no longer exists.
 
 **Since CI trim t4 (CTO 1 Dec, FIG-88), e2e runs on our self-hosted runners by default.** Every job of `e2e.yml`
 (a11y, landing 1–2, demo world, journeys 1–2, console 1–4, mobile-contract) has the same `runs-on`:
@@ -891,9 +965,9 @@ request that broke it. The label `pilot-critical` moves a pull request to the fr
 2. The owner checks that the plan covers us. Mergify's Free plan covers up to 5 active contributors on a private
    repository. Check on the Mergify dashboard that batching (`batch_size`) and priorities are in the plan we are on.
 3. The build lane makes the box post the `box-green` commit status (context `box-green`, state `success` or
-   `failure`) on a pull request's head SHA and on each batch's draft pull request, through the GitHub App, as
-   `figentra bot`. Nothing posts it yet. Until it does, no pull request enters the queue, and box-green admin
-   merges go on as today.
+   `failure`) on a pull request's head SHA and on each batch's draft pull request. Today the box writes
+   `box-green-status.tsv` and Lukas's relay posts it (box 1's own login cannot post a status). The deploys' status
+   `box-gate/green` (CI trim t5) goes the same way, from `box-gate-status.tsv` (§0).
 
 ## Production approval
 
@@ -908,8 +982,9 @@ and `packages/academorix/cli/__tests__/ci/production-approval.test.mjs`.
 Before the owner merges a pull request into `main` (the change that later reaches production), Lukas dispatches
 `e2e` once on that pull request's head (`gh workflow run e2e.yml --ref <head branch>`) and gives the owner the run's
 link and result. No deploy job needs `e2e`, so a deploy never waits for it: the owner reads its result before the
-merge. The run uses our self-hosted runners (the input `runner` defaults to `self-hosted`, t4, §6a), so it costs no
-hosted minutes; `-f runner=hosted` is for one run when our runners are down or saturated.
+merge. The run uses our self-hosted runners only (t4 + t5, §6a), so it costs no hosted minutes. Every production
+deploy also needs the box gate on the exact commit it ships (`box-gate/green`, §0), checked before the approval issue
+is answered.
 
 ### What is gated
 

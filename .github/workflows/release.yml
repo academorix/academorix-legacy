@@ -72,8 +72,19 @@ jobs:
     with:
       what: mobile → EAS Build + Submit production (TestFlight / Play internal)
 
+  # CI trim t5 (owner 1 Dec, FIG-88; runbooks/ci.md §0): the store build ships only a commit the box gate passed.
+  box-gate:
+    name: box gate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
+    uses: ./.github/workflows/box-gate.yml
+    permissions:
+      contents: read
+      statuses: read
+    with:
+      sha: ${{ github.sha }}
+
   mobile-build:
-    needs: [approve-production]
+    needs: [box-gate, approve-production]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
     runs-on: ubuntu-latest # ACA-2115: production on GitHub-hosted runners only
     timeout-minutes: 120

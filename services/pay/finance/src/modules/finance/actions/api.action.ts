@@ -138,7 +138,7 @@ const byName = <T extends { name: string }>(x: T, y: T) => x.name.localeCompare(
 
 /** `GET /finance/settings` */
 export const financeSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/settings" },
+  { expose: true, auth: true, method: "GET", path: "/finance/settings", sensitive: true },
   async (): Promise<FinanceSettings> =>
     guard(async () => {
       const a = me();
@@ -149,7 +149,7 @@ export const financeSettings = api(
 
 /** `PATCH /finance/settings` — expense policy + WPS employer ids (expenses.manage). */
 export const updateFinanceSettings = api(
-  { expose: true, auth: true, method: "PATCH", path: "/finance/settings" },
+  { expose: true, auth: true, method: "PATCH", path: "/finance/settings", sensitive: true },
   async (req: Idem & { patch: Partial<FinanceSettings> }): Promise<FinanceSettings> =>
     guard(async () => {
       const a = me();
@@ -975,7 +975,7 @@ const domainProfile = (p: PayProfile): DomainProfile => ({
 
 /** `GET /finance/pay-profiles` — masked bank details. */
 export const payProfiles = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/pay-profiles" },
+  { expose: true, auth: true, method: "GET", path: "/finance/pay-profiles", sensitive: true },
   async (): Promise<{ profiles: PayProfileViewWire[] }> =>
     guard(async () => {
       const a = me();
@@ -1019,7 +1019,14 @@ interface SavePayProfileRequest extends Idem {
 
 /** `POST /finance/pay-profiles` — create / update (payroll.manage). Bank fields are PII: the audit keeps the masked view. */
 export const savePayProfile = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/pay-profiles", tags: ["financial"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/pay-profiles",
+    sensitive: true,
+    tags: ["financial"],
+  },
   async (req: SavePayProfileRequest): Promise<PayProfileViewWire> =>
     guard(async () => {
       const a = me();
@@ -1276,7 +1283,7 @@ async function presentRun(a: Caller, id: string): Promise<PayRunViewWire> {
 
 /** `GET /finance/payroll/preview?month=` — what a run for the month would pay today; nothing is saved. */
 export const payrollPreview = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/payroll/preview" },
+  { expose: true, auth: true, method: "GET", path: "/finance/payroll/preview", sensitive: true },
   async (req: { month: Query<"month"> }): Promise<{ payslips: PayslipViewWire[] }> =>
     guard(async () => {
       const a = me();
@@ -1312,7 +1319,7 @@ export const payRuns = api(
 
 /** `GET /finance/pay-runs/:id` */
 export const payRun = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/pay-runs/:id" },
+  { expose: true, auth: true, method: "GET", path: "/finance/pay-runs/:id", sensitive: true },
   async ({ id }: { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
@@ -1325,7 +1332,14 @@ export const payRun = api(
 
 /** `POST /finance/pay-runs` — prepare (or recalculate) a month's draft run (payroll.prepare). */
 export const preparePayRun = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/pay-runs", tags: ["financial"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/pay-runs",
+    sensitive: true,
+    tags: ["financial"],
+  },
   async (req: Idem & { month: string; currency?: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
@@ -1407,6 +1421,7 @@ export const adjustPayRun = api(
     auth: true,
     method: "POST",
     path: "/finance/pay-runs/:id/adjustments",
+    sensitive: true,
     tags: ["financial"],
   },
   async (
@@ -1521,6 +1536,7 @@ export const approvePayRun = api(
     auth: true,
     method: "PUT",
     path: "/finance/pay-runs/:id/approve",
+    sensitive: true,
     tags: ["financial"],
   },
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
@@ -1778,6 +1794,7 @@ export const markPayRunPaid = api(
     auth: true,
     method: "PUT",
     path: "/finance/pay-runs/:id/paid",
+    sensitive: true,
     tags: ["financial"],
   },
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>

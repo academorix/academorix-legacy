@@ -120,3 +120,77 @@ When the check fails:
 The list of every site and its class at the start is the audit,
 [`apps/academorix/docs/src/internal/security/url-credentials-audit-2026-12-01.md`](../security/url-credentials-audit-2026-12-01.md).
 A stale entry (the site is gone) is printed, never failed: delete it in the change that removed the site.
+
+## 2. A credential on the wire means a sensitive endpoint
+
+**A credential in a request or response means `sensitive: true` on its endpoint; the CI check enforces
+it.** (CTO, 1 Dec 2026, ACA-2952.)
+
+Encore keeps every endpoint's request and response in its traces unless the endpoint says
+`sensitive: true`. A token, code, password, secret, signature, cookie or session in a body, a query, a
+path parameter, a header or a response would otherwise sit in a trace that every engineer with trace
+access can read. `sensitive` only redacts traces: the endpoint, its clients and its tests behave the
+same. This covers what a link-creating endpoint returns too (a pay link, a live scoreboard link, a share
+token): the link is the credential.
+
+### The check
+
+`node packages/academorix/cli/src/core/scripts/check/check-sensitive-credential-fields.mjs` (also `pnpm sensitive-credentials:check`) reads
+the endpoint inventory (`apps/e2e/src/__tests__/api/inventory.json`, which `pnpm api:inventory --check` keeps fresh)
+and walks every request field and every response field at any depth. A field is credential-shaped when
+one word of its name (split at camelCase humps and `_` / `-`) is `token`, `password`, `secret`, `code`,
+`otp`, `pin`, `key`, `signature`, `credential`, `cookie`, `authorization`, `ticket` or `passcode`, or its
+plural, and its type can carry a secret (a free string or a list of them; never a boolean, number, enum
+or date). So `inviteToken`, `api_key` and `backupCodes` fire; `postcode`, `keyboard`, `pinned`,
+`hasPassword: boolean` and `code: "not_found" | "expired"` do not. It fails on an endpoint that holds
+such a field, is not `sensitive`, and is not covered by
+`packages/academorix/cli/src/core/scripts/check/sensitive-credential-fields-allowlist.json`. Its test,
+`packages/academorix/cli/__tests__/ci/sensitive-credential-fields.test.mjs`, runs it over the repository in
+`pnpm ci:scripts:test`.
+
+When the check fails:
+
+- **It is a credential**: add `sensitive: true` to the endpoint's options and run `pnpm api:inventory`
+  (and `pnpm api:catalogue`). Never list it. A `sensitive` row is never an AI or MCP tool (the
+  assistant's safety lines refuse it), so regenerate `pnpm api:mcp-manifest` and `pnpm ai:tool-table`.
+- **It is not a credential**: add the field to the allow-list with its reason. `fields` holds a name or
+  path suffix that is never a credential anywhere in the API (`idempotencyKey`, `sportKey`,
+  `errors[].code`); `endpoints` holds one field of one endpoint (`GET /me/referral`
+  `response:code`, a referral code made to be passed on). The reviewer of the change checks the reason.
+
+A name whose last word is `access` fires too (`siteAccess`, the signed access value of a
+password-mode site), while `accessEndsAt` does not. A raw endpoint's path parameters are read as
+request fields (`PUT /file-uploads/:token` fires).
+
+A credential a raw or streaming endpoint reads from a header, the query or the body, and a credential
+inside a whole `url` field, are out of the check's reach: such an endpoint says `sensitive: true` by
+hand, and the repository test pins it. They are the pay link and scoreboard link creators, the
+calendar feed creator (its `.ics` URL), the chat link start, the payment provider's onboarding link,
+the erasure certificate links, the site picture and download proxies (`X-Site-Access`), the WhatsApp
+verify handshake, the calendar push notifications and the OAuth client registration (its client
+secret).
+
+### Bank fields (ACA-2952 s2)
+
+A full bank value in a request or response means `sensitive: true` too (AGENTS.md PII "Staff bank
+details": the full IBAN, account holder, WPS routing code and MOL personal number never leave the
+service except inside the audited bank CSV / WPS SIF exports). The check reads a field as bank-shaped
+when one word of its name is `iban`, `bic`, `swift`, `routing`, `wps` or `mol` (or its plural), or two
+words in a row make `accountNumber` or `accountHolder`, unless a word says the value is `masked`
+(`ibanMasked`, `wpsPersonIdMasked` do not fire). A bank field is never allow-listed: the allow-list
+refuses one, and no entry covers one. So the payroll endpoints that return the bank details' routing
+code and account holder (pay profiles, payroll preview, pay runs, the staff file, finance settings),
+the pay-profile save (the full IBAN) and the academy entity save (its IBAN) are sensitive, and so is
+`POST /internal/files/generated`, which receives the bank CSV / WPS SIF as base64 (the repository test
+pins it: a `base64` field is not name-shaped).
+
+### Reviewed, not sensitive
+
+The allow-list's `reviewed` list names an endpoint read by hand and left non-sensitive because
+nothing on its wire is a credential, with the reason: the step-up code sender (the code goes by email
+only), the OAuth write step-up rule and the operator step-up trail. An entry goes stale when its
+endpoint is gone or turns sensitive. The step-up starts that hand out a one-time state (single
+sign-on) or a WebAuthn challenge (passkey) are sensitive.
+
+The bare `key` rule in `fields` matches a field named exactly `key` (`settings[].key`), never a camel
+part: `apiKey` and `streamKey` still fire (the test pins it).

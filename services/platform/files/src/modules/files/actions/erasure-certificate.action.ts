@@ -103,7 +103,12 @@ export const storeErasureCertificate = api(
  * the owner recorded at closing; `use` picks the lifetime (console: 5 minutes, email: 7 days).
  */
 export const erasureCertificateUrl = api(
-  { expose: false, method: "POST", path: "/internal/files/erasure-certificate/url" },
+  {
+    expose: false,
+    method: "POST",
+    path: "/internal/files/erasure-certificate/url",
+    sensitive: true,
+  },
   async (req: {
     tenantId: string;
     fileId: string;

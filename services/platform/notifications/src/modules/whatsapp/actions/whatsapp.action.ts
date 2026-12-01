@@ -302,7 +302,13 @@ export function verifySubscription(
 
 /** `GET /notifications/webhooks/whatsapp` — PUBLIC (Meta's subscription check). */
 export const whatsappWebhookVerify = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/notifications/webhooks/whatsapp" },
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/notifications/webhooks/whatsapp",
+    sensitive: true,
+  },
   async (req, resp) => {
     const q = new URLSearchParams((req.url ?? "").split("?")[1] ?? "");
     const result = verifySubscription(q, webhookVerifyToken());

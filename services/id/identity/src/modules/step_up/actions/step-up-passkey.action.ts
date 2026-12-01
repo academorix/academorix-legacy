@@ -106,6 +106,7 @@ export const passkeyStepUpOptions = api(
     auth: true,
     method: "POST",
     path: "/identity/me/step-up/passkey/options",
+    sensitive: true,
     tags: ["personal", "lock-open"],
   },
   async (): Promise<PasskeyStepUpOptionsResponse> =>
@@ -161,6 +162,7 @@ export const passkeyStepUpVerify = api(
     method: "POST",
     path: "/identity/me/step-up/passkey/verify",
     tags: ["personal", "lock-open"],
+    sensitive: true,
   },
   async (req: PasskeyStepUpVerifyRequest): Promise<StepUpResponse> =>
     guard(async () => {

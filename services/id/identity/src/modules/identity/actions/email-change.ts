@@ -501,7 +501,7 @@ async function tellEmailChanged(a: AuthData, uid: string, c: Confirmed): Promise
 
 /** `POST /identity/me/email/confirm` — see the header. */
 export const confirmMyEmail = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/email/confirm" },
+  { expose: true, auth: true, method: "POST", path: "/identity/me/email/confirm", sensitive: true },
   async (req: ConfirmMyEmailRequest): Promise<EmailChangedWire> =>
     guard(async () => {
       await requireAccountChanges();

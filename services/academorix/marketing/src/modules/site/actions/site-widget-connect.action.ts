@@ -220,6 +220,7 @@ export const startWidgetConnect = api(
     method: "POST",
     path: "/sites/connect/requests",
     bodyLimit: 4096, // 2 × SITE_CONNECT_BODY_LIMIT (a literal: Encore reads the options statically)
+    sensitive: true,
   },
   async (req: StartRequest): Promise<WidgetConnectStartWire> =>
     guard(async () => {
@@ -303,6 +304,7 @@ export const pollWidgetConnect = api(
     method: "POST",
     path: "/sites/connect/poll",
     bodyLimit: 4096, // 2 × SITE_POLL_BODY_LIMIT (a literal: Encore reads the options statically)
+    sensitive: true,
   },
   async (req: { code: string; poll: string }): Promise<WidgetConnectPollWire> =>
     guard(async () => {
@@ -396,7 +398,13 @@ async function connectedKey(
  * server says whether this member may answer (`canManage`).
  */
 export const previewWidgetConnect = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-connect/preview" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/widget-connect/preview",
+    sensitive: true,
+  },
   async (req: { code: string }): Promise<WidgetConnectPreviewWire> =>
     guard(async () => {
       const a = me();
@@ -450,7 +458,13 @@ interface ApproveWidgetConnectRequest extends DecideRequest {
  * answers `marketing_connect_request_closed`.
  */
 export const approveWidgetConnect = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-connect/approve" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/widget-connect/approve",
+    sensitive: true,
+  },
   async (req: ApproveWidgetConnectRequest): Promise<WidgetConnectionWire> =>
     guard(async () => {
       const a = editor();
@@ -562,7 +576,13 @@ export const approveWidgetConnect = api(
 
 /** `POST /marketing/site/widget-connect/decline` — Cancel: the plugin's poll then says declined. */
 export const declineWidgetConnect = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-connect/decline" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/widget-connect/decline",
+    sensitive: true,
+  },
   async (req: DecideRequest): Promise<{ declined: boolean }> =>
     guard(async () => {
       const a = editor();

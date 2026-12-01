@@ -42,7 +42,7 @@ export interface PublicVenueTour {
  * academy shows no tour (the flag off, nothing published, or `venue` not one of its tours).
  */
 export const publicSiteTours = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/tours" },
+  { expose: true, auth: false, method: "GET", path: "/sites/tours", sensitive: true },
   async (req: {
     host: Query<"host">;
     venue?: Query<"venue">;

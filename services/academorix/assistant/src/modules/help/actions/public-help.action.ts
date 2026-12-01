@@ -66,7 +66,7 @@ export const publicHelpStatus = api(
 );
 
 export const publicHelp = api(
-  { expose: true, auth: false, method: "POST", path: "/assistant/public/help" },
+  { expose: true, auth: false, method: "POST", path: "/assistant/public/help", sensitive: true },
   async (req: {
     question: string;
     locale?: string;

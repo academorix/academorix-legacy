@@ -480,7 +480,7 @@ function writeNotFound(res: ServerResponse): void {
  * or reads a cookie.
  */
 export const siteDownload = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/sites/download/:key" },
+  { expose: true, auth: false, method: "GET", path: "/sites/download/:key", sensitive: true },
   async (req: IncomingMessage, res: ServerResponse) => {
     res.setHeader("Referrer-Policy", "no-referrer");
     try {

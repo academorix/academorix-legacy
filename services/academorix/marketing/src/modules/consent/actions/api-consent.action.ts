@@ -562,7 +562,13 @@ button{font:inherit;padding:.6rem 1.2rem;border-radius:.5rem;border:1px solid cu
  * hashed, and addresses one send; nothing about the person is shown. Rate-limited per IP.
  */
 export const unsubscribe = api.raw(
-  { expose: true, auth: false, method: "*", path: "/marketing/unsubscribe/:token" },
+  {
+    expose: true,
+    auth: false,
+    method: "*",
+    path: "/marketing/unsubscribe/:token",
+    sensitive: true,
+  },
   async (req, resp) => {
     const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
     resp.setHeader("cache-control", "no-store");

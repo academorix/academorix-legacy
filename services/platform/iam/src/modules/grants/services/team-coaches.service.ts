@@ -1,4 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
@@ -9,6 +10,7 @@ import { GrantRow, type Grant } from "../../../database/entities/entities";
 import { publishGrantChangesSoon, stageGrantChange } from "../actions/grant-outbox";
 import { bumpVersion } from "./grants.service";
 import { getOrm } from "../../../database/orm";
+import { pgArrayLiteral } from "../actions/pg-array-literal";
 
 /*
  * iam follows `tenancy.team-changed` v1: the team page's coach list is the single source of
@@ -75,6 +77,41 @@ export function planCoachGrants(
   return { revoke, give };
 }
 
+/**
+ * Store the applied snapshot `revision` and the logins it granted for one team: the "previous
+ * coaches" list the next team change revokes from (`planCoachGrants`).
+ *
+ * ACA-683: the list is bound as ONE escaped array literal (`pgArrayLiteral`), every element
+ * quoted with `"` and `\` escaped, so a login id holding `,`, `}`, `"`, `\` or a space is stored
+ * as exactly that one element: never split into extra ids (which would revoke another user's
+ * coach grant), never dropped (which would keep a removed coach's grant), never a 22P02.
+ *
+ * @param em - The tenant-scoped entity manager (inside `withTenant`, same transaction as the grants).
+ * @param tenantUuid - The tenant's uuid (`fromPublicId("tenant", …)`).
+ * @param teamId - The team's public id (`tea_…`).
+ * @param revision - The snapshot revision just applied.
+ * @param userIds - The coach logins (public `usr_…` ids) that revision granted.
+ * @param now - The write time.
+ */
+export async function recordCoachSync(
+  em: EntityManager,
+  tenantUuid: string,
+  teamId: string,
+  revision: number,
+  userIds: readonly string[],
+  now: Date,
+): Promise<void> {
+  await em.execute(
+    `INSERT INTO team_coach_sync (tenant_id, team_id, revision, user_ids, updated_at)
+     VALUES (?::uuid, ?, ?, ?::text[], ?)
+     ON CONFLICT (tenant_id, team_id)
+     DO UPDATE SET revision = EXCLUDED.revision, user_ids = EXCLUDED.user_ids,
+                   updated_at = EXCLUDED.updated_at`,
+    [tenantUuid, teamId, revision, pgArrayLiteral(userIds), now],
+  );
+}
+
+/** Apply one `tenancy.team-changed` v1 snapshot to the team node's coach-role grants. */
 export async function onTeamCoachesChanged(msg: TeamChangedV1): Promise<void> {
   if (msg.version !== 1) {
     warn("team-changed: unknown version, skipped", { version: msg.version });
@@ -125,15 +162,7 @@ export async function onTeamCoachesChanged(msg: TeamChangedV1): Promise<void> {
       }),
     );
     await em.flush();
-    await em.execute(
-      `INSERT INTO team_coach_sync (tenant_id, team_id, revision, user_ids, updated_at)
-       VALUES (?::uuid, ?, ?, ?::text[], ?)
-       ON CONFLICT (tenant_id, team_id)
-       DO UPDATE SET revision = EXCLUDED.revision, user_ids = EXCLUDED.user_ids,
-                     updated_at = EXCLUDED.updated_at`,
-      // Public user ids are [a-z0-9_] only, so a plain `{a,b}` literal is safe.
-      [tenantUuid, team.teamId, msg.revision, `{${[...wanted.keys()].join(",")}}`, now],
-    );
+    await recordCoachSync(em, tenantUuid, team.teamId, msg.revision, [...wanted.keys()], now);
     const users = new Set([...revoked, ...given].map((g) => g.subjectUserId as string));
     for (const u of users) await bumpVersion(em, tenantUuid, fromPublicId("user", u));
     // ACA-2929: the events commit with the grants (iam's outbox), published just below.

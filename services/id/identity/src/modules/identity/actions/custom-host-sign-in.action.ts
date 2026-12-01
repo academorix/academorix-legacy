@@ -183,14 +183,26 @@ export async function authorizeRealmHost(
 
 /** `POST /identity/custom-host/authorize` — a one-time code for a realm host (old path). */
 export const authorizeCustomHost = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/custom-host/authorize" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/custom-host/authorize",
+    sensitive: true,
+  },
   async (req: AuthorizeRequest): Promise<AuthorizeResponse> =>
     guard(async () => authorizeRealmHost(caller(), req)),
 );
 
 /** `POST /identity/realm-host/authorize` — the same, under the realm name. */
 export const authorizeRealmHostCode = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/realm-host/authorize" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/realm-host/authorize",
+    sensitive: true,
+  },
   async (req: AuthorizeRequest): Promise<AuthorizeResponse> =>
     guard(async () => authorizeRealmHost(caller(), req)),
 );

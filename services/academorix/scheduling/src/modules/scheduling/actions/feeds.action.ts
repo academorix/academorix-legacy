@@ -14,7 +14,14 @@ import {
   type Id,
   type SportKey,
 } from "@academorix/domain";
-import { newPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  newPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withGlobal,
+  withTenant,
+} from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 
@@ -216,7 +223,7 @@ export const calendarFeeds = api(
 
 /** Subscribe: a new link for the same owner replaces (revokes) the caller's old one. */
 export const createCalendarFeed = api(
-  { expose: true, auth: true, method: "POST", path: "/calendar/feeds" },
+  { expose: true, auth: true, method: "POST", path: "/calendar/feeds", sensitive: true },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     owner: OwnerWire;
@@ -343,6 +350,65 @@ export const revokeCalendarFeed = api(
         });
       }
       return feedWire(f, "");
+    }),
+);
+
+/** `POST /internal/scheduling/member-feeds/end` request. */
+export interface EndMemberFeedsRequest {
+  /** The person losing access (`usr_…`). */
+  subjectUserId: string;
+}
+
+/**
+ * Internal (identity's academy removal, ACA-2769 e1v): revoke every calendar feed link the person
+ * made in the caller's academy. A feed is fetched with no sign-in (calendar apps can't send one),
+ * so the membership check every signed-in request passes never runs on it: without this, a
+ * removed guardian's family feed would keep naming their child's sessions, times and venues, and
+ * a removed coach's feed their team's, for as long as the link lives. Bound by the caller's
+ * AuthData for THAT academy (RLS); identity has already decided who may end whose access. Each
+ * revocation is audited as the owner revoking it would be; a second call is a no-op.
+ */
+export const endMemberFeeds = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/scheduling/member-feeds/end",
+    tags: ["writes-as-caller"],
+  },
+  async (req: EndMemberFeedsRequest): Promise<{ feedsRevoked: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const subjectUuid = tryFromPublicId("user", req.subjectUserId);
+      if (!subjectUuid) throw coded.invalidArgument("scheduling_invalid_argument", "a user id");
+      const orm = await getOrm();
+      const ended = await withTenant(orm, a, (em) =>
+        em.execute<{ id: string; label: string }[]>(
+          `UPDATE calendar_feeds SET revoked_at = now()
+            WHERE tenant_id = ?::uuid AND created_by = ?::uuid AND revoked_at IS NULL
+            RETURNING id::text AS id, label`,
+          [fromPublicId("tenant", a.tenantID), subjectUuid],
+        ),
+      );
+      if (!ended.length) return { feedsRevoked: 0 };
+      const ids = ended.map((f) => toPublicId("calendarFeed", f.id));
+      // The global token half too, so the link is dead even before the tenant row is read.
+      await withGlobal(orm, (em) =>
+        em.nativeUpdate(
+          FeedTokenRow,
+          { feedId: { $in: ids as never[] }, revokedAt: null },
+          { revokedAt: new Date() },
+        ),
+      );
+      for (const [i, f] of ended.entries())
+        await recordAudit(a, a.tenantID, {
+          action: "calendar_feed.revoked",
+          scopePath: a.grantedPaths[0] ?? "root",
+          target: { type: "calendar_feed", id: ids[i]!, label: f.label },
+          reason: "creator no longer has access",
+          dedupeKey: `calendar_feed.revoked:${ids[i]}`,
+        });
+      return { feedsRevoked: ended.length };
     }),
 );
 

@@ -7,13 +7,13 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
-import { handleFootbarCallback } from "../modules/wearables/actions/connect.action";
 import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "../database/entities/entities";
 import {
   eptsJobRequested,
   wearableConnectionChanged,
 } from "../modules/wearables/events/wearable-events.event";
 import { getOrm } from "../database/orm";
+import { consentGiverFixture } from "../contracts/testing/test-fixtures";
 import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";
 
 /*
@@ -103,12 +103,21 @@ const PRICE_EXPIRED: [string, string] = [
 interface World extends WearablesWorld {
   /** Branch manager over the whole academy: may view, may not connect or fetch EPTS. */
   viewer: AuthData;
+  /** The athlete's guardian: the athlete is under 18, so they connect Footbar (ACA-2674). */
+  guardian: AuthData;
   /** The athlete's Footbar connection and its imported sessions (a match and a training). */
   matchId: string;
   trainingId: string;
 }
 
 const root = (w: WearablesWorld) => w.teamPath.split(".")[0]!;
+
+/*
+ * Who records the Footbar consent follows the from-18 rule (ACA-2674), pinned on for this file: the
+ * athlete is under 18, so their guardian connects; staff never do. Disconnecting stays with whoever
+ * holds `wearables.connect` (the owner here), so the write cases below run as before.
+ */
+const consentGiver = consentGiverFixture();
 
 /** One tenant per case, so a count or an audit line never carries another case's rows. */
 async function world(label: string, connected: boolean): Promise<World> {
@@ -118,22 +127,16 @@ async function world(label: string, connected: boolean): Promise<World> {
     grants: [grant("branch_manager", root(w))],
     name: "Vera Viewer",
   });
-  if (!connected) return { ...w, viewer, matchId: "", trainingId: "" };
-  const r = await wearables.connectFootbar(
-    { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
-    { authData: w.owner },
-  );
-  const { outcome } = await handleFootbarCallback(
-    { code: "order", state: r.state },
-    async () => [],
-  );
-  if (outcome !== "connected") throw new Error(`setup: Footbar connect failed (${outcome})`);
+  const guardian = consentGiver.guardianOf(w);
+  if (!connected) return { ...w, viewer, guardian, matchId: "", trainingId: "" };
+  // The link is live (connected, tokens stored) before any case runs against it.
+  await consentGiver.connectAs(w, guardian, "order");
   const orm = await getOrm();
   const ids = await withTenant(orm, { tenantID: w.tenantId }, async (em) => ({
     matchId: (await em.findOneOrFail(SessionRow, { externalId: "90377" })).id as string,
     trainingId: (await em.findOneOrFail(SessionRow, { externalId: "90311" })).id as string,
   }));
-  return { ...w, viewer, ...ids };
+  return { ...w, viewer, guardian, ...ids };
 }
 
 const connectionOf = async (w: WearablesWorld) =>
@@ -163,6 +166,7 @@ describe("order of the EPTS fetch and disconnect writes, and of the reads", () =
   const fb = fakeFootbar();
 
   beforeAll(() => {
+    consentGiver.pin();
     audits.mockClear();
     jobs.mockClear();
     changes.mockClear();
@@ -177,6 +181,7 @@ describe("order of the EPTS fetch and disconnect writes, and of the reads", () =
   });
   afterAll(() => {
     setFootbarFetchForTests(null);
+    consentGiver.restore();
     audits.mockRestore();
     jobs.mockRestore();
     changes.mockRestore();
@@ -418,7 +423,7 @@ describe("order of the EPTS fetch and disconnect writes, and of the reads", () =
     const req = { idempotencyKey: key, athleteId: w.athleteId, keepImported: true };
 
     // The athlete has no Footbar connection. The viewer may only view; the stranger cannot see the
-    // athlete; the owner may connect and gets the "no connection" answer. Each, twice with the same
+    // athlete; the owner may disconnect and gets the "no connection" answer. Each, twice with the same
     // key: nothing is stored.
     for (let i = 0; i < 2; i++) {
       expect(await short(wearables.disconnectFootbar(req, { authData: w.viewer }))).toEqual(
@@ -466,7 +471,8 @@ describe("order of the EPTS fetch and disconnect writes, and of the reads", () =
       provider: "footbar",
       kind: "revoked",
       reason: "Disconnected",
-      notifyUserIds: [w.owner.userID],
+      // The person who connected (the guardian) is told, whoever disconnects.
+      notifyUserIds: [w.guardian.userID],
     });
     const audit = lines(w.tenantId, "wearable_connection.disconnected");
     expect(audit).toHaveLength(1);

@@ -442,6 +442,7 @@ export const updateBusinessEntity = api(
     auth: true,
     method: "PATCH",
     path: "/account/entities/:id",
+    sensitive: true,
     tags: ["financial"],
   },
   async (req: UpdateEntityRequest): Promise<BusinessEntityWire> =>

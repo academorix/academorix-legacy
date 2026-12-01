@@ -260,6 +260,7 @@ export const inviteSalesLead = api(
     auth: true,
     method: "POST",
     path: "/support/operator/sales-leads/:id/invitation",
+    sensitive: true,
   },
   async (
     req: SendInvitationRequest,

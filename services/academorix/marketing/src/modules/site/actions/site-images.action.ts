@@ -992,7 +992,7 @@ function writeNotFound(res: ServerResponse): void {
  * Rate-limited per IP and per academy, like /sites/data; never sets or reads a cookie.
  */
 export const siteImage = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/sites/image" },
+  { expose: true, auth: false, method: "GET", path: "/sites/image", sensitive: true },
   async (req: IncomingMessage, res: ServerResponse) => {
     res.setHeader("Referrer-Policy", "no-referrer");
     try {

@@ -157,6 +157,7 @@ import {
   noteStaffPhotoHash,
   refuseStaffPhotoBytes,
   refuseStaffPhotoCopy,
+  runStaffPhotoHashCron,
   staffPhotoUploadGate,
 } from "../actions/staff-photo-hashes";
 import { ORIGINAL } from "../actions/staff-photo-hash";
@@ -221,6 +222,21 @@ describe("the files-staff-photo-hash-backfill cron (CTO ruling 0)", () => {
     expect(fake.tenantSql.get(A)?.length).toBeGreaterThan(0);
     expect(fake.tenantSql.has(B)).toBe(false);
     expect(fake.flag.asked).toEqual([A, B]);
+  });
+
+  it("#8d d5: the cron's run with the flag off still runs the hash upkeep (deletion needs no flag)", async () => {
+    fake.flag.answers = [OFF];
+    expect(await runStaffPhotoHashCron()).toEqual({
+      tenants: 0,
+      hashed: 0,
+      incomplete: 0,
+      linked: 0,
+      unattachedRemoved: 0,
+    });
+    nothingProcessed();
+    // The backfill's academy list, then the upkeep's (academies with unlinked rows; none here).
+    expect(fake.counts.globalReads).toBe(2);
+    expect(fake.tenantSql.size).toBe(0);
   });
 
   it("flag on (control): every missing image is hashed, the original with its oriented row", async () => {

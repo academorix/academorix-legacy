@@ -525,7 +525,7 @@ export async function publicSite(
  * password; checked here, never trusted from the Worker). Rate-limited per IP.
  */
 export const resolveSite = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/resolve" },
+  { expose: true, auth: false, method: "GET", path: "/sites/resolve", sensitive: true },
   async (req: {
     host: Query<"host">;
     /** `v2` from a sites Worker that can draw the redesigned site (plan §5.2); else classic. */

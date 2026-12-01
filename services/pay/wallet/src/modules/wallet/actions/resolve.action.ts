@@ -19,7 +19,7 @@ import type { ResolvedPassWire } from "../services/wire.service";
  * the subject may do; this only says which record the code stands for.
  */
 export const resolvePass = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/wallet/resolve" },
+  { expose: false, auth: true, method: "POST", path: "/internal/wallet/resolve", sensitive: true },
   async (req: { token: string }): Promise<ResolvedPassWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -7,6 +7,7 @@ import { wearables } from "~encore/clients";
 import type { ConsentChangedV1 } from "../../../../care/safety/src/infra/topics";
 
 import { idem } from "#lib/testing";
+import { consentGiverFixture } from "../contracts/testing/test-fixtures";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
 import {
   FAMILY_CONSENT_CALLBACK_ERROR,
@@ -51,21 +52,30 @@ const refusal = async (p: Promise<unknown>) => {
 const sessions = async (tenantId: string) =>
   withTenant(await getOrm(), { tenantID: tenantId }, (em) => em.count(SessionRow, {}));
 
+/*
+ * The athletes here are children: under the from-18 rule (ACA-2674, pinned on for this file) their
+ * guardian records the Footbar consent and starts the connect; the academy's staff never do.
+ */
+const consentGiver = consentGiverFixture();
 const fb = fakeFootbar();
-beforeAll(() => setFootbarFetchForTests(fb.fetch));
-afterAll(() => setFootbarFetchForTests(null));
+beforeAll(() => {
+  consentGiver.pin();
+  setFootbarFetchForTests(fb.fetch);
+});
+afterAll(() => {
+  setFootbarFetchForTests(null);
+  consentGiver.restore();
+});
 
 const typed = ["failed_precondition", "wearables_family_consent_required"];
 
-/** A world whose athlete has Footbar connected (with the consent) and the recent sessions in. */
+/**
+ * A world whose child has Footbar connected by their guardian (with the consent), the link live
+ * and the recent sessions in.
+ */
 async function connectedWorld(label: string): Promise<WearablesWorld> {
   const w = await wearablesWorld(label);
-  const r = await wearables.connectFootbar(
-    { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
-    { authData: w.owner },
-  );
-  const { outcome } = await handleFootbarCallback({ code: label, state: r.state }, async () => []);
-  if (outcome !== "connected") throw new Error(`setup: Footbar connect failed (${outcome})`);
+  await consentGiver.connectAs(w, consentGiver.guardianOf(w), label);
   return w;
 }
 
@@ -81,9 +91,11 @@ const connectionOf = async (w: WearablesWorld) => {
 describe("wearables need the first-use family consent", () => {
   it("connect is refused with a typed answer before the consent, and goes through after it", async () => {
     const w = await wearablesWorld("wfc");
+    const guardian = consentGiver.guardianOf(w);
     setWorldFamilyConsent(w.athleteId, false);
     const req = () => ({ idempotencyKey: idem(), athleteId: w.athleteId, consent: true });
-    expect(await refusal(wearables.connectFootbar(req(), { authData: w.owner }))).toEqual([
+    // The guardian is the one who may record the Footbar consent: the family consent still comes first.
+    expect(await refusal(wearables.connectFootbar(req(), { authData: guardian }))).toEqual([
       "failed_precondition",
       "wearables_family_consent_required",
     ]);
@@ -98,15 +110,16 @@ describe("wearables need the first-use family consent", () => {
       "not_found",
     );
     setWorldFamilyConsent(w.athleteId, true);
-    const r = await wearables.connectFootbar(req(), { authData: w.owner });
+    const r = await wearables.connectFootbar(req(), { authData: guardian });
     expect(r.authorizeUrl).toBeTruthy();
   });
 
   it("a callback after a withdrawal fails typed: no code exchange, no tokens, nothing imported", async () => {
     const w = await wearablesWorld("wfi");
+    const guardian = consentGiver.guardianOf(w);
     const r = await wearables.connectFootbar(
       { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
-      { authData: w.owner },
+      { authData: guardian },
     );
     // The family withdraws between the connect and the callback (the event not yet handled).
     setWorldFamilyConsent(w.athleteId, false);
@@ -129,10 +142,10 @@ describe("wearables need the first-use family consent", () => {
     const c = await connectionOf(w);
     expect(c).toMatchObject({ status: "pending", tokenBlob: null, tokenKeyId: null });
     expect(await sessions(w.tenantId)).toBe(0);
-    // The app, back from the browser, reads the failed attempt.
+    // The guardian's app, back from the browser, reads the failed attempt.
     const back = await wearables.confirmFootbarConnect(
       { athleteId: w.athleteId, state: r.state },
-      { authData: w.owner },
+      { authData: guardian },
     );
     expect(back.outcome).toBe("failed");
     expect(back.status).toBeNull();
@@ -335,7 +348,7 @@ describe("a withdrawal pauses the Footbar link and deletes its tokens (family-wi
     const w = await wearablesWorld("wfo");
     const r = await wearables.connectFootbar(
       { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
-      { authData: w.owner },
+      { authData: consentGiver.guardianOf(w) },
     );
     setWorldFamilyConsent(w.athleteId, false);
     const msg: ConsentChangedV1 = {

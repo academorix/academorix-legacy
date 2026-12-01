@@ -92,7 +92,13 @@ button{font:inherit;padding:.6rem 1.2rem;border-radius:.5rem;border:1px solid cu
  * scanners must not unsubscribe anyone); POST withdraws the marketing consent. Rate-limited per IP.
  */
 export const unsubscribeLeadLink = api.raw(
-  { expose: true, auth: false, method: "*", path: "/people/leads/unsubscribe/:token" },
+  {
+    expose: true,
+    auth: false,
+    method: "*",
+    path: "/people/leads/unsubscribe/:token",
+    sensitive: true,
+  },
   async (req, resp) => {
     const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
     resp.setHeader("cache-control", "no-store");

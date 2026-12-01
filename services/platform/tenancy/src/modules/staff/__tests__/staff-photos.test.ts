@@ -1900,3 +1900,107 @@ describe("the media library check names staff photos waiting for the notice (Sho
     expect((await shown(N, C.item, true)).noticePending).toEqual([C.item.fileId]);
   });
 });
+
+/*
+ * ACA-683 promotion #8d d5 (Encore, written for the test track; not run on box 1): the person's
+ * staff photo hashes go in the same step as their photo files: `finish()` calls
+ * `files.removeStaffPhotoHashes` after `removeOwnedFiles` succeeded (the 30-day leaver purge, a
+ * late return, the account erasure), whatever the flag says; a failure keeps the row and is
+ * retried like a failed file deletion. What files deletes (only rows of gone files, never another
+ * person's or academy's) is in files' staff-photo-hash-erasure.test.ts and the pure tests.
+ */
+describe("ACA-683 #8d d5: a person's photo hashes go with their purge", () => {
+  const removeHashes = () => vi.spyOn(files, "removeStaffPhotoHashes");
+
+  async function pastDueNow(t: Academy, staffId: string) {
+    await withTenant(await getOrm(), { tenantID: t.tenantId }, async (em) => {
+      await em.execute(
+        `UPDATE staff_official_photos SET left_at = now() - interval '31 days' WHERE staff_id = ?::uuid`,
+        [fromPublicId("staff", staffId)],
+      );
+      await em.execute(
+        `INSERT INTO staff_photo_purge_schedule (tenant_id, due_on) VALUES (?::uuid, current_date)
+         ON CONFLICT (tenant_id) DO UPDATE SET due_on = EXCLUDED.due_on`,
+        [fromPublicId("tenant", t.tenantId)],
+      );
+    });
+  }
+
+  it("a return inside 30 days keeps them; the day-30 purge removes them after the files", async () => {
+    const P = await academy("sphd5a");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    const L = await approvedStaff(P, rev.auth, "front_desk", "Lena Leaver");
+    const hashes = removeHashes();
+    const order: string[] = [];
+    const realFiles = files.removeOwnedFiles;
+    vi.spyOn(files, "removeOwnedFiles").mockImplementation(async (...args) => {
+      order.push("files");
+      return realFiles(...args);
+    });
+    hashes.mockImplementation(async () => {
+      order.push("hashes");
+      return { removed: 0 };
+    });
+    await iam.revokeGrant({ id: L.grantId }, as(P.owner));
+    await onStaffPhotoGrantChanged(grantMsg(P, "revoked", L.userId, "front_desk"));
+    const day29 = new Date(Date.now() + 29 * DAY);
+    expect((await sweepStaffPhotoPurge(day29, { tenantIds: [P.tenantId] })).removed).toBe(0);
+    expect(hashes).not.toHaveBeenCalled();
+    const day31 = new Date(Date.now() + 31 * DAY);
+    expect((await sweepStaffPhotoPurge(day31, { tenantIds: [P.tenantId] })).removed).toBe(1);
+    expect(hashes).toHaveBeenCalledWith({ staffIds: [L.staffId] }, expect.anything());
+    expect(order.slice(-2)).toEqual(["files", "hashes"]);
+  });
+
+  it("a failed hash removal keeps the row; the next sweep retries and finishes it", async () => {
+    const P = await academy("sphd5r");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    const L = await approvedStaff(P, rev.auth, "front_desk", "Rita Retry");
+    await iam.revokeGrant({ id: L.grantId }, as(P.owner));
+    await onStaffPhotoGrantChanged(grantMsg(P, "revoked", L.userId, "front_desk"));
+    const later = new Date(Date.now() + 31 * DAY);
+    removeHashes().mockRejectedValueOnce(new Error("files unavailable"));
+    expect((await sweepStaffPhotoPurge(later, { tenantIds: [P.tenantId] })).removed).toBe(0);
+    expect(await rowCount(P, L.userId)).toBe(1);
+    vi.restoreAllMocks();
+    const hashes = removeHashes();
+    expect((await sweepStaffPhotoPurge(later, { tenantIds: [P.tenantId] })).removed).toBe(1);
+    expect(hashes).toHaveBeenCalledWith({ staffIds: [L.staffId] }, expect.anything());
+    expect(await rowCount(P, L.userId)).toBe(0);
+  });
+
+  it("a late return removes the old photos' hashes before the new photo starts", async () => {
+    const P = await academy("sphd5l");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    const R = await approvedStaff(P, rev.auth, "front_desk", "Leo Late");
+    await pastDueNow(P, R.staffId);
+    const hashes = removeHashes();
+    expect((await submit(R.auth, await upload(R.auth))).status).toBe("pending");
+    expect(hashes).toHaveBeenCalledWith({ staffIds: [R.staffId] }, expect.anything());
+  });
+
+  it("the account erasure removes them for every claimed row, with the flag off", async () => {
+    const E = await academy("sphd5e");
+    const rev = await member(E, "admin", "Rhea Reviewer");
+    const X = await approvedStaff(E, rev.auth, "front_desk", "Xavi Erased");
+    // The flag is off by default everywhere: deletion does not ask it.
+    const hashes = removeHashes();
+    expect(await onStaffPhotoAccountErased({ version: 1, userId: X.userId })).toEqual({
+      removed: 1,
+    });
+    expect(hashes).toHaveBeenCalledWith({ staffIds: [X.staffId] }, expect.anything());
+  });
+
+  it("an erasure whose hash removal fails is redelivered and keeps the row due", async () => {
+    const E = await academy("sphd5f");
+    const rev = await member(E, "admin", "Rhea Reviewer");
+    const X = await approvedStaff(E, rev.auth, "front_desk", "Faye Fails");
+    removeHashes().mockRejectedValue(new Error("files unavailable"));
+    await expect(onStaffPhotoAccountErased({ version: 1, userId: X.userId })).rejects.toThrow();
+    expect(await rowCount(E, X.userId)).toBe(1);
+    vi.restoreAllMocks();
+    expect(await onStaffPhotoAccountErased({ version: 1, userId: X.userId })).toEqual({
+      removed: 1,
+    });
+  });
+});

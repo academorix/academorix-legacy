@@ -21,6 +21,7 @@ import {
 import { handleFootbarCallback } from "../actions/connect.action";
 import { gate } from "../functions/gate.function";
 import type { EventSource } from "../services/sessions.service";
+import { consentGiverFixture } from "../../../contracts/testing/test-fixtures";
 import {
   fakeFootbar,
   wearablesWorld,
@@ -162,8 +163,14 @@ describe("wearables gate: the module is off", () => {
 
 describe("wearables gate: a replay while the module is off", () => {
   let w: WearablesWorld;
+  /*
+   * The athlete is a child: under the from-18 rule (ACA-2674, pinned on here) their guardian
+   * connects Footbar; disconnecting stays with the owner, who holds `wearables.connect`.
+   */
+  const consentGiver = consentGiverFixture();
 
   beforeAll(async () => {
+    consentGiver.pin();
     w = await wearablesWorld("wrrpl");
     setFootbarFetchForTests(fakeFootbar().fetch);
     await setModule(w.tenantId, true);
@@ -171,6 +178,7 @@ describe("wearables gate: a replay while the module is off", () => {
 
   afterAll(async () => {
     setFootbarFetchForTests(null);
+    consentGiver.restore();
     await setModule(w.tenantId, null);
   });
 
@@ -182,7 +190,7 @@ describe("wearables gate: a replay while the module is off", () => {
         consent: true,
         shownTextVersion: FOOTBAR_CONSENT_TEXT_VERSION,
       },
-      as(w.owner),
+      as(consentGiver.guardianOf(w)),
     );
     const callback = await handleFootbarCallback(
       { code: "fixture-code", state: started.state },

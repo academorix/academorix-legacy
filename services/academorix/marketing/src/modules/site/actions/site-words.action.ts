@@ -230,7 +230,7 @@ const WORDS_IP = { bucket: "site-words-ip", max: 600, windowMs: 600_000 };
  * a valid access value, `X-Site-Access`; site-visibility-gate.ts), the same answer as a page's.
  */
 export const siteWords = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/words" },
+  { expose: true, auth: false, method: "GET", path: "/sites/words", sensitive: true },
   async (req: {
     host: Query<"host">;
     /** A password-mode site's visitor access value (site-visibility.ts). */

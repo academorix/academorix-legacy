@@ -45,7 +45,7 @@ interface IssueRequest {
 }
 
 export const issuePass = api(
-  { expose: true, auth: true, method: "POST", path: "/wallet/passes" },
+  { expose: true, auth: true, method: "POST", path: "/wallet/passes", sensitive: true },
   async (req: IssueRequest): Promise<IssuedPassWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -164,7 +164,7 @@ interface IssueOwnRequest {
  * kind. The face names the caller's first name only; the QR is the same opaque token as membership.
  */
 export const issueOwnPass = api(
-  { expose: true, auth: true, method: "POST", path: "/wallet/passes/own" },
+  { expose: true, auth: true, method: "POST", path: "/wallet/passes/own", sensitive: true },
   async (req: IssueOwnRequest): Promise<IssuedPassWire> =>
     guard(async () => {
       const a = tenantCaller();

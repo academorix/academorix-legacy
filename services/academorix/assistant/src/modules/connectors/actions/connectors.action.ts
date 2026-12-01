@@ -365,7 +365,13 @@ async function grantKindFor(
 }
 
 export const createConnectorGrant = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/connectors/grants" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/connectors/grants",
+    sensitive: true,
+  },
   async (req: CreateGrantRequest): Promise<ConnectorGrantCreated> =>
     guard(async () => {
       const a: Caller = tenantCaller();

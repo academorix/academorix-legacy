@@ -36,7 +36,7 @@ interface HandoffResponse {
 
 /** `POST /identity/console-handoff` — a one-time console sign-in for the caller's academy. */
 export const createConsoleHandoff = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/console-handoff" },
+  { expose: true, auth: true, method: "POST", path: "/identity/console-handoff", sensitive: true },
   async (): Promise<HandoffResponse> =>
     guard(async () => {
       const a = caller();

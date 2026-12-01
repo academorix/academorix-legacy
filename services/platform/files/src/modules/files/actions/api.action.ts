@@ -78,6 +78,7 @@ import { SKILL_CLIP_PURPOSE } from "../../video/functions/skill-clip-purpose.fun
 import { STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { ORIGINAL } from "./staff-photo-hash";
 import {
+  linkAttachedStaffPhotoHashes,
   noteStaffPhotoHash,
   refuseStaffPhotoBytes,
   staffPhotoUploadGate,
@@ -1160,6 +1161,14 @@ export const attachFiles = api(
       // An academy logo already scanned clean goes public now; one still scanning goes when
       // its verdict lands (`scan.ts`).
       for (const f of attached) await publishBrandAsset(f);
+      // A staff photo's hash rows learn their staff record (ACA-683 #8d d5), outside the
+      // transaction (the flag is read first): the leaver purge and the erasure find them by it.
+      await linkAttachedStaffPhotoHashes(
+        a.tenantID,
+        attached
+          .filter((f) => f.purpose === STAFF_PHOTO_PURPOSE)
+          .map((f) => ({ fileId: String(f.id), ownerId: f.ownerId ?? null })),
+      );
       return { files: attached.map(fileWire) };
     }),
 );
@@ -1374,6 +1383,7 @@ export const storeGenerated = api(
     auth: true,
     method: "POST",
     path: "/internal/files/generated",
+    sensitive: true,
     tags: ["writes-as-caller"],
   },
   async (req: {

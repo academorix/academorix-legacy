@@ -38,7 +38,7 @@ import type { CreateEndpointRequest, EndpointWithSecret } from "../services/wire
 const MAX_ENDPOINTS = 20;
 
 export const createEndpoint = api(
-  { expose: true, auth: true, method: "POST", path: "/webhooks/endpoints" },
+  { expose: true, auth: true, method: "POST", path: "/webhooks/endpoints", sensitive: true },
   async (req: CreateEndpointRequest): Promise<EndpointWithSecret> =>
     guard(async () => {
       const a = authorize(true);
@@ -102,7 +102,13 @@ export const createEndpoint = api(
 );
 
 export const rotateSecret = api(
-  { expose: true, auth: true, method: "POST", path: "/webhooks/endpoints/:id/rotate-secret" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/webhooks/endpoints/:id/rotate-secret",
+    sensitive: true,
+  },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;

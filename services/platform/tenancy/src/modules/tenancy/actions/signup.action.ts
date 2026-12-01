@@ -34,6 +34,10 @@ import { hit, hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { firstNameOf } from "#lib/academy-mail";
 import { authAs, grant } from "#lib/synthetic-auth";
 import { currentRegion, envConfig } from "#lib/env-config";
+import {
+  credentialOf,
+  type SessionCredential,
+} from "../../../../../service-kit/session-credential";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites.action";
 import { billingCatalogue } from "../../billing/services/billing-catalogue.service";
 import { ensureOwnStaffRecord, type Caller } from "./console.action";
@@ -79,11 +83,18 @@ import { slugHeld } from "./workspace-slug.action";
  *        first charge (founding-notice.ts); without one the trial rule makes it read-only;
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
- *     4. the session enters the new academy (identity.switchTenant, membership-checked);
- *     5. audit: academy.created (with the DPA version the founder accepted), plan.changed;
- *     6. only with the visitor's Advertising yes: `academy-signed-up` for server-side ad
- *        conversions (hashed email, click cookies; signup-conversion.ts).
- *   The call is deduped by its Idempotency-Key per user (a replay returns the first result).
+ *     4. audit: academy.created (with the DPA version the founder accepted), plan.changed;
+ *     5. only with the visitor's Advertising yes: `academy-signed-up` for server-side ad
+ *        conversions (hashed email, click cookies; signup-conversion.ts);
+ *     6. LAST, outside the replay store: the session enters the new academy
+ *        (identity.switchTenant, membership-checked), which replaces the session's token
+ *        (ACA-2769, flag `identity.sessionRotation`). The answer hands the new token on exactly as
+ *        switch-tenant does: a new `Set-Cookie` for a cookie session, `sessionToken` for a bearer
+ *        app (`enterFoundedAcademy`). Nothing that can fail runs after the token is replaced, and
+ *        a switch that fails leaves the founder signed in on the token they had (the academy is
+ *        made; they enter it from the switcher or a retry). The token is never in the replay store.
+ *   The call is deduped by its Idempotency-Key per user (a replay returns the first academy and
+ *   enters it again, with a fresh token, like a repeated switch).
  *   Ordering keeps a partial failure safe: until step 3 the academy has no member, so nobody
  *   can reach it; such an orphan keeps its slug until an operator removes it (open item).
  *
@@ -200,7 +211,8 @@ interface CreateAcademyRequest {
   userAgent?: Header<"User-Agent">;
 }
 
-export interface CreatedAcademyWire {
+/** The academy just founded: what the replay store keeps (never a token). */
+export interface FoundedAcademyWire {
   tenantId: string;
   slug: string;
   name: string;
@@ -213,8 +225,91 @@ export interface CreatedAcademyWire {
   conversionEventId: string | null;
 }
 
+/**
+ * The answer of the three academy-founding endpoints: the academy, and the session's new
+ * credential (ACA-2769) after the founder's session entered it, handed on as switch-tenant does.
+ */
+export interface CreatedAcademyWire extends FoundedAcademyWire {
+  /**
+   * Always set: a cookie session's new session cookie, or an already-expired cookie of another
+   * name when nothing rotated or the caller is not a cookie session. Optional in the type only (the
+   * API contract's shapes fit the wire); every answer sets it.
+   */
+  setCookie?: Header<"Set-Cookie">;
+  /**
+   * A bearer app's new session token (the phone app, the frozen desktop console); never for a
+   * cookie session. The API client hands it to the app's token store; the old token is refused.
+   */
+  sessionToken?: string;
+}
+
+/**
+ * The founder's session enters the academy just founded (identity.switchTenant, which checks the
+ * membership and replaces the session's token, ACA-2769), and the new credential comes back for the
+ * answer. Run LAST, after everything that can fail and outside the replay store, so:
+ *   - a founding that fails earlier rotates nothing: the founder keeps the token they had;
+ *   - a switch that fails (before or inside identity) never fails the founding that has already
+ *     happened: the answer carries no new token and the founder keeps the token they had (the
+ *     rotation inside identity hands back its token once the row is written, session-rotation.ts);
+ *   - only the credential is taken from the switch's answer, never the rest of it, and nothing
+ *     here logs it.
+ * A caller without a session (an API key, a JWT minted before `sid`) switches on its next sign-in.
+ *
+ * @param a - the founder (the caller of the founding endpoint)
+ * @param tenantId - the academy just founded (made by this request, never a client's input)
+ * @param switchTo - the switch (identity.switchTenant); a test passes its own
+ */
+export async function enterFoundedAcademy(
+  a: Pick<AuthData, "sessionID">,
+  tenantId: string,
+  switchTo: (req: {
+    idempotencyKey: string;
+    tenantId: string;
+  }) => Promise<{ setCookie?: string; sessionToken?: string }> = (req) =>
+    identity.switchTenant(req),
+): Promise<SessionCredential> {
+  if (!a.sessionID) return credentialOf(null);
+  try {
+    return credentialOf(await switchTo({ idempotencyKey: `signup-${tenantId}`, tenantId }));
+  } catch (e) {
+    warn("academy founded; the session did not enter it", {
+      tenant: tenantId,
+      error: e instanceof Error ? e.name : "error",
+    });
+    return credentialOf(null);
+  }
+}
+
+/**
+ * Found the academy under the request's Idempotency-Key, then enter it on the caller's session
+ * (outside the replay store: a token is never kept there). Every founding endpoint answers here.
+ *
+ * @param a - the founder
+ * @param op - the replay store's key: the endpoint's operation and its Idempotency-Key
+ * @param found - the founding itself (run once per key; a replay returns its first result)
+ */
+export async function foundAndEnter(
+  a: AuthData,
+  op: { idempotencyKey: string },
+  found: () => Promise<FoundedAcademyWire>,
+): Promise<CreatedAcademyWire> {
+  const founded = await idempotent(
+    idempotencyStore,
+    {
+      tenant: null,
+      actor: idempotencyActor(a),
+      op: `createAcademy:${a.userID}`,
+      key: op.idempotencyKey,
+    },
+    found,
+  );
+  return { ...founded, ...(await enterFoundedAcademy(a, founded.tenantId)) };
+}
+
 export const createAcademy = api(
-  { expose: true, auth: true, method: "POST", path: "/signup/academy" },
+  // `sensitive`: the answer can carry the founder's new session token (ACA-2769); Encore keeps the
+  // request and answer bodies out of its traces.
+  { expose: true, auth: true, method: "POST", path: "/signup/academy", sensitive: true },
   async (req: CreateAcademyRequest): Promise<CreatedAcademyWire> =>
     guard(async () => {
       const a = caller();
@@ -224,16 +319,7 @@ export const createAcademy = api(
           APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
           "tenancy_invalid_argument",
         );
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: null,
-          actor: idempotencyActor(a),
-          op: `createAcademy:${a.userID}`,
-          key: req.idempotencyKey,
-        },
-        () => founderFlow(a, req),
-      );
+      return foundAndEnter(a, req, () => founderFlow(a, req));
     }),
 );
 
@@ -255,7 +341,7 @@ export interface FoundAcademyInput {
   userAgent?: string;
 }
 
-async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<CreatedAcademyWire> {
+async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<FoundedAcademyWire> {
   return foundAcademy(a, req, { organizationId: null, userRule: RULES.academyUser });
 }
 
@@ -277,7 +363,7 @@ export async function foundAcademy(
   a: AuthData,
   req: FoundAcademyInput,
   opts: { organizationId: string | null; userRule: RateLimitRule },
-): Promise<CreatedAcademyWire> {
+): Promise<FoundedAcademyWire> {
   const account = await identity.accountStatus();
   if (!account.emailVerified)
     throw coded.failedPrecondition(
@@ -549,10 +635,8 @@ export async function foundAcademy(
       : `Self-serve sign-up: ${cat.trial.days}-day trial`,
   });
 
-  // Enter the new academy on this session (membership-checked by identity). A caller without a
-  // session (an API key, a JWT minted before `sid`) switches on its next sign-in.
-  if (a.sessionID)
-    await identity.switchTenant({ idempotencyKey: `signup-${t.tenantId}`, tenantId: t.tenantId });
+  // The session enters the new academy LAST, in the endpoint (foundAndEnter → enterFoundedAcademy):
+  // the switch replaces the session's token, so nothing that can fail may run after it (ACA-2769).
 
   const conversion = signupConversion({
     tenantId: t.tenantId,

@@ -18,6 +18,8 @@ import {
 import { FileRow } from "../../../database/entities/entities";
 import { NOTICE_HIDE_FLAG, STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { getOrm } from "../../../database/orm";
+import { pgArrayLiteral } from "../functions/pg-array-literal.function";
+import { cleanStaffPhotoHashes, linkStaffPhotoHashRows } from "./staff-photo-hash-removal";
 import {
   hashCheckedUpload,
   hashRecordingAllowed,
@@ -38,10 +40,14 @@ import {
  *   - Hash store: every staff official photo's decoded-image hash and byte hash, for its original
  *     and for each derived width (256 / 1024 px WebP, the only copies anyone is ever handed), in
  *     `staff_photo_hashes` (migration 15; tenant-owned, RLS ENABLE + FORCE). A row holds a file id,
- *     a width word and two hashes: no name, no staff or user id, no image. It is written when the
- *     photo is uploaded (`completeUpload`, the reuse path, `copyStaffPhoto`, i.e. before it is
- *     submitted, so before any approval) and when its widths are derived, and it outlives the file,
- *     so a withdrawn, replaced, rejected or purged photo keeps matching.
+ *     a width word, two hashes and, once the file is attached, the staff record's id (migration 17,
+ *     #8d d5): no name, no person or user id, no image. A hash can single out one person's photo,
+ *     so it is personal data. It is written when the photo is uploaded (`completeUpload`, the reuse
+ *     path, `copyStaffPhoto`, i.e. before it is submitted, so before any approval) and when its
+ *     widths are derived. It outlives the FILE (a withdrawn, replaced or rejected photo keeps
+ *     matching while the person is staff or inside the 30-day leaver window), not the PERSON: the
+ *     leaver purge, a late return and the account erasure delete it (`removeStaffPhotoHashes`,
+ *     `staff-photo-hash-removal.ts`), and rows of an upload never attached go after a day.
  *   - Flag off = no processing (#8d d4, CTO ruling 0 + option (b); `hashRecordingAllowed`): every
  *     path that records (upload / completeUpload, the reuse path, the cross-academy copy, the
  *     256 / 1024 px widths, the oriented row, the backfill) reads the flag FIRST, for its academy
@@ -120,6 +126,39 @@ async function writeHash(
   );
 }
 
+/**
+ * Link a freshly written row to its staff record when the file is attached already (a width
+ * derived after the attach; the backfill). Uploads are hashed before the attach: `attachFiles`
+ * links those (`linkAttachedStaffPhotoHashes`), and the backfill cron catches up (#8d d5).
+ */
+async function linkWritten(em: EntityManager, tenantId: string, fileId: string): Promise<void> {
+  const [f] = await em.execute<{ owner_id: string | null }[]>(
+    `SELECT owner_id FROM files WHERE id = ?::uuid AND purpose = '${STAFF_PHOTO_PURPOSE}'`,
+    [fileUuid(fileId)],
+  );
+  if (f?.owner_id) await linkStaffPhotoHashRows(tenantId, [{ fileId, ownerId: f.owner_id }], em);
+}
+
+/**
+ * `attachFiles`' step for staff photo files (#8d d5): link their hash rows to the staff record they
+ * were attached to, so the leaver purge and the erasure find them after the file is gone. Linking
+ * is recording: only with the flag on for the academy (an unread flag links nothing; the backfill
+ * cron links later). Best effort: a failure is logged, the backfill cron catches up.
+ */
+export async function linkAttachedStaffPhotoHashes(
+  tenantId: string,
+  links: readonly { fileId: string; ownerId: string | null }[],
+): Promise<void> {
+  if (links.length === 0 || !(await hashRecordingOn(tenantId))) return;
+  try {
+    await linkStaffPhotoHashRows(tenantId, links);
+  } catch (e) {
+    warn("files: staff photo hashes could not be linked; the backfill retries", {
+      error: errorClass(e),
+    });
+  }
+}
+
 /** Whether this academy's staff photo hashes may be worked out and stored now (#8d d4 / d4b). */
 export async function hashRecordingOn(tenantId: string): Promise<boolean> {
   return hashRecordingAllowed(await matchFlagOn(tenantId));
@@ -135,9 +174,10 @@ async function recordHash(
 ): Promise<void> {
   try {
     const h = await imageHashes(bytes, mime);
-    await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-      writeHash(em, tenantId, fileId, variant, h),
-    );
+    await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+      await writeHash(em, tenantId, fileId, variant, h);
+      await linkWritten(em, tenantId, fileId);
+    });
   } catch (e) {
     warn("files: a staff photo hash could not be recorded; the backfill retries", {
       error: errorClass(e),
@@ -235,7 +275,10 @@ export async function hashMissingStaffPhotos(
         // Gone from the bucket: nothing anyone can download to compare; stop retrying it.
         h = { pixel: null, bytes: NOTHING };
       }
-      await withTenant(orm, { tenantID: tenantId }, (em) => writeHash(em, tenantId, fileId, v, h));
+      await withTenant(orm, { tenantID: tenantId }, async (em) => {
+        await writeHash(em, tenantId, fileId, v, h);
+        await linkWritten(em, tenantId, fileId);
+      });
       hashed++;
     }
   }
@@ -265,8 +308,10 @@ async function matchesOf(tenantId: string, h: ImageHashes): Promise<StaffPhotoMa
            ON f.id = h.file_id AND f.tenant_id = h.tenant_id AND f.purpose = '${STAFF_PHOTO_PURPOSE}'
         WHERE (h.pixel_sha256 = ANY(?::text[]) OR (h.byte_sha256 = ? AND h.byte_sha256 <> ''))`,
       // Every decoded form of the upload (as stored, oriented, each frame); an undecodable upload
-      // compares by its bytes only, and '' (a form with no stored file) never matches bytes.
-      [pixelCandidates(h), h.bytes],
+      // compares by its bytes only, and '' (a form with no stored file) never matches bytes. The
+      // forms go as ONE Postgres array literal: MikroORM 7.2.10 writes a JS array param as 'a', 'b'
+      // (22P02 for one element, 42601 for two or more), so the raw array never worked (#8d d6).
+      [pgArrayLiteral(pixelCandidates(h)), h.bytes],
     ),
   );
   return rows.map((r) => ({
@@ -465,15 +510,41 @@ export async function backfillStaffPhotoHashes(): Promise<{
   return out;
 }
 
-/** Internal (cron): hash the staff photos that have no hash yet. */
+/** What one run of the backfill cron did. */
+export interface StaffPhotoHashCronResult {
+  tenants: number;
+  hashed: number;
+  incomplete: number;
+  /** Rows linked to their staff record (flag on only). */
+  linked: number;
+  /** Rows deleted: uploads never attached whose file is gone (flag on or off). */
+  unattachedRemoved: number;
+}
+
+/**
+ * The backfill cron's run (#8d d5): the backfill (per academy, only with the flag on), then the
+ * hash rows' upkeep: link unlinked rows to their staff record (flag on only) and delete the rows of
+ * uploads never attached whose file is gone (`ORPHAN_HASH_DAYS`), which runs with the flag off:
+ * deleting personal data needs no flag.
+ */
+export async function runStaffPhotoHashCron(now = new Date()): Promise<StaffPhotoHashCronResult> {
+  const b = await backfillStaffPhotoHashes();
+  const c = await cleanStaffPhotoHashes(
+    async (tenantId) => hashRecordingAllowed(await matchFlagOn(tenantId)),
+    now,
+  );
+  return { ...b, linked: c.linked, unattachedRemoved: c.removed };
+}
+
+/** Internal (cron): hash the staff photos that have no hash yet; clean unattached rows. */
 export const staffPhotoHashBackfill = api(
   { expose: false, method: "POST", path: "/internal/files/staff-photo-hash-backfill" },
-  async (): Promise<{ tenants: number; hashed: number; incomplete: number }> =>
-    guard(() => backfillStaffPhotoHashes()),
+  async (): Promise<StaffPhotoHashCronResult> => guard(() => runStaffPhotoHashCron()),
 );
 
 export const _staffPhotoHashBackfill = new CronJob("files-staff-photo-hash-backfill", {
-  title: "Hash staff official photos that have no content hash yet",
+  title:
+    "Hash staff official photos that have no content hash yet; delete hashes of uploads never attached",
   every: "15m",
   endpoint: staffPhotoHashBackfill,
 });

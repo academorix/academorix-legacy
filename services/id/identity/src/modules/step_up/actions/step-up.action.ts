@@ -226,6 +226,7 @@ export const stepUp = api(
     method: "POST",
     path: "/identity/me/step-up",
     tags: ["personal", "lock-open"],
+    sensitive: true,
   },
   async (req: StepUpRequest): Promise<StepUpResponse> =>
     guard(async () => {

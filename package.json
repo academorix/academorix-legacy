@@ -38,7 +38,8 @@
     "locales:baseline": "node packages/figentra/i18n/scripts/check.mjs --ratchet",
     "locales:baseline:write": "node packages/figentra/i18n/scripts/check.mjs --ratchet --write",
     "locales:baseline:test": "node --test packages/academorix/cli/__tests__/gen/locale-coverage-baseline.test.mjs",
-    "url-credentials:check": "node packages/academorix/cli/src/core/scripts/check/check-url-credentials.mjs"
+    "url-credentials:check": "node packages/academorix/cli/src/core/scripts/check/check-url-credentials.mjs",
+    "sensitive-credentials:check": "node packages/academorix/cli/src/core/scripts/check/check-sensitive-credential-fields.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",

@@ -614,7 +614,7 @@ export async function confirmByToken(token: string, now = new Date()): Promise<C
  * token is random, stored hashed, and nothing about the person is shown. Rate-limited per IP.
  */
 export const confirmMarketingConsent = api.raw(
-  { expose: true, auth: false, method: "*", path: "/marketing/confirm/:token" },
+  { expose: true, auth: false, method: "*", path: "/marketing/confirm/:token", sensitive: true },
   async (req, resp) => {
     const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
     // ACA-2952: a capability URL: no-store, no Referer, noindex on every answer (confirm-page.ts).

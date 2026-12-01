@@ -168,7 +168,8 @@
   member left, or an unknown state) is refused with `files_upload_matches_staff_photo`: the row,
   its scan entry and its object go, audited `file.staff_photo_match_refused` (file ids only).
   Staff photo hashes live in `staff_photo_hashes` (original + each derived width, recorded at
-  upload, copy and derive; they outlive the file so a withdrawn photo keeps matching) and are
+  upload, copy and derive; they outlive the file so a withdrawn photo keeps matching, never the
+  person: see d5 below) and are
   backfilled by `files-staff-photo-hash-backfill` (15 minutes) and on demand before each check.
   Exact only: a crop, resize or lossy re-encode passes (perceptual hashing is a phase-2 item); no
   face detection or recognition.
@@ -194,6 +195,26 @@
   photos that exist then; one withdrawn or deleted while it was off can't be matched (ACA-2993
   item 15). Files migrations 15 and 16 stay (an empty table and a null column are inert). Any new
   path that hashes a staff photo or writes a source id reads the flag first.
+- Hashes follow the person (ACA-683 #8d d5; DPIA draft `dpia-staff-photo-hashes` section 3). A
+  staff photo hash can single out one person's photo, so it is personal data. Each row carries
+  the staff record it belongs to (`staff_id`, migration 17): linked by `attachFiles` (uploads are
+  hashed before the attach), by a width hashed after the attach, and by the backfill cron from
+  `files.owner_id`; linking is recording, so only with the flag on. `removeStaffPhotoHashes`
+  (`staff-photo-hash-removal.ts`, internal, tenant from AuthData, idempotent) is called by
+  tenancy's purge `finish()` after `removeOwnedFiles` succeeded: the 30-day leaver purge, a late
+  return (`clearIfDue`) and the account erasure; a failure keeps the photo row and is retried like
+  a failed file deletion. In order (`removeStaffPhotoHashRows`, pure in
+  `staff-photo-hash-retention.ts`): only rows whose file row is GONE (a live photo, e.g. one
+  uploaded during the purge, keeps its rows); the person's family-visible library copies are found
+  first (by `staff_photo_source_id` and by byte hash) and kept as they are: deleting held copies
+  waits for the owner and the DPO (ACA-2995), nothing new is written about them; each person's
+  removal is audited `file.staff_photo_hashes_removed` (target the staff record; counts only:
+  rows, photos, held copies kept, unheld copies; never a copy id, a hash or a name) before the
+  delete, under a key stable across retries; then the rows go. The backfill cron also deletes
+  rows with no staff id whose file is gone after `ORPHAN_HASH_DAYS` (1 day: uploads never
+  attached), audited `file.staff_photo_hash_orphans_removed` (counts only). Deletion runs with
+  the flag OFF too (deleting personal data needs no flag); withdrawal alone keeps the hashes (the
+  store's purpose). Deploy files before (or with) tenancy: tenancy's purge calls the endpoint.
 - The flag is PER ACADEMY (ACA-683 #8d d4b, CTO 1 Dec): every gated path (the backfill, upload,
   copy, widths, oriented rows, `staff_photo_source_id`, the d1 to d3 refusals and the notice holds)
   reads it for THAT academy through `config.academyCapabilityFlag` (`matchFlagOn(tenantId)`,
@@ -218,7 +239,7 @@
 | A coach's spoken note on a match (ACA-1430; a voice recording ≤ 5 min / ≤ 5 MB that may name a child) | `files` (`match_note`), private bucket | special-category risk | audio only (the voice-note types); owned by one video-analysis match for good; never downloadable by the generic route (its recorder included, who can poll its status); signed only through video-analysis (`ownedFileUrl`) for the team's coaches and the staff who may open the match, behind `video.matchNote`; deleted with the match or when the coach records again |
 | Media library take-downs (ACA-893) | `files` (`hidden_at`, `media_source_id`) + audit `file.taken_down` | internal | ids and times only; the reason a member typed lives in the audit log, never a file name; the objects are deleted after the retention window |
 | Staff photo notice holds (ACA-683 #8c, #8d d2) | `files` (`notice_held_at`, `staff_photo_source_id`) + audit `file.notice_held` / `file.notice_restored` | internal | ids and times only (the held file, the staff photo or output file it carries); never a name; nothing deleted |
-| Staff photo content hashes (ACA-683 #8d) | `staff_photo_hashes` (RLS ENABLE + FORCE) + audit `file.staff_photo_match_refused` | internal (derived from a staff member's photo) | a file id, a width word and two SHA-256 hashes (decoded pixels, bytes) per staff photo image; no name, staff, person or user id, never the image; kept after the photo is deleted (a withdrawn photo must keep matching); deleted with the academy; the audit carries file ids only, never a hash |
+| Staff photo content hashes (ACA-683 #8d, d5) | `staff_photo_hashes` (RLS ENABLE + FORCE) + audits `file.staff_photo_match_refused`, `file.staff_photo_hashes_removed`, `file.staff_photo_hash_orphans_removed` | pii (derived from one staff member's photo; can single out that photo; no face template) | a file id, a width word, two SHA-256 hashes (decoded pixels, bytes) and the staff record id (`staff_id`, migration 17) per staff photo image; no name, person or user id, never the image; server only (files), never sent to a client or another service; kept after a withdrawn / replaced / rejected photo's file is deleted while the person is staff or inside the 30-day leaver window; deleted with the person at the leaver purge (day 30), a late return and the account erasure (`removeStaffPhotoHashes`), rows of uploads never attached 1 day after their file is gone, everything with the academy; recorded only with `staffPhoto.hideUnacknowledgedPublished` on, deleted whatever it says; audits carry file ids (refusal) or counts (removal), never a hash |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
 | Export files (20.14) | `files` (purpose `export`) + bucket | pii (a pay run's bank file: full IBANs) | made by a queued export as the member who asked; their download only (no permission bypass); removed with the object after one day by the hourly purge; not counted against the plan's storage |
 | Export expiry queue  | `export_expiry` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |

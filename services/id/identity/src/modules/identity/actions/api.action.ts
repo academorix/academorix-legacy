@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { normalizeEmail } from "@academorix/identity";
-import { fromPublicId, newPublicId, toPublicId, uuidv7 } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
@@ -209,7 +209,9 @@ export interface SwitchTenantResponse extends TenancySnapshotWire, RotatedCreden
  * academy does not follow the member into the next.
  */
 export const switchTenant = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/switch-tenant" },
+  // `sensitive`: the answer carries the session's new token (ACA-2769), also when tenancy's academy
+  // founding calls it; Encore keeps the request and answer bodies out of its traces.
+  { expose: true, auth: true, method: "POST", path: "/identity/switch-tenant", sensitive: true },
   async (req: SwitchTenantRequest): Promise<SwitchTenantResponse> =>
     guard(async () => {
       const a = caller();
@@ -222,10 +224,14 @@ export const switchTenant = api(
         );
       // Authorise before the helper (C-37): a replay never runs the callback.
       // An academy-scope Impersonation Session stays inside its academy (spec 046).
-      if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)
+      // The academy in its one spelling (ACA-2769 e1v): the session row keeps that, so a removal
+      // finds it whatever capitals the request used.
+      const tenantUuid = tryFromPublicId("tenant", req.tenantId);
+      const tenantId = tenantUuid ? toPublicId("tenant", tenantUuid) : null;
+      if (a.actingFor?.grantScope === "academy" && tenantId !== a.tenantID)
         throw coded.notFound("identity_academy_not_found", "academy not found");
-      const m = req.tenantId.startsWith("ten_") ? await membershipOf(a.userID, req.tenantId) : null;
-      if (!m) throw coded.notFound("identity_academy_not_found", "academy not found");
+      const m = tenantId ? await membershipOf(a.userID, tenantId) : null;
+      if (!m || !tenantId) throw coded.notFound("identity_academy_not_found", "academy not found");
       // ACA-2778: the academy's own sign-in policy (and its organization's single sign-on rule)
       // judges this session before it moves, whatever host it came from. A session it doesn't
       // accept is sent to that academy's sign-in, never moved in silently.
@@ -236,7 +242,7 @@ export const switchTenant = api(
           name: a.displayName,
           personID: a.personID,
           sessionID: a.sessionID,
-          activeTenantId: req.tenantId,
+          activeTenantId: tenantId,
           impersonationId: a.actingFor?.sessionID ?? null,
         },
         null,
@@ -258,7 +264,7 @@ export const switchTenant = api(
           // Only a live session of this user: a JWT can outlive its session (sign-out,
           // revocation) by up to its own lifetime, and then there is nothing to switch.
           const moved = await db.queryRow<{ id: string }>`
-            UPDATE session SET "activeTenantId" = ${req.tenantId}
+            UPDATE session SET "activeTenantId" = ${tenantId}
             WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
               AND "expiresAt" > now()
             RETURNING id`;
@@ -453,7 +459,7 @@ const ADDRESS_HELD = () =>
 
 /** Internal: create a user + person (the dev seed; invites). Idempotent on email. */
 export const createUser = api(
-  { expose: false, method: "POST", path: "/internal/identity/users" },
+  { expose: false, method: "POST", path: "/internal/identity/users", sensitive: true },
   async (req: CreateUserRequest): Promise<{ userId: string; personId: string }> =>
     guard(async () => {
       const email = normalizeEmail(req.email);

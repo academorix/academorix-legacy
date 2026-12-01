@@ -1457,7 +1457,14 @@ export const recordInvoicePayment = api(
  * `setup_intent.succeeded` webhook saves the card (brand / last 4 / expiry + `pm_…` only).
  */
 export const createCardSetup = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/card-setup", tags: ["financial"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/card-setup",
+    tags: ["financial"],
+    sensitive: true,
+  },
   async (req: Idem): Promise<CardSetupWire> =>
     guard(async () => {
       const a = me();

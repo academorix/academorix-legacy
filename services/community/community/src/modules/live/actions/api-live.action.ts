@@ -254,7 +254,7 @@ export const livePreflight = api(
 
 /** Start a live stream now for a team, a branch or the academy. */
 export const startLiveSession = api(
-  { expose: true, auth: true, method: "POST", path: "/community/live" },
+  { expose: true, auth: true, method: "POST", path: "/community/live", sensitive: true },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     scopePath: string;

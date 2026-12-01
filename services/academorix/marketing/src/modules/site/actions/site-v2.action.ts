@@ -1360,7 +1360,7 @@ async function publishedV2(
  * Cached per academy and published version for at most 120 s (no stale answer, F5).
  */
 export const siteData = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/data" },
+  { expose: true, auth: false, method: "GET", path: "/sites/data", sensitive: true },
   async (req: {
     host: Query<"host">;
     /** A password-mode site's visitor access value (site-visibility.ts). */

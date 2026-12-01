@@ -112,7 +112,11 @@ import { gate } from "../../tenancy/actions/gate";
  * No face detection, recognition or face matching of any kind: a photo is only ever shown. The
  * one comparison is platform/files' exact hash of the decoded pixels (ACA-683 #8d,
  * `staff-photo-hashes.ts`): an upload families would see that is the very same image as a staff
- * photo not cleared for them is refused; a hash is no face data and identifies no one.
+ * photo not cleared for them is refused. The hash is derived from the photo and can single out
+ * that person's photo (anyone holding the image can compute it), so it is PERSONAL DATA, though
+ * no face template: files keeps it linked to the staff record (#8d d5) and deletes it with the
+ * person, never later: `finish()` below calls `files.removeStaffPhotoHashes` once the photo files
+ * are confirmed gone (the 30-day leaver purge, a late return, the account erasure).
  * The audit records the staff id, status words, booleans and the rejection reason; never a file
  * id or the image. Each write publishes `record-changed` (ids only) so open lists refresh.
  */
@@ -1742,7 +1746,8 @@ async function auditClaimed(
 
 /**
  * Finish a claimed row: delete its recorded files, then any other file the staff record still
- * owns, then the row itself once nothing is left on it and it is still due (`cutoff`; null = the
+ * owns, then its photo hashes in files (#8d d5), then the row itself once nothing is left on it
+ * and it is still due (`cutoff`; null = the
  * database's own 30 days ago). False when a file deletion failed, or another purge is deleting this
  * row's files right now: the row stays for the next sweep.
  *
@@ -1789,12 +1794,16 @@ async function finish(
   if (lease.state === "busy") return { ok: false, deleted: false };
   await raceAt("purge:before-remove-all", tenantId);
   // (2) Then every file of this purpose the staff record still owns: one attached but never
-  // recorded (a refused "still checking" add, a write refused after its attach).
+  // recorded (a refused "still checking" add, a write refused after its attach). Once they are
+  // gone, the person's photo hashes go too (ACA-683 #8d d5: personal data, deleted with the
+  // person; files touches only rows whose file is gone, so a new photo keeps its rows). Whatever
+  // the flag says. A failure of either keeps the row and is retried like a failed deletion.
   let removed = true;
   try {
     await files.removeOwnedFiles({ ownerId: staffId, purpose: STAFF_PHOTO_PURPOSE }, opts(as));
+    await files.removeStaffPhotoHashes({ staffIds: [staffId] }, opts(as));
   } catch (e) {
-    warn("staff photo: file deletion failed; the purge sweep retries it", {
+    warn("staff photo: file or photo hash deletion failed; the purge sweep retries it", {
       staffId,
       reason: e instanceof Error ? e.message : String(e),
     });

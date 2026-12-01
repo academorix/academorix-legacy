@@ -1198,6 +1198,7 @@ export const widgetSeen = api(
     method: "POST",
     path: "/sites/widget-seen",
     bodyLimit: 8192, // 2 × SITE_SEEN_BODY_LIMIT (a literal: Encore reads the options statically)
+    sensitive: true,
   },
   async (req: SeenRequest): Promise<{ ok: true }> =>
     guard(async () => {

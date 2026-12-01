@@ -85,7 +85,13 @@ export async function acceptMicrosoftNotification(body: string): Promise<number>
 const header = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export const googleNotify = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/integrations/calendar/google/notify" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/integrations/calendar/google/notify",
+    sensitive: true,
+  },
   async (req, resp) => {
     try {
       await acceptGoogleNotification({
@@ -104,7 +110,13 @@ export const googleNotify = api.raw(
 );
 
 export const microsoftNotify = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/integrations/calendar/microsoft/notify" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/integrations/calendar/microsoft/notify",
+    sensitive: true,
+  },
   async (req, resp) => {
     const url = new URL(req.url ?? "/", "http://notify.local");
     const validation = url.searchParams.get("validationToken");

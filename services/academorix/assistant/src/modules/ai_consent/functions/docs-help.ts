@@ -76,7 +76,13 @@ export const docsHelpStatus = api(
 );
 
 export const docsHelp = api(
-  { expose: true, auth: false, method: "POST", path: "/assistant/public/docs-help" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/assistant/public/docs-help",
+    sensitive: true,
+  },
   async (req: {
     question: string;
     locale?: string;

@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 51,
-  "sourceFiles": 2809,
-  "sourceLines": 610956,
-  "testFiles": 1752,
-  "testLines": 428589,
+  "sourceFiles": 2902,
+  "sourceLines": 615639,
+  "testFiles": 1753,
+  "testLines": 431445,
   "endpoints": 3081
  },
  "casts": {
@@ -345,7 +345,7 @@
   },
   "isolation.test.ts": {
    "files": 45,
-   "lines": 11174,
+   "lines": 11219,
    "sharedLines": 2514,
    "sharedShare": 26
   },
@@ -428,7 +428,7 @@
    }
   },
   "assistant": {
-   "sourceLines": 48918,
+   "sourceLines": 49216,
    "testLines": 41922,
    "casts": {
     "asAny": 0,
@@ -515,7 +515,7 @@
    }
   },
   "calendar-sync": {
-   "sourceLines": 2740,
+   "sourceLines": 2776,
    "testLines": 884,
    "casts": {
     "asAny": 0,
@@ -544,8 +544,8 @@
    }
   },
   "commerce": {
-   "sourceLines": 45795,
-   "testLines": 27755,
+   "sourceLines": 46100,
+   "testLines": 27859,
    "casts": {
     "asAny": 1,
     "asNever": 309,
@@ -573,8 +573,8 @@
    }
   },
   "community": {
-   "sourceLines": 11306,
-   "testLines": 8276,
+   "sourceLines": 11424,
+   "testLines": 8332,
    "casts": {
     "asAny": 2,
     "asNever": 108,
@@ -602,7 +602,7 @@
    }
   },
   "competition": {
-   "sourceLines": 8081,
+   "sourceLines": 8166,
    "testLines": 3603,
    "casts": {
     "asAny": 0,
@@ -660,7 +660,7 @@
    }
   },
   "development": {
-   "sourceLines": 15418,
+   "sourceLines": 15508,
    "testLines": 6149,
    "casts": {
     "asAny": 0,
@@ -718,7 +718,7 @@
    }
   },
   "facilities": {
-   "sourceLines": 23679,
+   "sourceLines": 23789,
    "testLines": 13989,
    "casts": {
     "asAny": 0,
@@ -747,8 +747,8 @@
    }
   },
   "files": {
-   "sourceLines": 15032,
-   "testLines": 13671,
+   "sourceLines": 15122,
+   "testLines": 13790,
    "casts": {
     "asAny": 0,
     "asNever": 76,
@@ -776,7 +776,7 @@
    }
   },
   "finance": {
-   "sourceLines": 6328,
+   "sourceLines": 6355,
    "testLines": 3318,
    "casts": {
     "asAny": 0,
@@ -834,7 +834,7 @@
    }
   },
   "frontdesk": {
-   "sourceLines": 5411,
+   "sourceLines": 5504,
    "testLines": 4441,
    "casts": {
     "asAny": 0,
@@ -892,8 +892,8 @@
    }
   },
   "iam": {
-   "sourceLines": 10631,
-   "testLines": 9839,
+   "sourceLines": 10741,
+   "testLines": 9852,
    "casts": {
     "asAny": 0,
     "asNever": 58,
@@ -921,8 +921,8 @@
    }
   },
   "identity": {
-   "sourceLines": 47733,
-   "testLines": 43316,
+   "sourceLines": 47943,
+   "testLines": 43517,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -979,7 +979,7 @@
    }
   },
   "marketing": {
-   "sourceLines": 38394,
+   "sourceLines": 38617,
    "testLines": 25969,
    "casts": {
     "asAny": 6,
@@ -1095,7 +1095,7 @@
    }
   },
   "notifications": {
-   "sourceLines": 26618,
+   "sourceLines": 26767,
    "testLines": 18621,
    "casts": {
     "asAny": 0,
@@ -1211,8 +1211,8 @@
    }
   },
   "people": {
-   "sourceLines": 26940,
-   "testLines": 16996,
+   "sourceLines": 27072,
+   "testLines": 17061,
    "casts": {
     "asAny": 1,
     "asNever": 419,
@@ -1356,7 +1356,7 @@
    }
   },
   "safety": {
-   "sourceLines": 15310,
+   "sourceLines": 15382,
    "testLines": 12142,
    "casts": {
     "asAny": 0,
@@ -1385,8 +1385,8 @@
    }
   },
   "scheduling": {
-   "sourceLines": 12827,
-   "testLines": 7600,
+   "sourceLines": 12884,
+   "testLines": 7634,
    "casts": {
     "asAny": 0,
     "asNever": 202,
@@ -1588,7 +1588,7 @@
    }
   },
   "support": {
-   "sourceLines": 19271,
+   "sourceLines": 19627,
    "testLines": 11347,
    "casts": {
     "asAny": 0,
@@ -1617,8 +1617,8 @@
    }
   },
   "tenancy": {
-   "sourceLines": 57756,
-   "testLines": 34368,
+   "sourceLines": 57950,
+   "testLines": 34520,
    "casts": {
     "asAny": 0,
     "asNever": 157,
@@ -1733,8 +1733,8 @@
    }
   },
   "wearables": {
-   "sourceLines": 6197,
-   "testLines": 3749,
+   "sourceLines": 6214,
+   "testLines": 3756,
    "casts": {
     "asAny": 0,
     "asNever": 85,
@@ -1762,7 +1762,7 @@
    }
   },
   "webhooks": {
-   "sourceLines": 1637,
+   "sourceLines": 1777,
    "testLines": 1354,
    "casts": {
     "asAny": 0,
@@ -1909,8 +1909,8 @@
    }
   },
   "@service-kit": {
-   "sourceLines": 22054,
-   "testLines": 14425,
+   "sourceLines": 22097,
+   "testLines": 14466,
    "casts": {
     "asAny": 0,
     "asNever": 0,

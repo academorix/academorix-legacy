@@ -423,11 +423,11 @@
    }
   },
   "services/academorix": {
-   "never": 1352,
+   "never": 1355,
    "unknownAs": 29,
    "any": 0,
    "tests": {
-    "never": 411,
+    "never": 413,
     "unknownAs": 49,
     "any": 0
    }
@@ -527,8 +527,8 @@
    "unknownAs": 12,
    "any": 0,
    "tests": {
-    "never": 344,
-    "unknownAs": 32,
+    "never": 349,
+    "unknownAs": 33,
     "any": 0
    }
   },

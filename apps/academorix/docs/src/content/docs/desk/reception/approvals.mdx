@@ -1,0 +1,59 @@
+---
+title: Decide approvals
+description: Approve or decline refunds, transfers, documents and other requests from one list.
+product: desk
+section: reception
+status: frontDesk
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/front-desk/approvals-view.tsx"
+  - "services/desk/front-desk/src/modules/approvals/actions/approvals.action.ts"
+permission: approvals.view
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["frontDesk", "admin", "finance"]} />
+
+**Approvals** collects everything waiting for a decision: refunds, athlete transfers, documents to
+verify, playing up an age group, discounts, leave and schedule clashes between branches. You decide
+here, or open the record in its own area.
+Your academy may use other words.
+
+## Approve or decline
+
+1. Open **Front desk → Approvals**. The count says how many are **Overdue** and how many you can
+   decide.
+2. Filter by type, or search by athlete, family, requester or reason.
+3. Choose a request. Its row says **You can decide**, or why you can't.
+4. Choose **Approve**, or choose **Decline** and say why.
+5. To decide several at once, select them and choose **Approve**. Requests your role can't decide
+   are skipped, with the reason.
+
+## Who decides what
+
+Each request needs the permission of the area it belongs to:
+
+| Request                 | Who can decide                           |
+| ----------------------- | ---------------------------------------- |
+| Refund                  | Finance, owners and admins               |
+| Transfer                | Owners, admins and branch managers       |
+| Playing up an age group | Owners and admins only                   |
+| Discount                | Finance, owners and admins               |
+| Document                | Staff who manage documents               |
+| Leave                   | Owners, admins and branch managers       |
+| Schedule clash          | Staff who manage sessions in that branch |
+
+Kinds your role can't read are left out, and the page says which.
+
+## What happens next
+
+The area that owns the request carries it out: a refund is paid, a transfer moves the athlete. The
+requester sees your note when you decline. For refunds and transfers, the family sees it too.
+
+## Related
+
+- [Refunds and wallet credit](/pay/refunds/refunds)
+- [Approve a refund](/pay/refunds/approve-a-refund)

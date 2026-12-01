@@ -1,0 +1,62 @@
+---
+title: Register an athlete
+description: Add one athlete with their guardians, team and documents, or add a child quickly and let the family fill in the rest.
+product: academorix
+section: people
+status: athletes
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/athletes-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/athletes/register-flow.tsx"
+  - "apps/academorix/console/src/components/dashboard/athletes/quick-add-flow.tsx"
+  - "apps/academorix/console/src/app/router.tsx"
+permission: athletes.create
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "frontDesk"]} />
+
+There are two ways to add one athlete. **Register athlete** records everything at once. **Quick
+add** needs only a name, a date of birth and one guardian email, and the family fills in the rest.
+Your academy may use other words.
+
+## Register an athlete
+
+1. Open **People → Athletes** and choose **Register athlete**.
+2. Enter the athlete's details. The date of birth sets the age group against each season's
+   cut-off.
+3. Under **Guardians & consents**, add each guardian with **Add guardian**. Say who is the primary
+   contact, who may collect the athlete, and what they consent to. An athlete under 18 needs at
+   least one guardian.
+4. Add documents, such as a passport or ID, with their expiry dates. Missing documents never block
+   enrolment: they show as **Action needed**.
+5. Under **Enrolment**, choose the team for this season. Eligibility is checked as you choose.
+6. Optionally, under **Membership & first invoice**, choose a membership. The first invoice is
+   issued when you register.
+7. Finish the registration.
+
+A guardian whose email already has an account is reused, so brothers and sisters share one family
+account. A document number is stored securely, and only its last four characters are shown.
+
+## Quick add a child
+
+1. Open **People → Athletes** and choose **Quick add**.
+2. Enter the child's first name, last name, date of birth and gender.
+3. Enter the **Guardian email**.
+4. Choose **Add and invite**.
+
+## What happens next
+
+The guardian gets an invite to the family app. Until your academy goes live, invites are held.
+With **Quick add**, the family claims the record and fills in the rest. Nothing is shared until they
+claim it.
+
+## Related
+
+- [Athletes](/academorix/people/athletes)
+- [Import athletes from a spreadsheet](/academorix/people/import-athletes)
+- [Link a guardian and chase invites](/academorix/people/link-a-guardian)
+- [Registrations and trials](/academorix/enrolment/registrations)

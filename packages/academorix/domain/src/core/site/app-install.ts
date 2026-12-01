@@ -120,6 +120,12 @@ export const ADD_ON_STATUS_SLUG: Readonly<Record<AddOnId, string | null>> = {
   wearables: null,
   sms_sender_ae: "sms-sender",
   sms_sender_sa: null,
+  // ACA-754: the landing's shop / showcase-studio / workforce / video-analysis pages are not mapped
+  // to these price-book entries yet (`ADDON_OF` holds null for them), so neither side names the other.
+  shop: null,
+  showcase: null,
+  operations: null,
+  video_analysis: null,
 };
 
 /** The Ops status chip key of an add-on's landing page, or null when it has none. */

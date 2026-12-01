@@ -1,0 +1,50 @@
+---
+title: Settings and branding
+description: Where to change your academy's details, look, notifications and security rules.
+product: academorix
+section: settings-and-roles
+status: none
+appliesTo: [console]
+updated: 2026-11-19
+sources:
+  - "apps/academorix/console/src/components/dashboard/settings/settings-shell.tsx"
+  - "apps/academorix/console/src/components/dashboard/settings/general-page.tsx"
+  - "apps/academorix/console/src/components/dashboard/settings/branding-page.tsx"
+permission: settings.tenant.edit
+shots: []
+review: pending
+assistant: true
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+**Settings** groups your organisation details, users and access, billing, notifications, security
+and privacy. Owners and admins can change most of them, plus anyone whose role includes a settings
+permission. Every change is recorded in the audit log: who changed what, and when.
+
+## Branding
+
+Set your academy's logo and colour. Academorix builds a full light and dark palette from your
+colour and checks that text stays readable. Your colour is never refused for being close to a
+warning or error colour: the status colour moves instead, and the console tells you when it does.
+
+## Your academy's address
+
+Your academy has its own address, such as `youracademy.academorix.com`. If you change it, the old
+address keeps working for 90 days.
+
+## Notifications
+
+**Notification settings** decide which messages the academy sends and on which channels. Defaults
+work out of the box.
+
+- Families can turn off optional messages. Safety notices and account messages are always sent.
+- **Quiet hours** keep nights quiet, in each person's own time zone; safety and security notices
+  ignore them.
+- You can use your own SMS provider. Its credentials are write-only: once saved, they are never
+  shown again.
+
+## Security
+
+Under **Settings → Security** you can require a passkey or two-step verification from more roles,
+or shorten the grace period. See [Signing in and security](/start/sign-in/sign-in-and-security).

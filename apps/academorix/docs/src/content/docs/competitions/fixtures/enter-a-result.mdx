@@ -1,0 +1,46 @@
+---
+title: Enter a result
+description: Record a fixture's score and scorers, or a gala's times, so the schedule and the table update.
+product: competitions
+section: fixtures
+status: competition
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/dashboard/competition/fixtures-list.tsx"
+  - "apps/academorix/console/src/components/dashboard/competition/fixtures-drawer.tsx"
+  - "apps/academorix/console/src/components/dashboard/competition/fixtures-score-fields.tsx"
+  - "packages/academorix/iam/src/core/permissions/roles.ts"
+permission: competitions.results.enter
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach"]} />
+
+Coaches enter the result of their own teams' fixtures. The match event on the schedule and the table
+update with it. Your academy may use other words.
+
+## Find the fixture
+
+1. Open **Fixtures**.
+2. Show **Upcoming** or **Results**, and filter by competition or team.
+3. Open the fixture. A played fixture without a result says **Result due**.
+
+## Enter the result
+
+1. Type each side's **Score**. For a sport played in sets, type each set instead.
+2. Add the scorers, if the sport has them.
+3. Choose **Save result**.
+
+**Results can be entered once the fixture has started.** After a result is saved, the fixture shows
+**Recorded**. To correct it, change it and choose **Update result**.
+
+In a cup, a level tie needs a winner: the fixture asks for the decider the sport uses. In a gala, you
+enter each athlete's time. A new personal best queues a player card suggestion for a coach to review.
+
+## Related
+
+- [Move or cancel a fixture](/competitions/fixtures/move-or-cancel)
+- [Read the standings](/competitions/fixtures/read-the-standings)

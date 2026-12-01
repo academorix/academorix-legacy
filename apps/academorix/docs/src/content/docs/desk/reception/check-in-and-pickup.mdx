@@ -1,0 +1,52 @@
+---
+title: Check-in, pickup and ratios
+description: Check athletes in and out at the desk, and set the pickup and supervision rules.
+product: desk
+section: reception
+status: frontDesk
+appliesTo: [console, station]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/front-desk/reception-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/front-desk/pickup-sheet.tsx"
+  - "services/desk/front-desk/src/modules/front_desk/actions/reception.action.ts"
+permission: reception.checkin
+shots: []
+review: pending
+assistant: true
+---
+
+<WhoFor roles={["frontDesk"]} />
+
+## Check-in
+
+**Check-in** shows today's arrivals across every session: who is expected, who is on site and who
+has been picked up. Staff with front-desk access check athletes in, or release them at pickup, from
+the arrivals board. Search for a walk-in by name or phone. Families can also check in at the
+check-in station by scanning an athlete's card or QR code.
+Your academy may use other words.
+
+## Pickup
+
+Each guardian link says whether that person **may pick the child up**. Anyone not on the list must
+show a **one-time pickup code**. Codes are single-use and stop working after the time you set:
+shorter is safer. When a pickup doesn't match, the person you choose is told at once.
+
+## Ratios
+
+Under **Ratios & pickup** you set the most athletes one adult may supervise and the fewest adults
+that must be present, per age. Sessions that break a ratio are flagged before they start. A changed
+ratio applies to sessions scheduled after you save. To make an exception, edit the session and add
+a reason; it is recorded.
+
+## Visitors
+
+Record people who come on site without a membership, such as trial guests or contractors, under
+**Visitors**. Anyone who will be where children train must be escorted by a member of staff.
+
+## Related
+
+- [Check athletes in at reception](/desk/reception/check-in-at-reception)
+- [Release a child at pickup](/desk/reception/release-at-pickup)
+- [Set up the check-in station](/desk/reception/check-in-station)
+- [Log a visitor or sell a day pass](/desk/reception/visitors-and-day-passes)

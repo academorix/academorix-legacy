@@ -1,0 +1,45 @@
+---
+title: AI features and your data
+description: When AI features are used, what they may see, where the processing happens and how to say no.
+product: start
+section: privacy
+status: none
+appliesTo: [console, app]
+updated: 2026-11-23
+sources:
+  - "services/platform/ai/src/modules/ai/services/config.service.ts"
+  - "services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts"
+permission: none
+shots: []
+review: pending
+assistant: true
+---
+
+## Off until your academy turns them on
+
+AI features, such as the assistant in the console, are **off by default**. An academy owner turns
+them on and accepts the AI notice first. Each family then decides for their child: the assistant
+uses a child's details only with an **AI consent** from their guardian.
+
+## What the AI never sees
+
+- Anything about an athlete **under 18**.
+- Medical information, injuries, safeguarding cases or consents.
+- The content of messages.
+- Contact details and exact dates of birth.
+
+The assistant only reads what the person asking is already allowed to see, and it only drafts:
+nothing changes in your records until a person approves it.
+
+## Where it is processed
+
+AI requests are processed by our AI provider **outside Qatar** (in the United States or the
+European Union). Amazon Bedrock, the default, does not pass the request to the company that makes
+the model. If your academy chooses the Claude API, Anthropic keeps requests for its standard
+retention period. Requests are **not used to train AI models** by Anthropic or Amazon. Your records
+stay hosted on Google Cloud in Doha, Qatar.
+
+## How long drafts are kept
+
+The assistant's answers are kept as drafts for 90 days, and only the person who asked can read
+them. If a guardian withdraws AI consent, drafts about their child are deleted.

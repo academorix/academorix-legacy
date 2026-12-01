@@ -1,5 +1,6 @@
 import type { Translations } from "fumadocs-ui/i18n";
 
+import type { ProductSlug } from "../functions/guides.function";
 import type { Lang } from "../functions/i18n.function";
 
 /**
@@ -18,15 +19,15 @@ export type HelpRole =
   | "staff"
   | "coach"
   | "parent"
-  | "athlete";
+  | "athlete"
+  | "operator"
+  | "authority";
 
 export interface HelpCopy {
   title: string;
   description: string;
   heroTitle: string;
   heroBody: string;
-  /** The home's section heading (read by screen readers) between the title and the section cards. */
-  browseTitle: string;
   /** The language button's label, after the visible language name. */
   chooseLanguage: string;
   /** The light / dark / system control in the sidebar foot (ACA-2350): its group name and words. */
@@ -34,7 +35,6 @@ export interface HelpCopy {
   searchPlaceholder: string;
   searchTitle: string;
   searchEmpty: string;
-  searchNoResults: string;
   fallbackNotice: string;
   landing: string;
   status: string;
@@ -82,10 +82,8 @@ export interface HelpCopy {
     needHelpTitle: string;
     needHelpBody: string;
   };
-  /** One line per section (its card on the home), by section folder name. */
-  sections: Record<string, string>;
-  /** The note under the home's section cards. */
-  homeNote: string;
+  /** One line per product (its card on the home and its own page). */
+  products: Record<ProductSlug, string>;
   /** The reusable article parts (callouts, role chip, steps, screenshot, video) and section cards. */
   parts: {
     tip: string;
@@ -97,6 +95,8 @@ export interface HelpCopy {
     step: string;
     videoSoon: string;
     screenshotMissing: string;
+    /** A folded figure on a phone: the button that shows it. */
+    showPicture: string;
     articles: (count: number) => string;
   };
   /** The language switcher (docs: LANGUAGE-SWITCHER-SPEC.md); the theme switch's words are `theme`. */
@@ -118,7 +118,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     description:
       "Guides for Academorix: setting up your academy, people and families, schedules, payments, safety and the mobile app.",
     heroTitle: "How can we help?",
-    browseTitle: "Browse by topic",
     chooseLanguage: "Choose a language",
     theme: { label: "Appearance", light: "Light", dark: "Dark", system: "System" },
     heroBody:
@@ -126,7 +125,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     searchPlaceholder: "Search the Help Centre",
     searchTitle: "Search",
     searchEmpty: "Type a few words to search every article.",
-    searchNoResults: "No articles match. Try other words, or browse the sections.",
     fallbackNotice: "",
     landing: "academorix.com",
     status: "System status",
@@ -167,19 +165,20 @@ export const COPY: Record<Lang, HelpCopy> = {
       needHelpTitle: "Still need help?",
       needHelpBody: "Our support team can help with anything these guides don't cover.",
     },
-    sections: {
-      "getting-started": "First steps for academy owners and staff: setup, roles and signing in.",
-      "academy-setup": "Branches, seasons, teams, sports and settings.",
-      "people-and-families": "Athletes, registrations, guardians and staff.",
-      "schedule-and-attendance": "Sessions, registers, check-in and bookings.",
-      "payments-and-invoices": "Invoices, payments, refunds, memberships and pricing.",
-      safety: "What staff can and can't see, and how to raise a concern.",
-      "mobile-app": "The app for families, coaches and athletes.",
-      "privacy-and-data": "Where data is stored, AI features and your choices.",
-      troubleshooting: "Sign-in problems, missing messages and how to reach support.",
+    products: {
+      start: "First steps for each role, signing in, privacy and how to reach support.",
+      academorix:
+        "Setting up your academy, people, schedule, attendance and reports in the console.",
+      app: "The app for families, coaches and athletes.",
+      pay: "Invoices, payments, refunds, memberships and pricing.",
+      shop: "Orders, discounts, promo codes and returns.",
+      sites: "Your website, how it looks, who sees it and your own domain.",
+      studio: "Plans, lineups, drills and teaching programmes.",
+      desk: "Check-in, pickup and supervision at the desk.",
+      care: "What staff can and can't see, and how to raise a concern.",
+      competitions: "Leagues, cups, matches, results and standings.",
+      community: "The academy's members-only space for posts and stories.",
     },
-    homeNote:
-      "Academorix has two parts. Owners and academy staff work in the console, in a web browser or the desktop app. Coaches, families and athletes use the mobile app. Each guide says which one it is about.",
     parts: {
       tip: "Tip",
       note: "Note",
@@ -196,10 +195,13 @@ export const COPY: Record<Lang, HelpCopy> = {
         coach: "Coach",
         parent: "Parent",
         athlete: "Athlete",
+        operator: "Operator",
+        authority: "Authority",
       },
       step: "Step",
       videoSoon: "Video coming soon",
       screenshotMissing: "Screenshot not available yet",
+      showPicture: "Show the picture",
       articles: (n) => (n === 1 ? "1 article" : `${n} articles`),
     },
     switchers: {
@@ -218,14 +220,12 @@ export const COPY: Record<Lang, HelpCopy> = {
     description:
       "أدلة Academorix: إعداد أكاديميتك، والأشخاص والعائلات، والجداول، والمدفوعات، والسلامة، وتطبيق الجوال.",
     heroTitle: "كيف يمكننا المساعدة؟",
-    browseTitle: "تصفح حسب الموضوع",
     chooseLanguage: "اختر لغة",
     theme: { label: "المظهر", light: "فاتح", dark: "داكن", system: "النظام" },
     heroBody: "أدلة للمالكين والطاقم والمدربين والعائلات. ابحث، أو ابدأ بأحد الأقسام أدناه.",
     searchPlaceholder: "البحث في مركز المساعدة",
     searchTitle: "بحث",
     searchEmpty: "اكتب بضع كلمات للبحث في جميع المقالات.",
-    searchNoResults: "لا توجد مقالات مطابقة. جرّب كلمات أخرى، أو تصفّح الأقسام.",
     fallbackNotice: "هذه المقالة غير متوفرة بالعربية بعد، لذلك تظهر بالإنجليزية.",
     landing: "academorix.com",
     status: "حالة النظام",
@@ -272,19 +272,19 @@ export const COPY: Record<Lang, HelpCopy> = {
       needHelpTitle: "هل ما زلت بحاجة إلى مساعدة؟",
       needHelpBody: "يستطيع فريق الدعم مساعدتك في كل ما لا تغطيه هذه الأدلة.",
     },
-    sections: {
-      "getting-started": "الخطوات الأولى لمالكي الأكاديميات وطاقمها: الإعداد والأدوار وتسجيل الدخول.",
-      "academy-setup": "الفروع والمواسم والفرق والرياضات والإعدادات.",
-      "people-and-families": "الرياضيون والتسجيلات وأولياء الأمور والطاقم.",
-      "schedule-and-attendance": "الحصص وسجلات الحضور وتسجيل الوصول والحجوزات.",
-      "payments-and-invoices": "الفواتير والمدفوعات والمبالغ المستردة والعضويات والأسعار.",
-      safety: "ما يمكن للطاقم رؤيته وما لا يمكنه، وكيف تُبلغ عن مخاوف.",
-      "mobile-app": "التطبيق للعائلات والمدربين والرياضيين.",
-      "privacy-and-data": "أين تُحفظ البيانات، وميزات الذكاء الاصطناعي، وخياراتك.",
-      troubleshooting: "مشكلات تسجيل الدخول والرسائل المفقودة وكيفية التواصل مع الدعم.",
+    products: {
+      start: "الخطوات الأولى لكل دور، وتسجيل الدخول، والخصوصية، وكيفية التواصل مع الدعم.",
+      academorix: "إعداد أكاديميتك والأشخاص والجدول والحضور والتقارير في لوحة التحكم.",
+      app: "التطبيق للعائلات والمدربين والرياضيين.",
+      pay: "الفواتير والمدفوعات والمبالغ المستردة والعضويات والأسعار.",
+      shop: "الطلبات والخصومات والرموز الترويجية والمرتجعات.",
+      sites: "موقعك الإلكتروني ومظهره ومن يراه ونطاقك الخاص.",
+      studio: "الخطط والتشكيلات والتمارين والبرامج التعليمية.",
+      desk: "تسجيل الوصول والاستلام والإشراف عند مكتب الاستقبال.",
+      care: "ما يمكن للطاقم رؤيته وما لا يمكنه، وكيف تُبلغ عن مخاوف.",
+      competitions: "الدوريات والكؤوس والمباريات والنتائج والترتيب.",
+      community: "مساحة الأكاديمية الخاصة بأعضائها للمنشورات والقصص.",
     },
-    homeNote:
-      "لدى Academorix جزآن. يعمل المالكون وطاقم الأكاديمية في لوحة التحكم، في المتصفح أو في تطبيق سطح المكتب. ويستخدم المدربون والعائلات والرياضيون تطبيق الجوال. وكل دليل يوضّح أيهما يخصّه.",
     parts: {
       tip: "نصيحة",
       note: "ملاحظة",
@@ -301,10 +301,13 @@ export const COPY: Record<Lang, HelpCopy> = {
         coach: "المدرب",
         parent: "ولي الأمر",
         athlete: "الرياضي",
+        operator: "المشغّل",
+        authority: "الجهة",
       },
       step: "الخطوة",
       videoSoon: "الفيديو قريبًا",
       screenshotMissing: "لقطة الشاشة غير متوفرة بعد",
+      showPicture: "اعرض الصورة",
       articles: (n) =>
         n === 1 ? "مقالة واحدة" : n === 2 ? "مقالتان" : n <= 10 ? `${n} مقالات` : `${n} مقالة`,
     },
@@ -325,7 +328,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     description:
       "Руководства Academorix: настройка академии, люди и семьи, расписание, платежи, безопасность и мобильное приложение.",
     heroTitle: "Чем мы можем помочь?",
-    browseTitle: "Разделы по темам",
     chooseLanguage: "Выберите язык",
     theme: { label: "Оформление", light: "Светлая", dark: "Тёмная", system: "Системная" },
     heroBody:
@@ -333,7 +335,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     searchPlaceholder: "Искать в Справочном центре",
     searchTitle: "Поиск",
     searchEmpty: "Введите несколько слов, чтобы искать по всем статьям.",
-    searchNoResults: "Подходящих статей нет. Попробуйте другие слова или откройте раздел.",
     fallbackNotice: "Эта статья ещё не переведена на русский язык, поэтому показана на английском.",
     landing: "academorix.com",
     status: "Состояние системы",
@@ -380,20 +381,19 @@ export const COPY: Record<Lang, HelpCopy> = {
       needHelpTitle: "Остались вопросы?",
       needHelpBody: "Команда поддержки поможет со всем, чего нет в этих руководствах.",
     },
-    sections: {
-      "getting-started":
-        "Первые шаги для владельцев и сотрудников академии: настройка, роли и вход.",
-      "academy-setup": "Филиалы, сезоны, команды, виды спорта и настройки.",
-      "people-and-families": "Спортсмены, регистрации, опекуны и сотрудники.",
-      "schedule-and-attendance": "Занятия, журналы, отметка прихода и бронирования.",
-      "payments-and-invoices": "Счета, платежи, возвраты, абонементы и цены.",
-      safety: "Что могут и не могут видеть сотрудники и как сообщить о проблеме.",
-      "mobile-app": "Приложение для семей, тренеров и спортсменов.",
-      "privacy-and-data": "Где хранятся данные, функции ИИ и ваш выбор.",
-      troubleshooting: "Проблемы со входом, пропавшие сообщения и как связаться с поддержкой.",
+    products: {
+      start: "Первые шаги для каждой роли, вход, приватность и как связаться с поддержкой.",
+      academorix: "Настройка академии, люди, расписание, посещаемость и отчёты в консоли.",
+      app: "Приложение для семей, тренеров и спортсменов.",
+      pay: "Счета, платежи, возвраты, абонементы и цены.",
+      shop: "Заказы, скидки, промокоды и возвраты.",
+      sites: "Ваш сайт и собственный домен.",
+      studio: "Планы, составы, упражнения и учебные программы.",
+      desk: "Отметка прихода, передача детей и надзор на стойке.",
+      care: "Что могут и не могут видеть сотрудники и как сообщить о проблеме.",
+      competitions: "Лиги, кубки, матчи, результаты и турнирные таблицы.",
+      community: "Закрытое пространство академии для публикаций и историй.",
     },
-    homeNote:
-      "В Academorix две части. Владельцы и сотрудники академии работают в консоли, в браузере или в приложении для компьютера. Тренеры, семьи и спортсмены пользуются мобильным приложением. В каждом руководстве сказано, о какой части речь.",
     parts: {
       tip: "Совет",
       note: "Примечание",
@@ -410,10 +410,13 @@ export const COPY: Record<Lang, HelpCopy> = {
         coach: "Тренер",
         parent: "Родитель",
         athlete: "Спортсмен",
+        operator: "Оператор",
+        authority: "Ведомство",
       },
       step: "Шаг",
       videoSoon: "Видео скоро",
       screenshotMissing: "Снимок экрана пока недоступен",
+      showPicture: "Показать картинку",
       articles: (n) => {
         const m10 = n % 10;
         const m100 = n % 100;

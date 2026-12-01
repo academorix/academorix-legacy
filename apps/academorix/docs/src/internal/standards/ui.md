@@ -26,6 +26,7 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | Brand, then this file, then spec 051, then component docs; look a component up before using it | [§1](#1-sources-of-truth-in-order) |
 | MUST | One component stack per surface (HeroUI / Pro on web, HeroUI Native / Native Pro on mobile, emails and PDFs from their packages) | [§2](#2-one-stack-per-surface) |
+| MUST | Help Centre articles: the help figure (a real capture at scale 1 on the stage), the Night code panel and light well, neutral method tags with DELETE alone in the danger tint, the "STEP n" eyebrow, reading progress in "On this page" | [Help centre visuals](#help-centre-visuals) |
 | MUST | The console never depends on `@stackra/*`: a Stackra component we want is copied one at a time into our own package with a `NOTICE` (ADR 0052 decision 3) and themed by our tokens; everything else is HeroUI v3 / HeroUI Pro | [§2](#base-components-copied-one-at-a-time-console-adr-0052-decision-3) |
 | MUST | Choose a component in order: platform primitive, (console) a base component already copied under ADR 0052, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
@@ -449,17 +450,36 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 
 ### Help centre visuals
 
-- **MUST** Every picture in the Help Centre (ACA-2351) sits in the ONE guide frame (`apps/academorix/docs/src/components/guide-frame/guide-frame.tsx`):
-  16:9, the 6 px surface corner, the illustration panel behind it, its content fitted inside and never cropped or
-  stretched (ACA-2290, ACA-2303). Three kinds: a plain picture (a section or a concept), a console frame (a browser,
-  for guides done in the console) and a phone frame (for guides done in the app); a short video adds a play disc.
-  Only the width changes: a 96 px search thumbnail, a card, a 176 px step, a 640 px article lead.
-- **MUST** Until a real capture exists the frame shows the guide's brand illustration; no word is drawn inside a picture
-  (the caption beside it carries the meaning, in the reader's language). A capture comes from the sample academy only,
-  never a real child, family or staff member, one per language and theme.
-- **MUST** Which picture, frame and video a guide shows, and the home's Popular and New lists, live in one data file
-  (`apps/academorix/docs/src/functions/guides.function.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
-  analytics), "New" leaves the list 60 days after its date.
+Help Centre style v2 (owner approved 29 Nov 2026; `STYLE-PROPOSAL.md` of the help v2 boards). These five
+rules replace the 26 Nov guide-frame rule for articles; the build is `apps/academorix/docs` (Fumadocs notebook layout,
+stock parts restyled through theme tokens and one help stylesheet, `src/styles/globals.css`).
+
+- **MUST Help figure.** Every picture in a help article is a real capture on the stage: the `surface` panel
+  with one `border` edge, 16 px corners and the faint dot grid, padded 24 px at the top and the inline start.
+  Inside it the fragment wears the calm frame (14 px corners, a hairline ring, soft stacked shadows) at scale
+  1, starts at its own first line and bleeds off the stage's bottom and inline-end edges, cut straight there.
+  Under it the caption: the three slanted bars, a bold line, then a muted line, in the reader's language. No
+  illustration or pictogram stands in for a capture, no browser bar (unless the address is the point), never a
+  picture of another product. Captures come from the screenshot pipeline (ACA-2688), one per language and
+  theme, from the sample academy only; a region crop is named in `apps/academorix/docs/src/constants/shots.catalogue.json`. The MDX
+  part is `<Figure>`; cards, search thumbnails and the 404 keep the 16:9 guide frame, and the Popular and New
+  lists stay in `apps/academorix/docs/src/functions/guides.function.ts` ("Popular" is an editor's list: the Help Centre keeps no analytics).
+- **MUST Code panel.** A developer page shows request and response in one Night panel, in both themes (in dark
+  it is the raised dark surface): a file-tab head (curl, JavaScript), a flat Copy with its icon, muted line
+  numbers, the method or command in `volt` bold, strings in a soft lime, comments muted italic, and "RESPONSE"
+  as a small tracked mono label over a hairline with the status chip (icon and word, "200 OK"). Inline code in
+  an article sits in a light well: `surface-secondary` inside the surface, Geist Mono 14 px, a flat Copy.
+- **MUST API method tag and endpoint bar.** A method tag is a mono tag with 4 px corners, neutral for every
+  method (the word carries the method); only DELETE takes the danger tint, because it destroys. Never a colour
+  per method, never lime (lime means chosen). The endpoint bar is one line on the surface: the method tag, the
+  path in mono, then "Needs" and the permission key at the inline end.
+- **MUST Numbered step.** A step opens with the eyebrow "STEP n" in `mark` (the accent in dark), Barlow
+  Condensed italic 800 capitals after the slanted tick, over an H3 and the step's text. No circles, no numbered
+  discs, no vertical rail. In Arabic the eyebrow follows the Arabic display rule (Changa, upright, no
+  capitals, Latin digits) and the tick mirrors.
+- **MUST Reading progress in "On this page".** The list is muted; the current heading is bold foreground with
+  no tint and no line. Under the list a 2 px track (filled in `mark`, the accent in dark) and "n % read", the
+  number in Latin digits. On a phone the list folds into one card with "n of m" and the same progress line.
 
 ### Help Centre Assistant (ACA-2732)
 
@@ -5172,6 +5192,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
+| 29 Nov 2026 | Help Centre style v2 (owner approved): the help figure replaces the guide frame in articles; the code panel (Night on developer pages, a light well inline); the API method tag and endpoint bar; the numbered step ("STEP n" eyebrow); reading progress in "On this page" (2 "Help centre visuals", ACA-2680) |
 | 1 Dec 2026 | About fact cards (ACA-2945, boards LandAboutToday*, owner-approved 1 Dec): a thumbnail of the brand set per fact, six in a row from 1,200 px on a subgrid, the shield's tick upright in right to left, a Latin name after "و" isolated, the registered name never broken inside its legal form (5e "About fact cards") |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
 | 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |

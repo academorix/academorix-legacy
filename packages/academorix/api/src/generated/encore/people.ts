@@ -923,6 +923,14 @@ export namespace people {
          * When staff confirmed the return (ISO), or null.
          */
         confirmedAt: string | null
+
+        /**
+         * What the confirm surface says up front (ACA-2769 k2 ADDITIONS (1)): `standard` (the normal
+         * confirm permission), `safeguarding_lead` ("This return needs your safeguarding lead") or
+         * `no_safeguarding_lead` (the academy has none yet: assign one first). Value-free; the server
+         * works it out so the console never recomputes a permission.
+         */
+        confirmTier: ReturnConfirmTierView
     }
 
     export interface GuardianUserWire {
@@ -1739,6 +1747,19 @@ export namespace people {
         documentId: string | null
         state: string
     }
+
+    /**
+     * What the console's confirm surface says up front (ACA-2769 k2 ADDITIONS (1), CTO 1 Dec 2026). A
+     * value-free field on the readmission payload, so the console never works out a permission itself
+     * (AGENTS.md rule 5):
+     * - `standard`: the normal confirm permission is enough (no notice);
+     * - `safeguarding_lead`: "This return needs your safeguarding lead";
+     * - `no_safeguarding_lead`: the academy has no safeguarding lead (nobody holds a `dsl` grant in
+     * force), so nobody can confirm it yet: "Assign a safeguarding lead in Settings → Safeguarding
+     * first", linked to that page.
+     * Written out, never computed from a const array: it reaches an Encore response.
+     */
+    export type ReturnConfirmTierView = "standard" | "safeguarding_lead" | "no_safeguarding_lead"
 
     export interface RosterPlayerWire {
         enrollmentId: string

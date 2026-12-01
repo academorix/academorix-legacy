@@ -38824,5 +38824,8 @@
   "console.people.guardianReturn.category.removed": "إزالة من الأكاديمية",
   "console.people.guardianReturn.category.left": "مغادرة الأكاديمية",
   "console.people.guardianReturn.category.deprovisioned": "إلغاء الوصول من المؤسسة",
-  "console.people.guardianReturn.category.account_deleted": "حذف الحساب"
+  "console.people.guardianReturn.category.account_deleted": "حذف الحساب",
+  "console.people.guardianReturn.tier.safeguardingLead": "تحتاج هذه العودة إلى مسؤول الحماية لديكم",
+  "console.people.guardianReturn.tier.noSafeguardingLead": "عيّنوا مسؤول الحماية أولًا من الإعدادات ← الحماية",
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "فتح إعدادات الحماية"
 }

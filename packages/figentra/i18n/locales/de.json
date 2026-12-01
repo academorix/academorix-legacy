@@ -35391,5 +35391,8 @@
   "console.people.guardianReturn.category.removed": "Aus der Akademie entfernt",
   "console.people.guardianReturn.category.left": "Akademie verlassen",
   "console.people.guardianReturn.category.deprovisioned": "Zugang von der Organisation entzogen",
-  "console.people.guardianReturn.category.account_deleted": "Konto gelöscht"
+  "console.people.guardianReturn.category.account_deleted": "Konto gelöscht",
+  "console.people.guardianReturn.tier.safeguardingLead": "Diese Rückkehr braucht Ihre Kinderschutzbeauftragte Person",
+  "console.people.guardianReturn.tier.noSafeguardingLead": "Benennen Sie zuerst unter Einstellungen → Kinderschutz eine Kinderschutzbeauftragte Person",
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Kinderschutz-Einstellungen öffnen"
 }

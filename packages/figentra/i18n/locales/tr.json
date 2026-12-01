@@ -35391,5 +35391,8 @@
   "console.people.guardianReturn.category.removed": "Akademiden çıkarıldı",
   "console.people.guardianReturn.category.left": "Akademiden ayrıldı",
   "console.people.guardianReturn.category.deprovisioned": "Erişim kuruluş tarafından kaldırıldı",
-  "console.people.guardianReturn.category.account_deleted": "Hesap silindi"
+  "console.people.guardianReturn.category.account_deleted": "Hesap silindi",
+  "console.people.guardianReturn.tier.safeguardingLead": "Bu dönüş için çocuk koruma sorumlunuz gerekir",
+  "console.people.guardianReturn.tier.noSafeguardingLead": "Önce Ayarlar → Çocuk koruma bölümünden bir çocuk koruma sorumlusu belirleyin",
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Çocuk koruma ayarlarını açın"
 }

@@ -42,11 +42,11 @@ import {
   publishAthleteUpdated,
   renumber,
   retryOnDeadlock,
-  returnHoldAddressKey,
 } from "./core";
 import { AthleteRow, FamilyInviteInboxRow, GuardianLinkRow, GuardianRow } from "./entities";
 import { isGuardianEndCause, type GuardianEndCause } from "./guardian-return-rule";
 import { getOrm } from "./orm";
+import { keyReturnHold } from "./return-hold-address-key";
 
 /** `POST /internal/people/family-invites/end` request. */
 export interface EndFamilyInvitesRequest {
@@ -164,18 +164,13 @@ export const endGuardianLinks = api(
              WHERE guardian_return_holds.cleared_at IS NOT NULL`,
             [tenantUuid, subjectUuid, req.cause, actorUuid],
           );
-          // ACA-2769 c1: an account deletion also keys the open hold by the academy's copy of the
-          // address, so a new account made later with it is held too (core.ts
-          // `carryReturnHoldByAddress`). Kept on a hold an earlier removal opened; never a second end.
+          // ACA-2769 c1 + k1: an account deletion also keys the open hold by the academy's copy of
+          // the address (a keyed HMAC, live 12 months after the hold opened), so a new account made
+          // later with it is held too (return-hold-address-key.ts). Kept on a hold an earlier
+          // removal opened; written once, never a second end and never a later expiry.
           if (req.cause === "account_deleted") {
             const contact = await em.findOne(GuardianRow, { userId: subjectId as never });
-            if (contact?.email)
-              await em.execute(
-                `UPDATE guardian_return_holds SET address_key = ?
-                  WHERE tenant_id = ?::uuid AND user_id = ?::uuid AND cleared_at IS NULL
-                    AND address_key IS NULL`,
-                [returnHoldAddressKey(a.tenantID, contact.email), tenantUuid, subjectUuid],
-              );
+            if (contact?.email) await keyReturnHold(em, a.tenantID, subjectUuid, contact.email);
           }
           const mine = await em.find(GuardianLinkRow, {
             userId: subjectId as never,

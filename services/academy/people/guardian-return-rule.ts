@@ -63,6 +63,94 @@ export function earlierEndView(endedAt: Date, cause: string | null): EarlierEndV
   };
 }
 
+/**
+ * Who may confirm a return (ACA-2769 k1 ADDITION 2 (b), CTO 1 Dec 2026), by the earlier end's
+ * category:
+ *   - `standard`: `guardians.manage` on every child the invite names (the existing confirm
+ *     permission). For `left`, `account_deleted` and `deprovisioned` (the organization's identity
+ *     provider, SSO / SCIM, ended the member's access: a directory sync, never an academy staff
+ *     decision about the child; tenancy sso-members.ts), so it is treated like `left`.
+ *   - `safeguarding`: for `removed` (a staff removal, possibly for safeguarding; the hold never says
+ *     why) that permission PLUS one of `SAFEGUARDING_CONFIRM_PERMISSIONS` on every child: the DSL
+ *     rota's keys. Owner / admin never hold them through "*" (restricted); an owner or admin with
+ *     safeguarding oversight holds them through a `dsl` grant. Front desk alone never does.
+ *   An unknown or missing category is `removed` (the strictest), as `earlierEndView` reads it.
+ */
+export type ReturnConfirmTier = "standard" | "safeguarding";
+
+/**
+ * The safety service's existing safeguarding keys that let a person confirm a `removed` return
+ * (iam permissions.ts; held by the `dsl` role only, restricted, never implied by owner or admin).
+ * Any one of them is enough, next to `guardians.manage`. Never a new key.
+ */
+export const SAFEGUARDING_CONFIRM_PERMISSIONS = [
+  "safeguarding.cases.manage",
+  "messages.oversee",
+] as const;
+
+/**
+ * The categories a `standard` confirmation covers (`returnConfirmTier`); every other value (`removed`,
+ * unknown, missing) needs the safeguarding tier. Also read by the account merge (account-merge.ts),
+ * so a merge keeps the stricter of two open holds' categories.
+ */
+export const STANDARD_CONFIRM_CAUSES = [
+  "left",
+  "account_deleted",
+  "deprovisioned",
+] as const satisfies readonly GuardianEndCause[];
+
+/**
+ * The tier of a return's confirmation: `safeguarding` for `removed` or an unknown category,
+ * `standard` for `left`, `account_deleted` and `deprovisioned`. With several categories (the
+ * invite's snapshot and the hold open now) the strictest wins.
+ *
+ * @param causes - The earlier end's categories as stored (null = unknown).
+ * @returns The tier.
+ */
+export function returnConfirmTier(...causes: readonly (string | null)[]): ReturnConfirmTier {
+  if (!causes.length) return "safeguarding";
+  return causes.every((c) => (STANDARD_CONFIRM_CAUSES as readonly (string | null)[]).includes(c))
+    ? "standard"
+    : "safeguarding";
+}
+
+/**
+ * What the console's confirm surface says up front (ACA-2769 k2 ADDITIONS (1), CTO 1 Dec 2026). A
+ * value-free field on the readmission payload, so the console never works out a permission itself
+ * (AGENTS.md rule 5):
+ *   - `standard`: the normal confirm permission is enough (no notice);
+ *   - `safeguarding_lead`: "This return needs your safeguarding lead";
+ *   - `no_safeguarding_lead`: the academy has no safeguarding lead (nobody holds a `dsl` grant in
+ *     force), so nobody can confirm it yet: "Assign a safeguarding lead in Settings → Safeguarding
+ *     first", linked to that page.
+ * Written out, never computed from a const array: it reaches an Encore response.
+ */
+export type ReturnConfirmTierView = "standard" | "safeguarding_lead" | "no_safeguarding_lead";
+
+/** Every value of `ReturnConfirmTierView`, checked against the union. */
+export const RETURN_CONFIRM_TIER_VIEWS = [
+  "standard",
+  "safeguarding_lead",
+  "no_safeguarding_lead",
+] as const satisfies readonly ReturnConfirmTierView[];
+
+/**
+ * The confirm surface's case. Presentation only: the server still checks the confirmer itself on
+ * the confirm (`requireReturnConfirmer`), whatever this said.
+ *
+ * @param tier - The return's tier (`returnConfirmTier`).
+ * @param academyHasLead - Somebody in the academy holds a `dsl` grant in force now; null when that
+ *   could not be read (the view then says a lead is needed, never that none exists).
+ * @returns The case the console shows.
+ */
+export function returnConfirmTierView(
+  tier: ReturnConfirmTier,
+  academyHasLead: boolean | null,
+): ReturnConfirmTierView {
+  if (tier === "standard") return "standard";
+  return academyHasLead === false ? "no_safeguarding_lead" : "safeguarding_lead";
+}
+
 /** What gates an invite while its person's return is held. */
 export interface ReturnGateFacts {
   /** The person has an open return hold in the academy. */

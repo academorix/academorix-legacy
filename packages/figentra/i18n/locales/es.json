@@ -38430,5 +38430,8 @@
   "console.people.guardianReturn.category.removed": "Retirada de la academia",
   "console.people.guardianReturn.category.left": "Salida de la academia",
   "console.people.guardianReturn.category.deprovisioned": "Acceso retirado por la organización",
-  "console.people.guardianReturn.category.account_deleted": "Cuenta eliminada"
+  "console.people.guardianReturn.category.account_deleted": "Cuenta eliminada",
+  "console.people.guardianReturn.tier.safeguardingLead": "Este regreso necesita a tu responsable de protección infantil",
+  "console.people.guardianReturn.tier.noSafeguardingLead": "Primero nombra un responsable de protección infantil en Ajustes → Protección infantil",
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Abrir los ajustes de protección infantil"
 }

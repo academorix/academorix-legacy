@@ -8,13 +8,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { coded } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
-import {
-  carryReturnHoldByAddress,
-  liveAthlete,
-  lockAthletesInOrder,
-  publishAthleteUpdated,
-  returnHeldIn,
-} from "./core";
+import { liveAthlete, lockAthletesInOrder, publishAthleteUpdated, returnHeldIn } from "./core";
 import {
   AthleteRow,
   FamilyInviteInboxRow,
@@ -32,6 +26,7 @@ import {
   requireOwnLogin,
   userRef,
 } from "./own-login-gate";
+import { carryReturnHoldByAddress } from "./return-hold-address-key";
 
 /*
  * ACA-2775: the athlete's side of their own login, and what the invite, approval, accept and
@@ -248,7 +243,8 @@ export async function acceptOwnLoginInTx(
   // make their membership active again with no staff-confirmed return. Value-free not_found.
   // ACA-2769 cv: a guardian who deleted their account and came back as a NEW account with the same
   // address is held too: the deleted account's hold is carried onto the new one by the invite's
-  // address (core.ts `carryReturnHoldByAddress`) before the check, as every guardian write does.
+  // address (return-hold-address-key.ts `carryReturnHoldByAddress`, a live keyed match only)
+  // before the check, as every guardian write does.
   await carryReturnHoldByAddress(em, invite.tenantId, userId, invite.guardianEmail);
   if (await returnHeldIn(em, userId))
     throw coded.notFound("people_invite_not_found", "invite not found");

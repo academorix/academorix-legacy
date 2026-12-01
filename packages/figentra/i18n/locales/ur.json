@@ -38199,5 +38199,8 @@
   "console.people.guardianReturn.category.removed": "اکیڈمی سے ہٹایا گیا",
   "console.people.guardianReturn.category.left": "اکیڈمی چھوڑ دی",
   "console.people.guardianReturn.category.deprovisioned": "تنظیم نے رسائی ختم کر دی",
-  "console.people.guardianReturn.category.account_deleted": "اکاؤنٹ حذف کر دیا گیا"
+  "console.people.guardianReturn.category.account_deleted": "اکاؤنٹ حذف کر دیا گیا",
+  "console.people.guardianReturn.tier.safeguardingLead": "اس واپسی کے لیے آپ کے بچوں کے تحفظ کے سربراہ کی ضرورت ہے",
+  "console.people.guardianReturn.tier.noSafeguardingLead": "پہلے ترتیبات ← بچوں کا تحفظ میں بچوں کے تحفظ کا سربراہ مقرر کریں",
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "بچوں کے تحفظ کی ترتیبات کھولیں"
 }

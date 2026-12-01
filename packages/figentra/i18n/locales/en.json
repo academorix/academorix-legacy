@@ -38824,5 +38824,8 @@
   "console.people.guardianReturn.category.removed": "Removed from the academy",
   "console.people.guardianReturn.category.left": "Left the academy",
   "console.people.guardianReturn.category.deprovisioned": "Access removed by their organization",
-  "console.people.guardianReturn.category.account_deleted": "Account deleted"
+  "console.people.guardianReturn.category.account_deleted": "Account deleted",
+  "console.people.guardianReturn.tier.safeguardingLead": "This return needs your safeguarding lead",
+  "console.people.guardianReturn.tier.noSafeguardingLead": "Assign a safeguarding lead in Settings → Safeguarding first",
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Open Safeguarding settings"
 }

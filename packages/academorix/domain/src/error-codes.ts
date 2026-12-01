@@ -86,6 +86,9 @@ export const ERROR_CODES = [
   "audit_ai_activity_off",
   // the boards opened from sample matches, read back for the operator sample purge (sample-links.ts)
   "audit_at_most_matches_per_call",
+  // the safeguarding lead's readmission view (ACA-2769 k2, services/platform/audit/readmissions.ts)
+  "audit_readmissions_safeguarding_lead_only",
+  "audit_readmission_not_found",
   // webhooks
   "webhook_endpoint_not_found",
   "webhook_delivery_not_found",

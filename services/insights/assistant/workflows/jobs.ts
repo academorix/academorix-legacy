@@ -42,7 +42,7 @@ async function flagOn(a: Caller, kind: OptInKind): Promise<boolean> {
 }
 
 export const myAssistantJobs = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/jobs" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/jobs" },
   async (): Promise<{ jobs: ActivityJobWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

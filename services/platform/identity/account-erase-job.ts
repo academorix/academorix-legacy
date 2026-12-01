@@ -4,6 +4,7 @@ import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
 import { db } from "./db";
+import { endAccountAccess } from "./account-deletion-access";
 import { sendDeletionMail, type DeletionContact } from "./account-deletion-mail";
 import { ACCOUNT_ERASE_FAILED_LOG } from "./account-erase-log";
 import { accountErased } from "./events";
@@ -50,6 +51,11 @@ export function eraseThreshold(now: number, promiseDays: number): Date {
  * - unused sign-in links and codes that carry the id, address or number (`verification`), and
  *   Ops request rows, deleted (sign-in-residue.ts);
  * - `erased_at` stamped, so the account is never erased or announced again;
+ * - before the transaction, the person's access to every academy is ended again (ACA-2769,
+ *   account-deletion-access.ts; a no-op when the request already ended it): memberships, grants,
+ *   API keys, invites and feeds. If an academy fails, the account is not erased this run: the
+ *   failure pages the on-call like any failed erase ({@link ACCOUNT_ERASE_FAILED_LOG}) and the next
+ *   hourly run tries again, inside the 2-day margin;
  * - `account-erased` published before the commit: a failed publish rolls the erasure back and
  *   the next run retries (at-least-once, like the topic).
  *
@@ -95,6 +101,12 @@ export const eraseDeletedAccounts = api(
     let erased = 0;
     for (const { id, merged } of ids) {
       const userId = toPublicId("user", id);
+      // The backstop: before the address is anonymised (iam finds invites by it).
+      const access = await endAccountAccess(userId);
+      if (access.failed > 0) {
+        error(ACCOUNT_ERASE_FAILED_LOG, { userId, error: "academy access not ended" });
+        continue;
+      }
       // The address and name are read before the anonymisation: the "erased" email needs them.
       const contact = merged
         ? null

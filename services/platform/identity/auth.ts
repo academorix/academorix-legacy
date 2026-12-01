@@ -3,6 +3,7 @@ import { effectiveSessionMaxAgeHours } from "@academorix/identity";
 import { resolvePermissions } from "@academorix/iam";
 import { isLtreePath, toPublicId, tryFromPublicId } from "@academorix/db";
 import { Gateway, type Header } from "encore.dev/api";
+import { AUTH_HANDLER_KEYS, slimAuthData } from "@academorix/backend-kit/auth-data";
 import { authHandler } from "encore.dev/auth";
 import { warn } from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
@@ -24,6 +25,7 @@ import {
   type ApiKeyAccess,
   type ResolvedApiKey,
 } from "./api-key-lookup";
+import { accountClosed } from "./account-closed";
 import { getAuth } from "./better-auth";
 import { factorEnrolmentDue } from "./factor-enforcement";
 import { consoleRoleOf } from "./console-role";
@@ -32,6 +34,7 @@ import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
 import { operatorEnrolmentOf, operatorSessionInfo } from "./operator-session";
 import { memberSessionLocked } from "./session-lock";
+import { sealSessionRef } from "./session-ref";
 import { opsAccessGranted } from "./ops-claim";
 import { authorityPrincipalOf } from "./authority-principal-store";
 import {
@@ -352,10 +355,9 @@ export async function authDataFor(
       );
     return {
       userID,
-      displayName: id.name,
       personID: id.personID,
       method: id.method,
-      sessionID: id.sessionID,
+      sessionRef: sealSessionRef(id.sessionID),
       tenantID: null,
       principal: "authority",
       authority,
@@ -473,10 +475,9 @@ export async function authDataFor(
     principal: "member" as const,
     ...(realm ? { realm } : {}),
     ...realmExtras(realmVerdict),
-    displayName: id.name,
     personID: id.personID,
     method: id.method,
-    sessionID: id.sessionID,
+    sessionRef: sealSessionRef(id.sessionID),
     tenantID,
     operator,
     // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
@@ -648,6 +649,18 @@ async function supportAccessOf(
   return { operator: false, actingFor: ctx.actingFor, pinnedTenantId: ctx.tenantId };
 }
 
+/** account-closed.ts `accountClosed`, where a failed read counts as closed (logged, never open). */
+async function closedAccount(userUuid: string): Promise<boolean> {
+  try {
+    return await accountClosed(userUuid);
+  } catch (e) {
+    warn("account state unreadable; the credential is refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    return true;
+  }
+}
+
 /** The authHandler's body, exported for tests (which cannot send HTTP headers through clients). */
 export async function resolveAuth(p: AuthParams): Promise<AuthData> {
   // An academy website is same-site with the API while it lives under academorix.com, and the
@@ -679,6 +692,12 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
   // ended, is refused here, within 5 s of the end and closed when it can't be read. An
   // Impersonation Session follows support access's own rule (supportAccessOf).
   const stamps = await checkCredentialLive(id);
+  // ACA-2769: an account that asked for deletion, was erased or was merged away answers to no
+  // credential, whatever the switch above says (account-closed.ts): a JWT minted before the request,
+  // or a session that raced it. An API key is refused by its own lookup (api-key-lookup.ts); an
+  // Impersonation Session follows support access's rule. Closed when it can't be read.
+  if (id.method !== "api_key" && !id.impersonationId && (await closedAccount(id.userUuid)))
+    throw coded.unauthenticated("identity_session_ended", "the session ended; sign in again");
   const a = await authDataFor(
     id,
     p.scopePath?.trim() || null,
@@ -688,7 +707,9 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
   // An academy's stamp (removal, leaving, deprovisioning): the academy the credential names and
   // the one the request resolved to. The member's other academies are never touched.
   assertLiveInAcademy(stamps, id.issuedAt, [id.activeTenantId, a.tenantID]);
-  return a;
+  // Ids only (ACA-2952 trace leak lane 1): Encore writes this answer into every auth span and every
+  // x-encore-meta-authdata header, so nothing beyond AUTH_DATA_KEYS ever leaves the handler.
+  return slimAuthData(a, AUTH_HANDLER_KEYS);
 }
 
 export const auth = authHandler<AuthParams, AuthData>(resolveAuth);

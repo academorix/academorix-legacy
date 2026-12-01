@@ -1,3 +1,4 @@
+import type { AuthMethod } from "../../lib/auth-data";
 import {
   revokedEverywhere,
   revokedInAcademy,
@@ -19,7 +20,8 @@ import {
  *   key_revoked       an API key that was revoked or expired (rotation revokes the old key)
  *   session_ended     the session the socket rides (cookie, bearer token, or the session a JWT
  *                     was minted from) is gone or expired, or its refresh family ended (sign-out,
- *                     "sign out everywhere", a password reset, deletion, removal all end it)
+ *                     "sign out everywhere", a password reset, deletion, removal all end it), or
+ *                     its sealed handle does not open (`sessionCheckOf`)
  *   membership_ended  no active membership in the socket's academy (removed, left, deprovisioned)
  *   revoked_before    a revoked-before stamp (token-revocation.ts) newer than the credential: every
  *                     academy (never for an API key, which belongs to its academy) or the socket's
@@ -43,7 +45,10 @@ export interface ConnectionFacts {
   support: boolean | null;
   /** The API key is live; null = the credential is not a key. */
   key: boolean | null;
-  /** The session the credential is (or was minted from) is live; null = none to check. */
+  /**
+   * The session the credential is (or was minted from) is live; null = none to check (see
+   * `sessionCheckOf`: a handle that does not open is false, never null).
+   */
   session: boolean | null;
   /** A revoked-before stamp covers the credential. */
   stamped: boolean;
@@ -60,6 +65,55 @@ export function judgeConnection(f: ConnectionFacts): ConnectionRefusal | null {
   if (!f.member) return "membership_ended";
   if (f.stamped) return "revoked_before";
   return null;
+}
+
+/**
+ * How a connection's session is judged, from its credential alone (ACA-2769 v1, fixing the promo2
+ * train's fail-closed rule, which refused every credential without a handle):
+ *
+ *   row     the credential names a session (its sealed handle opened): that row and its refresh
+ *           family decide;
+ *   refused the credential carries a handle that does not open (tampered, sealed under another
+ *           key, made up, not a string, empty), or is a cookie with no handle (a cookie is a
+ *           session): `session_ended`;
+ *   none    the credential has no session, and its other facts decide (account, membership,
+ *           support, key, revoked-before stamps; never waved through): an API key (its key is
+ *           checked), a JWT with no `sid` (the authHandler accepts one and checks no session for
+ *           it, token-revocation.ts; Better Auth's jwt plugin always sets `sid`, so none is minted
+ *           today), or AuthData a service built for a member with no sign-in, method `bearer`
+ *           (identity member-auth.ts, OAuth standing.ts).
+ *
+ * Only the authHandler, member-auth and OAuth standing make AuthData for a member; the authHandler
+ * seals every session it resolved, so "no handle" is never a session that lost its handle.
+ */
+export type SessionCheck =
+  | { kind: "row"; sessionId: string }
+  | { kind: "refused" }
+  | { kind: "none" };
+
+/** The session check for one credential; `open` is identity's (session-ref.ts `openSessionRef`). */
+export function sessionCheckOf(
+  c: { method: AuthMethod; sessionRef?: unknown },
+  open: (ref: string) => string | null,
+): SessionCheck {
+  if (c.method === "api_key") return { kind: "none" };
+  if (c.sessionRef === null || c.sessionRef === undefined)
+    return c.method === "jwt" || c.method === "bearer" ? { kind: "none" } : { kind: "refused" };
+  const id = typeof c.sessionRef === "string" ? open(c.sessionRef) : null;
+  return id ? { kind: "row", sessionId: id } : { kind: "refused" };
+}
+
+/**
+ * The `session` fact: null when there is none to check, false for a refused handle or a row that is
+ * gone, expired or whose refresh family ended, true for a live one.
+ */
+export function sessionFactOf(
+  check: SessionCheck,
+  row: { familyLive: boolean } | null | undefined,
+): boolean | null {
+  if (check.kind === "none") return null;
+  if (check.kind === "refused") return false;
+  return !!row && row.familyLive === true;
 }
 
 /**

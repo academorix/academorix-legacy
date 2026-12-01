@@ -19,7 +19,7 @@ import type { SupportChatIdentityWire } from "./wire";
 
 /** `GET /support/chat/identity`: the platform's support chat provider for the caller's academy. */
 export const supportChatIdentity = api(
-  { expose: true, auth: true, method: "GET", path: "/support/chat/identity" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/chat/identity" },
   async (): Promise<SupportChatIdentityWire> =>
     guard(async () => {
       const a = caller();

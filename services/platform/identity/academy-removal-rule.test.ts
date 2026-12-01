@@ -2,7 +2,8 @@
  * The pure rules of ending access to an academy (ACA-2773, academy-removal-rule.ts): who may
  * remove whom, the sole-owner rule for leaving, what happens to each session, and the owners'
  * value-free notice about revoked API keys; the one spelling of a user id (D1) and a membership
- * the academy ended staying ended for an organization's sync (D2).
+ * the academy ended staying ended for an organization's sync (D2), and for a family-only return
+ * that staff did not confirm (ACA-2769 b1).
  */
 
 import { toPublicId, uuidv7 } from "@academorix/db";
@@ -15,6 +16,8 @@ import {
   END_CAUSES,
   END_VIAS,
   endedStatusOf,
+  endSteps,
+  familyReturnHeld,
   heldByAcademy,
   leaveRefusal,
   planSessions,
@@ -172,6 +175,7 @@ describe("causes", () => {
       ["removed", "removed", "academy_member.removed"],
       ["left", "left", "academy_member.left"],
       ["deprovisioned", "removed", "academy_member.deprovisioned"],
+      ["account_deleted", "left", "academy_member.account_deleted"],
     ]);
   });
 });
@@ -233,5 +237,94 @@ describe("heldByAcademy (D2)", () => {
 
   it("knows the two ways, in the migration's order", () => {
     expect(END_VIAS).toEqual(["academy", "organization"]);
+  });
+});
+
+describe("familyReturnHeld (ACA-2769 b1)", () => {
+  const endedAt = new Date("2026-11-20T10:00:00Z");
+  const before = new Date("2026-11-19T10:00:00Z");
+  const after = new Date("2026-11-21T10:00:00Z");
+  const ended = [
+    { status: "removed", endedVia: "academy", endedAt },
+    { status: "left", endedVia: "academy", endedAt },
+    { status: "removed", endedVia: "organization", endedAt },
+    { status: "removed", endedVia: null, endedAt },
+  ];
+
+  it("keeps any ended membership ended for a family-only return staff did not confirm", () => {
+    for (const m of ended) expect(familyReturnHeld(m, ["family"], null)).toBe(true);
+  });
+
+  it("lets the return through once staff confirmed it after the end", () => {
+    for (const m of ended) expect(familyReturnHeld(m, ["family"], after)).toBe(false);
+  });
+
+  it("never lets a readmission from before the end cover it", () => {
+    for (const m of ended) expect(familyReturnHeld(m, ["family"], before)).toBe(true);
+    expect(familyReturnHeld(ended[0]!, ["family"], endedAt)).toBe(true);
+  });
+
+  it("holds an end with no recorded time unless confirmed", () => {
+    const m = { status: "removed", endedVia: null, endedAt: null };
+    expect(familyReturnHeld(m, ["family"], null)).toBe(true);
+  });
+
+  it("never holds a membership that did not end", () => {
+    for (const status of ["active", "pending", "suspended"])
+      expect(familyReturnHeld({ status, endedVia: null, endedAt: null }, ["family"], null)).toBe(
+        false,
+      );
+  });
+
+  it("judges any other caller as before: a staff invite, an own login, a mixed ask", () => {
+    const m = ended[0]!;
+    expect(familyReturnHeld(m, [], null)).toBe(false);
+    expect(familyReturnHeld(m, ["athlete"], null)).toBe(false);
+    expect(familyReturnHeld(m, ["family", "coach"], null)).toBe(false);
+  });
+});
+
+describe("endSteps: every step of an access end runs, the first failure is the answer (ACA-2769 cv)", () => {
+  it("runs the steps after a failed one and answers `none` for it", async () => {
+    const heard: string[] = [];
+    const steps = endSteps((step) => heard.push(step));
+    const ran: string[] = [];
+    const links = await steps.run(
+      "guardian_links",
+      async () => {
+        ran.push("guardian_links");
+        throw new Error("people is down");
+      },
+      { linksEnded: 0 },
+    );
+    const codes = await steps.run(
+      "pickup_codes",
+      async () => {
+        ran.push("pickup_codes");
+        return { codesCancelled: 2 };
+      },
+      { codesCancelled: 0 },
+    );
+    expect(links).toEqual({ linksEnded: 0 });
+    expect(codes).toEqual({ codesCancelled: 2 });
+    expect(ran).toEqual(["guardian_links", "pickup_codes"]);
+    expect(steps.failed).toEqual(["guardian_links"]);
+    expect(heard).toEqual(["guardian_links"]);
+    expect(() => steps.rethrow()).toThrow("people is down");
+  });
+
+  it("throws the first failure, not a later one", async () => {
+    const steps = endSteps();
+    await steps.run("grants", () => Promise.reject(new Error("first")), null);
+    await steps.run("sessions", () => Promise.reject(new Error("second")), null);
+    expect(steps.failed).toEqual(["grants", "sessions"]);
+    expect(() => steps.rethrow()).toThrow("first");
+  });
+
+  it("throws nothing when every step ran", async () => {
+    const steps = endSteps();
+    expect(await steps.run("audit", async () => 1, 0)).toBe(1);
+    expect(steps.failed).toEqual([]);
+    expect(() => steps.rethrow()).not.toThrow();
   });
 });

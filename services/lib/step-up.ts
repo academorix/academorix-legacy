@@ -141,7 +141,7 @@ export async function requireFreshStrongSecondFactor(
  * Not applied — as identity/factor-enforcement.ts — to an Impersonation Session (the operator
  * passed the operator console's own factor rule, spec 046 5.3), to an academy API key (no person
  * signs in; the key's scope and permissions decide) or to AuthData the server built itself
- * (lib/synthetic-auth.ts: a `bearer` / `session_cookie` method with no session id, which the
+ * (lib/synthetic-auth.ts: a `bearer` / `session_cookie` method with no session handle, which the
  * authHandler never produces).
  *
  * The caller passes `identity.secondFactorEnrolled` itself: Encore attributes a
@@ -154,13 +154,13 @@ export const SECOND_FACTOR_ENROLMENT_REQUIRED =
 
 type FactorCaller = Pick<
   AuthData,
-  "method" | "sessionID" | "secondFactor" | "secondFactorAt" | "actingFor"
+  "method" | "sessionRef" | "secondFactor" | "secondFactorAt" | "actingFor"
 >;
 
 /** Whether the enrolment rule applies to this caller at all (a member's own sign-in). */
 export function secondFactorRuleApplies(a: FactorCaller): boolean {
   if (a.actingFor || a.method === "api_key") return false;
-  return a.method === "jwt" || !!a.sessionID;
+  return a.method === "jwt" || !!a.sessionRef;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { auditRecorded } from "../../platform/audit/events";
-import { auditMessage, type AuditInput } from "../../lib/audit";
+import { auditMessage, type AuditInput, SYSTEM_ACTOR_NAMES } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 
 /** The audit line for a write no person made (the scheduled sweep, a public-link request). */
@@ -8,17 +8,17 @@ export async function recordSystemAudit(
   actorName: string,
   input: AuditInput,
 ): Promise<void> {
-  const msg = auditMessage(SYSTEM, tenantId, input);
+  const msg = auditMessage(SYSTEM, tenantId, input, SYSTEM_ACTOR_NAMES);
   msg.actor = { userId: null, personId: null, name: actorName, role: "system", onBehalfOf: null };
   await auditRecorded.publish(msg);
 }
 
 const SYSTEM: AuthData = {
   userID: "system",
-  displayName: "System",
   personID: null,
   method: "bearer",
-  sessionID: null,
+  sessionRef: null,
+  actorLabel: "System",
   tenantID: null,
   activeScopePath: null,
   grants: [],

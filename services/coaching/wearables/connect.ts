@@ -245,7 +245,7 @@ export function previewAuthorizeUrl(redirectUri: string, state: string): string 
 
 /** Record the consent and start the authorization: returns the Footbar authorize URL. */
 export const connectFootbar = api(
-  { expose: true, auth: true, method: "POST", path: "/wearables/footbar/connect" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/wearables/footbar/connect" },
   async (req: ConnectRequest): Promise<ConnectStartWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -597,7 +597,7 @@ interface ConfirmRequest {
 
 /** Back from the browser: the connection's state for that attempt. */
 export const confirmFootbarConnect = api(
-  { expose: true, auth: true, method: "POST", path: "/wearables/footbar/confirm" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/wearables/footbar/confirm" },
   async (req: ConfirmRequest): Promise<WearableConnectionViewWire & { outcome: string | null }> =>
     guard(async () => {
       const a = tenantCaller();

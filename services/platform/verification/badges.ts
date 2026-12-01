@@ -26,7 +26,7 @@ interface BadgesRequest {
  * reason or provider detail. Display only — a badge never grants access.
  */
 export const badges = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/badges" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/verification/badges" },
   async (req: BadgesRequest): Promise<{ items: VerificationBadgeWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

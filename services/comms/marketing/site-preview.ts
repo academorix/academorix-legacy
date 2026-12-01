@@ -523,7 +523,13 @@ export const mintPreviewDocument = api(
  * are gone; otherwise `unavailable` (`marketing_preview_could_not_be_ended`) or the store's error.
  */
 export const endSitePreview = api(
-  { expose: true, auth: true, method: "DELETE", path: "/marketing/site/v2/preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/marketing/site/v2/preview",
+  },
   async (): Promise<void> => guard(() => endMemberPreview(me())),
 );
 
@@ -571,10 +577,10 @@ async function memberAuth(g: PreviewGrant): Promise<AuthData> {
   const r = await iam.resolve({ userID: g.user, tenantID: g.tenant });
   return {
     userID: g.user,
-    displayName: "Website preview",
     personID: null,
     method: "bearer",
-    sessionID: null,
+    sessionRef: null,
+    actorLabel: "Website preview",
     tenantID: g.tenant,
     activeScopePath: null,
     grants: r.grants,

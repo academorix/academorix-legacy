@@ -13,6 +13,7 @@ import {
   startRefreshFamily,
   type TokenPair,
 } from "./refresh-token-store";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Session tokens hardened (ACA-2783): the three routes a bearer client uses. Rules and the threat
@@ -110,8 +111,9 @@ export const startTokens = api(
       const a = caller();
       await hit(signupAttempts, TOKEN_START_LIMIT, a.userID);
       if (!(await refreshRotationGate.flag())) throw notAvailable();
-      if (!a.sessionID) throw notAvailable();
-      const result = await startRefreshFamily(a.sessionID, fromPublicId("user", a.userID), {
+      const sessionId = sessionIdOf(a);
+      if (!sessionId) throw notAvailable();
+      const result = await startRefreshFamily(sessionId, fromPublicId("user", a.userID), {
         method: a.method,
         impersonated: a.actingFor !== null,
         realmKind: a.realm?.kind ?? null,

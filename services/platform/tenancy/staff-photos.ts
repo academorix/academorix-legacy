@@ -49,6 +49,7 @@ import {
   nextWatermark,
 } from "./staff-photo-leaver-window";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Staff official photos (owner decision 2026-11-14; docs/standards/ui.md "Avatars" › "Staff
@@ -697,7 +698,7 @@ async function isErased(userId: string): Promise<boolean> {
 
 /** `GET /tenancy/staff/me/photo` — the caller's own official photo in this academy. */
 export const myStaffPhoto = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff/me/photo" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/staff/me/photo" },
   async (): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -716,7 +717,7 @@ export const myStaffPhoto = api(
  * included.
  */
 export const submitMyStaffPhoto = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/me/photo" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/tenancy/staff/me/photo" },
   async (req: Idem & { fileId: string | null }): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -769,7 +770,7 @@ export async function ownStaffRecordFor(a: Caller): Promise<string> {
       : await ensureOwnStaffRecord(
           em,
           a,
-          { name: a.displayName, ...titleFor(a), email: null },
+          { name: await callerName(a), ...titleFor(a), email: null },
           { staffVerified: true },
         );
     return record;
@@ -819,7 +820,7 @@ async function submit(a: Caller, id: string, idempotencyKey: string): Promise<st
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.submitted",
     scopePath: out.path,
-    target: { type: "staff", id: staffId, label: a.displayName },
+    target: { type: "staff", id: staffId, label: await callerName(a) },
     changes: [
       { field: "status", before: out.before, after: "pending", class: "public" },
       { field: "replacedWaiting", after: out.replaced, class: "public" },
@@ -862,7 +863,7 @@ async function withdraw(a: Caller, idempotencyKey: string) {
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.withdrawn",
     scopePath: out.path,
-    target: { type: "staff", id: out.staffId, label: a.displayName },
+    target: { type: "staff", id: out.staffId, label: await callerName(a) },
     changes: [{ field: "status", before: "pending", after: out.after, class: "public" }],
     idempotencyKey,
   });
@@ -879,7 +880,7 @@ async function withdraw(a: Caller, idempotencyKey: string) {
  * The answer is always the caller's photo as it is now, a retry included.
  */
 export const removeMyStaffPhoto = api(
-  { expose: true, auth: true, method: "DELETE", path: "/tenancy/staff/me/photo" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/tenancy/staff/me/photo" },
   async (req: Idem): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -949,7 +950,7 @@ async function removeOwnApproved(a: Caller, idempotencyKey: string) {
  * are 5-minute links to the derived copies (signed in batches, so every row gets its picture).
  */
 export const staffPhotoQueue = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff/photos" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/staff/photos" },
   async (req: { status?: Query<"status"> }): Promise<StaffPhotoQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -979,7 +980,13 @@ export const staffPhotoQueue = api(
  * The answer is the row as it is now (a retry included).
  */
 export const reviewStaffPhoto = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/staff/:staffId/photo/review" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/staff/:staffId/photo/review",
+  },
   async (
     req: Idem & {
       staffId: string;
@@ -1122,7 +1129,13 @@ async function decide(
  * null (no file id leaves tenancy). Replaces the retired admin-set `profile_photo` (2026-11-14).
  */
 export const setStaffPhoto = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/:staffId/photo" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/staff/:staffId/photo",
+  },
   async (
     req: Idem & { staffId: string; fileId: string | null },
   ): Promise<{ staffId: string; photoFileId: string | null }> =>
@@ -1292,6 +1305,7 @@ const NO_STORE = "private, no-store";
 export const staffPhotoLinks = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",

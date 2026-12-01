@@ -234,6 +234,7 @@ export const lowerHeaders = (req: IncomingMessage): Record<string, string> =>
 export const smsWebhook = api.raw(
   {
     expose: true,
+    sensitive: true,
     auth: false,
     method: "POST",
     path: "/notifications/webhooks/sms/:provider/:tenantId",

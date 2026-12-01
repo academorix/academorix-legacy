@@ -46,7 +46,7 @@ const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 5000;
 
 export const help = api(
-  { expose: true, auth: true, method: "GET", path: "/support/help" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/help" },
   async (req: { route?: Query<string>; locale?: Query<string> }): Promise<HelpWire> =>
     guard(async () => {
       const a = caller();
@@ -75,7 +75,7 @@ interface CreateTicketRequest {
 }
 
 export const createTicket = api(
-  { expose: true, auth: true, method: "POST", path: "/support/tickets" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/support/tickets" },
   async (req: CreateTicketRequest): Promise<SupportTicketWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -4,7 +4,6 @@ import { api, type Header } from "encore.dev/api";
 import { error as logError, info } from "encore.dev/log";
 import { commerce, identity, safety, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -24,7 +23,7 @@ import { getOrm } from "./orm";
 import { effectiveStatus, requireOperatorFlag } from "./policy";
 import { operatorReason } from "./settings-read";
 import { anyGrantPrivileged, fromAcademy, fromAccount, withPrivileged } from "./store";
-import { logOperatorAction } from "./trail";
+import { logOperatorAction, type TrailActor } from "./trail";
 import { growthSeries, monthlyRevenueMinor, paymentsSummary, revenueSummary } from "./ops-metrics";
 import {
   NO_EXTRAS,
@@ -43,6 +42,7 @@ import type {
   OperatorSubscriptionWire,
   OperatorTenantWire,
 } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * The Operator Console's API (spec 046, Requirements 3 and 5). Every route requires the Operator
@@ -60,7 +60,7 @@ export async function rosterOf(userID: string) {
 }
 
 export const operatorTenants = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/tenants" },
   async (): Promise<{ tenants: OperatorTenantWire[] }> =>
     guard(async () => {
       const a = caller();
@@ -248,7 +248,13 @@ export async function paymentsOf(
  * Billing state, plus the revenue tiles. Same gate as the academy list; demo academies excluded.
  */
 export const operatorSubscriptions = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/subscriptions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/subscriptions",
+  },
   async (): Promise<{
     subscriptions: OperatorSubscriptionWire[];
     summary: OperatorRevenueSummaryWire;
@@ -271,7 +277,7 @@ export const operatorSubscriptions = api(
  * over the last 12 (UTC). Counts only; same gate as the academy list; demo academies excluded.
  */
 export const operatorGrowth = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/growth" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/growth" },
   async (): Promise<OperatorGrowthWire> =>
     guard(async () => {
       const a = caller();
@@ -295,7 +301,7 @@ export const operatorGrowth = api(
  * holds no academy money. Same gate as the academy list; demo academies excluded.
  */
 export const operatorPayments = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/payments" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/payments" },
   async (): Promise<{ payments: OperatorPaymentsWire[]; summary: OperatorPaymentsSummaryWire }> =>
     guard(async () => {
       const a = caller();
@@ -308,7 +314,7 @@ export const operatorPayments = api(
 );
 
 export const operatorGrants = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/grants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/grants" },
   async (): Promise<{ grants: OperatorGrantWire[] }> =>
     guard(async () => {
       const a = caller();
@@ -435,13 +441,25 @@ async function changeTenantStatus(
 }
 
 export const suspendTenant = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/suspend" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/suspend",
+  },
   async (req: TenantStatusChange): Promise<{ status: string }> =>
     guard(() => changeTenantStatus(req, true)),
 );
 
 export const reinstateTenant = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/reinstate" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/reinstate",
+  },
   async (req: TenantStatusChange): Promise<{ status: string }> =>
     guard(() => changeTenantStatus(req, false)),
 );
@@ -457,7 +475,13 @@ interface DunningHoldRequest extends TenantStatusRequest {
 }
 
 export const holdDunning = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/dunning-hold" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/dunning-hold",
+  },
   async (req: DunningHoldRequest): Promise<{ holdUntil: string | null; stage: string | null }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
@@ -519,6 +543,7 @@ interface BillingReviewRequest {
 export const resolveCountryReview = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/tenants/:id/billing-review",
@@ -580,7 +605,7 @@ export const resolveCountryReview = api(
  * must not leave a session active without its `support_session.*` audit row).
  */
 async function trailSession(
-  a: Pick<AuthData, "userID" | "displayName">,
+  a: TrailActor,
   tenantId: string | null,
   action: string,
   body: string,
@@ -637,7 +662,7 @@ export const enterGrant = api(
               tenantId: (g.scope === "academy" ? g.tenantId : null) as never,
               rootPath: g.scope === "academy" ? g.rootPath : null,
               operatorUserId: a.userID as never,
-              operatorName: a.displayName,
+              operatorName: await callerName(a),
               memberUserId: g.impersonatedUserId as never,
               memberName: g.impersonatedName,
               special: g.special,
@@ -698,7 +723,7 @@ export const enterGrant = api(
             }
           }
           await notifyGrantor(g, "entered", {
-            operatorName: a.displayName,
+            operatorName: await callerName(a),
             sessionId,
             at: now,
           });
@@ -761,7 +786,7 @@ export const enterGrant = api(
 );
 
 export const exitSession = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/sessions/:id/exit" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/support/sessions/:id/exit" },
   async (req: { id: string }): Promise<{ ended: boolean }> =>
     guard(async () => {
       const a = caller();

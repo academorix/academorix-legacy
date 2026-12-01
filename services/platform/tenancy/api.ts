@@ -31,7 +31,7 @@ async function snapshotForCaller(): Promise<TenancySnapshotWire> {
 
 /** `GET /tenancy/context` — the active tenant's structure for TenantProvider. */
 export const context = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/context" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/context" },
   async (): Promise<TenancySnapshotWire> => guard(snapshotForCaller),
 );
 
@@ -49,7 +49,7 @@ interface SaveScopeNodeRequest {
  * the node itself for a rename). A new node is created `provisioning`, then activated.
  */
 export const saveScopeNode = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/scopes" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/scopes" },
   async (req: SaveScopeNodeRequest): Promise<ScopeNodeWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -153,7 +153,7 @@ interface SetScopeLevelsRequest {
 
 /** Change the levels the tenant uses. `dryRun` returns the preview; a commit applies it in one step. */
 export const setScopeLevels = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/scope-levels" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/scope-levels" },
   async (req: SetScopeLevelsRequest): Promise<ScopeLevelsResultWire> =>
     guard(async () => {
       const a = tenantCaller();

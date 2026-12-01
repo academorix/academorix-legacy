@@ -421,7 +421,7 @@ interface AskSwapRequest {
 }
 
 export const askSwap = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/swaps" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/swaps" },
   async (req: AskSwapRequest): Promise<SwapWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -567,7 +567,7 @@ interface ListSwapsRequest {
 }
 
 export const listSwaps = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/swaps" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/swaps" },
   async (req: ListSwapsRequest): Promise<Page<SwapWire>> =>
     guard(async () => {
       // Managers and viewers see every request; a staff member sees their own and open offers.
@@ -742,7 +742,13 @@ type Done =
 const swapOp = (verb: string, id: string) => `swap-${verb}:${id}`;
 
 export const acceptSwap = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/swaps/:id/accept" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/swaps/:id/accept",
+  },
   async (req: DecideRequest): Promise<SwapWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -831,7 +837,13 @@ export const acceptSwap = api(
 );
 
 export const declineSwap = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/swaps/:id/decline" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/swaps/:id/decline",
+  },
   async (req: DecideRequest): Promise<SwapWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -894,7 +906,13 @@ export const declineSwap = api(
 );
 
 export const cancelSwap = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/swaps/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/swaps/:id/cancel",
+  },
   async (req: DecideRequest): Promise<SwapWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -944,7 +962,13 @@ export const cancelSwap = api(
 );
 
 export const approveSwap = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/swaps/:id/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/swaps/:id/approve",
+  },
   async (req: DecisionRequest): Promise<SwapWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -1031,7 +1055,13 @@ export const approveSwap = api(
 );
 
 export const rejectSwap = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/swaps/:id/reject" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/swaps/:id/reject",
+  },
   async (req: DecisionRequest): Promise<SwapWire> =>
     guard(async () => {
       const a = managerCaller(true);

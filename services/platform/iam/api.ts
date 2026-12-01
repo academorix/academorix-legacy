@@ -13,7 +13,7 @@ import { getOrm } from "./orm";
 
 /** `GET /iam/custom-roles` — the academy's custom roles. `iam.grants.view`. */
 export const listCustomRoles = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/custom-roles" },
+  { expose: true, auth: true, method: "GET", path: "/iam/custom-roles", sensitive: true },
   async (): Promise<{ items: CustomRoleWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -25,7 +25,7 @@ export const listCustomRoles = api(
 
 /** `GET /iam/invites` — pending and past invites, and the plan's staff-login room. */
 export const staffInvites = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/invites" },
+  { expose: true, auth: true, method: "GET", path: "/iam/invites", sensitive: true },
   async (): Promise<{
     invites: StaffInviteWire[];
     staffLogins: { used: number; pending: number };

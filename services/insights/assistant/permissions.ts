@@ -195,7 +195,7 @@ async function view(
 }
 
 export const aiPermissions = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/permissions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/permissions" },
   async (): Promise<AiPermissionsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -215,7 +215,7 @@ const offIds = (w: AiPermissionsWire): string[] =>
   w.groups.flatMap((g) => g.permissions.filter((p) => !p.allowed).map((p) => p.id));
 
 export const setAiPermissions = api(
-  { expose: true, auth: true, method: "PUT", path: "/assistant/permissions" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/assistant/permissions" },
   async (req: SetPermissionsRequest): Promise<AiPermissionsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -296,7 +296,7 @@ async function assertAcademyManager(a: AuthData): Promise<void> {
 const featuresWire = (f: AiAcademyFeatures): AcademyFeaturesWire => ({ ...f });
 
 export const academyAiFeatures = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/academy-features" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/academy-features" },
   async (): Promise<AcademyFeaturesResponse> =>
     guard(async () => {
       const a = tenantCaller();
@@ -322,7 +322,7 @@ interface SetAcademyFeaturesRequest {
 }
 
 export const setAcademyAiFeatures = api(
-  { expose: true, auth: true, method: "PUT", path: "/assistant/academy-features" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/assistant/academy-features" },
   async (req: SetAcademyFeaturesRequest): Promise<AcademyFeaturesResponse> =>
     guard(async () => {
       const a = tenantCaller();

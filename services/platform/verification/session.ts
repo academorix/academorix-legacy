@@ -46,7 +46,13 @@ export function sessionFailure(e: unknown): APIError {
 }
 
 export const createSession = api(
-  { expose: true, auth: true, method: "POST", path: "/verification/cases/:id/sessions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/verification/cases/:id/sessions",
+  },
   async (req: SessionRequest): Promise<SessionWire> =>
     guard(async () => {
       const a = tenantCaller();

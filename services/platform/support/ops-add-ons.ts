@@ -135,7 +135,13 @@ async function recordAddOn(
 
 /** `GET /support/operator/tenants/:id/add-ons` — the academy's add-ons on its Ops page. */
 export const operatorTenantAddOns = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id/add-ons" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/tenants/:id/add-ons",
+  },
   async (req: { id: string }): Promise<OperatorTenantAddOnsWire> =>
     guard(async () => {
       await operatorFor(false);
@@ -153,6 +159,7 @@ export const operatorTenantAddOns = api(
 export const grantTenantAddOn = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/tenants/:id/add-ons/:addOn/grant",
@@ -228,6 +235,7 @@ function sourceOf(raw: string): OpsGrantSource {
 export const endTenantAddOn = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/tenants/:id/add-ons/:addOn/end",

@@ -15,7 +15,7 @@ import { listPassesHandler, prepareRevokePass, revokePassHandler } from "./passe
 import type { RevokeRequest, WalletPassWire } from "./wire";
 
 export const listPasses = api(
-  { expose: true, auth: true, method: "GET", path: "/wallet/passes" },
+  { expose: true, auth: true, method: "GET", path: "/wallet/passes", sensitive: true },
   async (): Promise<{ items: WalletPassWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -25,7 +25,7 @@ export const listPasses = api(
 );
 
 export const revokePass = api(
-  { expose: true, auth: true, method: "PUT", path: "/wallet/passes/:id/revoke" },
+  { expose: true, auth: true, method: "PUT", path: "/wallet/passes/:id/revoke", sensitive: true },
   async (req: RevokeRequest): Promise<WalletPassWire> =>
     guard(async () => {
       const a = tenantCaller();

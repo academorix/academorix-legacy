@@ -220,7 +220,13 @@ interface OpenShopStocktakeRequest extends Idem {
  * product (and size) with the level the shelf holds now. Refused while one is already open there.
  */
 export const openShopStocktake = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stocktakes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/shop/stocktakes",
+  },
   async (req: OpenShopStocktakeRequest): Promise<ShopStocktakeDetailWire> =>
     guard(async () => {
       const a = await paymentsCaller();
@@ -326,7 +332,13 @@ interface AdminShopStocktakesRequest {
 
 /** `GET /commerce/admin/shop/stocktakes`: stocktakes at the nodes the caller manages, newest first. */
 export const adminShopStocktakes = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/shop/stocktakes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/shop/stocktakes",
+  },
   async (
     req: AdminShopStocktakesRequest,
   ): Promise<{ stocktakes: ShopStocktakeWire[]; nextCursor: string | null }> =>
@@ -383,7 +395,13 @@ interface AdminShopStocktakeRequest {
 
 /** `GET /commerce/admin/shop/stocktakes/:id`: one stocktake with its sheet of lines. */
 export const adminShopStocktake = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/shop/stocktakes/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/shop/stocktakes/:id",
+  },
   async (req: AdminShopStocktakeRequest): Promise<ShopStocktakeDetailWire> =>
     guard(async () => {
       const a = await paymentsCaller();
@@ -419,6 +437,7 @@ interface RecordShopStocktakeCountsRequest extends Idem {
 export const recordShopStocktakeCounts = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/shop/stocktakes/:id/counts",
@@ -516,7 +535,13 @@ async function close(tx: Tx, uuid: string, status: "posted" | "cancelled"): Prom
  * carrying the stocktake id. Uncounted lines are left alone; at least one line must be counted.
  */
 export const postShopStocktake = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stocktakes/:id/post" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/shop/stocktakes/:id/post",
+  },
   async (req: CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> =>
     guard(async () => {
       const a = await paymentsCaller();
@@ -583,7 +608,13 @@ export const postShopStocktake = api(
 
 /** `POST /commerce/admin/shop/stocktakes/:id/cancel`: close an open stocktake without moving stock. */
 export const cancelShopStocktake = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stocktakes/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/shop/stocktakes/:id/cancel",
+  },
   async (req: CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> =>
     guard(async () => {
       const a = await paymentsCaller();

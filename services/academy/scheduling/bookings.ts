@@ -204,7 +204,7 @@ interface BookingSettingsRequest extends Idem {
 
 /** `PUT /events/:id/booking` — open / close booking and set the seat limit. events.manage. */
 export const setSessionBooking = api(
-  { expose: true, auth: true, method: "PUT", path: "/events/:id/booking" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/events/:id/booking" },
   async (req: BookingSettingsRequest): Promise<SessionSeatsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -279,7 +279,7 @@ export const setSessionBooking = api(
 
 /** `GET /events/:id/bookings` — managers see every live booking; families their own children's. */
 export const sessionBookings = api(
-  { expose: true, auth: true, method: "GET", path: "/events/:id/bookings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/events/:id/bookings" },
   async (req: { id: string }): Promise<SessionBookingsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -369,7 +369,7 @@ interface BookSessionRequest extends Idem {
  * then inserts. Refusals are `failed_precondition` with a stable message.
  */
 export const bookSession = api(
-  { expose: true, auth: true, method: "POST", path: "/events/:id/bookings" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/events/:id/bookings" },
   async (req: BookSessionRequest): Promise<BookedSessionWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -647,7 +647,7 @@ interface QuoteRequest {
  * after and the cancellation deadline, before the family confirms. The same people who may book.
  */
 export const sessionBookingQuote = api(
-  { expose: true, auth: true, method: "GET", path: "/events/:id/bookings/quote" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/events/:id/bookings/quote" },
   async (req: QuoteRequest): Promise<SessionBookingQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -702,6 +702,7 @@ export const sessionBookingQuote = api(
 export const cancelSessionBooking = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/session-bookings/:id/cancel",

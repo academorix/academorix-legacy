@@ -102,7 +102,7 @@ function provider(p: string): Provider {
 
 /** The caller's calendar connections in the active tenant. */
 export const myCalendars = api(
-  { expose: true, auth: true, method: "GET", path: "/calendar-sync/connections" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/calendar-sync/connections" },
   async (): Promise<{ connections: CalendarConnectionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -126,7 +126,7 @@ interface ConnectRequest {
 
 /** Start connecting the caller's own calendar: returns the provider's authorize URL. */
 export const connectCalendar = api(
-  { expose: true, auth: true, method: "POST", path: "/calendar-sync/connect" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/calendar-sync/connect" },
   async (
     req: ConnectRequest,
   ): Promise<{ authorizeUrl: string; state: string; expiresAt: string }> =>
@@ -371,7 +371,7 @@ interface SettingsRequest {
 
 /** Switch pushing sessions / reading free-busy for the caller's calendar. */
 export const calendarSettings = api(
-  { expose: true, auth: true, method: "POST", path: "/calendar-sync/settings" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/calendar-sync/settings" },
   async (req: SettingsRequest): Promise<CalendarConnectionWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -412,7 +412,7 @@ export const calendarSettings = api(
 
 /** Queue a sync of the caller's calendar now. */
 export const syncCalendarNow = api(
-  { expose: true, auth: true, method: "POST", path: "/calendar-sync/sync" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/calendar-sync/sync" },
   async (req: { provider: string }): Promise<{ queued: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -439,7 +439,7 @@ interface DisconnectRequest {
 
 /** Stop the channel, purge the tokens and busy times, withdraw them from scheduling. */
 export const disconnectCalendar = api(
-  { expose: true, auth: true, method: "POST", path: "/calendar-sync/disconnect" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/calendar-sync/disconnect" },
   async (req: DisconnectRequest): Promise<CalendarConnectionWire> =>
     guard(async () => {
       const a = tenantCaller();

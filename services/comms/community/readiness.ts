@@ -99,7 +99,7 @@ export const resetReadinessCache = () => {
  * only whether two settings exist.
  */
 export const communityReadiness = api(
-  { expose: true, auth: true, method: "GET", path: "/community/readiness" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/readiness" },
   async (): Promise<{ ready: boolean; missing: CommunityReadinessGap[] }> =>
     guard(async () => {
       const a = tenantCaller();

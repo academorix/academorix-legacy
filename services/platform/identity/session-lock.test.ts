@@ -84,7 +84,7 @@ describe("member session lock (authHandler + principal guard)", () => {
     ).toEqual({ locked: true });
     const a = await auth();
     expect(a.sessionLocked).toBe(true);
-    expect(a.sessionID).toBe(m.sessionId);
+    expect(a.sessionRef).toBe(m.sessionId);
     expect(a.userID).toBe(m.userId);
     // Data: refused, typed.
     expect(await refusal(identity.mySignInHistory({}, { authData: a }))).toBe("session_locked");
@@ -136,7 +136,7 @@ describe("member session lock (authHandler + principal guard)", () => {
     await db.exec`UPDATE session SET "secondFactorAt" = now() + interval '1 second' WHERE id = ${m.sessionId}`;
     const a = await auth();
     expect(a.sessionLocked ?? false).toBe(false);
-    expect(a.sessionID).toBe(m.sessionId);
+    expect(a.sessionRef).toBe(m.sessionId);
     expect(await refusal(identity.mySignInHistory({}, { authData: a }))).toBeNull();
     const rows = await db.queryRow<{ n: number }>`
       SELECT count(*)::int AS n FROM session WHERE "userId" = ${m.uuid}`;

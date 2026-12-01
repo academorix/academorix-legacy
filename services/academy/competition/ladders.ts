@@ -339,7 +339,7 @@ const changed = (a: Caller, id: string, change: "create" | "update" | "archive")
 // --- reads -----------------------------------------------------------------------------------------
 
 export const ladders = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/ladders" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/competition/ladders" },
   async (req: {
     status?: Query<string>;
     sportKey?: Query<string>;
@@ -365,7 +365,7 @@ export const ladders = api(
 );
 
 export const ladder = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/ladders/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/competition/ladders/:id" },
   async ({ id }: { id: string }): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -536,7 +536,13 @@ export async function finishUpdateLadder(
 
 /** Archives a ladder: open challenges are withdrawn, the order is kept for the record. */
 export const archiveLadder = api(
-  { expose: true, auth: true, method: "PUT", path: "/competition/ladders/:id/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/competition/ladders/:id/archive",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -684,6 +690,7 @@ interface RemoveLadderPlayerRequest {
 export const removeLadderPlayer = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/competition/ladders/:id/players/:playerId/remove",

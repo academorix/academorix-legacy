@@ -362,7 +362,7 @@ function checkFields(input: HirePackageInput, currency: string, included: Packag
 
 /** The catalogue: every package the caller may see; managers also see the switched-off ones. */
 export const hirePackages = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/hire/packages" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/facilities/hire/packages" },
   async (): Promise<{ packages: HirePackageWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -388,7 +388,7 @@ export interface CreateHirePackageRequest extends HirePackageInput {
 }
 
 export const createHirePackage = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/hire/packages" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/facilities/hire/packages" },
   async (req: CreateHirePackageRequest): Promise<HirePackageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -471,7 +471,13 @@ export interface UpdateHirePackageRequest extends HirePackageInput {
  * package version it was priced on); the change applies to the next quote.
  */
 export const updateHirePackage = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/hire/packages/:packageId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/hire/packages/:packageId",
+  },
   async (req: UpdateHirePackageRequest): Promise<HirePackageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -582,7 +588,13 @@ export interface SwitchHirePackageRequest {
 
 /** Switch a package on or off (off: no new quote is made from it; quotes already made stand). */
 export const setHirePackageActive = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/hire/packages/:packageId/active" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/hire/packages/:packageId/active",
+  },
   async (req: SwitchHirePackageRequest): Promise<HirePackageWire> =>
     guard(async () => {
       const a = tenantCaller();

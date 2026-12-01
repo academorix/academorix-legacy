@@ -14,6 +14,7 @@ import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { recordSecurityEvent } from "./security-events-store";
 import { rotationCarrier, sessionCookieHeader, type RotationReason } from "./session-rotation-rule";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Session token rotation (ACA-2769; the rules and the why: session-rotation-rule.ts).
@@ -137,11 +138,12 @@ export async function sessionCookieFor(token: string, expiresAt: Date, now = Dat
 
 /** Rotate the caller's own session token and say how the client gets the new one. */
 export async function rotateCallerSession(
-  a: Pick<AuthData, "method" | "sessionID" | "actingFor" | "userID">,
+  a: Pick<AuthData, "method" | "sessionRef" | "actingFor" | "userID">,
   reason: RotationReason,
 ): Promise<RotatedCredential> {
   const carrier = rotationCarrier(a);
-  if (!carrier || !a.sessionID) return { setCookie: NO_ROTATION_COOKIE };
+  const sessionId = sessionIdOf(a);
+  if (!carrier || !sessionId) return { setCookie: NO_ROTATION_COOKIE };
   // The kill switch stops the rotations a request does on the side; the rotation endpoint, asked
   // for on purpose (a marked session), always answers.
   if ((reason === "step_up" || reason === "tenant_switch") && !(await sessionRotationGate.flag()))
@@ -149,7 +151,7 @@ export async function rotateCallerSession(
   // Everything that can fail before the cookie is made is done before the token is replaced, so a
   // rotation never leaves the member with a dead old token and no new one (ACA-2769).
   if (carrier === "cookie") await getAuth().$context;
-  const rotated = await rotateSession(a.sessionID, fromPublicId("user", a.userID), reason);
+  const rotated = await rotateSession(sessionId, fromPublicId("user", a.userID), reason);
   if (!rotated) return { setCookie: NO_ROTATION_COOKIE };
   if (carrier === "token") return { setCookie: NO_ROTATION_COOKIE, sessionToken: rotated.token };
   return { setCookie: await sessionCookieFor(rotated.token, rotated.expiresAt) };

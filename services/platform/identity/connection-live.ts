@@ -9,6 +9,8 @@ import { guard } from "../../lib/errors";
 import {
   judgeConnection,
   openedAtOf,
+  sessionCheckOf,
+  sessionFactOf,
   stampedSince,
   supportStands,
   type ConnectionFacts,
@@ -18,6 +20,7 @@ import { db } from "./db";
 import { impersonationContextFresh } from "./impersonation";
 import { membershipOf } from "./membership-store";
 import { getOrm } from "./orm";
+import { openSessionRef } from "./session-ref";
 import { stampsFromRows } from "./token-revocation-rule";
 
 /*
@@ -100,7 +103,11 @@ export async function connectionFactsOf(
   const userUuid = fromPublicId("user", a.userID);
   const tenantUuid = a.tenantID ? tryFromPublicId("tenant", a.tenantID) : null;
   const apiKey = a.method === "api_key";
-  const sessionId = !apiKey ? a.sessionID : null;
+  // The session travels sealed (`sessionRef`, trace leak f1); only identity opens it. A handle
+  // that does not open is refused; a credential with no session is judged by its other facts
+  // (connection-live-rule.ts `sessionCheckOf`).
+  const sessionCheck = sessionCheckOf(a, openSessionRef);
+  const sessionId = sessionCheck.kind === "row" ? sessionCheck.sessionId : null;
 
   const accountP = db.queryRow<{ live: boolean }>`
     SELECT (deletion_requested_at IS NULL AND erased_at IS NULL AND merged_into IS NULL) AS live
@@ -144,7 +151,7 @@ export async function connectionFactsOf(
     stampsP,
   ]);
 
-  const sessionLive = sessionId ? !!session && session.familyLive === true : null;
+  const sessionLive = sessionFactOf(sessionCheck, session);
   // Issued: the key's or the session row's creation (as the authHandler judges them); a JWT's
   // `iat` is not in AuthData, so the time the socket opened stands in for it.
   const createdAt = apiKey ? key?.created_at : a.method === "jwt" ? null : session?.createdAt;

@@ -38815,5 +38815,9 @@
   "status.banner.open": "System status",
   "status.banner.close": "Close the status banner",
   "status.banner.postedOn": "On the status page",
-  "status.banner.details": "Details on the status page"
+  "status.banner.details": "Details on the status page",
+  "console.people.guardianReturn.category.removed": "Removed from the academy",
+  "console.people.guardianReturn.category.left": "Left the academy",
+  "console.people.guardianReturn.category.deprovisioned": "Access removed by their organization",
+  "console.people.guardianReturn.category.account_deleted": "Account deleted"
 }

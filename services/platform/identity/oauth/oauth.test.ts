@@ -180,7 +180,7 @@ async function browser(token: string): Promise<AuthData> {
 async function steppedUp(a: AuthData): Promise<AuthData> {
   await db.exec`
     UPDATE "session" SET "secondFactor" = 'totp', "secondFactorAt" = now()
-    WHERE id = ${a.sessionID ?? ""}`;
+    WHERE id = ${a.sessionRef ?? ""}`;
   return { ...a, secondFactor: "totp", secondFactorAt: new Date().toISOString() };
 }
 
@@ -284,7 +284,7 @@ describe("the whole flow", () => {
       scopes: ["family.read"],
     });
     expect(seen.authData?.tenantID).toBe(tA);
-    expect(seen.authData?.sessionID).toBeNull();
+    expect(seen.authData?.sessionRef).toBeNull();
     // Refresh rotates: a new pair, the old refresh token spent.
     const r = await tokenAnswer(
       form({ grant_type: "refresh_token", refresh_token: t.refresh, client_id: CLIENT_DOC }),
@@ -747,7 +747,6 @@ describe("self-approval: only the person's own press of Allow makes a grant", ()
       ...(await browser(p.token)),
       actingFor: {
         operatorUserID: "usr_op",
-        operatorName: "Support",
         grantID: "sag_1",
         grantScope: "academy",
         sessionID: "ims_1",
@@ -979,7 +978,7 @@ describe("the phone app's sheet is a consent screen too (ACA-2726)", () => {
     await db.exec`UPDATE "session" SET "client" = 'mobile' WHERE token = ${token}`;
     const a = await resolveAuth({ authorization: `Bearer ${token}` });
     expect(a.method).toBe("bearer");
-    expect(a.sessionID).not.toBeNull();
+    expect(a.sessionRef).not.toBeNull();
     return a;
   }
 
@@ -1022,7 +1021,7 @@ describe("the phone app's sheet is a consent screen too (ACA-2726)", () => {
     serveClientDocument();
     const p = await person("oa-phone-self", [tA]);
     const a = await phoneApp(p.token);
-    const asAssistant: AuthData = { ...a, sessionID: null };
+    const asAssistant: AuthData = { ...a, sessionRef: null };
     expect(
       await outcomeOf(
         oauthDecisionFor(
@@ -1074,7 +1073,6 @@ describe("the phone app's sheet is a consent screen too (ACA-2726)", () => {
       ...a,
       actingFor: {
         operatorUserID: "usr_op",
-        operatorName: "Support",
         grantID: "sag_1",
         grantScope: "academy",
         sessionID: "ims_1",

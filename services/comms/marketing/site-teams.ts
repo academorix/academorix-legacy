@@ -211,7 +211,7 @@ const view = async (a: Caller): Promise<SiteTeamsView> => (await load(a)).page;
 
 /** `GET /marketing/site/teams` */
 export const siteTeams = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/teams" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/teams" },
   async (): Promise<SiteTeamsView> =>
     guard(async () => {
       const a = editor();
@@ -231,7 +231,7 @@ interface StageRequest extends Idem {
  * site until `publishSiteTeams`.
  */
 export const stageSiteTeams = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/teams" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/teams" },
   async (req: StageRequest): Promise<SiteTeamsView> =>
     guard(async () => {
       const a = editor();
@@ -340,7 +340,13 @@ export const stageSiteTeams = api(
 
 /** `POST /marketing/site/teams/discard` — drop every staged change. */
 export const discardSiteTeams = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/teams/discard" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/teams/discard",
+  },
   async (req: Idem): Promise<SiteTeamsView> =>
     guard(async () => {
       const a = editor();
@@ -377,7 +383,13 @@ export const discardSiteTeams = api(
  * changed; the cached live data is dropped and the sites Worker purged.
  */
 export const publishSiteTeams = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/teams/publish" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/teams/publish",
+  },
   async (req: Idem): Promise<SiteTeamsView> =>
     guard(async () => {
       const a = editor();

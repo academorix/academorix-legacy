@@ -109,7 +109,13 @@ async function matchDataWire(
 
 /** The periods, per-player numbers per period, both teams' counts and the pass network of a match. */
 export const videoMatchData = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/match-data" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/matches/:id/match-data",
+  },
   async ({ id }: { id: string }): Promise<VideoMatchDataWire> =>
     guard(async () => {
       const a = await caller();
@@ -132,7 +138,7 @@ export const videoMatchData = api(
  * analysis, which is told the marks, recomputes them). Only while the match is in review.
  */
 export const setMatchPeriods = api(
-  { expose: true, auth: true, method: "PUT", path: "/video/matches/:id/periods" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/video/matches/:id/periods" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

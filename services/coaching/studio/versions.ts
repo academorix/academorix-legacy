@@ -25,6 +25,7 @@ import {
 } from "./shared";
 import type { BoardContentWire, StudioBoardViewWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Board version history (row 5). Every save, Live Board projection and restore keeps the board as
@@ -53,7 +54,7 @@ const userId = (a: AuthData & { userID: string }) =>
  */
 export async function keepBoardVersion(
   em: EntityManager,
-  a: AuthData & { tenantID: string; userID: string; displayName: string },
+  a: AuthData & { tenantID: string; userID: string },
   b: Board,
   source: BoardVersionSource,
   before: { version: number; title: string; content: Record<string, unknown>; at: Date } | null,
@@ -95,7 +96,7 @@ export async function keepBoardVersion(
       content: b.content,
       source,
       savedBy: userId(a),
-      savedByName: a.displayName,
+      savedByName: await callerName(a),
       savedAt: now,
     });
   }
@@ -166,7 +167,7 @@ const countsOf = (content: unknown) => {
 
 /** GET a board's versions, newest first (no content: open one to see it). Its readers. */
 export const studioBoardVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/boards/:id/versions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/boards/:id/versions" },
   async (q: { id: string }): Promise<{ versions: StudioBoardVersionWire[]; canRestore: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -199,7 +200,13 @@ export const studioBoardVersions = api(
 
 /** GET one version with its content (the read-only preview). Its readers. */
 export const studioBoardVersion = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/boards/:id/versions/:versionId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/studio/boards/:id/versions/:versionId",
+  },
   async (q: { id: string; versionId: string }): Promise<StudioBoardVersionViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -238,6 +245,7 @@ export const studioBoardVersion = api(
 export const restoreStudioBoardVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/studio/boards/:id/versions/:versionId/restore",

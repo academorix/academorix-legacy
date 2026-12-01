@@ -19,6 +19,7 @@ import { authorityPrincipalOf } from "./authority-principal-store";
 import { parentIdleFor } from "./realm-policy";
 import { membershipOf } from "./membership-store";
 import { guestRoleRefusalMessage, heldGuestRole } from "./org-sso-sign-in";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Sign-in on a realm's own host (ADR-0014 §4, row 15.23; generalised by sign-in by realm, step b,
@@ -147,7 +148,8 @@ export async function authorizeRealmHost(
   req: AuthorizeRequest,
   deps: RealmHostDeps = liveRealmHostDeps,
 ): Promise<AuthorizeResponse> {
-  if (!a.sessionID || a.actingFor)
+  const sessionId = sessionIdOf(a);
+  if (!sessionId || a.actingFor)
     throw coded.failedPrecondition(
       "identity_sign_in_again_to_open",
       "sign in again to open this academy's address",
@@ -162,7 +164,7 @@ export async function authorizeRealmHost(
   if (!host || !realm || !(await deps.belongs(a.userID, realm)))
     throw coded.notFound("identity_address_not_found", "address not found");
   // A sign-in that already idled out on this realm's host signs in again (realm-policy.ts).
-  if (realm.kind !== "academy" && (await parentIdleFor(realm.kind, realm.id, a.sessionID)))
+  if (realm.kind !== "academy" && (await parentIdleFor(realm.kind, realm.id, sessionId)))
     throw coded.failedPrecondition(
       "identity_sign_in_again_to_open",
       "sign in again to open this academy's address",
@@ -171,7 +173,7 @@ export async function authorizeRealmHost(
   const expiresAt = new Date(Date.now() + CODE_TTL_MS);
   await db.exec`
     INSERT INTO custom_host_codes (code_hash, session_id, tenant_id, realm_kind, realm_id, host, code_challenge, expires_at)
-    VALUES (${sha256url(code)}, ${a.sessionID}, ${realm.tenantId}, ${realm.kind}, ${realm.id}, ${host},
+    VALUES (${sha256url(code)}, ${sessionId}, ${realm.tenantId}, ${realm.kind}, ${realm.id}, ${host},
       ${req.codeChallenge}, ${expiresAt})`;
   // Housekeeping: expired codes are useless; keep the table small.
   await db.exec`DELETE FROM custom_host_codes WHERE expires_at < now() - interval '1 hour'`;
@@ -254,6 +256,9 @@ export async function exchangeRealmHostCode(
   if (!now || now.kind !== used.realm_kind || now.id !== used.realm_id) throw refused();
   const tenantId = now.kind === "academy" ? now.tenantId : null;
   const token = randomBytes(24).toString("base64url");
+  // ACA-2769: no sign-in hook runs on this insert, so an account closed since the code was minted
+  // (deletion asked, erased, merged away; account-deleted-check.ts) gets no session, even when its
+  // parent session survived a race with the deletion's delete.
   const row = await db.queryRow<{ expiresAt: Date; userId: string }>`
     INSERT INTO "session" (id, "expiresAt", token, "createdAt", "updatedAt", "ipAddress", "userAgent",
       "userId", "activeTenantId", "secondFactor", "customHost", "parentSessionId",
@@ -261,8 +266,9 @@ export async function exchangeRealmHostCode(
     SELECT ${uuidv7()}, p."expiresAt", ${token}, p."createdAt", now(), NULL, 'academorix-custom-host',
       p."userId", ${tenantId}, p."secondFactor", ${used.host}, p.id,
       ${now.kind}, ${now.id}, now(), p."signInMethod", p."providerMfa"
-    FROM "session" p
+    FROM "session" p JOIN "user" u ON u.id = p."userId"
     WHERE p.id = ${used.session_id} AND p."expiresAt" > now() AND p."impersonationId" IS NULL
+      AND u."deletion_requested_at" IS NULL AND u."erased_at" IS NULL AND u.merged_into IS NULL
     RETURNING "expiresAt", "userId"`;
   if (!row) throw refused();
   // Membership may have ended since authorize.

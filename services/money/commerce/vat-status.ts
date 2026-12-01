@@ -56,7 +56,7 @@ export function thresholdNear(
 
 /** `GET /commerce/admin/vat-status` — the caller's academy's invoicing entity (its root scope's). */
 export const vatStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/vat-status" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/vat-status" },
   async (): Promise<VatStatusWire> =>
     guard(async () => {
       const a = me();

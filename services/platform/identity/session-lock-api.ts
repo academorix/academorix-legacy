@@ -5,6 +5,7 @@ import { guard } from "../../lib/errors";
 import { idleLockMinutesFor, lockMemberSession } from "./session-lock";
 import { recordLockEvent } from "./session-lock-events";
 import { lockReasonOf } from "./session-lock-rule";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * The member session lock's two endpoints (console; Ops locks through
@@ -31,6 +32,7 @@ export interface SessionLockStatus {
 export const mySessionLock = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/me/session-lock",
@@ -55,6 +57,7 @@ interface LockSessionRequest {
 export const lockMySession = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/session-lock",
@@ -63,8 +66,9 @@ export const lockMySession = api(
   async (req: LockSessionRequest): Promise<{ locked: boolean }> =>
     guard(async () => {
       const a = caller();
-      if (a.actingFor || !a.sessionID || a.method === "api_key") return { locked: false };
-      const at = await lockMemberSession(a.sessionID, a.secondFactorAt);
+      const sessionId = sessionIdOf(a);
+      if (a.actingFor || !sessionId || a.method === "api_key") return { locked: false };
+      const at = await lockMemberSession(sessionId, a.secondFactorAt);
       await recordLockEvent(a, "session.locked", lockReasonOf(req.reason), at);
       return { locked: true };
     }),

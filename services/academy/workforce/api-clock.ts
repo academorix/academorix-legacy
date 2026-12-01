@@ -393,7 +393,7 @@ interface ManualClockRequest {
 }
 
 export const clockManual = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/clock/manual" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/clock/manual" },
   async (req: ManualClockRequest): Promise<ClockEventWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -498,7 +498,7 @@ interface ListClockRequest {
 }
 
 export const listClock = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/clock" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/clock" },
   async (req: ListClockRequest): Promise<Page<ClockEventWire>> =>
     guard(async () => {
       const { a, staffId: self, all } = readerCaller();

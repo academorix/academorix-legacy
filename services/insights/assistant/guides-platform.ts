@@ -280,7 +280,7 @@ async function trail(o: PlatformOperator, action: string, body: string): Promise
 // ── endpoints ───────────────────────────────────────────────────────────────────────────────────
 
 export const platformGuides = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/guides/platform" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/guides/platform" },
   async (req: { app: Query<"app"> }): Promise<{ tours: PlatformTour[] }> =>
     guard(async () => {
       const a = caller();
@@ -297,6 +297,7 @@ export const platformGuides = api(
 export const operatorPlatformGuides = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/assistant/operator/guides",
@@ -326,6 +327,7 @@ interface SavePlatformGuideRequest {
 export const savePlatformGuide = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/assistant/operator/guides/:id",
@@ -393,6 +395,7 @@ export const savePlatformGuide = api(
 export const resetPlatformGuide = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/assistant/operator/guides/:id/reset",
@@ -437,6 +440,7 @@ export const resetPlatformGuide = api(
 export const seedPlatformGuides = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/assistant/operator/guide-seed",

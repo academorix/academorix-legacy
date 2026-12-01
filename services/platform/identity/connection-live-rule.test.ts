@@ -8,9 +8,12 @@ import { describe, expect, it } from "vitest";
 import {
   judgeConnection,
   openedAtOf,
+  sessionCheckOf,
+  sessionFactOf,
   stampedSince,
   type ConnectionFacts,
 } from "./connection-live-rule";
+import { openSessionRefWith, sealSessionRefWith } from "./session-ref-core";
 import { NO_STAMPS, stampsFromRows } from "./token-revocation-rule";
 
 const live: ConnectionFacts = {
@@ -94,5 +97,85 @@ describe("openedAtOf", () => {
     expect(openedAtOf(Number.NaN, 5_000)).toBeNull();
     expect(openedAtOf(0, 5_000)).toBeNull();
     expect(openedAtOf("1000", 5_000)).toBeNull();
+  });
+});
+
+describe("sessionCheckOf (ACA-2769 v1: the promo2 fail-closed rule, narrowed)", () => {
+  // Fixed, obviously non-secret test keys: identity's own and some other service's.
+  const KEY = "connection-live-rule-test-key";
+  const OTHER = "connection-live-rule-other-key";
+  const open = (ref: string) => openSessionRefWith(KEY, ref);
+  const SID = "kq3mVd8pZ0rT5sLx2yW9bN1c";
+  const sealed = sealSessionRefWith(KEY, SID) as string;
+
+  it("a handle that opens names its session row, for every session method", () => {
+    for (const method of ["session_cookie", "bearer", "jwt"] as const)
+      expect(sessionCheckOf({ method, sessionRef: sealed }, open)).toEqual({
+        kind: "row",
+        sessionId: SID,
+      });
+  });
+
+  it("a handle that does not open is refused: tampered, another key, made up, empty, not a string", () => {
+    const last = sealed.at(-1) === "A" ? "B" : "A";
+    const refs: unknown[] = [
+      sealed.slice(0, -1) + last,
+      `${sealed.slice(0, 10)}${sealed.at(10) === "x" ? "y" : "x"}${sealed.slice(11)}`,
+      sealSessionRefWith(OTHER, SID),
+      "sr1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      SID,
+      "",
+      42,
+      { id: SID },
+    ];
+    for (const sessionRef of refs)
+      for (const method of ["session_cookie", "bearer", "jwt"] as const)
+        expect(sessionCheckOf({ method, sessionRef }, open)).toEqual({ kind: "refused" });
+  });
+
+  it("no handle: a JWT without sid and member AuthData built with no sign-in are judged by their other facts", () => {
+    for (const sessionRef of [null, undefined]) {
+      expect(sessionCheckOf({ method: "jwt", sessionRef }, open)).toEqual({ kind: "none" });
+      expect(sessionCheckOf({ method: "bearer", sessionRef }, open)).toEqual({ kind: "none" });
+    }
+    expect(sessionCheckOf({ method: "bearer" }, open)).toEqual({ kind: "none" });
+  });
+
+  it("a cookie is a session: a cookie with no handle is refused", () => {
+    expect(sessionCheckOf({ method: "session_cookie", sessionRef: null }, open)).toEqual({
+      kind: "refused",
+    });
+  });
+
+  it("an API key is judged by its key, whatever handle it carries", () => {
+    for (const sessionRef of [null, sealed, "made-up"])
+      expect(sessionCheckOf({ method: "api_key", sessionRef }, open)).toEqual({ kind: "none" });
+  });
+
+  it("an unknown method with no handle is refused", () => {
+    const method = "magic" as unknown as "jwt";
+    expect(sessionCheckOf({ method, sessionRef: null }, open)).toEqual({ kind: "refused" });
+  });
+});
+
+describe("sessionFactOf", () => {
+  const row = { kind: "row", sessionId: "s1" } as const;
+
+  it("none = nothing to check; refused = session_ended", () => {
+    expect(sessionFactOf({ kind: "none" }, undefined)).toBeNull();
+    expect(sessionFactOf({ kind: "refused" }, { familyLive: true })).toBe(false);
+    expect(
+      judgeConnection({ ...live, session: sessionFactOf({ kind: "refused" }, undefined) }),
+    ).toBe("session_ended");
+    expect(
+      judgeConnection({ ...live, session: sessionFactOf({ kind: "none" }, undefined) }),
+    ).toBeNull();
+  });
+
+  it("a row: live only while it exists and its refresh family has not ended", () => {
+    expect(sessionFactOf(row, { familyLive: true })).toBe(true);
+    expect(sessionFactOf(row, { familyLive: false })).toBe(false);
+    expect(sessionFactOf(row, null)).toBe(false);
+    expect(sessionFactOf(row, undefined)).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
   defaultExpiry: expireInHours(24),
 });
 
-/** `GET /feeds/:feedId/:file` fetches per feed and misses per address (hashed keys), feeds.ts. */
+/** `GET /feeds/:feedId/:token` fetches per feed and misses per address (hashed keys), feeds.ts. */
 export const feedCounters = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "scheduling/feed/:bucket/:key/:window",
   defaultExpiry: expireInMinutes(5),

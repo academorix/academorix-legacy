@@ -31,7 +31,7 @@ import type {
  * Documents tab, 12.28) — a filter inside what the caller may already review, never a wider read.
  */
 export const documentQueue = api(
-  { expose: true, auth: true, method: "GET", path: "/documents/queue" },
+  { expose: true, auth: true, method: "GET", path: "/documents/queue", sensitive: true },
   async (req: {
     state?: Query<string>;
     expiring?: Query<boolean>;
@@ -50,7 +50,7 @@ export const documentQueue = api(
 );
 
 export const documentTemplates = api(
-  { expose: true, auth: true, method: "GET", path: "/documents/templates" },
+  { expose: true, auth: true, method: "GET", path: "/documents/templates", sensitive: true },
   async (req: { includeArchived?: Query<boolean> }): Promise<{ templates: TemplateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -67,7 +67,13 @@ export const documentTemplates = api(
 
 /** A template's version history, newest first (editors only) — the text each request signed. */
 export const documentTemplateVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/documents/templates/:id/versions" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/documents/templates/:id/versions",
+    sensitive: true,
+  },
   async (req: { id: string }): Promise<{ versions: TemplateVersionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -85,7 +91,13 @@ export const documentTemplateVersions = api(
  * who is not staff still reads only the requests addressed to themselves.
  */
 export const signatureRequests = api(
-  { expose: true, auth: true, method: "GET", path: "/documents/signature-requests" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/documents/signature-requests",
+    sensitive: true,
+  },
   async (req: {
     status?: Query<string>;
     athleteId?: Query<string>;
@@ -102,7 +114,13 @@ export const signatureRequests = api(
 );
 
 export const signatureRequest = api(
-  { expose: true, auth: true, method: "GET", path: "/documents/signature-requests/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/documents/signature-requests/:id",
+    sensitive: true,
+  },
   async (req: { id: string }): Promise<SignableDocumentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -113,7 +131,7 @@ export const signatureRequest = api(
 );
 
 export const myDocuments = api(
-  { expose: true, auth: true, method: "GET", path: "/documents/mine" },
+  { expose: true, auth: true, method: "GET", path: "/documents/mine", sensitive: true },
   async (): Promise<{
     children: { athleteId: string; name: string; documents: QueueDocumentWire[] }[];
     signatures: SignatureRequestWire[];

@@ -64,7 +64,7 @@ async function readInputs(): Promise<UsageInputs> {
 
 /** `GET /tenancy/billing/usage` — the month's metered usage against the plan's allowances. */
 export const academyUsageLedger = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/billing/usage" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/billing/usage" },
   async (): Promise<AcademyUsageLedgerWire> =>
     guard(async () => {
       const a = tenantCaller();

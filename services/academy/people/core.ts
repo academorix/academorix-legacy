@@ -9,9 +9,12 @@ import {
   type Relationship,
   type SquadRole,
 } from "@academorix/domain";
+import { createHash } from "node:crypto";
+
 import { DeadlockException } from "@mikro-orm/core";
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
+import { normalizeEmail } from "@academorix/identity";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, tenancy } from "~encore/clients";
 import { coded } from "../../lib/errors";
@@ -44,9 +47,11 @@ import {
 } from "./events";
 import { latestLegacy, linkLegacyRows } from "./consent-legacy-rows";
 import { mirrorGranted } from "./consent-mirror";
+import { isGuardianEndCause } from "./guardian-return-rule";
 import { getOrm } from "./orm";
 import { selfLoginOf } from "./self-access";
 import { eligibilityFor, today } from "./views";
+import { callerName } from "./caller-name";
 
 /*
  * Write building blocks shared by the endpoints, the CSV import and the CRM flows (accepting
@@ -59,7 +64,11 @@ export interface Actor {
   userId: string | null;
   name: string;
 }
-export const actorOf = (a: AuthData): Actor => ({ userId: a.userID, name: a.displayName });
+/** The person who acted, named per request from identity (AuthData carries ids only, ACA-2952). */
+export const actorOf = async (a: AuthData): Promise<Actor> => ({
+  userId: a.userID,
+  name: await callerName(a),
+});
 
 export interface ScopeRef {
   scopeId: string;
@@ -216,6 +225,47 @@ export async function resolveGuardian(
 }
 
 /**
+ * The address key of a return hold (ACA-2769 c1, migration 33): SHA-256 of the academy's id and
+ * the normalised address, so the same address gives a different key in every academy and the key
+ * is never the address itself. Set only on a hold opened by an account deletion.
+ */
+export function returnHoldAddressKey(tenantId: string, email: string): string {
+  return createHash("sha256")
+    .update(`${fromPublicId("tenant", tenantId)}:${normalizeEmail(email)}`)
+    .digest("hex");
+}
+
+/**
+ * ACA-2769 c1 (SAFEGUARDING, CTO ruling 1 Dec 2026): a guardian who deleted their account and comes
+ * back as a NEW account with the same address (after the erase, the old account no longer holds
+ * it) is the same person to the academy. When this academy holds an open return of a deleted
+ * account with the same address key, the new account gets an open hold too (the earlier end's time
+ * and category, `account_deleted`), before any link of theirs is written: migration 32's trigger then
+ * keeps every link pending and their invite waits for staff to confirm the return. A person who
+ * already has a hold here (open, or closed by a confirmed return) keeps it as it is.
+ */
+export async function carryReturnHoldByAddress(
+  em: EntityManager,
+  tenantId: string,
+  userId: string,
+  email: string | null,
+): Promise<void> {
+  if (!email) return;
+  const userUuid = fromPublicId("user", userId);
+  await em.execute(
+    `INSERT INTO guardian_return_holds (tenant_id, user_id, ended_at, end_cause, ended_by)
+     SELECT h.tenant_id, ?::uuid, h.ended_at, h.end_cause, NULL
+       FROM guardian_return_holds h
+      WHERE h.tenant_id = ?::uuid AND h.address_key = ? AND h.cleared_at IS NULL
+        AND h.user_id <> ?::uuid
+      ORDER BY h.ended_at DESC
+      LIMIT 1
+     ON CONFLICT (tenant_id, user_id) DO NOTHING`,
+    [userUuid, fromPublicId("tenant", tenantId), returnHoldAddressKey(tenantId, email), userUuid],
+  );
+}
+
+/**
  * Upsert the academy's contact record for a guardian. One writer per guardian at a time (an
  * advisory lock held to the end of the transaction): two imports of the same family, or a slow
  * first attempt and its resume, would otherwise both find nothing and both insert.
@@ -225,6 +275,7 @@ export async function saveGuardian(em: EntityManager, tenantId: string, g: Resol
   await em.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", [
     `guardian:${tenantId}:${g.userId}`,
   ]);
+  await carryReturnHoldByAddress(em, tenantId, g.userId, g.email);
   const row = await em.findOne(GuardianRow, { userId: g.userId as never });
   if (row) {
     row.firstName = g.firstName;
@@ -305,6 +356,11 @@ export async function linkGuardian(
     });
     links.push(link);
   } else {
+    // ACA-2769 b1: re-linking a guardian whose access here ended starts the link over as a new
+    // one would (no access until claimed); while their return is held, the trigger of migration
+    // 32 keeps it `pending_claim` whatever this picks, and the invite waits for staff.
+    if (link.status === "ended")
+      link.status = await newLinkStatus(em, g.userId, input.via ?? "staff");
     link.relationship = input.relationship;
     if (input.isPrimary !== undefined) link.isPrimary = input.isPrimary;
     if (input.custodyNote !== undefined) link.custodyNote = input.custodyNote;
@@ -323,7 +379,8 @@ export type LinkStatus =
   | "pending_confirmation"
   | "active"
   | "suspended"
-  | "former";
+  | "former"
+  | "ended";
 
 /**
  * A new link's status (spec 052). A guardian who already holds an active link here is a known,
@@ -735,6 +792,70 @@ export async function athletesOwingFacts(
 }
 
 /**
+ * When the person's return to the academy was last confirmed (ACA-2769 b1): the time they accepted
+ * a staff-confirmed invite (`guardian_return_holds.cleared_at`), or null when no return was ever
+ * held or the hold is open. identity lets a family return through only when this is later than the
+ * membership's end, so an old readmission never covers a later removal.
+ */
+export async function readmittedAtOf(tenantId: string, userId: string): Promise<string | null> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ cleared_at: Date | null }[]>(
+      `SELECT cleared_at FROM guardian_return_holds WHERE tenant_id = ?::uuid AND user_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId), fromPublicId("user", userId)],
+    ),
+  );
+  const at = rows[0]?.cleared_at;
+  return at ? new Date(at).toISOString() : null;
+}
+
+/**
+ * Whether the person's return to the caller's academy is held (ACA-2769 b1v): an open
+ * `guardian_return_holds` row, read inside the caller's tenant (RLS). For the paths that would
+ * bring a held person back other than as a guardian (an own login), which refuse them.
+ */
+export async function returnHeldIn(em: EntityManager, userId: string): Promise<boolean> {
+  const rows = await em.execute<{ n: number }[]>(
+    `SELECT 1 AS n FROM guardian_return_holds
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND user_id = ?::uuid AND cleared_at IS NULL`,
+    [fromPublicId("user", userId)],
+  );
+  return rows.length > 0;
+}
+
+/**
+ * Open the person's return hold in the academy (ACA-2769 b1) from identity's record of the end,
+ * when people did not open it at the removal, and put every link of theirs that could grant back to
+ * `pending_claim`. An open hold is left as it is.
+ */
+export async function holdReturn(
+  tenantId: string,
+  userId: string,
+  end: { endedAt: string | null; endCause: string | null },
+): Promise<void> {
+  const cause = isGuardianEndCause(end.endCause) ? end.endCause : "removed";
+  await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const tenantUuid = fromPublicId("tenant", tenantId);
+    const userUuid = fromPublicId("user", userId);
+    await em.execute(
+      `INSERT INTO guardian_return_holds (tenant_id, user_id, ended_at, end_cause, ended_by)
+       VALUES (?::uuid, ?::uuid, COALESCE(?::timestamptz, now()), ?, NULL)
+       ON CONFLICT (tenant_id, user_id) DO UPDATE
+         SET ended_at = EXCLUDED.ended_at, end_cause = EXCLUDED.end_cause, ended_by = NULL,
+             cleared_at = NULL, cleared_by = NULL
+       WHERE guardian_return_holds.cleared_at IS NOT NULL`,
+      [tenantUuid, userUuid, end.endedAt, cause],
+    );
+    await em.execute(
+      `UPDATE guardian_links SET status = 'pending_claim', updated_at = now()
+        WHERE tenant_id = ?::uuid AND user_id = ?::uuid
+          AND status IN ('active', 'pending_confirmation')`,
+      [tenantUuid, userUuid],
+    );
+  });
+}
+
+/**
  * Family membership (identity, synchronous) + `guardian-linked` (iam grants the role, safety and
  * scheduling follow). Only an `active` link (spec 052) — or a `pending_confirmation` one whose
  * address is now verified, which becomes active here — grants anything; `pending_claim` and
@@ -753,11 +874,21 @@ export async function afterGuardianLinked(
       em.findOne(GuardianLinkRow, { athleteId: athleteId as never, userId: userId as never }),
     ).catch(() => null);
     if (!link || (link.status !== "active" && link.status !== "pending_confirmation")) return false;
+    // ACA-2769 b1: a guardian whose access here ended comes back only through a staff-confirmed
+    // invite they accepted (the hold's `cleared_at`); identity refuses any other family return.
+    const readmittedAt = await readmittedAtOf(tenantId, userId);
     // An unverified address gets no access: the membership stays pending and nothing is
     // published until identity.email-verified re-runs this (subscriptions.ts).
     const m = await identity
-      .addMembership({ userId, tenantId, personas: ["family"] })
+      .addMembership({ userId, tenantId, personas: ["family"], readmittedAt })
       .catch(() => undefined);
+    // Held: the person's access ended before people knew (a removal from before migration 32, or
+    // one whose people step failed). Hold their return now, so this link and every other one of
+    // theirs waits for an invite staff confirm, and grant nothing.
+    if (m?.heldByAcademy) {
+      await holdReturn(tenantId, userId, { endedAt: m.endedAt, endCause: m.endCause });
+      return false;
+    }
     // Fail closed: continue only on a confirmed active membership.
     if (!m?.active) return false;
     if (link.status === "pending_confirmation")

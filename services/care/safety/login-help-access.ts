@@ -6,6 +6,7 @@ import { coded, guard } from "../../lib/errors";
 import { isGuardianOf, primaryRole } from "./core";
 import { AccessRow } from "./entities";
 import { getOrm } from "./orm";
+import { callerName } from "./caller-name";
 
 /*
  * The family access-log line for a guardian's help back into a minor's own login (ACA-2776; people
@@ -54,12 +55,12 @@ export const recordLoginHelp = api(
           tenantId: toPublicId("tenant", fromPublicId("tenant", a.tenantID)),
           athleteId,
           actorUserId: toPublicId("user", fromPublicId("user", a.userID)),
-          actorName: a.displayName,
+          actorName: await callerName(a),
           actorRole: primaryRole(a),
           resource: "profile",
           action: "edit",
           at: new Date(),
-          reason: loginHelpLine(a.displayName, {
+          reason: loginHelpLine(await callerName(a), {
             passkeysRemoved: req.passkeysRemoved === true,
             invite: req.invite === true,
           }),

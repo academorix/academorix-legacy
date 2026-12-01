@@ -27,7 +27,7 @@ import type { ConsentRequest, VerificationCaseWire } from "./wire";
  * academy's business check — newest first, so they can consent and start each one.
  */
 export const myCases = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/mine" },
+  { expose: true, auth: true, method: "GET", path: "/verification/mine", sensitive: true },
   async (): Promise<{ items: VerificationCaseWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -37,7 +37,7 @@ export const myCases = api(
 );
 
 export const getCase = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/cases/:id" },
+  { expose: true, auth: true, method: "GET", path: "/verification/cases/:id", sensitive: true },
   async (req: { id: string }): Promise<VerificationCaseWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -47,7 +47,13 @@ export const getCase = api(
 );
 
 export const recordConsent = api(
-  { expose: true, auth: true, method: "POST", path: "/verification/cases/:id/consent" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/verification/cases/:id/consent",
+    sensitive: true,
+  },
   async (req: ConsentRequest): Promise<VerificationCaseWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -74,7 +80,13 @@ export const recordConsent = api(
  * `needs_review` and into the reviewer queue.
  */
 export const appealCase = api(
-  { expose: true, auth: true, method: "POST", path: "/verification/cases/:id/appeal" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/verification/cases/:id/appeal",
+    sensitive: true,
+  },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;

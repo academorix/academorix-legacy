@@ -41,6 +41,7 @@ import { AuditEventRow } from "./entities";
 import { auditRecorded } from "./events";
 import { getOrm } from "./orm";
 import type { AiActivityExportWire, AiActivityPageWire, MyAiActivityPageWire } from "./wire";
+import { callerName, actorNames } from "./caller-name";
 
 /** The academy admin's AI controls and views (ACA-2744, ACA-2745, ACA-2747). */
 const ACTIVITY_FLAG = "ai.policies";
@@ -179,7 +180,7 @@ interface AiActivityRequest {
 
 /** The academy's AI activity, newest first, within the caller's scopes (`audit.view`). */
 export const aiActivity = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/ai-activity" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/audit/ai-activity" },
   async (req: AiActivityRequest): Promise<AiActivityPageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -250,7 +251,7 @@ interface MyAiActivityRequest {
  * membership is needed, and nobody else's row is ever read.
  */
 export const myAiActivity = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/ai-activity/mine" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/audit/ai-activity/mine" },
   async (req: MyAiActivityRequest): Promise<MyAiActivityPageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -262,7 +263,7 @@ export const myAiActivity = api(
       return withTenant(await getOrm(), a, async (em) => {
         const page = await readRows(em, f, { from: null, to: null }, before, take, grant);
         // Every row is about the caller: their own name, never another's.
-        for (const i of page.items) i.person = { userId: a.userID, name: a.displayName };
+        for (const i of page.items) i.person = { userId: a.userID, name: await callerName(a) };
         const last = page.items.at(-1);
         return {
           enabled: true,
@@ -289,7 +290,7 @@ interface AiActivityExportRequest {
  * the row count, never a row.
  */
 export const exportAiActivity = api(
-  { expose: true, auth: true, method: "POST", path: "/audit/ai-activity/export" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/audit/ai-activity/export" },
   async (req: AiActivityExportRequest): Promise<AiActivityExportWire> =>
     guard(async () => {
       const a: Caller = tenantCaller();
@@ -320,7 +321,7 @@ export const exportAiActivity = api(
         dedupeKey: `ai-activity-export:${a.userID}:${key}`,
         tenantId: a.tenantID,
         scopePath: a.grantedPaths[0] ?? "academy",
-        actor: actorOf(a),
+        actor: actorOf(a, await actorNames(a)),
         action: "ai_activity.exported",
         target: {
           type: "report",

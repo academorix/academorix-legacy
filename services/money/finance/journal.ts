@@ -50,7 +50,7 @@ function checkLedgerExport(a: Caller, from: string, to: string) {
 }
 
 export const exportLedgerJournal = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/ledger/export" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/ledger/export" },
   async (req: {
     from: Query<"from">;
     to: Query<"to">;

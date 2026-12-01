@@ -22,14 +22,34 @@ export interface AuditInput {
   dedupeKey?: string;
 }
 
-export function auditMessage(a: AuthData, tenantId: string, input: AuditInput): AuditRecordedV1 {
+/**
+ * The names an audit actor carries (ACA-2952 trace leak lane 1): AuthData holds ids only, so the
+ * service's `audit-publish.ts` fetches them per write from identity (lib/caller-name.ts
+ * `actorNames`) and passes them in.
+ */
+export interface ActorNames {
+  /** The caller's display name. */
+  name: string;
+  /** Inside an Impersonation Session: the operator's display name; else null. */
+  operatorName: string | null;
+}
+
+/** The names of the server's own SYSTEM actor (its actor is replaced by the system's name anyway). */
+export const SYSTEM_ACTOR_NAMES: ActorNames = { name: "System", operatorName: null };
+
+export function auditMessage(
+  a: AuthData,
+  tenantId: string,
+  input: AuditInput,
+  names: ActorNames,
+): AuditRecordedV1 {
   const requestId = currentRequest()?.trace?.traceId ?? newPublicId("event");
   return {
     version: 1,
     dedupeKey: input.dedupeKey ?? newPublicId("event"),
     tenantId,
     scopePath: input.scopePath,
-    actor: actorOf(a),
+    actor: actorOf(a, names),
     action: input.action,
     target: {
       type: input.target.type,
@@ -54,19 +74,19 @@ export function auditMessage(a: AuthData, tenantId: string, input: AuditInput): 
  * the impersonated member as `onBehalfOf` — the record's history reads "by <operator> on behalf
  * of <member>", and a `record.viewed` reaches the family's access log with the operator's id.
  */
-export function actorOf(a: AuthData): AuditRecordedV1["actor"] {
+export function actorOf(a: AuthData, names: ActorNames): AuditRecordedV1["actor"] {
   if (a.actingFor)
     return {
       userId: a.actingFor.operatorUserID,
       personId: null,
-      name: a.actingFor.operatorName,
+      name: names.operatorName ?? "Operator",
       role: "support_operator",
-      onBehalfOf: { userId: a.userID, name: a.displayName },
+      onBehalfOf: { userId: a.userID, name: names.name },
     };
   return {
     userId: a.userID,
     personId: a.personID,
-    name: a.displayName,
+    name: names.name,
     role: consoleRoleOf(a) ?? "staff",
     onBehalfOf: null,
     // ACA-2718: an approved write from a linked chat says so ("through the Assistant on WhatsApp").

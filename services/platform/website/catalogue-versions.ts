@@ -179,7 +179,7 @@ export interface CatalogueOverview {
 }
 
 export const websiteCatalogue = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/catalogue" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/website/operator/catalogue" },
   async (): Promise<CatalogueOverview> =>
     guard(async () => {
       const o = await operatorToRead();
@@ -221,6 +221,7 @@ export interface VersionDetail {
 export const websiteCatalogueVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/website/operator/catalogue/versions/:version",
@@ -281,7 +282,13 @@ const cleanNote = (n: string | null | undefined): string | null => {
 
 /** Version 1 from the code price book (`pricing-catalogue.ts`), as a draft. Explicit; once. */
 export const importWebsiteCatalogue = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/catalogue/import" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/catalogue/import",
+  },
   async (req: Idem & { note?: string }): Promise<VersionWire> =>
     guard(async () => {
       const o = await operatorToWrite();
@@ -334,7 +341,13 @@ export const importWebsiteCatalogue = api(
 
 /** A new draft from the current version (or from `basedOn`). One open draft at a time. */
 export const createWebsiteCatalogueVersion = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/catalogue/versions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/catalogue/versions",
+  },
   async (req: Idem & { basedOn?: number; note?: string }): Promise<VersionWire> =>
     guard(async () => {
       const o = await operatorToWrite();
@@ -426,6 +439,7 @@ export interface VersionUpdateResult {
 export const updateWebsiteCatalogueVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/website/operator/catalogue/versions/:version",
@@ -551,6 +565,7 @@ async function comparison(
 export const websiteCatalogueDiff = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/website/operator/catalogue/versions/:version/diff",
@@ -590,6 +605,7 @@ export interface VersionChecks {
 export const websiteCatalogueChecks = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/website/operator/catalogue/versions/:version/checks",
@@ -628,6 +644,7 @@ export const websiteCatalogueChecks = api(
 export const websiteCatalogueValidate = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/website/operator/catalogue/versions/:version/validate",
@@ -652,6 +669,7 @@ export const websiteCatalogueValidate = api(
 export const websiteCatalogueStripeDryRun = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/website/operator/catalogue/versions/:version/stripe-dry-run",
@@ -816,6 +834,7 @@ async function transition(
 export const submitWebsiteCatalogueVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/website/operator/catalogue/versions/:version/submit",
@@ -826,6 +845,7 @@ export const submitWebsiteCatalogueVersion = api(
 export const approveWebsiteCatalogueVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/website/operator/catalogue/versions/:version/approve",
@@ -836,6 +856,7 @@ export const approveWebsiteCatalogueVersion = api(
 export const rejectWebsiteCatalogueVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/website/operator/catalogue/versions/:version/reject",
@@ -846,6 +867,7 @@ export const rejectWebsiteCatalogueVersion = api(
 export const scheduleWebsiteCatalogueVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/website/operator/catalogue/versions/:version/schedule",
@@ -858,6 +880,7 @@ export const scheduleWebsiteCatalogueVersion = api(
 export const cancelWebsiteCatalogueSchedule = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/website/operator/catalogue/versions/:version/cancel",
@@ -867,7 +890,13 @@ export const cancelWebsiteCatalogueSchedule = api(
 );
 
 export const websiteCatalogueHistory = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/catalogue/history" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/catalogue/history",
+  },
   async (req: { version?: Query<number> }): Promise<{ changes: ChangeWire[] }> =>
     guard(async () => {
       await operatorToRead();

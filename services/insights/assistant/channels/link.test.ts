@@ -270,7 +270,6 @@ describe("the linking flow (sign-in link, verified phone, code typed back)", () 
       ...A.guardian,
       actingFor: {
         operatorUserID: newPublicId("user"),
-        operatorName: "Ops",
         grantID: newPublicId("grant"),
         grantScope: "academy",
         sessionID: "imp-1",

@@ -6,12 +6,13 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { tenancy } from "~encore/clients";
 
 import type { AuditRecordedV1 } from "../../platform/audit/events";
-import { auditMessage, type AuditInput } from "../../lib/audit";
+import { auditMessage, type AuditInput, type ActorNames } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { getOrm } from "./orm";
 import { flushSoon, rememberTenant, stage, type OutboxMessage } from "./outbox";
+import { actorNames } from "./caller-name";
 
 /*
  * Every commerce write runs through `writeOp`:
@@ -50,8 +51,19 @@ export const systemActor = (tenantID: string, system: string): Actor => ({
 
 export const actorUserId = (actor: Actor): string | null => actor.auth?.userID ?? null;
 
-export function auditFor(actor: Actor, input: AuditInput): AuditRecordedV1 {
-  if (actor.auth) return auditMessage(actor.auth, actor.tenantID, input);
+/** `names`: the acting member's names, fetched once per write (AuthData carries ids only, ACA-2952). */
+export function auditFor(
+  actor: Actor,
+  input: AuditInput,
+  names: ActorNames | null = null,
+): AuditRecordedV1 {
+  if (actor.auth)
+    return auditMessage(
+      actor.auth,
+      actor.tenantID,
+      input,
+      names ?? { name: "", operatorName: null },
+    );
   return {
     version: 1,
     dedupeKey: input.dedupeKey ?? newPublicId("event"),
@@ -168,6 +180,7 @@ export async function writeOp<T>(
       return { replay: true, value: hit[0].response as T };
     }
     const now = new Date();
+    const names = actor.auth ? await actorNames(actor.auth) : null;
     const tx: Tx = {
       em,
       actor,
@@ -178,7 +191,7 @@ export async function writeOp<T>(
       audit: (input) =>
         stage(em, actor.tenantID, {
           topic: "audit-recorded",
-          message: auditFor(actor, { idempotencyKey: key, ...input }),
+          message: auditFor(actor, { idempotencyKey: key, ...input }, names),
         }),
       emit: (m) => stage(em, actor.tenantID, m),
     };

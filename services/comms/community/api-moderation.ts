@@ -55,6 +55,7 @@ import {
 } from "./views";
 import { videoCleanupProvider } from "./video/registry";
 import { gatedCaller } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * The audit catalogue's name for each moderator decision (`<noun>.<past tense>`): the audit
@@ -112,7 +113,7 @@ function concernAthlete(c: Ctx, tagged: readonly string[]): string | null {
 }
 
 export const reportContent = api(
-  { expose: true, auth: true, method: "POST", path: "/community/reports" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/community/reports" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     /** `post` (a post or story), `comment` or `live`. */
@@ -542,7 +543,7 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
 
 /** Held items and items with open reports, on the nodes the caller moderates. */
 export const moderationQueue = api(
-  { expose: true, auth: true, method: "GET", path: "/community/moderation" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/moderation" },
   async (): Promise<{ items: ModerationItemWire[]; contact: string }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -601,7 +602,13 @@ async function resolveReports(
 }
 
 export const decideModeration = api(
-  { expose: true, auth: true, method: "POST", path: "/community/moderation/decisions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/community/moderation/decisions",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     targetType: string;
@@ -889,7 +896,7 @@ export const decideModeration = api(
               action,
               reason,
               actorUserId: a.userID as never,
-              actorName: a.displayName,
+              actorName: await callerName(a),
               at: new Date(),
               closesReview,
             });
@@ -961,7 +968,7 @@ export interface OversightPostWire {
  * the academy in any state, newest first. Each read is written to the audit log.
  */
 export const communityOversight = api(
-  { expose: true, auth: true, method: "GET", path: "/community/oversight" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/oversight" },
   async (q: {
     cursor?: Query<string>;
     /** published | held | removed; absent = all. */
@@ -1009,7 +1016,13 @@ export const communityOversight = api(
 
 /** One post through oversight, with every comment (any state) and the moderation trail. Logged. */
 export const communityOversightPost = api(
-  { expose: true, auth: true, method: "GET", path: "/community/oversight/:postId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/community/oversight/:postId",
+  },
   async ({ postId }: { postId: string }): Promise<OversightPostWire> =>
     guard(async () => {
       const a = await gatedCaller();

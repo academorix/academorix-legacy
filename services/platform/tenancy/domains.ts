@@ -29,6 +29,7 @@ import { customDomainRemoved } from "./events";
 import { getOrm } from "./orm";
 import { mailDomainNotice, maskAddress } from "./domain-notices";
 import { planOf } from "./plans";
+import { callerName } from "./caller-name";
 
 /*
  * Custom domains (Settings → Domains, BL 3.1, S.12; rows 20.15 / 20.27, ADR 0014 §7).
@@ -652,7 +653,7 @@ export const MAX_HUB_DOMAINS = 2;
  */
 export async function insertDomain(
   em: EntityManager,
-  a: { tenantID: string; userID: string; displayName?: string | null },
+  a: Pick<AuthData, "tenantID" | "userID" | "actorLabel"> & { tenantID: string },
   input: {
     hostname: string;
     purpose: DomainPurpose;
@@ -682,6 +683,8 @@ export async function insertDomain(
         ? `A hub can have ${max} domains. Remove one first.`
         : `An academy can connect ${max} domains. Remove one first.`,
     );
+  // "Added … by <name>": AuthData carries ids only (ACA-2952), so the name is read from identity.
+  const createdByName = (await callerName(a)).trim().slice(0, 120) || null;
   try {
     await em.execute(
       `INSERT INTO custom_domains (id, tenant_id, hostname, purpose, verification_token,
@@ -694,7 +697,7 @@ export async function insertDomain(
         input.purpose,
         randomBytes(16).toString("hex"),
         fromPublicId("user", a.userID),
-        (a.displayName ?? "").trim().slice(0, 120) || null,
+        createdByName,
         hub,
         hub !== null && input.main === true,
       ],
@@ -738,7 +741,7 @@ export async function domainPurposeOf(
 
 /** `GET /tenancy/domains` */
 export const customDomains = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/domains" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/domains" },
   async (): Promise<CustomDomainList> =>
     guard(async () => {
       const a = tenantCaller();
@@ -765,7 +768,7 @@ export const customDomains = api(
 
 /** `POST /tenancy/domains` — add a hostname; it stays pending until its records check out. */
 export const addCustomDomain = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/domains" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/domains" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     hostname: string;
@@ -927,7 +930,13 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 /** `POST /tenancy/domains/:domainId/email-steps` — "Send these steps by email". */
 export const emailDomainSteps = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/domains/:domainId/email-steps" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/domains/:domainId/email-steps",
+  },
   async (req: {
     domainId: string;
     idempotencyKey: Header<"Idempotency-Key">;
@@ -1007,7 +1016,13 @@ export async function sendSteps(
 
 /** `PUT /tenancy/domains/:domainId/verify` — check the DNS records (and certificate) now. */
 export const verifyCustomDomain = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/domains/:domainId/verify" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/domains/:domainId/verify",
+  },
   async (req: {
     domainId: string;
     idempotencyKey: Header<"Idempotency-Key">;
@@ -1049,7 +1064,13 @@ export const verifyCustomDomain = api(
 
 /** `DELETE /tenancy/domains/:domainId` — the hostname is free for its owner to add again. */
 export const removeCustomDomain = api(
-  { expose: true, auth: true, method: "DELETE", path: "/tenancy/domains/:domainId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/tenancy/domains/:domainId",
+  },
   async (req: {
     domainId: string;
     idempotencyKey: Header<"Idempotency-Key">;

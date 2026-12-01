@@ -96,6 +96,7 @@ function refused(e: unknown): never {
 export const nativePasskeySignInOptions = api(
   {
     expose: true,
+    sensitive: true,
     auth: false,
     method: "POST",
     path: "/identity/passkeys/native/sign-in/options",

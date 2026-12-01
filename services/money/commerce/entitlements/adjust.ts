@@ -137,6 +137,7 @@ async function addLot(
 export const adjustEntitlement = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/entitlements/adjust",
@@ -215,6 +216,7 @@ export const adjustEntitlement = api(
 export const grantException = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/entitlements/exception",
@@ -306,7 +308,13 @@ export const grantException = api(
 
 /** `GET /commerce/admin/entitlements/deferred` — entitlements.view: the liability still deferred. */
 export const deferredRevenueSummary = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/entitlements/deferred" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/entitlements/deferred",
+  },
   async (): Promise<{ liabilities: { currency: string; minor: number }[] }> =>
     guard(async () => {
       const a = me();

@@ -36,7 +36,7 @@ type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 /** A read with `meta.app` and `meta.input`: both blocks, no `live`. */
 export const listMetas = api(
-  { expose: true, auth: true, method: "GET", path: "/metas" },
+  { expose: true, auth: true, method: "GET", path: "/metas", sensitive: true },
   async (req: ListMetasRequest): Promise<{ items: MetaWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -50,7 +50,7 @@ export const listMetas = api(
 
 /** A read whose `meta` only feeds the catalogue: nothing is written into the wrapper. */
 export const summariseMetas = api(
-  { expose: true, auth: true, method: "GET", path: "/metas/summary" },
+  { expose: true, auth: true, method: "GET", path: "/metas/summary", sensitive: true },
   async (): Promise<{ count: number }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -61,7 +61,7 @@ export const summariseMetas = api(
 
 /** A write with no `meta`: the wrapper is the one every service has. */
 export const plainMeta = api(
-  { expose: true, auth: true, method: "POST", path: "/metas/plain" },
+  { expose: true, auth: true, method: "POST", path: "/metas/plain", sensitive: true },
   async (req: MetaDraft): Promise<MetaWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -91,7 +91,7 @@ export const plainMeta = api(
 
 /** A write with `meta.app` only: the app gate after the permission check. */
 export const appMeta = api(
-  { expose: true, auth: true, method: "POST", path: "/metas/app" },
+  { expose: true, auth: true, method: "POST", path: "/metas/app", sensitive: true },
   async (req: MetaDraft): Promise<MetaWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -117,7 +117,7 @@ export const appMeta = api(
 
 /** A write with `meta.input` only: the request check after the permission check. */
 export const inputMeta = api(
-  { expose: true, auth: true, method: "POST", path: "/metas/input" },
+  { expose: true, auth: true, method: "POST", path: "/metas/input", sensitive: true },
   async (req: MetaDraft): Promise<MetaWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -148,7 +148,7 @@ export const inputMeta = api(
 
 /** A write with `meta.live` only: one record-changed notice per entry, after the audit line. */
 export const liveMeta = api(
-  { expose: true, auth: true, method: "POST", path: "/metas/live" },
+  { expose: true, auth: true, method: "POST", path: "/metas/live", sensitive: true },
   async (req: MetaDraft): Promise<MetaWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -177,7 +177,7 @@ export const liveMeta = api(
 
 /** A write with all three, a scope, a prepare, an afterCommit and a finish: the whole order. */
 export const fullMeta = api(
-  { expose: true, auth: true, method: "PUT", path: "/metas/:id" },
+  { expose: true, auth: true, method: "PUT", path: "/metas/:id", sensitive: true },
   async (req: Idem & { id: string; name: string }): Promise<MetaWire> =>
     guard(async () => {
       const a = tenantCaller();

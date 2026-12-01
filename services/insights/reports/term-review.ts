@@ -126,7 +126,13 @@ async function build(
 
 /** Athletes the caller may open a term review for: on a team under their grants, by name. */
 export const termReviewAthletes = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/term-review/athletes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/term-review/athletes",
+  },
   async (): Promise<TermReviewAthletesWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -159,7 +165,13 @@ export const termReviewAthletes = api(
 );
 
 export const termReview = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/athletes/:athleteId/term-review" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/athletes/:athleteId/term-review",
+  },
   async (q: TermReviewQuery): Promise<TermReviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -176,6 +188,7 @@ export const termReview = api(
 export const exportTermReview = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/reports/athletes/:athleteId/term-review/export",

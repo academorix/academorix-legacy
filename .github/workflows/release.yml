@@ -86,7 +86,7 @@ jobs:
   mobile-build:
     needs: [box-gate, approve-production]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
-    runs-on: ubuntu-latest # ACA-2115: production on GitHub-hosted runners only
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }} # t5c: the deploy runner line in box-gate.yml
     timeout-minutes: 120
     environment: mobile-production # secrets; the human gate is approve-production above
     env:

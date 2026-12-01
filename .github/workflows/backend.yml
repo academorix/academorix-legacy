@@ -642,7 +642,8 @@ jobs:
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' || github.ref == 'refs/heads/integrate/launch') &&
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' || github.ref == 'refs/heads/main') &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success')
-    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
+    # t5c: the deploy runner line in box-gate.yml (GitHub-hosted today; acx-deploy after the switch pull request).
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }}
     # The waits inside the job add up: rollout up to 240 x 10 s, health 600 s, smoke 600 s (about 60 minutes in the
     # worst case; 100 kept from when it also waited for verify); 45 cancelled a rollout that Encore kept running.
     timeout-minutes: 100

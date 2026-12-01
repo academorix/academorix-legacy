@@ -13,6 +13,13 @@
 # BOX_GATE_POSTERS (repository variable, optional): the logins allowed to post the status; set it to the relay's
 # login so nobody else's status counts. No workflow here holds `statuses: write`, so no run can post its own pass
 # (packages/academorix/cli/__tests__/ci/github-deploy-only.test.mjs pins both).
+#
+# THE DEPLOY RUNNER (CI trim t5c, CTO security ruling + land order option 3, 1 Dec 2026; runbooks/ci.md §0 "The deploy
+# runner"). Every deploy job takes `runs-on: ${{ needs.box-gate.outputs.deploy-runner }}`, so the runner of every
+# deploy is the ONE line `deploy-runner:` below. Today: `ubuntu-latest` (GitHub-hosted, as before t5c). The switch
+# to `acx-deploy` (the dedicated, ephemeral deploy runner on box 2) is a separate one-line pull request, landed only
+# after the owner registered that runner and a dry dispatch showed it picks the job up. No other job may ever target
+# `acx-deploy` (packages/academorix/cli/__tests__/ci/deploy-runner.test.mjs pins both states and that rule).
 name: box gate
 
 on:
@@ -22,6 +29,10 @@ on:
         description: The full commit SHA the caller deploys (a rollback's target, or github.sha)
         type: string
         required: true
+    outputs:
+      deploy-runner:
+        description: The runner label every deploy job runs on (the one line in the job's outputs below)
+        value: ${{ jobs.box-gate.outputs.deploy-runner }}
 
 permissions: {}
 
@@ -34,6 +45,8 @@ jobs:
     permissions:
       contents: read
       statuses: read
+    outputs:
+      deploy-runner: ubuntu-latest # t5c: THE deploy runner line; acx-deploy only via the switch pull request
     steps:
       - uses: actions/checkout@v7
         with:

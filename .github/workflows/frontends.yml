@@ -153,7 +153,8 @@ jobs:
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' && github.ref == 'refs/heads/main')) &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success') &&
       inputs.target != 'edge'
-    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
+    # t5c: the deploy runner line in box-gate.yml (GitHub-hosted today; acx-deploy after the switch pull request).
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }}
     timeout-minutes: 75
     environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) }}
     permissions:
@@ -254,7 +255,7 @@ jobs:
   # The edge Worker (ACA-2088, apps/academorix/docs/src/internal/runbooks/edge.md). After the app deploys (or when they are skipped or
   # failed: the edge shares nothing with their builds). Staging: every push to main and dispatch staging
   # all|edge. Production: dispatch env prod + target edge only, after the owner's /approve; production
-  # `all` runs never touch the edge. GitHub-hosted only (ACA-2115): it carries a deploy credential.
+  # `all` runs never touch the edge. It carries a deploy credential: the deploy runner line in box-gate.yml (t5c).
   edge:
     name: edge ${{ inputs.env == 'prod' && 'production' || 'staging' }}
     needs: [box-gate, approve-production, deploy]
@@ -262,7 +263,7 @@ jobs:
       !cancelled() && needs.box-gate.result == 'success' && github.ref == 'refs/heads/main' &&
       (((inputs.env || 'staging') == 'staging' && contains(fromJSON('["all", "edge"]'), inputs.target || 'all')) ||
       (inputs.env == 'prod' && inputs.target == 'edge' && needs.approve-production.result == 'success'))
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }}
     timeout-minutes: 20
     environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}
     permissions:

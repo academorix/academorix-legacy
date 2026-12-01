@@ -207,7 +207,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'))
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }} # t5c: the deploy runner line in box-gate.yml
     timeout-minutes: 90
     environment: staging
     concurrency:
@@ -262,8 +262,9 @@ jobs:
 
   deploy-production:
     name: deploy production
-    needs: [approve-production]
-    runs-on: ubuntu-latest
+    # box-gate directly as well (it already gates deploy-staging): its output names the deploy runner (t5c).
+    needs: [box-gate, approve-production]
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }}
     timeout-minutes: 150
     environment: production
     concurrency:

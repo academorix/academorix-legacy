@@ -127,7 +127,7 @@ table is in FIG-88's digest): a pull request into `development` **0**; a Renovat
 `development` **0**; a push to `main` about **40–50**, all deploy and release (two box gates, the backend rollout,
 the frontends build and deploy, the edge, changesets, `deploy-plan`); a push to `integrate/launch` about 30
 (dev deploys); a tag `desktop-v*` the desktop builds as before plus 1; the schedules about **2 a day** (the staging
-secrets presence check); everything by hand on our runners **0**.
+secrets presence check); everything by hand on our runners **0**. Per event, this land and after the deploy runner switch: the table at the end of "The deploy runner" below (t5c).
 
 **Required checks after t5 (the ruleset facts).** The repository ruleset named **"main"** (id `27145495`)
 targets `~DEFAULT_BRANCH`, and the default branch is **`development`**, not `main`. It requires **verify** and
@@ -143,6 +143,165 @@ it. After t5:
   blocks their merge; only the owner merges them. Before he does, Lukas confirms box-green on the head and dispatches
   `e2e` once on it (above). The staging deploy that follows the merge waits for `box-gate/green` on the merge commit.
 - `box-green` (Mergify's only condition, `.mergify.yml`) is unchanged.
+
+### The deploy runner `acx-deploy` (t5c, CTO security ruling + land order option 3, 1 Dec 2026)
+
+**Today (this land): every deploy still runs on `ubuntu-latest`.** What t5c adds is the switch point. Every deploy
+job says `runs-on: ${{ needs.box-gate.outputs.deploy-runner }}`, and that output is ONE line in
+`.github/workflows/box-gate.yml` (job `box-gate`, `outputs.deploy-runner`). It has two states only:
+
+- `ubuntu-latest`: GitHub-hosted, as before t5c (this land);
+- `acx-deploy`: the dedicated, ephemeral deploy runner on box 2 (below). **The switch is a separate one-line pull
+  request** (the line, plus `DEPLOY_RUNNER_TODAY` in `deploy-runner.script.mjs`, which pins the state that is live).
+  It lands only after the owner has registered the runner and a dry dispatch shows the runner picks up a job.
+
+The jobs on the line: `backend.yml` `deploy` (the Encore rollout, `skip_tests`), `frontends.yml` `deploy` (build and
+Cloudflare deploy) and `edge`, `infra-platform.yml` `deploy-staging` and `deploy-production`, `release.yml`
+`mobile-build` (EAS build and submit), and `desktop-release.yml` `publish` (the R2 upload). After the switch,
+GitHub-hosted runners remain only for:
+
+- the desktop builds (`desktop-release.yml` `build`: macOS and Windows signing on `desktop-v*` tags; its Linux row
+  too, until a later change moves it);
+- the cheap guards that hold no deploy secret: `box-gate`, the production region guard, `approve-production`,
+  `deploy-plan`, `environment-gate-check`;
+- the staging secrets presence check (`secrets-doctor.yml` `staging`), the infra drift plan, `content-import`,
+  `seed-staging`, and changesets `version` when `CI_RUNNER` is unset.
+
+**Security rules (binding; `packages/academorix/cli/__tests__/ci/deploy-runner.test.mjs` pins them):**
+
+1. Only a deploy job may target `acx-deploy`. No test, e2e, scan, lint, pull-request or Dependabot job ever does: not
+   by label, not by runner group, not by matrix value, not through the line. Never set a runner variable
+   (`CI_RUNNER`, `CI_TEST_RUNNER`, …) to `acx-deploy`.
+2. Every job on the line needs `box-gate` directly (the box's verdict on the exact SHA, t5). It binds a GitHub
+   Environment: `dev`, `staging`, `production`, `mobile-production`, `desktop-staging` or `desktop-production`.
+3. Deploy secrets come only from GitHub Environments, so only a job bound to one gets them. Production keeps the
+   owner's approval (`approve-production`, "Production approval" below).
+4. No workflow holding a deploy job listens to `pull_request`, `pull_request_target`, `merge_group`, `workflow_run`,
+   `workflow_call` or a comment event. Its push branches are named ones (`main`, `integrate/launch`), never a glob,
+   so a Dependabot or Renovate branch never starts one.
+5. The ACA-2115 guard (`prod-jobs-hosted.script.mjs`) accepts the line only when it is GitHub-hosted, or when it is
+   `acx-deploy` and the job binds an Environment. Any other value fails.
+
+**How each deploy job gets its credentials (the same on either runner; no secret in any file):**
+
+| Job | Credentials | From |
+| --- | --- | --- |
+| `backend` `deploy` | `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET`, `DEPLOY_GUARD_TOKEN` | secrets of the `dev` / `staging` / `production` Environment |
+| `frontends` `deploy`, `edge` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the public build keys | secrets of the `dev` / `staging` / `production` Environment |
+| `infra-platform` `deploy-staging` / `deploy-production` | no stored secret: GitHub OIDC → the AWS roles `academorix-infra-deploy-staging` / `-production` (their trust pins this workflow file) | `id-token: write` on the job only |
+| `release` `mobile-build` | `EXPO_TOKEN` | secret of the `mobile-production` Environment |
+| `desktop-release` `publish` | `R2_DOWNLOADS_ACCESS_KEY_ID`, `R2_DOWNLOADS_SECRET_ACCESS_KEY` | secrets of the `desktop-staging` / `desktop-production` Environment |
+
+`HEROUI_AUTH_TOKEN` and `UNIWIND_AUTH_TOKEN` (package installs during a build) are build tokens, not deploy
+credentials. They are not covered by rule 3.
+
+**Is the machine shared? (flagged for the CTO; runner setup not changed by t5c).** Box 2 also hosts three
+`academorix-ci` runners, which run test jobs (§6a), and the browser runner. The dedicated `acx-deploy` user (no sudo,
+`--ephemeral`, its own home) keeps deploy secrets away from other unprivileged users. It does not keep them away from
+root. Any account on box 2 that has root, passwordless sudo or the `docker` group can read a running deploy job's
+environment and files. If the `academorix-ci` runner user on box 2 has any of these, a test job could reach a deploy
+secret during a deploy. **Before the switch, Lukas checks it** (`id <ci runner user>`, `sudo -l -U <ci runner user>`).
+If the user has any of them, the CTO chooses: remove them on box 2, or host `acx-deploy` on a machine with no test
+runner.
+
+#### Setup on box 2: who does what
+
+- **Agents** never create, see or store a registration token, and never register a runner.
+- **The owner creates the registration token.** In GitHub, open the repository's Settings → Actions → Runners →
+  New self-hosted runner (Linux, x64); the token is shown in the `config.sh` line there. It is valid for one hour.
+  The owner hands it to Lukas **out of band**, never into a file in git, a log, an issue or a chat transcript. For an
+  unattended loop the runner needs a fresh token after each job (below), so the owner chooses the mechanism that
+  mints one. A GitHub App or a fine-grained token with *Administration: write* on this repository would call
+  `POST /repos/{owner}/{repo}/actions/runners/registration-token`. Only the root-owned registrar may read that
+  credential, never `acx-deploy`. Until a mechanism exists, the runner takes one job per token Lukas places:
+  **needs owner/Lukas**.
+- **Lukas, on box 2 (not box 1's lane space):**
+  1. Create the service user without sudo and outside the `docker` group:
+     `sudo useradd --create-home --shell /bin/bash acx-deploy`. Then check `id acx-deploy` (no `sudo`, no `docker`).
+  2. Block the instance metadata service for that user, so a deploy job can't borrow box 2's AWS instance role:
+     `sudo iptables -A OUTPUT -m owner --uid-owner acx-deploy -d 169.254.169.254 -j REJECT` (persist it with the
+     box's iptables save).
+  3. As `acx-deploy`, download and unpack the current Actions runner release into `/home/acx-deploy/runner`. Check
+     its SHA-256 against the release page. Install the host tools the deploy steps use: Node 24 via
+     `actions/setup-node`, `aws` CLI v2, `jq`, `git`, `curl`. Rootless Docker is needed only if a CDK stack builds an
+     image asset; the dry dispatch shows whether one does.
+  4. Install `/home/acx-deploy/bin/acx-deploy-once` (mode 0755, owner `acx-deploy`) and the systemd unit below. Then
+     run `sudo systemctl daemon-reload && sudo systemctl enable --now acx-deploy-runner`.
+  5. Place a token as `/home/acx-deploy/registration-token` (owner `acx-deploy`, mode 0600). Use the owner's
+     out-of-band token for the first registration, or let the registrar write one. The script reads the token,
+     registers, and **deletes the file right after registering**.
+  6. Dry dispatch: dispatch a deploy workflow from the switch branch to staging, and check that the job lands on
+     `acx-deploy` (its log's "Runner name"). Then the switch pull request lands.
+
+`/home/acx-deploy/bin/acx-deploy-once`: one registration, one job, a wiped workspace:
+
+```bash
+#!/usr/bin/env bash
+# One ephemeral registration of acx-deploy: wipe the workspace, register with the token file, run one job.
+set -euo pipefail
+R=/home/acx-deploy/runner
+T=/home/acx-deploy/registration-token
+W="${R:?}/_work"
+if [ ! -s "$T" ]; then
+  echo "acx-deploy: no registration token at $T (needs owner/Lukas); waiting" >&2
+  sleep 300
+  exit 1
+fi
+rm -rf -- "${W:?}"
+rm -f -- "$R/.runner" "$R/.credentials" "$R/.credentials_rsaparams"
+# The token goes through the environment, not argv. If this runner version ignores
+# ACTIONS_RUNNER_INPUT_TOKEN, pass --token "$(cat "$T")" instead.
+ACTIONS_RUNNER_INPUT_TOKEN="$(cat "$T")" "$R/config.sh" --unattended \
+  --url "https://github.com/<owner>/<repo>" \
+  --name "acx-deploy-box2-$(date -u +%Y%m%d%H%M%S)" \
+  --ephemeral --no-default-labels --labels acx-deploy --work _work
+rm -f -- "$T"
+exec "$R/run.sh"
+```
+
+`/etc/systemd/system/acx-deploy-runner.service`: the loop. Each run of the script is one job; systemd starts the
+next registration when it ends. The unit holds no token. A registrar, if the owner provides one, runs as root in
+`ExecStartPre=+…` and writes the token file 0600 for `acx-deploy`.
+
+```ini
+[Unit]
+Description=GitHub Actions deploy runner acx-deploy (ephemeral: one job per registration)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=acx-deploy
+Group=acx-deploy
+WorkingDirectory=/home/acx-deploy/runner
+ExecStart=/home/acx-deploy/bin/acx-deploy-once
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/home/acx-deploy
+
+[Install]
+WantedBy=multi-user.target
+```
+
+One runner runs one job at a time. Deploys queue behind each other: a backend rollout can take up to 100 minutes,
+and the edge waits for the frontends deploy. If the queue hurts, Lukas registers a second instance (another unit,
+another runner folder), with the same label and the same rules.
+
+**Hosted minutes per event (t5c; estimate, hosted Linux minutes, a job bills at least 1 minute).**
+
+| Event | this land (deploys on `ubuntu-latest`) | after the `acx-deploy` switch |
+| --- | --- | --- |
+| push to `main` | about 40–50: the deploys + 2 box gates + `deploy-plan` + changesets `version` | about 3–5: box gates, `deploy-plan`, `version` (0 if `CI_RUNNER` is set) |
+| push to `development` | 0 | 0 |
+| push to `integrate/launch` | about 30 (dev deploys + box gates) | about 2 (box gates) |
+| pull request into `main` | about 1 (`deploy-plan`) | about 1 |
+| pull request into `development` | 0 | 0 |
+| tag `desktop-v*` | the desktop builds (Linux, Windows ×2, macOS at ×10) + box gate + publish | the desktop builds + box gate (publish on `acx-deploy`) |
+| schedule | about 1–2 a day (`secrets-doctor` `staging`) | the same |
+| Dependabot / Renovate pull request | 0 (into `main`: `deploy-plan` about 1) | the same |
+| a production run by hand | region guard + approval wait (up to 60) + the deploy | region guard + approval wait; the deploy 0 |
 
 ## 1. The gates
 

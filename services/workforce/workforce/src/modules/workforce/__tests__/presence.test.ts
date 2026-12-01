@@ -14,7 +14,7 @@ import {
   PresenceChallengeRow,
   PresenceProofRow,
 } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 
 /*
  * ACA-1975, presence proof: a bound phone answers a one-time challenge with its biometric-gated key and the server keeps only a

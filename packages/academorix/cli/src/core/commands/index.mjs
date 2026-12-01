@@ -87,6 +87,12 @@ export const commands = [
     load: () => import("./check/encore-reexports.command.mjs"),
   },
   {
+    group: "check",
+    name: "service-data-imports",
+    summary: "fail when a service imports another service's database code or audit publisher",
+    load: () => import("./check/service-data-imports.command.mjs"),
+  },
+  {
     group: "structure",
     name: "stale",
     summary:

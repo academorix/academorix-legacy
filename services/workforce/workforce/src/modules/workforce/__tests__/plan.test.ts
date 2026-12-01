@@ -13,7 +13,7 @@ import {
   TemplateRow,
 } from "../../../database/entities/entities";
 import { workforceRotaPublished } from "../functions/events";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { weekdayOf } from "../functions/rules.function";
 
 /*

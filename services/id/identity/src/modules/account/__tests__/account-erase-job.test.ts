@@ -16,7 +16,7 @@ import {
   eraseThreshold,
 } from "../actions/account-erase-job.action";
 import { db } from "../../../infra/database";
-import { retentionWindowDays } from "../../../../../../academorix/marketing/src/modules/website_leads/services/retention-window.service";
+import { retentionWindowDays } from "../../identity/services/retention-window.service";
 
 /*
  * S.64: the erase cron anonymises an account once, in one transaction, and never again — a past

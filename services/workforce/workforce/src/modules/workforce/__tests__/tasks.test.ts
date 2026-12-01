@@ -7,7 +7,7 @@ import type { AuthData } from "../../../../../../platform/service-kit/auth-data"
 import { authAs, grant, idem, testSlug } from "../../../../../../platform/service-kit/testing";
 import { _resetModuleCache } from "../functions/authz.function";
 import { AssignmentRow, ShiftRow, TaskRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { TASKS_PER_SHIFT_MAX } from "../functions/rules-tasks";
 
 /*

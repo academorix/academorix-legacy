@@ -30,7 +30,7 @@ import {
 } from "../../../../../service-kit/step-up";
 import { roleChangeIntents } from "../functions/role-notices.function";
 import { scopeChanged, type ScopeChangedV1 } from "../../../../../tenancy/src/infra/topics";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import {
   can,
   requirePermission,

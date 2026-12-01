@@ -327,7 +327,7 @@
    "files": 734,
    "source": 344,
    "tests": 107,
-   "lines": 89740,
+   "lines": 89858,
    "database": null,
    "tables": []
   },
@@ -821,7 +821,7 @@
    "files": 32,
    "source": 21,
    "tests": 6,
-   "lines": 3629,
+   "lines": 3641,
    "database": "calendar_sync",
    "tables": [
     "busy_items",
@@ -845,7 +845,7 @@
    "files": 66,
    "source": 44,
    "tests": 14,
-   "lines": 11728,
+   "lines": 11729,
    "database": "competition",
    "tables": [
     "comp_athletes",
@@ -876,7 +876,7 @@
    "files": 139,
    "source": 85,
    "tests": 38,
-   "lines": 37647,
+   "lines": 37654,
    "database": "facilities",
    "tables": [
     "camera_arm_leases",
@@ -927,7 +927,7 @@
    "files": 61,
    "source": 30,
    "tests": 24,
-   "lines": 9820,
+   "lines": 9827,
    "database": "frontdesk",
    "tables": [
     "approvals",
@@ -954,7 +954,7 @@
    "files": 184,
    "source": 90,
    "tests": 64,
-   "lines": 43904,
+   "lines": 43910,
    "database": "people",
    "tables": [
     "athlete_consents",
@@ -1152,7 +1152,7 @@
    "files": 137,
    "source": 60,
    "tests": 57,
-   "lines": 27454,
+   "lines": 27465,
    "database": "safety",
    "tables": [
     "access_log",
@@ -1192,7 +1192,7 @@
    "files": 127,
    "source": 77,
    "tests": 27,
-   "lines": 21902,
+   "lines": 21908,
    "database": "development",
    "tables": [
     "assessments",
@@ -1363,10 +1363,10 @@
     "os:integrations"
    ],
    "shell": false,
-   "files": 67,
-   "source": 47,
+   "files": 68,
+   "source": 48,
    "tests": 14,
-   "lines": 9854,
+   "lines": 10008,
    "database": "wearables",
    "tables": [
     "athlete_placements",
@@ -1425,7 +1425,7 @@
    "files": 233,
    "source": 112,
    "tests": 66,
-   "lines": 64464,
+   "lines": 64491,
    "database": "marketing",
    "tables": [
     "audiences",
@@ -1573,7 +1573,7 @@
    "files": 416,
    "source": 217,
    "tests": 146,
-   "lines": 90681,
+   "lines": 90723,
    "database": "assistant",
    "tables": [
     "ai_drafts",
@@ -1646,10 +1646,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 236,
-   "source": 127,
-   "tests": 88,
-   "lines": 36543,
+   "files": 238,
+   "source": 128,
+   "tests": 89,
+   "lines": 36629,
    "database": null,
    "tables": []
   },
@@ -1666,7 +1666,7 @@
    "files": 331,
    "source": 159,
    "tests": 112,
-   "lines": 74380,
+   "lines": 74402,
    "database": "commerce",
    "tables": [
     "attendance_marks",
@@ -1936,7 +1936,7 @@
    "files": 151,
    "source": 72,
    "tests": 59,
-   "lines": 28700,
+   "lines": 28705,
    "database": "files",
    "tables": [
     "erasure_certificates",
@@ -2003,10 +2003,10 @@
     "os:security-center"
    ],
    "shell": false,
-   "files": 437,
+   "files": 438,
    "source": 218,
-   "tests": 159,
-   "lines": 90791,
+   "tests": 160,
+   "lines": 91074,
    "database": "identity",
    "tables": [
     "account",
@@ -2098,7 +2098,7 @@
    "files": 217,
    "source": 104,
    "tests": 81,
-   "lines": 45253,
+   "lines": 45260,
    "database": "notifications",
    "tables": [
     "academy_defaults",
@@ -2248,7 +2248,7 @@
    "files": 170,
    "source": 88,
    "tests": 64,
-   "lines": 30654,
+   "lines": 30673,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2285,7 +2285,7 @@
    "files": 409,
    "source": 200,
    "tests": 135,
-   "lines": 92481,
+   "lines": 92560,
    "database": "tenancy",
    "tables": [
     "academy_invites",
@@ -2402,7 +2402,7 @@
    "files": 27,
    "source": 19,
    "tests": 5,
-   "lines": 3006,
+   "lines": 3012,
    "database": "webhooks",
    "tables": [
     "webhook_deliveries",
@@ -2500,16 +2500,16 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8066,
-    "source": 4084,
+    "files": 8067,
+    "source": 4085,
     "tests": 1655,
-    "lines": 1209365
+    "lines": 1209711
    },
    "care": {
     "files": 496,
     "source": 270,
     "tests": 125,
-    "lines": 80286
+    "lines": 80297
    },
    "community": {
     "files": 228,
@@ -2521,13 +2521,13 @@
     "files": 166,
     "source": 122,
     "tests": 32,
-    "lines": 28720
+    "lines": 28721
    },
    "desk": {
     "files": 342,
     "source": 136,
     "tests": 63,
-    "lines": 33423
+    "lines": 33430
    },
    "id": {
     "files": 39,
@@ -2539,13 +2539,13 @@
     "files": 1218,
     "source": 747,
     "tests": 230,
-    "lines": 249818
+    "lines": 249819
    },
    "pay": {
     "files": 106,
     "source": 47,
     "tests": 13,
-    "lines": 12349
+    "lines": 12351
    },
    "planner": {
     "files": 16,
@@ -2554,10 +2554,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4883,
-    "source": 2574,
-    "tests": 1380,
-    "lines": 718315
+    "files": 4886,
+    "source": 2575,
+    "tests": 1382,
+    "lines": 718811
    },
    "shop": {
     "files": 69,
@@ -2569,13 +2569,13 @@
     "files": 180,
     "source": 121,
     "tests": 25,
-    "lines": 25768
+    "lines": 25774
    },
    "sites": {
     "files": 744,
     "source": 394,
     "tests": 113,
-    "lines": 136258
+    "lines": 136279
    },
    "studio": {
     "files": 313,
@@ -2593,7 +2593,7 @@
     "files": 371,
     "source": 236,
     "tests": 92,
-    "lines": 90216
+    "lines": 90223
    },
    "vision": {
     "files": 420,
@@ -2613,13 +2613,13 @@
     "files": 753,
     "source": 368,
     "tests": 251,
-    "lines": 169211
+    "lines": 169312
    },
    "notify": {
     "files": 458,
     "source": 269,
     "tests": 134,
-    "lines": 97965
+    "lines": 97972
    },
    "os:access": {
     "files": 128,
@@ -2649,7 +2649,7 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 82453
+    "lines": 82532
    },
    "os:devices": {
     "files": 73,
@@ -2661,49 +2661,49 @@
     "files": 299,
     "source": 156,
     "tests": 78,
-    "lines": 71619
+    "lines": 71646
    },
    "os:files": {
     "files": 151,
     "source": 72,
     "tests": 59,
-    "lines": 28700
+    "lines": 28705
    },
    "os:identity": {
-    "files": 479,
+    "files": 480,
     "source": 241,
-    "tests": 172,
-    "lines": 95590
+    "tests": 173,
+    "lines": 95873
    },
    "os:integrations": {
-    "files": 67,
-    "source": 47,
+    "files": 68,
+    "source": 48,
     "tests": 14,
-    "lines": 9854
+    "lines": 10008
    },
    "os:marketing": {
     "files": 233,
     "source": 112,
     "tests": 66,
-    "lines": 64464
+    "lines": 64491
    },
    "os:pricing": {
     "files": 292,
     "source": 134,
     "tests": 100,
-    "lines": 67357
+    "lines": 67378
    },
    "os:scheduling-calendar": {
     "files": 268,
     "source": 146,
     "tests": 81,
-    "lines": 61642
+    "lines": 61661
    },
    "os:security-center": {
-    "files": 437,
+    "files": 438,
     "source": 218,
-    "tests": 159,
-    "lines": 90791
+    "tests": 160,
+    "lines": 91074
    },
    "os:settings": {
     "files": 143,
@@ -2715,25 +2715,25 @@
     "files": 195,
     "source": 104,
     "tests": 69,
-    "lines": 33252
+    "lines": 33271
    },
    "os:tasks-approvals": {
     "files": 61,
     "source": 30,
     "tests": 24,
-    "lines": 9820
+    "lines": 9827
    },
    "os:tenancy": {
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 82453
+    "lines": 82532
    },
    "os:unknown": {
-    "files": 14374,
-    "source": 7477,
-    "tests": 2907,
-    "lines": 2117180
+    "files": 14376,
+    "source": 7478,
+    "tests": 2908,
+    "lines": 2117457
    },
    "os:verification": {
     "files": 58,
@@ -2745,7 +2745,7 @@
     "files": 27,
     "source": 19,
     "tests": 5,
-    "lines": 3006
+    "lines": 3012
    },
    "processor": {
     "files": 7,
@@ -2763,7 +2763,7 @@
     "files": 738,
     "source": 416,
     "tests": 233,
-    "lines": 153763
+    "lines": 153805
    },
    "ui": {
     "files": 144,
@@ -2776,12 +2776,12 @@
  "matrix": {
   "academorix": {
    "academorix": {
-    "links": 1798,
-    "sites": 2457
+    "links": 1799,
+    "sites": 2458
    },
    "platform": {
-    "links": 2470,
-    "sites": 3761
+    "links": 2472,
+    "sites": 3764
    },
    "unplaced": {
     "links": 99,
@@ -2843,7 +2843,7 @@
   "platform": {
    "platform": {
     "links": 2242,
-    "sites": 3553
+    "sites": 3555
    },
    "unplaced": {
     "links": 76,
@@ -27908,7 +27908,7 @@
     46,
     229,
     305,
-    486
+    493
    ],
    "from": "services/academy/front-desk",
    "to": "services/academy/scheduling",
@@ -27936,7 +27936,7 @@
     48,
     67,
     400,
-    470
+    477
    ],
    "from": "services/academy/front-desk",
    "to": "services/care/safety",
@@ -27960,9 +27960,9 @@
   },
   {
    "path": "services/academy/front-desk/reception.ts",
-   "line": 482,
+   "line": 489,
    "lines": [
-    482
+    489
    ],
    "from": "services/academy/front-desk",
    "to": "services/academy/people",
@@ -39589,7 +39589,7 @@
    "lines": [
     108,
     110,
-    1141
+    1142
    ],
    "from": "services/platform/notifications",
    "to": "services/academy/people",
@@ -39614,9 +39614,9 @@
   },
   {
    "path": "services/platform/notifications/api.ts",
-   "line": 1036,
+   "line": 1037,
    "lines": [
-    1036
+    1037
    ],
    "from": "services/platform/notifications",
    "to": "services/academy/scheduling",
@@ -41502,9 +41502,9 @@
    "lines": [
     71,
     167,
-    230,
-    252,
-    290
+    236,
+    258,
+    296
    ],
    "from": "services/platform/support",
    "to": "services/platform/tenancy",
@@ -138063,13 +138063,13 @@
   },
   {
    "path": "services/platform/tenancy/signup.ts",
-   "line": 37,
+   "line": 38,
    "lines": [
-    37,
     38,
     39,
-    48,
-    59
+    40,
+    49,
+    60
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/tenancy",
@@ -138695,7 +138695,7 @@
    "linksIn": 1270,
    "sitesIn": 1462,
    "shellIn": 0,
-   "kernelOut": 2470,
+   "kernelOut": 2472,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",

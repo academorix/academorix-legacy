@@ -133,7 +133,7 @@ const catalogs = ACADEMORIX_CATALOGS as Record<string, Record<string, string>>;
 const en = catalogs.en ?? {};
 const ur = catalogs.ur ?? {};
 const RTL_UNAPPROVED = ["ur", "fa"] as const;
-const BIDI_CONTROLS = /[‎‏‪-‮⁦-⁩]/;
+const BIDI_CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 const KEY = "familyConsent.settings.row";
 
 const escapeHtml = (s: string): string =>

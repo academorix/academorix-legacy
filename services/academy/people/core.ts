@@ -11,14 +11,16 @@ import {
 } from "@academorix/domain";
 
 import { DeadlockException } from "@mikro-orm/core";
+import { warn } from "encore.dev/log";
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { identity, tenancy } from "~encore/clients";
+import { identity, safety, tenancy } from "~encore/clients";
 import { coded } from "../../lib/errors";
 import { carryReturnHoldByAddress } from "./return-hold-address-key";
 
 import type { AuthData } from "../../lib/auth-data";
+import { authAs } from "../../lib/synthetic-auth";
 import { can } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -786,7 +788,8 @@ export async function returnHeldIn(em: EntityManager, userId: string): Promise<b
 /**
  * Open the person's return hold in the academy (ACA-2769 b1) from identity's record of the end,
  * when people did not open it at the removal, and put every link of theirs that could grant back to
- * `pending_claim`. An open hold is left as it is.
+ * `pending_claim`. An open hold is left as it is. ACA-2769: safety hears it at once, for those
+ * children and the whole academy: no code the person issued releases a child any more.
  */
 export async function holdReturn(
   tenantId: string,
@@ -794,7 +797,7 @@ export async function holdReturn(
   end: { endedAt: string | null; endCause: string | null },
 ): Promise<void> {
   const cause = isGuardianEndCause(end.endCause) ? end.endCause : "removed";
-  await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+  const held = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const tenantUuid = fromPublicId("tenant", tenantId);
     const userUuid = fromPublicId("user", userId);
     await em.execute(
@@ -806,13 +809,29 @@ export async function holdReturn(
        WHERE guardian_return_holds.cleared_at IS NOT NULL`,
       [tenantUuid, userUuid, end.endedAt, cause],
     );
-    await em.execute(
+    const moved = await em.execute<{ athlete_id: string }[]>(
       `UPDATE guardian_links SET status = 'pending_claim', updated_at = now()
         WHERE tenant_id = ?::uuid AND user_id = ?::uuid
-          AND status IN ('active', 'pending_confirmation')`,
+          AND status IN ('active', 'pending_confirmation')
+        RETURNING athlete_id::text AS athlete_id`,
       [tenantUuid, userUuid],
     );
+    const ids = moved.map((r) => toPublicId("athlete", r.athlete_id));
+    const seqs = await factsSeqs(em, ids);
+    return ids.map((athleteId) => ({ athleteId, seq: seqs.get(athleteId) ?? null }));
   });
+  // The hold opened (or stood): the person's live codes stop releasing anyone. Fail-soft here:
+  // verifyPickup's own issuer check (people's answer) refuses them meanwhile.
+  await endGuardianPickupInSafety(
+    tenantId,
+    userId,
+    held,
+    authAs({ tenantID: tenantId, name: "Return hold" }),
+  ).catch((e: unknown) =>
+    warn("holdReturn: safety pickup end failed", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    }),
+  );
 }
 
 /**
@@ -871,6 +890,12 @@ export async function afterGuardianLinked(
   // An invitee with no child left: drop the pending membership so verifying admits no one.
   if (kind === "unlinked" && any === 0)
     await identity.removePendingMembership({ userId, tenantId }).catch(() => undefined);
+  // ACA-2769: the athlete's facts_seq and the link's status read as one committed state (FOR SHARE
+  // waits for an uncommitted link writer). Followers apply only a newer seq per child and guardian.
+  // An "unlinked" whose link is active again by now is superseded: the re-link publishes the
+  // current state itself, so this one is not sent (it would carry the re-link's seq).
+  const snap = await linkSnapshot(tenantId, athleteId, userId);
+  if (kind === "unlinked" && snap?.status === "active") return true;
   await guardianLinked.publish({
     version: 1,
     dedupeKey: `guardian.${kind}:${athleteId}:${userId}:${Date.now()}`,
@@ -879,9 +904,69 @@ export async function afterGuardianLinked(
     userId,
     kind,
     childCount: active,
+    ...(snap ? { seq: snap.seq } : {}),
     occurredAt: new Date().toISOString(),
   });
   return true;
+}
+
+/**
+ * The athlete's `facts_seq` and one guardian's link status, read together under the athlete's
+ * row share lock (ACA-2769): the seq a `guardian-linked` event carries. Null when the athlete is
+ * not found. Ids only.
+ */
+async function linkSnapshot(
+  tenantId: string,
+  athleteId: string,
+  userId: string,
+): Promise<{ seq: number; status: string | null } | null> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ seq: string; status: string | null }[]>(
+      `SELECT a.facts_seq::text AS seq, gl.status
+         FROM athletes a
+         LEFT JOIN guardian_links gl ON gl.athlete_id = a.id AND gl.user_id = ?::uuid
+        WHERE a.id = ?::uuid
+        FOR SHARE OF a`,
+      [fromPublicId("user", userId), fromPublicId("athlete", athleteId)],
+    ),
+  ).catch(() => []);
+  const r = rows[0];
+  return r ? { seq: Number(r.seq), status: r.status } : null;
+}
+
+/**
+ * Tell safety at once that the person's guardian links ended or their return hold opened
+ * (ACA-2769, SAFEGUARDING), without waiting for `guardian-linked`: safety drops each child's
+ * guardian row, cancels their live codes, suspends the people they added, and cancels every live
+ * code they issued anywhere in the academy. Ids and seqs only.
+ *
+ * @param tenantId - the academy.
+ * @param userId - the person (`usr_…`).
+ * @param athletes - the children whose link just ended, each with the seq of the end.
+ * @param authData - who acts (omit inside a request: the caller's AuthData travels).
+ * @returns safety's counts.
+ */
+export async function endGuardianPickupInSafety(
+  tenantId: string,
+  userId: string,
+  athletes: { athleteId: string; seq: number | null }[],
+  authData?: AuthData,
+): Promise<{ linksEnded: number; codesCancelled: number; peopleSuspended: number }> {
+  return safety.endGuardianPickup({ userId, athletes }, authData ? { authData } : undefined);
+}
+
+/** The athletes' `facts_seq` now (inside the writer's transaction: the seq of its write). */
+export async function factsSeqs(
+  em: EntityManager,
+  athleteIds: readonly string[],
+): Promise<Map<string, number>> {
+  if (athleteIds.length === 0) return new Map();
+  const rows = await em.execute<{ id: string; seq: string }[]>(
+    `SELECT id::text AS id, facts_seq::text AS seq FROM athletes
+      WHERE id IN (${athleteIds.map(() => "?::uuid").join(", ")})`,
+    athleteIds.map((id) => fromPublicId("athlete", id)),
+  );
+  return new Map(rows.map((r) => [toPublicId("athlete", r.id), Number(r.seq)]));
 }
 
 export async function publishRegistered(

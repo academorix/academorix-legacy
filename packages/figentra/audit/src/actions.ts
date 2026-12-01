@@ -1490,6 +1490,24 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // ACA-2769: a person suspended because the guardian who added them lost their link, confirmed
+  // again by a remaining guardian (ids only).
+  "pickup_person.reconfirmed": a(
+    "Pickup person confirmed again",
+    "safety",
+    "pickup_person",
+    "transition",
+    "safeguarding",
+  ),
+  // ACA-2769: a guardian's link to a child ended (or their return hold opened): their live codes
+  // cancelled and the people they added suspended (counts only, never a name or a reason).
+  "pickup_access.guardian_ended": a(
+    "Removed guardian's pickup access ended",
+    "safety",
+    "pickup_person",
+    "transition",
+    "safeguarding",
+  ),
   "incident.reported": a("Incident reported", "safety", "incident", "create", "safeguarding"),
   "safeguarding_case.raised": a(
     "Concern raised",

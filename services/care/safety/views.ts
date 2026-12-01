@@ -114,12 +114,18 @@ export function toDomainAuth(a: Authorisation): PickupAuthorisation {
     addedBy: a.addedBy as never,
     addedAt: iso(a.addedAt)!,
     revokedAt: iso(a.revokedAt),
+    suspendedAt: iso(a.suspendedAt ?? null),
   };
 }
 
 export function personView(a: Authorisation): PickupPersonWire {
   const d = toDomainAuth(a);
-  return { ...d, days: d.days ? [...d.days] : null, state: authorisationState(d, new Date()) };
+  return {
+    ...d,
+    days: d.days ? [...d.days] : null,
+    suspendedAt: d.suspendedAt ?? null,
+    state: authorisationState(d, new Date()),
+  };
 }
 
 /** A code row as the domain sees it (`code` is the entered / issued digits when known). */

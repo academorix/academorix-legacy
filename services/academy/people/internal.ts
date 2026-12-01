@@ -974,6 +974,51 @@ export const residencyProof = api(
     }),
 );
 
+/** `POST /internal/people/athlete-guardians` request (ACA-2769). */
+export interface ReleasingGuardiansRequest {
+  /** The child at the desk (`ath_…`). */
+  athleteId: string;
+}
+
+/** The child's currently linked guardians: user ids only. */
+export interface ReleasingGuardiansWire {
+  /** Every CURRENTLY linked guardian (status `active`): whose codes may release the child. */
+  userIds: string[];
+  /**
+   * Of those, the guardians the academy lets collect the child themself (`canPickUp` on their
+   * link; ACA-2769 d1b). A guardian whose pickup is off here is never released: not by a code made
+   * out to them, not from the list, not on the person path.
+   */
+  collectorUserIds: string[];
+}
+
+/**
+ * Who is a CURRENTLY linked guardian of one child in the caller's academy (status `active`; never
+ * pending, suspended or ended), ids only. safety's verifyPickup asks this at the desk (ACA-2769,
+ * SAFEGUARDING): people is the source of truth, so a code from a guardian whose link ended is
+ * refused even when safety's copy is stale (an "unlinked" delayed, lost or out of order). Also who
+ * of them may collect the child themself (`canPickUp`, read here at decision time, never from
+ * safety's copy). Bound by the caller's AuthData (RLS); an unknown or other academy's child answers
+ * empty lists.
+ */
+export const releasingGuardiansInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/athlete-guardians" },
+  async (req: ReleasingGuardiansRequest): Promise<ReleasingGuardiansWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.find(GuardianLinkRow, { athleteId: req.athleteId as never, status: "active" }),
+      );
+      return {
+        userIds: [...new Set(rows.map((r) => r.userId as string))],
+        collectorUserIds: [
+          ...new Set(rows.filter((r) => r.canPickUp === true).map((r) => r.userId as string)),
+        ],
+      };
+    }),
+);
+
 /**
  * Every active guardian ↔ child link in one academy (ids only), for system jobs that address
  * families — the weekly family digest (spec 057 V.42) reaches guardians with no invoice too.

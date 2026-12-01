@@ -98,6 +98,12 @@ export interface GuardianLinkedV1 {
   kind: "linked" | "unlinked";
   /** The guardian's remaining linked children in this tenant (0 ⇒ revoke the role). */
   childCount: number;
+  /**
+   * ACA-2769: the athlete's `facts_seq` after this link change (every link write bumps it under
+   * the athlete's row lock, so it follows commit order). A follower ignores an event whose seq is
+   * not newer than the last one it applied for this child and guardian. Absent on older events.
+   */
+  seq?: number;
   occurredAt: string;
 }
 

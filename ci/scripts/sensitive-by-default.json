@@ -1,39 +1,6 @@
 {
-  "note": "Trace leak lane 1 (ACA-2952, CTO 1 Dec 2026; ci/scripts/check-sensitive-credential-fields.mjs, modes `exposed` and `token-paths`; docs/standards/security.md). Encore records every request header (Authorization, Cookie), every response header (Set-Cookie) and the payload of an endpoint that is not `sensitive`, so EVERY exposed endpoint says `sensitive: true`. `public` is the strict allow-list of exposed endpoints that stay recorded: no credential, no cookie or Authorization (machine probes and static metadata only), no personal data; an endpoint with `auth: true` is never listed (it receives Authorization or the cookie by definition). `tokenPaths.baseline` is the temporary list of paths that carry a bearer value in a path segment (Encore records the URL path even on a sensitive endpoint); each is removed by trace-leak lane 2 (F3) and the list only shrinks. `tokenPaths.reviewed` is a `key` or `code` segment that names a thing (a setting, a form, a sport), never a credential.",
-  "public": [
-    {
-      "endpoint": "GET /health",
-      "reason": "the Better Stack uptime probe: no credential, no cookie (a monitor, not a browser), returns { ok, revision } only"
-    },
-    {
-      "endpoint": "GET /health/deep",
-      "reason": "the status-page probe: no credential, no cookie, returns component words and a time, no tenant, person or host"
-    },
-    {
-      "endpoint": "GET /health/pubsub",
-      "reason": "the Pub/Sub delivery monitor: no credential, no cookie, returns ok/status words and a time"
-    },
-    {
-      "endpoint": "GET /health/payments-webhook",
-      "reason": "the payments webhook monitor: no credential, no cookie, returns ok and check words, no data"
-    },
-    {
-      "endpoint": "GET /oauth/jwks",
-      "reason": "the OAuth public signing keys, fetched by MCP / OAuth clients without a credential; public keys only, no personal data"
-    },
-    {
-      "endpoint": "GET /oauth/metadata",
-      "reason": "the OAuth authorization-server metadata document, static and public, fetched by clients without a credential"
-    },
-    {
-      "endpoint": "GET /.well-known/oauth-protected-resource",
-      "reason": "RFC 9728 protected-resource metadata, static and public, fetched by MCP clients before they hold a credential"
-    },
-    {
-      "endpoint": "GET /.well-known/oauth-protected-resource/mcp",
-      "reason": "RFC 9728 protected-resource metadata for the MCP resource, static and public, fetched before a credential exists"
-    }
-  ],
+  "note": "Trace leak lane 1 (ACA-2952, CTO 1 Dec 2026; ci/scripts/check-sensitive-credential-fields.mjs, modes `exposed` and `token-paths`; docs/standards/security.md). Encore records every request header (Authorization, Cookie), every response header (Set-Cookie) and the payload of an endpoint that is not `sensitive`, so EVERY exposed endpoint says `sensitive: true`. `public` is EMPTY (CTO 1 Dec 2026, trace leak f1c: the 4 /health probes, /oauth/jwks, /oauth/metadata and the 2 /.well-known/oauth-protected-resource documents are sensitive too, because a signed-in browser sends the cross-subdomain session cookie to every endpoint on the API host). A new entry needs `auth: false`, no credential and no personal data on its wire, and a `proof` ({ \"host\": \"<hostname>\", \"evidence\": \"<where the host is configured, why no browser cookie reaches it>\" }) that the endpoint is served only on a host no browser cookie is scoped to; a bare `reason` is not proof, and a host under academorix.com, academorix.online or localhost is refused. `tokenPaths.baseline` is the temporary list of paths that carry a bearer value in a path segment (Encore records the URL path even on a sensitive endpoint); each is removed by trace-leak lane 2 (F3) and the list only shrinks. `tokenPaths.reviewed` is a `key` or `code` segment that names a thing (a setting, a form, a sport), never a credential.",
+  "public": [],
   "tokenPaths": {
     "baseline": [
       {

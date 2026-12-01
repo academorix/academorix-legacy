@@ -23,6 +23,13 @@
   never stored, so a hold is re-keyed only when the same address comes back (in the same transaction
   as the match); rotating without the previous value readable leaves a hold keyed under the old value
   matching no one (runbook: `docs/runbooks/integrations-and-secrets.md`).
+- A guardian's return (ACA-2769 k2): the readmission payload (`GET /people/invites/:id/readmission`)
+  carries `confirmTier` (`standard` | `safeguarding_lead` | `no_safeguarding_lead`, from the same tier
+  the confirm checks plus iam's `safeguardingLeadHolders`), so the console never recomputes who may
+  confirm. A confirmed return is audited `family_invite.readmission_confirmed`, a staff revoke or the
+  person's decline of a waiting one `family_invite.readmission_declined`: ids and the category word
+  (class `pii`) only. The safeguarding lead reads both, and nothing else, at audit's
+  `GET /audit/readmissions`.
 
 ## PII
 

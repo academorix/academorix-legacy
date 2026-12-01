@@ -38408,5 +38408,8 @@
   "console.people.guardianReturn.category.removed": "Retrait de l'académie",
   "console.people.guardianReturn.category.left": "Départ de l'académie",
   "console.people.guardianReturn.category.deprovisioned": "Accès retiré par l'organisation",
-  "console.people.guardianReturn.category.account_deleted": "Compte supprimé"
+  "console.people.guardianReturn.category.account_deleted": "Compte supprimé",
+  "console.people.guardianReturn.tier.safeguardingLead": "Ce retour nécessite votre responsable de la protection de l’enfance",
+  "console.people.guardianReturn.tier.noSafeguardingLead": "Désignez d’abord un responsable de la protection de l’enfance dans Paramètres → Protection de l’enfance",
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Ouvrir les paramètres de protection de l’enfance"
 }

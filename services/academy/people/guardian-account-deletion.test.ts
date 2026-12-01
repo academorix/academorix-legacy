@@ -277,7 +277,12 @@ describe("account deletion with guardian links (ACA-2769 c1)", () => {
     );
     expect(readmitted).toHaveLength(1);
     expect(readmitted[0]!.actor.userId).toBe(A.frontDesk.userID);
-    expect(JSON.stringify(readmitted[0]!.changes)).not.toMatch(/account_deleted|deleted/);
+    // k2 ADDITIONS (2): the category word only (for the DSL's readmission view), never a detail.
+    expect(readmitted[0]!.changes.map((c) => c.field)).toEqual(["status", "category"]);
+    expect(readmitted[0]!.changes.find((c) => c.field === "category")?.after).toBe(
+      "account_deleted",
+    );
+    expect(readmitted[0]!.reason).toBeNull();
     await people.acceptFamilyInvite(
       { id: inviteId, idempotencyKey: idem() },
       { authData: A.guardianAuth(fresh) },

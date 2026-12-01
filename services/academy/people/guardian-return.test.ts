@@ -19,6 +19,9 @@
  * lead (the DSL rota's keys) next to `guardians.manage`; front desk alone, and owner / admin without a
  * `dsl` grant, are refused; the DSL and an owner / admin with the oversight grant confirm; a `left`
  * return is confirmed with the normal permission; the payload never carries a reason.
+ * And the k2 ADDITIONS: the payload's value-free `confirmTier` (standard | safeguarding_lead |
+ * no_safeguarding_lead; an academy with no lead says so) and the `family_invite.readmission_declined`
+ * line (ids and the category) when staff revoke a waiting return; the hold stays.
  * Runtime: Encore test (people + identity + iam, real handlers and RLS). Run under the suite lock.
  */
 import { randomUUID } from "node:crypto";
@@ -267,6 +270,7 @@ describe("a removed guardian comes back only through a fresh invite staff confir
 
     const view = await people.guardianReturn({ id: inviteId }, { authData: A.frontDesk });
     expect(Object.keys(view).sort()).toEqual([
+      "confirmTier",
       "confirmedAt",
       "earlierEnd",
       "guardianUserId",
@@ -466,16 +470,24 @@ describe("a removed guardian comes back only through a fresh invite staff confir
       );
       expect(out.confirmedAt).not.toBeNull();
       expect(Object.keys(out).sort()).toEqual([
+        "confirmTier",
         "confirmedAt",
         "earlierEnd",
         "guardianUserId",
         "inviteId",
         "status",
       ]);
+      expect(out.confirmTier).toBe("standard");
       expect(Object.keys(out.earlierEnd).sort()).toEqual(["category", "on"]);
       expect(entries).toHaveLength(1);
       expect(entries[0]!.reason).toBeNull();
-      expect(JSON.stringify(entries[0]!.changes)).not.toMatch(/removed|left|deprovisioned|deleted/);
+      // k2 ADDITIONS (2): the line carries the status and the category word (for the DSL's
+      // readmission view), never a reason, a date or anything else.
+      expect(entries[0]!.changes.map((c) => c.field)).toEqual(["status", "category"]);
+      expect(entries[0]!.changes.find((c) => c.field === "category")).toMatchObject({
+        after: "left",
+        class: "pii",
+      });
     });
 
     it("k1v: a merge of a removed account into one that left keeps the removal's tier", async () => {
@@ -504,6 +516,74 @@ describe("a removed guardian comes back only through a fresh invite staff confir
         { authData: dslAt() },
       );
       expect(out.confirmedAt).not.toBeNull();
+    });
+  });
+
+  describe("the confirm surface's case (ACA-2769 k2 ADDITIONS (1))", () => {
+    it("a removal in an academy with no safeguarding lead says so, and front desk still can't confirm it", async () => {
+      // Nobody in A holds a `dsl` grant in iam (the test world's staff are synthetic AuthData).
+      expect((await iam.safeguardingLeadHolders({ authData: A.owner })).userIds).toEqual([]);
+      const { address, userId } = await claimedGuardian();
+      await removeFromA(userId);
+      const inviteId = await waitingInvite(address);
+      const view = await people.guardianReturn({ id: inviteId }, { authData: A.frontDesk });
+      expect(view.confirmTier).toBe("no_safeguarding_lead");
+      expect(JSON.stringify(view)).not.toMatch(/dsl|safeguarding\.cases|messages\.oversee/);
+      await expect(
+        people.confirmGuardianReturn(
+          { id: inviteId, idempotencyKey: idem() },
+          { authData: A.frontDesk },
+        ),
+      ).rejects.toMatchObject({ code: "permission_denied" });
+    });
+
+    it("a person who left needs the normal permission only: standard", async () => {
+      const { address, userId } = await claimedGuardian();
+      await people.endGuardianLinks(
+        { subjectUserId: userId, cause: "left" },
+        { authData: A.owner },
+      );
+      const inviteId = await waitingInvite(address);
+      expect(
+        (await people.guardianReturn({ id: inviteId }, { authData: A.frontDesk })).confirmTier,
+      ).toBe("standard");
+    });
+
+    it("a declined return is audited as readmission_declined with the category, and the hold stays", async () => {
+      const { address, userId } = await claimedGuardian();
+      await removeFromA(userId);
+      const inviteId = await waitingInvite(address);
+      const { entries } = await audited(
+        () =>
+          people.revokeFamilyInvite(
+            { id: inviteId, idempotencyKey: idem() },
+            { authData: A.frontDesk },
+          ),
+        "family_invite.readmission_declined",
+      );
+      expect(entries).toHaveLength(1);
+      expect(entries[0]!.target).toMatchObject({
+        type: "family_invite",
+        id: inviteId,
+        label: null,
+      });
+      expect(entries[0]!.reason).toBeNull();
+      expect(entries[0]!.changes).toEqual([{ field: "category", after: "removed", class: "pii" }]);
+      expect(await holdsOf(userId)).toEqual([{ open: true }]);
+      // A revoke of an ordinary invite (no held person) is no readmission event.
+      const plain = await childOf(`ret.${letters(8)}@example.com`);
+      const plainInvite = (
+        await people.athleteInvites({ athleteId: plain.athlete.id }, { authData: A.frontDesk })
+      ).guardians[0]!.invite!.id;
+      const none = await audited(
+        () =>
+          people.revokeFamilyInvite(
+            { id: plainInvite, idempotencyKey: idem() },
+            { authData: A.frontDesk },
+          ),
+        "family_invite.readmission_declined",
+      );
+      expect(none.entries).toEqual([]);
     });
   });
 });

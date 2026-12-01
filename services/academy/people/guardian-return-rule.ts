@@ -114,6 +114,43 @@ export function returnConfirmTier(...causes: readonly (string | null)[]): Return
     : "safeguarding";
 }
 
+/**
+ * What the console's confirm surface says up front (ACA-2769 k2 ADDITIONS (1), CTO 1 Dec 2026). A
+ * value-free field on the readmission payload, so the console never works out a permission itself
+ * (AGENTS.md rule 5):
+ *   - `standard`: the normal confirm permission is enough (no notice);
+ *   - `safeguarding_lead`: "This return needs your safeguarding lead";
+ *   - `no_safeguarding_lead`: the academy has no safeguarding lead (nobody holds a `dsl` grant in
+ *     force), so nobody can confirm it yet: "Assign a safeguarding lead in Settings → Safeguarding
+ *     first", linked to that page.
+ * Written out, never computed from a const array: it reaches an Encore response.
+ */
+export type ReturnConfirmTierView = "standard" | "safeguarding_lead" | "no_safeguarding_lead";
+
+/** Every value of `ReturnConfirmTierView`, checked against the union. */
+export const RETURN_CONFIRM_TIER_VIEWS = [
+  "standard",
+  "safeguarding_lead",
+  "no_safeguarding_lead",
+] as const satisfies readonly ReturnConfirmTierView[];
+
+/**
+ * The confirm surface's case. Presentation only: the server still checks the confirmer itself on
+ * the confirm (`requireReturnConfirmer`), whatever this said.
+ *
+ * @param tier - The return's tier (`returnConfirmTier`).
+ * @param academyHasLead - Somebody in the academy holds a `dsl` grant in force now; null when that
+ *   could not be read (the view then says a lead is needed, never that none exists).
+ * @returns The case the console shows.
+ */
+export function returnConfirmTierView(
+  tier: ReturnConfirmTier,
+  academyHasLead: boolean | null,
+): ReturnConfirmTierView {
+  if (tier === "standard") return "standard";
+  return academyHasLead === false ? "no_safeguarding_lead" : "safeguarding_lead";
+}
+
 /** What gates an invite while its person's return is held. */
 export interface ReturnGateFacts {
   /** The person has an open return hold in the academy. */

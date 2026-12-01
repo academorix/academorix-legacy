@@ -7,7 +7,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { config, identity, notifications, tenancy } from "~encore/clients";
+import { config, iam, identity, notifications, tenancy } from "~encore/clients";
 
 import { joinLink } from "./join-link";
 
@@ -48,10 +48,13 @@ import {
   AWAITING_READMISSION,
   earlierEndView,
   returnConfirmTier,
+  returnConfirmTierView,
   returnGateOpen,
   SAFEGUARDING_CONFIRM_PERMISSIONS,
   type EarlierEndView,
   type GuardianEndCause,
+  type ReturnConfirmTier,
+  type ReturnConfirmTierView,
 } from "./guardian-return-rule";
 import { addressMatchedReturnCauses, clearAddressKeysOnReturn } from "./return-hold-address-key";
 import { holdWhileNotLive } from "./held-rule";
@@ -150,6 +153,46 @@ async function closeReturnHold(
 }
 
 /**
+ * The tier of the invite's return: the strictest of the invite's snapshot, the person's hold open
+ * now and every other open hold the confirmed return will close (k1v). The one place the confirm
+ * check and the payload's `confirmTier` read it, so the console is told exactly what the confirm
+ * will ask for.
+ */
+async function returnTierOf(
+  em: EntityManager,
+  inv: FamilyInviteEntity,
+): Promise<ReturnConfirmTier> {
+  const open = await openReturnHold(em, inv.guardianUserId as string);
+  const closedWithIt = await addressMatchedReturnCauses(
+    em,
+    inv.tenantId as string,
+    inv.guardianUserId as string,
+    inv.guardianEmail ?? null,
+  );
+  return returnConfirmTier(
+    inv.readmissionCause ?? null,
+    ...(open ? [open.endCause] : []),
+    ...closedWithIt,
+  );
+}
+
+/**
+ * Whether anybody in the caller's academy holds a `dsl` grant in force now (iam's own answer, the
+ * source safety's rota is kept from). Null when iam can't answer: the payload then says a lead is
+ * needed, never that there is none. Presentation only; the confirm checks the confirmer itself.
+ */
+async function academyHasSafeguardingLead(a: AuthData): Promise<boolean | null> {
+  try {
+    return (await iam.safeguardingLeadHolders({ authData: a })).userIds.length > 0;
+  } catch (e) {
+    warn("people: safeguarding lead holders unavailable for a return's confirm tier", {
+      code: (e as { code?: string }).code ?? "unknown",
+    });
+    return null;
+  }
+}
+
+/**
  * ACA-2769 k1 ADDITION 2 (b), CTO 1 Dec 2026: a return is confirmed in tiers by the earlier end's
  * category (guardian-return-rule.ts `returnConfirmTier`). `guardians.manage` on every child is
  * checked by `managedInvite` for every tier; a `removed` return (or an unknown category; the
@@ -167,19 +210,7 @@ async function requireReturnConfirmer(
   inv: FamilyInviteEntity,
   athletes: readonly { scopePath: string }[],
 ): Promise<void> {
-  const open = await openReturnHold(em, inv.guardianUserId as string);
-  const closedWithIt = await addressMatchedReturnCauses(
-    em,
-    inv.tenantId as string,
-    inv.guardianUserId as string,
-    inv.guardianEmail ?? null,
-  );
-  const tier = returnConfirmTier(
-    inv.readmissionCause ?? null,
-    ...(open ? [open.endCause] : []),
-    ...closedWithIt,
-  );
-  if (tier === "standard") return;
+  if ((await returnTierOf(em, inv)) === "standard") return;
   const ok =
     athletes.length > 0 &&
     athletes.every((x) => SAFEGUARDING_CONFIRM_PERMISSIONS.some((k) => can(a, k, x.scopePath)));
@@ -1248,6 +1279,7 @@ export const declineFamilyInvite = api(
                 throw coded.notFound("people_invite_not_found", "invite not found");
               if (inv.status === "accepted" || inv.status === "revoked")
                 throw coded.notFound("people_invite_not_found", "invite not found");
+              const declinedReturn = inv.status === AWAITING_READMISSION;
               inv.status = "revoked";
               inv.revokedAt = now;
               inv.updatedAt = now;
@@ -1276,7 +1308,7 @@ export const declineFamilyInvite = api(
               // No child left here: the contact record held an address that isn't theirs.
               if ((await em.count(GuardianLinkRow, { userId: a.userID as never })) === 0)
                 await em.nativeDelete(GuardianRow, { userId: a.userID as never });
-              return { inv, scopePath, unlinked };
+              return { inv, scopePath, unlinked, declinedReturn };
             }),
           );
           // A removed link changes the athlete's snapshot (photo consent): publish after commit.
@@ -1289,6 +1321,8 @@ export const declineFamilyInvite = api(
             reason: "This isn't me",
             idempotencyKey: req.idempotencyKey,
           });
+          if (r.declinedReturn)
+            await auditReadmissionDeclined(bound, tenantId, r.inv, r.scopePath, req.idempotencyKey);
           await liveInvite(tenantId, r.scopePath, r.inv.id);
           const staff = r.inv.createdBy as string | null;
           if (staff) {
@@ -1632,13 +1666,14 @@ export const revokeFamilyInvite = api(
         },
         async () => {
           const orm = await getOrm();
-          const { inv, scopePath } = await withTenant(orm, a, async (em) => {
+          const { inv, scopePath, declinedReturn } = await withTenant(orm, a, async (em) => {
             const r = await managedInvite(em, a, req.id);
             if (r.inv.status === "accepted")
               throw coded.failedPrecondition(
                 "people_this_invite_was_already_accepted",
                 "This invite was already accepted",
               );
+            const waiting = r.inv.status === AWAITING_READMISSION;
             if (r.inv.status !== "revoked") {
               r.inv.status = "revoked";
               r.inv.revokedAt = new Date();
@@ -1646,7 +1681,7 @@ export const revokeFamilyInvite = api(
               await em.nativeDelete(FamilyInviteInboxRow, { inviteId: r.inv.id });
               await em.flush();
             }
-            return r;
+            return { ...r, declinedReturn: waiting };
           });
           await recordAudit(a, a.tenantID, {
             action: "family_invite.revoked",
@@ -1654,6 +1689,8 @@ export const revokeFamilyInvite = api(
             target: { type: "family_invite", id: inv.id, label: null },
             idempotencyKey: req.idempotencyKey,
           });
+          if (declinedReturn)
+            await auditReadmissionDeclined(a, a.tenantID, inv, scopePath, req.idempotencyKey);
           await liveInvite(a.tenantID, scopePath, inv.id);
           return withTenant(orm, a, async (em) => (await wiresOf(em, [inv]))[0]!);
         },
@@ -2006,10 +2043,17 @@ export interface GuardianReturnWire {
   status: string;
   /** When staff confirmed the return (ISO), or null. */
   confirmedAt: string | null;
+  /**
+   * What the confirm surface says up front (ACA-2769 k2 ADDITIONS (1)): `standard` (the normal
+   * confirm permission), `safeguarding_lead` ("This return needs your safeguarding lead") or
+   * `no_safeguarding_lead` (the academy has none yet: assign one first). Value-free; the server
+   * works it out so the console never recomputes a permission.
+   */
+  confirmTier: ReturnConfirmTierView;
 }
 
-/** The return view of an invite made while its person's return was held, or not_found. */
-function returnWire(inv: FamilyInviteEntity): GuardianReturnWire {
+/** The invite's return view without its confirm tier, or not_found (not made for a held person). */
+function returnBase(inv: FamilyInviteEntity): Omit<GuardianReturnWire, "confirmTier"> {
   if (inv.kind !== "guardian" || !inv.readmissionEndedAt)
     throw coded.notFound("people_invite_not_found", "invite not found");
   return {
@@ -2024,6 +2068,60 @@ function returnWire(inv: FamilyInviteEntity): GuardianReturnWire {
       ? new Date(inv.readmissionConfirmedAt).toISOString()
       : null,
   };
+}
+
+/**
+ * The earlier end's category on a readmission audit line (ACA-2769 k2 ADDITIONS (2)): the word
+ * only (removed | left | deprovisioned | account_deleted, an unknown value as `removed`, as staff
+ * see it), never a reason or a date. Classed `pii` (it is about the person), so the full audit log
+ * masks it; the DSL's readmission view (audit `readmissionAudit`) shows it.
+ */
+function readmissionCategoryChange(inv: FamilyInviteEntity) {
+  return {
+    field: "category",
+    after: earlierEndView(new Date(0), (inv.readmissionCause ?? null) as string | null).category,
+    class: "pii" as const,
+  };
+}
+
+/**
+ * A staff revoke or the person's decline of an invite that was waiting for staff to confirm the
+ * person's return (`awaiting_readmission`): the return was declined, so the hold and its key stay
+ * to the end of their window (k1 ADDITION 2 (a)). Audited as `family_invite.readmission_declined`
+ * with ids and the category only, for the DSL's readmission view.
+ */
+async function auditReadmissionDeclined(
+  a: AuthData,
+  tenantId: string,
+  inv: FamilyInviteEntity,
+  scopePath: string,
+  idempotencyKey: string,
+): Promise<void> {
+  await recordAudit(a, tenantId, {
+    action: "family_invite.readmission_declined",
+    scopePath,
+    target: { type: "family_invite", id: inv.id, label: null },
+    changes: [readmissionCategoryChange(inv)],
+    idempotencyKey,
+  });
+}
+
+/**
+ * The return view staff see, with its confirm tier: the invite's tier read in the caller's
+ * transaction (`returnTierOf`); the academy's safeguarding lead read from iam afterwards, outside
+ * it, and only when the tier needs one.
+ */
+async function returnWireIn(
+  a: AuthData,
+  inTenant: <T>(fn: (em: EntityManager) => Promise<T>) => Promise<T>,
+  pick: (em: EntityManager) => Promise<FamilyInviteEntity>,
+): Promise<GuardianReturnWire> {
+  const { base, tier } = await inTenant(async (em) => {
+    const inv = await pick(em);
+    return { base: returnBase(inv), tier: await returnTierOf(em, inv) };
+  });
+  const lead = tier === "standard" ? true : await academyHasSafeguardingLead(a);
+  return { ...base, confirmTier: returnConfirmTierView(tier, lead) };
 }
 
 /**
@@ -2043,8 +2141,11 @@ export const guardianReturn = api(
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("families", a.tenantID);
-      return withTenant(await getOrm(), a, async (em) =>
-        returnWire((await managedInvite(em, a, id)).inv),
+      const orm = await getOrm();
+      return returnWireIn(
+        a,
+        (fn) => withTenant(orm, a, fn),
+        async (em) => (await managedInvite(em, a, id)).inv,
       );
     }),
 );
@@ -2084,7 +2185,7 @@ export const confirmGuardianReturn = api(
           const token = newToken(a.tenantID);
           const done = await withTenant(orm, a, async (em) => {
             const r = await managedInvite(em, a, req.id);
-            returnWire(r.inv);
+            returnBase(r.inv);
             if (r.inv.readmissionConfirmedAt) return { ...r, fresh: false };
             if (r.inv.status !== AWAITING_READMISSION)
               throw coded.failedPrecondition(
@@ -2122,12 +2223,17 @@ export const confirmGuardianReturn = api(
                   after: done.inv.status,
                   class: "public",
                 },
+                readmissionCategoryChange(done.inv),
               ],
               idempotencyKey: req.idempotencyKey,
             });
             await liveInvite(a.tenantID, done.scopePath, done.inv.id);
           }
-          return returnWire(done.inv);
+          return returnWireIn(
+            a,
+            (fn) => withTenant(orm, a, fn),
+            async (em) => (await managedInvite(em, a, req.id)).inv,
+          );
         },
       );
     }),

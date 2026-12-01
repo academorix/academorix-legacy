@@ -13,7 +13,9 @@ import {
   earlierEndView,
   GUARDIAN_END_CAUSES,
   isGuardianEndCause,
+  RETURN_CONFIRM_TIER_VIEWS,
   returnConfirmTier,
+  returnConfirmTierView,
   returnGateOpen,
   SAFEGUARDING_CONFIRM_PERMISSIONS,
   STANDARD_CONFIRM_CAUSES,
@@ -123,5 +125,32 @@ describe("the safeguarding confirm keys", () => {
   it("the normal confirm permission is not enough on its own for a removal", () => {
     expect(roleCan("front_desk", "guardians.manage")).toBe(true);
     expect(SAFEGUARDING_CONFIRM_PERMISSIONS.some((k) => roleCan("front_desk", k))).toBe(false);
+  });
+});
+
+describe("returnConfirmTierView (ACA-2769 k2 ADDITIONS (1))", () => {
+  it("a standard return shows no notice, with or without a lead", () => {
+    for (const lead of [true, false, null])
+      expect(returnConfirmTierView("standard", lead)).toBe("standard");
+  });
+
+  it("a removal says it needs the safeguarding lead while the academy has one", () => {
+    expect(returnConfirmTierView("safeguarding", true)).toBe("safeguarding_lead");
+  });
+
+  it("a removal in an academy with no safeguarding lead says to assign one first", () => {
+    expect(returnConfirmTierView("safeguarding", false)).toBe("no_safeguarding_lead");
+  });
+
+  it("an unknown lead state never claims there is no lead", () => {
+    expect(returnConfirmTierView("safeguarding", null)).toBe("safeguarding_lead");
+  });
+
+  it("knows exactly the three cases, value-free", () => {
+    expect([...RETURN_CONFIRM_TIER_VIEWS]).toEqual([
+      "standard",
+      "safeguarding_lead",
+      "no_safeguarding_lead",
+    ]);
   });
 });

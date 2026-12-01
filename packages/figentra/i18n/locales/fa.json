@@ -35386,5 +35386,8 @@
   "console.people.guardianReturn.category.removed": "حذف از آکادمی",
   "console.people.guardianReturn.category.left": "ترک آکادمی",
   "console.people.guardianReturn.category.deprovisioned": "دسترسی توسط سازمان لغو شد",
-  "console.people.guardianReturn.category.account_deleted": "حساب حذف شد"
+  "console.people.guardianReturn.category.account_deleted": "حساب حذف شد",
+  "console.people.guardianReturn.tier.safeguardingLead": "این بازگشت به مسئول حفاظت از کودکان شما نیاز دارد",
+  "console.people.guardianReturn.tier.noSafeguardingLead": "ابتدا در تنظیمات ← حفاظت از کودکان یک مسئول حفاظت تعیین کنید",
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "باز کردن تنظیمات حفاظت از کودکان"
 }

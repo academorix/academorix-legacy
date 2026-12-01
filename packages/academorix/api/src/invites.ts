@@ -26,6 +26,14 @@ export interface FamilyInviteView {
   paperReason: string | null;
 }
 
+/**
+ * What the console says up front when staff open a guardian's return (people
+ * `GET /people/invites/:id/readmission`, `confirmTier`; ACA-2769 k2 ADDITIONS (1)): the normal
+ * confirm permission is enough, the return needs the academy's safeguarding lead, or the academy
+ * has no safeguarding lead yet. The server's answer; a screen never works it out.
+ */
+export type GuardianReturnConfirmTier = "standard" | "safeguarding_lead" | "no_safeguarding_lead";
+
 export interface FamilyInvitesApi {
   /** `GET /people/invites/to-chase` — open after two days or expired, oldest first. */
   familiesToChase(): Promise<{ invites: readonly FamilyInviteView[] }>;

@@ -22,9 +22,12 @@ Status: **skeleton.** Each step gets its exact commands after the `staging-aws` 
    alert, P2 API write freeze, P3 image safety on Rekognition eu-west-1 behind the consent gate, fail-closed
    with the gate off, P4 vision store and jobs, P5 RDS backups runbook and drill, P6 cron title, P7 stored
    `storage.googleapis.com` URL scan, P8 legal and consent versions and the 14-day notice, P9 hotfix #6, P10
-   the residency profile). FIG-92 tracks them.
+   the residency profile, P11 the production AI provider). FIG-92 tracks them.
 7. **HARD STEP: hotfix #6 is merged on `main`** (consent given by an athlete's own login; CTO cutover rule,
    1 Dec ~15:25Z). Production does not restart, on AWS or on Google Cloud, before it (ADR 0088, P9).
+7a. **HARD STEP: the production AI provider (ADR 0088, P11).** Before production serves traffic again, the CTO reads
+   the production AI provider setting (ACA-2391: GLM-5 on Bedrock, set by a DB write on 26 Nov) and sets it to a route
+   that matches legal v2.2 (eu-west-1, Ireland), or switches AI off, with the owner's word. No agent does this.
 8. **HARD STEP: the legal and consent versions (ADR 0088, ruling R1, P8).** The storage words of the family
    consent, the privacy policy, the DPA and the trust page never follow the residency profile. Before the
    window: the UAE legal set and a new family consent version are approved and live, the academies have had

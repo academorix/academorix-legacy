@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createHttpClient, isRotatingUrl, isStepUpUrl, type HttpAuth } from "./client";
+import {
+  createHttpClient,
+  isFoundingUrl,
+  isRotatingUrl,
+  isStepUpUrl,
+  type HttpAuth,
+} from "./client";
 import { STEP_UP_CODES, stepUpFetch } from "./step-up";
 
 /*
@@ -194,5 +200,98 @@ describe("after a step-up, a bearer app mints a new access JWT", () => {
     );
     await api.confirmSecondFactor({ idempotencyKey: "k", code: "123456" });
     expect(onToken).toHaveBeenCalledWith("next");
+  });
+});
+
+/*
+ * The founder stays signed in after founding an academy (ACA-2769): the founding endpoints enter
+ * the new academy, which replaces the session's token; the answer hands the new one on as a switch
+ * does (a bearer app's `sessionToken`, a cookie session's `Set-Cookie` the browser keeps).
+ */
+describe("founding an academy keeps the founder signed in", () => {
+  const founded = {
+    tenantId: "ten_new",
+    slug: "happy",
+    name: "Happy Swim Club",
+    plan: { plan: "pro", status: "trialing", daysLeft: 15 },
+    conversionEventId: null,
+  };
+  const create = (api: ReturnType<typeof harness>["api"]) =>
+    api.createAcademy({
+      idempotencyKey: "k",
+      name: "Happy Swim Club",
+      sports: ["swimming"],
+      country: "AE",
+      language: "en",
+      slug: "happy",
+    });
+
+  it("knows the founding endpoints (and nothing next to them)", () => {
+    expect(isFoundingUrl(`${BASE}/signup/academy`)).toBe(true);
+    expect(isFoundingUrl(`${BASE}/academies`)).toBe(true);
+    expect(isFoundingUrl(`${BASE}/organizations/org_1/academies`)).toBe(true);
+    expect(isFoundingUrl(`${BASE}/api/signup/academy`)).toBe(true);
+    expect(isFoundingUrl(`${BASE}/organizations/org_1/academies/move`)).toBe(false);
+    expect(isFoundingUrl(`${BASE}/signup/academy/extra`)).toBe(false);
+    expect(isFoundingUrl(`${BASE}/signup/slug-availability`)).toBe(false);
+    expect(isRotatingUrl(`${BASE}/signup/academy`)).toBe(true);
+  });
+
+  it("the phone app (bearer) keeps the new token and its next request carries it", async () => {
+    let token = "old";
+    const onToken = vi.fn(async (t: string) => {
+      token = t;
+    });
+    const { api, calls } = harness(
+      (c) => {
+        if (c.url.endsWith("/signup/academy"))
+          return c.authorization === "Bearer old"
+            ? json({ ...founded, sessionToken: "fresh" })
+            : json({ code: "unauthenticated", message: "no" }, 401);
+        // The old token is refused once the founding replaced it.
+        return c.authorization === "Bearer fresh"
+          ? json(snapshot)
+          : json({ code: "unauthenticated", message: "no" }, 401);
+      },
+      { kind: "bearer", token: async () => token, onToken },
+    );
+    const created = await create(api);
+    expect(created).toMatchObject({ tenantId: "ten_new" });
+    // The token went to the token store only, never into the screen's result.
+    expect(JSON.stringify(created)).not.toContain("fresh");
+    expect(onToken).toHaveBeenCalledTimes(1);
+    expect(onToken).toHaveBeenCalledWith("fresh");
+    await expect(api.tenancy()).resolves.toMatchObject({ tenant: { id: "ten_a" } });
+    expect(calls.map((c) => c.authorization)).toEqual(["Bearer old", "Bearer fresh"]);
+  });
+
+  it("the console (cookie) sends its cookie and reads no token from the body", async () => {
+    const { api, calls } = harness(() => json(founded));
+    await expect(create(api)).resolves.toMatchObject({ tenantId: "ten_new" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.credentials).toBe("include");
+    expect(calls[0]?.authorization).toBeUndefined();
+  });
+
+  it("with rotation off (no token in the answer) the bearer app keeps the token it had", async () => {
+    const onToken = vi.fn();
+    const { api, calls } = harness(() => json(founded), {
+      kind: "bearer",
+      token: async () => "old",
+      onToken,
+    });
+    await expect(create(api)).resolves.toMatchObject({ tenantId: "ten_new" });
+    expect(onToken).not.toHaveBeenCalled();
+    expect(calls.map((c) => c.authorization)).toEqual(["Bearer old"]);
+  });
+
+  it("a refused founding hands over no token, even if its body names one", async () => {
+    const onToken = vi.fn();
+    const { api } = harness(
+      () => json({ code: "already_exists", message: "taken", sessionToken: "leaked" }, 409),
+      { kind: "bearer", token: async () => "old", onToken },
+    );
+    await expect(create(api)).rejects.toBeDefined();
+    expect(onToken).not.toHaveBeenCalled();
   });
 });

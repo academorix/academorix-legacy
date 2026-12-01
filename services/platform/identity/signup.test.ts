@@ -88,11 +88,21 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
     );
     // Every new academy starts a 15-day trial on Pro (owner decision 2026-10-03).
     expect(created.plan).toMatchObject({ plan: "pro", status: "trialing", daysLeft: 15 });
+    // Entering the academy replaced the session's token (ACA-2769, flag identity.sessionRotation):
+    // the answer hands the new one to this bearer caller and the old one is refused. With the flag
+    // off nothing is handed over and the token from before stays the session's.
+    const live = created.sessionToken ?? token;
+    const oldToken = await resolveAuth({ authorization: `Bearer ${token}` }).then(
+      () => "live",
+      (e: { code?: string }) => e.code,
+    );
+    expect(oldToken).toBe(created.sessionToken ? "unauthenticated" : "live");
     // …and is not read-only on the session that created it.
-    expect((await resolveAuth({ authorization: `Bearer ${token}` })).tenantReadOnly).toBe(false);
+    expect((await resolveAuth({ authorization: `Bearer ${live}` })).tenantReadOnly).toBe(false);
 
     // The same session is now in the new academy, as its owner.
-    const after = await resolveAuth({ authorization: `Bearer ${token}` });
+    const after = await resolveAuth({ authorization: `Bearer ${live}` });
+    expect(after.sessionID).toBe(before.sessionID);
     expect(after.tenantID).toBe(created.tenantId);
     expect(after.grants.map((g) => g.role)).toEqual(["owner"]);
     expect(after.personID).toMatch(/^per_/);

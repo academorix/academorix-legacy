@@ -29,7 +29,10 @@
  *               closes with `unavailable`. A connection that never had a "live" answer gets no
  *               grace. A "revoked" answer is final whenever it comes, grace or not. When identity
  *               answers "live" again, the normal 60 s window resumes. The grace never outlives the
- *               lifetime cap: that timer runs on regardless.
+ *               lifetime cap: that timer runs on regardless. A socket opened under support access
+ *               (an operator acting for a member) gets NO grace (ACA-2769 g2): its grant can end at
+ *               any moment and nothing else would stop it, so an identity outage closes it at once
+ *               with `unavailable` (the operator reconnects through the authHandler).
  *   refusal     the frame is not applied. The client is sent `error` with the code `signed_out`
  *               (the credential was revoked: the client treats it as a sign-out and does not
  *               reconnect) or `unavailable` (identity could not answer and there is no grace left:
@@ -60,6 +63,25 @@ export const OUTAGE_RETRY_MS = 5_000;
 /** The quiet check never re-arms with no delay (a guard against a tight timer loop). */
 const QUIET_FLOOR_MS = 1_000;
 
+/** How one connection's guard behaves beyond the defaults. */
+export interface ConnectionGuardOptions {
+  /**
+   * Whether an identity outage is ridden out for OUTAGE_GRACE_MS (default true). False for a
+   * socket opened under support access (`AuthData.actingFor`): fails closed at once (g2).
+   */
+  outageGrace?: boolean;
+}
+
+/**
+ * The guard options for a socket opened with this AuthData: no outage grace under support access.
+ *
+ * @param a - The stream's AuthData (only its Acting-For Marker is read).
+ * @returns The options to pass to `new ConnectionGuard`.
+ */
+export function guardOptionsFor(a: { actingFor?: unknown }): ConnectionGuardOptions {
+  return { outageGrace: !a.actingFor };
+}
+
 /** identity's answer about the connection's credential (`unavailable`: it could not be asked). */
 export type ConnectionVerdict = "live" | "revoked" | "unavailable";
 
@@ -85,10 +107,15 @@ export class ConnectionGuard {
   private refused: SocketRefusal | null = null;
   private asking: Promise<SocketRefusal | null> | null = null;
 
+  private readonly outageGrace: boolean;
+
   constructor(
     private readonly ask: () => Promise<ConnectionVerdict>,
     private readonly now: () => number = Date.now,
-  ) {}
+    opts: ConnectionGuardOptions = {},
+  ) {
+    this.outageGrace = opts.outageGrace ?? true;
+  }
 
   /** Null while the credential stands; otherwise why the connection must end (final). */
   async verify(): Promise<SocketRefusal | null> {
@@ -161,10 +188,11 @@ export class ConnectionGuard {
       return this.refused;
     }
     // Identity could not answer: only a connection that had a "live" answer, and only until two
-    // minutes after the question that gave it (failures never move that point).
+    // minutes after the question that gave it (failures never move that point). Never under
+    // support access (g2).
     const answeredAt = this.now();
     const graceUntil = this.graceUntil;
-    if (answeredAt < graceUntil) {
+    if (this.outageGrace && answeredAt < graceUntil) {
       this.inOutage = true;
       this.holdUntil = Math.min(answeredAt + OUTAGE_RETRY_MS, graceUntil);
       return null;

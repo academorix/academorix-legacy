@@ -9,6 +9,10 @@
  *   - sign-out: the session and the JWT minted from it;
  *   - member removal (endAccess): the session, the JWT, the key, and AuthData with no session
  *     (the membership alone);
+ *   - ACA-2769 v1 (the promo2 train's fail-closed rule, narrowed): a sealed session handle that does
+ *     not open (tampered, another key, made up) and a JWT whose session's refresh family ended are
+ *     refused; credentials with no session (a JWT without `sid`, member AuthData built with no
+ *     sign-in: member-auth, OAuth standing) are judged by their own facts, never waved through;
  *
  * while a valid member's session, JWT and key stay live, the answer reaches the endpoint as the
  * caller, and with `identity.socketRevocationCheck` off nothing is checked.
@@ -16,6 +20,7 @@
 
 import { randomBytes } from "node:crypto";
 
+import { fromPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
@@ -25,6 +30,11 @@ import { academyRemovalGate, readAcademyRemovalFlag } from "./academy-removal";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
 import { connectionLiveFor, connectionLiveGate, readSocketRevocationFlag } from "./connection-live";
+import { db } from "./db";
+import { memberAuthFor } from "./oauth/standing";
+import { startRefreshFamily } from "./refresh-token-store";
+import { openSessionRef } from "./session-ref";
+import { sealSessionRefWith } from "./session-ref-core";
 import { sessionRotationGate } from "./session-rotation";
 import { revokeTokensBefore } from "./token-revocation";
 
@@ -239,5 +249,114 @@ describe("identity.connectionLive", () => {
     } finally {
       connectionLiveGate.flag = async () => true;
     }
+  });
+
+  it("a session handle that does not open is refused: tampered, another key, made up", async () => {
+    const t = await sockets(A, "clt");
+    const ref = t.s.auth.sessionRef;
+    const sessionId = openSessionRef(ref);
+    expect(sessionId).toBeTruthy();
+    // The JWT minted from the session carries the same handle (`sid`, sealed the same way).
+    expect(t.jwtAuth.sessionRef).toBe(ref);
+    const r = ref as string;
+    const bad = [
+      r.slice(0, -1) + (r.at(-1) === "A" ? "B" : "A"),
+      sealSessionRefWith("another-service-key", sessionId),
+      `sr1.${randomBytes(48).toString("base64url")}`,
+      "",
+    ];
+    for (const sessionRef of bad)
+      for (const a of [t.s.auth, t.jwtAuth])
+        expect(await verdict({ ...a, sessionRef }, t.openedAt)).toMatchObject({
+          verdict: "revoked",
+          reason: "session_ended",
+        });
+    // A cookie is a session: one with no handle is refused too.
+    expect(
+      await verdict({ ...t.s.auth, method: "session_cookie", sessionRef: null }, t.openedAt),
+    ).toMatchObject({ verdict: "revoked", reason: "session_ended" });
+    // The genuine handle still stands.
+    for (const a of [t.s.auth, t.jwtAuth])
+      expect(await verdict(a, t.openedAt)).toMatchObject({ verdict: "live" });
+  });
+
+  it("a JWT whose session's refresh family ended is refused; while it lives the JWT stands", async () => {
+    const p = await member(A, "clq", "admin");
+    // The phone app's sign-in (a bearer client), traded for a refresh family (ACA-2783).
+    const { token } = await getAuth().api.signInEmail({
+      body: { email: p.email, password },
+      headers: new Headers({
+        "user-agent": "Academorix/1.4.0 CFNetwork/1568.200.51 Darwin/24.1.0",
+      }),
+    });
+    const row = await db.queryRow<{ id: string }>`SELECT id FROM "session" WHERE token = ${token}`;
+    if (!row) throw new Error("no session");
+    const pair = await startRefreshFamily(row.id, fromPublicId("user", p.userId), {
+      method: "bearer",
+      impersonated: false,
+      realmKind: null,
+    });
+    if (typeof pair === "string") throw new Error(`start refused: ${pair}`);
+    const jwtAuth = await resolveAuth({
+      authorization: `Bearer ${pair.accessToken}`,
+      tenantHint: A.tenantId,
+    });
+    expect(jwtAuth).toMatchObject({ method: "jwt", tenantID: A.tenantId });
+    expect(openSessionRef(jwtAuth.sessionRef)).toBe(row.id);
+    const openedAt = Date.now();
+    expect(await verdict(jwtAuth, openedAt)).toMatchObject({ verdict: "live" });
+    // The family alone ends (the session row is still there): the JWT goes with it.
+    await db.exec`
+      UPDATE refresh_families SET ended_at = now(), ended_reason = 'signed_out'
+       WHERE session_id = ${row.id}`;
+    expect(await verdict(jwtAuth, openedAt)).toMatchObject({
+      verdict: "revoked",
+      reason: "session_ended",
+    });
+  });
+
+  it("credentials with no session are judged by their own facts: live while they stand, refused on removal", async () => {
+    const t = await sockets(A, "cln");
+    // A JWT minted without `sid` (none is today; the authHandler accepts one and checks no session).
+    const jwtNoSid: AuthData = { ...t.jwtAuth, sessionRef: null };
+    // Member AuthData built with no sign-in (OAuth standing; member-auth.ts builds it the same way).
+    const oauth = await memberAuthFor(fromPublicId("user", t.p.userId), A.tenantId);
+    expect(oauth).toMatchObject({ method: "bearer", sessionRef: null, tenantID: A.tenantId });
+    const noSession = [jwtNoSid, oauth as AuthData, t.bare];
+    for (const a of noSession)
+      expect(await verdict(a, t.openedAt)).toEqual({
+        verdict: "live",
+        reason: null,
+        checked: true,
+      });
+    await identity.removeFromAcademy(
+      { idempotencyKey: idem(), userId: t.p.userId },
+      { authData: fresh(ownerA) },
+    );
+    for (const a of noSession)
+      expect(await verdict(a, t.openedAt)).toMatchObject({
+        verdict: "revoked",
+        reason: "membership_ended",
+      });
+  });
+
+  it("credentials with no session: a stamp after the socket opened and a deletion refuse them", async () => {
+    const t = await sockets(A, "clw");
+    const jwtNoSid: AuthData = { ...t.jwtAuth, sessionRef: null };
+    const oauth = (await memberAuthFor(fromPublicId("user", t.p.userId), A.tenantId)) as AuthData;
+    await revokeTokensBefore({ userId: t.p.userId, cause: "sign_out_everywhere" });
+    for (const a of [jwtNoSid, oauth, t.bare])
+      expect(await verdict(a, t.openedAt)).toMatchObject({
+        verdict: "revoked",
+        reason: "revoked_before",
+      });
+    const u = await sockets(A, "clx");
+    const uNoSid: AuthData = { ...u.jwtAuth, sessionRef: null };
+    await identity.requestDeletion({ idempotencyKey: idem() }, { authData: fresh(u.s.auth) });
+    for (const a of [uNoSid, u.bare])
+      expect(await verdict(a, u.openedAt)).toMatchObject({
+        verdict: "revoked",
+        reason: "account_ended",
+      });
   });
 });

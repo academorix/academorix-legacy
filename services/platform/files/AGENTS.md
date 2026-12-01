@@ -194,6 +194,13 @@
   photos that exist then; one withdrawn or deleted while it was off can't be matched (ACA-2993
   item 15). Files migrations 15 and 16 stay (an empty table and a null column are inert). Any new
   path that hashes a staff photo or writes a source id reads the flag first.
+- The flag is PER ACADEMY (ACA-683 #8d d4b, CTO 1 Dec): every gated path (the backfill, upload,
+  copy, widths, oriented rows, `staff_photo_source_id`, the d1 to d3 refusals and the notice holds)
+  reads it for THAT academy through `config.academyCapabilityFlag` (`matchFlagOn(tenantId)`,
+  `noticeHideOn(tenantId)`; the crons once per academy). OFF at either level is OFF: a stored
+  global OFF is a kill switch no academy ON overrides, an academy's stored OFF beats a global ON;
+  an operator turns it on for a pilot academy first. Never `platformCapabilityFlag` for it (config
+  refuses a per-academy key there).
 
 ## PII
 

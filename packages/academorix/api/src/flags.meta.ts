@@ -1281,7 +1281,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "safety",
     expires: "2027-01-31",
     reason:
-      "HIGH-risk rollout (ACA-683 promotions #8c and #8d): off until the adversarial verify passes, then on everywhere and the flag removed",
+      "HIGH-risk rollout (ACA-683 promotions #8c and #8d), per academy, default off: on for a pilot academy first once the adversarial verify passes, then on everywhere and the flag removed",
     removal: "ACA-2964",
   },
   "console.shell.v2": {

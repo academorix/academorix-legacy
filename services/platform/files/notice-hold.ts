@@ -26,8 +26,9 @@
  *     output's community copies are held the same way, on Showcase's word (its sweep knows which
  *     pictures an output carries).
  *
- * All of it is behind the platform flag `staffPhoto.hideUnacknowledgedPublished` (off everywhere
- * until the adversarial verify passes). Off: nothing is refused and every hold is released (the
+ * All of it is behind the flag `staffPhoto.hideUnacknowledgedPublished` (off everywhere until the
+ * adversarial verify passes), read per academy (#8d d4b: OFF at the global or the academy level
+ * is off). Off: nothing is refused and every hold is released (the
  * flag is the kill switch), and no copy's source photo id is written (#8d d4, option (b):
  * `sourcesToRecord`; the media library's copy stores none either). An unreadable flag counts as
  * on for a refusal (fail safe) and as "no answer" for the sweep, which then changes nothing (a

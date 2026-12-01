@@ -2528,13 +2528,16 @@ export const CAPABILITY_FLAGS = {
    * nothing is decoded or compared, and (#8d d4, CTO ruling 0) nothing about a staff photo's bytes
    * is processed or stored either: no hash is recorded (upload, copy, widths, the backfill cron
    * returns before any read) and no copy's source photo id is written; turned on, the backfill
-   * hashes the staff photos that exist then. OFF everywhere,
-   * platform only (crons read it, no member behind them): HIGH risk, it stays off until the
-   * adversarial verify passes. Off releases every hold within one sweep (5 minutes).
+   * hashes the staff photos that exist then. PER ACADEMY, default OFF everywhere (#8d d4b, CTO
+   * 1 Dec): an operator turns it on for a pilot academy first (the academy layer); every gated path
+   * reads it for THAT academy (`config.academyCapabilityFlag`, crons included), and OFF at either
+   * level is OFF: a stored global OFF is a kill switch no academy ON overrides, and an academy's
+   * stored OFF beats a global ON. Never per member. HIGH risk, it stays off until the adversarial
+   * verify passes. Off releases every hold within one sweep (5 minutes).
    */
   "staffPhoto.hideUnacknowledgedPublished": offEverywhere(
     "Staff photos: hide published family-visible copies until the notice is acknowledged",
-    false,
+    true,
   ),
   /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md

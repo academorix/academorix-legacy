@@ -29,8 +29,9 @@ import { getOrm } from "./orm";
 
 /*
  * Staff photo notice holds (ACA-683 promotion #8c: ACA-2964 Showcase, ACA-2965 library copies),
- * behind the platform flag `staffPhoto.hideUnacknowledgedPublished` (off everywhere). The rules are
- * pure (`notice-hold.ts`); this file reads and writes.
+ * behind the flag `staffPhoto.hideUnacknowledgedPublished` (off everywhere), read PER ACADEMY
+ * (#8d d4b: `noticeHideOn(tenantId)`, the sweep once for each academy). The rules are pure
+ * (`notice-hold.ts`); this file reads and writes.
  *
  * A held file (`notice_held_at`) is signed for nobody on every route (`downloadUrl`,
  * `ownedFileUrl(s)`, `fileContent`, `attachFiles`; the Showcase library reads treat it as waiting),
@@ -63,12 +64,14 @@ const SYSTEM = "Staff photo notice";
 const fileKey = (id: string) => toPublicId("file", fromPublicId("file", id));
 
 /**
- * The flag as the platform reads it. `null` when the flag store did not answer (`source` other
- * than "store"): a refusal then counts it as on, a sweep changes nothing.
+ * The flag for THIS academy (#8d d4b, CTO 1 Dec: per academy, a pilot academy first; OFF at the
+ * global or the academy level is off, config's `academyCapabilityFlag`). `null` when the flag
+ * store did not answer (`source` other than "store"): a refusal then counts it as on, a sweep
+ * changes nothing in that academy.
  */
-export async function noticeHideOn(): Promise<boolean | null> {
+export async function noticeHideOn(tenantId: string): Promise<boolean | null> {
   try {
-    const f = await config.platformCapabilityFlag({ key: NOTICE_HIDE_FLAG });
+    const f = await config.academyCapabilityFlag({ key: NOTICE_HIDE_FLAG, tenantId });
     return f.source === "store" ? f.on : null;
   } catch (e) {
     warn("files: the staff photo notice flag could not be read", { error: errorClass(e) });
@@ -361,17 +364,21 @@ async function noticeHoldTenants(): Promise<string[]> {
   return rows.map((r) => toPublicId("tenant", r.tenant_id));
 }
 
-/** The sweep over every academy (cron, every 5 minutes). */
+/**
+ * The sweep over every academy (cron, every 5 minutes). The flag is read for each academy (#8d
+ * d4b): off there, its holds are released and nothing is recorded; unreadable, that academy is
+ * left as it is.
+ */
 export async function sweepNoticeHolds(): Promise<{
   tenants: number;
   held: number;
   restored: number;
 }> {
   const out = { tenants: 0, held: 0, restored: 0 };
-  const flagOn = await noticeHideOn();
-  if (flagOn === null) return out;
   for (const tenantId of await noticeHoldTenants()) {
     try {
+      const flagOn = await noticeHideOn(tenantId);
+      if (flagOn === null) continue;
       const r = await noticeHoldTenant(tenantId, flagOn);
       out.tenants += 1;
       out.held += r.held;

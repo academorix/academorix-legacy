@@ -517,7 +517,7 @@ describe("staff photo notice holds (ACA-683 #8c, flag staffPhoto.hideUnacknowled
   /** Staff photos whose staff member has not acknowledged the notice (tenancy stubbed). */
   const waiting = new Set<string>();
   const flag = (on: boolean) =>
-    vi.spyOn(config, "platformCapabilityFlag").mockResolvedValue({ on, source: "store" });
+    vi.spyOn(config, "academyCapabilityFlag").mockResolvedValue({ on, source: "store" });
 
   beforeEach(() => {
     waiting.clear();
@@ -657,7 +657,7 @@ describe("staff photo copies held by source photo state (ACA-683 #8d d2)", () =>
   /** Staff photos tenancy no longer shows (replaced, rejected, staff member left). */
   const notShown = new Set<string>();
   const flag = (on: boolean) =>
-    vi.spyOn(config, "platformCapabilityFlag").mockResolvedValue({ on, source: "store" });
+    vi.spyOn(config, "academyCapabilityFlag").mockResolvedValue({ on, source: "store" });
 
   beforeEach(() => {
     notShown.clear();
@@ -815,7 +815,7 @@ describe("staff photo copies held by source photo state (ACA-683 #8d d2)", () =>
 describe("a library copy carrying a staff photo's bytes (ACA-683 #8d d3)", () => {
   const waiting = new Set<string>();
   const flag = (on: boolean) =>
-    vi.spyOn(config, "platformCapabilityFlag").mockResolvedValue({ on, source: "store" });
+    vi.spyOn(config, "academyCapabilityFlag").mockResolvedValue({ on, source: "store" });
 
   beforeEach(() => {
     waiting.clear();

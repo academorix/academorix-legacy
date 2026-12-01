@@ -218,7 +218,7 @@ async function noticeRefusesCopy(
   target: string,
 ): Promise<boolean> {
   if (!familyVisibleTarget(target)) return false;
-  const flagOn = await noticeHideOn();
+  const flagOn = await noticeHideOn(a.tenantID);
   if (flagOn === false) return false;
   const orm = await getOrm();
   const chain = await withTenant(orm, a, (em) => copyChain(em, src));
@@ -597,8 +597,9 @@ export const copyLibraryMedia = api(
               req.idempotencyKey,
             );
           const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
-          // #8d d4 (option (b)): the copy's source photo id is stored only with the flag on.
-          const recordSource = hashRecordingAllowed(await noticeHideOn());
+          // #8d d4 (option (b)): the copy's source photo id is stored only with the flag on for
+          // this academy (#8d d4b).
+          const recordSource = hashRecordingAllowed(await noticeHideOn(a.tenantID));
           const id = newPublicId("file");
           const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
           await careFiles.upload(key, bytes, { contentType: mime });

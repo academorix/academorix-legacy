@@ -47,7 +47,7 @@ const picture = (seed: number) => {
 
 /** The flag as the platform store answers it; tenancy's notice state per staff photo file. */
 function world(opts: { flag: boolean; cleared?: string[] }) {
-  vi.spyOn(config, "platformCapabilityFlag").mockResolvedValue({
+  vi.spyOn(config, "academyCapabilityFlag").mockResolvedValue({
     on: opts.flag,
     source: "store",
   } as never);
@@ -209,5 +209,35 @@ describe("flag off = no staff photo hash (ACA-683 #8d d4)", () => {
     world({ flag: true });
     expect((await backfillStaffPhotoHashes()).hashed).toBeGreaterThan(0);
     expect((await rowsOf(A, id)).length).toBeGreaterThan(0);
+  });
+});
+
+/*
+ * ACA-683 #8d d4b (CTO 1 Dec): the flag is read per academy. Academy A on is active, academy B off
+ * stays inert (no hash row, no refusal). Written for the test track (not run on box 1).
+ */
+describe("the staff photo flag per academy (ACA-683 #8d d4b)", () => {
+  it("academy A on records and refuses; academy B off records nothing and refuses nothing", async () => {
+    vi.spyOn(config, "academyCapabilityFlag").mockImplementation(async (req) => ({
+      on: req.tenantId === A.tenantId,
+      source: "store",
+    }));
+    vi.spyOn(tenancy, "staffPhotosShown").mockResolvedValue({ fileIds: [], noticePending: [] });
+    const rows = async (w: OpsWorld, id: string) =>
+      withTenant(await getOrm(), w.owner, (em) =>
+        em.execute<{ variant: string }[]>(
+          `SELECT variant FROM staff_photo_hashes WHERE file_id = ?::uuid`,
+          [fromPublicId("file", id)],
+        ),
+      );
+    const png = await picture(11).png().toBuffer();
+    const inA = await staffPhoto(A, png);
+    const inB = await staffPhoto(B, png);
+    expect((await rows(A, inA)).length).toBeGreaterThan(0);
+    expect(await rows(B, inB)).toEqual([]);
+    await expect(upload(A, "community_media", png, "image/png")).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+    expect(await upload(B, "community_media", png, "image/png")).toBeTruthy();
   });
 });

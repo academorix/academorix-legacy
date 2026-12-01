@@ -10,7 +10,8 @@
  *   path, the cross-academy copy and derive's 256 / 1024 px widths decode nothing and write no row
  *   (the oriented row included) · the on-demand fill behind a match reads no staff photo bytes ·
  *   d1 / d3's refusals do nothing with the flag off · each with a flag-on control, so the fakes are
- *   proven to see the work.
+ *   proven to see the work · per academy (#8d d4b): every path asks config for ITS academy, and an
+ *   academy with it on is active while another with it off stays inert.
  *
  * Purpose: with `staffPhoto.hideUnacknowledgedPublished` off, nothing about a staff photo's bytes
  * is read, decoded, hashed or stored (no `staff_photo_hashes` row). The `staff_photo_source_id`
@@ -22,9 +23,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => {
-  /** What the flag store answers, one entry per read (the last one repeats). */
-  const flag: { answers: ({ on: boolean; source: "store" | "defaults" } | Error)[] } = {
+  type Answer = { on: boolean; source: "store" | "defaults" } | Error;
+  /**
+   * What config answers for an academy (`academyCapabilityFlag`): `byTenant` when it names the
+   * academy, else `answers` (one entry per read, the last one repeats); `asked` is each read's id.
+   */
+  const flag: { answers: Answer[]; byTenant: Map<string, Answer>; asked: string[] } = {
     answers: [],
+    byTenant: new Map(),
+    asked: [],
   };
   const counts = {
     flagReads: 0,
@@ -44,6 +51,8 @@ const fake = vi.hoisted(() => {
   >();
   const reset = () => {
     flag.answers = [];
+    flag.byTenant.clear();
+    flag.asked = [];
     for (const k of Object.keys(counts)) counts[k as keyof typeof counts] = 0;
     tenantSql.clear();
     missing.clear();
@@ -75,9 +84,12 @@ const fake = vi.hoisted(() => {
 
 vi.mock("~encore/clients", () => ({
   config: {
-    platformCapabilityFlag: async () => {
+    academyCapabilityFlag: async (req: { key: string; tenantId: string }) => {
       fake.counts.flagReads += 1;
-      const a = fake.flag.answers.length > 1 ? fake.flag.answers.shift()! : fake.flag.answers[0]!;
+      fake.flag.asked.push(req.tenantId);
+      const a =
+        fake.flag.byTenant.get(req.tenantId) ??
+        (fake.flag.answers.length > 1 ? fake.flag.answers.shift()! : fake.flag.answers[0]!);
       if (a instanceof Error) throw a;
       return a;
     },
@@ -155,6 +167,7 @@ const UNREAD = { on: true, source: "defaults" } as const;
 const A = "ten_a";
 const B = "ten_b";
 const caller = { tenantID: A, userID: "usr_1", grantedPaths: [""] } as never;
+const callerB = { tenantID: B, userID: "usr_2", grantedPaths: [""] } as never;
 const staffPhoto = (id: string) => ({
   id,
   object_key: `${A}/${id}`,
@@ -179,13 +192,14 @@ beforeEach(() => {
 });
 
 describe("the files-staff-photo-hash-backfill cron (CTO ruling 0)", () => {
-  it("flag off: returns before reading anything; zero bytes, zero rows", async () => {
+  it("flag off: no academy is read; zero bytes, zero rows", async () => {
     fake.flag.answers = [OFF];
     expect(await backfillStaffPhotoHashes()).toEqual({ tenants: 0, hashed: 0, incomplete: 0 });
     nothingProcessed();
-    expect(fake.counts.globalReads).toBe(0);
+    // Only the list of academy ids (no bytes, no row of an academy); one flag read per academy.
+    expect(fake.counts.globalReads).toBe(1);
     expect(fake.tenantSql.size).toBe(0);
-    expect(fake.counts.flagReads).toBe(1);
+    expect(fake.flag.asked).toEqual([A, B]);
   });
 
   it("flag unreadable (or the read throws): the same, nothing is processed", async () => {
@@ -195,19 +209,18 @@ describe("the files-staff-photo-hash-backfill cron (CTO ruling 0)", () => {
       fake.flag.answers = [answer];
       expect(await backfillStaffPhotoHashes()).toEqual({ tenants: 0, hashed: 0, incomplete: 0 });
       nothingProcessed();
-      expect(fake.counts.globalReads).toBe(0);
       expect(fake.tenantSql.size).toBe(0);
     }
   });
 
-  it("per academy: the flag off for the next academy skips it before its first read", async () => {
-    // Run start on, academy A on, academy B off.
-    fake.flag.answers = [ON, ON, OFF];
+  it("per academy (#8d d4b): academy A on is hashed, academy B off is skipped before its first read", async () => {
+    fake.flag.byTenant.set(A, ON);
+    fake.flag.byTenant.set(B, OFF);
     const r = await backfillStaffPhotoHashes();
-    expect(r.tenants).toBe(1);
+    expect(r).toEqual({ tenants: 1, hashed: 6, incomplete: 0 });
     expect(fake.tenantSql.get(A)?.length).toBeGreaterThan(0);
     expect(fake.tenantSql.has(B)).toBe(false);
-    expect(fake.counts.flagReads).toBe(3);
+    expect(fake.flag.asked).toEqual([A, B]);
   });
 
   it("flag on (control): every missing image is hashed, the original with its oriented row", async () => {
@@ -321,5 +334,46 @@ describe("d1 / d3 refusals with the flag off do nothing", () => {
     );
     nothingProcessed();
     expect(fake.tenantSql.size).toBe(0);
+  });
+});
+
+describe("per academy (ACA-683 #8d d4b): each path asks for its own academy", () => {
+  beforeEach(() => {
+    fake.flag.byTenant.set(A, ON);
+    fake.flag.byTenant.set(B, OFF);
+  });
+
+  it("academy on is active, a second academy with it off stays inert (upload, copy, widths)", async () => {
+    await noteStaffPhotoHash(B, "fil_b", ORIGINAL, new Uint8Array([1]), "image/jpeg");
+    await staffPhotoUploadGate(
+      callerB,
+      {
+        fileId: "fil_bu",
+        objectKey: `${B}/fil_bu`,
+        purpose: "staff_official_photo",
+        mime: "image/jpeg",
+      },
+      "idem-6",
+    );
+    nothingProcessed();
+    expect(fake.tenantSql.has(B)).toBe(false);
+    expect(fake.flag.asked).toEqual([B, B]);
+    await noteStaffPhotoHash(A, "fil_a", "256", new Uint8Array([1]), "image/webp");
+    expect(fake.counts.hashRows).toBe(1);
+    expect(fake.flag.asked.at(-1)).toBe(A);
+  });
+
+  it("the refusals: academy B (off) reads nothing; academy A (on) checks", async () => {
+    const bytes = new Uint8Array([1]);
+    const copy = { sourceId: "fil_s", purpose: "community_media", mime: "image/webp", bytes };
+    await refuseStaffPhotoCopy(callerB, copy, "idem-7");
+    expect(fake.tenantSql.has(B)).toBe(false);
+    nothingProcessed();
+    // Academy A: the check runs (its store is read, the copy's bytes decoded).
+    fake.missing.set(A, []);
+    await refuseStaffPhotoCopy(caller, copy, "idem-8");
+    expect(fake.tenantSql.get(A)?.length).toBeGreaterThan(0);
+    expect(fake.counts.decodes).toBe(1);
+    expect(fake.flag.asked).toEqual([B, A]);
   });
 });

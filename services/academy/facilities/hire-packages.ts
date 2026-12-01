@@ -999,8 +999,9 @@ interface GuestInvoiceAnswer {
   currency: string;
 }
 
+// ACA-2952 u5: the pay link's token rides the FRAGMENT (commerce payLinkUrl's form), never the path.
 const payUrl = (token: string) =>
-  `${envConfig().siteUrl.replace(/\/+$/, "")}/pay/${encodeURIComponent(token)}`;
+  `${envConfig().siteUrl.replace(/\/+$/, "")}/pay#${new URLSearchParams({ token }).toString()}`;
 
 /**
  * Send the hirer a pay link for a sent package quote: the space is held (once) by a pending booking, commerce issues the

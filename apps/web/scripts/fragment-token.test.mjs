@@ -184,3 +184,46 @@ test("the live score: fragment link, the token POSTed in a body, an old path lin
   const cfg = read("next.config.mjs");
   assert.ok(cfg.includes('"/live",') && cfg.includes('"/live/:token",'));
 });
+
+test("the pay link: fragment link, the token POSTed in a body, an old path link redirects once (u5)", async () => {
+  const route = read("components/pay/pay-route.tsx");
+  // One redirect to the fragment form (Stripe's return query kept); /pay/inv_… stays the app's.
+  assert.match(
+    route,
+    /if \(token\?\.startsWith\("inv_"\)\) return openInApp\.Page\(\{ params \}\);/,
+  );
+  assert.match(
+    route,
+    /redirect\(\s*`\$\{localePath\("\/pay", locale\)\}\$\{q \? `\?\$\{q\}` : ""\}#\$\{new URLSearchParams\(\{ token \}\)\.toString\(\)\}`,?\s*\)/,
+  );
+  // The server part never resolves a token: it renders the browser part only.
+  assert.doesNotMatch(route, /resolvePayLink|createPayIntent/);
+  // The browser part takes the fragment first, POSTs the token in the body, and mounts the card
+  // step (Stripe.js) only once it holds it.
+  const open = read("components/pay/pay-open.tsx");
+  assert.match(open, /heldFragmentToken\(PAY_HOLD_KEY, PAY_HOLD_MS\)/);
+  assert.match(open, /f\("\/api\/pay\/view", \{\s*method: "POST",/);
+  assert.match(open, /body: JSON\.stringify\(\{ token \}\)/);
+  assert.match(open, /if \(!loaded\) return head;/);
+  const form = read("components/pay/pay-form.tsx");
+  assert.match(form, /fetch\("\/api\/pay\/intent", \{\s*method: "POST",/);
+  assert.match(form, /body: JSON\.stringify\(\{ token \}\)/);
+  assert.doesNotMatch(form, /\/api\/pay\/\$\{/);
+  // The site's routes forward it to commerce in a body, never a path.
+  for (const f of ["app/api/pay/view/route.ts", "app/api/pay/intent/route.ts"]) {
+    const src = read(f);
+    assert.match(src, /export async function POST/);
+    assert.doesNotMatch(src, /export async function GET/);
+  }
+  const api = read("lib/pay/api.ts");
+  assert.match(api, /fetch\(`\$\{origin\}\/commerce\/pay-links\$\{path\}`, \{\s*method: "POST",/);
+  assert.match(api, /body: JSON\.stringify\(\{ token \}\)/);
+  assert.doesNotMatch(api, /encodeURIComponent\(token\)/);
+  // The fragment form is private: no destination boots, no Referer, no caching.
+  const { isPrivatePath, maskPrivatePath } = await import("../lib/recognition/private-path.ts");
+  for (const p of ["/pay#token=abc", "/pay", "/ar/pay?redirect_status=succeeded#token=abc"])
+    assert.equal(isPrivatePath(p), true, p);
+  assert.equal(maskPrivatePath("/pay?redirect_status=failed#token=abc"), "/pay");
+  assert.equal(isPrivatePath("/payroll"), false);
+  assert.ok(read("next.config.mjs").includes('"/pay",'));
+});

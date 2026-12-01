@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { BaseClient } from "../generated/encore/base";
+import { commerce } from "../generated/encore/commerce";
 import { competition } from "../generated/encore/competition";
 import { notifications } from "../generated/encore/notifications";
 import { people } from "../generated/encore/people";
@@ -105,5 +106,21 @@ describe("u5: the live score link", () => {
     await MATCH_ROUTES.publicScoreboard!.impl(c)(LIVE);
     expect(calls.map((x) => x.method)).toEqual(["POST"]);
     expectBodyOnly(calls[0]!, LIVE);
+  });
+});
+
+describe("u5: the pay link", () => {
+  const PAY = "fake-pay-link-token-000000000000000000000001";
+
+  it("the generated client POSTs the pay token in the body for the read and the intent", async () => {
+    const { base, calls } = transport();
+    const client = new commerce.ServiceClient(base);
+    await client.payLinkView({ token: PAY });
+    await client.payLinkIntent({ token: PAY, idempotencyKey: "k1" });
+    expect(calls.map((x) => [x.method, x.path])).toEqual([
+      ["POST", "/commerce/pay-links/view"],
+      ["POST", "/commerce/pay-links/intent"],
+    ]);
+    for (const call of calls) expectBodyOnly(call, PAY);
   });
 });

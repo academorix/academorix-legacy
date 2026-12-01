@@ -28,12 +28,12 @@ const PRIVATE = new RegExp(
  * The pages whose credential is in the query or the FRAGMENT, not the path: the magic link
  * (`/auth/magic?token=` or `#token=`) and, since ACA-2952, the fragment forms of the family invite
  * (`/join#token=…`), the account deletion link (`/delete-account#token=…`) and (u5) the live score
- * (`/live#token=…`). The page itself is
+ * (`/live#token=…`) and the pay link (`/pay#token=…`). The page itself is
  * private: a destination library reads `location.href`, fragment included, before the page's own
  * script takes the token out of the address bar (ACA-2952 v1).
  */
 const MAGIC =
-  /^((?:\/[a-z]{2,3}(?:-[a-z]{2,4})?)??\/(?:auth\/magic|join|delete-account|live))\/?(?=[?#]|$)/i;
+  /^((?:\/[a-z]{2,3}(?:-[a-z]{2,4})?)??\/(?:auth\/magic|join|delete-account|live|pay))\/?(?=[?#]|$)/i;
 const dropQueryAndHash = (rest: string) => rest.replace(/[?#][\s\S]*$/, "");
 
 /**
@@ -71,7 +71,8 @@ function normalisePath(path: string): string {
  * Is this address a private one (a credential in the path, or in the query for `/auth/magic`)?
  * Same patterns as `maskPrivatePath`, so the two can never disagree. A query, a hash, a trailing
  * slash, a language prefix, repeated slashes, percent-encoded letters and dot segments do not
- * change the answer; `/check` (the form, no number) and `/pay` alone are public. The landing
+ * change the answer; `/check` (the form, no number) is public (`/pay` alone is the pay link's
+ * fragment form since ACA-2952 u5, so private). The landing
  * loads no destination script (GA4, Meta Pixel, Google Ads, PostHog) while this is true, because
  * those libraries read the real address themselves.
  */

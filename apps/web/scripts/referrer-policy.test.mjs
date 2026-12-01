@@ -47,7 +47,8 @@ const CREDENTIAL_PATHS = [
   // ACA-2952: the fragment forms' pages (the token never reaches the server; still no Referer).
   "/join",
   "/delete-account",
-  // ACA-2952 u5: the live score's fragment form and its older path link.
+  // ACA-2952 u5: the pay link's and the live score's fragment forms, and the live score's older path.
+  "/pay",
   "/live",
   "/live/live-token",
 ];
@@ -91,7 +92,7 @@ describe("referrer policy response headers", () => {
 
   it("marketing routes do not get the header by accident", () => {
     for (const root of ROOTS) {
-      for (const path of ["", "/pricing", "/pay", "/product", "/documents"]) {
+      for (const path of ["", "/pricing", "/product", "/documents"]) {
         assert.equal(
           headerFor(`${root}${path}` || "/", "Referrer-Policy"),
           undefined,

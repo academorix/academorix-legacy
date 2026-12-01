@@ -52,7 +52,7 @@ const PUBLIC_GET = {
   "GET /commerce/connect/oauth-return": ["OAUTH", "Stripe Connect onboarding return"],
   "GET /commerce/pay-links/:token": [
     "READ",
-    "shows the amount due; the payment is a POST intent + signed webhook",
+    "LEGACY (ACA-2952 u5; the body form is POST /commerce/pay-links/view): shows the amount due; the payment is a POST intent + signed webhook",
   ],
   "GET /dev/demo-accounts": ["TEST_ENV", "the seed account list of the Dev tools drawer"],
   "GET /dev/signup-outbox": ["DEV", "the last emailed link, for local tests"],

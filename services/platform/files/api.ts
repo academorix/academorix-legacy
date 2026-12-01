@@ -1356,6 +1356,7 @@ export const storeGenerated = api(
     auth: true,
     method: "POST",
     path: "/internal/files/generated",
+    sensitive: true,
     tags: ["writes-as-caller"],
   },
   async (req: {

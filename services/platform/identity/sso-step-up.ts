@@ -92,6 +92,7 @@ export const beginSsoStepUp = api(
     auth: true,
     method: "POST",
     path: "/identity/me/step-up/sso",
+    sensitive: true,
     tags: ["personal", "lock-open"],
   },
   async (req: BeginSsoStepUpRequest): Promise<BeginSsoStepUpResponse> =>

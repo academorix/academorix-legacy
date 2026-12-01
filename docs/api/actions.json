@@ -37,7 +37,7 @@
   "withResource": 1140,
   "withApp": 20,
   "live": 255,
-  "sensitive": 285,
+  "sensitive": 300,
   "tools": 0
  },
  "actions": [
@@ -45281,7 +45281,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "files_store_generated",
     "default": false
@@ -45785,7 +45785,7 @@
    ],
    "app": null,
    "live": true,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_adjust_pay_run",
     "default": false
@@ -45836,7 +45836,7 @@
    ],
    "app": null,
    "live": true,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_approve_pay_run",
     "default": false
@@ -46407,7 +46407,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_finance_settings",
     "default": false
@@ -46502,7 +46502,7 @@
    ],
    "app": null,
    "live": true,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_mark_pay_run_paid",
     "default": false
@@ -46740,7 +46740,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_pay_profiles",
     "default": false
@@ -46790,7 +46790,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_pay_run",
     "default": false
@@ -46882,7 +46882,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_payroll_preview",
     "default": false
@@ -46980,7 +46980,7 @@
    ],
    "app": null,
    "live": true,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_prepare_pay_run",
     "default": false
@@ -47399,7 +47399,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_save_pay_profile",
     "default": false
@@ -47788,7 +47788,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_staff_file",
     "default": false
@@ -47984,7 +47984,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "finance_update_finance_settings",
     "default": false
@@ -54282,7 +54282,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_begin_sso_step_up",
     "default": false
@@ -58625,7 +58625,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "identity_passkey_step_up_options",
     "default": false
@@ -130049,7 +130049,7 @@
    ],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "tenancy_update_business_entity",
     "default": false

@@ -1,17 +1,24 @@
 # 0085 — One i18n system for every surface: one package with an edge entry, one locale list, one `negotiate()`, module namespaces, every surface in fifteen languages
 
-- Status: Approved with changes (r2, ACA-2963). The CTO approved r1 with twelve changes on 1 Dec ~07:05Z after an
-  independent review; this revision applies all twelve and waits for the CTO's confirmation. Nothing is built, moved
-  or translated by this ADR. The build starts after the Window B merge (section 12); the translation track (section
-  13) starts only after the CTO confirms r2
-- Date: 2026-12-01 (r1); r2 the same day
+- Status: Approved (r2), CTO 1 Dec 2026 (ACA-2963). The CTO approved r1 with twelve changes on 1 Dec ~07:05Z after
+  an independent review; r2 applies all twelve, and the CTO confirmed r2 on 1 Dec 2026. The Cyrillic face (Roboto +
+  Roboto Condensed 800 upright, IBM Plex Sans as the fallback) is OK, pending the owner's look (section 8). Nothing
+  is built, moved or translated by this ADR. The build starts after the Window B merge (section 12); the translation
+  track (section 13) starts once that merge has landed. All four of the lane's own choices are confirmed:
+  - 24 KiB per Worker for the data budget, recorded per Worker in `packages/figentra/i18n/edge-budget.json`
+    (section 1);
+  - `q=0` also strikes the academy step (section 3);
+  - a signed-out public academy site takes the academy from its verified host (section 3);
+  - the `readiness.config.json` shape (section 9.1).
+- Date: 2026-12-01 (r1); r2 the same day; r2 confirmed by the CTO the same day (r3 records it)
 - Deciders: the owner (1 Dec 2026: "We are serving 15 languages. We need a full-fledged system, with the i18n package
   and everything, on day 1."; 19 Nov: languages carry no "Beta" label); the CTO (brief, 1 Dec ~08:45Z: the edge
   entry, `negotiate()`, module namespaces, every surface, the boundary guard, fonts per script, the translation flow,
   the ratchet, migration after Window B; r2 review, 1 Dec ~07:05Z: the done-when, the translation track as section 13,
   one readiness rule, the `negotiate()` fixes and test vectors, agent rules 10, 2, 4 and 3, the privacy input rule,
-  the edge budget, the guards on edge pages, emails and PDFs, a Cyrillic face, the Arabic product-name check);
-  drafted by Claude
+  the edge budget, the guards on edge pages, emails and PDFs, a Cyrillic face, the Arabic product-name check;
+  r2 confirmation, 1 Dec: the four lane choices, the Cyrillic face pending the owner's look, the Beta removal and the
+  `formatMoney()` collapse named in M1, the Arabic name counts in MA); drafted by Claude
 - Builds on: ADR 0084 ("Module contribution points", section 10 "Locale namespaces"; on
   `docs/adr-ai-per-module-2026-12-01`, not yet on development), ADR 0068 (landing languages, amended here),
   ADR 0014 (academy hosts), ADR 0050 (the action catalogue and its error codes), ADR 0054 (assistant approval cards),
@@ -129,7 +136,7 @@ so a message renders the same on the edge, the server and the client.
 | Budget | Measures | Limit | Measured by |
 | --- | --- | --- | --- |
 | Code | the gzipped code of `./edge` alone: the minified ESM bundle of `src/edge/index.ts` for `workerd` (no Node compatibility, no message data), then `gzip -9` | 6 KiB | `pnpm --filter @academorix/i18n run size:edge` (added in M1; it prints both numbers and fails on either) |
-| Data | per Worker: the gzipped precompiled messages that Worker's generated loader imports, all fifteen locales of its edge namespaces together | 24 KiB per Worker, recorded per Worker in `packages/figentra/i18n/edge-budget.json`; raising one is a change the CTO reviews | the same command, run against each Worker's dry-run bundle (`wrangler deploy --dry-run --outdir`) |
+| Data | per Worker: the gzipped precompiled messages that Worker's generated loader imports, all fifteen locales of its edge namespaces together | 24 KiB per Worker (confirmed by the CTO, 1 Dec), recorded per Worker in `packages/figentra/i18n/edge-budget.json`; raising one is a change the CTO reviews | the same command, run against each Worker's dry-run bundle (`wrangler deploy --dry-run --outdir`) |
 
 The data budget is separate on purpose: a Worker that adds a namespace grows its data, never the shared code. M1
 adds two tests that run in `workerd` itself (the Workers Vitest pool), not in Node: `Intl.PluralRules` gives every
@@ -182,11 +189,12 @@ negotiate({
 - **Where `academy` comes from (agent rule 10).** Only from the session's tenant: `AuthData` on a service,
   `useTenant()` on a client, or, on an academy host, ADR 0014's host resolution after the membership check (a host
   for an academy the caller does not belong to gives no academy default). A signed-out public academy site uses the
-  academy its verified host resolves to, the same lookup the site already makes for its content. Never a request
+  academy its verified host resolves to (confirmed by the CTO, 1 Dec), the same lookup the site already makes for its
+  content. Never a request
   parameter, a cookie, a client-set header or `?lang=`: `?lang=` and a path prefix only ever feed `explicit`.
 - **Accept-Language:** parsed per RFC 9110 section 12.5.4: weights (`q`) from 0 to 1, equal weights keep header
   order, `*` matches nothing (the chain continues). `q=0` means "not this one": that locale is struck from the header
-  step and from the academy step (English, the last resort, is never struck). The header is cut at 1 KiB (at the last
+  step and from the academy step (confirmed by the CTO, 1 Dec; English, the last resort, is never struck). The header is cut at 1 KiB (at the last
   comma before byte 1,024; the cut range is dropped) and then at 32 ranges; anything malformed is skipped, never
   thrown.
 - **Matching a tag:** the exact code, then the alias table, then the language subtag alone. Aliases are written in
@@ -287,9 +295,10 @@ a catalogue key (ADR 0084 section 4.1).
   today's `ApiError` prose to codes is an M4 item; `AGENTS.md` rule 4 is reworded when M4 lands.
 - **Rule 3 (money).** `formatMoney()` moves into `./edge` as the only implementation. It takes integer minor units,
   the ISO 4217 currency code and the locale (`formatMoney(amountMinor, currency, locale)`), takes the fraction digits
-  from the currency (AED 2, KWD 3), and never takes a float. Today's two copies
-  (`packages/academorix/domain/src/billing.ts`, `packages/figentra/pdf/src/index.ts`) become re-exports in M1 and
-  are removed by M5.
+  from the currency (AED 2, KWD 3), and never takes a float. Today's two implementations take different inputs
+  (`packages/academorix/domain/src/billing.ts` a `Money`, `packages/figentra/pdf/src/index.ts` `amountMinor` and a
+  currency); M1 collapses both into the single `./edge` one (minor-units input), the old two become re-exports of it,
+  and M5 removes them (section 12).
 
 ### 6. Every surface speaks all fifteen
 
@@ -359,7 +368,7 @@ CTO turns them blocking.
 | Script | Locales | Face | Notes |
 | --- | --- | --- | --- |
 | Latin | en, fr, es, pt-BR, de, tr, fil | Barlow / Barlow Condensed (brand) | latin-ext for Turkish ğ ş ı İ and the accents |
-| Cyrillic | ru | **Roboto** (interface and body) and **Roboto Condensed 800, upright** (display and titles) | Barlow and Barlow Condensed have no Cyrillic (the brand kit's faces carry only latin and latin-ext). Roboto is already the Russian face in Oversight (`apps/oversight/public/fonts/kit-scripts.css`, `ui.md` Oversight row) and in the design book's script table (hub book 5.5). Display follows the non-Latin rule: upright, never italic or capitals. Proposed for the owner's look; the brand-checker agent checks it |
+| Cyrillic | ru | **Roboto** (interface and body) and **Roboto Condensed 800, upright** (display and titles) | Barlow and Barlow Condensed have no Cyrillic (the brand kit's faces carry only latin and latin-ext). Roboto is already the Russian face in Oversight (`apps/oversight/public/fonts/kit-scripts.css`, `ui.md` Oversight row) and in the design book's script table (hub book 5.5). Display follows the non-Latin rule: upright, never italic or capitals. OK with the CTO (1 Dec), pending the owner's look; the brand-checker agent checks it |
 | Arabic | ar | Changa / Tajawal (brand) | |
 | Arabic (Persian) | fa | Vazirmatn | Persian letters and digits; as Oversight does today |
 | Arabic (Urdu) | ur | Noto Sans Arabic (Naskh) | Tajawal lacks ٹ ڈ ڑ ں ے; a Nastaliq face is the native reader's call, later |
@@ -377,8 +386,8 @@ other face at start or on a switch, with the system face until it is ready. Emai
 (no web fonts in email, `ui.md`). PDFs embed a subset of the script's face per document. Edge pages use system
 stacks only (they must render with nothing else up).
 
-**The Cyrillic face, for the owner's look.** Roboto / Roboto Condensed is proposed now so Russian has a named face on
-every surface, not only Oversight. The brand-checker agent checks it against the brand (weights, the upright display
+**The Cyrillic face, for the owner's look.** Roboto / Roboto Condensed is named now (OK with the CTO, 1 Dec) so
+Russian has a named face on every surface, not only Oversight. The brand-checker agent checks it against the brand (weights, the upright display
 rule, a Russian page beside an English one in light and dark), and the owner looks at that board before M6. If the
 owner turns it down, the next candidate is IBM Plex Sans / IBM Plex Sans Condensed (open licence, Cyrillic in both).
 
@@ -430,7 +439,8 @@ goes in as `native` (Qossai); the other thirteen go in as `machine` with the CTO
 check (and, for Persian and Urdu, the right-to-left check) passes. A `machine` language moves to `native` when a
 reader signs it off; its legal text stays English until then (above).
 
-`readiness.config.json` (`packages/figentra/i18n`) takes this shape in M1, replacing today's `beta`, `readers`,
+`readiness.config.json` (`packages/figentra/i18n`) takes this shape in M1 (confirmed by the CTO, 1 Dec), replacing
+today's `beta`, `readers`,
 `rtlChecked`, `rtlSweepNext` and `fontsChecked` lists (no `beta` list survives):
 
 ```jsonc
@@ -515,9 +525,20 @@ development's catalogues (Window B's tip still holds the 34,514-entry catalogue 
 1. **M1, the base.** The `./edge` entry, its build check and `size:edge` (code and data budgets, section 1); the
    `workerd` tests (`Intl.PluralRules`, currency `Intl.NumberFormat`) and the ICU-runtime / precompiled-evaluator
    parity test; `formatMoney()` in `./edge` with the old copies as re-exports; `negotiate()` with its tests (the
-   section 3 vector table at least); the generated `Locale` union; the face map; the new `readiness.config.json`
-   shape (section 9.1); the pre-send privacy scan (section 9.2); `i18n-boundaries` in ratchet mode with today's counts
-   as the baseline, including `i18n-arabic-latin-name` and `i18n-beta-label`. These do not wait for ADR 0084's waves.
+   section 3 vector table at least); the generated `Locale` union; the face map; the pre-send privacy scan (section
+   9.2); `i18n-boundaries` in ratchet mode with today's counts as the baseline, including `i18n-arabic-latin-name`.
+   These do not wait for ADR 0084's waves. M1 also carries these two by name:
+   - **The 13-language Beta list goes.** The new `readiness.config.json` shape (section 9.1) replaces `beta` (today
+     `hi`, `ur`, `bn`, `ml`, `fil`, `fa`, `ru`, `zh-Hans`, `fr`, `es`, `pt-BR`, `de`, `tr`); the `i18n-beta-label`
+     check is added (section 7); and the console's Beta badges are removed: the language menu
+     (`apps/console/src/components/platform/language-menu.tsx`), the academy journey's language choice
+     (`apps/console/src/components/onboarding/academy-journey.tsx`) and the website's Beta confirmation
+     (`apps/console/src/components/website/beta-confirm.tsx`, with its Beta chip and the domain's `betaConfirmed`
+     publish question in `packages/academorix/domain/src/site-language-readiness.ts`).
+   - **Rule 3: one `formatMoney()`.** The two implementations (`packages/academorix/domain/src/billing.ts`, which
+     takes a `Money`, and `packages/figentra/pdf/src/index.ts`, which takes `amountMinor` and a currency) collapse
+     into the single `./edge` one, `formatMoney(amountMinor, currency, locale)` with integer minor units in (section
+     5.5); the old two become re-exports of it in M1 and are removed in M5.
 2. **M2, the edge.** The state page, maintenance (ACA-2928), outage, no-site and status banner (ACA-2938) on
    `./edge` in all fifteen; the edge chrome namespace (ADR 0084 wave E or this step, whichever lands first); the
    edge pages' `en-XA` / `ar-XB` Playwright passes (non-blocking).
@@ -529,20 +550,21 @@ development's catalogues (Window B's tip still holds the 34,514-entry catalogue 
    (`errors::<code>`, development-only `devMessage`) and `AGENTS.md` rule 4 reworded; the email and PDF
    `en-XA` / `ar-XB` passes (non-blocking).
 5. **M5, the surfaces.** One surface per wave, riding ADR 0084's product waves (no separate words wave): console,
-   Ops, phone, Oversight, desktop, landing, sites, help. **Shipped Beta labels are removed** in each surface's wave
-   (`i18n-beta-label` reaches zero; today's `beta` list in `readiness.config.json` goes in M1); the old
-   `formatMoney()` copies are deleted.
+   Ops, phone, Oversight, desktop, landing, sites, help. **Any Beta label left on a surface is removed** in that
+   surface's wave, so `i18n-beta-label` reaches zero (the `beta` list and the console's three badges go in M1); the
+   old `formatMoney()` re-exports are deleted (rule 3, M1).
 6. **M6, fonts.** Before it starts, the face map is in `ui.md` (section 8, agent rule 11). Then the face map on every
    surface (Roboto / Roboto Condensed for Russian once the owner has looked), the glyph-coverage test, the readiness
    records.
 7. **MA, the Arabic product name.** A sweep of every existing Arabic entry, 38,814 in the catalogue and 9,658 in
    Oversight (development, 1 Dec), replacing a Latin or variant-spelled product name in running text with
-   أكاديموريكس (ACA-2947), checked by Claude and read by the Arabic reader. A read-only count on development
-   `0538081ba3` finds 482 catalogue and 38 Oversight Arabic entries that carry the Latin name outside a host name
-   (candidates; the sweep decides each). The glossary's `keep` entry that tells readers to keep "Academorix" in Latin
-   inside Arabic is corrected in the same step. `i18n-arabic-latin-name` reaches zero with it. It can run as soon as
-   the Window B merge lands, beside M1.
-8. **The translation track** (section 13) runs beside the waves once the CTO confirms r2. A namespace move and a
+   أكاديموريكس (ACA-2947), checked by Claude and read by the Arabic reader. Measured (read-only, development
+   `0538081ba3`, 1 Dec): **482 catalogue and 38 Oversight Arabic entries** carry the Latin name outside a host name
+   (candidates; the sweep decides each). The glossary's `keep` entry
+   (`docs/reviews/lang-native-read/glossary.json`) that tells readers to keep "Academorix" in Latin inside Arabic is
+   fixed in ACA-2947 w17c, not in this step (cross-reference). `i18n-arabic-latin-name` reaches zero with MA. It can
+   run as soon as the Window B merge lands, beside M1.
+8. **The translation track** (section 13) runs beside the waves (the CTO confirmed r2 on 1 Dec). A namespace move and a
    translation batch for the same keys never ride the same train.
 
 **Done when** all of these hold:
@@ -563,8 +585,8 @@ development's catalogues (Window B's tip still holds the 34,514-entry catalogue 
 ### 13. The translation track
 
 The track closes the measured gap: 92,282 catalogue entries and 125,263 Oversight entries, about 1.29 million English
-words, in thirteen languages (Arabic has no backlog: 0 missing). It starts after the CTO confirms r2 and after the
-Window B merge has landed (the catalogues move to `assets/lang/` there), with a tracker sync per language against
+words, in thirteen languages (Arabic has no backlog: 0 missing). The CTO confirmed r2 on 1 Dec; the track starts
+after the Window B merge has landed (the catalogues move to `assets/lang/` there), with a tracker sync per language against
 development's English first.
 
 **Lanes.** Six lanes in parallel, each at a planned **2,400 entries per hour per lane** (a 200-entry batch of about

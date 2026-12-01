@@ -25341,7 +25341,7 @@
   "mobile.settings.ownConsents": "আমার সম্মতি",
   "mobile.settings.ownConsentsDescription": "ছবি, মেডিকেল তথ্য শেয়ার, যাতায়াত, Academorix AI এবং আরও: সিদ্ধান্ত আপনার",
   "mobile.settings.ownConsentsToAnswer": "১৮ বছর থেকে আপনি নিজের সম্মতি ঠিক করেন: কিছু আপনার উত্তরের অপেক্ষায়",
-  "error.code.safety_adult_decides_consent": "এখন এটি ক্রীড়াবিদের নিজের সিদ্ধান্ত।",
+  "error.code.safety_adult_decides_consent": "এখন এটি খেলোয়াড়ের নিজের সিদ্ধান্ত।",
   "error.code.people_trial_video_adult_trialist_decides": "১৮ বছর থেকে ট্রায়ালে থাকা খেলোয়াড় ট্রায়াল ভিডিওর সম্মতি নিজেই দেন। তাঁর অভিভাবক আর এর উত্তর দিতে পারেন না।",
   "error.code.people_trial_video_adult_signs_own_form": "১৮ বছর থেকে শুধু সেই ফর্মই ফাইলে রাখা যায়, যেটিতে ট্রায়ালে থাকা খেলোয়াড় নিজে স্বাক্ষর করেছেন।",
   "factor.useAnotherWay": "অন্য উপায় ব্যবহার করুন",

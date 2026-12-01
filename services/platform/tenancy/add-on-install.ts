@@ -67,7 +67,7 @@ import { planOf } from "./plans";
  * staff alike, and install re-checks it before anything starts: an app is never turned on as a
  * purchase that no invoice carries (ACA-2606 D1). All five endpoints answer `not_found` in
  * production while the Apps store is closed there (`appsStoreOpen`, D2). Storage for requests:
- * `add_on_requests` (migration 75), RLS per academy; ids, a plan word, integer amounts and times
+ * `add_on_requests` (migration 77), RLS per academy; ids, a plan word, integer amounts and times
  * only (names are read from identity).
  */
 

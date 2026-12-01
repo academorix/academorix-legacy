@@ -1,4 +1,4 @@
--- Requests to add an app of the Apps store (ACA-2606, board AppsStore F4). Number 71.
+-- Requests to add an app of the Apps store (ACA-2606, board AppsStore F4). Number 77.
 --
 -- add_on_requests: a staff member who may not manage billing (a coach, front desk, a branch
 -- manager) opens an app's install drawer in the console and sends a request instead of adding it;

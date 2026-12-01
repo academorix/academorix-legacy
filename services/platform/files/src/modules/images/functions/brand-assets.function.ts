@@ -1,9 +1,5 @@
-import {
-  brandAssets,
-  careFiles,
-  variantKey,
-  variantMime,
-} from "../../files/services/bucket.service";
+import { variantKey, variantMime } from "../../files/services/bucket.service";
+import { brandAssets, careFiles } from "../../../infra/buckets";
 import type { FileEntity } from "../../../database/entities/entities";
 import { SVG_MIME } from "./svg-sanitize.function";
 

@@ -6,11 +6,11 @@ import { identity, tenancy } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "#lib/testing";
 import {
-  accountExports,
   nextAllowed,
   onDataExportRequested,
   purgeExpiredExports,
 } from "../actions/data-export.action";
+import { accountExports } from "../../../infra/buckets";
 import { db } from "../../../infra/database";
 
 /*

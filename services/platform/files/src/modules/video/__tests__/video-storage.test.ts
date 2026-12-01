@@ -13,7 +13,7 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import type { TenantErasureRequestedV1 } from "../../../../../tenancy/src/infra/topics";
-import { careFiles } from "../../files/services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { onTenantErasure } from "../../files/listeners/erasure.listener";
 import { FileRow } from "../../../database/entities/entities";
 import { FakeGcs, fakeGcsIdentity } from "../../../__tests__/fake-gcs";

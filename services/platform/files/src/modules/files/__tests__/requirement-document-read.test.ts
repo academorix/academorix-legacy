@@ -6,7 +6,7 @@ import { files, identity, support, tenancy, verification } from "~encore/clients
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { onFileUploaded } from "../actions/scan.action";
 
 /*

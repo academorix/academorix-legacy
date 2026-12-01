@@ -81,6 +81,12 @@ export const commands = [
     load: () => import("./check/test-layout.command.mjs"),
   },
   {
+    group: "check",
+    name: "encore-reexports",
+    summary: "fail on a re-export of an Encore resource; import it from the file that declares it",
+    load: () => import("./check/encore-reexports.command.mjs"),
+  },
+  {
     group: "structure",
     name: "stale",
     summary:

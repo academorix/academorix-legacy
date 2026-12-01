@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../../../platform/files/src/infra/buckets";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";

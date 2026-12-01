@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, files, finance, tenancy } from "~encore/clients";
 
 import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../../../platform/files/src/infra/buckets";
 import type { AuthData } from "#lib/auth-data";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
 import { idem } from "#lib/testing";

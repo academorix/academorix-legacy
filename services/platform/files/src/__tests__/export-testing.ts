@@ -1,7 +1,7 @@
 import { withTenant } from "@academorix/db";
 
 import type { AuthData } from "#lib/auth-data";
-import { careFiles } from "../modules/files/services/bucket.service";
+import { careFiles } from "../infra/buckets";
 import { FileRow } from "../database/entities/entities";
 import { EXPORT_PURPOSE } from "../modules/files/actions/exports.action";
 import { getOrm } from "../database/orm";

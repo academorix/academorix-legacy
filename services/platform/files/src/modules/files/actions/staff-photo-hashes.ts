@@ -7,13 +7,8 @@ import { config, tenancy } from "~encore/clients";
 import type { AuthData } from "../../../../../service-kit/auth-data";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { recordAudit } from "../functions/audit-publish.function";
-import {
-  careFiles,
-  errorClass,
-  isObjectNotFound,
-  variantKey,
-  variantMime,
-} from "../services/bucket.service";
+import { errorClass, isObjectNotFound, variantKey, variantMime } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { NOTICE_HIDE_FLAG, STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { getOrm } from "../../../database/orm";

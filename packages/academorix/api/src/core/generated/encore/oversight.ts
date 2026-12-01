@@ -25,295 +25,6 @@ import { makeRecord, mustBeSet, BaseClient, type CallParameters } from "./base";
  * `impersonationGuard` (nobody impersonates an official).
  */
 export namespace oversight {
-    export interface AnswerMediaLimits {
-        maxDurationMs: number
-        maxBytes: number
-        mimes: string[]
-    }
-
-    /**
-     * A literal union (the Encore parser reads it on the wire), the same words as the list below.
-     */
-    export type AnswerMediaPurpose = "visit_video" | "visit_voice_note"
-
-    export interface AnswerMediaSettingsResponse {
-        videoAnswers: boolean
-        voiceAnswers: boolean
-        /**
-         * How long a recording is kept, 1 to 12 months (12 by default).
-         */
-        retentionMonths: number
-
-        /**
-         * The notice version a recorder must have shown (`oversight.answerMedia.notice.*`).
-         */
-        noticeVersion: string
-
-        limits: {
-            "visit_video": AnswerMediaLimits
-            "visit_voice_note": AnswerMediaLimits
-        }
-        /**
-         * When the head of licensing last changed it, and who (a user id); null while it is the default.
-         */
-        updatedAt: string | null
-
-        updatedBy: string | null
-    }
-
-    export interface AuditEntriesRequest {
-        /**
-         * Words of a catalogue key, a reference or an academy reference.
-         */
-        q?: string
-
-        kind?: string
-        /**
-         * An official's user id.
-         */
-        officialId?: string
-
-        /**
-         * An academy's register reference, inside the caller's reach.
-         */
-        academyId?: string
-
-        /**
-         * Inclusive days, YYYY-MM-DD (UTC).
-         */
-        from?: string
-
-        to?: string
-        cursor?: string
-        limit?: number
-    }
-
-    export interface AuditEntriesResponse {
-        items: AuditEntryWire[]
-        /**
-         * Opaque. Absent on the last page.
-         */
-        nextCursor?: string
-
-        /**
-         * Lines the filter keeps across every page.
-         */
-        total: number
-    }
-
-    export interface AuditEntryWire {
-        /**
-         * The line's own reference (`AUD-000123`). Latin, never mirrored.
-         */
-        id: string
-
-        at: string
-        actor: {
-            kind: "official" | "system"
-            /**
-             * The official's user id (`usr_…`); null for the system.
-             */
-            officialId: string | null
-
-            role: string | null
-        }
-        /**
-         * One of the contract's AuditKind words.
-         */
-        kind: string
-
-        what: AuditTextWire
-        detail: AuditTextWire | null
-        /**
-         * `one` with the register reference, `all`, `hidden` where the academy may not be said, or null.
-         */
-        academy: {
-            kind: "one" | "all" | "hidden"
-            academyRef: string | null
-        } | null
-
-        /**
-         * Already masked where it must be; null when hidden or none.
-         */
-        reference: string | null
-    }
-
-    export interface AuditTextWire {
-        key: string
-        /**
-         * Code-like values only: ids, days, counts, words of the catalogue.
-         */
-        params: { [key: string]: string | number }
-    }
-
-    /**
-     * The counts, every one a number of academies.
-     */
-    export interface FigureCounts {
-        /**
-         * Every academy on the register except applicants.
-         */
-        academies: number
-
-        /**
-         * Holding a licence: licensed, with conditions or expiring.
-         */
-        licensed: number
-
-        lapsed: number
-        pausedOrSuspended: number
-        revoked: number
-        applicants: number
-        /**
-         * Holding a licence that ends within 30 days (today included).
-         */
-        expiringIn30Days: number
-
-        /**
-         * Holding a licence and reporting through Academorix.
-         */
-        reportingThroughAcademorix: number
-
-        /**
-         * Reporting through Academorix with no report since the day before yesterday ("late").
-         */
-        lateLastNight: number
-    }
-
-    export interface FiguresRequest {
-        /**
-         * A view filter: an office id or an area id, honoured only inside the caller's reach.
-         */
-        scope?: string
-    }
-
-    export interface FiguresResponse {
-        /**
-         * When the figures job last worked these out; null before its first run.
-         */
-        workedOutAt: string | null
-
-        /**
-         * The view filter applied, or null.
-         */
-        scope: string | null
-
-        figures: FigureCounts
-    }
-
-    export interface InspectorDeviceKeyResponse {
-        /**
-         * Names the key: every entry the device seals carries it.
-         */
-        keyId: string
-
-        /**
-         * 32 random bytes, base64url (AES-256-GCM). The device keeps it in memory only.
-         */
-        key: string
-
-        /**
-         * The official it was given to: the caller's user id.
-         */
-        officialId: string
-
-        issuedAt: string
-        /**
-         * Ask again after this: at most 12 hours ahead, never past the key's rotation.
-         */
-        expiresAt: string
-
-        /**
-         * The key this one replaced, for 14 days after its rotation: the device re-seals what it still
-         * holds under it, then forgets it. Null when there is none.
-         */
-        previous: PreviousDeviceKeyAnswer | null
-
-        cacheControl: string
-    }
-
-    export interface OversightMapTilesResponse {
-        /**
-         * False when neither Esri nor the cell's tiles can serve: the map draws no base layer.
-         */
-        available: boolean
-
-        /**
-         * Who the next style load will use; the style load itself may still fall back (its `X-Tile-Provider`).
-         */
-        provider: TileProvider | null
-
-        /**
-         * The same-origin style address per theme (under the authority host's `/api`), only when `available`.
-         */
-        styles: {
-            light: string
-            dark: string
-        } | null
-
-        /**
-         * The words the map must show for `provider`.
-         */
-        attribution: string | null
-    }
-
-    export interface PermitAnswerRecordingRequest {
-        purpose: string
-        /**
-         * The academy's register reference, inside the caller's reach.
-         */
-        academyRef: string
-
-        visitRef: string
-        itemKey: string
-        /**
-         * The notice the recorder showed before recording, and that the people present were told.
-         */
-        notice: {
-            version: string
-            shownAt: string
-            toldPresent: boolean
-        }
-
-        /**
-         * The phone's hint that this is a mystery visit: it can only refuse, never allow.
-         */
-        mystery?: boolean
-    }
-
-    export interface PermitAnswerRecordingResponse {
-        recordingId: string
-        purpose: AnswerMediaPurpose
-        maxDurationMs: number
-        maxBytes: number
-        mimes: string[]
-        /**
-         * Start recording before this, or ask again.
-         */
-        expiresAt: string
-
-        /**
-         * When the recording and its record are deleted.
-         */
-        retainUntil: string
-    }
-
-    /**
-     * The previous key handed out beside the current one, for re-sealing what the device holds.
-     */
-    export interface PreviousDeviceKeyAnswer {
-        keyId: string
-        key: string
-        retiredAt: string
-    }
-
-    export interface SetAnswerMediaSettingsRequest {
-        videoAnswers: boolean
-        voiceAnswers: boolean
-        retentionMonths: number
-    }
-
-    export type TileProvider = "esri" | "self_hosted"
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -449,5 +160,295 @@ export namespace oversight {
             const resp = await this.baseClient.callTypedAPI("PUT", `/oversight/answer-media/settings`, JSON.stringify(params))
             return await resp.json() as AnswerMediaSettingsResponse
         }
+    }
+
+    export interface AnswerMediaSettingsResponse {
+        videoAnswers: boolean
+        voiceAnswers: boolean
+        /**
+         * How long a recording is kept, 1 to 12 months (12 by default).
+         */
+        retentionMonths: number
+
+        /**
+         * The notice version a recorder must have shown (`oversight.answerMedia.notice.*`).
+         */
+        noticeVersion: string
+
+        limits: {
+            "visit_video": AnswerMediaLimits
+            "visit_voice_note": AnswerMediaLimits
+        }
+        /**
+         * When the head of licensing last changed it, and who (a user id); null while it is the default.
+         */
+        updatedAt: string | null
+
+        updatedBy: string | null
+    }
+
+    export interface AuditEntriesRequest {
+        /**
+         * Words of a catalogue key, a reference or an academy reference.
+         */
+        q?: string
+
+        kind?: string
+        /**
+         * An official's user id.
+         */
+        officialId?: string
+
+        /**
+         * An academy's register reference, inside the caller's reach.
+         */
+        academyId?: string
+
+        /**
+         * Inclusive days, YYYY-MM-DD (UTC).
+         */
+        from?: string
+
+        to?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface AuditEntriesResponse {
+        items: AuditEntryWire[]
+        /**
+         * Opaque. Absent on the last page.
+         */
+        nextCursor?: string
+
+        /**
+         * Lines the filter keeps across every page.
+         */
+        total: number
+    }
+
+    export interface AuditEntryWire {
+        /**
+         * The line's own reference (`AUD-000123`). Latin, never mirrored.
+         */
+        id: string
+
+        at: string
+        actor: {
+            kind: "official" | "system"
+            /**
+             * The official's user id (`usr_…`); null for the system.
+             */
+            officialId: string | null
+
+            role: string | null
+        }
+        /**
+         * One of the contract's AuditKind words.
+         */
+        kind: string
+
+        what: AuditTextWire
+        detail: AuditTextWire | null
+        /**
+         * `one` with the register reference, `all`, `hidden` where the academy may not be said, or null.
+         */
+        academy: {
+            kind: "one" | "all" | "hidden"
+            academyRef: string | null
+        } | null
+
+        /**
+         * Already masked where it must be; null when hidden or none.
+         */
+        reference: string | null
+    }
+
+    export interface AuditTextWire {
+        key: string
+        /**
+         * Code-like values only: ids, days, counts, words of the catalogue.
+         */
+        params: { [key: string]: string | number }
+    }
+
+    export interface FiguresRequest {
+        /**
+         * A view filter: an office id or an area id, honoured only inside the caller's reach.
+         */
+        scope?: string
+    }
+
+    export interface FiguresResponse {
+        /**
+         * When the figures job last worked these out; null before its first run.
+         */
+        workedOutAt: string | null
+
+        /**
+         * The view filter applied, or null.
+         */
+        scope: string | null
+
+        figures: FigureCounts
+    }
+
+    export interface InspectorDeviceKeyResponse {
+        /**
+         * Names the key: every entry the device seals carries it.
+         */
+        keyId: string
+
+        /**
+         * 32 random bytes, base64url (AES-256-GCM). The device keeps it in memory only.
+         */
+        key: string
+
+        /**
+         * The official it was given to: the caller's user id.
+         */
+        officialId: string
+
+        issuedAt: string
+        /**
+         * Ask again after this: at most 12 hours ahead, never past the key's rotation.
+         */
+        expiresAt: string
+
+        /**
+         * The key this one replaced, for 14 days after its rotation: the device re-seals what it still
+         * holds under it, then forgets it. Null when there is none.
+         */
+        previous: PreviousDeviceKeyAnswer | null
+
+        cacheControl: string
+    }
+
+    export interface OversightMapTilesResponse {
+        /**
+         * False when neither Esri nor the cell's tiles can serve: the map draws no base layer.
+         */
+        available: boolean
+
+        /**
+         * Who the next style load will use; the style load itself may still fall back (its `X-Tile-Provider`).
+         */
+        provider: TileProvider | null
+
+        /**
+         * The same-origin style address per theme (under the authority host's `/api`), only when `available`.
+         */
+        styles: {
+            light: string
+            dark: string
+        } | null
+
+        /**
+         * The words the map must show for `provider`.
+         */
+        attribution: string | null
+    }
+
+    export interface PermitAnswerRecordingRequest {
+        purpose: string
+        /**
+         * The academy's register reference, inside the caller's reach.
+         */
+        academyRef: string
+
+        visitRef: string
+        itemKey: string
+        /**
+         * The notice the recorder showed before recording, and that the people present were told.
+         */
+        notice: {
+            version: string
+            shownAt: string
+            toldPresent: boolean
+        }
+
+        /**
+         * The phone's hint that this is a mystery visit: it can only refuse, never allow.
+         */
+        mystery?: boolean
+    }
+
+    export interface PermitAnswerRecordingResponse {
+        recordingId: string
+        purpose: AnswerMediaPurpose
+        maxDurationMs: number
+        maxBytes: number
+        mimes: string[]
+        /**
+         * Start recording before this, or ask again.
+         */
+        expiresAt: string
+
+        /**
+         * When the recording and its record are deleted.
+         */
+        retainUntil: string
+    }
+
+    export interface SetAnswerMediaSettingsRequest {
+        videoAnswers: boolean
+        voiceAnswers: boolean
+        retentionMonths: number
+    }
+
+    export interface AnswerMediaLimits {
+        maxDurationMs: number
+        maxBytes: number
+        mimes: string[]
+    }
+
+    /**
+     * A literal union (the Encore parser reads it on the wire), the same words as the list below.
+     */
+    export type AnswerMediaPurpose = "visit_video" | "visit_voice_note"
+
+    /**
+     * The counts, every one a number of academies.
+     */
+    export interface FigureCounts {
+        /**
+         * Every academy on the register except applicants.
+         */
+        academies: number
+
+        /**
+         * Holding a licence: licensed, with conditions or expiring.
+         */
+        licensed: number
+
+        lapsed: number
+        pausedOrSuspended: number
+        revoked: number
+        applicants: number
+        /**
+         * Holding a licence that ends within 30 days (today included).
+         */
+        expiringIn30Days: number
+
+        /**
+         * Holding a licence and reporting through Academorix.
+         */
+        reportingThroughAcademorix: number
+
+        /**
+         * Reporting through Academorix with no report since the day before yesterday ("late").
+         */
+        lateLastNight: number
+    }
+
+    export type TileProvider = "esri" | "self_hosted"
+
+    /**
+     * The previous key handed out beside the current one, for re-sealing what the device holds.
+     */
+    export interface PreviousDeviceKeyAnswer {
+        keyId: string
+        key: string
+        retiredAt: string
     }
 }

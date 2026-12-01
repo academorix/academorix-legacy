@@ -17,257 +17,6 @@ import { makeRecord, BaseClient } from "./base";
  * production until the video renderer is wired and the Showcase DPIA addendum is signed).
  */
 export namespace showcase {
-    export interface AthleteStateWire {
-        athleteId: string
-        inherited: boolean
-        /**
-         * Per destination, the `ShowcaseRefusalCode`s that keep this athlete out.
-         */
-        refusals: {
-            destination: string
-            codes: string[]
-        }[]
-    }
-
-    export interface CheckWire {
-        ok: boolean
-        refusals: RefusalWire[]
-        destinations: {
-            destination: string
-            ok: boolean
-            blocked: number
-        }[]
-        checkedAt: string
-    }
-
-    export interface JobWire {
-        id: string
-        pieceId: string
-        pieceTitle: string
-        kind: string
-        format: string
-        language: string
-        state: string
-        attempts: number
-        failure: string | null
-        counted: boolean
-        requestedBy: string | null
-        createdAt: string
-        startedAt: string | null
-        finishedAt: string | null
-    }
-
-    export interface MonthWire {
-        used: number
-        allowance: number
-        state: "ok" | "nearly" | "reached"
-        resetsOn: string
-    }
-
-    export interface OutputWire {
-        id: string
-        jobId: string | null
-        format: string
-        language: string
-        slide: number
-        state: string
-        mime: string
-        sizeBytes: number
-        /**
-         * The file, signed for 5 minutes after the checks; null when anything refuses (or taken down).
-         */
-        url: string | null
-
-        athleteCount: number
-        noAthletesConfirmed: boolean
-        /**
-         * Only an output with nobody in it may be downloaded (SC-5).
-         */
-        downloadable: boolean
-
-        destination: string | null
-        publishedAt: string | null
-        communityPostId: string | null
-        takedownReason: string | null
-        takenDownAt: string | null
-        createdAt: string
-    }
-
-    export interface PieceDetailWire {
-        piece: PieceWire
-        check: CheckWire
-        athletes: AthleteStateWire[]
-        /**
-         * The server's answer: may this member publish (owners and admins).
-         */
-        canPublish: boolean
-
-        /**
-         * SC-1: the video formats can be rendered.
-         */
-        videoRenderer: boolean
-
-        /**
-         * SC-6: the website's News destination is on.
-         */
-        websiteEnabled: boolean
-
-        /**
-         * A render of this piece is queued or running: its pictures and words are locked.
-         */
-        rendering: boolean
-    }
-
-    export interface PieceListItemWire {
-        id: string
-        kind: string
-        title: string
-        formats: string[]
-        status: PieceStatus
-        destinations: string[]
-        updatedAt: string
-    }
-
-    export interface PieceOutputsWire {
-        renders: {
-            job: JobWire
-            outputs: OutputWire[]
-        }[]
-        canPublish: boolean
-        websiteEnabled: boolean
-        /**
-         * Per language the piece renders in: is its alt text written (required to publish).
-         */
-        altTextReady: { [key: string]: boolean }
-    }
-
-    export type PieceStatus = "draft" | "rendering" | "ready" | "published" | "taken_down"
-
-    export interface PieceWire {
-        id: string
-        kind: string
-        layout: string | null
-        title: string
-        formats: string[]
-        languages: string[]
-        destinations: string[]
-        /**
-         * Per language: heading, line, ribbon.
-         */
-        words: { [key: string]: string[] }
-
-        caption: { [key: string]: string }
-        altText: { [key: string]: string }
-        athleteIds: string[]
-        inheritedAthleteIds: string[]
-        noAthletesConfirmed: boolean
-        noAthletesAt: string | null
-        sources: SourceWire[]
-        createdAt: string
-        updatedAt: string
-        version: number
-    }
-
-    export interface RefusalWire {
-        /**
-         * A `ShowcaseRefusalCode`.
-         */
-        code: string
-
-        count: number
-    }
-
-    export interface RenderQueueWire {
-        counts: {
-            rendering: number
-            waiting: number
-            failed: number
-            done: number
-        }
-        month: MonthWire
-        items: JobWire[]
-        nextCursor: string | null
-    }
-
-    export interface ShowcaseHomeWire {
-        month: MonthWire
-        rendering: number
-        waiting: number
-        failed: number
-        pieces: number
-        canPublish: boolean
-        videoRenderer: boolean
-        websiteEnabled: boolean
-    }
-
-    export interface ShowcaseMediaItemWire {
-        id: string
-        purpose: string
-        uploadedAt: string
-        thumbnailUrl: string
-        previewUrl: string
-        expiresAt: string
-    }
-
-    export interface SourceWire {
-        id: string
-        fileId: string
-        purpose: string
-        position: number
-        /**
-         * A clip scene's seconds; null for stills.
-         */
-        seconds: number | null
-
-        /**
-         * The library no longer lists it: "A photo in this piece was taken down".
-         */
-        takenDown: boolean
-
-        /**
-         * The 256 px derived copy, signed for 5 minutes; null when it isn't shown (taken down).
-         */
-        thumbnailUrl: string | null
-    }
-
-    export interface UpdatePieceRequest {
-        idempotencyKey: string
-        /**
-         * The version the editor last read: a stale one is `aborted` (reload).
-         */
-        version: number
-
-        title?: string
-        layout?: string
-        formats?: string[]
-        languages?: string[]
-        destinations?: string[]
-        words?: { [key: string]: string[] }
-        caption?: { [key: string]: string }
-        altText?: { [key: string]: string }
-        /**
-         * Every athlete shown: must keep each one a picture carries.
-         */
-        athleteIds?: string[]
-
-        /**
-         * "No athletes are shown": only with nobody shown or carried.
-         */
-        noAthletesConfirmed?: boolean
-
-        /**
-         * The pictures' order, by source id (every source once).
-         */
-        sourceOrder?: string[]
-
-        /**
-         * A clip scene's seconds, by source id.
-         */
-        seconds?: {
-            sourceId: string
-            seconds: number
-        }[]
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -579,5 +328,257 @@ export namespace showcase {
             const resp = await this.baseClient.callTypedAPI("PATCH", `/showcase/pieces/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as PieceDetailWire
         }
+    }
+
+    export interface PieceOutputsWire {
+        renders: {
+            job: JobWire
+            outputs: OutputWire[]
+        }[]
+        canPublish: boolean
+        websiteEnabled: boolean
+        /**
+         * Per language the piece renders in: is its alt text written (required to publish).
+         */
+        altTextReady: { [key: string]: boolean }
+    }
+
+    export interface RenderQueueWire {
+        counts: {
+            rendering: number
+            waiting: number
+            failed: number
+            done: number
+        }
+        month: MonthWire
+        items: JobWire[]
+        nextCursor: string | null
+    }
+
+    export interface ShowcaseHomeWire {
+        month: MonthWire
+        rendering: number
+        waiting: number
+        failed: number
+        pieces: number
+        canPublish: boolean
+        videoRenderer: boolean
+        websiteEnabled: boolean
+    }
+
+    export interface ShowcaseMediaItemWire {
+        id: string
+        purpose: string
+        uploadedAt: string
+        thumbnailUrl: string
+        previewUrl: string
+        expiresAt: string
+    }
+
+    export interface UpdatePieceRequest {
+        idempotencyKey: string
+        /**
+         * The version the editor last read: a stale one is `aborted` (reload).
+         */
+        version: number
+
+        title?: string
+        layout?: string
+        formats?: string[]
+        languages?: string[]
+        destinations?: string[]
+        words?: { [key: string]: string[] }
+        caption?: { [key: string]: string }
+        altText?: { [key: string]: string }
+        /**
+         * Every athlete shown: must keep each one a picture carries.
+         */
+        athleteIds?: string[]
+
+        /**
+         * "No athletes are shown": only with nobody shown or carried.
+         */
+        noAthletesConfirmed?: boolean
+
+        /**
+         * The pictures' order, by source id (every source once).
+         */
+        sourceOrder?: string[]
+
+        /**
+         * A clip scene's seconds, by source id.
+         */
+        seconds?: {
+            sourceId: string
+            seconds: number
+        }[]
+    }
+
+    export interface AthleteStateWire {
+        athleteId: string
+        inherited: boolean
+        /**
+         * Per destination, the `ShowcaseRefusalCode`s that keep this athlete out.
+         */
+        refusals: {
+            destination: string
+            codes: string[]
+        }[]
+    }
+
+    export interface CheckWire {
+        ok: boolean
+        refusals: RefusalWire[]
+        destinations: {
+            destination: string
+            ok: boolean
+            blocked: number
+        }[]
+        checkedAt: string
+    }
+
+    export interface JobWire {
+        id: string
+        pieceId: string
+        pieceTitle: string
+        kind: string
+        format: string
+        language: string
+        state: string
+        attempts: number
+        failure: string | null
+        counted: boolean
+        requestedBy: string | null
+        createdAt: string
+        startedAt: string | null
+        finishedAt: string | null
+    }
+
+    export interface MonthWire {
+        used: number
+        allowance: number
+        state: "ok" | "nearly" | "reached"
+        resetsOn: string
+    }
+
+    export interface OutputWire {
+        id: string
+        jobId: string | null
+        format: string
+        language: string
+        slide: number
+        state: string
+        mime: string
+        sizeBytes: number
+        /**
+         * The file, signed for 5 minutes after the checks; null when anything refuses (or taken down).
+         */
+        url: string | null
+
+        athleteCount: number
+        noAthletesConfirmed: boolean
+        /**
+         * Only an output with nobody in it may be downloaded (SC-5).
+         */
+        downloadable: boolean
+
+        destination: string | null
+        publishedAt: string | null
+        communityPostId: string | null
+        takedownReason: string | null
+        takenDownAt: string | null
+        createdAt: string
+    }
+
+    export interface PieceDetailWire {
+        piece: PieceWire
+        check: CheckWire
+        athletes: AthleteStateWire[]
+        /**
+         * The server's answer: may this member publish (owners and admins).
+         */
+        canPublish: boolean
+
+        /**
+         * SC-1: the video formats can be rendered.
+         */
+        videoRenderer: boolean
+
+        /**
+         * SC-6: the website's News destination is on.
+         */
+        websiteEnabled: boolean
+
+        /**
+         * A render of this piece is queued or running: its pictures and words are locked.
+         */
+        rendering: boolean
+    }
+
+    export interface PieceListItemWire {
+        id: string
+        kind: string
+        title: string
+        formats: string[]
+        status: PieceStatus
+        destinations: string[]
+        updatedAt: string
+    }
+
+    export type PieceStatus = "draft" | "rendering" | "ready" | "published" | "taken_down"
+
+    export interface PieceWire {
+        id: string
+        kind: string
+        layout: string | null
+        title: string
+        formats: string[]
+        languages: string[]
+        destinations: string[]
+        /**
+         * Per language: heading, line, ribbon.
+         */
+        words: { [key: string]: string[] }
+
+        caption: { [key: string]: string }
+        altText: { [key: string]: string }
+        athleteIds: string[]
+        inheritedAthleteIds: string[]
+        noAthletesConfirmed: boolean
+        noAthletesAt: string | null
+        sources: SourceWire[]
+        createdAt: string
+        updatedAt: string
+        version: number
+    }
+
+    export interface RefusalWire {
+        /**
+         * A `ShowcaseRefusalCode`.
+         */
+        code: string
+
+        count: number
+    }
+
+    export interface SourceWire {
+        id: string
+        fileId: string
+        purpose: string
+        position: number
+        /**
+         * A clip scene's seconds; null for stills.
+         */
+        seconds: number | null
+
+        /**
+         * The library no longer lists it: "A photo in this piece was taken down".
+         */
+        takenDown: boolean
+
+        /**
+         * The 256 px derived copy, signed for 5 minutes; null when it isn't shown (taken down).
+         */
+        thumbnailUrl: string | null
     }
 }

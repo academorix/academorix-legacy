@@ -3,6 +3,7 @@ import {
   ADD_ON_IDS,
   ADD_ONS,
   CODE_CATALOGUE_BOOK,
+  addOnEnvConfig,
   type AcademyPlanId,
   type AddOnId,
   type CatalogueBook,
@@ -109,7 +110,14 @@ describe("the add-on rules read the table in force", () => {
       [versionWith(3, "2026-11-20T00:00:00Z", app, "pro", "included")],
       NOW,
     );
-    const input = { app, plan: "pro", running: false, everTried: false };
+    const input = {
+      app,
+      plan: "pro",
+      running: false,
+      everTried: false,
+      config: addOnEnvConfig("staging"),
+      storeStatus: null,
+    };
     expect(trialRefusal(input)).toBeNull();
     expect(trialRefusal({ ...input, kindOn: kindOnFrom(t) })).toBe("included");
   });

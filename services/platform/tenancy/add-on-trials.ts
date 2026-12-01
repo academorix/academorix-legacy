@@ -1,11 +1,13 @@
-import { ADD_ONS, type AddOnId } from "@academorix/domain";
+import { ADD_ONS, ADD_ON_NOT_AVAILABLE_MESSAGE, type AddOnId } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { storeStatusHere } from "./add-on-install";
 import { academyAddOnList, endAddOn, startAddOn, type AcademyAddOnWire } from "./add-ons";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
@@ -31,6 +33,7 @@ import {
 
 const MESSAGES: Record<TrialRefusal, [string, string]> = {
   not_launched: ["tenancy_add_on_not_launched", "this add-on is not available yet"],
+  not_available: ["tenancy_add_on_not_available", ADD_ON_NOT_AVAILABLE_MESSAGE],
   included: ["tenancy_add_on_included", "your plan already includes this add-on"],
   not_sold: [
     "tenancy_add_on_not_for_trial",
@@ -102,7 +105,17 @@ export const startAddOnTrial = api(
           }));
           const running = (await academyAddOnList(a.tenantID)).find((x) => x.id === app)!.active;
           const kindOn = kindOnFrom(await planAppTable());
-          const why = trialRefusal({ app, plan, running, everTried, kindOn });
+          // Before anything starts: the one start rule for this environment and the store's status
+          // here (what the store shows Coming is not tried either, ACA-2971 s2), then the trial's own.
+          const why = trialRefusal({
+            app,
+            plan,
+            running,
+            everTried,
+            kindOn,
+            config: envConfig(),
+            storeStatus: await storeStatusHere(app),
+          });
           if (why) {
             const [code, message] = MESSAGES[why];
             throw coded.failedPrecondition(code as never, message);

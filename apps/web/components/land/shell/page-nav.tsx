@@ -15,8 +15,13 @@
  *    navigation handle their own presses.
  * 3. The main content cross-fades in 160 ms (`PageTransition`, React's `<ViewTransition>`); the
  *    header and the stuck bar are captured on their own and do not move (land.css "Page change").
+ *    The footer fades out with the page it closes (`PageExit`, ACA-2943): React animates a
+ *    `<ViewTransition>` only when part of it is in the viewport, so from the footer (the page's
+ *    content all above the screen) the main content's exit was dropped and the page swapped at once.
  *    Only a navigation typed as a page change fades (kit/page-link.tsx); Back and Forward, reduced
- *    motion and browsers without View Transitions swap the page at once.
+ *    motion and browsers without View Transitions swap the page at once. Next 16.3+ needs no config
+ *    for this (`experimental.viewTransition` was removed; React's `ViewTransition` ships in the
+ *    canary build the App Router uses).
  * 4. Focus moves to the new page's `h1` (made focusable with `tabindex="-1"`), so a screen reader
  *    announces the page and the next Tab starts there.
  */
@@ -144,6 +149,35 @@ export function PageTransition({ children }: { children: ReactNode }) {
       key={path}
       default="none"
       enter={reduced ? "none" : { [PAGE_NAV]: "ld-page-in", default: "none" }}
+      exit={reduced ? "none" : { [PAGE_NAV]: "ld-page-out", default: "none" }}
+      share="none"
+      update="none"
+    >
+      {children}
+    </ViewTransition>
+  );
+}
+
+/**
+ * The footer, faded out with the page it closes when a footer link opens another page (ACA-2943).
+ *
+ * React measures a leaving `<ViewTransition>` before the change and animates it only when part of
+ * it is in the viewport. A press on a footer link comes from the bottom of the page, where the
+ * footer fills the screen and the page's own content (`PageTransition`) is all above it: that exit
+ * was dropped, the new page has no old one to fade from, and the change looked like a cut. Keyed by
+ * the path like the content, the footer leaves on every page change; when it is in view it fades
+ * out (`ld-page-out`, 160 ms) over the new page, which is already at its top. When it is not in
+ * view (a link higher up) React drops this exit and nothing changes. It never enters with a fade:
+ * the new page's footer is far below the fold. Back and Forward, and reduced motion, swap at once.
+ */
+export function PageExit({ children }: { children: ReactNode }) {
+  const path = usePagePath();
+  const reduced = useReducedMotion();
+  return (
+    <ViewTransition
+      key={path}
+      default="none"
+      enter="none"
       exit={reduced ? "none" : { [PAGE_NAV]: "ld-page-out", default: "none" }}
       share="none"
       update="none"

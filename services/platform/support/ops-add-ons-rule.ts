@@ -1,7 +1,10 @@
 import {
   ADD_ONS,
   ADD_ON_IDS,
+  ADD_ON_NOT_AVAILABLE_MESSAGE,
+  addOnStartBlock,
   isAcademyPlanId,
+  type AddOnEnvConfig,
   type AddOnId,
   type AddOnOnPlan,
 } from "@academorix/domain";
@@ -16,7 +19,11 @@ import {
  *   a row in the entitlement store and nothing else, so it fits only an add-on whose whole effect
  *   is that row (the own domain first, as the self-serve purchase did). Never while it already
  *   runs (a purchase, a trial or another grant: the running stretch keeps its own source and
- *   date), never when the academy's plan includes it.
+ *   date), never when the academy's plan includes it, and never an add-on that may not be started
+ *   in this environment (ACA-2971): Coming in the price book, or one the environment is not
+ *   configured to run (Own WhatsApp number in production). That is the domain's one start rule
+ *   (`addOnStartBlock`), the one tenancy's `startAddOn` re-checks; it is asked first, before the
+ *   operator trail is written.
  * - An operator ENDS only what Ops gave: a running stretch whose source is `operator` or
  *   `contract`. A purchase is a Stripe subscription the academy cancels itself; ending its row
  *   from Ops would leave the charge running. A trial ends on its own date.
@@ -50,14 +57,25 @@ export interface AddOnState {
   endsAt: string | null;
 }
 
-export type GrantRefusal = "not_offered" | "included" | "running";
+export type GrantRefusal = "not_available" | "not_offered" | "included" | "running";
 
-/** Why Ops may not grant `addOn` to this academy now, or null when it may. */
+/**
+ * Why Ops may not grant `addOn` to this academy now, or null when it may.
+ *
+ * @param addOn - The price book id.
+ * @param plan - The academy's plan id (null when none is known).
+ * @param state - The add-on's running state as tenancy answers it (null when never held).
+ * @param config - The configuration of the environment the server runs in (`envConfig()`).
+ * @returns The refusal, or null when Ops may grant it.
+ */
 export function grantRefusal(
   addOn: AddOnId,
   plan: string | null,
   state: AddOnState | null,
+  config: AddOnEnvConfig,
 ): GrantRefusal | null {
+  if (addOnStartBlock({ addOn, holding: state?.active === true, config }) !== null)
+    return "not_available";
   if (!OPS_GRANTABLE_ADD_ONS.includes(addOn)) return "not_offered";
   if (onPlanOf(addOn, plan) === "included") return "included";
   if (state?.active) return "running";
@@ -75,6 +93,7 @@ export function endRefusal(state: AddOnState | null): EndRefusal | null {
 
 /** The refusal in words (the operator reads it in the dialog as the server sends it). */
 export const GRANT_REFUSAL_MESSAGE: Readonly<Record<GrantRefusal, string>> = {
+  not_available: ADD_ON_NOT_AVAILABLE_MESSAGE,
   not_offered: "Ops can't grant this add-on: it is bought by the academy only",
   included: "the academy's plan already includes this add-on",
   running:

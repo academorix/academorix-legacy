@@ -4156,9 +4156,14 @@ How the public site moves between pages and to sections. Built in
   scrolls smoothly to it and lands just below the stuck stack (header when it shows, plus the stuck bar);
   under reduced motion it jumps. The address takes the hash and focus moves to the section.
 - **MUST** A page change cross-fades the main content only, about 160 ms (`2 × --motion-instant`,
-  `--ease-enter`), with React's `<ViewTransition>` (Next 16.4 / React 19.3). The header and the stuck
-  stack carry their own `view-transition-name` while a transition runs and do not animate. No slide, no
-  scale, no long fade. Off under reduced motion; a browser without View Transitions just swaps the page.
+  `--ease-enter`), with React's `<ViewTransition>` (Next 16.4 / React 19.3; no `next.config` flag:
+  `experimental.viewTransition` was removed in Next 16.3). The header and the stuck stack carry their own
+  `view-transition-name` while a transition runs and do not animate. No slide, no scale, no long fade. Off
+  under reduced motion; a browser without View Transitions just swaps the page.
+- **MUST** A page change from the footer fades too: the footer leaves with the old page (`PageExit`,
+  ACA-2943). React animates a `<ViewTransition>` only when part of it is in the viewport, and from a
+  footer link the page's content is all above the screen, so the footer is what fades out. No wheel
+  smoothing or scroll-jacking library (Lenis and the like) on the site.
 - **MUST** Only a navigation typed as a page change fades: every internal link uses
   `components/land/kit/page-link.tsx` (or `SiteLink`), never `next/link` directly; `router.push` from a
   HeroUI control goes through the shell's `RouterProvider`, which adds the type.

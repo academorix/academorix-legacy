@@ -117896,6 +117896,7 @@
    "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [
+    "assertAddOnStartable",
     "assertResponseLivemode"
    ],
    "roleGates": [],
@@ -128630,7 +128631,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "assertAddOnStartable"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",

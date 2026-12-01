@@ -62,6 +62,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Landing: one top stack in a fixed order (banner, header, sub-nav), driven by one controller; the header hides only on a downward scroll past the hero and returns on any upward one, with a 10 px hysteresis; transforms only, no layout shift | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Landing: the top stack's glass is the `--ld-glass-*` recipe picked by the tone of the section under the stack (`data-tone`: light, dark or media); solid without `backdrop-filter`, under reduced transparency and more contrast | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Landing: the header is one glass bar with one bottom hairline (dark glass in dark mode); the sub-nav is a centred floating glass pill under it in the one sticky stack (a chip row with the switcher pinned on phones); never a second full-width band, never below the hero or any other section | [Sub-nav pill](#floating-sub-nav-pill-landing) |
+| MUST | Landing: one lime action in view; while the page's primary CTA is on screen the header's Book a demo is ghost, and it turns lime once that CTA scrolls out, on every landing page | [Sub-nav pill](#floating-sub-nav-pill-landing) |
 | MUST | Landing mega menus: neutral `surface-tertiary` tiles with a hairline and a `mark` pictogram; only the current page is lime (Ink pictogram); one hover look, one current look, one tile size per column; no black bands in dark | [Mega-menu tiles](#mega-menu-tiles-landing-both-themes) |
 | MUST | Landing: two hero types, standard (contained, on the ground) and immersive (full bleed under the glass header and sub-nav, tone `media`, moving layers below the bars); immersive only on home, AI, Studio, Sites and Enterprise | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
 | MUST | Landing: a Night or Volt band is always inset, with equal gaps on both sides and to its neighbours, one gap value per page; never edge to edge, never mixed | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
@@ -2728,6 +2729,13 @@ that build lands, the attached bar in `apps/web` is the known gap.
 - **MUST** In dark mode the header (and the pill) take the dark recipe of "The landing's top stack" (94 % `--night`
   tint in oklab, blur 24 px, saturate 1.5, brightness 0.6, a Chalk 6 % in Night hairline). A light section or a white
   product shot scrolled under it never shows as a bright patch. Light mode keeps the light recipe unchanged.
+- **MUST** One lime action in view (DH-0003), on every landing page. While the page's primary CTA (the hero's, marked
+  `data-primary-cta`) is on screen, the header's Book a demo is the ghost button; once that CTA has scrolled out of view,
+  the header's turns lime (the primary button). Scrolling back brings the ghost back. One `IntersectionObserver` on the
+  primary CTA drives it, with no layout shift (the two buttons have the same size). The swap runs on `--motion-quick` / `--ease-press`;
+  under reduced motion it is instant. A page with no primary CTA in its hero keeps the header button lime from the start.
+  The phone header has no Book a demo, so the hero's is the page's one action. CTO, 1 Dec 2026 (ACA-2940); boards
+  `LandSubnavPillDark` and `LandSubnavPillLight` show both header states.
 
 **The pill.**
 

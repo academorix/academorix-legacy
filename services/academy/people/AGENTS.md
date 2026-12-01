@@ -12,16 +12,17 @@
   nothing medical / safeguarding / contact). Only person-registry calls it, after checking an
   approved family link, and projects it to the granted fields. Never widen it or call it elsewhere.
 - New scoped table → add it to `subscriptions.ts` `SCOPED_TABLES` and `migrations.test.ts`.
-- Secrets: `EdgeWorkerSharedSecret` (forwarded-IP proof), and `BetterAuthSecret` with the optional
-  `BetterAuthSecretPrevious` (the base of the guardian return address key: HKDF-SHA-256, label
-  `academorix/people/guardian-return-address-key/v1`, ACA-2769 k1), all read only through
-  `readAppSecret`. **Rotating BetterAuthSecret: keep the old value readable as
-  BetterAuthSecretPrevious until every hold has been re-keyed or 12 months have passed (the
-  address-key window).** There is no re-key job: the address itself is never stored, so a hold is
-  re-keyed only when the same address comes back (in the same transaction as the match); with the
-  previous value gone, a hold keyed under it matches no one (runbook:
-  `docs/runbooks/integrations-and-secrets.md`). Outside a rotation `BetterAuthSecretPrevious` holds the
-  reserved `unset`.
+- Secrets: `EdgeWorkerSharedSecret` (forwarded-IP proof), and `BetterAuthSecret` (the base of the
+  guardian return address key: HKDF-SHA-256, label `academorix/people/guardian-return-address-key/v1`,
+  ACA-2769 k1), both read only through `readAppSecret`. No previous secret is declared (ACA-2769 k2):
+  the older bases a match also tries come from ONE function, `previousBaseSecrets()` in
+  `return-hold-address-key.ts`, which returns nothing today; tests inject a previous base only
+  through `setAddressKeyBasesForTest`. **Rotating BetterAuthSecret: first ship a PR that declares
+  BetterAuthSecretPrevious and returns it from previousBaseSecrets(); the owner sets it to the old
+  value; then rotate. Remove both after 12 months.** There is no re-key job: the address itself is
+  never stored, so a hold is re-keyed only when the same address comes back (in the same transaction
+  as the match); rotating without the previous value readable leaves a hold keyed under the old value
+  matching no one (runbook: `docs/runbooks/integrations-and-secrets.md`).
 
 ## PII
 

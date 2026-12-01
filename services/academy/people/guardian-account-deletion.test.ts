@@ -492,13 +492,16 @@ describe("account deletion with guardian links (ACA-2769 c1)", () => {
       expect(await purgeExpiredAddressKeysOf(A.tenantId)).toBe(0);
     });
 
+    // ACA-2769 k2: no previous secret is declared; the previous base is injected through the
+    // test-only setter (made-up values, never a real secret). With none (today's default) a hold
+    // keyed under the old base matches no one: the documented fail mode the runbook prevents.
     it("a rotation matches under the previous base and re-keys; without the previous base nothing matches", async () => {
       setAddressKeyBasesForTest({ current: BASE_A });
       const address = `gak.${letters(8)}@example.com`;
       const old = await heldAddress(address, 30);
       expect((await keyOf(old))!.address_key_version).toBe(deriveAddressKey(BASE_A).version);
 
-      setAddressKeyBasesForTest({ current: BASE_B, previous: BASE_A });
+      setAddressKeyBasesForTest({ current: BASE_B, previous: [BASE_A] });
       const fresh = await newGuardian(address);
       expect(await holdsOf(A, fresh)).toEqual([
         { open: true, end_cause: "account_deleted", keyed: false },

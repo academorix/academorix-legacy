@@ -9,9 +9,9 @@
  *     normalised address, never a plain hash: without the base secret nobody can test an address
  *     against a stored key.
  *   - Each stored key carries its version: a number derived from the base secret itself (HKDF,
- *     its own label), never from input. A rotation keeps the old base readable as the previous
- *     one; a match tries the current derivation and the previous one, and a match under the
- *     previous one is re-keyed to the current one.
+ *     its own label), never from input. A match tries the current derivation and every previous
+ *     one (a LIST, empty outside a rotation: ACA-2769 k2), and a match under a previous one is
+ *     re-keyed to the current one.
  *   - A key lives 12 months after its hold opened (`ADDRESS_KEY_RETENTION_MONTHS`); the daily purge
  *     then clears it and the hold matches no one.
  *
@@ -105,8 +105,8 @@ export function addressKeyWith(
 export interface AddressKeyBases {
   /** The current base secret, or undefined when unset. */
   current: string | undefined;
-  /** The base secret before a rotation, or undefined outside a rotation. */
-  previous: string | undefined;
+  /** The bases before a rotation, newest first; empty outside a rotation (none is declared today). */
+  previous: readonly string[];
   /** True only under `encore test` or a local run. */
   local: boolean;
 }
@@ -114,10 +114,11 @@ export interface AddressKeyBases {
 /**
  * The derivations a key may be made or matched with, current first. Fails closed: with no current
  * base outside local / test it throws, so a deployment never falls back to a known key or a plain
- * hash. Locally the fixed local base is used; a previous base counts only next to a current one.
+ * hash. Locally the fixed local base is used; a previous base counts only next to a current one,
+ * and an empty one, a repeat or the current one again adds nothing.
  *
  * @param b - The bases and the environment.
- * @returns One or two derivations, the current one first.
+ * @returns The current derivation first, then one per distinct previous base.
  * @throws Error when the current base is unset outside local / test.
  */
 export function resolveAddressKeyDerivations(b: AddressKeyBases): AddressKeyDerivation[] {
@@ -126,8 +127,13 @@ export function resolveAddressKeyDerivations(b: AddressKeyBases): AddressKeyDeri
       throw new Error("BetterAuthSecret is not set: the guardian return address key fails closed");
     return [deriveAddressKey(LOCAL_ADDRESS_KEY_BASE)];
   }
+  const seen = new Set<string>([b.current]);
   const out = [deriveAddressKey(b.current)];
-  if (b.previous && b.previous !== b.current) out.push(deriveAddressKey(b.previous));
+  for (const p of b.previous) {
+    if (!p || seen.has(p)) continue;
+    seen.add(p);
+    out.push(deriveAddressKey(p));
+  }
   return out;
 }
 

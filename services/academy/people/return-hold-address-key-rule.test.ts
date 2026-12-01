@@ -4,8 +4,9 @@
  * return-hold-address-key-rule.ts): a keyed HMAC (never a plain hash), stable per input, different
  * per academy and per base secret; a version derived from the base, never from input; fail closed
  * without a base outside local / test; an expired or purged key matches nothing; a rotation still
- * matches under the previous base (and asks for a re-key), and with the previous base gone nothing
- * matches. The database side (expiry, purge, carry, merge) is in guardian-account-deletion.test.ts.
+ * matches under a previous base from the list (and asks for a re-key), and with the previous base
+ * gone (the default today: no previous secret is declared, ACA-2769 k2) nothing matches. The
+ * database side (expiry, purge, carry, merge) is in guardian-account-deletion.test.ts.
  * Runtime: plain Vitest (no Encore, no database, no real secret).
  */
 import { createHash } from "node:crypto";
@@ -104,36 +105,54 @@ describe("the version", () => {
 describe("where the base comes from", () => {
   it("fails closed outside local / test with no current base", () => {
     expect(() =>
-      resolveAddressKeyDerivations({ current: undefined, previous: BASE_A, local: false }),
+      resolveAddressKeyDerivations({ current: undefined, previous: [BASE_A], local: false }),
     ).toThrow(/fails closed/);
-    expect(() =>
-      resolveAddressKeyDerivations({ current: "", previous: undefined, local: false }),
-    ).toThrow(/fails closed/);
+    expect(() => resolveAddressKeyDerivations({ current: "", previous: [], local: false })).toThrow(
+      /fails closed/,
+    );
   });
 
   it("uses the fixed local base only under local / test", () => {
-    const ds = resolveAddressKeyDerivations({ current: undefined, previous: BASE_A, local: true });
+    const ds = resolveAddressKeyDerivations({
+      current: undefined,
+      previous: [BASE_A],
+      local: true,
+    });
     expect(ds).toHaveLength(1);
     expect(ds[0]).toEqual(deriveAddressKey(LOCAL_ADDRESS_KEY_BASE));
   });
 
   it("uses the deployed base when set, even locally, and the previous one after it", () => {
-    const ds = resolveAddressKeyDerivations({ current: BASE_B, previous: BASE_A, local: false });
+    const ds = resolveAddressKeyDerivations({ current: BASE_B, previous: [BASE_A], local: false });
     expect(ds.map((d) => d.version)).toEqual([
       deriveAddressKey(BASE_B).version,
       deriveAddressKey(BASE_A).version,
     ]);
     expect(
-      resolveAddressKeyDerivations({ current: BASE_B, previous: undefined, local: true }),
+      resolveAddressKeyDerivations({ current: BASE_B, previous: [], local: true }),
     ).toHaveLength(1);
     expect(
-      resolveAddressKeyDerivations({ current: BASE_B, previous: BASE_B, local: false }),
+      resolveAddressKeyDerivations({ current: BASE_B, previous: [BASE_B], local: false }),
     ).toHaveLength(1);
+  });
+
+  it("takes a LIST of previous bases, newest first; empty, repeated or current ones add nothing", () => {
+    const BASE_C = "base-c-for-tests-only";
+    const ds = resolveAddressKeyDerivations({
+      current: BASE_C,
+      previous: ["", BASE_B, BASE_C, BASE_A, BASE_B],
+      local: false,
+    });
+    expect(ds.map((d) => d.version)).toEqual([
+      deriveAddressKey(BASE_C).version,
+      deriveAddressKey(BASE_B).version,
+      deriveAddressKey(BASE_A).version,
+    ]);
   });
 });
 
 describe("a match", () => {
-  const ds = resolveAddressKeyDerivations({ current: BASE_A, previous: undefined, local: false });
+  const ds = resolveAddressKeyDerivations({ current: BASE_A, previous: [], local: false });
   const [c] = addressKeyCandidates(ds, TENANT, EMAIL);
 
   it("is the same address, academy and version while the key is live", () => {
@@ -158,14 +177,14 @@ describe("a match", () => {
 
 describe("a rotation", () => {
   const keyedUnderA = addressKeyCandidates(
-    resolveAddressKeyDerivations({ current: BASE_A, previous: undefined, local: false }),
+    resolveAddressKeyDerivations({ current: BASE_A, previous: [], local: false }),
     TENANT,
     EMAIL,
   )[0]!;
 
   it("still matches while the previous base is readable, and asks for a re-key to the current one", () => {
     const after = addressKeyCandidates(
-      resolveAddressKeyDerivations({ current: BASE_B, previous: BASE_A, local: false }),
+      resolveAddressKeyDerivations({ current: BASE_B, previous: [BASE_A], local: false }),
       TENANT,
       EMAIL,
     );
@@ -181,10 +200,22 @@ describe("a rotation", () => {
 
   it("matches nothing once the previous base is gone (the runbook prevents it)", () => {
     const after = addressKeyCandidates(
-      resolveAddressKeyDerivations({ current: BASE_B, previous: undefined, local: false }),
+      resolveAddressKeyDerivations({ current: BASE_B, previous: [], local: false }),
       TENANT,
       EMAIL,
     );
     expect(matchedAddressKey(stored(keyedUnderA), after)).toBeNull();
+  });
+
+  it("matches a key two rotations old while its base is still in the list, and re-keys it", () => {
+    const BASE_C = "base-c-for-tests-only";
+    const after = addressKeyCandidates(
+      resolveAddressKeyDerivations({ current: BASE_C, previous: [BASE_B, BASE_A], local: false }),
+      TENANT,
+      EMAIL,
+    );
+    const m = matchedAddressKey(stored(keyedUnderA), after);
+    expect(m).toEqual(keyedUnderA);
+    expect(needsRekey(m!, after[0]!)).toBe(true);
   });
 });

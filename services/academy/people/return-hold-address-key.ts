@@ -18,8 +18,9 @@
  *     person's hold and on the deleted account's hold the address matched (ADDITION 2 (a)).
  *   - The daily purge (return-hold-address-key-purge.ts) clears keys past their expiry.
  *
- * The key's base is the deployed `BetterAuthSecret` (and `BetterAuthSecretPrevious` while it is
- * rotated), read ONLY through `readAppSecret`; HKDF with the label
+ * The key's base is the deployed `BetterAuthSecret`, read ONLY through `readAppSecret`, plus the
+ * older bases `previousBaseSecrets()` returns during a rotation (none today: no previous secret is
+ * declared, so promo2 needs no new owner-set value; ACA-2769 k2); HKDF with the label
  * `academorix/people/guardian-return-address-key/v1` keeps it apart from every other use. Under
  * `encore test` and local runs a fixed, obviously non-secret base is used; anywhere else an unset
  * secret throws at first use (fail closed), never a plain hash.
@@ -47,12 +48,27 @@ import {
 } from "./return-hold-address-key-rule";
 
 /*
- * The base secrets. `BetterAuthSecret` is required outside local / test (identity refuses to run
- * without it), so no new owner-set secret is needed. `BetterAuthSecretPrevious` is optional and
- * unset (the reserved `unset`) outside a rotation (docs/runbooks/integrations-and-secrets.md).
+ * The base secret. `BetterAuthSecret` is required outside local / test (identity refuses to run
+ * without it), so no new owner-set secret is needed.
  */
 const baseSecret = secret("BetterAuthSecret");
-const baseSecretPrevious = secret("BetterAuthSecretPrevious");
+
+/**
+ * The bases `BetterAuthSecret` had before a rotation, newest first: a hold keyed under one of them
+ * still matches and is re-keyed to the current base in the same transaction. Empty today: no
+ * previous secret is declared (ACA-2769 k2, so promo2 deploys need no new owner-set value).
+ *
+ * At a rotation (runbook: docs/runbooks/integrations-and-secrets.md), the rotation PR declares
+ * `BetterAuthSecretPrevious` with Encore's secret() at module level next to `baseSecret`, lists it
+ * in services/platform/config/sentinel.ts and tools/scripts/secrets/manifest.yaml, and returns its
+ * value from here (read only through `readAppSecret`, unset values dropped); the owner sets it to
+ * the old value; then the current secret is rotated. Both are removed 12 months later.
+ *
+ * @returns The previous bases (none today).
+ */
+function previousBaseSecrets(): string[] {
+  return [];
+}
 
 /** True only under `encore test` or a local run. */
 function isLocal(): boolean {
@@ -61,17 +77,19 @@ function isLocal(): boolean {
 }
 
 /** Test-only bases (a rotation case); refused anywhere but `encore test`. */
-let testBases: { current: string; previous?: string } | null = null;
+let testBases: { current: string; previous?: readonly string[] } | null = null;
 
 /**
- * Encore tests only: use these bases instead of the local one (to exercise a rotation). Throws
- * outside `encore test`, so no deployed code path can set a key.
+ * Encore tests only: use these bases instead of the local one and `previousBaseSecrets()` (to
+ * exercise a rotation with made-up values, never a real secret). Throws outside `encore test`, so
+ * no deployed code path can set a key.
  *
- * @param bases - The current and previous bases, or null to go back to the local base.
+ * @param bases - The current base and the previous ones (newest first), or null to go back to the
+ *   local base.
  * @throws Error outside `encore test`.
  */
 export function setAddressKeyBasesForTest(
-  bases: { current: string; previous?: string } | null,
+  bases: { current: string; previous?: readonly string[] } | null,
 ): void {
   if (appMeta().environment.type !== "test")
     throw new Error("address key bases can be set in encore test only");
@@ -83,12 +101,12 @@ function derivations(): AddressKeyDerivation[] {
   if (testBases && appMeta().environment.type === "test")
     return resolveAddressKeyDerivations({
       current: testBases.current,
-      previous: testBases.previous,
+      previous: testBases.previous ?? [],
       local: true,
     });
   return resolveAddressKeyDerivations({
     current: readAppSecret(baseSecret),
-    previous: readAppSecret(baseSecretPrevious),
+    previous: previousBaseSecrets(),
     local: isLocal(),
   });
 }

@@ -27,7 +27,6 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "BedrockApiKey",
   "BetterAuthApiKey",
   "BetterAuthSecret",
-  "BetterAuthSecretPrevious",
   "BetterStackHeartbeatAccountErase",
   "BetterStackHeartbeatCommerceRelay",
   "BetterStackHeartbeatEmergency",

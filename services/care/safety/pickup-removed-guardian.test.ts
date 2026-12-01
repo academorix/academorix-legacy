@@ -242,12 +242,26 @@ describe("pickup codes from a removed guardian (ACA-2769)", () => {
     // A stale "linked" delivered after the "unlinked": safety re-links, people still says no.
     await safetyEvent(g.userID, kid, "unlinked");
     await safetyEvent(g.userID, kid, "linked");
-    const fresh = await issue(g, kid);
-    expectNeutral(
-      await verify(eventId, { kind: "code", code: fresh.code }, kid),
-      PICKUP_CODE_NO_LONGER_VALID,
-      ["Lina"],
-    );
+    // people decides under the lock: no new code, and no pickup person named or edited (h1v).
+    expect(await code(issue(g, kid))).toBe("not_found");
+    expect(
+      await code(
+        safety.savePickupPerson(
+          {
+            idempotencyKey: idem(),
+            athleteId: kid,
+            name: "Lina's Friend",
+            relationship: "nanny",
+            phone: null,
+            photoRef: null,
+            validFrom: "2020-01-01",
+            validUntil: null,
+            days: null,
+          },
+          { authData: g },
+        ),
+      ),
+    ).toBe("not_found");
     // Nor does the guardian's own row release them from the list.
     const ov = await safety.pickupOverview({ athleteId: kid }, { authData: g });
     const ownRow = ov.people.find((p) => p.isGuardian && p.name === "Lost Lina")!;
@@ -256,6 +270,39 @@ describe("pickup codes from a removed guardian (ACA-2769)", () => {
       PICKUP_NOT_ON_LIST,
       ["Lina"],
     );
+  });
+
+  it("a code another guardian issued FOR a guardian who is then removed is refused, with no name (h1v)", async () => {
+    const kid = w.u10.athletes[3]!;
+    const issuer = await newGuardian(kid, "Issuing Imad");
+    const named = await newGuardian(kid, "Named Nadia");
+    const ov = await safety.pickupOverview({ athleteId: kid }, { authData: issuer });
+    const nadia = ov.people.find((p) => p.isGuardian && p.name === "Named Nadia")!;
+    const whileLost = await issue(issuer, kid, nadia.id);
+    const afterUnlink = await issue(issuer, kid, nadia.id);
+    const own = await issue(issuer, kid);
+    const eventId = await arrivedSession([kid]);
+    const names = ["Nadia", "Imad"];
+
+    // Removed in people, the "unlinked" event lost: the issuer stands, the named guardian doesn't.
+    const removedId = named.userID;
+    await peopleLink(removedId, kid, null);
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: whileLost.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      names,
+    );
+    // The event arrives: the named guardian's row is revoked; the code is refused just as neutrally.
+    await safetyEvent(removedId, kid, "unlinked");
+    expectNeutral(
+      await verify(eventId, { kind: "code", code: afterUnlink.code }, kid),
+      PICKUP_CODE_NO_LONGER_VALID,
+      names,
+    );
+    // The issuer's own code still releases.
+    expect(await verify(eventId, { kind: "code", code: own.code }, kid)).toMatchObject({
+      outcome: "released",
+    });
   });
 
   it("a suspended guardian's live code is refused", async () => {

@@ -71978,7 +71978,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireGuardian"
+    "requireGuardian",
+    "requireLinkedInPeople"
    ],
    "roleGates": [],
    "risk": null,
@@ -73594,7 +73595,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireGuardian"
+    "requireGuardian",
+    "requireLinkedInPeople"
    ],
    "roleGates": [],
    "risk": null,

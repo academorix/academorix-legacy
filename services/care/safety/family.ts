@@ -67,7 +67,7 @@ import {
 import { unversionedPhotoPolicy } from "./consent-policy";
 import { lockAthlete } from "./internal";
 import { getOrm } from "./orm";
-import { isSuspendedPerson, standingGuardians } from "./pickup-standing";
+import { isSuspendedPerson, requireLinkedInPeople, standingGuardians } from "./pickup-standing";
 import {
   alertView,
   codeView,
@@ -267,6 +267,8 @@ export const savePickupPerson = api(
       const a = tenantCaller();
       return write(a, "savePickupPerson", req.idempotencyKey, async (em) => {
         const x = await requireGuardian(em, a, req.athleteId);
+        // people decides whether this guardian still stands, not safety's cache (ACA-2769).
+        await requireLinkedInPeople(a.tenantID, a.userID, x.id);
         await rememberCaller(em, a, "guardian");
         const draft = {
           name: req.name.trim(),
@@ -448,6 +450,9 @@ export const issuePickupCode = api(
         // being unlinked either commits first (and the unlink cancels it) or finds no link.
         await lockAthlete(em, req.athleteId);
         const x = await requireGuardian(em, a, req.athleteId);
+        // Re-checked with people under the lock (CTO ruling B): a lost or stale-overtaken
+        // "unlinked" event must not let a removed guardian issue a code; no answer refuses.
+        await requireLinkedInPeople(a.tenantID, a.userID, x.id);
         let forName: string | null = null;
         if (req.authorisationId) {
           fromPublicId("pickupAuthorisation", req.authorisationId);

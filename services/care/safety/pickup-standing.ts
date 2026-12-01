@@ -14,6 +14,7 @@
  */
 import { people } from "~encore/clients";
 
+import { coded } from "../../lib/errors";
 import type { Em } from "./core";
 import { AuthorisationRow, CodeRow, GuardianRow, type Authorisation, type Code } from "./entities";
 
@@ -68,6 +69,22 @@ export async function linkedInPeople(
 ): Promise<boolean> {
   const { links } = await people.guardianChildrenInternal({ tenantId, userId });
   return links.some((l) => l.athleteId === athleteId && l.userId === userId);
+}
+
+/**
+ * A guardian act that can lead to a release (issuing a code, naming or editing a pickup person)
+ * stands only while people still holds an ACTIVE link (ACA-2769, h1v): safety's own guardians table
+ * is a cache that a lost or stale-overtaken "unlinked" event can leave behind. No link answers
+ * not_found, exactly like `requireGuardian` (no existence leak); a people call that fails throws,
+ * so the act is refused (fail closed).
+ */
+export async function requireLinkedInPeople(
+  tenantId: string,
+  userId: string,
+  athleteId: string,
+): Promise<void> {
+  if (!(await linkedInPeople(tenantId, userId, athleteId)))
+    throw coded.notFound("safety_athlete_not_found", "athlete not found");
 }
 
 /** A code that can still be presented: unused, uncancelled, unexpired. */

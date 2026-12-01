@@ -741,10 +741,14 @@ async function stillStands(
       : null;
     const live = isLiveCode(c, at);
     const issuerStands = !!standing?.has(c.issuedBy);
-    if (
-      c.cancelledAt ||
-      (live && (!issuerStands || (person && isSuspendedPerson(person, standing))))
-    ) {
+    // The person a code names stands too: a guardian's own row only while that guardian stands
+    // (a code another guardian issued FOR a removed guardian, h1v), anyone else while not suspended.
+    const personStands =
+      !person ||
+      (person.isGuardian
+        ? !!person.guardianUserId && !!standing?.has(person.guardianUserId)
+        : !isSuspendedPerson(person, standing));
+    if (c.cancelledAt || (live && (!issuerStands || !personStands))) {
       if (live && !issuerStands) c.cancelledAt = at;
       return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
     }
@@ -755,7 +759,11 @@ async function stillStands(
       if (issuer === false) c.cancelledAt = at;
       return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
     }
-    if (person && !person.isGuardian && (await linked(person.addedBy)) !== true)
+    // people decides for the named person as well: the guardian themself, or whoever added them.
+    if (
+      person &&
+      (await linked(person.isGuardian ? person.guardianUserId : person.addedBy)) !== true
+    )
       return neutral("code", PICKUP_CODE_NO_LONGER_VALID);
     return decision;
   }

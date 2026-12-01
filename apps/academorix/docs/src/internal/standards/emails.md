@@ -309,6 +309,19 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 | `lead-message` | academy | `notifications/lead-messages.ts` ← `people.lead-message-requested` | CRM "Message leads" (email channel) |
 | `marketing-campaign` | academy | `emailFor()` ← `marketing.promotion` (spec 048, `services/academorix/marketing` dispatcher) | a campaign email to a guardian / adult athlete who opted in — unsubscribe link + `List-Unsubscribe` / one-click POST; from-name "<academy> via Academorix" |
 
+### Gmail highlights (email markup)
+
+A template can put schema.org JSON-LD in the head of its HTML part (`markup` on `Layout`, one `<script type="application/ld+json">` per object; the plain-text part never carries it). The builders live in `packages/academorix/emails/src/core/components/markup.ts`; there is one email system and no fork.
+
+| Markup | Where it is attached today | Not attached yet |
+| --- | --- | --- |
+| `EmailMessage` + `ViewAction` | `academy-invite`, `document-request`, `family-invite`, `payment-due`, `session-change`, `staff-invite`: only where the button opens the exact page | never a `ConfirmAction` (it needs an HTTP action endpoint) |
+| `Invoice` (`invoiceMarkup`, `invoiceMarkupFor`) | `payment-due` and `payment-failed` (`PaymentDue`), `payment-receipt` kind `payment` (`PaymentComplete`; `PaymentDue` for the balance after a part payment) | refunds and wallet credit carry none |
+| `EventReservation` (`eventReservationMarkup`) | no email: booking confirmations (`schedule.booking_confirmed`) are in-app + push | build the template first |
+| `Order` (`orderMarkup`), `ParcelDelivery` (`parcelDeliveryMarkup`) | no email: shop order updates (`payments.order_updated`) are in-app + push, and no shipping email exists | build the templates first |
+
+Rules: no person and no child data in any markup (the builders have no field for a name, email, phone, birth date or a person's address; `EventReservation` leaves out `underName` for that reason; a `ParcelDelivery` carries a delivery address only when it is the academy's own collection point). Money is integer minor units plus an ISO currency (`InvoiceFacts`, filled by `notifications/core.ts` from the notification's `amountMinor` / `currency`), written as a decimal string by the currency's exponent through integers; the visible text keeps `formatMoney`. Every value is locale-independent, so English and Arabic carry the same Invoice. `src/__tests__/emails.test.tsx` asserts presence, valid JSON-LD, the type and its required fields, and that no person or child field reaches any template's markup. Gmail shows a highlight only for a sender registered with Google (an owner step, ACA-2874 item 4); until then the markup is ignored, which is harmless. Check a rendered email in Google's Email Markup Tester (a manual owner check).
+
 ### Language
 
 - **Every template is written in all fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr,

@@ -105,6 +105,9 @@ export {
   useSupportRouting,
   useSupportSession,
   useSupportTicket,
+  // ACA-757: the Studio's sign-in slides (public) and "What's new" notes; empty = the built-ins.
+  useSignInSlides,
+  useWhatsNewNotes,
 } from "../generated/hooks/support";
 
 type Opts = { enabled?: boolean };

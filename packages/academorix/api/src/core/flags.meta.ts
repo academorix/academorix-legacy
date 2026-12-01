@@ -1304,6 +1304,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the new console shell, on everywhere; the console lead removes the flag with the old shell",
   },
+  "console.content.sanity": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "the Studio-backed sign-in slides and What's new notes, off in production until seen working in staging",
+    removal: "ACA-757",
+  },
   "console.layoutOverview": {
     owner: "build-lane",
     expires: "2027-03-31",

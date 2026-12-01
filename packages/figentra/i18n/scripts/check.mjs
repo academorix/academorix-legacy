@@ -7,7 +7,9 @@
  *   3. every literal key those files pass to t() exists in the source catalog;
  *   4. no catalog repeats a key (JSON.parse would silently keep the last one);
  *   5. legal-fallback.keys is the legal detector's output, and no catalogue but the approved ones
- *      (en, ar) carries a key it lists (ACA-2987: the reader sees the approved English).
+ *      (en, ar) carries a key it lists (ACA-2987: the reader sees the approved English); the same
+ *      for the catalogues check.config.json legalNamespaces names (the desktop app's
+ *      apps/console/src/desktop-strings/*.json), whose keys it lists as `desktop:<dotted key>`.
  * Exit 1 on any error. Node 24 runs the TS module directly (type stripping).
  *
  * --ratchet (pnpm locales:baseline): exit 1 only on an error that tools/scripts/data/locale-coverage-baseline.json
@@ -60,6 +62,13 @@ const legalKeys = new Set(legalTextKeys(source, legal));
 // absent from every catalogue but the approved ones it names (en, ar). Read only where the package
 // has the file (a test copy of this script may not); the package's own tests require it.
 const legalFallbackFile = join(pkg, "legal-fallback.keys");
+// The catalogues outside locales/ the detector scans too (legalNamespaces: the desktop app's own).
+// Loaded only when the config names one (a test copy of this script may lack the generator).
+const legalNamespaceReader = config.legalNamespaces
+  ? await import(pathToFileURL(join(pkg, "scripts", "legal-fallback-keys.mjs")).href)
+  : null;
+const legalNamespaces = legalNamespaceReader?.readLegalNamespaces(config, pkg) ?? {};
+const legalNamespaceSources = legalNamespaceReader?.namespaceSources(legalNamespaces) ?? {};
 const legalFallback = existsSync(legalFallbackFile)
   ? await (async () => {
       const detector = await import(
@@ -70,14 +79,30 @@ const legalFallback = existsSync(legalFallbackFile)
         source,
         detector.parseLegalReview(readJson("legal-detector.json")),
         [...legalKeys],
+        legalNamespaceSources,
       );
       if (generated.join("\n") !== file.keys.join("\n"))
         error(
           "legal-fallback.keys is not the legal detector's output: run node packages/figentra/i18n/scripts/legal-fallback-keys.mjs --write",
         );
-      return { approved: file.approved, keys: new Set(file.keys) };
+      // Each namespace's listed keys without the prefix (desktop → console.desktop.menu.privacy …).
+      const byNamespace = Object.fromEntries(
+        Object.keys(legalNamespaces).map((ns) => [ns, detector.legalFallbackKeysOf(file.keys, ns)]),
+      );
+      return { approved: file.approved, keys: new Set(file.keys), byNamespace };
     })()
   : null;
+// Rule 5 for the legalNamespaces catalogues (the desktop app's own): a file that is not approved
+// carries none of its namespace's listed keys, so the desktop app shows the approved English.
+if (legalFallback !== null)
+  for (const [ns, n] of Object.entries(legalNamespaces))
+    for (const t of n.targets)
+      if (!legalFallback.approved.includes(t.code))
+        for (const k of legalFallback.byNamespace[ns] ?? [])
+          if (Object.hasOwn(t.catalog, k))
+            error(
+              `${t.file}: carries the legal or consent text "${ns}:${k}" (legal-fallback.keys); remove it so the reader sees the approved English`,
+            );
 const approvedForLegal = (target) =>
   legalFallback !== null &&
   legalFallback.approved.includes(target.replace(/^.*\//, "").replace(/\.json$/, ""));

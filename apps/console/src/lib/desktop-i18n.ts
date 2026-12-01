@@ -11,7 +11,10 @@ import { useI18n } from "@/lib/i18n";
  * not in the console's catalogue: only code that runs inside the app imports this module, so a
  * browser's first load never carries them. English ships with the desktop chunk; Arabic and
  * Russian load on demand, like the console's own. `scripts/desktop-strings.test.mjs` keeps the
- * three files in step (same keys, same placeholders).
+ * three files in step (same keys, same placeholders), except the legal and consent keys
+ * `packages/figentra/i18n/legal-fallback.keys` lists as `desktop:<key>` (ACA-2987): a catalogue
+ * that is not approved (Russian) leaves them out, so the translator falls back to the approved
+ * English, never a raw key, and `dt.langOf` reports it for the "translation pending review" line.
  */
 export type DesktopKey = keyof typeof en;
 type Catalog = Readonly<Record<string, string>>;
@@ -21,7 +24,13 @@ const LOADERS: Readonly<Record<string, () => Promise<Catalog>>> = {
   ru: () => import("@/desktop-strings/ru.json").then((m) => m.default),
 };
 
-export type DesktopT = (key: DesktopKey, values?: Record<string, string | number>) => string;
+export type DesktopT = ((key: DesktopKey, values?: Record<string, string | number>) => string) & {
+  /**
+   * The fallback language a key shows in (`"en"`) when the active catalogue leaves it out, else
+   * null; null too while that catalogue is still loading, so no pending line flashes in Arabic.
+   */
+  langOf: (key: DesktopKey) => string | null;
+};
 
 /** `dt(key, values)` in the console's active language (English until the others have loaded). */
 export function useDesktopT(): DesktopT {
@@ -46,8 +55,15 @@ export function useDesktopT(): DesktopT {
       catalogs,
       locale,
     });
-    return (key, values) => i18n.t(key, values);
-  }, [catalogs, locale]);
+    // A language with no desktop catalogue (French …) reads English throughout: nothing to wait for.
+    const loaded = Object.hasOwn(catalogs, needed) || !LOADERS[needed];
+    return Object.assign(
+      (key: DesktopKey, values?: Record<string, string | number>) => i18n.t(key, values),
+      {
+        langOf: (key: DesktopKey) => (loaded ? i18n.t.langOf(key) : null),
+      },
+    );
+  }, [catalogs, locale, needed]);
 }
 
 /**

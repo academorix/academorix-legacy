@@ -13,7 +13,7 @@ import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
-import { files, iam, notifications, scheduling } from "~encore/clients";
+import { files, iam, notifications, people, scheduling } from "~encore/clients";
 import { coded } from "../../lib/errors";
 import { ownLoginOf } from "../../lib/own-login";
 import { ADULT_DECIDES_CONSENT, guardianDecidesConsent } from "../../lib/adult-consent";
@@ -205,8 +205,14 @@ export async function requireConsentDecider(
   if (await isGuardianOf(em, a.userID, athleteId)) {
     const athlete = await athleteOr404(em, athleteId);
     // h5v: the athlete's own login linked as their own guardian still reads as one, but decides
-    // nothing as a guardian: the decision is their own, taken only from 18 (below).
-    if (kind !== null && athlete.athleteUserId === a.userID)
+    // nothing as a guardian: the decision is their own, taken only from 18 (below). Hotfix #6:
+    // safety's copy of the login is null for an athlete under 13 or archived (a login linked while
+    // archived never reached it), so people is asked too, from the stored login itself; if people
+    // does not answer, nothing is decided (fails closed).
+    if (
+      kind !== null &&
+      (athlete.athleteUserId === a.userID || (await isOwnLoginInPeople(a, athleteId)))
+    )
       return requireSelfDecider(em, a, athleteId, kind);
     // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
     if (kind === "ai" && ageOf(athlete) >= 18)
@@ -217,6 +223,35 @@ export async function requireConsentDecider(
     return { athlete, asSelf: false };
   }
   return requireSelfDecider(em, a, athleteId, kind);
+}
+
+/** Whether the caller is this athlete's own login, as people (the owner of the login) says. */
+type OwnLoginCheck = (a: Caller, athleteId: string) => Promise<boolean>;
+
+const ownLoginFromPeople: OwnLoginCheck = async (_a, athleteId) =>
+  (await people.consentDecider({ athleteId })).ownLogin === true;
+let ownLoginOverride: OwnLoginCheck | null = null;
+
+/** Tests only: answer "is the caller this athlete's own login" without calling people. */
+export function setOwnLoginCheckForTests(f: OwnLoginCheck | null): void {
+  if (appMeta().environment.type !== "test")
+    throw new Error("setOwnLoginCheckForTests is for tests only");
+  ownLoginOverride = f;
+}
+
+/**
+ * Hotfix #6: people's answer, from the athlete's stored login whatever their status or age. A
+ * people call that fails throws (the decision is refused, nothing is written: fails closed).
+ */
+async function isOwnLoginInPeople(a: Caller, athleteId: string): Promise<boolean> {
+  try {
+    return await (ownLoginOverride ?? ownLoginFromPeople)(a, athleteId);
+  } catch (e) {
+    warn("consent: people did not say whether the caller is the athlete's own login; refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    throw e;
+  }
 }
 
 /** The athlete themself, from their own login: reads and decides only from 18, else not_found. */

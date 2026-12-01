@@ -658,6 +658,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   // R6 hotfix (ACA-2584): from 18 a guardian decides no consent kind
   "safety_adult_decides_consent",
   "people_adult_decides_consent",
+  // hotfix #6 (ACA-2584): no own login for a leaver, nor one that is the athlete's guardian
+  "people_archived_athlete_gets_no_login",
+  "people_that_login_is_this_athlete_s_guardian",
   // added with the integrate/launch merge (fourth launch merge: batch 2)
   "attendance_observedat_must_be_iso_date_time",
   "attendance_sentat_must_be_iso_date_time",

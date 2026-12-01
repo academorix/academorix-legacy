@@ -1,11 +1,11 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { CONSENT_CENTER_KINDS, stableCodeIn } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
 import { ADULT_DECIDES_CONSENT } from "../../lib/adult-consent";
 import { authAs, grant, idem } from "../../lib/testing";
-import { ADULT_DECIDES_AI } from "./core";
+import { ADULT_DECIDES_AI, setOwnLoginCheckForTests } from "./core";
 import { ConsentRow } from "./entities";
 import { getOrm } from "./orm";
 import { careWorld, type CareWorld } from "./test-world";
@@ -213,5 +213,80 @@ describe("the athlete's own login under 18, with a staff grant or linked as thei
     await x.sync("");
     expect(await outcome(x.decide(x.self, "photo", true))).toMatch(/^not_found:/);
     expect(await rowsOf(x.id)).toEqual([]);
+  });
+});
+
+/*
+ * Hotfix #6 (ACA-2584): an athlete aged 13 to 17 whose own login was linked while they were
+ * archived. Safety's copy of the login stays empty (people sends none for an archived athlete), so
+ * only people, from the stored login, knows the account is the athlete's own. Linked as their
+ * guardian it still reads, but decides nothing as a guardian: no kind, yes or no, and no row. The
+ * athlete's real guardian still decides. If people does not answer, no guardian decision is taken
+ * (fails closed). People's answer is stubbed here; people's own test covers `ownLogin`.
+ */
+describe("an archived athlete's own login linked as their guardian (hotfix #6)", () => {
+  afterEach(() => setOwnLoginCheckForTests(null));
+
+  /** An athlete whose own login (unknown to safety, as after an archive) is also their guardian. */
+  const archivedSelfGuardian = async (dateOfBirth: string) => {
+    const id = newPublicId("athlete");
+    const self = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("guardian", w.rootPath)],
+      name: "Lina Haddad",
+    });
+    await safety.syncAthlete(
+      {
+        athleteId: id,
+        scopePath: w.u10.path,
+        firstName: "Lina",
+        lastName: "Haddad",
+        dateOfBirth,
+        athleteUserId: null,
+        guardians: [
+          { userId: w.guardian.userID, name: "Sara Parent", isPrimary: true },
+          { userId: self.userID, name: "Lina Haddad", isPrimary: false },
+        ],
+        teams: [],
+      },
+      { authData: w.owner },
+    );
+    setOwnLoginCheckForTests(async (a, athleteId) => athleteId === id && a.userID === self.userID);
+    const decide = (who: typeof w.guardian, kind: string, granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind, granted },
+        { authData: who },
+      );
+    return { id, self, decide };
+  };
+
+  it("at 15 decides no kind, yes or no, and no row is written; still reads; the real guardian decides", async () => {
+    const x = await archivedSelfGuardian(`${new Date().getUTCFullYear() - 15}-05-02`);
+    for (const kind of CONSENT_CENTER_KINDS)
+      for (const granted of [true, false])
+        expect(await outcome(x.decide(x.self, kind, granted))).toMatch(/^not_found:/);
+    expect(await rowsOf(x.id)).toEqual([]);
+    expect(await outcome(safety.consentCenter({ athleteId: x.id }, { authData: x.self }))).toBe(
+      "ok",
+    );
+    expect(await outcome(x.decide(w.guardian, "photo", true))).toBe("ok");
+    expect((await rowsOf(x.id)).map((r) => r.by)).toEqual([w.guardian.userID]);
+  });
+
+  it("people not answering: no guardian decision is taken (fails closed), no row", async () => {
+    const x = await archivedSelfGuardian(`${new Date().getUTCFullYear() - 14}-09-11`);
+    setOwnLoginCheckForTests(async () => {
+      throw new Error("people unreachable");
+    });
+    expect(await outcome(x.decide(x.self, "photo", true))).not.toBe("ok");
+    expect(await outcome(x.decide(w.guardian, "photo", true))).not.toBe("ok");
+    expect(await rowsOf(x.id)).toEqual([]);
+  });
+
+  it("a guardian who is not the athlete's own login is unchanged (people says no)", async () => {
+    const x = athlete();
+    await x.sync(`${new Date().getUTCFullYear() - 12}-01-20`);
+    setOwnLoginCheckForTests(async () => false);
+    expect(await outcome(x.decide(w.guardian, "video", true))).toBe("ok");
   });
 });

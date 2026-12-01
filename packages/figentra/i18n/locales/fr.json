@@ -38404,5 +38404,9 @@
   "status.banner.open": "État du système",
   "status.banner.close": "Fermer la bannière d'état",
   "status.banner.postedOn": "Sur la page d'état",
-  "status.banner.details": "Détails sur la page d'état"
+  "status.banner.details": "Détails sur la page d'état",
+  "console.people.guardianReturn.category.removed": "Retrait de l'académie",
+  "console.people.guardianReturn.category.left": "Départ de l'académie",
+  "console.people.guardianReturn.category.deprovisioned": "Accès retiré par l'organisation",
+  "console.people.guardianReturn.category.account_deleted": "Compte supprimé"
 }

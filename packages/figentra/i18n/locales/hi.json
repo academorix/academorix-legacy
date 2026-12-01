@@ -38190,5 +38190,9 @@
   "status.banner.open": "सिस्टम की स्थिति",
   "status.banner.close": "स्थिति बैनर बंद करें",
   "status.banner.postedOn": "स्थिति पेज पर",
-  "status.banner.details": "स्थिति पेज पर विवरण"
+  "status.banner.details": "स्थिति पेज पर विवरण",
+  "console.people.guardianReturn.category.removed": "अकादमी से हटाया गया",
+  "console.people.guardianReturn.category.left": "अकादमी छोड़ दी",
+  "console.people.guardianReturn.category.deprovisioned": "संगठन ने पहुँच हटा दी",
+  "console.people.guardianReturn.category.account_deleted": "खाता हटाया गया"
 }

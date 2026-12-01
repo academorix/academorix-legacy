@@ -32,7 +32,9 @@
  *      or own-login invite addressed to them (people), so an old invite can't bring them back, and
  *      every calendar feed link they made (scheduling), which a calendar app fetches with no
  *      sign-in at all; and their guardian links there end, with a hold on their return that only a
- *      staff-confirmed fresh invite lifts (people, ACA-2769 b1);
+ *      staff-confirmed fresh invite lifts (people, ACA-2769 b1), an account deletion included
+ *      (cause `account_deleted`, its own category, ACA-2769 c1); and every live pickup code they
+ *      issued there is cancelled (safety, ACA-2769 c1);
  *   5. one audit entry and one security event.
  * Between 2 and 3 the academy's revoked-before stamp moves (token-revocation.ts, ACA-2919): every
  * credential the person was issued before the removal is refused in this academy within 5 s, a JWT
@@ -59,7 +61,7 @@ import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { config, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
+import { config, iam, notifications, people, safety, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
@@ -320,6 +322,12 @@ export async function endAccess(
     { subjectUserId: userId },
     { authData: a },
   );
+  // ACA-2769 c1 (CTO ruling 1 Dec 2026): every live pickup code the person issued here is cancelled
+  // (a code is a bearer secret at the gate; it would still release a child). Ids and a count only.
+  const { codesCancelled: pickupCodesCancelled } = await safety.endIssuedPickupCodes(
+    { subjectUserId: userId },
+    { authData: a },
+  );
 
   // 5. One audit entry, one security event, the owners' notice.
   const membershipId = change ? toPublicId("tenantMember", change.id) : null;
@@ -339,7 +347,7 @@ export async function endAccess(
     invitesRevoked,
     apiKeysRevoked: keys.length,
   };
-  const held = { guardianLinksEnded, familyInvitesRevoked, feedsRevoked };
+  const held = { guardianLinksEnded, familyInvitesRevoked, feedsRevoked, pickupCodesCancelled };
   if (change || [...Object.values(counts), ...Object.values(held)].some((n) => n > 0))
     await recordSecurityEvent({
       action: "academy_access.ended",

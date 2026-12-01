@@ -15,8 +15,13 @@ import {
 } from "./guardian-return-rule";
 
 describe("categories", () => {
-  it("knows the three, in the migration's order", () => {
-    expect(GUARDIAN_END_CAUSES).toEqual(["removed", "left", "deprovisioned"]);
+  it("knows the four, in the migration's order", () => {
+    expect(GUARDIAN_END_CAUSES).toEqual(["removed", "left", "deprovisioned", "account_deleted"]);
+  });
+
+  it("accepts an account deletion as its own category (ACA-2769 c1)", () => {
+    expect(isGuardianEndCause("account_deleted")).toBe(true);
+    expect(isGuardianEndCause("account deleted")).toBe(false);
   });
 
   it("accepts a category and nothing else", () => {
@@ -39,6 +44,13 @@ describe("earlierEndView", () => {
       "removed",
     );
     expect(earlierEndView(new Date("2026-11-20T08:00:00Z"), null).category).toBe("removed");
+  });
+
+  it("shows an account deletion as that category, never as left or removed", () => {
+    expect(earlierEndView(new Date("2026-12-01T12:00:00Z"), "account_deleted")).toEqual({
+      on: "2026-12-01",
+      category: "account_deleted",
+    });
   });
 });
 

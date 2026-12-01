@@ -38,8 +38,9 @@ import {
   publishAthleteUpdated,
   renumber,
   retryOnDeadlock,
+  returnHoldAddressKey,
 } from "./core";
-import { AthleteRow, FamilyInviteInboxRow, GuardianLinkRow } from "./entities";
+import { AthleteRow, FamilyInviteInboxRow, GuardianLinkRow, GuardianRow } from "./entities";
 import { isGuardianEndCause, type GuardianEndCause } from "./guardian-return-rule";
 import { getOrm } from "./orm";
 
@@ -125,7 +126,8 @@ export interface EndGuardianLinksWire {
 
 /**
  * End every guardian link the person holds in the caller's academy and hold their return
- * (ACA-2769 b1). A primary guardian stops being the primary contact: the child's next guardian by
+ * (ACA-2769 b1). An account deletion (`account_deleted`, ACA-2769 c1) is its own category and also
+ * keys the hold by the address, so the person's new account is held too. A primary guardian stops being the primary contact: the child's next guardian by
  * contact order takes it. Idempotent: an `ended` link is left as it is, and an open hold keeps the
  * first end's time and category; a hold a confirmed return had closed opens again with this end.
  */
@@ -158,6 +160,19 @@ export const endGuardianLinks = api(
              WHERE guardian_return_holds.cleared_at IS NOT NULL`,
             [tenantUuid, subjectUuid, req.cause, actorUuid],
           );
+          // ACA-2769 c1: an account deletion also keys the open hold by the academy's copy of the
+          // address, so a new account made later with it is held too (core.ts
+          // `carryReturnHoldByAddress`). Kept on a hold an earlier removal opened; never a second end.
+          if (req.cause === "account_deleted") {
+            const contact = await em.findOne(GuardianRow, { userId: subjectId as never });
+            if (contact?.email)
+              await em.execute(
+                `UPDATE guardian_return_holds SET address_key = ?
+                  WHERE tenant_id = ?::uuid AND user_id = ?::uuid AND cleared_at IS NULL
+                    AND address_key IS NULL`,
+                [returnHoldAddressKey(a.tenantID, contact.email), tenantUuid, subjectUuid],
+              );
+          }
           const mine = await em.find(GuardianLinkRow, {
             userId: subjectId as never,
             status: { $ne: "ended" },

@@ -4,7 +4,8 @@
  * (ACA-2769 b1, SAFEGUARDING). No I/O: member-access-end.ts, core.ts and invites.ts read the facts
  * and apply the answer; guardian-return-rule.test.ts pins every branch.
  *
- * When identity ends a person's access (removed, left, or their organization took it away), people
+ * When identity ends a person's access (removed, left, their organization took it away, or they
+ * deleted their account), people
  * ends every guardian link they hold in the academy and opens a return hold. While the hold is open:
  *   - no link of theirs can become `active` or `pending_confirmation` (a trigger turns it into
  *     `pending_claim`, migration 32), whatever path wrote it;
@@ -18,14 +19,19 @@
  * Governing contract: Linear ACA-2769; AGENTS.md rule 10; services/academy/people/AGENTS.md.
  */
 
-/** Why the person's access ended: the category staff see, never the detail behind it. */
-export type GuardianEndCause = "removed" | "left" | "deprovisioned";
+/**
+ * Why the person's access ended: the category staff see, never the detail behind it.
+ * `account_deleted` (ACA-2769 c1, CTO ruling 1 Dec 2026) is its own category, never folded into
+ * `left` or `deprovisioned`: staff confirming a later return see the truth.
+ */
+export type GuardianEndCause = "removed" | "left" | "deprovisioned" | "account_deleted";
 
-/** Every category, in the order migration 32's CHECKs list them. */
+/** Every category, in the order migration 33's CHECKs list them. */
 export const GUARDIAN_END_CAUSES = [
   "removed",
   "left",
   "deprovisioned",
+  "account_deleted",
 ] as const satisfies readonly GuardianEndCause[];
 
 /** Whether a value is one of the categories. */

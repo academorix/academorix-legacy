@@ -1934,7 +1934,8 @@ export const reactivateGuardianLink = api(
 
 /**
  * A guardian's return as staff see it before confirming: the earlier end of the person's access to
- * the academy as a DATE and a CATEGORY only (removed | left | deprovisioned), never a time, a
+ * the academy as a DATE and a CATEGORY only (removed | left | deprovisioned | account_deleted),
+ * never a time, a
  * reason or anything about why.
  */
 export interface GuardianReturnWire {

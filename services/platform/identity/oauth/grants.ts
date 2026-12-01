@@ -210,7 +210,13 @@ export async function introspectToken(
 }
 
 export const oauthIntrospect = api(
-  { expose: false, auth: false, method: "POST", path: "/internal/identity/oauth/introspect" },
+  {
+    expose: false,
+    auth: false,
+    method: "POST",
+    path: "/internal/identity/oauth/introspect",
+    sensitive: true,
+  },
   async (req: { token: string; resource: string }): Promise<OAuthIntrospection> =>
     guard(() => introspectToken(req.token ?? "", req.resource ?? "")),
 );

@@ -178,6 +178,7 @@ export const rotateMySession = api(
     method: "POST",
     path: "/identity/me/session/rotate",
     tags: ["personal", "lock-open", "session-rotate"],
+    sensitive: true,
   },
   async (_req: RotateRequest): Promise<RotateResponse> =>
     guard(async () => {

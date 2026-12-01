@@ -451,7 +451,7 @@ const ADDRESS_HELD = () =>
 
 /** Internal: create a user + person (the dev seed; invites). Idempotent on email. */
 export const createUser = api(
-  { expose: false, method: "POST", path: "/internal/identity/users" },
+  { expose: false, method: "POST", path: "/internal/identity/users", sensitive: true },
   async (req: CreateUserRequest): Promise<{ userId: string; personId: string }> =>
     guard(async () => {
       const email = normalizeEmail(req.email);

@@ -224,7 +224,7 @@ interface CreateShareRequest {
  * guardian or staff shares on their behalf); `not_found` for a subject the caller can't see.
  */
 export const createShareLink = api(
-  { expose: true, auth: true, method: "POST", path: "/development/shares" },
+  { expose: true, auth: true, method: "POST", path: "/development/shares", sensitive: true },
   async (req: CreateShareRequest): Promise<ShareLinkWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -349,7 +349,13 @@ export const createShareLink = api(
 
 /** The creator, or staff with `awards.manage` over the athlete. Idempotent. */
 export const revokeShareLink = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/shares/:token/revoke" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/shares/:token/revoke",
+    sensitive: true,
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     token: string;

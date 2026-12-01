@@ -239,6 +239,7 @@ export const pickupOverview = api(
     auth: true,
     method: "GET",
     path: "/safety/pickup-overview/:athleteId",
+    sensitive: true,
   },
   async ({ athleteId }: { athleteId: string }): Promise<PickupOverviewWire> =>
     guard(async () => {
@@ -447,6 +448,7 @@ export const issuePickupCode = api(
     method: "POST",
     path: "/safety/pickup-codes",
     tags: ["safety-always"],
+    sensitive: true,
   },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
@@ -526,6 +528,7 @@ export const cancelPickupCode = api(
     method: "PUT",
     path: "/safety/pickup-codes/cancel",
     tags: ["safety-always"],
+    sensitive: true,
   },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;

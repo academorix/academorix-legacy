@@ -23,6 +23,7 @@
     "glass:check": "node ci/scripts/check-glass.mjs",
     "links:check": "node ci/scripts/check-links.mjs",
     "url-credentials:check": "node ci/scripts/check-url-credentials.mjs",
+    "sensitive-credentials:check": "node ci/scripts/check-sensitive-credential-fields.mjs",
     "migrations:check": "node ci/scripts/check-migration-numbers.mjs && pnpm run --silent migrations:order",
     "migrations:order": "node ci/scripts/check-migration-order.mjs",
     "migrations:sweep": "node ci/scripts/migration-sweep.mjs",

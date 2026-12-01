@@ -385,6 +385,7 @@ export const terminalConnectionToken = api(
     method: "POST",
     path: "/commerce/terminal/connection-token",
     tags: ["financial"],
+    sensitive: true,
   },
   async (req: Idem): Promise<TerminalConnectionTokenWire> =>
     guard(async () => {
@@ -425,6 +426,7 @@ export const startTerminalPayment = api(
     method: "POST",
     path: "/commerce/admin/orders/:id/terminal-payment",
     tags: ["financial", "read-only-exempt"],
+    sensitive: true,
   },
   async (req: TerminalPaymentRequest): Promise<TerminalPaymentWire> =>
     guard(async () => {

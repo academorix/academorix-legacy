@@ -450,7 +450,14 @@ export async function performDeskCheckIn(
 
 /** Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert). */
 export const deskVerifyPickup = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/pickup", tags: ["safety-always"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/pickup",
+    tags: ["safety-always"],
+    sensitive: true,
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     eventId: string;

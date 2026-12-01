@@ -120,3 +120,52 @@ When the check fails:
 The list of every site and its class at the start is the audit,
 [`docs/security/url-credentials-audit-2026-12-01.md`](../security/url-credentials-audit-2026-12-01.md).
 A stale entry (the site is gone) is printed, never failed: delete it in the change that removed the site.
+
+## 2. A credential on the wire means a sensitive endpoint
+
+**A credential in a request or response means `sensitive: true` on its endpoint; the CI check enforces
+it.** (CTO, 1 Dec 2026, ACA-2952.)
+
+Encore keeps every endpoint's request and response in its traces unless the endpoint says
+`sensitive: true`. A token, code, password, secret, signature, cookie or session in a body, a query, a
+path parameter, a header or a response would otherwise sit in a trace that every engineer with trace
+access can read. `sensitive` only redacts traces: the endpoint, its clients and its tests behave the
+same. This covers what a link-creating endpoint returns too (a pay link, a live scoreboard link, a share
+token): the link is the credential.
+
+### The check
+
+`node ci/scripts/check-sensitive-credential-fields.mjs` (also `pnpm sensitive-credentials:check`) reads
+the endpoint inventory (`tests/e2e/api/inventory.json`, which `pnpm api:inventory --check` keeps fresh)
+and walks every request field and every response field at any depth. A field is credential-shaped when
+one word of its name (split at camelCase humps and `_` / `-`) is `token`, `password`, `secret`, `code`,
+`otp`, `pin`, `key`, `signature`, `credential`, `cookie`, `authorization`, `ticket` or `passcode`, or its
+plural, and its type can carry a secret (a free string or a list of them; never a boolean, number, enum
+or date). So `inviteToken`, `api_key` and `backupCodes` fire; `postcode`, `keyboard`, `pinned`,
+`hasPassword: boolean` and `code: "not_found" | "expired"` do not. It fails on an endpoint that holds
+such a field, is not `sensitive`, and is not covered by
+`ci/scripts/sensitive-credential-fields-allowlist.json`. Its test,
+`ci/scripts/sensitive-credential-fields.test.mjs`, runs it over the repository in
+`pnpm ci:scripts:test`.
+
+When the check fails:
+
+- **It is a credential**: add `sensitive: true` to the endpoint's options and run `pnpm api:inventory`
+  (and `pnpm api:catalogue`). Never list it. A `sensitive` row is never an AI or MCP tool (the
+  assistant's safety lines refuse it), so regenerate `pnpm api:mcp-manifest` and `pnpm ai:tool-table`.
+- **It is not a credential**: add the field to the allow-list with its reason. `fields` holds a name or
+  path suffix that is never a credential anywhere in the API (`idempotencyKey`, `sportKey`,
+  `errors[].code`); `endpoints` holds one field of one endpoint (`GET /me/referral`
+  `response:code`, a referral code made to be passed on). The reviewer of the change checks the reason.
+
+A name whose last word is `access` fires too (`siteAccess`, the signed access value of a
+password-mode site), while `accessEndsAt` does not. A raw endpoint's path parameters are read as
+request fields (`PUT /file-uploads/:token` fires).
+
+A credential a raw or streaming endpoint reads from a header, the query or the body, and a credential
+inside a whole `url` field, are out of the check's reach: such an endpoint says `sensitive: true` by
+hand, and the repository test pins it. They are the pay link and scoreboard link creators, the
+calendar feed creator (its `.ics` URL), the chat link start, the payment provider's onboarding link,
+the erasure certificate links, the site picture and download proxies (`X-Site-Access`), the WhatsApp
+verify handshake, the calendar push notifications and the OAuth client registration (its client
+secret).

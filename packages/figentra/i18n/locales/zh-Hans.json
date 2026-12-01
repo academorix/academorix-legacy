@@ -7452,5 +7452,6 @@
   "ops.sales.problem.phone": "请使用数字、空格，开头可加 +。",
   "ops.sales.problem.count": "请输入整数。",
   "ops.sales.problem.demoAt": "请输入有效的日期和时间。",
-  "ops.sales.privacy": "联系信息属于个人数据。只有具有支持权限的运营人员可以查看；删除线索时或两年未更改后将被删除。"
+  "ops.sales.privacy": "联系信息属于个人数据。只有具有支持权限的运营人员可以查看；删除线索时或两年未更改后将被删除。",
+  "support.help.systemStatus": "系统状态"
 }

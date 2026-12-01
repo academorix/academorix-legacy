@@ -300,6 +300,10 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "deleteSalesLead", file: "./sales-leads" },
       // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
       { export: "inviteSalesLead", file: "./sales-leads" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorStatusNoticePreview", file: "./status-notice" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorStatusNoticeSend", file: "./status-notice" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
       { export: "testOutbox", file: "./test-outbox" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)

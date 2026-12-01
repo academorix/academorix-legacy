@@ -967,6 +967,12 @@ export const PLATFORM_ERROR_CODES = [
   "support_incident_invalid",
   "support_incident_personal_data",
   "support_incident_resolved",
+  // ACA-2938: status email to academies (Ops > Status email).
+  "support_status_notice_invalid",
+  "support_status_notice_severity",
+  "support_status_notice_already_sent",
+  "support_status_notice_preview_changed",
+  "support_status_notice_approval_required",
   // ACA-1015: Ops proposals (Ops > Proposals).
   "support_proposal_not_found",
   "support_proposal_invalid",

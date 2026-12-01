@@ -343,3 +343,91 @@ pnpm exec wrangler kv key delete --namespace-id <id> maintenance:manual   # off
 ```
 
 Record it in the incident's issue: a hand write never reaches the operator trail.
+
+## 6. Status in the product (ACA-2938)
+
+Better Stack stays the one place incidents live. The product shows only a small signal; there is no
+incident console for academies.
+
+**"System status" link.** In the console (account menu, Help panel, command palette), the phone app
+(Help & support) and Ops (foot of the sidebar). It opens `status.academorix.com`: one shared address,
+`STATUS_URL` in `packages/academorix/domain/src/status-file.ts`. The label is `support.help.systemStatus`
+in all 15 languages.
+
+**The status file.** The edge Worker's cron (every minute, beside the maintenance health check) reads the
+status page's **public** feed (`STATUS_FEED_URL`, `https://status.academorix.com/feed.rss`; no Better
+Stack token anywhere, no client token) and keeps one small answer in KV (the `MAINTENANCE` namespace, key
+`status:file`): `state` (`operational`, `incident`, `maintenance`), the maintenance `phase` (`planned`,
+`running`), the report's `title`, `start`, `url` and public `id`. The edge answers it itself at
+`GET /_status.json` on the console's hosts, Ops and Oversight, so it works with the API down and while
+maintenance is on (`Cache-Control: public, max-age=30`). Code: `apps/edge/src/status-feed.ts`,
+`apps/edge/src/status.ts`; the reader side is `status-file.ts` in `@academorix/domain`.
+
+- A report is open until its newest update carries **either** closing signal (CTO rulings, r2 and r3;
+  `docs/runbooks/status-page-templates.md`):
+  - (a) the update's **title** starts with a closing template's prefix: `Resolved:` or `تم حل`
+    (section 4), `Maintenance complete` or `اكتملت الصيانة` (section 6), read after the `Academorix: `
+    lead and Better Stack's maintenance prefixes;
+  - (b) the update's **text opens** with the closing template's fixed words: `The problem with … is
+    resolved` or `تم حل المشكلة في` (section 4), `The planned maintenance is complete` or
+    `اكتملت الصيانة المجدولة` (section 6), read after the `Academorix: ` lead.
+
+  Only those fixed words count. Free text does not close a report, even when it says "resolved"
+  (`We have resolved part of …`, `The problem with sign-in is not resolved yet`), and neither does the
+  word anywhere else in a title: a report closed in other words stays up until it has been quiet for 24
+  hours (the backstop).
+- **Closing a report: belt and braces.** Post the closing template's update word for word (section 4
+  Resolved, or section 6 Maintenance completed; English and Arabic in the same post, English first)
+  **and** rename the report's title to that template's title (`Academorix: Resolved: the problem with …`
+  / `Academorix: تم حل المشكلة في …`, or `Academorix: Maintenance complete` / `Academorix: اكتملت
+  الصيانة`). Either one alone closes the banner; doing both means a slip in one still closes it. Then
+  check `/_status.json` says `operational` within a few minutes. If it does not, compare the title and
+  the update with the template word for word (a missing `Academorix: ` lead is fine; other words before
+  the template's are not). The 24-hour backstop clears it in any case.
+- An incident with no update for 24 hours, maintenance under way with none for 24 hours, and maintenance
+  to come older than 14 days are not shown.
+- If the feed cannot be read for 15 minutes, the file says `operational`: the banner never shows on a guess.
+- Staging reads the production feed until a staging status page exists (no staging page today).
+- **Staging-only override** (to see a banner on staging without posting on the public page): put a key
+  `status:override` in the staging `MAINTENANCE` namespace. It wins over the feed while it stands and is
+  read at most every 30 seconds per isolate. The production edge never reads it (`EDGE_ENV` must be
+  `staging`; `apps/edge/src/status.test.ts` proves production ignores it).
+
+  ```bash
+  cd apps/edge
+  pnpm exec wrangler kv key put --namespace-id <staging id> status:override \
+    '{"state":"incident","title":"Staging test","until":"2026-12-01T12:00:00Z"}'
+  # maintenance: {"state":"maintenance","phase":"planned"}  (phase planned | running, default running)
+  # force no banner over a live incident: {"state":"operational"}
+  # a new dismiss key after you closed the banner: add "ref":"test2"
+  pnpm exec wrangler kv key delete --namespace-id <staging id> status:override   # end it
+  ```
+
+  `until` (optional) ends it by itself; anything unreadable or an `until` in the past is ignored. The
+  file's `id` is `override/<ref>` (default `override/staging`), so it is easy to tell apart.
+- Check it: `curl -s https://staging.console.academorix.com/_status.json` (the edge answers with
+  `X-Academorix-Edge: status`).
+
+**The banner.** Not drawn yet: the incident and maintenance states of the app strip (console) and the
+phone app's banner need a board first (ACA-2938, "board needed"). The data and the reader
+(`statusBanner`, dismissed per report and state) are ready for it.
+
+**Email to academies (SEV1, SEV2, planned maintenance).** In **Ops > Platform > Status email**
+(`ops.academorix.com/status-email`), roster `support`:
+
+1. Choose the incident (an open Ops incident of severity critical = SEV1 or major = SEV2) or the
+   maintenance (its status page reference, e.g. `maintenance/1140656`), the text (Investigating,
+   Identified, Monitoring, Resolved; Scheduled maintenance, Maintenance completed), the service (the
+   annex's approved names only) and its times (UAE time is written for you), and all academies or the
+   ones named. `{date}` is always the window's real day and date (UAE time, each language's
+   words), never the templates' example (`Monday 7 December 2026`).
+2. **Preview.** The server fills the approved texts, English then Arabic, and says how many academies
+   it reaches. Nothing is sent.
+3. Get the owner's approval of this email (each send needs one until an email template is approved), then
+   **Send** with where the owner approved it, a reason and "Confirm it's you".
+
+It goes to the owners and admins of each academy (never families), one email per person, through the
+notifications service's email path and rate limit. One send per text per incident or maintenance; a
+second is refused. The operator trail (`status_notice.sent`) keeps counts only: academies, people, sent,
+not sent, skipped. Code: `services/platform/support/status-notice*.ts`,
+`services/platform/notifications/status-notice*.ts`, `apps/operator/src/screens/status-notice.tsx`.

@@ -18,11 +18,13 @@
  * never a form of the name or a licence detail (`LICENCE_DETAILS`).
  *
  * The switch point's two declarations (`SWITCH_POINT`: the stem and `LEGAL_FORM`) are exempt as
- * exact lines. The unregistered name may stand as history only in the exact paths of `EXEMPT` (CTO
- * ruling of 28 Nov 2026 on FIG-88, guard exact-path exemptions, option a) and in the two history
- * folders of `HISTORY_SCOPE` (docs/reviews, docs/history): nothing else of the rule, and nowhere
- * else. Every other file, living docs and the legal texts we serve included, is held to the rule in
- * full. A name split over two lines is read as one (`violations` joins each line to the next).
+ * exact lines, and so are the exact lines of a negative test that must spell a licence detail to
+ * refuse it (`NEGATIVE_TEST_LINES`, ACA-2952), in its own file only. The unregistered name may
+ * stand as history only in the exact paths of `EXEMPT` (CTO ruling of 28 Nov 2026 on FIG-88, guard
+ * exact-path exemptions, option a) and in the two history folders of `HISTORY_SCOPE` (docs/reviews,
+ * docs/history): nothing else of the rule, and nowhere else. Every other file, living docs and the
+ * legal texts we serve included, is held to the rule in full. A name split over two lines is read
+ * as one (`violations` joins each line to the next).
  *
  * The legal text we serve is v1.0.2 (`docs/legal/v1.0.2`, ACA-2753; v1.0.1, ACA-2547, is the archive
  * that corrected the name): it names the company by its registered name and no licence detail. The frozen v1.0 (`docs/legal/v1.0`, as production published
@@ -293,6 +295,32 @@ const SWITCH_LINES = [
 export const isSwitchLine = (path, line) => path === SWITCH_POINT && SWITCH_LINES.includes(line);
 
 /**
+ * Negative tests outside the rule that must spell a licence detail to refuse it (ACA-2952): exact
+ * lines in an exact path, each path with its reason, like the switch point's two declarations. Only
+ * these lines, character for character, are exempt; every other line of the file, and these lines
+ * in any other file, are read with the rule in full. Never a whole-file skip (`ALLOWLIST` stays the
+ * dated evidence and the rule's own two files). `company-name.test.mjs` pins the list to exactly these
+ * entries, proves each line still stands in its file and spells only a licence detail, and plants a
+ * name form and another licence detail in the same file to see them fail.
+ */
+export const NEGATIVE_TEST_LINES = {
+  "services/insights/assistant/security/legal-wording.test.ts": {
+    reason:
+      "ACA-2753's legal-wording test refuses the former licence authority in the AI drafts it checks (a negative test): only its title and its pattern spell the authority, nothing else of the rule",
+    lines: [
+      '  it("names no RAKEZ, no secret value and no personal detail", () => {',
+      "      expect(text, where).not.toMatch(/rakez/i);",
+    ],
+  },
+};
+
+/** Whether a line is one of the exact lines of a negative test (`NEGATIVE_TEST_LINES`), in that file. */
+export const isNegativeTestLine = (path, line) =>
+  typeof path === "string" &&
+  Object.hasOwn(NEGATIVE_TEST_LINES, path) &&
+  NEGATIVE_TEST_LINES[path].lines.includes(line);
+
+/**
  * The unregistered name standing alone, in any case and however its spaces are written (a line
  * break included, for a name split over two lines): not the start of "… LLC-FZ" or "… LLC (FZ)".
  * "… LLC (processor)" is the name standing alone.
@@ -478,7 +506,8 @@ export function violations(text, legal, path) {
   const formsAll = placeOnly ? NAME_OR_LICENCE_ALL : COMPANY_FORMS_ALL;
   const lines = text.split("\n");
   const read = lines.map((raw) => (history ? stripHistory(raw) : raw));
-  const switchLine = read.map((line) => isSwitchLine(path, line));
+  // The exact lines exempt as written: the switch point's declarations and a negative test's lines.
+  const switchLine = read.map((line) => isSwitchLine(path, line) || isNegativeTestLine(path, line));
   /** A line holds a company form on its own (the history quotes taken out). */
   const alone = read.map((line, i) => !switchLine[i] && forms.test(line));
   const found = new Set();

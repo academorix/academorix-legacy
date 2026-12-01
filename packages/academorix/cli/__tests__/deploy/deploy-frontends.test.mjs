@@ -44,6 +44,7 @@ const STUB = `#!/usr/bin/env bash
 line="$(basename "$PWD") $(basename "$0") $*"
 printf '%s\\n' "$line" >> "$STUB_LOG"
 if [ -n "\${STUB_ENV_LOG:-}" ]; then printf '%s %s\\n' "$*" "\${CLOUDFLARE_ACCOUNT_ID:-}" >> "$STUB_ENV_LOG"; fi
+case " $* " in *" wrangler "*) printf '%s\\t%s\\n' "$PWD" "$*" >> "$STUB_LOG.cwd" ;; esac
 if [ -n "\${VITE_OVERSIGHT_MODE:-}" ]; then
   printf '%s mode=%s build=%s\\n' "$line" "$VITE_OVERSIGHT_MODE" "\${OVERSIGHT_BUILD_ID:-}" >> "$STUB_LOG.env"
 fi
@@ -143,7 +144,15 @@ function deploy(args, fail = "", env = {}) {
     },
   );
   const envLog = `${log}.env`;
+  const cwdLog = `${log}.cwd`;
   return {
+    // Each wrangler call as [working directory, arguments].
+    wranglerCwds: existsSync(cwdLog)
+      ? readFileSync(cwdLog, "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => l.split("\t"))
+      : [],
     rc: r.status,
     out: r.stdout + r.stderr,
     calls: readFileSync(log, "utf8"),
@@ -284,6 +293,25 @@ test("staging oversight deploys the staging Worker from a production-mode build"
   // Only Oversight (and the host-routes check every staging run ends with) ran.
   assert.doesNotMatch(calls, /@academorix\/(console|operator|web|docs|sites) build/);
   assert.doesNotMatch(calls, /opennextjs-cloudflare/);
+});
+
+test("staging oversight runs wrangler from the folder that holds the Oversight Worker config", () => {
+  const { rc, out, wranglerCwds } = deploy(["staging", "oversight"]);
+  assert.equal(rc, 0, out);
+  const deploys = wranglerCwds.filter(([, args]) => /wrangler deploy --env staging/.test(args));
+  assert.equal(deploys.length, 1, JSON.stringify(wranglerCwds));
+  const [cwd] = deploys[0];
+  // apps/oversight is the product folder only; the Worker (and its wrangler.jsonc) is apps/oversight/oversight.
+  assert.ok(cwd.endsWith(join("apps", "oversight", "oversight")), cwd);
+  assert.ok(existsSync(join(cwd, "wrangler.jsonc")), cwd);
+});
+
+test("staging all runs every wrangler step from a folder with a wrangler.jsonc", () => {
+  const { rc, out, wranglerCwds } = deploy(["staging", "all"]);
+  assert.equal(rc, 0, out);
+  assert.ok(wranglerCwds.length > 0, out);
+  for (const [cwd, args] of wranglerCwds)
+    assert.ok(existsSync(join(cwd, "wrangler.jsonc")), `${args} ran in ${cwd}`);
 });
 
 test("staging all includes oversight, between the ops console and the landing", () => {

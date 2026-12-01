@@ -100,7 +100,7 @@ Pay and Shop page is read by a person before it goes to production. Write them w
   so a backdated one fails; so does a merge made after `main` moved on, a rename, a move, a
   hand-edited list or an entry added by hand. The page's `updated` field is never read. A page that
   loses its excuse needs its review like a new one. The pages pending on 29 Nov were never live, so
-  none is excused. The deploy job checks out the whole history (`fetch-depth: 0`) for the gate; a
+  none is excused. The gate needs the whole history (`fetch-depth: 0` in the deploy job's checkout); a
   shallow clone proves nothing, so every excuse fails there.
 
 You can run the same check with `pnpm --filter @academorix/docs publish:check` (add

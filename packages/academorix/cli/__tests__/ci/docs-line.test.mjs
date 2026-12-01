@@ -3,15 +3,15 @@
 //   - pages name a Help Centre product and three slugs; a reason is required
 //   - only a console, app or catalogue change needs it (tests aside)
 //   - REPORT ONLY (owner decision 11): a warning and exit 0; --strict alone fails
-//   - ci.yml runs it on pull requests without --strict, the body through the environment; the template asks for it
+//   - it runs as a box gate (no workflow job; GitHub is for deploy and distribution only): a body left as an
+//     empty "Docs: " line is flagged
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { parse } from "yaml";
 
 import {
   docsLineVerdict,
@@ -22,7 +22,6 @@ import {
 } from "../../src/core/scripts/ci/docs-line.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../../../../..");
 const products = productSlugs();
 
 test("the product tabs come from the Help Centre's products.ts", () => {
@@ -130,29 +129,14 @@ test("report only: a warning and exit 0; --strict fails", () => {
   assert.match(ok.stdout, /^::notice title=Docs line::Docs: needed pay\/refunds\/refunds/m);
 });
 
-test("ci.yml runs it on pull requests, report only, the body through the environment", () => {
-  const text = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
-  const job = parse(text).jobs["docs-line"];
-  assert.ok(job, "ci.yml has a docs-line job");
-  assert.equal(job.if, "github.event_name == 'pull_request'");
-  assert.equal(job["continue-on-error"], true);
-  assert.deepEqual(job.permissions, { contents: "read" });
-  const step = job.steps.find(
-    (s) => typeof s.run === "string" && s.run.includes("docs-line.script.mjs"),
-  );
-  assert.ok(step, "a step runs packages/academorix/cli/src/core/scripts/ci/docs-line.script.mjs");
-  assert.ok(!step.run.includes("--strict"), "report only until Phase 1 ends (owner decision 11)");
-  assert.ok(!step.run.includes("${{"), "no expression in the shell text");
-  assert.equal(step.env.PR_BODY, "${{ github.event.pull_request.body }}");
-  assert.equal(job.steps[0].with["fetch-depth"], 2, "the merge commit and its base");
-});
-
-test("the pull request template asks for the line", () => {
-  const template = readFileSync(join(root, ".github/pull_request_template.md"), "utf8");
-  assert.match(template, /^Docs: $/m);
-  assert.equal(
-    parseDocsLine(template, products).kind,
-    "invalid",
-    "left empty, the line is flagged",
-  );
+test("a description whose Docs line was left empty is flagged; the hints in comments are not read", () => {
+  const body = [
+    "## Help Centre",
+    "",
+    "<!-- Docs: needed pay/refunds/refunds -->",
+    "",
+    "Docs: ",
+    "",
+  ].join("\n");
+  assert.equal(parseDocsLine(body, products).kind, "invalid", "left empty, the line is flagged");
 });

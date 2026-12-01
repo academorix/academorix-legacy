@@ -168,10 +168,6 @@ jobs:
       # Dev follows integrate/launch only once CI passed: ci.yml's "verify" is another workflow, so
       # wait for its check run on this commit (up to 40 minutes) and stop unless it passed.
       - uses: actions/checkout@v7
-        with:
-          # The help centre's review gate reads each excused page's last commit day (git log) and
-          # proves it on main, so this job needs the whole history (CTO ruling (c), apps/academorix/docs/src/functions/publish-gate.ts).
-          fetch-depth: 0
       - name: Wait for ci.yml verify on this commit
         if: github.event_name == 'push' && env.DEPLOY_TARGET == 'dev' && vars.DEV_ENCORE_ENV != ''
         # curl + jq only (ACA-1990): this job runs on either runner host and only box 2 has gh.

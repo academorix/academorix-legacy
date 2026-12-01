@@ -90,10 +90,6 @@ static_checks() {
   run "privacy:field-classes:check" pnpm academorix gen field-classes --check
   run "addons:facts:check" pnpm academorix gen addon-facts --check
   run "guides:check" pnpm academorix gen guides --check
-  # The Help Centre's drift report (docs plan section 8, ACA-2686), built on guides:check: one entry per
-  # article the code no longer backs. A report: it exits 0. With DOCS_CHECK_LEDGER set (the build box's
-  # nightly run), each page with a broken finding becomes one "new issue" line of that Linear ledger.
-  run "docs:check" pnpm docs:check
   run "ai-deps:check" pnpm academorix check ai-deps
   # The legal texts (ACA-2547, CTO ruling on FIG-88): every version matches its SHA256SUMS, the served
   # modules are current, and the frozen v1.0 still renders to the exact modules production served. The

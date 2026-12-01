@@ -11,8 +11,15 @@
  * malformed line prints a warning and the run still exits 0. `--strict` (for when the owner turns
  * it on) exits 1 instead.
  *
- *   node packages/academorix/cli/src/core/scripts/ci/docs-line.script.mjs --base <rev> --head <rev>   the pull request's body in PR_BODY
+ * It runs as a build-box gate, not a GitHub workflow job (GitHub is for deploy and distribution only;
+ * testing runs on our own servers):
+ *
+ *   node packages/academorix/cli/src/core/scripts/ci/docs-line.script.mjs --base <rev> --head <rev> --body-file <f>
+ *     the changed paths between the two revisions, the pull request's description in the file
+ *   node packages/academorix/cli/src/core/scripts/ci/docs-line.script.mjs --base <rev> --head <rev>   the description in PR_BODY
  *   node packages/academorix/cli/src/core/scripts/ci/docs-line.script.mjs --body-file <f> --changed-file <f>   (tests: one path per line)
+ *
+ * The output keeps the `::notice` / `::warning` / `::error` prefixes, so a box gate can grep them.
  *
  * Reads the body and the changed paths only: no network, no token, no secret.
  */

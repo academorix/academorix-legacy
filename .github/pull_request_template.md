@@ -2,14 +2,6 @@
 
 <!-- One paragraph. Link the cbc6fc6270:docs/history/REMAINING-TASKS.md row (and the spec, if any). -->
 
-## Help Centre
-
-<!-- One line (apps/academorix/docs/src/internal/standards/docs.md, "Keeping pages true"); CI reads it, report only for now:
-       Docs: needed <product>/<section>/<page>     e.g. Docs: needed pay/refunds/refunds
-       Docs: none (reason)                         e.g. Docs: none (internal refactor, no screen changes) -->
-
-Docs: 
-
 ## Verify
 
 - [ ] `pnpm verify`

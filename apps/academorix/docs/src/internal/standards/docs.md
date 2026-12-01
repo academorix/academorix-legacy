@@ -159,9 +159,10 @@ Docs: needed <product>/<section>/<page>
 Docs: none (reason)
 ```
 
-`packages/academorix/cli/src/core/scripts/ci/docs-line.script.mjs` reads it in CI. Until Phase 1 of the docs plan ends it only reports
+`packages/academorix/cli/src/core/scripts/ci/docs-line.script.mjs` reads it in the build box's gate, not in a
+GitHub workflow (GitHub is for deploy and distribution only). Until Phase 1 of the docs plan ends it only reports
 (owner decision 11): a pull request that changes the console, the app or a catalogue and has no
-valid line gets a warning, never a red check. After Phase 1 it blocks for those paths.
+valid line gets a warning, never a red gate. After Phase 1 it blocks for those paths (`--strict`).
 
 **Every night,** `pnpm docs:check` (`apps/academorix/docs/scripts/docs-check.mjs`, `apps/academorix/docs/src/functions/drift.ts`)
 compares each article with the code as it is now. It is built on `guides:check` and runs in the

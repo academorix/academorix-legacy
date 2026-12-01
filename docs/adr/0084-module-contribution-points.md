@@ -328,9 +328,10 @@ this order:
    `telegram` or `apple` whose `dpia.note` does not name that channel; the risk policy (reads L0 to L1, drafts to
    L2, acts L2 behind the card).
 
-For chat (in-app, widget, WhatsApp, Telegram, Apple) and for MCP, the tenant is the one the **channel grant** was
-issued for (the linked chat, the connector grant), never one named in a message or a tool input, and it is checked
-against the caller's memberships on **every turn**, not only when the grant is made.
+For WhatsApp, Telegram and Apple chat and for MCP, the tenant is the one the **channel grant** was issued for (the
+linked chat, the connector grant), never one named in a message or a tool input, and it is checked against the
+caller's memberships on **every turn**, not only when the grant is made. In-app chat and the widget take the
+session's tenant (AGENTS rule 10, ADR 0014: the host's `X-Tenant-Hint` is checked against the caller's memberships).
 
 #### 4.6 The flags follow the tool's origin
 
@@ -362,7 +363,8 @@ as with it off.
 - **Behind a flag, failing closed.** The visible-ids filter ships behind its own flag, `config.visibleContributions`
   (off in production until wave 0 is verified). A shell **fails closed**: when the answer is missing, late, malformed
   or the flag is off for a kind that has moved, it renders none of that kind's contributed items (the shell's chrome
-  still renders), never all of them.
+  still renders), never all of them. No non-HIGH wave (5, 9, 10, 12) lands in production before
+  `config.visibleContributions` is on there, or that wave also rides `contributions.<product>`.
 - The contributed action or query still checks its own permission, tenant and scope on every call. Hiding is
   presentation; the action's check is the guard.
 - Locale namespaces are the one kind that is not filtered by permission: words are public text, bundled per surface,

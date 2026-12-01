@@ -458,6 +458,12 @@ const ABOUT: PageDoc = {
           body: "Web console, Mac and Windows, iPhone and Android",
         },
         {
+          // Kept as written (lt6, ACA-2971): the product bills academies in USD today. A billing
+          // country outside the listed markets, and MA, TN, DZ, IQ and PK, is quoted and charged in
+          // USD: packages/academorix/domain/src/price-books.ts:55-63 (MARKET_CURRENCY,
+          // FOREIGN_CURRENCY), :127 and :156 (the low and Gulf books' USD prices), :278-280
+          // (priceQuote picks USD); services/platform/tenancy/plans.ts:273 (the academy's quote);
+          // services/platform/tenancy/billing.ts:456-463 (the Stripe price in quote.currency).
           title: "AED, SAR or USD",
           body: "Family invoices follow each academy's own VAT status.",
         },
@@ -468,8 +474,10 @@ const ABOUT: PageDoc = {
           link: { label: "Trust centre", href: "/trust#data-residency" },
         },
         {
-          title: "United Arab Emirates, Saudi Arabia, across the Gulf",
-          body: "Where our first academies train.",
+          // ACA-2946 worldwide line (lt6, ACA-2971): no Gulf-only claim; the card names where the
+          // first academies train, not where Academorix serves.
+          title: "Built in the UAE, for academies everywhere",
+          body: "Our first academies train in the United Arab Emirates and Saudi Arabia.",
           flags: ["AE", "SA"],
         },
       ],

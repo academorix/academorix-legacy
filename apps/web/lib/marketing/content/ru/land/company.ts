@@ -40,7 +40,9 @@ export const STRINGS: Record<string, string> = {
     "На английском, арабском и русском с первого дня, с ценами в дирхамах ОАЭ, саудовских риялах или долларах США.",
   "United Arab Emirates, Saudi Arabia, across the Gulf":
     "ОАЭ, Саудовская Аравия, весь регион Залива",
-  "Where our first academies train.": "Там, где тренируются наши первые академии.",
+  "Built in the UAE, for academies everywhere": "Создано в ОАЭ для академий по всему миру",
+  "Our first academies train in the United Arab Emirates and Saudi Arabia.":
+    "Наши первые академии тренируются в Объединённых Арабских Эмиратах и Саудовской Аравии.",
   "The app, the console and this site, right to left in Arabic.":
     "Приложение, панель управления и этот сайт, с письмом справа налево на арабском.",
   "AED, SAR or USD": "AED, SAR или USD",

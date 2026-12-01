@@ -25,7 +25,10 @@
  *      belong to another one (academy-removal-rule.ts `planSessions`); a support session and one
  *      bound to the academy's host always end;
  *   4. the API keys they made in the academy are revoked, and the academy's owners are told (a count,
- *      no name);
+ *      no name); then what else they hold there without a session (ACA-2769 e1v): every open family
+ *      or own-login invite addressed to them (people), so an old invite can't bring them back, and
+ *      every calendar feed link they made (scheduling), which a calendar app fetches with no
+ *      sign-in at all;
  *   5. one audit entry and one security event.
  * Between 2 and 3 the academy's revoked-before stamp moves (token-revocation.ts, ACA-2919): every
  * credential the person was issued before the removal is refused in this academy within 5 s, a JWT
@@ -52,7 +55,7 @@ import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { config, iam, notifications, tenancy } from "~encore/clients";
+import { config, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
@@ -158,9 +161,12 @@ export async function underAcademyRemovalLock<T>(
   tenantId: string,
   fn: () => Promise<T>,
 ): Promise<T> {
+  // Keyed by the academy's uuid, never by the spelling the request carried: public ids decode
+  // without regard to case, so `ten_ABC…` and `ten_abc…` must take the same lock (ACA-2769 e1v).
+  const key = `academy-removal:${fromPublicId("tenant", tenantId)}`;
   const tx = await db.begin();
   try {
-    await tx.exec`SELECT pg_advisory_xact_lock(hashtextextended(${`academy-removal:${tenantId}`}, 0))`;
+    await tx.exec`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
     const out = await fn();
     await tx.commit();
     return out;
@@ -189,7 +195,9 @@ export async function endAccess(
   a: AuthData & { tenantID: string },
   input: { userId: string; cause: EndCause; via: EndVia; rootPath: string },
 ): Promise<AcademyAccessEnded> {
-  const tenantId = a.tenantID;
+  // The academy in its one spelling (lower case): a session row may carry another spelling of the
+  // same id, and every session comparison below is made on lower case (ACA-2769 e1v).
+  const tenantId = toPublicId("tenant", fromPublicId("tenant", a.tenantID));
   const userUuid = fromPublicId("user", input.userId);
   const userId = toPublicId("user", userUuid);
   const status = endedStatusOf(input.cause);
@@ -233,9 +241,10 @@ export async function endAccess(
     impersonated: boolean;
     hostBound: boolean;
   }>`
-    SELECT id, "activeTenantId", "impersonationId" IS NOT NULL AS impersonated,
+    SELECT id, lower("activeTenantId") AS "activeTenantId",
+      "impersonationId" IS NOT NULL AS impersonated,
       ("realmKind" IS NOT NULL OR "customHost" IS NOT NULL) AS "hostBound"
-    FROM "session" WHERE "userId" = ${userUuid} AND "activeTenantId" = ${tenantId}`;
+    FROM "session" WHERE "userId" = ${userUuid} AND lower("activeTenantId") = ${tenantId}`;
   const remaining = await activeMembershipsOf(userId);
   const plan = planSessions(tenantId, sessions, remaining[0]?.tenantId ?? null);
   if (plan.end.length)
@@ -245,7 +254,7 @@ export async function endAccess(
     await db.exec`
       UPDATE "session" SET "activeTenantId" = ${plan.moveTo}
       WHERE "userId" = ${userUuid} AND id = ANY(${plan.move}::text[])
-        AND "activeTenantId" = ${tenantId}`;
+        AND lower("activeTenantId") = ${tenantId}`;
 
   // 4. API keys the person made in the academy (dead already: their creator is no longer a member).
   // `created_by` and `revoked_by` are text (Better Auth's user id, the bare uuid, as api-keys.ts
@@ -269,6 +278,16 @@ export async function endAccess(
     });
   }
 
+  // 4b. What the person holds in the academy without a session (ACA-2769 e1v): their open family
+  // and own-login invites (accepting one would make the membership active again and bring the
+  // guardian grants back), and their calendar feed links (fetched with no sign-in, so the
+  // membership check never runs on them). Both services revoke and audit their own rows, bound by
+  // the same AuthData; a second call is a no-op.
+  const { invitesRevoked: familyInvitesRevoked } = await people.endFamilyInvites({
+    subjectUserId: userId,
+  });
+  const { feedsRevoked } = await scheduling.endMemberFeeds({ subjectUserId: userId });
+
   // 5. One audit entry, one security event, the owners' notice.
   const membershipId = change ? toPublicId("tenantMember", change.id) : null;
   const endedAt = (change?.endedAt ?? new Date()).toISOString();
@@ -287,13 +306,14 @@ export async function endAccess(
     invitesRevoked,
     apiKeysRevoked: keys.length,
   };
-  if (change || Object.values(counts).some((n) => n > 0))
+  const held = { familyInvitesRevoked, feedsRevoked };
+  if (change || [...Object.values(counts), ...Object.values(held)].some((n) => n > 0))
     await recordSecurityEvent({
       action: "academy_access.ended",
       actorId: a.userID,
       subjectId: userId,
       realm: { kind: "academy", id: tenantId },
-      details: { cause: input.cause, ...counts },
+      details: { cause: input.cause, ...counts, ...held },
     });
   if (keys.length) {
     const owners = await iam.rootOwners();

@@ -769,3 +769,117 @@ describe("every way access ends, ends it the same (ACA-2769)", () => {
     });
   }
 });
+
+/**
+ * ACA-2769 e1v (adversarial verify): the ways a removed person could still have kept something.
+ *   - An academy id in capitals names the same academy (public ids decode without regard to case):
+ *     the session still ends whatever spelling its row carries, a hint or a switch in capitals is
+ *     carried on in the one spelling, and two owners leaving at once take the same lock whatever
+ *     spelling their requests carried (D3).
+ *   - A request that passed the authHandler just before the removal can't make an API key after
+ *     it: the key would otherwise outlive the removal's revocation and come back with the person.
+ */
+describe("nothing outlives the removal (ACA-2769 e1v)", () => {
+  let A: Awaited<ReturnType<typeof academy>>;
+  let ownerA: AuthData;
+  let capsA: string;
+
+  beforeAll(async () => {
+    A = await academy("eva");
+    ownerA = (await sessionIn(A.owner.email, A.tenantId)).auth;
+    capsA = `ten_${A.tenantId.slice("ten_".length).toUpperCase()}`;
+  });
+
+  /** The person's sessions whose academy is A, in any spelling. */
+  const sessionsInA = async (userId: string) =>
+    (
+      await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM "session"
+         WHERE "userId" = ${fromPublicId("user", userId)}
+           AND lower("activeTenantId") = ${A.tenantId}`
+    )?.n;
+
+  it("carries an academy named in capitals on in its one spelling", async () => {
+    expect(capsA).not.toBe(A.tenantId);
+    const m = await member(A, "evc", "front_desk");
+    const { token: signInToken } = await getAuth().api.signInEmail({
+      body: { email: m.email, password },
+    });
+    const signedIn = await resolveAuth({ authorization: `Bearer ${signInToken}` });
+    // A tab's hint in capitals resolves to the academy's own spelling.
+    expect(
+      (await resolveAuth({ authorization: `Bearer ${signInToken}`, tenantHint: capsA })).tenantID,
+    ).toBe(A.tenantId);
+    // A switch in capitals keeps the one spelling on the session row.
+    const switched = await identity.switchTenant(
+      { idempotencyKey: idem(), tenantId: capsA },
+      { authData: signedIn },
+    );
+    const token = switched.sessionToken ?? signInToken;
+    expect((await resolveAuth({ authorization: `Bearer ${token}` })).tenantID).toBe(A.tenantId);
+    const row = await db.queryRow<{ t: string }>`
+      SELECT "activeTenantId" AS t FROM "session"
+       WHERE "userId" = ${fromPublicId("user", m.userId)} AND "activeTenantId" IS NOT NULL
+       ORDER BY "createdAt" DESC LIMIT 1`;
+    expect(row?.t).toBe(A.tenantId);
+  });
+
+  it("ends a session whose row names the academy in capitals", async () => {
+    const m = await member(A, "evr", "front_desk");
+    const s = await sessionIn(m.email, A.tenantId);
+    // A row written before the one spelling was kept (or by any other writer).
+    await db.exec`
+      UPDATE "session" SET "activeTenantId" = ${capsA}
+       WHERE "userId" = ${fromPublicId("user", m.userId)} AND "activeTenantId" = ${A.tenantId}`;
+    expect(await sessionsInA(m.userId)).toBeGreaterThanOrEqual(1);
+    const out = await identity.removeFromAcademy(
+      { idempotencyKey: idem(), userId: m.userId },
+      { authData: fresh(ownerA) },
+    );
+    expect(out.sessionsEnded).toBeGreaterThanOrEqual(1);
+    expect(await sessionsInA(m.userId)).toBe(0);
+    await expect(resolveAuth({ authorization: `Bearer ${s.token}` })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+  });
+
+  it("takes one lock per academy whatever spelling the request carried (D3)", async () => {
+    const C = await academy("evl");
+    const second = await member(C, "evo", "owner");
+    const first = (await sessionIn(C.owner.email, C.tenantId)).auth;
+    const other = (await sessionIn(second.email, C.tenantId)).auth;
+    const capsC = `ten_${C.tenantId.slice("ten_".length).toUpperCase()}`;
+    const outcomes = await Promise.all([
+      outcomeOf(identity.leaveAcademy({ idempotencyKey: idem() }, { authData: fresh(first) })),
+      outcomeOf(
+        identity.leaveAcademy(
+          { idempotencyKey: idem() },
+          { authData: fresh({ ...other, tenantID: capsC }) },
+        ),
+      ),
+    ]);
+    expect([...outcomes].sort()).toEqual(["identity_sole_owner_cannot_leave", "ok"]);
+    expect((await iam.rootOwners({ authData: C.ownerAuth })).userIds).toHaveLength(1);
+  });
+
+  it("refuses an API key asked for by a request that started before the removal", async () => {
+    const m = await member(A, "evk", "admin");
+    const s = await sessionIn(m.email, A.tenantId);
+    // The AuthData this request was given before the removal committed.
+    const before = proved(s.auth);
+    await identity.removeFromAcademy(
+      { idempotencyKey: idem(), userId: m.userId },
+      { authData: fresh(ownerA) },
+    );
+    expect(
+      await outcomeOf(
+        identity.createApiKey(
+          { idempotencyKey: idem(), name: "Late", permissions: { athletes: "full" } },
+          { authData: before },
+        ),
+      ),
+    ).toBe("identity_session_ended");
+    const keys = await identity.listApiKeys({ authData: A.ownerAuth });
+    expect(keys.keys.filter((k) => k.name === "Late")).toEqual([]);
+  });
+});

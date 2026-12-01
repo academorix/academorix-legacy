@@ -1,0 +1,265 @@
+/**
+ * @file guardian-return.test.ts
+ * @description ACA-2769 b1 (SAFEGUARDING): a guardian removed from an academy loses their links to its
+ * children, and nothing brings them back silently. After the removal (identity endAccess, here through
+ * its internal entry point):
+ *   - every link of theirs is `ended` (kept, with when and the cause category), no grant is left and
+ *     the family membership stays ended;
+ *   - a sibling registered at the desk with the same address makes a `pending_claim` link and an
+ *     invite that waits for staff (`awaiting_readmission`): no active link, no grant, nothing in the
+ *     person's inbox; staff re-linking the first child does the same;
+ *   - that invite can't be accepted, resent or confirmed on paper before staff confirm the return;
+ *   - the confirmation shows the earlier end as a date and a category only, never a time or a detail;
+ *   - once staff confirm (audited: who, no detail) and the person accepts, the links are active, the
+ *     family membership is active and the grants come back.
+ * Runtime: Encore test (people + identity + iam, real handlers and RLS). Run under the suite lock.
+ */
+import { fromPublicId, withTenant } from "@academorix/db";
+import { SQLDatabase } from "encore.dev/storage/sqldb";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { iam, identity, people } from "~encore/clients";
+
+import { auditRecorded } from "../../platform/audit/events";
+import { GuardianLinkRow } from "./entities";
+import { getOrm } from "./orm";
+import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
+
+const identityDb = SQLDatabase.named("identity");
+
+describe("a removed guardian comes back only through a fresh invite staff confirmed (ACA-2769 b1)", () => {
+  let A: TestWorld;
+
+  beforeAll(async () => {
+    A = await buildTestWorld("gr");
+  });
+
+  /** A child of 9 on U10 whose only guardian is `address` (staff-typed: an invite is made). */
+  const childOf = (address: string) =>
+    people.createAthlete(
+      draft(A.teams.u10.id, {
+        guardians: [
+          { firstName: "Mona", lastName: "Nasser", email: address, relationship: "mother" },
+        ],
+        documents: [],
+      }) as never,
+      { authData: A.frontDesk },
+    );
+
+  /** The person's guardian links in A. */
+  const linksOf = async (userId: string) =>
+    withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.find(GuardianLinkRow, { userId: userId as never }),
+    );
+
+  /** The person's live grants in A. */
+  const grantsOf = async (userId: string) =>
+    (await iam.resolve({ userID: userId, tenantID: A.tenantId })).grants;
+
+  /** Their membership's status in A (identity's own row). */
+  const membershipOf = async (userId: string) =>
+    (
+      await identityDb.queryRow<{ status: string }>`
+        SELECT status FROM memberships
+         WHERE user_id = ${fromPublicId("user", userId)}
+           AND tenant_id = ${fromPublicId("tenant", A.tenantId)}`
+    )?.status ?? null;
+
+  /** Their open invites in A, as their inbox lists them. */
+  const inboxHere = async (userId: string) =>
+    (await people.myFamilyInvites({ authData: A.guardianAuth(userId) })).invites.filter(
+      (i) => i.tenantId === A.tenantId,
+    );
+
+  /** The audit entries of `action` published while `fn` runs (the bus is not reached). */
+  async function audited<T>(fn: () => Promise<T>, action: string) {
+    const spy = vi.spyOn(auditRecorded, "publish").mockResolvedValue("msg");
+    try {
+      const out = await fn();
+      return { out, entries: spy.mock.calls.map((c) => c[0]).filter((m) => m.action === action) };
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  /** A claimed guardian of one child in A (active link, family membership, guardian grant). */
+  async function claimedGuardian() {
+    const address = `ret.${letters(8)}@example.com`;
+    const first = await childOf(address);
+    const userId = first.guardians[0]!.userId;
+    await A.claim(userId);
+    await vi.waitFor(async () => expect(await grantsOf(userId)).not.toEqual([]), {
+      timeout: 15_000,
+    });
+    return { address, userId, first };
+  }
+
+  /** End the person's access to A (identity endAccess, the organization's entry point). */
+  const removeFromA = (userId: string) =>
+    identity.endAcademyAccess({ userId, cause: "removed" }, { authData: A.owner });
+
+  it("removal → a sibling registration with the same address → no grants, no active link", async () => {
+    const { address, userId, first } = await claimedGuardian();
+    await removeFromA(userId);
+
+    // The link ended, kept for the record with its category; access is gone.
+    const ended = await linksOf(userId);
+    expect(ended).toHaveLength(1);
+    expect(ended[0]).toMatchObject({ status: "ended", endCause: "removed", isPrimary: false });
+    expect(ended[0]!.endedAt).toBeInstanceOf(Date);
+    expect(await grantsOf(userId)).toEqual([]);
+    expect(await membershipOf(userId)).toBe("removed");
+
+    // The desk registers a sibling with the same address: the same person, held.
+    const sibling = await childOf(address);
+    expect(sibling.guardians[0]!.userId).toBe(userId);
+    const links = await linksOf(userId);
+    expect(
+      links.filter((l) => l.status === "active" || l.status === "pending_confirmation"),
+    ).toEqual([]);
+    expect(links.find((l) => l.athleteId === sibling.athlete.id)?.status).toBe("pending_claim");
+    expect(await grantsOf(userId)).toEqual([]);
+    expect(await membershipOf(userId)).toBe("removed");
+
+    // Staff re-linking the first child: pending too, never back to active.
+    await people.upsertGuardianLink(
+      {
+        idempotencyKey: idem(),
+        athleteId: first.athlete.id,
+        guardian: { userId } as never,
+        relationship: "mother",
+      },
+      { authData: A.frontDesk },
+    );
+    expect((await linksOf(userId)).find((l) => l.athleteId === first.athlete.id)?.status).toBe(
+      "pending_claim",
+    );
+    expect(await grantsOf(userId)).toEqual([]);
+
+    // The invite waits for staff and never reaches the person.
+    const state = await people.athleteInvites(
+      { athleteId: sibling.athlete.id },
+      { authData: A.frontDesk },
+    );
+    expect(state.guardians[0]!.invite?.status).toBe("awaiting_readmission");
+    expect(await inboxHere(userId)).toEqual([]);
+
+    // A second removal call changes nothing.
+    expect(
+      await people.endGuardianLinks(
+        { subjectUserId: userId, cause: "removed" },
+        { authData: A.owner },
+      ),
+    ).toEqual({ linksEnded: 0 });
+  });
+
+  it("a re-invite without staff confirmation is refused, then confirmed it brings them back, audited", async () => {
+    const { address, userId } = await claimedGuardian();
+    await removeFromA(userId);
+    const sibling = await childOf(address);
+    const inviteId = (
+      await people.athleteInvites({ athleteId: sibling.athlete.id }, { authData: A.frontDesk })
+    ).guardians[0]!.invite!.id;
+
+    // Not before staff confirm: accept (value-free not_found), resend, paper.
+    await identityDb.exec`
+      UPDATE "user" SET "emailVerified" = true WHERE id = ${fromPublicId("user", userId)}`;
+    await expect(
+      people.acceptFamilyInvite(
+        { id: inviteId, idempotencyKey: idem() },
+        { authData: A.guardianAuth(userId) },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      people.resendFamilyInvite(
+        { id: inviteId, idempotencyKey: idem() },
+        { authData: A.frontDesk },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    await expect(
+      people.confirmFamilyInviteOnPaper(
+        { id: inviteId, idempotencyKey: idem(), reason: "signed at the desk" },
+        { authData: A.frontDesk },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    expect(await grantsOf(userId)).toEqual([]);
+    expect(await membershipOf(userId)).toBe("removed");
+
+    // Staff confirm: audited with who confirmed, and no detail.
+    const { out, entries } = await audited(
+      () =>
+        people.confirmGuardianReturn(
+          { id: inviteId, idempotencyKey: idem() },
+          { authData: A.frontDesk },
+        ),
+      "family_invite.readmission_confirmed",
+    );
+    expect(out.confirmedAt).not.toBeNull();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]!.actor.userId).toBe(A.frontDesk.userID);
+    expect(entries[0]!.reason).toBeNull();
+    expect(entries[0]!.changes.map((c) => c.field)).toEqual(["status"]);
+    expect(JSON.stringify(entries[0]!.changes)).not.toMatch(/removed|left|deprovisioned/);
+
+    // The person accepts the confirmed invite: links, membership and grants come back.
+    const open = await inboxHere(userId);
+    expect(open.map((i) => i.inviteId)).toEqual([inviteId]);
+    await people.acceptFamilyInvite(
+      { id: inviteId, idempotencyKey: idem() },
+      { authData: A.guardianAuth(userId) },
+    );
+    expect(await membershipOf(userId)).toBe("active");
+    expect((await linksOf(userId)).find((l) => l.athleteId === sibling.athlete.id)?.status).toBe(
+      "active",
+    );
+    await vi.waitFor(async () => expect(await grantsOf(userId)).not.toEqual([]), {
+      timeout: 15_000,
+    });
+  });
+
+  it("the confirmation carries the earlier end's date and category, never a time or a detail", async () => {
+    const { address, userId } = await claimedGuardian();
+    await removeFromA(userId);
+    const sibling = await childOf(address);
+    const inviteId = (
+      await people.athleteInvites({ athleteId: sibling.athlete.id }, { authData: A.frontDesk })
+    ).guardians[0]!.invite!.id;
+
+    const view = await people.guardianReturn({ id: inviteId }, { authData: A.frontDesk });
+    expect(Object.keys(view).sort()).toEqual([
+      "confirmedAt",
+      "earlierEnd",
+      "guardianUserId",
+      "inviteId",
+      "status",
+    ]);
+    expect(Object.keys(view.earlierEnd).sort()).toEqual(["category", "on"]);
+    expect(view.earlierEnd.on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(view.earlierEnd.category).toBe("removed");
+    expect(view).toMatchObject({
+      inviteId,
+      guardianUserId: userId,
+      status: "awaiting_readmission",
+    });
+    expect(view.confirmedAt).toBeNull();
+
+    // A coach (no guardians.manage) can't see it.
+    await expect(
+      people.guardianReturn({ id: inviteId }, { authData: A.coach }),
+    ).rejects.toMatchObject({ code: expect.stringMatching(/not_found|permission_denied/) });
+  });
+
+  it("refuses an unknown cause or an id that is not a user's", async () => {
+    await expect(
+      people.endGuardianLinks(
+        { subjectUserId: "ath_nope", cause: "removed" },
+        { authData: A.owner },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      people.endGuardianLinks(
+        { subjectUserId: A.coachUserId, cause: "because" as never },
+        { authData: A.owner },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});

@@ -28,7 +28,8 @@
  *      no name); then what else they hold there without a session (ACA-2769 e1v): every open family
  *      or own-login invite addressed to them (people), so an old invite can't bring them back, and
  *      every calendar feed link they made (scheduling), which a calendar app fetches with no
- *      sign-in at all;
+ *      sign-in at all; and their guardian links there end, with a hold on their return that only a
+ *      staff-confirmed fresh invite lifts (people, ACA-2769 b1);
  *   5. one audit entry and one security event.
  * Between 2 and 3 the academy's revoked-before stamp moves (token-revocation.ts, ACA-2919): every
  * credential the person was issued before the removal is refused in this academy within 5 s, a JWT
@@ -283,6 +284,15 @@ export async function endAccess(
   // guardian grants back), and their calendar feed links (fetched with no sign-in, so the
   // membership check never runs on them). Both services revoke and audit their own rows, bound by
   // the same AuthData; a second call is a no-op.
+  //
+  // ACA-2769 b1 (SAFEGUARDING): their guardian links in the academy end first (kept for the record
+  // with when, who and the cause category), and the academy holds their return: any later path that
+  // finds the same person (a sibling's registration, staff linking, an import) makes a pending link
+  // and an invite that waits for staff to confirm it, never an active link or a grant.
+  const { linksEnded: guardianLinksEnded } = await people.endGuardianLinks({
+    subjectUserId: userId,
+    cause: input.cause,
+  });
   const { invitesRevoked: familyInvitesRevoked } = await people.endFamilyInvites({
     subjectUserId: userId,
   });
@@ -306,7 +316,7 @@ export async function endAccess(
     invitesRevoked,
     apiKeysRevoked: keys.length,
   };
-  const held = { familyInvitesRevoked, feedsRevoked };
+  const held = { guardianLinksEnded, familyInvitesRevoked, feedsRevoked };
   if (change || [...Object.values(counts), ...Object.values(held)].some((n) => n > 0))
     await recordSecurityEvent({
       action: "academy_access.ended",

@@ -1,20 +1,27 @@
 /**
  * @file member-access-end.ts
- * @description Ending a person's access to one academy, people's half (ACA-2769 e1v, ACA-2773).
- * identity orchestrates the removal (academy-removal.ts: the membership, grants, sessions, API
- * keys) and calls this internal endpoint for the one thing people owns that would undo it: an open
- * family invite addressed to the person. Accepting one claims its guardian links and calls
- * identity.addMembership, which makes an ended membership active again and brings the guardian
- * grants back, so a guardian the academy removed could walk back in through an invite sent before
- * the removal. Every invite to them still open here (`held`, `awaiting_approval`, `sent`; a
- * guardian invite or an own-login one) is revoked, its inbox entry dropped, and each revocation
- * audited. The academy brings the person back only with a new invite.
+ * @description Ending a person's access to one academy, people's half (ACA-2769 e1v + b1,
+ * ACA-2773). identity orchestrates the removal (academy-removal.ts: the membership, grants,
+ * sessions, API keys) and calls these internal endpoints for what people owns that would undo it:
  *
- * Purpose: revoke the person's open family invites in the caller's academy.
+ *   - `endGuardianLinks` (b1, SAFEGUARDING): every guardian link the person holds in the academy
+ *     ends (`ended`, with when, who and the cause category; the row is kept for the record), and a
+ *     return hold opens: from now on no path (staff linking a sibling, a registration that finds the
+ *     same address, an import, a handover share, a merge) can make a link of theirs active or
+ *     pending confirmation (migration 32's trigger), and an invite for them waits until staff confirm
+ *     the return after seeing the earlier end's date and category (invites.ts). Downstream services
+ *     hear `guardian-linked` "unlinked" for each child, as for a link staff removed.
+ *   - `endFamilyInvites` (e1v): every open family or own-login invite addressed to them. Accepting
+ *     one claims its guardian links and calls identity.addMembership, which would make an ended
+ *     membership active again and bring the guardian grants back. Every invite to them still open
+ *     here (`held`, `awaiting_approval`, `awaiting_readmission`, `sent`) is revoked, its inbox entry
+ *     dropped, and each revocation audited.
+ *
+ * Purpose: end the person's guardian links and open family invites in the caller's academy.
  * Boundary: internal only (`expose: false`), bound by the caller's AuthData for THAT academy (RLS
- * keeps the statement inside it); identity has already decided who may end whose access. The
- * person is named by id only; no address or child name is read or returned. A second call is a
- * no-op.
+ * keeps every statement inside it); identity has already decided who may end whose access. The
+ * person is named by id only; no address, child name or free-text reason is read, stored or
+ * returned. A second call is a no-op.
  * Runtime: Encore service (people).
  * Governing contract: Linear ACA-2769, ACA-2773; AGENTS.md rule 10.
  */
@@ -24,7 +31,16 @@ import { api } from "encore.dev/api";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
-import { FamilyInviteInboxRow } from "./entities";
+import {
+  afterGuardianLinked,
+  liveAthlete,
+  lockAthletesInOrder,
+  publishAthleteUpdated,
+  renumber,
+  retryOnDeadlock,
+} from "./core";
+import { AthleteRow, FamilyInviteInboxRow, GuardianLinkRow } from "./entities";
+import { isGuardianEndCause, type GuardianEndCause } from "./guardian-return-rule";
 import { getOrm } from "./orm";
 
 /** `POST /internal/people/family-invites/end` request. */
@@ -39,7 +55,12 @@ export interface EndFamilyInvitesWire {
 }
 
 /** The statuses of an invite that can still be accepted, now or once sent or approved. */
-export const OPEN_INVITE_STATUSES = ["held", "awaiting_approval", "sent"] as const;
+export const OPEN_INVITE_STATUSES = [
+  "held",
+  "awaiting_approval",
+  "awaiting_readmission",
+  "sent",
+] as const;
 
 /**
  * Revoke every open family invite addressed to the person in the caller's academy. Idempotent:
@@ -86,5 +107,113 @@ export const endFamilyInvites = api(
           dedupeKey: `family_invite.revoked:${inv.id}`,
         });
       return { invitesRevoked: revoked.length };
+    }),
+);
+
+/** `POST /internal/people/guardian-links/end` request. */
+export interface EndGuardianLinksRequest {
+  /** The person losing access (`usr_…`). */
+  subjectUserId: string;
+  /** Why their access ended: the category staff are shown later, never a detail. */
+  cause: GuardianEndCause;
+}
+
+/** What ended: a count only. */
+export interface EndGuardianLinksWire {
+  linksEnded: number;
+}
+
+/**
+ * End every guardian link the person holds in the caller's academy and hold their return
+ * (ACA-2769 b1). A primary guardian stops being the primary contact: the child's next guardian by
+ * contact order takes it. Idempotent: an `ended` link is left as it is, and an open hold keeps the
+ * first end's time and category; a hold a confirmed return had closed opens again with this end.
+ */
+export const endGuardianLinks = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/people/guardian-links/end",
+    tags: ["writes-as-caller"],
+  },
+  async (req: EndGuardianLinksRequest): Promise<EndGuardianLinksWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const subjectUuid = tryFromPublicId("user", req.subjectUserId);
+      if (!subjectUuid || !isGuardianEndCause(req.cause))
+        throw coded.invalidArgument("people_invalid_argument", "a user id and a known cause");
+      const subjectId = toPublicId("user", subjectUuid);
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const actorUuid = tryFromPublicId("user", a.userID);
+      const orm = await getOrm();
+      const ended = await retryOnDeadlock(() =>
+        withTenant(orm, a, async (em) => {
+          await em.execute(
+            `INSERT INTO guardian_return_holds (tenant_id, user_id, ended_at, end_cause, ended_by)
+             VALUES (?::uuid, ?::uuid, now(), ?, ?::uuid)
+             ON CONFLICT (tenant_id, user_id) DO UPDATE
+               SET ended_at = now(), end_cause = EXCLUDED.end_cause, ended_by = EXCLUDED.ended_by,
+                   cleared_at = NULL, cleared_by = NULL
+             WHERE guardian_return_holds.cleared_at IS NOT NULL`,
+            [tenantUuid, subjectUuid, req.cause, actorUuid],
+          );
+          const mine = await em.find(GuardianLinkRow, {
+            userId: subjectId as never,
+            status: { $ne: "ended" },
+          });
+          const athleteIds = [...new Set(mine.map((l) => l.athleteId as string))];
+          await lockAthletesInOrder(em, athleteIds);
+          const now = new Date();
+          const out: { athleteId: string; before: string }[] = [];
+          for (const athleteId of athleteIds) {
+            const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
+            const link = links.find((l) => l.userId === subjectId);
+            if (!link || link.status === "ended") continue;
+            out.push({ athleteId, before: link.status });
+            link.status = "ended";
+            link.isPrimary = false;
+            link.endedAt = now;
+            link.endedBy = (a.userID ?? null) as never;
+            link.endCause = req.cause;
+            link.updatedAt = now;
+            // The child's other links keep a primary contact and a 1..n order; ended ones go last.
+            const rest = links.filter((l) => l.status !== "ended");
+            if (rest.length) renumber(rest);
+            let next = rest.length;
+            for (const l of links) if (l.status === "ended") l.order = ++next;
+          }
+          await em.flush();
+          return out;
+        }),
+      );
+      for (const e of ended) {
+        // The snapshot (pickup, consents) and every follower (iam, scheduling, safety) drop the link,
+        // exactly as when staff remove one. Publish first: the owed marker is the net.
+        await publishAthleteUpdated(a.tenantID, e.athleteId);
+        await afterGuardianLinked(a.tenantID, e.athleteId, subjectId, "unlinked");
+        const athlete = await withTenant(orm, a, (em) =>
+          em.findOne(AthleteRow, { id: e.athleteId as never }, { filters: { scope: false } }),
+        );
+        await recordAudit(a, a.tenantID, {
+          action: "guardian_link.ended",
+          scopePath: athlete?.scopePath ?? a.grantedPaths[0] ?? "root",
+          target: {
+            type: "guardian_link",
+            id: `${e.athleteId}:${subjectId}`,
+            label: null,
+            athleteId: e.athleteId,
+            parent: { type: "guardian", id: subjectId },
+          },
+          changes: [
+            { field: "status", before: e.before, after: "ended", class: "public" },
+            { field: "endCause", after: req.cause, class: "public" },
+          ],
+          reason: "the person no longer has access to the academy",
+          dedupeKey: `guardian_link.ended:${e.athleteId}:${subjectId}:${req.cause}`,
+        });
+        if (athlete) await liveAthlete(a.tenantID, athlete);
+      }
+      return { linksEnded: ended.length };
     }),
 );

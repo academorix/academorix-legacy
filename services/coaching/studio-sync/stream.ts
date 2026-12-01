@@ -11,7 +11,7 @@ import { identity } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { safeSend } from "../../lib/realtime/relay";
-import { ConnectionGuard, serveGuarded } from "../../lib/realtime/sync-socket";
+import { ConnectionGuard, guardOptionsFor, serveGuarded } from "../../lib/realtime/sync-socket";
 import { hub } from "./fanout";
 import type { DocOutFrame } from "./hub";
 import { gate } from "./gate";
@@ -49,10 +49,15 @@ export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame
     await gate.requireModule("studio", a.tenantID);
     const openedAt = Date.now();
     // Asked as the Member (the stream's AuthData rides along); the open time only narrows it.
-    const guard = new ConnectionGuard(async () => {
-      const r = await identity.connectionLive({ openedAt });
-      return r.verdict;
-    });
+    // Under support access no outage grace: an operator's socket fails closed (ACA-2769 g2).
+    const guard = new ConnectionGuard(
+      async () => {
+        const r = await identity.connectionLive({ openedAt });
+        return r.verdict;
+      },
+      Date.now,
+      guardOptionsFor(a),
+    );
     const close = () => {
       safeSend(() => stream.close());
     };

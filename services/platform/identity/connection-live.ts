@@ -10,11 +10,12 @@ import {
   judgeConnection,
   openedAtOf,
   stampedSince,
+  supportStands,
   type ConnectionFacts,
   type ConnectionRefusal,
 } from "./connection-live-rule";
 import { db } from "./db";
-import { impersonationContextCached } from "./impersonation";
+import { impersonationContextFresh } from "./impersonation";
 import { membershipOf } from "./membership-store";
 import { getOrm } from "./orm";
 import { stampsFromRows } from "./token-revocation-rule";
@@ -27,6 +28,14 @@ import { stampsFromRows } from "./token-revocation-rule";
  * (services/lib/realtime/sync-socket.ts). The rule is connection-live-rule.ts; this file reads its
  * facts, fresh (no cache here: the 60 s window is the caller's, per connection). Nothing about the
  * connection comes from the request but the time it opened, which only ever narrows the answer.
+ *
+ * Support access (g2): a socket opened in an Impersonation Session reads its grant from the Support
+ * Service UNCACHED (`impersonationContextFresh`, not the authHandler's 3 s cache, which is per
+ * instance and cleared only on the instance that ended the session), within SUPPORT_READ_TIMEOUT_MS,
+ * failing closed. An ended grant (revoked, expired, exited) answers "revoked" at once, without
+ * waiting on the other facts, so a slow identity read can never turn it into an outage the guard
+ * would ride out. Nothing pushes an end signal to open sockets (none of them listens for one): the
+ * guard's next check, before the next write and at most 60 s after the last, is the bound.
  *
  * Switch: the platform flag `identity.socketRevocationCheck` (on in development and staging, OFF in
  * production until the test track's adversarial verify): off = nothing is read and every connection
@@ -57,10 +66,11 @@ export interface ConnectionLiveResponse {
 let flagCache: { on: boolean; at: number } | null = null;
 let lastGoodFlag: boolean | null = null;
 
-/** Seams for tests: the flag reader and the clock. */
+/** Seams for tests: the flag reader, the clock and the Support Service read (uncached). */
 export const connectionLiveGate = {
   flag: readSocketRevocationFlag,
   now: (): number => Date.now(),
+  support: impersonationContextFresh,
 };
 
 /** The flag as this instance acts on it: the store's answer, else its last good one, else on. */
@@ -85,6 +95,7 @@ export async function readSocketRevocationFlag(): Promise<boolean> {
 export async function connectionFactsOf(
   a: AuthData,
   openedAt: number | null,
+  supportP: Promise<boolean | null> = supportStands(a, connectionLiveGate.support),
 ): Promise<ConnectionFacts> {
   const userUuid = fromPublicId("user", a.userID);
   const tenantUuid = a.tenantID ? tryFromPublicId("tenant", a.tenantID) : null;
@@ -120,11 +131,6 @@ export async function connectionFactsOf(
         })()
       : Promise.resolve(null);
   const memberP = a.tenantID ? membershipOf(a.userID, a.tenantID) : Promise.resolve(null);
-  const supportP = a.actingFor
-    ? impersonationContextCached(a.actingFor.sessionID).then(
-        (ctx) => ctx.active && ctx.memberUserId === a.userID,
-      )
-    : Promise.resolve(null);
   const stampsP = db.queryAll<{ scope: string; revokedBefore: Date }>`
     SELECT scope, revoked_before AS "revokedBefore"
       FROM token_revocations WHERE user_id = ${userUuid}`;
@@ -163,7 +169,13 @@ export async function connectionLiveFor(
 ): Promise<ConnectionLiveResponse> {
   if (!(await connectionLiveGate.flag())) return { verdict: "live", reason: null, checked: false };
   const openedAt = openedAtOf(req.openedAt, connectionLiveGate.now());
-  const reason = judgeConnection(await connectionFactsOf(a, openedAt));
+  // An ended grant is final the moment support says so: it never waits on (or fails with) the
+  // other reads.
+  const support = supportStands(a, connectionLiveGate.support);
+  const judged = connectionFactsOf(a, openedAt, support).then(judgeConnection);
+  judged.catch(() => undefined);
+  const reason: ConnectionRefusal | null =
+    (await support) === false ? "support_ended" : await judged;
   if (reason) {
     // Ids and the reason only: never a name, a token or an address.
     info("long-lived connection refused: credential no longer stands", {

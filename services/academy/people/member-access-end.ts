@@ -10,7 +10,9 @@
  *     same address, an import, a handover share, a merge) can make a link of theirs active or
  *     pending confirmation (migration 32's trigger), and an invite for them waits until staff confirm
  *     the return after seeing the earlier end's date and category (invites.ts). Downstream services
- *     hear `guardian-linked` "unlinked" for each child, as for a link staff removed.
+ *     hear `guardian-linked` "unlinked" for each child, as for a link staff removed; safety also
+ *     hears it at once (ACA-2769): the person's live pickup codes in the academy are cancelled and
+ *     the people they added to a child's pickup list are suspended.
  *   - `endFamilyInvites` (e1v): every open family or own-login invite addressed to them. Accepting
  *     one claims its guardian links and calls identity.addMembership, which would make an ended
  *     membership active again and bring the guardian grants back. Every invite to them still open
@@ -33,6 +35,8 @@ import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
 import {
   afterGuardianLinked,
+  endGuardianPickupInSafety,
+  factsSeqs,
   liveAthlete,
   lockAthletesInOrder,
   publishAthleteUpdated,
@@ -165,12 +169,12 @@ export const endGuardianLinks = api(
           const athleteIds = [...new Set(mine.map((l) => l.athleteId as string))];
           await lockAthletesInOrder(em, athleteIds);
           const now = new Date();
-          const out: { athleteId: string; before: string }[] = [];
+          const out: { athleteId: string; before: string; seq: number | null }[] = [];
           for (const athleteId of athleteIds) {
             const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
             const link = links.find((l) => l.userId === subjectId);
             if (!link || link.status === "ended") continue;
-            out.push({ athleteId, before: link.status });
+            out.push({ athleteId, before: link.status, seq: null });
             link.status = "ended";
             link.isPrimary = false;
             link.endedAt = now;
@@ -184,6 +188,12 @@ export const endGuardianLinks = api(
             for (const l of links) if (l.status === "ended") l.order = ++next;
           }
           await em.flush();
+          // ACA-2769: each end's seq (the link write bumped facts_seq under our row lock).
+          const seqs = await factsSeqs(
+            em,
+            out.map((e) => e.athleteId),
+          );
+          for (const e of out) e.seq = seqs.get(e.athleteId) ?? null;
           return out;
         }),
       );
@@ -214,6 +224,16 @@ export const endGuardianLinks = api(
         });
         if (athlete) await liveAthlete(a.tenantID, athlete);
       }
+      // ACA-2769 (SAFEGUARDING): safety hears it now, not only through guardian-linked: each
+      // child's guardian row goes, the person's live codes are cancelled (for these children and,
+      // with the hold open, everywhere in the academy) and the people they added are suspended.
+      // After the events above, so a failure here (identity retries the step) never holds them
+      // back; a retry finds no link left to end but still cancels every live code of theirs.
+      await endGuardianPickupInSafety(
+        a.tenantID,
+        subjectId,
+        ended.map((e) => ({ athleteId: e.athleteId, seq: e.seq })),
+      );
       return { linksEnded: ended.length };
     }),
 );

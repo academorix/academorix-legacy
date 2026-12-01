@@ -38815,5 +38815,8 @@
   "status.banner.open": "System status",
   "status.banner.close": "Close the status banner",
   "status.banner.postedOn": "On the status page",
-  "status.banner.details": "Details on the status page"
+  "status.banner.details": "Details on the status page",
+  "error.code.safety_pickup_code_no_longer_valid": "Code no longer valid.",
+  "error.code.safety_pickup_check_unavailable": "Pickup can't be checked right now. Keep the child and call the pickup lead.",
+  "mobile.labels.authState.suspended": "Needs confirming"
 }

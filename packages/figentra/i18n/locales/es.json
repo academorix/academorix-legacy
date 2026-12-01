@@ -38421,5 +38421,8 @@
   "status.banner.open": "Estado del sistema",
   "status.banner.close": "Cerrar el aviso de estado",
   "status.banner.postedOn": "En la página de estado",
-  "status.banner.details": "Detalles en la página de estado"
+  "status.banner.details": "Detalles en la página de estado",
+  "error.code.safety_pickup_code_no_longer_valid": "El código ya no es válido.",
+  "error.code.safety_pickup_check_unavailable": "No se puede comprobar la recogida en este momento. Quédate con el niño y llama al responsable de recogidas.",
+  "mobile.labels.authState.suspended": "Por confirmar"
 }

@@ -71,6 +71,7 @@ import {
   type Incident,
 } from "./entities";
 import { unversionedPhotoPolicy } from "./consent-policy";
+import { lockAthlete } from "./internal";
 import { getOrm } from "./orm";
 import {
   alertView,
@@ -325,13 +326,29 @@ export const savePickupPerson = api(
               "safety_guardians_are_managed_on_family",
               "Guardians are managed on the family record",
             );
+          // ACA-2769: a person suspended because the guardian who added them lost their link is
+          // back on the list only when a remaining guardian saves them again (this step), audited
+          // with ids only.
+          const reconfirmed = cur.suspendedAt != null;
           const before = {
             name: cur.name,
             relationship: cur.relationship,
             validUntil: cur.validUntil,
           };
           if (req.photoRef !== cur.photoRef) await attachPhoto(em, x.id, cur.id, req.photoRef);
-          Object.assign(cur, { ...draft, days: req.days, photoRef: req.photoRef });
+          Object.assign(cur, {
+            ...draft,
+            days: req.days,
+            photoRef: req.photoRef,
+            ...(reconfirmed ? { suspendedAt: null } : {}),
+          });
+          if (reconfirmed)
+            await recordAudit(a, a.tenantID, {
+              action: "pickup_person.reconfirmed",
+              scopePath: x.scopePath,
+              target: { type: "pickup_person", id: cur.id, label: null, athleteId: x.id },
+              idempotencyKey: req.idempotencyKey,
+            });
           await recordAudit(a, a.tenantID, {
             action: "pickup_person.saved",
             scopePath: x.scopePath,
@@ -457,6 +474,11 @@ export const issuePickupCode = api(
       const a = tenantCaller();
       await gate.requireModule("pickup", a.tenantID);
       return write(a, "issuePickupCode", req.idempotencyKey, async (em) => {
+        // ACA-2769: the athlete's lock first, as the guardian-link writers take it: an unlink in
+        // flight finishes (and its cancel scan runs) before this reads the link, so a code can't
+        // be issued past it.
+        fromPublicId("athlete", req.athleteId);
+        await lockAthlete(em, req.athleteId);
         const x = await requireGuardian(em, a, req.athleteId);
         let forName: string | null = null;
         if (req.authorisationId) {

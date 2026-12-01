@@ -35382,5 +35382,8 @@
   "status.banner.open": "Status ng system",
   "status.banner.close": "Isara ang status banner",
   "status.banner.postedOn": "Sa status page",
-  "status.banner.details": "Mga detalye sa status page"
+  "status.banner.details": "Mga detalye sa status page",
+  "error.code.safety_pickup_code_no_longer_valid": "Hindi na wasto ang code.",
+  "error.code.safety_pickup_check_unavailable": "Hindi masuri ang pagsundo ngayon. Manatili sa bata at tawagan ang namamahala sa pagsundo.",
+  "mobile.labels.authState.suspended": "Kailangang kumpirmahin"
 }

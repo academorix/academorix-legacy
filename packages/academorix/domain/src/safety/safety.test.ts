@@ -31,6 +31,9 @@ import {
   isClearedToPlay,
   isOverdue,
   issuePickupCode,
+  PICKUP_CHECK_UNAVAILABLE,
+  PICKUP_CODE_NO_LONGER_VALID,
+  PICKUP_NOT_ON_LIST,
   cardForScope,
   hasEmergencyAlert,
   medicalAccess,
@@ -153,6 +156,7 @@ describe("pickup", () => {
       athleteId: "ath_adam" as const,
       authorisations: [grandpa, mum],
       codes: [code],
+      linkedGuardians: ["usr_sara"],
       policy: DEFAULT_PICKUP_POLICY,
       now: NOW,
     };
@@ -178,11 +182,80 @@ describe("pickup", () => {
     expect(used.reason).toMatch(/used/);
   });
 
+  // ACA-2769: a code from someone who is no longer a linked guardian never releases; the answer is
+  // one neutral sentence with no person attached.
+  it("refuses a code whose issuer is no longer a linked guardian, with no reason and no name", () => {
+    const code = issuePickupCode({
+      athleteId: "ath_adam",
+      authorisationId: "pka_grandpa",
+      issuedBy: "usr_sara",
+      now: NOW,
+      live: new Set(),
+      rand: () => 0.31,
+    });
+    const base = {
+      athleteId: "ath_adam" as const,
+      authorisations: [grandpa, mum],
+      codes: [code],
+      policy: DEFAULT_PICKUP_POLICY,
+      now: NOW,
+      presented: { kind: "code" as const, code: code.code },
+    };
+    const removed = decidePickup({ ...base, linkedGuardians: ["usr_khalid"] });
+    expect(removed).toMatchObject({
+      outcome: "blocked",
+      reason: PICKUP_CODE_NO_LONGER_VALID,
+      authorisation: null,
+      alert: true,
+    });
+    expect(removed.reason).not.toMatch(/Grandpa|Sara|guardian|removed/i);
+    // Cancelled reads the same: the desk never learns why.
+    const cancelled = decidePickup({
+      ...base,
+      linkedGuardians: ["usr_sara"],
+      codes: [{ ...code, cancelledAt: iso(15) }],
+    });
+    expect(cancelled).toMatchObject({ reason: PICKUP_CODE_NO_LONGER_VALID, authorisation: null });
+    // The person the code was issued for is suspended (their guardian lost the link).
+    const suspended = decidePickup({
+      ...base,
+      linkedGuardians: ["usr_sara"],
+      authorisations: [{ ...grandpa, suspendedAt: iso(15) }, mum],
+    });
+    expect(suspended).toMatchObject({ reason: PICKUP_CODE_NO_LONGER_VALID, authorisation: null });
+    // People couldn't be asked: nothing is released.
+    const unknown = decidePickup({ ...base, linkedGuardians: null });
+    expect(unknown).toMatchObject({ outcome: "blocked", reason: PICKUP_CHECK_UNAVAILABLE });
+    expect(decidePickup({ ...base, linkedGuardians: ["usr_sara"] }).outcome).toBe("released");
+  });
+
+  it("keeps a suspended person off the list, with no name or photo", () => {
+    const r = decidePickup({
+      athleteId: "ath_adam",
+      authorisations: [{ ...grandpa, suspendedAt: iso(15) }, mum],
+      codes: [],
+      linkedGuardians: ["usr_sara"],
+      policy: { ...DEFAULT_PICKUP_POLICY, requireCodeForNonGuardians: false },
+      now: NOW,
+      presented: { kind: "person", authorisationId: "pka_grandpa" },
+    });
+    expect(r).toMatchObject({
+      outcome: "blocked",
+      reason: PICKUP_NOT_ON_LIST,
+      authorisation: null,
+    });
+    expect(authorisationState({ ...grandpa, suspendedAt: iso(15) }, NOW)).toBe("suspended");
+    expect(authorisationState({ ...grandpa, suspendedAt: iso(15), revokedAt: iso(16) }, NOW)).toBe(
+      "revoked",
+    );
+  });
+
   it("requires a code from non-guardians on the list when the policy says so", () => {
     const base = {
       athleteId: "ath_adam" as const,
       authorisations: [grandpa, mum],
       codes: [],
+      linkedGuardians: ["usr_sara"],
       now: NOW,
     };
     expect(

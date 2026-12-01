@@ -35382,5 +35382,8 @@
   "status.banner.open": "Sistem durumu",
   "status.banner.close": "Durum bandını kapat",
   "status.banner.postedOn": "Durum sayfasında",
-  "status.banner.details": "Ayrıntılar durum sayfasında"
+  "status.banner.details": "Ayrıntılar durum sayfasında",
+  "error.code.safety_pickup_code_no_longer_valid": "Kod artık geçerli değil.",
+  "error.code.safety_pickup_check_unavailable": "Teslim şu anda kontrol edilemiyor. Çocuğu yanınızda tutun ve teslim sorumlusunu arayın.",
+  "mobile.labels.authState.suspended": "Onay gerekiyor"
 }

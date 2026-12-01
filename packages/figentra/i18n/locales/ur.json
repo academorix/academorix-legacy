@@ -38190,5 +38190,8 @@
   "status.banner.open": "سسٹم کی صورتحال",
   "status.banner.close": "صورتحال کا بینر بند کریں",
   "status.banner.postedOn": "صورتحال کے صفحے پر",
-  "status.banner.details": "تفصیلات صورتحال کے صفحے پر"
+  "status.banner.details": "تفصیلات صورتحال کے صفحے پر",
+  "error.code.safety_pickup_code_no_longer_valid": "یہ کوڈ اب درست نہیں رہا۔",
+  "error.code.safety_pickup_check_unavailable": "ابھی بچے کی وصولی کی تصدیق نہیں ہو سکتی۔ بچے کو اپنے پاس رکھیں اور وصولی کے ذمہ دار کو کال کریں۔",
+  "mobile.labels.authState.suspended": "تصدیق درکار ہے"
 }

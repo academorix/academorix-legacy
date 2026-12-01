@@ -186,6 +186,8 @@ export interface DecideApprovalResultWire {
 export interface VerifyPickupResultWire {
   outcome: string;
   reason: string;
+  /** The catalogue code of a reason the apps translate (ACA-2769), or null. */
+  reasonCode?: string | null;
   athleteId: string | null;
   athleteName: string | null;
   collector: { name: string; relationship: string; photoRef: string | null } | null;

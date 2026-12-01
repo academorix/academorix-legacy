@@ -278,6 +278,11 @@ export interface VerifyPickupInput extends Idempotent {
 export interface VerifyPickupResult {
   outcome: "released" | "blocked";
   reason: string;
+  /**
+   * ACA-2769: the catalogue code of a reason the apps translate (`error.code.<reasonCode>`, such
+   * as "code no longer valid"); null = show `reason` as it is. Optional for older servers.
+   */
+  reasonCode?: string | null;
   athleteId: Id<"athlete"> | null;
   athleteName: string | null;
   collector: { name: string; relationship: PickupRelationship; photoRef: string | null } | null;

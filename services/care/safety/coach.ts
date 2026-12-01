@@ -16,6 +16,8 @@ import {
   isRtpStage,
   medicalAccess,
   medicalWindow,
+  PICKUP_CHECK_UNAVAILABLE,
+  PICKUP_CODE_NO_LONGER_VALID,
   pickupBlockedIntents,
   pickupCompletedIntents,
   rtpStaleAdvance,
@@ -29,7 +31,7 @@ import {
   type SessionStage,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { files } from "~encore/clients";
+import { files, people } from "~encore/clients";
 import { api, type APIError, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -92,6 +94,7 @@ import {
   RecipientRow,
   StartRow,
   AthleteRow,
+  type Authorisation,
 } from "./entities";
 import { incidentOr404, incidentViews } from "./family";
 import { incidentStaffRecipients } from "./incident-staff";
@@ -468,9 +471,11 @@ export const pickupPersonPhoto = api(
           "A pickup photo is shown only around the session",
         );
       const p = await withTenant(await getOrm(), a, async (em) => {
+        // ACA-2769: a suspended person's photo is not served (off the list until re-confirmed).
         const authorisation = await em.findOne(AuthorisationRow, {
           id: authorisationId as never,
           revokedAt: null,
+          suspendedAt: null,
         });
         if (
           !authorisation?.photoRef ||
@@ -667,6 +672,33 @@ export const advanceSession = api(
 
 // --- the gate -----------------------------------------------------------------------------------
 
+/**
+ * The child's CURRENT guardians for a release (ACA-2769): people's active links, kept only where
+ * the guardian's own pickup row here is unrevoked. Null when people can't be asked (the release
+ * then fails closed). Ids only.
+ */
+async function currentGuardians(
+  athleteId: string,
+  auths: readonly Authorisation[],
+): Promise<string[] | null> {
+  const linked = await people
+    .releasingGuardiansInternal({ athleteId })
+    .then((r) => new Set(r.userIds))
+    .catch(() => null);
+  if (!linked) return null;
+  return auths
+    .filter((p) => p.isGuardian && !p.revokedAt && p.guardianUserId)
+    .map((p) => p.guardianUserId as string)
+    .filter((u) => linked.has(u));
+}
+
+/** The catalogue code for a release answer the apps translate (ACA-2769); null = show the text. */
+function reasonCodeOf(reason: string): string | null {
+  if (reason === PICKUP_CODE_NO_LONGER_VALID) return "safety_pickup_code_no_longer_valid";
+  if (reason === PICKUP_CHECK_UNAVAILABLE) return "safety_pickup_check_unavailable";
+  return null;
+}
+
 interface VerifyPickupRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   eventId: string;
@@ -762,6 +794,7 @@ export const verifyPickup = api(
           return {
             outcome: "blocked",
             reason: "That code doesn't match anyone in this session",
+            reasonCode: null,
             athleteId: null,
             athleteName: null,
             collector: null,
@@ -770,13 +803,26 @@ export const verifyPickup = api(
           };
         }
         const x = await athleteOr404(em, athleteId);
-        const auths = await em.find(AuthorisationRow, { athleteId: x.id as never });
+        const allAuths = await em.find(AuthorisationRow, { athleteId: x.id as never });
         const codeRows = hash
           ? await em.find(CodeRow, { athleteId: x.id as never, codeHash: hash })
           : [];
+        // ACA-2769 (SAFEGUARDING): who is a guardian of this child NOW is people's answer (the
+        // source of truth), never only safety's copy, which an "unlinked" delayed, lost or out of
+        // order would leave stale. A guardian counts only while people links them AND their own
+        // pickup row here is unrevoked (an erased member keeps the link but not the row). Only
+        // their codes release, and only their own guardian rows stay on the list. People can't be
+        // asked: nothing is released and the lead is alerted (decidePickup, fail closed).
+        const linkedGuardians = await currentGuardians(x.id, allAuths);
+        const auths = linkedGuardians
+          ? allAuths.filter(
+              (row) => !row.isGuardian || linkedGuardians.includes(row.guardianUserId as string),
+            )
+          : allAuths;
         const decision = decidePickup({
           athleteId: x.id as never,
           presented,
+          linkedGuardians,
           authorisations: auths.map(toDomainAuth),
           // Only rows whose keyed hash matches carry the entered digits; nothing else can match.
           codes: codeRows.map((c) =>
@@ -881,6 +927,7 @@ export const verifyPickup = api(
         return {
           outcome: decision.outcome,
           reason: decision.reason,
+          reasonCode: reasonCodeOf(decision.reason),
           athleteId: x.id,
           athleteName: fullName(x),
           collector: decision.authorisation

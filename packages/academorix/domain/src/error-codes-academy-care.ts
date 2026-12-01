@@ -508,6 +508,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_choose_what_happened",
   "safety_code_lives_between_15_minutes",
   "safety_code_not_found",
+  // ACA-2769: release answers the apps translate (VerifyPickupResult.reasonCode), not thrown errors
+  "safety_pickup_code_no_longer_valid",
+  "safety_pickup_check_unavailable",
   "safety_consent_wording_changed",
   "safety_emergency_close_unconfirmed_undelivered",
   "safety_family_consent_unknown_channel",

@@ -128,18 +128,17 @@ function PickupBody({
         presented: presented as never,
       });
       setResult(r);
+      const reason = reasonText(t, r);
       if (r.outcome === "released")
         notify.success(
           t("console.rest.reception.released", {
             name: r.athleteName ?? t("console.rest.reception.athlete"),
           }),
-          { description: r.reason },
+          { description: reason },
         );
       else
         notify.danger(t("console.rest.reception.pickupBlocked"), {
-          description: r.alerted
-            ? t("console.rest.reception.leadAlerted", { reason: r.reason })
-            : r.reason,
+          description: r.alerted ? t("console.rest.reception.leadAlerted", { reason }) : reason,
         });
     } catch (e) {
       notify.danger(t("console.rest.reception.verifyFailed"), { description: errorText(e) });
@@ -180,7 +179,7 @@ function PickupBody({
                     : t("console.rest.reception.resultReleased")
                 }
               >
-                <p>{result.reason}</p>
+                <p>{reasonText(t, result)}</p>
                 {blocked ? (
                   <p className="mt-1 font-medium">
                     {shown.alerted
@@ -271,4 +270,9 @@ function PickupBody({
       )}
     </ResourceDrawer>
   );
+}
+
+/** ACA-2769: a catalogued release answer ("code no longer valid") in the user's language. */
+function reasonText(t: ReturnType<typeof useT>, r: VerifyPickupResult): string {
+  return r.reasonCode ? t.dynamic(`error.code.${r.reasonCode}`, r.reason) : r.reason;
 }

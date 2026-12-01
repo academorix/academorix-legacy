@@ -38485,5 +38485,8 @@
   "status.banner.open": "Состояние системы",
   "status.banner.close": "Закрыть баннер состояния",
   "status.banner.postedOn": "На странице состояния",
-  "status.banner.details": "Подробности на странице состояния"
+  "status.banner.details": "Подробности на странице состояния",
+  "error.code.safety_pickup_code_no_longer_valid": "Код больше не действителен.",
+  "error.code.safety_pickup_check_unavailable": "Сейчас невозможно проверить, кто забирает ребёнка. Оставьте ребёнка с собой и позвоните ответственному за выдачу детей.",
+  "mobile.labels.authState.suspended": "Нужно подтвердить"
 }

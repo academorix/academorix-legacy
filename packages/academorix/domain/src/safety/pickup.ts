@@ -45,12 +45,25 @@ export interface PickupAuthorisation {
   addedBy: Id<"user">;
   addedAt: Iso;
   revokedAt: Iso | null;
+  /**
+   * Set when the guardian who added this person lost their link to the child (removed, suspended
+   * or erased; ACA-2769): the person is off the desk list, their codes are refused and their photo
+   * is not served until a remaining guardian confirms them again. Absent or null = not suspended.
+   */
+  suspendedAt?: Iso | null;
 }
 
-export type AuthorisationState = "active" | "scheduled" | "expired" | "revoked" | "wrong_day";
+export type AuthorisationState =
+  | "active"
+  | "scheduled"
+  | "expired"
+  | "revoked"
+  | "suspended"
+  | "wrong_day";
 
 export function authorisationState(a: PickupAuthorisation, now: Date): AuthorisationState {
   if (a.revokedAt) return "revoked";
+  if (a.suspendedAt) return "suspended";
   const day = localDate(now);
   if (day < a.validFrom) return "scheduled";
   if (a.validUntil !== null && day > a.validUntil) return "expired";
@@ -198,15 +211,41 @@ export const DEFAULT_PICKUP_POLICY: PickupPolicy = {
   alertUserId: null,
 };
 
+/**
+ * The desk's whole answer for a code that can no longer release the child (ACA-2769): cancelled,
+ * issued by someone who is no longer a linked guardian, or issued for a suspended person. No reason
+ * and no name: the desk never learns that a guardian was removed, or who. Catalogue key
+ * `error.code.safety_pickup_code_no_longer_valid`.
+ */
+export const PICKUP_CODE_NO_LONGER_VALID = "Code no longer valid";
+
+/**
+ * The answer when the child's current guardians can't be read from people (the source of truth):
+ * nothing is released and the lead is alerted, as for an unknown code. Catalogue key
+ * `error.code.safety_pickup_check_unavailable`.
+ */
+export const PICKUP_CHECK_UNAVAILABLE =
+  "Pickup can't be checked right now. Keep the child and call the pickup lead.";
+
+/** The answer for someone not (or no longer) on the child's pickup list; no name. */
+export const PICKUP_NOT_ON_LIST = "Not on this athlete's pickup list";
+
 export function decidePickup(input: {
   athleteId: Id<"athlete">;
   presented: PickupPresentation;
   authorisations: readonly PickupAuthorisation[];
   codes: readonly PickupCode[];
+  /**
+   * The users who are CURRENTLY linked guardians of the athlete (people's answer, the source of
+   * truth, intersected with an unrevoked own pickup row here): only their codes release, and only
+   * their own guardian rows count on the list (ACA-2769). null = people couldn't be asked: every
+   * code and list release is refused (fail closed).
+   */
+  linkedGuardians: readonly string[] | null;
   policy: PickupPolicy;
   now: Date;
 }): PickupDecision {
-  const { presented, now, policy } = input;
+  const { presented, now, policy, linkedGuardians } = input;
   const mine = input.authorisations.filter((a) => a.athleteId === input.athleteId);
   const blocked = (
     reason: string,
@@ -227,15 +266,24 @@ export function decidePickup(input: {
       "unknown",
     );
 
+  if (linkedGuardians === null)
+    return blocked(PICKUP_CHECK_UNAVAILABLE, presented.kind === "code" ? "code" : "list");
+
   if (presented.kind === "code") {
     const entered = presented.code.replace(/\s/g, "");
     const code = input.codes.find((c) => c.code === entered && c.athleteId === input.athleteId);
     if (!code) return blocked("That code isn't valid for this athlete", "code");
     const state = pickupCodeState(code, now);
+    // Cancelled (by a guardian, or because its issuer lost the link) or issued by someone who is
+    // no longer a linked guardian: one neutral answer, no person attached (no name, no photo).
+    if (state === "cancelled" || !linkedGuardians.includes(code.issuedBy))
+      return blocked(PICKUP_CODE_NO_LONGER_VALID, "code");
     if (state !== "live") return blocked(`That code is ${state}`, "code");
     const auth = code.authorisationId
       ? (mine.find((a) => a.id === code.authorisationId) ?? null)
       : null;
+    if (auth && authorisationState(auth, now) === "suspended")
+      return blocked(PICKUP_CODE_NO_LONGER_VALID, "code");
     if (code.authorisationId && (!auth || authorisationState(auth, now) !== "active"))
       return blocked("The person this code was issued for is no longer authorised", "code", auth);
     return {
@@ -249,8 +297,10 @@ export function decidePickup(input: {
   }
 
   const auth = mine.find((a) => a.id === presented.authorisationId);
-  if (!auth) return blocked("Not on this athlete's pickup list", "list");
+  if (!auth) return blocked(PICKUP_NOT_ON_LIST, "list");
   const state = authorisationState(auth, now);
+  // A suspended person is off the list: no name and no photo go back to the desk.
+  if (state === "suspended") return blocked(PICKUP_NOT_ON_LIST, "list");
   if (state !== "active")
     return blocked(`${auth.name}'s authorisation is ${state.replace("_", " ")}`, "list", auth);
   if (!auth.isGuardian && policy.requireCodeForNonGuardians)

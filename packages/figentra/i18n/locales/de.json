@@ -35382,5 +35382,8 @@
   "status.banner.open": "Systemstatus",
   "status.banner.close": "Statusbanner schließen",
   "status.banner.postedOn": "Auf der Statusseite",
-  "status.banner.details": "Details auf der Statusseite"
+  "status.banner.details": "Details auf der Statusseite",
+  "error.code.safety_pickup_code_no_longer_valid": "Der Code ist nicht mehr gültig.",
+  "error.code.safety_pickup_check_unavailable": "Die Abholung kann gerade nicht geprüft werden. Behalten Sie das Kind bei sich und rufen Sie die für Abholungen zuständige Person an.",
+  "mobile.labels.authState.suspended": "Bestätigung nötig"
 }

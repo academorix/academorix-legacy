@@ -173,6 +173,49 @@ the erasure certificate links, the site picture and download proxies (`X-Site-Ac
 verify handshake, the calendar push notifications and the OAuth client registration (its client
 secret).
 
+### Legacy links and traces (ACA-2990 F21)
+
+An older emailed link (`/auth/verify-email?token=`, `/auth/magic-link/verify?token=`,
+`/auth/delete-user/callback?token=`, `/auth/reset-password?token=`) is read for 30 days after the app release,
+then the read is removed. Every one of them is answered by the raw Better Auth mount `/auth/*path`, which says
+`sensitive: true`, with ONE redirect to the fragment form (`no-store`, `no-referrer`, nothing logged). The typed
+legacy path forms (family invite preview, pay link, Oversight invitation, push device revoke) are sensitive
+too. `packages/academorix/cli/__tests__/ci/legacy-token-traces.test.mjs` pins the mount, the redirect's
+headers and that nothing logs the value, and fails on a new `legacy` allow-list entry under `services/` that no
+pin covers. What it cannot prove is what Encore's trace keeps of a raw request's URL: read one staging trace of
+`GET /auth/verify-email?token=x` once the window opens; if the query shows, the only fix is a redirect in front
+of Encore (an edge or DNS change, the owner's), and the window's end is the other.
+
+### Resend tracking stays off (ACA-2990 F19)
+
+Resend click tracking rewrites every link in an email into a tracking URL that carries the original address,
+and open tracking adds a pixel. Both are DOMAIN settings in Resend (the send call has no per-email switch), off
+on `mail.academorix.com` and `academorix.com` (read by the CTO on 1 Dec 2026). Keep them off:
+`node packages/academorix/cli/src/core/scripts/check/check-resend-tracking.mjs` reads both domains with GET
+requests only and exits 1 when `open_tracking` or `click_tracking` is on, missing or not reported, and 2 when it
+cannot prove it. It uses `RESEND_API_KEY` from the runner's environment (a full-access key; the sending key may
+answer 401), declares no secret and prints no key; `--domains-file <json>` runs it offline. Its test,
+`packages/academorix/cli/__tests__/ci/check-resend-tracking.test.mjs` (in `academorix test ci`), also pins that
+no sender in the tree sets a tracking field, and `check links` already refuses `click_tracking: true` in
+transactional code. The live check belongs on the box gate (never a GitHub workflow job).
+
+### The website's older links (ACA-2990 F20)
+
+`/auth/magic?token=` and `/join/<token>` get ONE redirect to `/auth/magic#token=` and `/join#token=` on the
+website, behind the build value **`NEXT_PUBLIC_LINKS_IN_FRAGMENT`** (`on` = on, anything else or unset = off).
+It is OFF in production, with the platform flag `identity.appLinksInFragment`: an app build from before
+ACA-2952 reads only the query form, and the page's app button hands the app the form the page was opened with.
+Turn both on together once the app release that reads the fragment is live. A `/join/<slug>` shorter than
+eight characters stays on its path page. `apps/academorix/landing/src/functions/fragment-links.function.ts` holds
+the switch; the pages take the fragment out of the address bar in the browser (`takeFragmentToken`).
+
+### App links for `/join` (ACA-2990 F18)
+
+`/join#token=…` is the bare `/join` page. iOS claims `/join`, `/ar/join`, `/ru/join` and the `/join/*` forms
+(`/.well-known/apple-app-site-association`); Android's intent filters in `apps/academorix/mobile/app.json` claim the
+same, `path` for the bare page and `pathPrefix` for the rest (a `pathPrefix` of `/join/` never matched `/join`).
+`apps/academorix/landing/scripts/__tests__/join-route.test.mjs` pins both lists.
+
 ### Bank fields (ACA-2952 s2)
 
 A full bank value in a request or response means `sensitive: true` too (AGENTS.md PII "Staff bank

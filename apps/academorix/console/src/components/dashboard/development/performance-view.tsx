@@ -25,8 +25,14 @@ import {
   type PerformanceTestKey,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, TextField } from "@heroui/react";
-import { useEffect, useMemo, useState } from "react";
+import { Button, Card, Chip, Input, Table, TextField } from "@heroui/react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useT } from "@/components/i18n/i18n";
@@ -35,10 +41,11 @@ import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/functions/access.function";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { formatDate } from "../format";
+import { formatDate, formatNumber } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
+import { entryKey } from "../inventory/stocktake-model";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { TeamCombobox, type TeamPickerTeam } from "../pickers";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
@@ -1017,6 +1024,29 @@ function useRecordFlow() {
   );
 }
 
+/** The data attributes that mark a result box and hold its row and its test column on the grid. */
+const ENTRY_ROW = "data-entry-row";
+const ENTRY_COLUMN = "data-entry-column";
+
+/** Focuses the box on row `index` of the test column `column` inside `root` and selects its text. */
+function focusEntry(root: HTMLElement | null, index: number, column: string) {
+  const box = root?.querySelector(
+    `input[${ENTRY_ROW}="${index}"][${ENTRY_COLUMN}="${CSS.escape(column)}"]`,
+  );
+  if (box instanceof HTMLInputElement) {
+    box.focus();
+    box.select();
+  }
+}
+
+type BoardRow = TeamTestBoard["rows"][number];
+type BoardTest = TeamTestBoard["tests"][number];
+
+/**
+ * The results grid of the record-results flow: the data-entry table of ui.md 5g.7 (a HeroUI Table,
+ * one labelled box per athlete and test, Enter and arrow-down move down a test's column, a totals
+ * row). Only the table and its row components sit between the check-platform data-entry markers.
+ */
 function ResultsGrid({
   values,
   errors,
@@ -1038,6 +1068,34 @@ function ResultsGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [namesKey]);
   const list = Object.values(errors);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  /** How many athletes have a value typed in each test's column (the totals row). */
+  const entered = Object.fromEntries(
+    tests.map((t) => [
+      t.key,
+      roster.filter((a) => (values.grid[cellKey(a.athleteId, t.key)] ?? "").trim() !== "").length,
+    ]),
+  );
+
+  /**
+   * The result boxes' keys, before the grid sees them (capture phase): Enter and the up and down
+   * arrows move along the same test's column, typing and the caret keys stay in the box, the rest
+   * goes on (ui.md 5g.7).
+   */
+  const onEntryKeys = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const box = e.target;
+    if (!(box instanceof HTMLInputElement)) return;
+    const row = box.getAttribute(ENTRY_ROW);
+    const column = box.getAttribute(ENTRY_COLUMN);
+    if (row === null || column === null) return;
+    const action = entryKey(e, Number(row), roster.length);
+    if (action.kind === "pass") return;
+    e.stopPropagation();
+    if (action.kind === "box") return;
+    e.preventDefault();
+    if (action.kind === "move") focusEntry(sheetRef.current, action.to, column);
+  };
+
   return (
     <PageState
       error={board.error}
@@ -1063,53 +1121,52 @@ function ResultsGrid({
             <span className="font-mono">m:ss.hh</span>{" "}
             {tr("console.development.performance.swimTimesRest")}
           </p>
-          <div className="overflow-x-auto rounded-surface border border-separator">
-            <table className="w-full min-w-[560px] type-small">
-              <thead>
-                <tr className="border-b border-separator text-muted">
-                  <th className="px-3 py-2 text-start font-medium" scope="col">
-                    {tr("console.development.performance.colAthlete")}
-                  </th>
-                  {tests.map((t) => (
-                    <th key={t.key} className="px-2 py-2 text-start font-medium" scope="col">
-                      {t.short}{" "}
-                      <span className="font-normal text-muted">
-                        {t.format === "swim_time" ? "m:ss.hh" : t.unit}
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {roster.map((a) => (
-                  <tr key={a.athleteId} className="border-t border-separator">
-                    <th className="px-3 py-1.5 text-start font-normal" scope="row">
-                      {a.name}
-                    </th>
-                    {tests.map((t) => {
-                      const k = cellKey(a.athleteId, t.key);
-                      const last = a.cells[t.key];
-                      return (
-                        <td key={t.key} className="px-2 py-1.5">
-                          <TextField
-                            aria-label={`${a.name} ${t.label}`}
-                            isInvalid={!!errors[k]}
-                            value={values.grid[k] ?? ""}
-                            onChange={(v) => onChange({ ...values.grid, [k]: v })}
-                          >
-                            <Input
-                              className="w-24 tabular-nums"
-                              inputMode="decimal"
-                              placeholder={last?.latest != null ? last.formatted : ""}
-                            />
-                          </TextField>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* The data-entry table (ui.md 5g.7): the wrapper keeps the boxes' keys from the grid. */}
+          <div ref={sheetRef} onKeyDownCapture={onEntryKeys}>
+            {/* check-platform: data-entry-table begin */}
+            <Table variant="secondary">
+              <Table.ScrollContainer>
+                <Table.Content
+                  aria-label={tr("console.development.performance.results")}
+                  style={{ minWidth: 560 }}
+                >
+                  <Table.Header>
+                    <Table.Column id="athlete" isRowHeader>
+                      {tr("console.development.performance.colAthlete")}
+                    </Table.Column>
+                    {tests.map((t) => (
+                      <Table.Column key={t.key} id={t.key}>
+                        {t.short}{" "}
+                        <span className="font-normal text-muted">
+                          {t.format === "swim_time" ? "m:ss.hh" : t.unit}
+                        </span>
+                      </Table.Column>
+                    ))}
+                  </Table.Header>
+                  <Table.Body
+                    renderEmptyState={() => (
+                      <p className="px-4 py-6 type-body text-muted">
+                        {tr("console.development.performance.teamNoAthletes")}
+                      </p>
+                    )}
+                  >
+                    {roster.map((a, index) => (
+                      <ResultRow
+                        key={a.athleteId}
+                        errors={errors}
+                        grid={values.grid}
+                        index={index}
+                        row={a}
+                        tests={tests}
+                        onChange={onChange}
+                      />
+                    ))}
+                    <TotalsRow entered={entered} rows={roster.length} tests={tests} />
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+            {/* check-platform: data-entry-table end */}
           </div>
           {list.length ? (
             <ul className="type-small space-y-0.5 text-danger" role="alert">
@@ -1123,6 +1180,87 @@ function ResultsGrid({
     </PageState>
   );
 }
+
+/* check-platform: data-entry-table begin */
+/** One athlete's row: the name (the row header) and one labelled result box per test. */
+function ResultRow({
+  row: a,
+  index,
+  tests,
+  grid,
+  errors,
+  onChange,
+}: {
+  row: BoardRow;
+  /** The row's place on the grid: Enter and the arrows move by it. */
+  index: number;
+  tests: readonly BoardTest[];
+  grid: Record<string, string>;
+  errors: Readonly<Record<string, string>>;
+  onChange: (grid: Record<string, string>) => void;
+}) {
+  return (
+    <Table.Row id={a.athleteId}>
+      <Table.Cell className="font-medium">{a.name}</Table.Cell>
+      {tests.map((t) => {
+        const k = cellKey(a.athleteId, t.key);
+        const last = a.cells[t.key];
+        return (
+          <Table.Cell key={t.key}>
+            <TextField
+              aria-label={`${a.name} ${t.label}`}
+              isInvalid={!!errors[k]}
+              value={grid[k] ?? ""}
+              onChange={(v) => onChange({ ...grid, [k]: v })}
+            >
+              <Input
+                autoComplete="off"
+                className="w-24 text-end tabular-nums"
+                data-entry-column={t.key}
+                data-entry-row={index}
+                enterKeyHint="next"
+                inputMode="decimal"
+                placeholder={last?.latest != null ? last.formatted : ""}
+              />
+            </TextField>
+          </Table.Cell>
+        );
+      })}
+    </Table.Row>
+  );
+}
+
+/**
+ * The grid's last row: how many athletes have a result typed in each test's column, out of the
+ * athletes listed; nothing typed yet reads "—", never 0.
+ */
+function TotalsRow({
+  tests,
+  entered,
+  rows,
+}: {
+  tests: readonly BoardTest[];
+  entered: Readonly<Record<string, number>>;
+  rows: number;
+}) {
+  const tr = useT();
+  return (
+    <Table.Row className="font-semibold" id="totals">
+      <Table.Cell>{tr("console.development.footbar.charts.total")}</Table.Cell>
+      {tests.map((t) => (
+        <Table.Cell key={t.key} className="type-data whitespace-nowrap">
+          {entered[t.key]
+            ? tr("console.inventory.stocktake.progress", {
+                counted: formatNumber(entered[t.key]!),
+                total: formatNumber(rows),
+              })
+            : "—"}
+        </Table.Cell>
+      ))}
+    </Table.Row>
+  );
+}
+/* check-platform: data-entry-table end */
 
 export function RecordResultsRoute() {
   const openedAt = useNow();

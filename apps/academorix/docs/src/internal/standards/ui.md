@@ -4566,6 +4566,7 @@ or a `SummaryTable`; it is this pattern.
   marker or a marker in an unlisted file still fails `pnpm --filter @academorix/console lint`.
 - Example: the Shop's stocktake count sheet (`apps/academorix/console/src/components/dashboard/inventory/stocktakes-view.tsx`;
   the key rule and the totals are `entryKey` and `sheetTotals` in `stocktake-model.ts`, tested on their own).
+  Also the Development performance view's record-results grid (`apps/academorix/console/src/components/dashboard/development/performance-view.tsx`, ACA-2902): one box per athlete and test, keys move down a test's column, the totals row counts the results typed per test (it reuses `entryKey`).
 
 **Cards.** **MUST** A card is `surface` with `surface-shadow`, 6 px corners, 16 or 20 padding; a whole-card link is
 one target (HeroUI `Card` pressable) with no second button inside it; cards in a row keep one height.

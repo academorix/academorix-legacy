@@ -27,10 +27,9 @@ type Caller = AuthData & { tenantID: string; userID: string };
 function caller(...roles: string[]): Caller {
   return {
     userID: "usr_a",
-    displayName: "Test Caller",
     personID: null,
     method: "session_cookie",
-    sessionID: null,
+    sessionRef: null,
     tenantID: "tnt_a",
     activeScopePath: null,
     grants: roles.map((role, i) => ({

@@ -26,6 +26,7 @@ import { db } from "../../../infra/database";
 import { authorityFacts } from "../services/authority-principal-store.service";
 import { recordSecurityEvent } from "../../security/services/security-events-store.service";
 import { authPage } from "../services/mailer.service";
+import { callerName } from "./caller-names";
 
 /*
  * Oversight officials (sign-in by realm, step c; cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md).
@@ -87,6 +88,7 @@ export {
 export const authorityMe = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/authority/me",
@@ -123,7 +125,14 @@ export interface AuthorityMemberWire {
 
 /** `GET /authority/members` — the authority's officials (administrators only). */
 export const authorityMembers = api(
-  { expose: true, auth: true, method: "GET", path: "/authority/members", tags: ["authority"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/authority/members",
+    tags: ["authority"],
+  },
   async (): Promise<{ members: AuthorityMemberWire[] }> =>
     guard(async () => {
       const a = adminCaller();
@@ -197,6 +206,7 @@ interface ChangeMemberRequest {
 export const changeAuthorityMember = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PATCH",
     path: "/authority/members/:userId",
@@ -290,6 +300,7 @@ export const changeAuthorityMember = api(
 export const removeAuthorityMember = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "DELETE",
     path: "/authority/members/:userId",
@@ -420,6 +431,7 @@ export async function createAuthorityInvitation(
 export const inviteAuthorityMember = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/authority/invitations",
@@ -444,7 +456,7 @@ export const inviteAuthorityMember = api(
             req,
             {
               userId: a.userID,
-              name: a.displayName,
+              name: await callerName(a),
             },
           );
           return out;
@@ -545,8 +557,11 @@ export const authorityInvitation = api(
 );
 
 /**
- * `GET /public/authority/invitations/:token` — LEGACY (ACA-2952 u5) for an Oversight build from before
- * the body form, during the deploy window only. Remove after 2026-12-15 (allow-list `removeAfter`).
+ * `GET /public/authority/invitations/:token` — LEGACY (ACA-2952 u5, trace leak f2). The Oversight web
+ * app is deployed with this release, so the row answers ONLY `unknown` (never the authority, the
+ * role or the domain) until it is deleted after 2026-12-15 (lib/legacy-window.ts
+ * `authorityInvitation`, policy `tokenPaths.legacy`). The path it is called on is recorded by
+ * Encore: its trace sampling is 0% for the window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
  */
 export const authorityInvitationByPath = api(
   {
@@ -556,8 +571,7 @@ export const authorityInvitationByPath = api(
     path: "/public/authority/invitations/:token",
     sensitive: true,
   },
-  async (req: { token: string }): Promise<InvitationLookupWire> =>
-    guard(() => invitationLookupOf(req.token)),
+  async (_req: { token: string }): Promise<InvitationLookupWire> => UNKNOWN,
 );
 
 /**

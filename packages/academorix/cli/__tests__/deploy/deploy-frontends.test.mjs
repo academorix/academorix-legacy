@@ -83,6 +83,7 @@ before(() => {
   );
   for (const app of [
     "apps/academorix/console",
+    "apps/academorix/venue",
     "apps/academorix/ops",
     "apps/oversight/oversight",
     "apps/academorix/landing",
@@ -273,7 +274,10 @@ test("a failed academy sites build puts its next-env.d.ts back too", () => {
 test("an unknown target stops before any step", () => {
   const { rc, out, calls } = deploy(["staging", "nope"]);
   assert.equal(rc, 1, out);
-  assert.match(out, /target must be console, web, docs, operator, oversight, sites, edge or all/);
+  assert.match(
+    out,
+    /target must be console, venue, web, docs, operator, oversight, sites, edge or all/,
+  );
   assert.doesNotMatch(calls, /build/);
 });
 
@@ -322,6 +326,69 @@ test("staging all includes oversight, between the ops console and the landing", 
   const steps = out.matchAll(/^== (console|operator|oversight|landing|help centre): ok$/gm);
   const order = Array.from(steps, (m) => m[1]);
   assert.deepEqual(order, ["console", "operator", "oversight", "landing", "help centre"]);
+});
+
+// ACA-2653 R4 (ADR 0079 decisions 2 and 9): Venue is its own Worker, deployed before the console that binds it.
+test("staging venue builds the app and deploys its Worker from the folder that holds its wrangler.jsonc", () => {
+  const { rc, out, calls, wranglerCwds } = deploy(["staging", "venue"]);
+  assert.equal(rc, 0, out);
+  assert.match(calls, /^repo pnpm --filter @academorix\/venue-app build$/m);
+  assert.match(calls, /^venue pnpm exec wrangler deploy --env staging$/m);
+  const deploys = wranglerCwds.filter(([, args]) => /wrangler deploy --env staging/.test(args));
+  assert.equal(deploys.length, 1, JSON.stringify(wranglerCwds));
+  assert.ok(deploys[0][0].endsWith(join("apps", "academorix", "venue")), deploys[0][0]);
+  assert.ok(summary(out, "venue", 0), out);
+  // Only Venue (and the host-routes check every staging run ends with) ran.
+  assert.doesNotMatch(calls, /@academorix\/(console|operator|oversight|web|docs|sites) build/);
+  assert.doesNotMatch(calls, /opennextjs-cloudflare/);
+});
+
+test("all deploys Venue before the console in every environment that has one, and never a preview", () => {
+  for (const envName of ["staging", "staging-aws", "dev", "prod"]) {
+    const { rc, out, calls } = deploy([envName, "all"]);
+    assert.equal(rc, 0, out);
+    const order = Array.from(out.matchAll(/^== (venue|console): ok$/gm), (m) => m[1]);
+    assert.deepEqual(order, ["venue", "console"], envName);
+    const wrangler = calls
+      .split("\n")
+      .filter((l) => /^(venue|console) pnpm exec wrangler deploy/.test(l));
+    assert.deepEqual(
+      wrangler.map((l) => l.split(" ")[0]),
+      ["venue", "console"],
+      envName,
+    );
+  }
+  const preview = deploy(["preview", "all", "--pr", "7"]);
+  assert.equal(preview.rc, 0, preview.out);
+  assert.doesNotMatch(preview.out, /== venue/);
+  assert.doesNotMatch(preview.calls, /venue-app/);
+  const asked = deploy(["preview", "venue", "--pr", "7"]);
+  assert.equal(asked.rc, 1, asked.out);
+  assert.match(asked.out, /preview has no venue deploy/);
+  assert.equal(asked.calls, "", "refused before any command ran");
+});
+
+test("each environment names its own Venue Worker: --env as the console's, none on prod", () => {
+  const wanted = {
+    prod: /^venue pnpm exec wrangler deploy$/m,
+    "staging-aws": /^venue pnpm exec wrangler deploy --env staging-aws$/m,
+    dev: /^venue pnpm exec wrangler deploy --env dev$/m,
+  };
+  for (const [envName, re] of Object.entries(wanted)) {
+    const { rc, out, calls } = deploy([envName, "venue"]);
+    assert.equal(rc, 0, out);
+    assert.match(calls, re, envName);
+  }
+});
+
+test("a failed Venue build stops that step only: the console still deploys, rc is non-zero", () => {
+  const { rc, out, calls } = deploy(["staging", "all"], "@academorix/venue-app build$");
+  assert.equal(rc, 1, out);
+  assert.doesNotMatch(calls, /^venue pnpm exec wrangler deploy/m);
+  assert.match(calls, /^console pnpm exec wrangler deploy --env staging$/m);
+  assert.ok(summary(out, "venue", 1), out);
+  for (const step of ["console", "operator", "landing", "help centre", "host routes"])
+    assert.ok(summary(out, step, 0), `${step} rc=0 in:\n${out}`);
 });
 
 test("a failed oversight build stops that step only", () => {
@@ -572,10 +639,11 @@ function plan(args) {
 }
 const stepName = (line) => line.replace(/ \(target [a-z]+\)$/, "");
 
-test("--plan: staging all lists console, ops console, oversight, landing, help centre and the host routes", () => {
+test("--plan: staging all lists venue, console, ops console, oversight, landing, help centre and the host routes", () => {
   const { rc, out, calls, steps } = plan(["staging", "all"]);
   assert.equal(rc, 0, out);
   assert.deepEqual(steps, [
+    "venue",
     "console",
     "operator",
     "oversight",
@@ -591,6 +659,7 @@ test("--plan: sites, edge and oversight on staging list their own steps, the edg
   assert.deepEqual(plan(["staging", "sites"]).steps, ["sites", "host routes", "sites routes"]);
   assert.deepEqual(plan(["staging", "edge"]).steps, ["edge", "edge route step"]);
   assert.deepEqual(plan(["staging", "oversight"]).steps, ["oversight", "host routes"]);
+  assert.deepEqual(plan(["staging", "venue"]).steps, ["venue", "host routes"]);
 });
 
 test("--plan: production lists no oversight and no edge route step, and refuses oversight when asked", () => {

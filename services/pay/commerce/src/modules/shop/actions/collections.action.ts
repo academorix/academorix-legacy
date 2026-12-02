@@ -68,7 +68,13 @@ export const slugFrom = (name: string): string =>
 
 /** `GET /commerce/admin/shop/collections` — every collection with its ordered product ids. */
 export const adminShopCollections = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/shop/collections" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/shop/collections",
+  },
   async (): Promise<{ collections: ShopCollectionWire[] }> =>
     guard(async () => {
       const a = me();
@@ -113,7 +119,13 @@ interface SaveShopCollectionRequest extends Idem {
 
 /** `POST /commerce/admin/shop/collections` — create or update one collection with its products. */
 export const saveShopCollection = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/collections" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/shop/collections",
+  },
   async (req: SaveShopCollectionRequest): Promise<ShopCollectionWire> =>
     guard(async () => {
       const a = me();
@@ -289,6 +301,7 @@ interface PublishShopCollectionRequest extends Idem {
 export const publishShopCollection = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/shop/collections/:id/publish",
@@ -359,7 +372,7 @@ export const publishShopCollection = api(
  * shows prices, `price` as entered beside it). No stock, no cost, no internal flags.
  */
 export const shopCatalogue = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/shop/catalogue" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/shop/catalogue" },
   async (): Promise<ShopCatalogueWire> =>
     guard(async () => {
       const a = me();

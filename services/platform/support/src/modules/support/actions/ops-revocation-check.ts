@@ -55,7 +55,13 @@ export interface TokenRevocationCheckView {
 }
 
 export const operatorTokenRevocationCheck = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/token-revocation-check" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/token-revocation-check",
+  },
   async (): Promise<TokenRevocationCheckView> =>
     guard(async () => {
       await operatorWith(REVOCATION_CHECK_CAPABILITY);
@@ -118,6 +124,7 @@ async function emailEveryOperator(pause: PauseOutcome["pause"]): Promise<void> {
 export const operatorPauseTokenRevocationCheck = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/token-revocation-check/pause",
@@ -139,6 +146,7 @@ export const operatorPauseTokenRevocationCheck = api(
 export const operatorResumeTokenRevocationCheck = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/token-revocation-check/resume",

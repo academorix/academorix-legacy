@@ -38,7 +38,13 @@ async function scopePathsOf(ids: readonly string[]): Promise<Map<string, string>
 }
 
 export const receptionScreen = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/reception-screen" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/front-desk/reception-screen",
+  },
   async (q: { branchScopeId?: Query<"branchScopeId"> }): Promise<ReceptionScreenWire> =>
     guard(async () => {
       const a = tenantCaller();

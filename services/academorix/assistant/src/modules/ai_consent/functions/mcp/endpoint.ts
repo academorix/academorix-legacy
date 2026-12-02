@@ -311,12 +311,24 @@ export const mcpServer = api.raw(
 
 /** RFC 9728 protected-resource metadata for `/mcp`. */
 export const mcpResourceMetadata = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/.well-known/oauth-protected-resource/mcp" },
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/.well-known/oauth-protected-resource/mcp",
+    sensitive: true,
+  },
   async (req, res) => write(res, serveMetadata(req.headers)),
 );
 
 /** The same metadata at the bare well-known path (clients that look there first). */
 export const mcpResourceMetadataRoot = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/.well-known/oauth-protected-resource" },
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/.well-known/oauth-protected-resource",
+    sensitive: true,
+  },
   async (req, res) => write(res, serveMetadata(req.headers)),
 );

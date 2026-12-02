@@ -36,7 +36,13 @@ const leadName = createPlatformValue(read, PRIVACY_LEAD_KEYS.name, text, "");
 const leadEmail = createPlatformValue(read, PRIVACY_LEAD_KEYS.email, text, "");
 
 export const publicWebsitePrivacyLead = api(
-  { expose: true, auth: false, method: "GET", path: "/website/public/privacy-lead" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "GET",
+    path: "/website/public/privacy-lead",
+  },
   async (): Promise<PublicPrivacyLead> =>
     guard(async () => {
       await limited(PUBLIC_RULE);

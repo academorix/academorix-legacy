@@ -38,7 +38,7 @@ export const MembershipRow = defineEntity({
     endedAt: p.datetime().columnType("timestamptz").nullable(),
     /** Who ended it (`usr_…`); for a directory deprovisioning, the person themself. */
     endedBy: p.text().nullable(),
-    /** removed | left | deprovisioned (academy-removal-rule.ts). */
+    /** removed | left | deprovisioned | account_deleted (academy-removal-rule.ts). */
     endCause: p.text().nullable(),
     /**
      * ACA-2773 D2 (migration 48): who ended it, academy | organization. One the academy ended is

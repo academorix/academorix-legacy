@@ -68,7 +68,13 @@ interface SampleRow {
 
 /** `GET /support/operator/health/history` — the hourly samples of the last `days` (1–14, default 7). */
 export const operatorHealthHistory = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/health/history" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/health/history",
+  },
   async (req: { days?: number }): Promise<{ samples: HealthSampleWire[] }> =>
     guard(async () => {
       await operatorFor(false);

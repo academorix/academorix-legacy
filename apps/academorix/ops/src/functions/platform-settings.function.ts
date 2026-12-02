@@ -242,3 +242,20 @@ export function careOf(
   if (meta.key.startsWith("security.")) return "security";
   return null;
 }
+
+/**
+ * Setting texts that are legal wording (ACA-2987, CTO 1 Dec 2026): each is listed in
+ * `packages/figentra/i18n/legal-fallback.keys`, so a catalogue that is not approved leaves it out
+ * and the operator reads the approved English. The screen adds the "translation pending review"
+ * line under it (`pendingReviewLine`). The account deletion window states what Legal v2.2 promises.
+ */
+export const LEGAL_SETTING_TEXTS: ReadonlySet<string> = new Set([
+  "setting.retention.account.deletionGraceDays.description",
+]);
+
+/** The keys of a setting's words that are legal text, for `pendingReviewLine`. */
+export function legalTextsOf(meta: SettingFormMeta): string[] {
+  return [meta.label, meta.description].filter(
+    (k): k is string => typeof k === "string" && LEGAL_SETTING_TEXTS.has(k),
+  );
+}

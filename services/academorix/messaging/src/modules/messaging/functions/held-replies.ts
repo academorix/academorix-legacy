@@ -35,7 +35,7 @@ export interface HeldRepliesNoticeWire {
 const NONE: HeldRepliesNoticeWire = { count: 0, threads: [], replayedAt: null };
 
 export const heldRepliesNotice = api(
-  { expose: true, auth: true, method: "GET", path: "/messages/held-replies" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/held-replies" },
   async (): Promise<HeldRepliesNoticeWire> =>
     guard(async () => {
       const a = await gatedCaller();

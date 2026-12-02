@@ -48,7 +48,7 @@ interface InsightResponse extends InsightNumbers {
 }
 
 export const workforceInsight = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/insight" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/insight" },
   async (req: RangeRequest): Promise<InsightResponse> =>
     guard(async () => {
       const a = managerCaller(false);
@@ -144,7 +144,7 @@ interface HoursToPayResponse {
 }
 
 export const hoursToPay = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/hours-to-pay" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/hours-to-pay" },
   async (req: RangeRequest): Promise<HoursToPayResponse> =>
     guard(async () => {
       const a = managerCaller(false);

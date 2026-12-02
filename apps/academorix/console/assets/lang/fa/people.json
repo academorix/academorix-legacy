@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "حذف از آکادمی",
+      "left": "ترک آکادمی",
+      "deprovisioned": "دسترسی توسط سازمان لغو شد",
+      "account_deleted": "حساب حذف شد"
+    },
+    "tier": {
+      "safeguardingLead": "این بازگشت به مسئول حفاظت از کودکان شما نیاز دارد",
+      "noSafeguardingLead": "ابتدا در تنظیمات ← حفاظت از کودکان یک مسئول حفاظت تعیین کنید",
+      "noSafeguardingLead.action": "باز کردن تنظیمات حفاظت از کودکان"
+    }
+  }
+}

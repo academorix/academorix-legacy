@@ -52,6 +52,11 @@
       "types": "./dist/core/definitions/locales.d.mts",
       "default": "./dist/core/definitions/locales.mjs"
     },
+    "./definitions/public": {
+      "academorix-source": "./src/core/definitions/public.ts",
+      "types": "./dist/core/definitions/public.d.mts",
+      "default": "./dist/core/definitions/public.mjs"
+    },
     "./locales/en.json": "./assets/lang/en.json",
     "./locales/ar.json": "./assets/lang/ar.json",
     "./locales/hi.json": "./assets/lang/hi.json",
@@ -77,7 +82,8 @@
       "default": "./dist/core/web/fallback.mjs"
     },
     "./locales/parts.json": "./assets/lang/parts.json",
-    "./locales/*/venue.json": "./assets/lang/*/venue.json"
+    "./locales/*/venue.json": "./assets/lang/*/venue.json",
+    "./locales/*/common.json": "./assets/lang/*/common.json"
   },
   "scripts": {
     "build": "tsdown",

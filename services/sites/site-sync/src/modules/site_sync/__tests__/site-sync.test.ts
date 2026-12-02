@@ -4,14 +4,22 @@ import {
   HEARTBEAT_MS,
   Y,
   fromBase64,
+  parseDocClientMessage,
   readSite,
   siteDocFrom,
   toBase64,
   writeSite,
 } from "@academorix/collaboration";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { RoomRelay, type RelayMessage } from "#lib/realtime/relay";
+import {
+  ConnectionGuard,
+  MAX_LIFETIME_MS,
+  REVALIDATE_MS,
+  serveGuarded,
+  type ConnectionVerdict,
+} from "../../../../../../platform/service-kit/realtime/sync-socket";
 import { relayLog, relaySeq } from "../../../infra/cache";
 import {
   LIVE_MARK_MS,
@@ -816,5 +824,173 @@ describe("site-sync hub, limits (M3, L9, L11)", () => {
     expect(await join(A, member(mk, T, "usr_nour"))).toBe(true);
     await leave(A, tabs[0]!);
     expect(await join(A, member(mk, T, "usr_sara"))).toBe(true);
+  });
+});
+
+/*
+ * ACA-2769: the socket's credential, judged after the handshake, through the same guard the
+ * stream handler runs (lib/realtime/sync-socket.ts `serveGuarded`). identity is faked here, per
+ * trigger: platform/identity/connection-live.test.ts proves each trigger (account deletion, key
+ * revocation, sign-out, member removal) turns identity's answer to `revoked` against the real
+ * database. Marketing keeps admitting the member, so only the guard can stop the writes.
+ */
+describe("site-sync: the socket's credential (ACA-2769)", () => {
+  /** A client's inbound frames, pushed one at a time; ends when the socket closes. */
+  function inbound() {
+    const queue: { t: string; update?: string; sv?: string }[] = [];
+    const waiting: ((r: IteratorResult<{ t: string; update?: string; sv?: string }>) => void)[] =
+      [];
+    let ended = false;
+    const flush = () => {
+      // Answer each waiting read with a frame, or with the end once the socket ended.
+      for (let w = waiting.shift(); w; w = waiting.shift()) {
+        if (queue.length) w({ done: false, value: queue.shift()! });
+        else if (ended) w({ done: true, value: undefined });
+        else {
+          waiting.unshift(w);
+          return;
+        }
+      }
+    };
+    return {
+      frames: {
+        [Symbol.asyncIterator]: () => ({
+          next: () =>
+            new Promise<IteratorResult<{ t: string; update?: string; sv?: string }>>((r) => {
+              waiting.push(r);
+              flush();
+            }),
+        }),
+      },
+      push: (f: { t: string; update?: string; sv?: string }) => {
+        queue.push(f);
+        flush();
+      },
+      end: () => {
+        ended = true;
+        flush();
+      },
+    };
+  }
+
+  /** An edit as the member's editor sends it (one write batch). */
+  const edit = (m: Member, f: (s: Site) => Site) => {
+    const sv = Y.encodeStateVector(m.doc);
+    const now = readSite<Site>(m.doc);
+    writeSite(m.doc, now, f(structuredClone(now)), "local");
+    return { t: "update", update: toBase64(Y.encodeStateAsUpdate(m.doc, sv)) };
+  };
+
+  const sectionIds = (m: Member) =>
+    readSite<Site>(m.doc).pages.flatMap((p) => p.sections.map((s) => s.id));
+
+  /** Open a guarded socket for `m` on `i` (identity faked), and a member who watches. */
+  async function open(lifetimeMs?: number) {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 30_000_000 };
+    mk.allow(T, "usr_sara");
+    mk.allow(T, "usr_nour");
+    const A = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    const nour = member(mk, T, "usr_nour");
+    expect(await join(A, sara)).toBe(true);
+    expect(await join(A, nour)).toBe(true);
+    let verdict: ConnectionVerdict = "live";
+    let asked = 0;
+    const guard = new ConnectionGuard(
+      async () => {
+        asked++;
+        return verdict;
+      },
+      () => clock.now,
+    );
+    const io = inbound();
+    let handled = 0;
+    const run = serveGuarded(
+      {
+        frames: io.frames,
+        refuse: (code) => sara.conn.send({ t: "error", code }),
+        close: () => {
+          sara.conn.close();
+          io.end();
+        },
+      },
+      guard,
+      async (frame) => {
+        const m = parseDocClientMessage(frame);
+        sara.as();
+        if (m) await A.hub.handle(sara.conn, m);
+        await fanout(A);
+        handled++;
+      },
+      // The quiet check runs on real timers; the window here is moved by the hub's clock.
+      { quietCheckMs: MAX_LIFETIME_MS, ...(lifetimeMs ? { lifetimeMs } : {}) },
+    );
+    return {
+      A,
+      sara,
+      nour,
+      clock,
+      io,
+      run,
+      revoke: () => (verdict = "revoked"),
+      asked: () => asked,
+      handled: () => handled,
+    };
+  }
+
+  it.each(["account deletion", "key revocation", "sign-out", "member removal"])(
+    "%s: the next write after ≤ 60 s is refused and the socket closes with signed_out",
+    async () => {
+      const s = await open();
+      s.io.push(edit(s.sara, addSection("before", "kept")));
+      await vi.waitFor(() => expect(s.handled()).toBe(1));
+      expect(sectionIds(s.nour)).toContain("before");
+
+      // The trigger: identity answers `revoked` from now on; the cached answer lasts ≤ 60 s.
+      s.revoke();
+      s.clock.now += REVALIDATE_MS;
+      s.io.push(edit(s.sara, addSection("after", "refused")));
+      expect(await s.run).toBe("signed_out");
+      expect(s.handled()).toBe(1);
+      expect(s.sara.frames.at(-1)).toEqual({ t: "error", code: "signed_out" });
+      expect(s.sara.closed).toBe(true);
+      await fanout(s.A);
+      expect(sectionIds(s.nour)).not.toContain("after");
+      await leave(s.A, s.sara);
+      await leave(s.A, s.nour);
+    },
+  );
+
+  it("a valid member's writes keep working across the cache window", async () => {
+    const s = await open();
+    for (let n = 1; n <= 4; n++) {
+      s.io.push(edit(s.sara, addSection(`s${n}`, `edit ${n}`)));
+      await vi.waitFor(() => expect(s.handled()).toBe(n));
+      s.clock.now += 45_000;
+    }
+    expect(sectionIds(s.nour)).toEqual(expect.arrayContaining(["s1", "s2", "s3", "s4"]));
+    expect(s.asked()).toBeGreaterThanOrEqual(2);
+    expect(s.sara.frames.some((f) => f.t === "error")).toBe(false);
+    s.io.end();
+    expect(await s.run).toBe("closed");
+    await leave(s.A, s.sara);
+    await leave(s.A, s.nour);
+  });
+
+  it("closes at its lifetime with no error frame; the hub forgets the connection", async () => {
+    const s = await open(30);
+    expect(await s.run).toBe("lifetime");
+    expect(s.sara.closed).toBe(true);
+    expect(s.sara.frames.some((f) => f.t === "error")).toBe(false);
+    await leave(s.A, s.sara);
+    await leave(s.A, s.nour);
+    expect(s.A.hub.openDocs()).toEqual([]);
+  });
+
+  it("uses the same 30-minute cap as live, messaging and community", () => {
+    expect(MAX_LIFETIME_MS).toBe(30 * 60_000);
+    expect(REVALIDATE_MS).toBe(60_000);
   });
 });

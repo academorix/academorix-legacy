@@ -27,18 +27,28 @@ const catalog = (l) =>
 
 /*
  * A catalogue with no native review recorded (Russian; CTO ruling of 29 Nov 2026, fail closed)
- * leaves its legal and consent texts (check.config.json legalTexts) to English: such a key is
- * absent there and the drawer shows the English text.
+ * leaves its legal and consent texts to English: such a key is absent there and the drawer shows
+ * the English text. The texts are check.config.json legalTexts (its targets name the catalogues at
+ * their Window B home, assets/lang/) and, as on main (hotfix #1136, ACA-2987), every key on the
+ * generated legal-fallback.keys for a catalogue other than en and ar.
  */
 const legal = JSON.parse(
   readFileSync(new URL("../../../../../packages/figentra/i18n/check.config.json", import.meta.url)),
 ).legalTexts;
 const legalPatterns = legal.patterns.map((p) => new RegExp(p.match));
+const legalFallback = readFileSync(
+  new URL("../../../../../packages/figentra/i18n/legal-fallback.keys", import.meta.url),
+  "utf8",
+)
+  .split("\n")
+  .map((l) => l.trim())
+  .filter((l) => l && !l.startsWith("#"));
 const leftToEnglish = (locale, c, k) =>
-  legal.targets.includes(`locales/${locale}.json`) &&
   !(k in c) &&
-  !Object.hasOwn(legal.except, k) &&
-  (Object.hasOwn(legal.keys, k) || legalPatterns.some((re) => re.test(k)));
+  ((!["en", "ar"].includes(locale) && legalFallback.includes(k)) ||
+    (legal.targets.includes(`assets/lang/${locale}.json`) &&
+      !Object.hasOwn(legal.except, k) &&
+      (Object.hasOwn(legal.keys, k) || legalPatterns.some((re) => re.test(k)))));
 
 for (const locale of ["en", "ar", "ru"]) {
   test(`every help key is present in ${locale}.json`, () => {

@@ -3,6 +3,7 @@ import { messaging } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { careWorld, code, type CareWorld } from "../../../../care/safety/src/__tests__/test-world";
+import { syntheticName } from "../../../../platform/service-kit/synthetic-auth";
 
 /* Search across messages in threads the caller belongs to. */
 
@@ -37,7 +38,7 @@ describe("message search", () => {
     expect(r.items[0]).toMatchObject({
       threadId,
       subject: "Team meeting",
-      senderName: w.headCoach.displayName,
+      senderName: syntheticName(w.headCoach),
     });
     expect(r.items[0]!.snippet.length).toBeLessThanOrEqual(90);
   });

@@ -80,7 +80,13 @@ interface HandOutRegistrationKitRequest {
  * line the registration was handed so far.
  */
 export const handOutRegistrationKit = api(
-  { expose: true, auth: true, method: "POST", path: "/people/registrations/:id/kit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/registrations/:id/kit",
+  },
   async (req: HandOutRegistrationKitRequest): Promise<{ kit: RegistrationKitLineWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -150,7 +156,13 @@ export const handOutRegistrationKit = api(
  * its reversal once the request was declined or withdrawn. Staff with `registrations.review`.
  */
 export const getRegistrationKit = api(
-  { expose: true, auth: true, method: "GET", path: "/people/registrations/:id/kit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/registrations/:id/kit",
+  },
   async (req: { id: string }): Promise<{ kit: RegistrationKitLineWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

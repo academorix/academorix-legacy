@@ -47,6 +47,7 @@ import type {
 } from "../functions/wire.function";
 import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../functions/gate.function";
+import { callerName } from "./caller-name";
 
 /*
  * Scouting — restricted. Every endpoint needs scouting access (`scouting.read`, or the panel);
@@ -297,7 +298,13 @@ interface AddNoteRequest {
 }
 
 export const addScoutingNote = api(
-  { expose: true, auth: true, method: "POST", path: "/development/scouting/notes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/scouting/notes",
+  },
   async (req: AddNoteRequest): Promise<ScoutingNoteViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -332,7 +339,7 @@ export const addScoutingNote = api(
               subjectKind: s.kind,
               subjectId: subjectId(s),
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               visibility: req.visibility,
               rating: req.rating,
               tags: req.tags
@@ -382,7 +389,13 @@ interface SaveProspectRequest {
 }
 
 export const saveProspect = api(
-  { expose: true, auth: true, method: "POST", path: "/development/scouting/prospects" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/scouting/prospects",
+  },
   async (req: SaveProspectRequest): Promise<ProspectViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -471,7 +484,13 @@ interface SaveWatchListRequest {
 }
 
 export const saveWatchList = api(
-  { expose: true, auth: true, method: "POST", path: "/development/scouting/watch-lists" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/scouting/watch-lists",
+  },
   async (req: SaveWatchListRequest): Promise<WatchListViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -520,7 +539,7 @@ export const saveWatchList = api(
                 name: req.name.trim(),
                 sportKey: req.sportKey,
                 ownerUserId: a.userID as never,
-                ownerName: a.displayName,
+                ownerName: await callerName(a),
                 visibility: req.visibility,
                 entries: [],
                 updatedAt: new Date(),
@@ -551,6 +570,7 @@ interface WatchEntryRequest {
 export const setWatchListEntry = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/development/scouting/watch-lists/:watchListId/entries",
@@ -590,7 +610,7 @@ export const setWatchListEntry = api(
                   {
                     subject: s as never,
                     addedBy: a.userID as never,
-                    addedByName: a.displayName,
+                    addedByName: await callerName(a),
                     addedAt: new Date().toISOString(),
                     note: req.note?.trim() || null,
                   },
@@ -626,6 +646,7 @@ interface InviteRequest {
 export const inviteProspectToTrial = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/development/scouting/prospects/:prospectId/invite",

@@ -110,6 +110,114 @@
       }
     },
     {
+      "id": "academorix.errors",
+      "namespace": "errors",
+      "product": "academorix",
+      "unit": "packages/academorix/domain",
+      "module": "errors",
+      "surfaces": [
+        "console",
+        "desktop",
+        "mobile"
+      ],
+      "visibility": "public",
+      "legal": [],
+      "movedFrom": "error.code",
+      "source": "packages/academorix/domain/src/modules/errors/errors.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "packages/academorix/domain/assets/lang/ar/errors.json",
+          "entries": 6,
+          "hash": "sha256:4afe3b73b5db207df6df64984b56cd5833324721a7c7a44a42a8a907752d9256",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "packages/academorix/domain/assets/lang/bn/errors.json",
+          "entries": 6,
+          "hash": "sha256:b6ee936ccaa555c870c6ae6fb4e7dd442c84a8a1340377fb258ad80999217bc1",
+          "coverage": 1
+        },
+        "de": {
+          "path": "packages/academorix/domain/assets/lang/de/errors.json",
+          "entries": 6,
+          "hash": "sha256:aaf66bb54a7f3156a6b1f60c613f77b542ebc7a5170edcfd2fd2176ed7974ce4",
+          "coverage": 1
+        },
+        "en": {
+          "path": "packages/academorix/domain/assets/lang/en/errors.json",
+          "entries": 6,
+          "hash": "sha256:004a46059f957c8e6682cbd10908e684f7fa98d7753392ed16a50b058f03339e",
+          "coverage": 1
+        },
+        "es": {
+          "path": "packages/academorix/domain/assets/lang/es/errors.json",
+          "entries": 6,
+          "hash": "sha256:050a5c575b84d521fc6bcd747c89bac1d3dfc267e0f52c92c7f0f241c2cff4c2",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "packages/academorix/domain/assets/lang/fa/errors.json",
+          "entries": 6,
+          "hash": "sha256:9ccf3867c2a3a381fb4fcbedba3e14b603ca8e9cea3c7d366fd0694daeab22c8",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "packages/academorix/domain/assets/lang/fil/errors.json",
+          "entries": 6,
+          "hash": "sha256:cba76310c17e2880ba7d2a1ce79a0daa6bc4725bf09b8f586e113b9710de3d80",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "packages/academorix/domain/assets/lang/fr/errors.json",
+          "entries": 6,
+          "hash": "sha256:1b96ed1ec45578556b12943bb0e663d4f5267728d1736f0bf741585b5792f884",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "packages/academorix/domain/assets/lang/hi/errors.json",
+          "entries": 6,
+          "hash": "sha256:744725a988be7e51801d2477f7d86fae6b008b51abd5bf962a0f025a1bc16012",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "packages/academorix/domain/assets/lang/ml/errors.json",
+          "entries": 6,
+          "hash": "sha256:51fbf907bfe64aa6e8662912aa5c2ef13af98ccf259b9b8ad987e11dfc782e0c",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+          "entries": 6,
+          "hash": "sha256:5159aca09cd94dc1cd65c8598ed845730de02c3a00115065592d42e4003748fa",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "packages/academorix/domain/assets/lang/ru/errors.json",
+          "entries": 6,
+          "hash": "sha256:a87909fe58ba7e618658ece1ae478fc9e734b5495ce34da517f668693f3c7b48",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "packages/academorix/domain/assets/lang/tr/errors.json",
+          "entries": 6,
+          "hash": "sha256:aab655652524009debabc2d4bf3984978391fa8247268d8ea865b9798b6f3694",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "packages/academorix/domain/assets/lang/ur/errors.json",
+          "entries": 6,
+          "hash": "sha256:bf26a61ade1044dad826124c32f5a560559b48744dfc0e77cc3c235d0798610f",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "packages/academorix/domain/assets/lang/zh-Hans/errors.json",
+          "entries": 6,
+          "hash": "sha256:de59acc15c2b4b4b8d1e25dfab60d911bb3a159f04926436cdea5fe1ab516520",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.organization.sso",
       "namespace": "organization.sso",
       "product": "academorix",
@@ -217,6 +325,113 @@
       }
     },
     {
+      "id": "academorix.people",
+      "namespace": "people",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "people",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.people",
+      "source": "apps/academorix/console/src/modules/people/people.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/people.json",
+          "entries": 7,
+          "hash": "sha256:5c30a95eea1bb6b5fc238a6e96ad574a477c9f6862ccdead885ebbcc9aa20284",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/people.json",
+          "entries": 7,
+          "hash": "sha256:b1c11995dfeb4cbe7f398eed59fb5bd75201dcfbd3b0359fb64def477b116328",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/people.json",
+          "entries": 7,
+          "hash": "sha256:b63f9ae8f3c2d2b89be8d0ede82ba5914ca7670a70bfb6aa62048a02c78d0608",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/people.json",
+          "entries": 7,
+          "hash": "sha256:ed95d59b9bbeee3c408ff2f805a51746b0deac3f252f8466f33e62b1ae61984f",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/people.json",
+          "entries": 7,
+          "hash": "sha256:a3f40d23265734457eb3162d43aff2411c83190ef50bab945d1a8ad144adca88",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/people.json",
+          "entries": 7,
+          "hash": "sha256:f1ff635e6bc7d70d0e08d0f612da45a01619ddbf760496afdb255490764b1c5e",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/people.json",
+          "entries": 7,
+          "hash": "sha256:659d13f54acb454aea9aa552288bba640dbf3524938c80fc7c4d807d98717f20",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/people.json",
+          "entries": 7,
+          "hash": "sha256:40fd538fd0be1eac506f8822e657b05902f88285c82974105af4d6d6b26de2aa",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/people.json",
+          "entries": 7,
+          "hash": "sha256:c8fe09eab96de586553bebb43a95fd2b18f785c510689a5219165d3f31758963",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/people.json",
+          "entries": 7,
+          "hash": "sha256:d54bac2fc29b1423c97670088d82d47589ea18223663b74135a60477f79185d3",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/people.json",
+          "entries": 7,
+          "hash": "sha256:b94783f7f93b8dc289972f353b0ec81361b8a4aa47855175ccfe21ae4416caeb",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/people.json",
+          "entries": 7,
+          "hash": "sha256:38a6908e8c05341ebddc2746449b97d2b02089b968adf3a76ed6309eb2c4a4e6",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/people.json",
+          "entries": 7,
+          "hash": "sha256:638aa3ef29b225b9970257a8c8f60db958a3612c0f33c1d945333d5a2e995e3d",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/people.json",
+          "entries": 7,
+          "hash": "sha256:6a8e57bc0dbfdbb839a17910d9dcfd1e54658a7c45c5ab62c94b10ddab1f3a49",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/people.json",
+          "entries": 7,
+          "hash": "sha256:59bfebfcd0ac95aa01f27b4723aa2db888974fcc63ccd12a8c3bc32c105127f0",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.video",
       "namespace": "video",
       "product": "academorix",
@@ -301,6 +516,114 @@
           "path": "apps/academorix/console/assets/lang/ur/video.json",
           "entries": 1,
           "hash": "sha256:910adf4e1e67c1df4f3d6d78a408049d4cf18d851e8b2c3bad9877171a61c3b9",
+          "coverage": 1
+        }
+      }
+    },
+    {
+      "id": "platform.common",
+      "namespace": "common",
+      "product": "platform",
+      "unit": "packages/figentra/i18n",
+      "module": "common",
+      "surfaces": [
+        "console",
+        "desktop",
+        "mobile"
+      ],
+      "visibility": "public",
+      "legal": [],
+      "movedFrom": "common",
+      "source": "packages/figentra/i18n/src/modules/common/common.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "packages/figentra/i18n/assets/lang/ar/common.json",
+          "entries": 1,
+          "hash": "sha256:f96508369ad7b5196e123355f5a458492e2bb1a5b8a16c851a13a0e3022a50c0",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "packages/figentra/i18n/assets/lang/bn/common.json",
+          "entries": 1,
+          "hash": "sha256:09003d0510a777f7d4f82e704b638f1bbe5044cf271fb5f35df0add91267b471",
+          "coverage": 1
+        },
+        "de": {
+          "path": "packages/figentra/i18n/assets/lang/de/common.json",
+          "entries": 1,
+          "hash": "sha256:77cade9ecf494de91555302c0126cfd8659c1bbe5f19a817227db33cee126453",
+          "coverage": 1
+        },
+        "en": {
+          "path": "packages/figentra/i18n/assets/lang/en/common.json",
+          "entries": 1,
+          "hash": "sha256:537cdf9a26423a357e1c7d22d5601f5c9bf0108b053e1d491b2f39585f3047b0",
+          "coverage": 1
+        },
+        "es": {
+          "path": "packages/figentra/i18n/assets/lang/es/common.json",
+          "entries": 1,
+          "hash": "sha256:35cc5b10945008734bd781cb9da1d154cde644899038de7a7393161548c022c5",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "packages/figentra/i18n/assets/lang/fa/common.json",
+          "entries": 1,
+          "hash": "sha256:8c446954c9eba27af0271f6cb52319d05c13d99997f19aa9bd7e8f5c60688385",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "packages/figentra/i18n/assets/lang/fil/common.json",
+          "entries": 1,
+          "hash": "sha256:06b2d1f78328ed6dd05cb5e7e5d49cd52dbc005ddf616d91df544fc7dd4c38d5",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "packages/figentra/i18n/assets/lang/fr/common.json",
+          "entries": 1,
+          "hash": "sha256:58c797e7e7b0d6460e1a50db4c3555c2ae5b6defdaf5e4a043f26f84ddb685f3",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "packages/figentra/i18n/assets/lang/hi/common.json",
+          "entries": 1,
+          "hash": "sha256:4515c5d209a0fd509e19d769876448716bb14cb19bb50fa0ebdaeb947016ca73",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "packages/figentra/i18n/assets/lang/ml/common.json",
+          "entries": 1,
+          "hash": "sha256:51bf1169f6d57f8238d57951af325058c22b1d3ed2337eed1264dd3c4fe8d73b",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+          "entries": 1,
+          "hash": "sha256:ea2b7fdaee1122d82ff368426f1c537f9bf76c2de1634d08cb1437d25d436633",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "packages/figentra/i18n/assets/lang/ru/common.json",
+          "entries": 1,
+          "hash": "sha256:1828f7e2f6bf0d7f2eefd3885699eba0dd1fef610aefafb1b1b9d967c1e96ff5",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "packages/figentra/i18n/assets/lang/tr/common.json",
+          "entries": 1,
+          "hash": "sha256:857f8e2760dc250c3ed3f1c79adde0ba5888ceaf1498f9fa8217184662cdfa9a",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "packages/figentra/i18n/assets/lang/ur/common.json",
+          "entries": 1,
+          "hash": "sha256:efa8f628c8f23bdf8195086a41cc77c4b81597c3de2c6f63b58bfd7804dcc789",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "packages/figentra/i18n/assets/lang/zh-Hans/common.json",
+          "entries": 1,
+          "hash": "sha256:f35f38f7a29d16bacb602fe25ddce59c173cbfc1adc1c00bf982f507633ae8a7",
           "coverage": 1
         }
       }
@@ -398,77 +721,77 @@
     {
       "path": "packages/figentra/i18n/assets/lang/ar.json",
       "locale": "ar",
-      "entries": 38901
+      "entries": 38903
     },
     {
       "path": "packages/figentra/i18n/assets/lang/bn.json",
       "locale": "bn",
-      "entries": 25536
+      "entries": 25537
     },
     {
       "path": "packages/figentra/i18n/assets/lang/de.json",
       "locale": "de",
-      "entries": 35175
+      "entries": 35170
     },
     {
       "path": "packages/figentra/i18n/assets/lang/en.json",
       "locale": "en",
-      "entries": 38906
+      "entries": 38908
     },
     {
       "path": "packages/figentra/i18n/assets/lang/es.json",
       "locale": "es",
-      "entries": 38463
+      "entries": 38399
     },
     {
       "path": "packages/figentra/i18n/assets/lang/fa.json",
       "locale": "fa",
-      "entries": 35175
+      "entries": 35170
     },
     {
       "path": "packages/figentra/i18n/assets/lang/fil.json",
       "locale": "fil",
-      "entries": 35175
+      "entries": 35170
     },
     {
       "path": "packages/figentra/i18n/assets/lang/fr.json",
       "locale": "fr",
-      "entries": 38446
+      "entries": 38381
     },
     {
       "path": "packages/figentra/i18n/assets/lang/hi.json",
       "locale": "hi",
-      "entries": 38264
+      "entries": 38200
     },
     {
       "path": "packages/figentra/i18n/assets/lang/ml.json",
       "locale": "ml",
-      "entries": 7560
+      "entries": 7561
     },
     {
       "path": "packages/figentra/i18n/assets/lang/pt-BR.json",
       "locale": "pt-BR",
-      "entries": 38463
+      "entries": 38399
     },
     {
       "path": "packages/figentra/i18n/assets/lang/ru.json",
       "locale": "ru",
-      "entries": 38571
+      "entries": 38498
     },
     {
       "path": "packages/figentra/i18n/assets/lang/tr.json",
       "locale": "tr",
-      "entries": 35175
+      "entries": 35170
     },
     {
       "path": "packages/figentra/i18n/assets/lang/ur.json",
       "locale": "ur",
-      "entries": 38264
+      "entries": 38200
     },
     {
       "path": "packages/figentra/i18n/assets/lang/zh-Hans.json",
       "locale": "zh-Hans",
-      "entries": 7547
+      "entries": 7548
     }
   ]
 }

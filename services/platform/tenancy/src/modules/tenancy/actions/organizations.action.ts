@@ -219,7 +219,7 @@ export async function organizationsOf(a: AuthData): Promise<OrganizationWire[]> 
 
 /** `GET /me/organizations` — the switcher. Needs no active academy. */
 export const myOrganizations = api(
-  { expose: true, auth: true, method: "GET", path: "/me/organizations" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/me/organizations" },
   async (): Promise<{ organizations: OrganizationWire[] }> =>
     guard(async () => ({ organizations: await organizationsOf(caller()) })),
 );
@@ -228,7 +228,7 @@ export const myOrganizations = api(
 
 /** `POST /organizations` — a new organization with no academy yet; the caller owns it. */
 export const createOrganization = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/organizations" },
   async (req: Idem & { name: string }): Promise<OrganizationWire> =>
     guard(async () => {
       const a = caller();
@@ -274,7 +274,7 @@ export const createOrganization = api(
 
 /** `PATCH /organizations/:id` — rename. Owner / admin. Audited in every academy of it. */
 export const renameOrganization = api(
-  { expose: true, auth: true, method: "PATCH", path: "/organizations/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/organizations/:id" },
   async (req: Idem & { id: string; name: string }): Promise<OrganizationWire> =>
     guard(async () => {
       const a = caller();
@@ -400,7 +400,13 @@ export const createStandaloneAcademy = api(
  *     counted; org-guests.ts `assertMoveMakesNoGuests`).
  */
 export const moveAcademyToOrganization = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/academies/move" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/academies/move",
+  },
   async (req: Idem & { id: string; tenantId: string }): Promise<OrganizationWire> =>
     guard(async () => {
       const a = caller();
@@ -557,7 +563,7 @@ async function tellMember(input: Parameters<typeof orgMemberNotice>[0]): Promise
 
 /** `GET /organizations/:id/members` — owners / admins. Name + email shown to them only. */
 export const organizationMembersList = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/members" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/organizations/:id/members" },
   async ({ id }: { id: string }): Promise<{ members: OrganizationMemberWire[] }> =>
     guard(async () => {
       await membership(caller(), id, "manage_members");
@@ -592,7 +598,7 @@ interface AddMemberRequest extends Idem {
  * account's existence leaks.
  */
 export const addOrganizationMember = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/members" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/organizations/:id/members" },
   async (req: AddMemberRequest): Promise<OrganizationMemberChangeWire> =>
     guard(async () => {
       const a = caller();
@@ -699,7 +705,13 @@ interface UpdateMemberRequest extends Idem {
 
 /** `PATCH /organizations/:id/members/:userId` — change role and / or reach. */
 export const updateOrganizationMember = api(
-  { expose: true, auth: true, method: "PATCH", path: "/organizations/:id/members/:userId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/organizations/:id/members/:userId",
+  },
   async (req: UpdateMemberRequest): Promise<OrganizationMemberChangeWire> =>
     guard(async () => {
       const a = caller();
@@ -774,7 +786,13 @@ export const updateOrganizationMember = api(
  * organization grants are revoked in every academy; grants an academy gave them directly stay.
  */
 export const removeOrganizationMember = api(
-  { expose: true, auth: true, method: "DELETE", path: "/organizations/:id/members/:userId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/organizations/:id/members/:userId",
+  },
   async (req: { id: string; userId: string }): Promise<OrganizationMemberChangeWire> =>
     guard(async () => {
       const a = caller();
@@ -823,7 +841,7 @@ export const removeOrganizationMember = api(
  * safeguarding count (a number, never a case) is shown to owners / admins only.
  */
 export const organizationHome = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/home" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/organizations/:id/home" },
   async ({ id }: { id: string }): Promise<OrganizationHomeWire> =>
     guard(async () => {
       const a = caller();

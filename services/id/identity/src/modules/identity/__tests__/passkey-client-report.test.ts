@@ -203,7 +203,6 @@ describe("the passkey client report (encore test)", () => {
       ...who.authData,
       actingFor: {
         operatorUserID: newPublicId("user"),
-        operatorName: "Sami Support",
         grantID: "sag_passkey_report_test",
         grantScope: "account",
         sessionID: "ims_passkey_report_test",

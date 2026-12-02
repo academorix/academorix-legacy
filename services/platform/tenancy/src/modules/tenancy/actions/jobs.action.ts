@@ -55,6 +55,7 @@ interface WorkflowRunsRequest {
 export const workflowRuns = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/tenancy/workflow-runs",
@@ -80,6 +81,7 @@ interface WorkflowRunRequest {
 export const workflowRun = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/tenancy/workflow-runs/:id",
@@ -101,6 +103,7 @@ interface CancelWorkflowRunRequest {
 export const cancelWorkflowRun = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/tenancy/workflow-runs/:id/cancel",

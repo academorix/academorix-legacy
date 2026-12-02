@@ -451,7 +451,7 @@ async function checkInput(a: Caller, req: BoostInputWire): Promise<BoostWrite> {
 
 /** `GET /marketing/boosts` — the academy's boosts, newest first. `marketing.view`. */
 export const boosts = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/boosts" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/boosts" },
   async (req: { limit?: Query<number> }): Promise<BoostListWire> =>
     guard(async () => {
       const a = me();
@@ -473,7 +473,7 @@ export const boosts = api(
 
 /** `GET /marketing/boosts/:boostId` — one boost; a running advert's counts are refreshed. */
 export const boost = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/boosts/:boostId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/boosts/:boostId" },
   async (req: { boostId: string }): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();
@@ -492,7 +492,7 @@ export const boost = api(
  * five-minute thumbnail link. `marketing.view` and Boost switched on.
  */
 export const boostPictures = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/boost-pictures" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/boost-pictures" },
   async (): Promise<BoostPicturesWire> =>
     guard(async () => {
       const a = me();
@@ -508,7 +508,7 @@ export const boostPictures = api(
 
 /** `POST /marketing/boosts` — a draft. `marketing.manage`. */
 export const createBoost = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/boosts" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/boosts" },
   async (req: BoostInputWire): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();
@@ -557,7 +557,13 @@ interface BoostPatchWire extends BoostInputWire {
 
 /** `PATCH /marketing/boosts/:boostId` — replace a draft's words. `marketing.manage`. */
 export const updateBoost = api(
-  { expose: true, auth: true, method: "PATCH", path: "/marketing/boosts/:boostId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/marketing/boosts/:boostId",
+  },
   async (req: BoostPatchWire): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();
@@ -633,7 +639,13 @@ interface TransitionWire extends Idem {
  * channels). `marketing.manage`.
  */
 export const submitBoost = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/submit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/boosts/:boostId/submit",
+  },
   async (req: TransitionWire): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();
@@ -711,7 +723,13 @@ export const submitBoost = api(
 
 /** `PUT /marketing/boosts/:boostId/return` — send a waiting boost back to its author. `marketing.approve`. */
 export const returnBoost = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/return" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/boosts/:boostId/return",
+  },
   async (req: TransitionWire): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();
@@ -757,7 +775,13 @@ export const returnBoost = api(
 
 /** `PUT /marketing/boosts/:boostId/cancel` — a draft or a waiting boost; nothing ran. `marketing.manage`. */
 export const cancelBoost = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/boosts/:boostId/cancel",
+  },
   async (req: TransitionWire): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();
@@ -883,7 +907,13 @@ async function readyToApprove(
  * another key on a boost already approved is refused as stale.
  */
 export const approveBoost = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/boosts/:boostId/approve",
+  },
   async (req: TransitionWire): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();
@@ -1069,7 +1099,13 @@ async function setOnMetaOrRefuse(
  * add-on: an academy can always stop. `marketing.manage`.
  */
 export const pauseBoost = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/pause" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/boosts/:boostId/pause",
+  },
   async (req: TransitionWire): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();
@@ -1118,7 +1154,13 @@ export const pauseBoost = api(
  * (Boost, the connector, the add-on, a ready connection). `marketing.manage`.
  */
 export const resumeBoost = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/resume" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/boosts/:boostId/resume",
+  },
   async (req: TransitionWire): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();
@@ -1178,7 +1220,13 @@ export const resumeBoost = api(
 
 /** `PUT /marketing/boosts/:boostId/end` — end a running or paused boost for good. `marketing.manage`. */
 export const endBoost = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/end" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/boosts/:boostId/end",
+  },
   async (req: TransitionWire): Promise<BoostDetailWire> =>
     guard(async () => {
       const a = me();

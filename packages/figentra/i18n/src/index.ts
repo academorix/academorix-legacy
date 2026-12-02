@@ -42,6 +42,11 @@ export {
   type PluralCategory,
   type PluralType,
 } from "./core/plural-rules";
+export {
+  pendingReviewLine,
+  TRANSLATION_PENDING_REVIEW_EN,
+  TRANSLATION_PENDING_REVIEW_KEY,
+} from "./core/pending-review";
 export { pseudoLocalize, pseudoLocalizeAst, type PseudoMode } from "./core/pseudo";
 export {
   backSide,

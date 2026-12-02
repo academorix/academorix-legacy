@@ -73,6 +73,7 @@ const tileCache = new TileCache();
 export const getOversightMapTiles = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/map/tiles",
@@ -209,6 +210,7 @@ async function proxy(
 export const getOversightMapTileStyle = api.raw(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/map/tiles/style/:theme",
@@ -221,6 +223,7 @@ export const getOversightMapTileStyle = api.raw(
 export const getOversightMapTile = api.raw(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/map/tiles/tile/:provider/:theme/:source/:z/:x/:y",
@@ -233,6 +236,7 @@ export const getOversightMapTile = api.raw(
 export const getOversightMapTileSprite = api.raw(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/map/tiles/sprite/:provider/:theme/:id/:file",
@@ -245,6 +249,7 @@ export const getOversightMapTileSprite = api.raw(
 export const getOversightMapTileGlyphs = api.raw(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/map/tiles/glyphs/:provider/:theme/:fontstack/:range",

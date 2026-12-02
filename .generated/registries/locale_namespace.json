@@ -22,6 +22,44 @@
       }
     },
     {
+      "key": "common",
+      "kind": "locale_namespace",
+      "product": "platform",
+      "unit": "packages/figentra/i18n",
+      "ownerModule": "common",
+      "source": "packages/figentra/i18n/src/modules/common/common.locale.ts",
+      "declaration": {
+        "id": "common",
+        "surfaces": [
+          "console",
+          "desktop",
+          "mobile"
+        ],
+        "visibility": "public",
+        "legal": [],
+        "movedFrom": "common"
+      }
+    },
+    {
+      "key": "errors",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "packages/academorix/domain",
+      "ownerModule": "errors",
+      "source": "packages/academorix/domain/src/modules/errors/errors.locale.ts",
+      "declaration": {
+        "id": "errors",
+        "surfaces": [
+          "console",
+          "desktop",
+          "mobile"
+        ],
+        "visibility": "public",
+        "legal": [],
+        "movedFrom": "error.code"
+      }
+    },
+    {
       "key": "organization.sso",
       "kind": "locale_namespace",
       "product": "academorix",
@@ -37,6 +75,24 @@
         "visibility": "module",
         "legal": [],
         "movedFrom": "console.settings.organization.ssoSetup"
+      }
+    },
+    {
+      "key": "people",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "people",
+      "source": "apps/academorix/console/src/modules/people/people.locale.ts",
+      "declaration": {
+        "id": "people",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.people"
       }
     },
     {

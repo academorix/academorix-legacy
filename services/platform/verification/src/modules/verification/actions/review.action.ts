@@ -127,7 +127,7 @@ const queueItem = (c: VerificationCaseEntity, attempts: number): ReviewQueueItem
 });
 
 export const reviewQueue = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/review/queue" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/verification/review/queue" },
   async (req: QueueRequest): Promise<{ items: ReviewQueueItem[]; nextCursor: string | null }> =>
     guard(async () => {
       await requireReviewOperator();
@@ -182,7 +182,7 @@ export interface UsageRow {
 export const USAGE_MONTHS = 6;
 
 export const reviewUsage = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/review/usage" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/verification/review/usage" },
   async (): Promise<{ items: UsageRow[] }> =>
     guard(async () => {
       await requireReviewOperator();
@@ -319,7 +319,13 @@ interface DecisionRequest {
 }
 
 export const decideCase = api(
-  { expose: true, auth: true, method: "POST", path: "/verification/review/cases/:id/decision" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/verification/review/cases/:id/decision",
+  },
   async (req: DecisionRequest): Promise<ReviewCaseWire> =>
     guard(async () => {
       const a = await requireReviewOperator();

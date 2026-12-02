@@ -47,6 +47,7 @@
 import { ACADEMY_PLANS, ADD_ONS } from "../../../../../functions/marketing/plan-facts.function";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { comingStatusOf } from "../../../../../functions/marketing/addon-coming.function";
 import { price } from "../../../prices/tokens.constant";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
@@ -1649,6 +1650,7 @@ const STAFF: PageDoc = {
       figures: [
         {
           title: "Tasks with evidence",
+          ...comingStatusOf("operations"),
           body: "Opening and closing checklists with photos and readings, sign-off by a named person and a late alert.",
           shot: shot(
             "staff-workforce-1",
@@ -1660,6 +1662,7 @@ const STAFF: PageDoc = {
         {
           anchor: "rota",
           title: "A duty rota that knows credentials",
+          ...comingStatusOf("operations"),
           body: "Publish a week, cover open shifts and approve swaps. Nobody who cannot be assigned is offered a shift.",
           shot: shot(
             "staff-workforce-2",
@@ -1735,9 +1738,9 @@ const STAFF: PageDoc = {
           icon: "checklist",
           note: "The working day, signed off.",
           items: [
-            { text: "Workforce tasks with evidence and sign-off" },
-            { text: "Opening and closing checklists" },
-            { text: "Duty rota with swaps and open shifts" },
+            { text: "Workforce tasks with evidence and sign-off", ...comingStatusOf("operations") },
+            { text: "Opening and closing checklists", ...comingStatusOf("operations") },
+            { text: "Duty rota with swaps and open shifts", ...comingStatusOf("operations") },
             { text: "Inventory, equipment issue and stocktake" },
             { text: "Staff offline queue on the phone" },
             { text: "Payroll and payslips, see Finance" },

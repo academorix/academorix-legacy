@@ -31,6 +31,7 @@ import {
 } from "../../../../../functions/marketing/plan-facts.function";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { comingStatusOf } from "../../../../../functions/marketing/addon-coming.function";
 import { CURRENCY, price } from "../../../prices/tokens.constant";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
@@ -801,11 +802,11 @@ const MARKETING: PageDoc = {
           title: "Ads, reviews and search",
           icon: "megaphone",
           items: [
-            { text: "The Ads app and hashed audiences", status: "coming" },
+            { text: "The Ads app and hashed audiences", ...comingStatusOf("ads_connector") },
             { text: "Website and sign-up analytics" },
             { text: "Reviews inbox and reply drafts" },
             { text: "Search visibility" },
-            { text: "Showcase studio for match clips" },
+            { text: "Showcase studio for match clips", ...comingStatusOf("showcase") },
           ],
         },
       ],

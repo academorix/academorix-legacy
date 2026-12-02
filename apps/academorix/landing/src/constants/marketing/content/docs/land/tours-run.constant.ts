@@ -31,6 +31,7 @@ import {
 } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { comingStatusOf } from "../../../../../functions/marketing/addon-coming.function";
 import { productBarFor } from "../../../../../functions/marketing/product-bar.function";
 import { formatPrice } from "../../../prices/money.constant";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
@@ -896,7 +897,7 @@ const COACHING: PageDoc = {
             { text: "Pathways, scouting and prospects" },
             { text: "Match call-up, availability and live scoring" },
             { text: "Competitions, fixtures and standings" },
-            { text: "Video analysis and highlight reels" },
+            { text: "Video analysis and highlight reels", ...comingStatusOf("video_analysis") },
           ],
         },
         {

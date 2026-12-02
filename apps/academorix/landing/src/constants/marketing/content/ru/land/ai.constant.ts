@@ -464,8 +464,8 @@ export const STRINGS: Record<string, string> = {
     "В каждый тариф входят ежемесячные кредиты Sidekick: Starter {credits.starter}, Pro {credits.pro}, Business {credits.business} и Enterprise {credits.enterprise}. У видео матчей свой лимит, в часах.",
   "{credits.trial} credits during the free trial":
     "Кредитов на бесплатный пробный период: {credits.trial}",
-  "Match video: {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan":
-    "Видео матчей: {video.starter}, {video.pro}, {video.business} или {video.enterprise} ч записи в месяц, в зависимости от тарифа",
+  "Coming: match video, with {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan":
+    "Скоро: видео матчей, {video.starter}, {video.pro}, {video.business} или {video.enterprise} ч записи в месяц, в зависимости от тарифа",
   "Alerts at 80% and 100%, in the app and by email":
     "Оповещения при 80% и 100%, в приложении и по электронной почте",
   "A monthly cap for the academy, and one for each member":

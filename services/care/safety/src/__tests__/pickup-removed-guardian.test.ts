@@ -276,6 +276,43 @@ describe("a removed guardian's code no longer releases the child (ACA-2769)", ()
     await unlinked(g.userID, child);
     expect(await codeState(c.codeId)).toBe("cancelled");
   });
+
+  // Main's h1v case (hotfix #1135, a1cc07e0ac's file), ported: the code is made out to a guardian
+  // who is removed; the issuer still stands. Refused neutrally before and after safety hears.
+  it("a code another guardian issued FOR a guardian who is then removed is refused, with no name (h1v)", async () => {
+    const child = w.u10.athletes[2]!;
+    const issuer = await guardianOf("Issuing Imad", [child]);
+    const named = await guardianOf("Named Nadia", [child]);
+    const nadia = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOne(AuthorisationRow, {
+        athleteId: child as never,
+        guardianUserId: named.userID as never,
+      }),
+    );
+    expect(nadia?.id).toBeTruthy();
+    const whileLost = await issue(issuer, child, nadia!.id);
+    const afterUnlink = await issue(issuer, child, nadia!.id);
+    const own = await issue(issuer, child);
+    const eventId = await sessionWith(child);
+    const names = ["Nadia", "Imad"];
+
+    // Removed in people, the "unlinked" event lost: the issuer stands, the named guardian doesn't.
+    await setPeopleLink(named.userID, child, "ended");
+    expectNeutralRefusal(
+      await verify(eventId, child, { kind: "code", code: whileLost.code }),
+      names,
+    );
+    // The event arrives: the named guardian's row is revoked; the code is refused just as neutrally.
+    await unlinked(named.userID, child);
+    expectNeutralRefusal(
+      await verify(eventId, child, { kind: "code", code: afterUnlink.code }),
+      names,
+    );
+    // The issuer's own code still releases.
+    expect((await verify(eventId, child, { kind: "code", code: own.code })).outcome).toBe(
+      "released",
+    );
+  });
 });
 
 describe("the people a removed guardian added are suspended (ACA-2769)", () => {

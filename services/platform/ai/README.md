@@ -140,7 +140,8 @@ and by email (`account.ai_credits_low` / `account.ai_credits_used_up`), never by
 80% of their own cap gets `nearCap` in the chat `done` frame instead (no notification).
 
 Two allowances (owner decision 2026-11-12, AI-OWNER-DECISIONS items 3 and 7): **Sidekick**
-credits a month (trial 300, Starter 500, Pro 1,000, Business 3,000, Enterprise 10,000; an operator
+credits a month (trial 300, Starter 500, Pro 1,000, Business 2,000, Enterprise 6,000, owner decision D3;
+a subscription pinned before price-book version 4 keeps 3,000 / 10,000; an operator
 raises one academy's figure with `ai.credits.contractAllowance`) and **Video Analytics** videos a
 month (trial 1, Starter 1, Pro 2, Business 6, Enterprise 20; `ai.video.contractAllowance`). One
 video is up to 120 minutes of footage; longer counts `ceil(minutes / 120)`. The video service calls

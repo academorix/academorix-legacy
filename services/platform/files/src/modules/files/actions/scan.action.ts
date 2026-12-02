@@ -14,7 +14,7 @@ import { recordSystemAudit } from "../functions/audit-publish.function";
 import { publishBrandAsset } from "../../images/functions/brand-assets.function";
 import { isDerivable } from "../../images/listeners/derive.listener";
 import { hasPdfMagic, needsPdfMagic } from "../functions/pdf-magic.function";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow, type FileEntity } from "../../../database/entities/entities";
 import {
   brandLogoReady,
@@ -106,7 +106,7 @@ export const SCAN_BUCKET_BY_ENV_NAME: Readonly<Record<string, ScanBucket>> = {
   staging: { bucket: "academorix-scan-staging", region: "eu-west-1" },
   prod: { bucket: "academorix-scan-prod", region: "eu-west-1" },
   "staging-aws": { bucket: "academorix-scan-staging-aws", region: "me-central-1" },
-  "prod-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
+  "production-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
 };
 
 /**

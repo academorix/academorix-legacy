@@ -38,7 +38,7 @@ const check = cachedPaymentsWebhookCheck({
 
 /** Public by design (see the file header): the payments webhook's health, no data. */
 export const healthPaymentsWebhook = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/health/payments-webhook" },
+  { expose: true, auth: false, method: "GET", path: "/health/payments-webhook", sensitive: true },
   async (_req, res) => {
     const result = await check();
     res.writeHead(result.ok ? 200 : 503, {

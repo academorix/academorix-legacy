@@ -450,7 +450,13 @@ export interface OpsTemplatesView {
 }
 
 export const opsSiteTemplates = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-templates" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-templates",
+  },
   async (req: {
     status?: Query<string>;
     sport?: Query<string>;
@@ -515,7 +521,13 @@ export interface OpsTemplateDetail {
 }
 
 export const opsSiteTemplate = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-templates/detail" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-templates/detail",
+  },
   async (req: { key: Query<string> }): Promise<OpsTemplateDetail> =>
     opsGuard(async () => {
       await websiteOperator();
@@ -637,7 +649,13 @@ export interface CreateTemplateRequest extends Idem {
 }
 
 export const opsCreateSiteTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-templates",
+  },
   async (req: CreateTemplateRequest): Promise<{ key: string }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -720,7 +738,13 @@ export interface EditTemplateRequest extends Idem {
 }
 
 export const opsEditSiteTemplate = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/ops/site-templates/draft" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/ops/site-templates/draft",
+  },
   async (req: EditTemplateRequest): Promise<{ card: OpsTemplateCard }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -806,7 +830,13 @@ export const opsEditSiteTemplate = api(
 );
 
 export const opsNewTemplateVersion = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/version" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-templates/version",
+  },
   async (req: Idem & { key: string }): Promise<{ version: number }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -839,7 +869,13 @@ export const opsNewTemplateVersion = api(
 );
 
 export const opsRestoreTemplateVersion = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/restore" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-templates/restore",
+  },
   async (req: Idem & { key: string; version: number }): Promise<{ version: number }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -882,7 +918,13 @@ export const opsRestoreTemplateVersion = api(
 );
 
 export const opsDiscardTemplateDraft = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/discard" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-templates/discard",
+  },
   async (req: Idem & { key: string }): Promise<{ discarded: boolean }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -922,7 +964,13 @@ export const opsDiscardTemplateDraft = api(
 );
 
 export const opsPublishSiteTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/publish" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-templates/publish",
+  },
   async (req: Idem & { key: string; note?: string }): Promise<{ version: number }> =>
     opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
@@ -972,7 +1020,13 @@ export const opsPublishSiteTemplate = api(
 );
 
 export const opsRetireSiteTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/retire" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-templates/retire",
+  },
   async (req: Idem & { key: string; reason: string }): Promise<{ retired: boolean }> =>
     opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
@@ -1013,7 +1067,13 @@ export const opsRetireSiteTemplate = api(
 );
 
 export const opsBringBackSiteTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/bring-back" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-templates/bring-back",
+  },
   async (req: Idem & { key: string }): Promise<{ status: "live" }> =>
     opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
@@ -1050,7 +1110,13 @@ export const opsBringBackSiteTemplate = api(
 
 /** One template's newest version as a file: the page structure and its words, never an academy's data. */
 export const opsExportSiteTemplate = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-templates/export" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-templates/export",
+  },
   async (req: { key: Query<string> }): Promise<TemplateExportFile> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -1083,7 +1149,13 @@ export const opsExportSiteTemplate = api(
  * starts as the first four templates' words, so the draft always builds.
  */
 export const opsImportSiteTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/import" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-templates/import",
+  },
   async (req: Idem & { file: TemplateExportFile }): Promise<{ key: string }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -1178,7 +1250,13 @@ const editor = (): Caller => {
 };
 
 export const siteTemplates = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/templates" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/templates",
+  },
   async (req: { branches?: Query<number>; sports?: Query<number> }): Promise<SiteTemplatesView> =>
     guard(async () => {
       editor();
@@ -1273,7 +1351,13 @@ async function liveVersion(key: string) {
 }
 
 export const useSiteTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/templates/use" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/templates/use",
+  },
   async (req: UseTemplateRequest): Promise<UsedTemplate> =>
     guard(async () => {
       const a = editor();
@@ -1335,7 +1419,13 @@ export interface PreviewTemplateRequest {
  * The same live version `use` would start from, the same builder, the same checks.
  */
 export const previewSiteTemplate = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/templates/preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/templates/preview",
+  },
   async (req: PreviewTemplateRequest): Promise<UsedTemplate> =>
     guard(async () => {
       editor();

@@ -38,6 +38,7 @@ import {
   teamRef,
   teams,
   type TeamInfo,
+  contentAs,
 } from "../../boards/services/shared.service";
 import type {
   BoardContentWire,
@@ -65,7 +66,13 @@ const itemRef = (x: {
 
 /** Archive a board, drill, plan or lineup. A second call is not_found. */
 export const archiveStudioItem = api(
-  { expose: true, auth: true, method: "PUT", path: "/studio/items/:kind/:id/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/studio/items/:kind/:id/archive",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -207,7 +214,7 @@ async function sessionStudioView(
 
 /** What a session has attached from Studio, and what could be. */
 export const sessionStudio = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/sessions/:eventId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/sessions/:eventId" },
   async (q: { eventId: string }): Promise<SessionStudioWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -218,7 +225,7 @@ export const sessionStudio = api(
 
 /** Attach (or with `eventId: null` detach) a plan / lineup; sets the session's link in scheduling. */
 export const attachToSession = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/attach" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/attach" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -314,7 +321,7 @@ function nameFrom(team: TeamInfo | undefined, athleteId: string) {
 
 /** Shared boards and lineups the athlete (or the guardian's children) is on. */
 export const myRoles = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/my-roles" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/my-roles" },
   async (): Promise<{ roles: MyRoleCardWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -332,7 +339,7 @@ export const myRoles = api(
         for (const athleteId of who) {
           for (const b of boards) {
             if (!b.athleteIds.includes(athleteId)) continue;
-            const c = b.content as unknown as BoardContent;
+            const c = contentAs<BoardContent>(b.content);
             const r = myRoleOf(c, athleteId);
             const lane = c.swim?.lanes.find((l) => l.athleteIds.includes(athleteId as never));
             const t = all.get(b.teamId!);
@@ -351,7 +358,7 @@ export const myRoles = api(
           }
           for (const l of lineups) {
             if (!l.athleteIds.includes(athleteId)) continue;
-            const c = l.content as unknown as Lineup;
+            const c = contentAs<Lineup>(l.content);
             const slot = c.slots.find((s) => s.athleteId === athleteId);
             const t = all.get(l.teamId);
             out.push({
@@ -375,7 +382,7 @@ export const myRoles = api(
 
 /** One shared board / lineup, with the athlete's slice. */
 export const myRole = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/my-roles/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/my-roles/:id" },
   async (q: { id: string; athleteId?: string }): Promise<MyRoleViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -393,7 +400,7 @@ export const myRole = api(
           if (!b.sharedWithAthletes || !b.teamId || !b.athleteIds.includes(athleteId))
             throw coded.notFound("studio_board_not_found", "board not found");
           // Staff-only notes never reach an athlete or a guardian, in any form.
-          const c = athleteBoardView(b.content as unknown as BoardContent);
+          const c = athleteBoardView(contentAs<BoardContent>(b.content));
           const t = all.get(b.teamId);
           return {
             athleteId,
@@ -402,7 +409,7 @@ export const myRole = api(
             title: b.title,
             sportKey: b.sportKey,
             team: t ? teamRef(t) : null,
-            content: c as unknown as BoardContentWire,
+            content: contentAs<BoardContentWire>(c),
             role: myRoleOf(c, athleteId) as MyRoleViewWire["role"],
             lane:
               c.swim?.lanes.find((l) => l.athleteIds.includes(athleteId as never))?.name ?? null,
@@ -430,7 +437,7 @@ export const myRole = api(
         );
         const content = lineupBoard(
           {
-            ...(l.content as unknown as Lineup),
+            ...contentAs<Lineup>(l.content),
             id: l.id as never,
             surfaceId: (l.surfaceId ?? null) as never,
             sportKey: l.sportKey as never,
@@ -444,7 +451,7 @@ export const myRole = api(
           title: l.title,
           sportKey: l.sportKey,
           team: t ? teamRef(t) : null,
-          content: content as unknown as BoardContentWire,
+          content: contentAs<BoardContentWire>(content),
           role: myRoleOf(content, athleteId) as MyRoleViewWire["role"],
           lane: null,
           updatedAt: l.updatedAt.toISOString(),

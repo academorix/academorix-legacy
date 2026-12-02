@@ -32,6 +32,7 @@ import {
 import { cameraWire } from "./recorder-staff";
 import { streamProvider } from "./stream-provider-registry";
 import type { CamerasOverviewWire, NextRecordedSessionWire } from "./stream-wire";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * The Vision home's camera part (ACA-2830, board VisionAddStream): the figures (cameras, recording now, the next
@@ -63,10 +64,17 @@ async function consentFor(
 }
 
 export const camerasOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/cameras/overview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/cameras/overview",
+  },
   async (): Promise<CamerasOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       requirePermission(a, "cameras.view", null);
       const now = Date.now();

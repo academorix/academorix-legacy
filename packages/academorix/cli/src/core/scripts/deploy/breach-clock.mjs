@@ -8,7 +8,7 @@
  * shown in UTC and in Gulf time (UTC+04:00, no daylight saving), with how long is left or how late
  * it is.
  *
- *   pnpm breach:clock --aware 2026-12-04T23:40:00+04:00
+ *   pnpm academorix deploy breach-clock --aware 2026-12-04T23:40:00+04:00
  *   node packages/academorix/cli/src/core/scripts/deploy/breach-clock.mjs --aware <ISO> [--now <ISO>] [--contained <ISO>]
  *     [--format json]
  *   node packages/academorix/cli/src/core/scripts/deploy/breach-clock.mjs --check-docs

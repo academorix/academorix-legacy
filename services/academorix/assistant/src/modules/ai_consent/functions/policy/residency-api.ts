@@ -224,7 +224,7 @@ function channelOf(raw: string | undefined) {
 }
 
 export const aiDataFlowView = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/ai/data-flow" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/ai/data-flow" },
   async (): Promise<AiDataFlowView> =>
     guard(async () => {
       const a = tenantCaller();
@@ -239,7 +239,13 @@ export const aiDataFlowView = api(
 );
 
 export const recordAiChannelProvider = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/ai/channel-providers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/ai/channel-providers",
+  },
   async (req: RecordChannelProviderRequest): Promise<AiDataFlowView> =>
     guard(async () => {
       const a = tenantCaller();
@@ -320,7 +326,13 @@ export const recordAiChannelProvider = api(
 );
 
 export const removeAiChannelProvider = api(
-  { expose: true, auth: true, method: "DELETE", path: "/assistant/ai/channel-providers/:channel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/assistant/ai/channel-providers/:channel",
+  },
   async (req: { channel: string }): Promise<AiDataFlowView> =>
     guard(async () => {
       const a = tenantCaller();

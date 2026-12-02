@@ -77,6 +77,7 @@ import type {
   TeamMedicalStatusWire,
 } from "../functions/wire.function";
 import { gate } from "../functions/gate.function";
+import { callerName } from "./caller-name";
 
 /*
  * Medical & clearances. Access (`medicalProfileAccess`, reusing safety's on-duty window):
@@ -427,7 +428,7 @@ async function auditRead(
       tenantId: a.tenantID,
       athleteId: x.id,
       actorUserId: a.userID,
-      actorName: a.displayName,
+      actorName: await callerName(a),
       actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
       reason: why,
       eventId: access.eventId,
@@ -462,7 +463,7 @@ async function auditListRead(a: Caller, athletes: CareAthlete[], what: string): 
           tenantId: a.tenantID,
           athleteId: x.id,
           actorUserId: a.userID,
-          actorName: a.displayName,
+          actorName: await callerName(a),
           actorRole: role,
           reason,
           eventId: null,
@@ -494,6 +495,7 @@ const accessWire = (d: MedicalProfileDecision) => ({
 export const medicalCard = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -640,6 +642,7 @@ async function writeCard(
 export const updateMedicalCard = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/medical/cards/:athleteId",
@@ -785,6 +788,7 @@ export const medicalProfile = api(
     auth: true,
     method: "GET",
     path: "/medical/profiles/:athleteId",
+    sensitive: true,
   },
   async (req: {
     athleteId: string;
@@ -806,6 +810,7 @@ export const medicalProfile = api(
 export const updateMedicalProfile = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/medical/profiles/:athleteId",
@@ -937,6 +942,7 @@ export const updateMedicalProfile = api(
 export const recordClearance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/medical/clearances",
@@ -994,7 +1000,7 @@ export const recordClearance = api(
                 req.expiresOn ??
                 defaultExpiry(req.kind as keyof typeof CLEARANCE_KINDS, req.issuedOn),
               issuedBy: a.userID as never,
-              issuedByName: a.displayName,
+              issuedByName: await callerName(a),
               reference: req.reference?.trim() || null,
               injuryId: (req.injuryId ?? null) as never,
               recordedAt: new Date(),
@@ -1027,7 +1033,14 @@ export const recordClearance = api(
 );
 
 export const recordInjury = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/injuries", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/medical/injuries",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -1097,6 +1110,7 @@ export const recordInjury = api(
 export const addInjuryEntry = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/medical/injuries/:injuryId/entries",
@@ -1185,7 +1199,14 @@ export const addInjuryEntry = api(
 // --- rosters ------------------------------------------------------------------------------------
 
 export const medicalRoster = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/medical/roster" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/roster",
+    sensitive: true,
+  },
   async (q: { q?: Query<string>; teamId?: Query<string> }): Promise<MedicalRosterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1274,6 +1295,7 @@ export const teamMedicalStatus = api(
     auth: true,
     method: "GET",
     path: "/medical/teams/:teamId/status",
+    sensitive: true,
   },
   async ({ teamId }: { teamId: string }): Promise<{ athletes: TeamMedicalStatusWire[] }> =>
     guard(async () => {

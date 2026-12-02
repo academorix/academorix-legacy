@@ -56,12 +56,16 @@ test("only the editor's route reads the lazy part, and it wraps the whole route"
   assert.match(strings, /^import en from "virtual:catalog-part\/website\/en";$/m);
   for (const lang of ["ar", "ru"])
     assert.match(strings, new RegExp(`import\\("virtual:catalog-part/website/${lang}"\\)`));
+  // The loader is the shared one (ACA-2653 R1: the Venue views use it too).
+  assert.match(strings, /createPartLoader\("website"/);
+  assert.match(strings, /<PartStrings en=\{en\} load=\{load\}>/);
+  const shared = read("../../../../../packages/platform/web-ui/src/core/parts/part-strings.tsx");
   // Held until the language's part is in (Suspense via use()), re-asked on a language change.
-  assert.match(strings, /useI18n\(\)\.definition\.catalog/);
-  assert.match(strings, /use\(part\(code\)\)/);
+  assert.match(shared, /useI18n\(\)\.definition\.catalog/);
+  assert.match(shared, /use\(load\(code\)\)/);
   // A failed part is an error with Retry (and is asked for again), never raw keys.
-  assert.match(strings, /loading\.delete\(catalog\)/);
-  assert.match(strings, /<ErrorState error=\{error\.cause\} onRetry=/);
+  assert.match(shared, /loading\.delete\(catalog\)/);
+  assert.match(shared, /<ErrorState error=\{error\.cause\} onRetry=/);
 });
 
 test("every language has the same editor keys, but the texts it leaves to English", () => {
@@ -73,8 +77,9 @@ test("every language has the same editor keys, but the texts it leaves to Englis
   assert.ok(parts[0].length > 100);
   assert.deepEqual(parts[1], parts[0], "ar");
   // Russian has no native review recorded (CTO ruling of 29 Nov 2026, fail closed): its legal,
-  // consent and hosting texts (check.config.json legalTexts and fallbackToEnglish) leave the
-  // catalogue, and WebsiteStrings fills them from the English part.
+  // consent and hosting texts (check.config.json legalTexts and fallbackToEnglish, and as on main,
+  // hotfix #1136, the generated legal-fallback.keys) leave the catalogue, and WebsiteStrings fills
+  // them from the English part.
   const config = JSON.parse(read("../../../../../packages/figentra/i18n/check.config.json"));
   const en = catalogue("en");
   const patterns = [
@@ -82,10 +87,18 @@ test("every language has the same editor keys, but the texts it leaves to Englis
     config.fallbackToEnglish.pattern,
   ];
   const named = new Set([...Object.keys(config.legalTexts.keys), ...config.fallbackToEnglish.keys]);
+  const fallback = new Set(
+    read("../../../../../packages/figentra/i18n/legal-fallback.keys")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#")),
+  );
   const leftToEnglish = (k) =>
     named.has(k) ||
+    fallback.has(k) ||
     patterns.some((re, i) => new RegExp(re).test(i < patterns.length - 1 ? k : en[k]));
-  assert.ok(config.legalTexts.targets.includes("locales/ru.json"));
+  // The catalogues' Window B home (assets/lang/), as check.config.json names them.
+  assert.ok(config.legalTexts.targets.includes("assets/lang/ru.json"));
   const ru = new Set(parts[2]);
   assert.deepEqual(
     parts[2].filter((k) => !parts[0].includes(k)),

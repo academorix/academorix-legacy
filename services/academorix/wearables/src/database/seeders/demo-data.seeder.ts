@@ -17,6 +17,7 @@ import {
   type DemoCoverageResponse,
 } from "#lib/seed/tenant-data";
 import { athleteAccess } from "../../modules/wearables/access/athlete-access.policy";
+import { consentGiverReads } from "../../modules/wearables/access/consent-giver.policy";
 import { ConnectionRow, ConsentRow, SessionRow } from "../entities/entities";
 import { getOrm } from "../orm";
 import { importSession } from "../../modules/wearables/services/sessions.service";
@@ -163,6 +164,10 @@ function sandboxDetail(s: (typeof SANDBOX_SESSIONS)[number], now: Date): Footbar
  * the real import (`importSession`: match to scheduled sessions + `wearable-session-imported`,
  * which development turns into pending card suggestions). Idempotent: an existing consent,
  * connection or session (by provider id) is left alone. Private; demo environments only.
+ *
+ * Only for a child (ACA-3021): from 18 the athlete alone gives this consent (ACA-2674), so a
+ * sandbox link for an adult athlete is refused rather than written as a guardian's consent row. An
+ * age that can't be read counts as a child's, like every age rule.
  */
 export const seedDemoFootbarSandbox = api(
   { expose: false, method: "POST", path: "/internal/wearables/demo/footbar-sandbox" },
@@ -176,6 +181,13 @@ export const seedDemoFootbarSandbox = api(
       throw coded.invalidArgument(
         "wearables_now_must_be_iso_instant",
         "now must be an ISO instant",
+      );
+    // Never a guardian's consent row for an adult athlete (the rule is not flag-gated: seed data
+    // must not record what the product would refuse).
+    if (await consentGiverReads.adult(req.athleteId))
+      throw coded.failedPrecondition(
+        "wearables_demo_adult_athlete_decides",
+        "an adult athlete gives the Footbar consent themself; no guardian consent is seeded",
       );
     const orm = await getOrm();
     const linked = await withTenant(orm, { tenantID: req.tenantId }, async (em) => {

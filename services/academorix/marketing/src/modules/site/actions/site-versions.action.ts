@@ -29,9 +29,9 @@ import { dayIn } from "./site-offers.action";
 import { resultsRefsOf } from "../functions/site-results.function";
 import {
   feeRefsOf,
+  feesOf,
   saveSiteV2,
   sectionOwnRefs,
-  type FeesChoices,
   type SiteEditorV2Wire,
 } from "./site-v2.action";
 import {
@@ -154,7 +154,7 @@ async function readVersion(em: EntityManager, id: string): Promise<VersionRow> {
 
 /** `GET /marketing/site/v2/versions` */
 export const siteVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/versions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/v2/versions" },
   async (): Promise<SiteVersionListWire> =>
     guard(async () => {
       const a = editor();
@@ -178,7 +178,13 @@ export const siteVersions = api(
 
 /** `GET /marketing/site/v2/versions/:id` */
 export const siteVersion = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/versions/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/versions/:id",
+  },
   async ({ id }: { id: string }): Promise<SiteVersionWire> =>
     guard(async () => {
       const a = editor();
@@ -278,7 +284,7 @@ export function withoutGone(
     sections: p.sections.map((s): SiteSectionV2 => {
       if (isLive(s)) {
         if (!Array.isArray(s.items)) return s;
-        const own = s as unknown as FeesChoices;
+        const own = feesOf(s);
         const fees = s.kind === "fees";
         return {
           ...s,
@@ -288,7 +294,7 @@ export function withoutGone(
         } as SiteSectionV2;
       }
       if ((s.kind as string) === "results") {
-        const items = (s as unknown as { items?: SiteChoice[] }).items;
+        const items = (s as { items?: SiteChoice[] }).items;
         return Array.isArray(items)
           ? ({ ...s, items: keep(items) } as unknown as SiteSectionV2)
           : s;
@@ -336,7 +342,13 @@ export interface SiteRestoreWire extends SiteEditorV2Wire {
 
 /** `POST /marketing/site/v2/versions/:id/restore` — the version becomes the draft. */
 export const restoreSiteVersion = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/versions/:id/restore" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/versions/:id/restore",
+  },
   async (req: RestoreRequest): Promise<SiteRestoreWire> =>
     guard(async () => {
       const a = editor();

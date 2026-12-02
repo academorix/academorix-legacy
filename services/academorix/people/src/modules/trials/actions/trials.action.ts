@@ -1,4 +1,4 @@
-import { ageOn, isWithin } from "@academorix/domain";
+import { isWithin } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -32,6 +32,7 @@ import {
   recordsVideoConsent,
   trialVideoConsentWire,
 } from "../functions/trial-video-consent.function";
+import { trialistAgeOn } from "../functions/trialist-age.function";
 import { gate } from "../../people/functions/gate.function";
 
 /*
@@ -159,7 +160,7 @@ export function candidateView(
     teamId: t.id,
     teamName: t.name,
     startsAt: s.startsAt.toISOString(),
-    child: { ...c.child, age: ageOn(c.child.dateOfBirth, now) },
+    child: { ...c.child, age: trialistAgeOn(c.child.dateOfBirth, now) },
     guardian: run
       ? {
           name: `${c.guardian.firstName} ${c.guardian.lastName}`,
@@ -193,7 +194,7 @@ export const auditTarget = (c: TrialCandidateEntity, t: TeamRef) => ({
 
 /** `trialBoard` — sessions from 30 days ago on with their candidates (a coach: his teams). */
 export const trialBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/people/trials" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/trials" },
   async (): Promise<TrialBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -288,7 +289,7 @@ interface CreateTrialSlotRequest {
 
 /** `createTrialSlot` — a future trial session for a team (`leads.manage` at the team). */
 export const createTrialSlot = api(
-  { expose: true, auth: true, method: "POST", path: "/people/trials/slots" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/trials/slots" },
   async (req: CreateTrialSlotRequest): Promise<TrialSlotViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -368,7 +369,7 @@ interface InviteTrialCandidateRequest {
 
 /** `inviteTrialCandidate` — a child onto a future session with room (`leads.manage`). */
 export const inviteTrialCandidate = api(
-  { expose: true, auth: true, method: "POST", path: "/people/trials/candidates" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/trials/candidates" },
   async (req: InviteTrialCandidateRequest): Promise<TrialCandidateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -495,6 +496,7 @@ interface RecordTrialAttendanceRequest {
 export const recordTrialAttendance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/trials/candidates/:candidateId/attendance",
@@ -578,6 +580,7 @@ interface DecideTrialCandidateRequest {
 export const decideTrialCandidate = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/trials/candidates/:candidateId/decision",
@@ -657,6 +660,7 @@ interface ConvertTrialCandidateRequest {
 export const convertTrialCandidate = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/trials/candidates/:candidateId/convert",

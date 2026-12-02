@@ -6,7 +6,7 @@ import type { WorkforceTaskState } from "../../../../../../platform/service-kit/
 import { guard } from "../../../../../../platform/service-kit/errors";
 import { assertModuleOn, inReach, loadVenueReach, managerCaller } from "./authz.function";
 import { LeaveRequestRow, ShiftRow, SwapRow, TaskRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import {
   hoursToPay as hoursOf,
   insightOf,
@@ -28,7 +28,7 @@ import { academyTimeZone } from "./venues.function";
  *   GET /workforce/insight         the overview of a range: shifts, tasks, checklists, hours, requests
  *   GET /workforce/hours-to-pay    worked, planned and overtime minutes per person for a pay period
  *
- * HOURS ONLY. No rate, amount or currency is read or answered here: pay stays in services/money/finance,
+ * HOURS ONLY. No rate, amount or currency is read or answered here: pay stays in services/pay/finance,
  * which reads the same hours through the internal `timesheets` contract call. No name, note or reason
  * is in either answer; people are user ids.
  */
@@ -48,7 +48,7 @@ interface InsightResponse extends InsightNumbers {
 }
 
 export const workforceInsight = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/insight" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/insight" },
   async (req: RangeRequest): Promise<InsightResponse> =>
     guard(async () => {
       const a = managerCaller(false);
@@ -144,7 +144,7 @@ interface HoursToPayResponse {
 }
 
 export const hoursToPay = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/hours-to-pay" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/hours-to-pay" },
   async (req: RangeRequest): Promise<HoursToPayResponse> =>
     guard(async () => {
       const a = managerCaller(false);

@@ -1,6 +1,7 @@
 import {
   communityAuthorName,
   communityCanComment,
+  communityPinActive,
   communityConsentHolds,
   communityTagsShownTo,
   communityVisible,
@@ -36,6 +37,7 @@ import {
 } from "../../moderation/functions/review.function";
 import { stickersWire, type StickerJson } from "../functions/stickers.function";
 import { videoProvider } from "../../live/services/registry.service";
+import { callerName } from "./caller-name";
 
 /*
  * Rows → what a member is told. Every list goes through `postViews`, which applies the
@@ -123,6 +125,14 @@ export interface PostWire {
   canDelete: boolean;
   canModerate: boolean;
   removedReason: string | null;
+  /** Pinned on its space (its own node) by a moderator, in force now (ACA-881). */
+  pinned: boolean;
+  /** When the pin ends; null while it lasts until a moderator unpins it, or when not pinned. */
+  pinnedUntil: string | null;
+  /** A poster post's headline, shown large over the post; null for an ordinary post. */
+  posterTitle: string | null;
+  /** The caller may pin or unpin it: a moderator of its space, on a published post (not a share). */
+  canPin: boolean;
 }
 
 export interface ReplyWire {
@@ -177,8 +187,8 @@ const authorOf = (r: { authorUserId: string; authorName: string; authorKind: str
 });
 
 /** The name stored beside a new post or comment (an under-18 is first name + last initial). */
-export const storedAuthorName = (c: Ctx) =>
-  communityAuthorName({ name: c.a.displayName, minor: c.actor.minor });
+export const storedAuthorName = async (c: Ctx) =>
+  communityAuthorName({ name: await callerName(c.a), minor: c.actor.minor });
 
 export const postFacts = (c: Ctx, p: Post) => ({
   state: p.state as CommunityState,
@@ -383,6 +393,10 @@ export async function postViews(
     });
     const original = p.sharedPostId ? originalById.get(p.sharedPostId) : undefined;
     const storyViews = views.filter((v) => v.postId === p.id);
+    const pinned = communityPinActive(
+      { pinnedAt: p.pinnedAt ?? null, pinnedUntil: p.pinnedUntil ?? null },
+      now,
+    );
     return {
       id: p.id,
       kind: p.kind,
@@ -443,6 +457,10 @@ export async function postViews(
       canDelete: mine && p.state !== "removed",
       canModerate: moderates,
       removedReason: reasonsFor(p, uuid, mine) ? (p.removedReason ?? null) : null,
+      pinned,
+      pinnedUntil: pinned ? (p.pinnedUntil?.toISOString() ?? null) : null,
+      posterTitle: p.kind === "post" ? (p.posterTitle ?? null) : null,
+      canPin: moderates && p.kind === "post" && p.state === "published" && !p.sharedPostId,
     };
   });
 }

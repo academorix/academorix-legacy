@@ -20,7 +20,7 @@ import {
 } from "../functions/authz.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { DeviceRow, type DeviceEntity } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { cleanNote } from "../functions/rules.function";
 import {
   DEVICE_PLATFORMS,
@@ -165,7 +165,7 @@ interface AskRequest {
 }
 
 export const askDevice = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/devices" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/devices" },
   async (req: AskRequest): Promise<DeviceWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -251,7 +251,7 @@ interface ListRequest {
 }
 
 export const listDevices = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/devices" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/devices" },
   async (req: ListRequest): Promise<{ items: DeviceWire[] }> =>
     guard(async () => {
       const { a, staffId: self, all } = readerCaller();
@@ -363,17 +363,35 @@ async function decide(req: DecideRequest, to: "active" | "rejected"): Promise<De
 }
 
 export const approveDevice = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/devices/:id/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/devices/:id/approve",
+  },
   async (req: DecideRequest): Promise<DeviceWire> => guard(() => decide(req, "active")),
 );
 
 export const rejectDevice = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/devices/:id/reject" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/devices/:id/reject",
+  },
   async (req: DecideRequest): Promise<DeviceWire> => guard(() => decide(req, "rejected")),
 );
 
 export const revokeDevice = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/devices/:id/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/devices/:id/revoke",
+  },
   async (req: DecideRequest): Promise<DeviceWire> =>
     guard(async () => {
       // A manager may end any active phone; a person only their own (someone else's is not found).

@@ -8,6 +8,7 @@ import { useActiveScope, useAllOfLevel, useScopeLevels } from "@academorix/tenan
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
 import { FitSegment } from "@/components/dashboard/layout/fit-segment";
 import { AiAction } from "@/components/platform/ai-action";
+import { SelectField } from "@/components/dashboard/pickers";
 import { AiMark } from "@/components/platform/ai-mark";
 import { useI18n } from "@/components/i18n/i18n";
 
@@ -21,6 +22,7 @@ import {
   onSiteNow,
   type BriefInput,
 } from "./home-model";
+import { HOME_PERIOD_IDS, readHomePeriod, type HomePeriodId } from "./home-period-model";
 import { useAnalyticsScope } from "./scope";
 
 /*
@@ -30,6 +32,7 @@ import { useAnalyticsScope } from "./scope";
  *     Assistant can prepare ("AI leads, it does not wait", ui.md 5f). Each opens the Assistant with
  *     its ask; nothing is sent until the person approves the draft there.
  *   - BranchSegment: All and each branch as a segment while it has two to four parts.
+ *   - HomePeriodPicker: the head's "This term" picker, which narrows the charts' periods (ACA-2679).
  * Every figure is the server's; a read that fails leaves its figure as a dash, never a guess.
  */
 
@@ -206,6 +209,33 @@ export function BranchSegment() {
           if (node) setScope(node.path);
         }
       }}
+    />
+  );
+}
+
+/**
+ * The page head's period picker ("This term", ACA-2679): a view choice that narrows the attendance
+ * and revenue charts to a shorter look; "This term" leaves each chart on its own period. The
+ * words are the catalog's, so an academy's language and wording apply.
+ */
+export function HomePeriodPicker({
+  value,
+  onChange,
+}: {
+  value: HomePeriodId;
+  onChange: (id: HomePeriodId) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <SelectField
+      hideLabel
+      ariaLabel={t("console.home.period.label")}
+      className="w-max max-w-full min-w-36"
+      label={t("console.home.period.label")}
+      options={HOME_PERIOD_IDS.map((id) => ({ id, label: t(`console.home.period.${id}`) }))}
+      value={value}
+      variant="secondary"
+      onChange={(id) => onChange(readHomePeriod(id))}
     />
   );
 }

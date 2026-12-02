@@ -98,7 +98,7 @@ interface CreateStudioPropRequest {
 
 /** Make a prop from a reference image of the object. */
 export const createStudioProp = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/props" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/props" },
   async (req: CreateStudioPropRequest): Promise<StudioPropWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -270,7 +270,7 @@ export async function archiveStudioPropHandler(
 
 /** What `archiveStudioProp` does after the transaction and the audit line: its answer is the response. */
 export async function finishArchiveStudioProp(
-  row: Awaited<ReturnType<typeof archiveStudioPropHandler>>["out"],
+  _row: Awaited<ReturnType<typeof archiveStudioPropHandler>>["out"],
 ): Promise<{ archived: boolean }> {
   return { archived: true };
 }

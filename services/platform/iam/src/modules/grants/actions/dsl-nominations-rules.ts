@@ -67,8 +67,14 @@
  * ACA-2886 (deputy, training filter, Change); ACA-2910 (holders, condition changes).
  */
 
-/** The restricted role a nominee receives on acceptance. */
-export const DSL_ROLE = "dsl";
+import {
+  isSafeguardingLeadGrant,
+  SAFEGUARDING_LEAD_ROLE,
+  type SafeguardingScopeNode,
+} from "@academorix/iam";
+
+/** The restricted role a nominee receives on acceptance (the shared lead rule's role, ACA-3088). */
+export const DSL_ROLE = SAFEGUARDING_LEAD_ROLE;
 
 /** How long an offer stays open. */
 export const NOMINATION_DAYS = 7;
@@ -268,18 +274,28 @@ export function isActiveStaff(grants: readonly GrantFact[], now: Date): boolean 
 }
 
 /**
- * A grant that makes its holder the academy's safeguarding lead or deputy (ACA-2910): the `dsl`
- * role on the academy root itself (in reach of the whole academy), in force, without conditions.
- * A conditioned `dsl` grant (`own-records` …) or one on a branch is never a holder: it can't stand
- * in for the lead, never blocks naming that person ("already a lead"), never makes an acceptance
- * give nothing, and never counts in the drawer's holders. As `academyWide` for owners (B1).
+ * A grant that makes its holder a safeguarding lead or deputy for `node` (ACA-2910, ACA-3088): the
+ * `dsl` role, in force, its node covering `node` (iam's scope subtree), every condition holding by
+ * iam's own evaluator. The drawer and the accept path ask the academy-wide question, so they pass the
+ * academy root: there a branch or conditioned `dsl` grant is never a holder (it can't stand in for
+ * the lead, never blocks naming that person "already a lead", never makes an acceptance give
+ * nothing, never counts in the drawer's holders). The rota asks at each grant's own node, so a branch
+ * lead is on it for their branch (`isRotaLeadGrant`).
+ *
+ * ACA-3088: this is the shared lead rule (`isSafeguardingLeadGrant`, @academorix/iam), the same
+ * function safety decides with (`holdsDslNow`, case access, routing), so iam and safety can never
+ * disagree. Never re-implement it here.
  */
-export const isDslHolderGrant = (g: GrantFact, rootPath: string, now: Date): boolean =>
-  g.role === DSL_ROLE && g.scopePath === rootPath && g.conditions.length === 0 && inForce(g, now);
+export const isDslHolderGrant = (g: GrantFact, node: SafeguardingScopeNode, now: Date): boolean =>
+  isSafeguardingLeadGrant(g, node, now);
 
-/** Already a safeguarding lead: holds an academy-wide, unconditioned `dsl` grant in force. */
+/** A grant that puts its holder on the rota: a lead at its own node (ACA-3088). */
+export const isRotaLeadGrant = (g: GrantFact, now: Date): boolean =>
+  isDslHolderGrant(g, { scopePath: g.scopePath }, now);
+
+/** Already the academy's safeguarding lead: a `dsl` grant leading the academy root, in force. */
 export function holdsDslRole(grants: readonly GrantFact[], rootPath: string, now: Date): boolean {
-  return grants.some((g) => isDslHolderGrant(g, rootPath, now));
+  return grants.some((g) => isDslHolderGrant(g, { scopePath: rootPath }, now));
 }
 
 // --- ACA-2910: changing the conditions of a restricted grant ------------------------------------
@@ -884,4 +900,46 @@ export function unheldConferred<P extends string>(
 ): P | null {
   for (const p of conferred) if (!giverHolds(p)) return p;
   return null;
+}
+
+// --- ACA-2926: where an owner who tried to give the lead role directly goes next ----------------
+
+/**
+ * The next step a refused give carries in the error details (`nextStep`) when the permission the
+ * giver does not hold is one only the safeguarding lead role confers: the console links to its
+ * "Name the safeguarding lead" action. The error code stays `iam_you_cannot_give`.
+ */
+export const NAME_LEAD_NEXT_STEP = "name_safeguarding_lead";
+
+/** What a no-escalation refusal says and where it points (written out, never a computed type). */
+export interface UnheldGiveRefusal {
+  /** The English message the error carries (the console shows its own catalogue copy per locale). */
+  readonly message: string;
+  /** `name_safeguarding_lead` when only the lead role confers the permission, else null. */
+  readonly nextStep: "name_safeguarding_lead" | null;
+}
+
+/**
+ * The words for a refused give (`unheldConferred` answered a permission): when the permission is one
+ * only the `dsl` role confers (`rolesConferring` is exactly that role, decided by what the permission
+ * is and not by the role name the owner picked), the message points to "Name the safeguarding lead",
+ * the path that works (the owner names someone, they accept, Ops confirms in a one-owner academy).
+ * Otherwise the plain refusal. Words and the pointer only: the decision stays `unheldConferred`'s,
+ * and neither writes or sends anything.
+ *
+ * @param permission - The first permission the giver does not hold (`unheldConferred`'s answer).
+ * @param rolesConferring - Every role that confers `permission` (`academorixIam.rolesWith`).
+ * @returns The message and the next step, if any.
+ */
+export function unheldGiveRefusal(
+  permission: string,
+  rolesConferring: readonly string[],
+): UnheldGiveRefusal {
+  if (rolesConferring.length === 1 && rolesConferring[0] === DSL_ROLE)
+    return {
+      message:
+        'Only the safeguarding lead can give this access, and an owner doesn\'t hold it. Use "Name the safeguarding lead" instead: you name someone, they accept, and Academorix Ops confirms when the academy has one owner.',
+      nextStep: NAME_LEAD_NEXT_STEP,
+    };
+  return { message: `you can't give ${permission}`, nextStep: null };
 }

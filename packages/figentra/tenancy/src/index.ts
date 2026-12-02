@@ -24,7 +24,9 @@ export {
   type TenancyValue,
   type TenantProviderProps,
 } from "./core/context";
+export { activeScope } from "./core/active-scope";
 export { roleCheck } from "./core/checks";
+export { TenantLabels } from "./core/tenant-labels";
 export { localizeScopeOptions, scopeLevelWord, type ScopeLabelLanguage } from "./core/labels";
 export {
   buildTenancyModel,
@@ -41,3 +43,4 @@ export {
   type ScopeTypeSet,
   type TenantScopeConfig,
 } from "@academorix/domain";
+export * from "./core/host";

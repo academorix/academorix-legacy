@@ -216,7 +216,7 @@ describe("the linking flow (sign-in link, verified phone, code typed back)", () 
   it("the reply to an unknown sender is one fixed text with a link, whoever asks; nothing is stored", async () => {
     const a = await linkReply("telegram", tgSender(), "Is Maya registered?", "en");
     const b = await linkReply("telegram", tgSender(), "Hello", "en");
-    const strip = (t: string) => t.replace(/https:\/\/\S+/g, "<url>");
+    const strip = (t: string) => t.replace(/https?:\/\/\S+/g, "<url>");
     expect(strip(a.text)).toBe(strip(b.text));
     expect(a.text).not.toContain("Maya");
     expect(a.outcome).toBe("unlinked");
@@ -277,7 +277,6 @@ describe("the linking flow (sign-in link, verified phone, code typed back)", () 
       ...A.guardian,
       actingFor: {
         operatorUserID: newPublicId("user"),
-        operatorName: "Ops",
         grantID: newPublicId("grant"),
         grantScope: "academy",
         sessionID: "imp-1",

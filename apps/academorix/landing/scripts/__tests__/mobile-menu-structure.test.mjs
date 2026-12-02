@@ -102,7 +102,8 @@ describe("the phone menu's structure (ACA-2359)", () => {
   });
 
   it("the labels come from the navigation content (translated with it)", () => {
-    assert.match(nav, /startTrial: \{ label: "Start 15-day free trial"/);
+    // The trial length is a plan-value token, filled from the catalogue (`prices/plan-tokens.ts`).
+    assert.match(nav, /startTrial: \{ label: `Start \$\{TRIAL_DAYS_TOKEN\}-day free trial`/);
     assert.match(nav, /signIn: \{ label: "Sign in"/);
     assert.match(nav, /dashboard: \{ label: "Open dashboard"/);
   });

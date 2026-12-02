@@ -17,7 +17,8 @@ export const STRINGS: Record<string, string> = {
   "Who's in, who's paid, who's collecting?": "Кто пришёл, кто заплатил, кого забирают?",
   "Every owner asks the same three things at five o'clock. Academorix answers them on one screen, live from the registers, the front desk and the family app, for every sport and every venue.":
     "Каждый владелец в пять вечера спрашивает одно и то же. Academorix отвечает на одном экране, в реальном времени, по журналам, стойке регистрации и приложению для семей: для любого вида спорта и любой площадки.",
-  "15 days free. No card needed.": "15 дней бесплатно. Карта не нужна.",
+  "{{plan:trial.days}} days free. No card needed.":
+    "{{plan:trial.days}} дней бесплатно. Карта не нужна.",
   "The owner's home at 17:00 for Elite Sports Academy: 41 athletes in of 44 expected across four sessions, AED 3,375.00 overdue on 11 invoices, and 12 pickups due by 18:30 with one new person waiting for approval.":
     "Главная владельца в 17:00 для Elite Sports Academy: пришли 41 спортсмен из 44 ожидаемых на четырёх занятиях, просрочено AED 3,375.00 по 11 счетам, и 12 выдач детей до 18:30, один новый человек ждёт подтверждения.",
   "Register taken at 17:02: Omar Haddad, U12 Girls volleyball, 11 of 12 present":
@@ -324,8 +325,8 @@ export const STRINGS: Record<string, string> = {
     "Публичный сайт академии из её собственных данных: расписание на эту неделю, карточка записи на бесплатное пробное и три филиала с маршрутами",
   "Made from your own teams, timetable and branches, in your crest and colours.":
     "Собран из ваших команд, расписания и филиалов, с вашей эмблемой и цветами.",
-  "Four plans, sized by athletes, branches and staff, and a 15-day free trial. Guardian safety, the coach, family and athlete apps and a website are in every plan.":
-    "Четыре тарифа по числу спортсменов, филиалов и сотрудников и 15 дней бесплатного пробного периода. Безопасность для родителей, приложения для тренера, семьи и спортсмена и сайт входят в каждый тариф.",
+  "{{plan:plans.count|Word}} plans, sized by athletes, branches and staff, and a {{plan:trial.days}}-day free trial. Guardian safety, the coach, family and athlete apps and a website are in every plan.":
+    "{{plan:plans.count|Word}} тарифа по числу спортсменов, филиалов и сотрудников и {{plan:trial.days}} дней бесплатного пробного периода. Безопасность для родителей, приложения для тренера, семьи и спортсмена и сайт входят в каждый тариф.",
   "AI credits a month": "Кредиты ИИ в месяц",
   "a month": "в месяц",
   "Nothing stops in the middle of the month: you are warned at 80% and at 100% of an allowance":
@@ -339,8 +340,8 @@ export const STRINGS: Record<string, string> = {
     "Операционная система для спортивных академий: расписание, посещаемость, развитие игроков, защита детей и платежи на одной платформе. Мобильное приложение для тренеров, семей и спортсменов и веб-панель для владельцев и администраторов.",
   [`Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. ${DL_EN.long} ${DL_EN.processing} The Trust centre has the detail.`]: `Доступ ограничен ролью каждого человека, медицинские данные видят только нужные сотрудники, семьи могут узнать, кто просматривал данные их ребёнка, а данные детей не попадают в аналитику продукта. ${DL_RU.long} ${DL_RU.processing} Подробности в Центре доверия.`,
   "Set up in a day": "Запуск за день",
-  "Start a 15-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
-    "Начните 15-дневный бесплатный период без карты или посмотрите Academorix со своими видами спорта, филиалами и группами на 30-минутном демо.",
+  "Start a {{plan:trial.days}}-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
+    "Начните {{plan:trial.days}}-дневный бесплатный период без карты или посмотрите Academorix со своими видами спорта, филиалами и группами на 30-минутном демо.",
   // home v3: the day thread, every sport one card, languages, academy websites
   "The busiest hour, handled": "Самый загруженный час — под контролем",
   "At five o'clock the registers open on three courts, children arrive at the desk and parents ask who is collecting whom. Academorix runs that hour, and the rest of the day, for every sport you teach.":

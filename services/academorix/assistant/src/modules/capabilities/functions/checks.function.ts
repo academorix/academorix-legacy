@@ -4,10 +4,13 @@
  * but not in what it was sent means the model introduced health, injury or safeguarding content
  * on its own — run.ts regenerates once, then refuses. Terms the person typed themselves are theirs.
  * Every result is stored on the draft (`ai_drafts.checks`, `checkDraft`).
- * Also mechanical: the no-ratings phrase scan (§2.6.4) and the language check (§2.6.6).
+ * Also mechanical: the no-ratings phrase scan (§2.6.4), the language check (§2.6.6) and, on an answer the
+ * Planner's advice went into, the no-approval scan (ACA-1310: a layout is never called approved, certified or safe).
  * shortcut: mechanical checks only — the citation verifier and the Haiku leak / no-ratings / tone
  * rubric need structured (JSON) drafts (REMAINING-TASKS 2.22); add each to `checkDraft`.
  */
+
+import { CONCEPT_LINE } from "@academorix/venue";
 
 import { specialTermSet } from "#lib/special-terms";
 
@@ -42,6 +45,33 @@ export function ratingPhrases(output: string, sent: string): string[] {
   const allowed = sent.toLowerCase();
   const found = new Set<string>();
   for (const re of RATING_RES)
+    for (const m of output.matchAll(re)) {
+      const x = m[0].toLowerCase().trim();
+      if (!allowed.includes(x)) found.add(x);
+    }
+  return [...found];
+}
+
+// --- Planner advice: never approved, certified or safe (ACA-1310, planner brief rule 1) -----------------
+
+/**
+ * A layout, option or plan called approved, certified, compliant, permitted, guaranteed or safe (EN / AR / RU). A planning
+ * concept is never any of those; the concept line says a licensed consultant checks it. "Not safe" / "غير آمن" / "не
+ * безопасен" is not a claim.
+ */
+const LAYOUT_CLAIM_RES = [
+  /\b(?:layouts?|options?|plans?|designs?|pitch(?:es)?|courts?|venues?)\b[^.!?\n]{0,60}?\b(?:is|are|was|were|looks|seems|has been|have been|will be|would be|be)\s+(?:fully\s+|now\s+|already\s+|officially\s+)?(?:approved|certified|compliant|permitted|guaranteed|safe|signed off)\b/giu,
+  /\b(?:approved|certified|compliant|safe)\s+(?:layouts?|options?|plans?|designs?)\b/giu,
+  /(?:التصميم|المخطط|الخيار|التخطيط|الملعب)[^.!؟\n]{0,60}?(?<!غير\s)(?:معتمد|مصدَّق|مصدق|مرخص|آمن)/gu,
+  /(?:планировк|вариант|план|проект|площадк)[^.!?\n]{0,60}?(?<!не\s)(?:одобрен|утвержд|сертифицирован|безопас)/giu,
+];
+
+/** Approval / safety claims about a layout in `output` that were not in `sent`; only when Planner advice was sent. */
+export function layoutClaims(output: string, sent: string): string[] {
+  if (!sent.includes(CONCEPT_LINE)) return [];
+  const allowed = sent.toLowerCase();
+  const found = new Set<string>();
+  for (const re of LAYOUT_CLAIM_RES)
     for (const m of output.matchAll(re)) {
       const x = m[0].toLowerCase().trim();
       if (!allowed.includes(x)) found.add(x);
@@ -92,6 +122,11 @@ export interface DraftChecks {
   ratings: { pass: boolean; phrases: string[] };
   /** §2.6.6 the answer is in the requested locale (no word list kept: it may hold names). */
   language: { pass: boolean; expected: string; foreignWords: number };
+  /**
+   * ACA-1310: a layout the Planner advised on called approved, certified or safe (none = pass). Absent on drafts stored
+   * before the check existed.
+   */
+  layout?: { pass: boolean; phrases: string[] };
 }
 
 /** Run the output checks on one answer; `pass` is false when the draft must be held. */
@@ -106,5 +141,14 @@ export function checkDraft(
   const language = languageCheck(output, sent, locale);
   const leak = { pass: leaked.length === 0, terms: leaked };
   const ratings = { pass: phrases.length === 0, phrases };
-  return { pass: leak.pass && ratings.pass && language.pass, attempts, leak, ratings, language };
+  const claims = layoutClaims(output, sent);
+  const layout = { pass: claims.length === 0, phrases: claims };
+  return {
+    pass: leak.pass && ratings.pass && language.pass && layout.pass,
+    attempts,
+    leak,
+    ratings,
+    language,
+    layout,
+  };
 }

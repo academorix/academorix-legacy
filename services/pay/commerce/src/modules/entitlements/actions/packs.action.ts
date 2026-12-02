@@ -98,7 +98,7 @@ function eligibilityWire(raw: Record<string, unknown>): PackEligibilityWire {
 
 /** `GET /commerce/packs` — every session pack on sale today, priced from the price book. */
 export const packCatalogue = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/packs" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/packs" },
   async (): Promise<PackCatalogueWire> =>
     guard(async () => {
       const a = me();
@@ -172,6 +172,7 @@ export interface BuyPackResult {
 export const buyPack = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/packs/:id/buy",

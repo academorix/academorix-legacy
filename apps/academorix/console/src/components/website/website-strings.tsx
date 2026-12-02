@@ -1,82 +1,25 @@
-import { I18nOverrides } from "@academorix/i18n/react";
+import { createPartLoader, PartStrings } from "@academorix/web-ui/parts";
 import en from "virtual:catalog-part/website/en";
-import { Component, use, useMemo, type ReactNode } from "react";
-
-import { ErrorState } from "@/components/platform";
-import { useI18n } from "@/components/i18n/i18n";
+import type { ReactNode } from "react";
 
 /*
  * The Website editor's strings (`console.website.*`) are not in the catalogue the first page
  * loads: the console build moves them into a part per language (`CATALOG_PARTS`,
  * src/build/catalog-parts.plugin.ts; bundle budget, row 3.8). English travels with the editor's chunk; Arabic
  * and Russian load when the editor opens in that language, or when the language changes while it
- * is open. Until the part is in, the editor is held behind the route's Suspense (its skeleton), so
- * it never renders a raw key; a part that fails to load shows an error with Retry instead. English
- * fills any key a language lacks, as the main catalogue does.
+ * is open. The loader (held behind the route's Suspense until the part is in, an error with Retry when it
+ * fails to load, English filling any key a language lacks) is the shared one, `@academorix/web-ui/parts`
+ * (ACA-2653 R1: the Venue views use it too).
  */
-
-type Catalog = Record<string, string>;
-
-const LOADERS: Record<string, () => Promise<{ default: Catalog }>> = {
+const load = createPartLoader("website", {
   ar: () => import("virtual:catalog-part/website/ar"),
   ru: () => import("virtual:catalog-part/website/ru"),
-};
-
-const NONE: Promise<Catalog> = Promise.resolve({});
-
-/** The part didn't load; `cause` is what the import threw. */
-class PartLoadError extends Error {}
-
-const loading = new Map<string, Promise<Catalog>>();
-
-/** One request per language at a time; a failed one is forgotten, so Retry asks again. */
-function part(catalog: string): Promise<Catalog> {
-  const load = LOADERS[catalog];
-  if (!load) return NONE;
-  let p = loading.get(catalog);
-  if (!p) {
-    p = load().then(
-      (m) => m.default,
-      (cause: unknown) =>
-        Promise.reject(new PartLoadError("website strings did not load", { cause })),
-    );
-    p.catch(() => loading.delete(catalog));
-    loading.set(catalog, p);
-  }
-  return p;
-}
+});
 
 export function WebsiteStrings({ children }: { children: ReactNode }) {
   return (
-    <PartBoundary>
-      <WithPart>{children}</WithPart>
-    </PartBoundary>
+    <PartStrings en={en} load={load}>
+      {children}
+    </PartStrings>
   );
-}
-
-function WithPart({ children }: { children: ReactNode }) {
-  const code = useI18n().definition.catalog;
-  // English is already here; any other language suspends until its part has loaded.
-  const own = code === "en" ? null : use(part(code));
-  const overrides = useMemo(() => (own ? { ...en, ...own } : en), [own]);
-  return <I18nOverrides overrides={overrides}>{children}</I18nOverrides>;
-}
-
-/**
- * A part that failed to load (offline, a deploy removed the chunk): an error with Retry. Any other
- * error goes on to the route's own error element.
- */
-class PartBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
-  state: { error: unknown } = { error: null };
-
-  static getDerivedStateFromError(error: unknown) {
-    return { error };
-  }
-
-  render() {
-    const { error } = this.state;
-    if (error === null) return this.props.children;
-    if (!(error instanceof PartLoadError)) throw error;
-    return <ErrorState error={error.cause} onRetry={() => this.setState({ error: null })} />;
-  }
 }

@@ -1,6 +1,6 @@
 import { serviceSources } from "#lib/source-tree";
 import { randomUUID } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -309,7 +309,7 @@ describe("marketing isolation, the revamp's website tables", () => {
       insert: (t) => [
         `INSERT INTO site_images (tenant_id, key, file_id, people, created_by, created_at)
          VALUES (?::uuid, ?, ?, 'none', ?::uuid, now())`,
-        [t, `img-${hex(8)}`, `file-${hex(8)}`, user],
+        [t, `img_${hex(16)}`, `file-${hex(8)}`, user],
       ],
       touch: `UPDATE site_images SET height = 5 RETURNING 1 AS x`,
     },
@@ -419,7 +419,7 @@ describe("marketing isolation, the revamp's website tables", () => {
       insert: (t) => [
         `INSERT INTO site_downloads (tenant_id, key, file_id, name, created_by, created_at)
          VALUES (?::uuid, ?, ?, 'Price list.pdf', ?::uuid, now())`,
-        [t, `dl-${hex(8)}`, `file-${hex(8)}`, user],
+        [t, `dl_${hex(16)}`, `file-${hex(8)}`, user],
       ],
       touch: `UPDATE site_downloads SET bytes = 9 RETURNING 1 AS x`,
     },

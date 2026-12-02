@@ -105,7 +105,7 @@ const AUDIENCE_COLUMNS = `id::text AS id, name, filters, last_count, updated_at`
 
 /** `GET /marketing/audiences` — saved audiences (not archived), A–Z. */
 export const audiences = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/audiences" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/audiences" },
   async (): Promise<{ items: AudienceViewWire[] }> =>
     guard(async () => {
       const a = me();
@@ -127,7 +127,7 @@ export const audiences = api(
 
 /** `GET /marketing/audience-options` — branches, teams and sports to filter on. */
 export const audienceOptions = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/audience-options" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/audience-options" },
   async (): Promise<AudienceOptionsWire> =>
     guard(async () => {
       const a = me();
@@ -149,7 +149,13 @@ interface PreviewWire {
 
 /** `POST /marketing/audiences/preview` — live counts per channel (2.2); no write. */
 export const previewMarketingAudience = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/audiences/preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/audiences/preview",
+  },
   async (req: PreviewWire): Promise<AudiencePreviewWire> =>
     guard(async () => {
       const a = me();
@@ -181,7 +187,7 @@ interface AudienceInputWire extends Idem {
 
 /** `POST /marketing/audiences` — save named filters (3.1). */
 export const createAudience = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/audiences" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/audiences" },
   async (req: AudienceInputWire): Promise<AudienceViewWire> =>
     guard(async () => {
       const a = me();
@@ -249,7 +255,13 @@ interface AudiencePatchWire extends Idem {
 
 /** `PATCH /marketing/audiences/:audienceId` — rename, refilter or archive. */
 export const updateAudience = api(
-  { expose: true, auth: true, method: "PATCH", path: "/marketing/audiences/:audienceId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/marketing/audiences/:audienceId",
+  },
   async (req: AudiencePatchWire): Promise<AudienceViewWire> =>
     guard(async () => {
       const a = me();
@@ -372,7 +384,7 @@ const FIELD_INFO: Record<
 
 /** `GET /marketing/templates` — templates + the personalisation fields they may use. */
 export const marketingTemplates = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/templates" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/templates" },
   async (): Promise<{
     items: TemplateViewWire[];
     fields: { field: string; label: string; example: string }[];
@@ -414,7 +426,7 @@ interface TemplateInputWire extends Idem {
 
 /** `POST /marketing/templates` — EN / AR content; unknown placeholders are refused (3.4). */
 export const createMarketingTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/templates" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/templates" },
   async (req: TemplateInputWire): Promise<TemplateViewWire> =>
     guard(async () => {
       const a = me();
@@ -494,7 +506,13 @@ interface TemplatePatchWire extends Idem {
 
 /** `PATCH /marketing/templates/:templateId` */
 export const updateMarketingTemplate = api(
-  { expose: true, auth: true, method: "PATCH", path: "/marketing/templates/:templateId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/marketing/templates/:templateId",
+  },
   async (req: TemplatePatchWire): Promise<TemplateViewWire> =>
     guard(async () => {
       const a = me();
@@ -643,7 +661,7 @@ async function reportRows(
 
 /** `GET /marketing/reports` — by month × channel (5.3; SMS units = 8.5 basic). */
 export const marketingReport = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/reports" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/reports" },
   async (q: ReportQueryWire): Promise<ReportWire> =>
     guard(async () => {
       const a = me();
@@ -667,7 +685,7 @@ const csvCell = (v: string | number) => {
  * same member, stores it (platform/files, theirs alone, one day) and finishes the job with it.
  */
 export const marketingReportCsv = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/reports/export" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/reports/export" },
   async (q: ReportQueryWire): Promise<QueuedJob> =>
     guard(async () => {
       const a = me();
@@ -811,7 +829,7 @@ const settingsView = (s: MarketingSettings, a: Caller): SettingsViewWire => ({
 
 /** `GET /marketing/settings` */
 export const marketingSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/settings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/settings" },
   async (): Promise<SettingsViewWire> =>
     guard(async () => {
       const a = me();
@@ -837,7 +855,7 @@ interface SettingsPatchWire extends Idem {
 
 /** `PATCH /marketing/settings` — within legal bounds (quiet hours ⊇ 21:00–07:00, cap 1–7). */
 export const updateMarketingSettings = api(
-  { expose: true, auth: true, method: "PATCH", path: "/marketing/settings" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/marketing/settings" },
   async (req: SettingsPatchWire): Promise<SettingsViewWire> =>
     guard(async () => {
       const a = me();
@@ -890,8 +908,8 @@ export const updateMarketingSettings = api(
               target: { type: "settings", id: "marketing", label: "Marketing settings" },
               changes: Object.keys(patch).map((k) => ({
                 field: k,
-                before: (cur as unknown as Record<string, unknown>)[k] as never,
-                after: (next as unknown as Record<string, unknown>)[k] as never,
+                before: fieldOf(cur, k) as never,
+                after: fieldOf(next, k) as never,
                 class: "public" as const,
               })),
               idempotencyKey: req.idempotencyKey,
@@ -915,6 +933,9 @@ interface TemplateVersionSqlRow {
 
 const VERSION_COLUMNS = `version, name, channels, content, updated_at, updated_by::text AS updated_by`;
 
+/** One field of a settings object by name (for the audit's before / after pairs). */
+const fieldOf = (source: object, key: string): unknown => (source as Record<string, unknown>)[key];
+
 async function versionViews(rows: TemplateVersionSqlRow[]): Promise<TemplateVersionViewWire[]> {
   const names = await namesOf(rows.map((r) => toPublicId("user", r.updated_by)));
   return rows.map((r) => ({
@@ -929,7 +950,13 @@ async function versionViews(rows: TemplateVersionSqlRow[]): Promise<TemplateVers
 
 /** `GET /marketing/templates/:templateId/versions` — append-only history. */
 export const templateVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/templates/:templateId/versions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/templates/:templateId/versions",
+  },
   async (req: { templateId: string }): Promise<{ items: TemplateVersionViewWire[] }> =>
     guard(async () => {
       const a = me();
@@ -961,7 +988,13 @@ interface RestoreVersionWire extends Idem {
 
 /** `POST /marketing/templates/:templateId/restore` — point current to a past version. */
 export const restoreTemplateVersion = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/templates/:templateId/restore" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/templates/:templateId/restore",
+  },
   async (req: RestoreVersionWire): Promise<TemplateViewWire> =>
     guard(async () => {
       const a = me();
@@ -1067,7 +1100,13 @@ interface TemplatePreviewRequestWire {
 
 /** `POST /marketing/templates/:templateId/preview` — render exact HTML for email channel. */
 export const previewTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/templates/:templateId/preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/templates/:templateId/preview",
+  },
   async (req: TemplatePreviewRequestWire): Promise<TemplatePreviewResultWire> =>
     guard(async () => {
       const a = me();

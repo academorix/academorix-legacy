@@ -9,7 +9,7 @@ import { dirname, join, posix } from "node:path";
 import { fixups } from "../../../config/tools-fixups.config.mjs";
 import { BUILTIN_COMMANDS, RUNWAY_BIN } from "../../../config/tools-map.config.mjs";
 import { CLI, parseBody } from "./tools-plan.function.mjs";
-import { isLegalRecordPath } from "./legal-record.function.mjs";
+import { isFrozenRecordPath } from "./migration-record.function.mjs";
 
 const CLI_BIN = `${CLI}/bin/academorix.mjs`;
 const git = (root, ...args) =>
@@ -345,7 +345,7 @@ export function rewriteReferences(root, plan, { dry = false } = {}) {
   for (const file of tracked) {
     const oldFile = oldOf(file);
     if (SKIP.some((re) => re.test(file) || re.test(oldFile))) continue;
-    if (isLegalRecordPath(file) || isLegalRecordPath(oldFile)) continue; // a legal record is never rewritten
+    if (isFrozenRecordPath(file) || isFrozenRecordPath(oldFile)) continue; // an applied migration or a legal record is never rewritten
     if (
       OWN.has(file) ||
       (file.startsWith(`${CLI}/src/commands/`) && file.endsWith("tools.registry.mjs"))

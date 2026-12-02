@@ -61,6 +61,7 @@ import type {
 import { getOrm } from "../../../database/orm";
 import { afterStreamCameraRemoved } from "./stream-gate";
 import { actorIdOf, supportReason } from "../../facilities/actions/venues.action";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * The venue recorder, staff side (ACA-2832, Cameras 3; boards VenueCameraAdd "Pair a recorder" and VenueCameras).
@@ -138,6 +139,7 @@ export const createRecorderCode = api(
   async (req: { venueId: string; idempotencyKey: string }): Promise<NewRecorderCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -206,10 +208,17 @@ async function codeOr404(a: AuthData, codeId: string): Promise<RecorderCodeRecor
 
 /** Where a pairing code stands ("Waiting for the recorder", paired, run out, cancelled). Never the code itself. */
 export const recorderCode = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/recorder-codes/:codeId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/recorder-codes/:codeId",
+  },
   async (req: { codeId: string }): Promise<RecorderCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       requirePermission(a, "cameras.manage", null);
       return codeWire(await codeOr404(a, req.codeId), Date.now());
@@ -218,10 +227,17 @@ export const recorderCode = api(
 
 /** Cancel a waiting code (the dialog's Cancel, or closing it): the box can no longer use it. */
 export const cancelRecorderCode = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/recorder-codes/:codeId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/recorder-codes/:codeId/cancel",
+  },
   async (req: { codeId: string; idempotencyKey: string }): Promise<RecorderCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -308,10 +324,17 @@ const recorderWire = (
  * recorders with the cameras they found (the VenueCameras page). `cameras.view` at the venue's scope.
  */
 export const venueCameras = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/cameras" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/venues/:venueId/cameras",
+  },
   async (req: { venueId: string }): Promise<VenueCamerasWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       requirePermission(a, "cameras.view", null);
       const now = Date.now();
@@ -492,7 +515,13 @@ export interface AddRecorderCameraInput {
 
 /** Recorders' found cameras become venue cameras ("Add 3 cameras"). Each watches a space under the recorder's venue. */
 export const addRecorderCameras = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/recorders/:recorderId/cameras" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/recorders/:recorderId/cameras",
+  },
   async (req: {
     recorderId: string;
     idempotencyKey: string;
@@ -500,6 +529,7 @@ export const addRecorderCameras = api(
   }): Promise<{ cameras: { id: string; name: string; spaceId: string }[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -651,7 +681,13 @@ export async function cameraOr404(
 
 /** Rename a camera or change the space it watches (a space under the same venue). */
 export const updateVenueCamera = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/cameras/:cameraId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/cameras/:cameraId",
+  },
   async (req: {
     cameraId: string;
     idempotencyKey: string;
@@ -661,6 +697,7 @@ export const updateVenueCamera = api(
   }): Promise<{ id: string; name: string; spaceId: string; version: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -739,7 +776,13 @@ export const updateVenueCamera = api(
 
 /** Remove a camera: the recorder stops recording it at its next poll; its recordings follow the 30-day rule. */
 export const removeVenueCamera = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/cameras/:cameraId/remove" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/cameras/:cameraId/remove",
+  },
   async (req: {
     cameraId: string;
     idempotencyKey: string;
@@ -747,6 +790,7 @@ export const removeVenueCamera = api(
   }): Promise<{ removed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -795,7 +839,13 @@ export const removeVenueCamera = api(
  * it holds is accepted any more. A lost or stolen box is cut off here.
  */
 export const unpairRecorder = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/recorders/:recorderId/unpair" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/recorders/:recorderId/unpair",
+  },
   async (req: {
     recorderId: string;
     idempotencyKey: string;
@@ -803,6 +853,7 @@ export const unpairRecorder = api(
   }): Promise<{ unpaired: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -851,7 +902,13 @@ export const unpairRecorder = api(
  * session's space still records only while the consent gate arms. `cameras.manage` at the session's own scope.
  */
 export const setSessionRecording = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/sessions/:eventId/recording" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/sessions/:eventId/recording",
+  },
   async (req: {
     eventId: string;
     idempotencyKey: string;
@@ -859,6 +916,7 @@ export const setSessionRecording = api(
   }): Promise<SessionRecordingWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,

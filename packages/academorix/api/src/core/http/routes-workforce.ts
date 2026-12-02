@@ -16,7 +16,7 @@ import type {
 import type { HttpRoutes } from "./routes";
 
 /*
- * Workforce (services/academy/workforce, ACA-937; the phone, presence proof and clock: W5, ACA-1975,
+ * Workforce (services/workforce/workforce, ACA-937; the phone, presence proof and clock: W5, ACA-1975,
  * ACA-2486) — spread into `HTTP_ROUTES`.
  */
 

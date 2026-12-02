@@ -1,7 +1,13 @@
 import { ERROR_CODE_SHAPE, ERROR_CODES, errorCodeOf, stableCodeIn } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { ApiError, MaintenanceError, NotAvailableError, stableErrorCode } from "../errors";
+import {
+  ApiError,
+  MaintenanceError,
+  NotAvailableError,
+  nextStepOf,
+  stableErrorCode,
+} from "../errors";
 import { APIError as EncoreAPIError, ErrCode } from "../generated/encore-client";
 import { HttpApiError, isReportableError, toApiError } from "../http/errors";
 
@@ -148,5 +154,43 @@ describe("stableErrorCode (K1)", () => {
     expect(stableErrorCode(new ApiError("not_found", "x"))).toBeUndefined();
     expect(stableErrorCode(new Error("x"))).toBeUndefined();
     expect(stableErrorCode({ errorCode: "missing_permission" })).toBeUndefined();
+  });
+});
+
+describe("nextStepOf (ACA-2926)", () => {
+  it("reads the server's next step from a refused give, keeping its code", () => {
+    const refused = toApiError(
+      new EncoreAPIError(403, {
+        code: ErrCode.PermissionDenied,
+        message: "Only the safeguarding lead can give this access",
+        details: {
+          fields: [{ field: "code", message: "iam_you_cannot_give" }],
+          nextStep: "name_safeguarding_lead",
+        },
+      }),
+    );
+    expect(stableErrorCode(refused)).toBe("iam_you_cannot_give");
+    expect(nextStepOf(refused)).toBe("name_safeguarding_lead");
+  });
+
+  it("is undefined without one, for an unknown step and for anything that is not an ApiError", () => {
+    const plain = toApiError(
+      new EncoreAPIError(403, {
+        code: ErrCode.PermissionDenied,
+        message: "you can't give x",
+        details: { fields: [{ field: "code", message: "iam_you_cannot_give" }] },
+      }),
+    );
+    const other = toApiError(
+      new EncoreAPIError(403, {
+        code: ErrCode.PermissionDenied,
+        message: "x",
+        details: { nextStep: "somewhere_else" },
+      }),
+    );
+    expect(nextStepOf(plain)).toBeUndefined();
+    expect(nextStepOf(other)).toBeUndefined();
+    expect(nextStepOf(new ApiError("not_found", "x"))).toBeUndefined();
+    expect(nextStepOf(new Error("x"))).toBeUndefined();
   });
 });

@@ -472,11 +472,10 @@ describe("registrations", () => {
     }
     const leadId = (await people.getRegistration({ id: reg.id }, { authData: W.owner }))
       .registration.leadId;
-    if (leadId)
-      for (const as of [W.frontDesk, W.branchManager, W.owner]) {
-        const d = await people.getLead({ id: leadId }, { authData: as });
-        expect(d.registration?.child.medicalNotes ?? null).toBeNull();
-      }
+    for (const as of leadId ? [W.frontDesk, W.branchManager, W.owner] : []) {
+      const d = await people.getLead({ id: leadId! }, { authData: as });
+      expect(d.registration?.child.medicalNotes ?? null).toBeNull();
+    }
     // The note still reaches the athlete's record when the desk accepts (nothing was dropped).
     const accepted = await people.decideRegistration(
       { idempotencyKey: idem(), id: reg.id, decision: "accept", teamId: W.teams.u10.id },

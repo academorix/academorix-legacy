@@ -6,14 +6,15 @@ import { ApprovalStateChip } from "@/components/approval-kit/approval-kit";
 import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { Panel } from "@/components/kit/kit";
-import { PageHeader, PageShell } from "@academorix/console-kit";
-import { LiveAsOf } from "@/components/live-feed/live-feed";
 import {
+  PageHeader,
+  PageShell,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
-} from "@/components/kit-console/resource-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+} from "@academorix/console-kit";
+import { LiveAsOf } from "@/components/live-feed/live-feed";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Notice } from "@/components/notice/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit/request-kit";

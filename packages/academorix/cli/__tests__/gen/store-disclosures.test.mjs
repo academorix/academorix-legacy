@@ -4,7 +4,7 @@
  * payments, AI providers and Regions, video AI, minors, age rating), the merged-manifest compare,
  * and that the answer documents in the repository match the build today.
  *
- * Run: `node --test packages/academorix/cli/__tests__/gen/store-disclosures.test.mjs` (`pnpm store:disclosures:test`).
+ * Run: `node --test packages/academorix/cli/__tests__/gen/store-disclosures.test.mjs` (`pnpm academorix test gen`).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -340,7 +340,11 @@ test("the repository's store answers match the build today", () => {
   const { facts, problems } = readBuildFacts(read);
   assert.deepEqual(problems, []);
   const ios = read(PATHS.appPrivacy) ?? "";
-  assert.equal(withFactsBlock(ios, factsBlock(facts)), ios, "run pnpm store:disclosures --write");
+  assert.equal(
+    withFactsBlock(ios, factsBlock(facts)),
+    ios,
+    "run pnpm academorix mobile store-disclosures --write",
+  );
   assert.deepEqual(
     disclosureDrift(facts, { appPrivacy: ios, playConsole: read(PATHS.playConsole) ?? "" }),
     [],

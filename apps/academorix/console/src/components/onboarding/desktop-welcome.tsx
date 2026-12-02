@@ -1,5 +1,6 @@
 import { useConsent, useTrack } from "@academorix/analytics/react";
 import { formatMoney, money } from "@academorix/domain";
+import { pendingReviewLine } from "@academorix/i18n";
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -50,7 +51,7 @@ import {
   onOsState,
   type NotifyModel,
 } from "@/functions/desktop-welcome-model.function";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import {
   DESKTOP_OPENING_PACE,
   openingSchedule,
@@ -621,6 +622,20 @@ const PRIVACY: readonly {
   },
 ];
 
+/**
+ * The analytics-consent words the privacy page shows. A desktop catalogue nobody has signed off
+ * (Russian) leaves them out, so they read in the approved English (ACA-2987); the page then adds
+ * the "translation pending review" line from the console's own catalogue under them.
+ */
+const PRIVACY_TEXTS: readonly DesktopKey[] = [
+  "console.desktop.welcome.privacy.chip",
+  "console.desktop.welcome.privacy.title",
+  "console.desktop.welcome.privacy.body",
+  "console.desktop.welcome.privacy.group",
+  ...PRIVACY.flatMap((c) => [c.title, c.body, ...c.includes]),
+  "console.desktop.welcome.privacy.ai",
+];
+
 const ALERTS: readonly { title: DesktopKey; body: DesktopKey }[] = [
   {
     title: "console.desktop.welcome.notifications.alert.registration",
@@ -665,7 +680,12 @@ function AlertsStack({ dt, platform }: { dt: DesktopT; platform: Platform }) {
 /** The welcome itself; loaded only when it is due (`desktop-welcome-gate.tsx`). */
 export default function DesktopWelcome() {
   const { locale, dir } = useI18n();
+  const t = useT();
   const dt = useDesktopT();
+  const privacyPending = pendingReviewLine(
+    { langOf: dt.langOf, dynamic: t.dynamic },
+    PRIVACY_TEXTS,
+  );
   const consent = useConsent();
   const reduced = useReducedMotion() ?? false;
   const platform = desktopPlatform();
@@ -1018,6 +1038,14 @@ export default function DesktopWelcome() {
           <p className="px-1 type-small text-pretty text-muted">
             {dt("console.desktop.welcome.privacy.ai")}
           </p>
+          {privacyPending ? (
+            <p
+              className="px-1 type-caption text-pretty text-muted"
+              data-testid="desktop-privacy-pending"
+            >
+              {privacyPending}
+            </p>
+          ) : null}
         </Enter>
       </div>
     ),

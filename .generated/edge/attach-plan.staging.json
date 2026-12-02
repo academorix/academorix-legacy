@@ -1,0 +1,99 @@
+{
+  "catalogue": [
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "api.academorix.com/*",
+      "probe": "api.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": "academorix-web-staging",
+      "pattern": "apps-staging.academorix.com/*",
+      "probe": "apps-staging.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "assets.academorix.com/*",
+      "probe": "assets.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "downloads.academorix.com/*",
+      "probe": "downloads.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "investors.academorix.com/*",
+      "probe": "investors.academorix.com"
+    },
+    {
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "oversight-staging.academorix.com/*",
+      "probe": "oversight-staging.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "staging.academorix.com/*",
+      "probe": "staging.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "staging.api.academorix.com/*",
+      "probe": "staging.api.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "staging.console.academorix.com/*",
+      "probe": "staging.console.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "staging.help.academorix.com/*",
+      "probe": "staging.help.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "staging.ops.academorix.com/*",
+      "probe": "staging.ops.academorix.com"
+    },
+    {
+      "expect": "below-500",
+      "fallback": "academorix-sites-staging",
+      "pattern": "*-sites-staging.academorix.com/*",
+      "probe": "edge-check-sites-staging.academorix.com"
+    },
+    {
+      "expect": "below-500",
+      "fallback": "academorix-sites-staging",
+      "pattern": "*.sites-staging.academorix.com/*",
+      "probe": "edge-check.sites-staging.academorix.com",
+      "retired": true
+    }
+  ],
+  "edge": "academorix-edge-staging",
+  "env": "staging",
+  "owned": [
+    "apps-staging.academorix.com/*",
+    "staging.academorix.com/*",
+    "staging.console.academorix.com/*",
+    "staging.help.academorix.com/*",
+    "staging.ops.academorix.com/*",
+    "*-sites-staging.academorix.com/*"
+  ],
+  "zone": "academorix.com"
+}

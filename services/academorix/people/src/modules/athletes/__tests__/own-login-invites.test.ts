@@ -191,7 +191,6 @@ describe("an athlete's own login", () => {
       ...A.guardianAuth(f.guardianId),
       actingFor: {
         operatorUserID: "usr_operator",
-        operatorName: "Ops",
         grantID: "sag_1",
         grantScope: "academy",
         sessionID: "ims_1",

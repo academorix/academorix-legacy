@@ -8,7 +8,8 @@ import {
   tenantErasureHandled,
   type TenantErasureRequestedV1,
 } from "../../../../../tenancy/src/infra/topics";
-import { brandAssets, careFiles, variantKey } from "../services/bucket.service";
+import { variantKey } from "../services/bucket.service";
+import { brandAssets, careFiles } from "../../../infra/buckets";
 import { SITE_IMAGE_VARIANTS } from "../../images/listeners/derive.listener";
 import { ErasureStorageIncomplete, onTenantErasure } from "../listeners/erasure.listener";
 import { FakeS3 } from "../../../__tests__/fake-s3";

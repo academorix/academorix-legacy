@@ -99,6 +99,7 @@ import { markSweepDue } from "../../crm/functions/shared.function";
 import { inviteGuardians } from "../../family_invites/actions/invites.action";
 import { assertAthleteRoom } from "../functions/plan-limits.function";
 import { getOrm } from "../../../database/orm";
+import { withListExtras } from "../services/list-extras.service";
 import {
   adminRow,
   athleteEligibility,
@@ -132,6 +133,7 @@ import type {
   TimelineEntryWire,
 } from "../../people/functions/wire.function";
 import { gate } from "../../people/functions/gate.function";
+import { callerName } from "./caller-name";
 
 /*
  * Athlete profiles: the console list and page, the mobile profile (staff, guardians, coaches,
@@ -159,7 +161,7 @@ interface AthleteListRequest {
 
 /** `adminAthletePage` — the console list: filters, last name order, cursor pages. `athletes.view`. */
 export const listAthletes = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/athletes" },
   async (req: AthleteListRequest): Promise<AdminAthletePageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -183,7 +185,7 @@ export const listAthletes = api(
             ).refs[0]?.publicId ?? null)
           : null;
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const read = await withTenant(orm, a, async (em) => {
         const status = req.status ?? "not_archived";
         const where: Record<string, unknown> = {};
         if (status === "not_archived") where.status = { $ne: "archived" };
@@ -228,10 +230,12 @@ export const listAthletes = api(
             );
           start = i + 1;
         }
-        const items = rows.slice(start, start + limit);
-        const last = items.at(-1);
+        const page = rows.slice(start, start + limit);
+        const last = page.at(-1);
+        const scopes = new Map(athletes.map((x) => [x.id as string, x.scopePath as string]));
         return {
-          items,
+          page,
+          scopes,
           nextCursor:
             start + limit < rows.length && last
               ? encodeCursor({ k: last.athlete.lastName, id: last.athlete.id })
@@ -239,6 +243,10 @@ export const listAthletes = api(
           total: rows.length,
         };
       });
+      // Next session and the late-fee chip (ACA-2678) ride on the page only, best effort, after the
+      // database work: two service calls never hold the list's transaction open.
+      const items = await withListExtras(a, read.page, (id) => read.scopes.get(id));
+      return { items, nextCursor: read.nextCursor, total: read.total };
     }),
 );
 
@@ -257,7 +265,7 @@ const PICKER_MAX = 50;
  * only (never a guardian's name, so a search cannot reveal who a guardian is), archived athletes left out, the first 50 by name.
  */
 export const athletePicker = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes/picker" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/athletes/picker" },
   async (req: AthletePickerRequest): Promise<{ athletes: AthletePickerRowWire[]; more: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -321,7 +329,7 @@ async function logMedicalNotesRead(a: Caller, athlete: Athlete): Promise<void> {
     tenantId: a.tenantID,
     athleteId: athlete.id,
     actorUserId: a.userID,
-    actorName: a.displayName,
+    actorName: await callerName(a),
     actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
     reason: "Medical staff (athlete medical notes)",
     eventId: null,
@@ -331,7 +339,7 @@ async function logMedicalNotesRead(a: Caller, athlete: Athlete): Promise<void> {
 
 /** `adminAthlete` — the console athlete page. Staff with `athletes.view` on the athlete. */
 export const getAthlete = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/athletes/:id" },
   async ({ id }: { id: string }): Promise<AdminAthleteDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -411,7 +419,13 @@ export const getAthlete = api(
 
 /** The mobile athlete screen: staff, the athlete's guardians and coaches, and the athlete. */
 export const athleteProfile = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes/:id/profile" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/athletes/:id/profile",
+  },
   async ({ id }: { id: string }): Promise<AthleteProfileWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -468,7 +482,13 @@ export const athleteProfile = api(
 
 /** Career timeline, newest first — anyone who can see the athlete. */
 export const athleteTimeline = api(
-  { expose: true, auth: true, method: "GET", path: "/people/athletes/:id/timeline" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/athletes/:id/timeline",
+  },
   async ({ id }: { id: string }): Promise<{ entries: TimelineEntryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -711,7 +731,7 @@ export async function placeChild(
  * and invoice follow from `athlete-registered` (commerce).
  */
 export const createAthlete = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/athletes" },
   async (req: CreateAthleteRequest): Promise<CreateAthleteResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -761,7 +781,7 @@ export async function createAthleteFlow(
   if (team) requirePermission(a, "athletes.enroll", team.scopePath);
   const resolved: ResolvedGuardian[] = [];
   for (const g of req.guardians) resolved.push(await resolveGuardian(a.tenantID, identityOf(g)));
-  const by = actorOf(a);
+  const by = await actorOf(a);
   const payerUserId = req.membership ? (resolved[req.membership.payer]?.userId ?? null) : null;
   const { athlete, enrollment } = await withTenant(orm, a, (em) =>
     placeChild(
@@ -826,7 +846,7 @@ export async function afterCreate(
   await inviteGuardians(
     tenantId,
     athlete.id,
-    { userId: a?.userID ?? null, name: a?.displayName ?? "" },
+    { userId: a?.userID ?? null, name: a ? await callerName(a) : "" },
     a,
     { hold: o.holdInvites },
   );
@@ -912,7 +932,7 @@ const PROFILE_FIELDS = ["firstName", "lastName", "dateOfBirth", "gender", "medic
  * form that loaded an older version is refused instead of reverting a colleague's change.
  */
 export const updateAthlete = api(
-  { expose: true, auth: true, method: "PATCH", path: "/people/athletes/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/people/athletes/:id" },
   async (req: UpdateAthleteRequest): Promise<AthleteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -933,14 +953,14 @@ export const updateAthlete = api(
               `people:athlete:${a.tenantID}:${req.id}`,
             ]);
             const v = await loadViewer(em, a);
-            const { athlete } = await visibleAthlete(em, v, req.id);
-            if (!can(a, "athletes.edit", athlete.scopePath))
+            const { athlete: athleteRow } = await visibleAthlete(em, v, req.id);
+            if (!can(a, "athletes.edit", athleteRow.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_edit_athletes",
                 "your role can't edit athletes",
               );
-            const before = athleteWire(athlete);
-            if (req.expectedVersion !== undefined && req.expectedVersion !== before.version)
+            const beforeEdit = athleteWire(athleteRow);
+            if (req.expectedVersion !== undefined && req.expectedVersion !== beforeEdit.version)
               throw coded.aborted(
                 "people_someone_else_changed_this_athlete_reload_and",
                 "someone else changed this athlete — reload and try again",
@@ -949,14 +969,14 @@ export const updateAthlete = api(
             // edit permission may (a desk user who cannot read the note must not overwrite it).
             if (
               req.patch.medicalNotes !== undefined &&
-              !can(a, "medical.profile.edit", athlete.scopePath)
+              !can(a, "medical.profile.edit", athleteRow.scopePath)
             )
               throw coded.permissionDenied(
                 "people_medical_notes_need_medical_staff",
                 "medical notes can only be changed by medical staff",
               );
             const named = PROFILE_FIELDS.filter((f) => req.patch[f] !== undefined);
-            const next = { ...before, ...req.patch };
+            const next = { ...beforeEdit, ...req.patch };
             const errors = validateAthleteDraft(
               "athlete",
               {
@@ -974,25 +994,29 @@ export const updateAthlete = api(
                 "people_invalid_argument",
               );
             const dup = await duplicateOf(em, next);
-            if (dup && dup.id !== athlete.id)
+            if (dup && dup.id !== athleteRow.id)
               throw coded.failedPrecondition(
                 "people_is_already_registered_2",
                 `${next.firstName} ${next.lastName} (${next.dateOfBirth}) is already registered`,
               );
             // Only what the patch names: a field left out keeps exactly what is stored.
-            if (named.includes("firstName")) athlete.firstName = next.firstName.trim();
-            if (named.includes("lastName")) athlete.lastName = next.lastName.trim();
-            if (named.includes("dateOfBirth")) athlete.dateOfBirth = next.dateOfBirth;
-            if (named.includes("gender")) athlete.gender = next.gender;
+            if (named.includes("firstName")) athleteRow.firstName = next.firstName.trim();
+            if (named.includes("lastName")) athleteRow.lastName = next.lastName.trim();
+            if (named.includes("dateOfBirth")) athleteRow.dateOfBirth = next.dateOfBirth;
+            if (named.includes("gender")) athleteRow.gender = next.gender;
             if (named.includes("medicalNotes"))
-              athlete.medicalNotes = next.medicalNotes?.trim() || null;
-            const after = athleteWire(athlete);
-            if (PROFILE_FIELDS.some((f) => before[f] !== after[f])) {
-              athlete.version = before.version + 1;
-              athlete.updatedAt = new Date();
+              athleteRow.medicalNotes = next.medicalNotes?.trim() || null;
+            const after = athleteWire(athleteRow);
+            if (PROFILE_FIELDS.some((f) => beforeEdit[f] !== after[f])) {
+              athleteRow.version = beforeEdit.version + 1;
+              athleteRow.updatedAt = new Date();
             }
             await em.flush();
-            return { athlete, before, ownChild: v.childIds.has(athlete.id) };
+            return {
+              athlete: athleteRow,
+              before: beforeEdit,
+              ownChild: v.childIds.has(athleteRow.id),
+            };
           });
           const after = athleteWire(athlete);
           await recordAudit(a, a.tenantID, {
@@ -1126,7 +1150,7 @@ interface SetStatusRequest {
 
 /** `setAthleteStatus`. `athletes.status` on the athlete; suspend + archive need a reason. */
 export const setAthleteStatus = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:id/status" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/people/athletes/:id/status" },
   async (req: SetStatusRequest): Promise<AthleteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1154,14 +1178,14 @@ export const setAthleteStatus = api(
                 "people_your_role_cannot_change",
                 "your role can't change an athlete's status",
               );
-            const r = await changeStatus(
+            const changed = await changeStatus(
               em,
               athlete,
               req.action as AthleteStatusAction,
               req.reason,
-              actorOf(a),
+              await actorOf(a),
             );
-            return { athlete, ownChild: v.childIds.has(athlete.id), ...r };
+            return { athlete, ownChild: v.childIds.has(athlete.id), ...changed };
           });
           await afterStatus(a, r.athlete, r.from, r.ended, req.reason, req.idempotencyKey);
           await publishAthleteUpdated(a.tenantID, r.athlete.id);
@@ -1181,7 +1205,7 @@ interface BulkRequest {
 
 /** One action on many athletes; each succeeds or fails on its own. */
 export const bulkUpdateAthletes = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes/bulk" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/athletes/bulk" },
   async (req: BulkRequest): Promise<BulkResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1243,7 +1267,7 @@ export const bulkUpdateAthletes = api(
                       athlete,
                       act.action as AthleteStatusAction,
                       act.reason,
-                      actorOf(a),
+                      await actorOf(a),
                     )),
                   };
                 });
@@ -1261,17 +1285,17 @@ export const bulkUpdateAthletes = api(
                   await lockTeam(em, team.id);
                   const { why } = await enrollmentBlocker(em, a, athlete, team, {});
                   if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-                  const e = await createEnrollment(
+                  const enrollment = await createEnrollment(
                     em,
                     a.tenantID,
                     athlete,
                     team,
                     {},
-                    actorOf(a),
+                    await actorOf(a),
                     activeTeamIds.length > 0,
                   );
                   await em.flush();
-                  return e;
+                  return enrollment;
                 });
                 await publishEnrollment(a.tenantID, e, "started");
                 await recordAudit(a, a.tenantID, {
@@ -1317,7 +1341,7 @@ const IMPORT_LABEL = "Athlete import";
  * and the response carries `queued: true` and the job to follow in the notification centre.
  */
 export const importAthletes = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes/import" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/athletes/import" },
   async (req: ImportRequest): Promise<ImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1492,7 +1516,7 @@ async function commitAthleteImport(
   const failed: { line: number; reason: string }[] = [];
   const incomplete: { line: number; reason: string }[] = [];
   const scope = await homeScope(a, "athletes.import");
-  const by = actorOf(a);
+  const by = await actorOf(a);
   for (const r of report.rows) {
     // V2: rows an earlier attempt of this job finished are skipped on a resume.
     if (rows.run.finishedEarlier(r.line, r.row !== null)) continue;
@@ -1730,7 +1754,7 @@ export async function archiveOneAthlete(
     if (athlete.status === "archived") return null;
     return {
       athlete,
-      ...(await changeStatus(em, athlete, "archive", reason, actorOf(a))),
+      ...(await changeStatus(em, athlete, "archive", reason, await actorOf(a))),
     };
   });
   if (r) await afterStatus(a, r.athlete, r.from, r.ended, reason, null);
@@ -1747,7 +1771,7 @@ interface ArchiveRequest {
  * succeeds or fails on its own; an already-archived athlete succeeds (no-op).
  */
 export const archiveAthletes = api(
-  { expose: true, auth: true, method: "POST", path: "/people/archive/athletes" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/archive/athletes" },
   async (req: ArchiveRequest): Promise<ArchiveResultWire> =>
     guard(async () => {
       const a = tenantCaller();

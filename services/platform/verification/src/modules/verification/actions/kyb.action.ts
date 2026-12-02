@@ -184,7 +184,7 @@ async function linkParty(
 }
 
 export const openBusinessCase = api(
-  { expose: true, auth: true, method: "POST", path: "/verification/business" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/verification/business" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<BusinessCaseWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
@@ -258,7 +258,7 @@ export const openBusinessCase = api(
 );
 
 export const getBusinessCase = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/business" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/verification/business" },
   async (): Promise<BusinessCaseWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
@@ -306,7 +306,13 @@ async function requireVerifiableMember(
 }
 
 export const addBusinessParty = api(
-  { expose: true, auth: true, method: "POST", path: "/verification/business/parties" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/verification/business/parties",
+  },
   async (req: AddPartyRequest): Promise<BusinessCaseWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
@@ -404,6 +410,7 @@ interface LinkPartyRequest {
 export const linkBusinessParty = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/verification/business/parties/:partyId/link",

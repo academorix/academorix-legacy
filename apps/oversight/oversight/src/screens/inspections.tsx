@@ -28,6 +28,12 @@ import {
   usePublishListOrder,
   PageHeader,
   PageShell,
+  ALL,
+  Filters,
+  type ResourceFilter,
+  ResourceTable,
+  type ResourceColumn,
+  type RowAction,
 } from "@academorix/console-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { NoFiguresYet, useFirstFigures } from "@/components/first-run/first-run";
@@ -39,12 +45,6 @@ import {
   useFindingsText,
   VisitChip,
 } from "@/components/kit/kit";
-import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
-import {
-  ResourceTable,
-  type ResourceColumn,
-  type RowAction,
-} from "@/components/kit-console/resource-table";
 import { useOffices } from "@/components/map-filters/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet/plan-inspection-sheet";
 import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";

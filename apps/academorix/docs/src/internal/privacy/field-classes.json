@@ -9,16 +9,16 @@
   "secret"
  ],
  "summary": {
-  "services": 46,
+  "services": 47,
   "servicesWithClasses": 10,
-  "entities": 446,
-  "fields": 5303,
-  "classed": 1246,
+  "entities": 451,
+  "fields": 5394,
+  "classed": 1280,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 15,
-   "internal": 1139,
+   "internal": 1173,
    "personal": 57,
    "special": 29,
    "secret": 6
@@ -351,7 +351,7 @@
   "academorix/people": {
    "file": null,
    "entities": 25,
-   "fields": 354
+   "fields": 361
   },
   "academorix/reports": {
    "file": null,
@@ -510,8 +510,8 @@
   },
   "care/safety": {
    "file": null,
-   "entities": 21,
-   "fields": 238
+   "entities": 22,
+   "fields": 245
   },
   "comms/showcase": {
    "file": "services/comms/showcase/src/database/entities/field-classes.ts",
@@ -652,7 +652,7 @@
   "community/community": {
    "file": null,
    "entities": 14,
-   "fields": 182
+   "fields": 187
   },
   "competitions/competition": {
    "file": null,
@@ -767,6 +767,54 @@
       "retainUntil": "internal",
       "toldPresent": "internal",
       "visitRef": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AuthorityApprovalRow": {
+     "table": "authority_approvals",
+     "fields": {
+      "actionKind": "internal",
+      "actionStep": "internal",
+      "applicationAt": "internal",
+      "applicationReason": "internal",
+      "applicationState": "internal",
+      "authorityId": "internal",
+      "closedAt": "internal",
+      "expiresAt": "internal",
+      "governs": "internal",
+      "id": "internal",
+      "method": "internal",
+      "payload": "internal",
+      "requestedAt": "internal",
+      "requestedBy": "internal",
+      "requestedByRole": "internal",
+      "requesterNote": "internal",
+      "revision": "internal",
+      "ruleId": "internal",
+      "seq": "internal",
+      "state": "internal",
+      "subjectAcademyRef": "internal",
+      "subjectId": "internal",
+      "subjectKind": "internal",
+      "withdrawnKey": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AuthorityApprovalStepRow": {
+     "table": "authority_approval_steps",
+     "fields": {
+      "approvalId": "internal",
+      "approverRole": "internal",
+      "authorityId": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "decidedKey": "internal",
+      "decidedRole": "internal",
+      "idx": "internal",
+      "reason": "internal",
+      "state": "internal"
      },
      "missing": [],
      "unknown": []
@@ -891,7 +939,7 @@
   "platform/ai": {
    "file": null,
    "entities": 13,
-   "fields": 124
+   "fields": 125
   },
   "platform/audit": {
    "file": null,
@@ -1865,6 +1913,11 @@
     }
    },
    "unknownEntities": []
+  },
+  "workforce/payroll": {
+   "file": null,
+   "entities": 2,
+   "fields": 37
   },
   "workforce/workforce": {
    "file": "services/workforce/workforce/src/database/entities/field-classes.ts",

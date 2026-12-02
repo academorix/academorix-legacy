@@ -19,7 +19,8 @@ import {
   type StoredFileWire,
 } from "./api.action";
 import { recordAudit, recordSystemAudit } from "../functions/audit-publish.function";
-import { careFiles, errorClass, variantKey, variantMime } from "../services/bucket.service";
+import { errorClass, variantKey, variantMime } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { idempotencyStore } from "../../../infra/cache";
 import { isDerivable } from "../../images/listeners/derive.listener";
 import { FileRow, type FileEntity } from "../../../database/entities/entities";
@@ -30,7 +31,7 @@ import { copyRefusedForNotice, copySourceOf, familyVisibleTarget } from "./notic
 import { getOrm } from "../../../database/orm";
 import { sha256Of } from "../functions/reuse.function";
 import { hashRecordingAllowed } from "./staff-photo-hash";
-import { refuseStaffPhotoCopy } from "./staff-photo-hashes";
+import { refuseStaffPhotoCopy, refuseStaffPhotoCopyRow } from "./staff-photo-hashes";
 import {
   DEFAULT_MEDIA_TAKEDOWN_DAYS,
   MEDIA_TAKEDOWN_DAYS_RANGE,
@@ -351,7 +352,7 @@ const takedownChanges = (f: FileEntity, deleteAfter: Date, sourceOf: Map<string,
  * out); follow `nextCursor` until it is null.
  */
 export const mediaLibrary = api(
-  { expose: true, auth: true, method: "GET", path: "/files/media" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/files/media" },
   async (req: {
     purpose?: Query<"purpose">;
     cursor?: Query<"cursor">;
@@ -450,7 +451,13 @@ async function listLibrary(
  * take-down of the same item answers as the first did.
  */
 export const takeDownMedia = api(
-  { expose: true, auth: true, method: "POST", path: "/files/media/:fileId/takedown" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/files/media/:fileId/takedown",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     fileId: string;
@@ -530,7 +537,7 @@ export const takeDownMedia = api(
  * service attaches it, and remembers its source so a take-down reaches it.
  */
 export const copyLibraryMedia = api(
-  { expose: true, auth: true, method: "POST", path: "/files/media/:fileId/copy" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/files/media/:fileId/copy" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     fileId: string;
@@ -646,6 +653,21 @@ export const copyLibraryMedia = api(
             await careFiles.remove(key).catch(() => undefined);
             throw e;
           });
+          // ACA-2993 item 7: the check above ran before the insert transaction; once the row
+          // exists the sweep covers any later change, so a second look now leaves no gap.
+          if (familyVisibleTarget(req.purpose))
+            await refuseStaffPhotoCopyRow(
+              a,
+              {
+                copyId: row.id as string,
+                objectKey: key,
+                sourceId: src.id as string,
+                purpose: req.purpose,
+                mime,
+              },
+              bytes,
+              req.idempotencyKey,
+            );
           await recordAudit(a, a.tenantID, {
             action: "file.uploaded",
             scopePath: a.grantedPaths[0] ?? "",

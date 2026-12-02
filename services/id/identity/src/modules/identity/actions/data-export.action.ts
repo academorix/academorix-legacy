@@ -28,7 +28,6 @@ import {
 } from "../../../infra/topics";
 import { activeMembershipsOf } from "../services/membership-store.service";
 import { accountExports } from "../../../infra/buckets";
-export { accountExports };
 
 /*
  * Account data export (spec 057 V.30): `POST /identity/me/data-export` queues a copy of
@@ -119,7 +118,7 @@ function statusOf(last: Row | null, cooldownHours: number, now: Date): DataExpor
 
 /** `GET /identity/me/data-export` — the member's last request and when they may ask again. */
 export const dataExportStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me/data-export" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/me/data-export" },
   async (): Promise<DataExportStatusWire> =>
     guard(async () => {
       const a = caller();
@@ -133,7 +132,7 @@ export const dataExportStatus = api(
  * to their account address. Refused (`resource_exhausted`) inside the cooldown.
  */
 export const requestDataExport = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/data-export" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/identity/me/data-export" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<DataExportStatusWire> =>
     guard(async () => {
       const a = caller();

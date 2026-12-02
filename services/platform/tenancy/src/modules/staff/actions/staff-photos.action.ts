@@ -65,6 +65,7 @@ import {
   nextWatermark,
 } from "../../tenancy/actions/staff-photo-leaver-window";
 import { gate } from "../../tenancy/actions/gate";
+import { callerName } from "../../tenancy/actions/caller-name";
 
 /*
  * Staff official photos (owner decision 2026-11-14; apps/academorix/docs/src/internal/standards/ui.md "Avatars" › "Staff
@@ -401,7 +402,7 @@ async function modeOf(tenantId: string): Promise<StaffPhotoMode> {
 const REUSE_MARGIN_MS = 30_000;
 const LINK_CACHE_MAX = 2_000;
 const linkCache = new Map<string, { url: string; expiresAt: string }>();
-const linkKey = (tenantId: string, fileId: string, size: Size) => `${tenantId}|${fileId}|${size}`;
+const linkKey = (tenantId: string, id: string, size: Size) => `${tenantId}|${id}|${size}`;
 
 /** Tests: forget every reusable link. */
 export const _resetStaffPhotoLinks = () => linkCache.clear();
@@ -467,6 +468,23 @@ async function soleReviewer(a: Caller): Promise<boolean> {
 
 async function rootPath(em: EntityManager) {
   return (await em.findOne(ScopeRow, { parentId: null }))?.path ?? "";
+}
+
+/**
+ * Ask the files service to run this academy's notice sweep now (ACA-2993 item 5), so the library
+ * copies of a photo that was just withdrawn, replaced, removed or whose person left are held at
+ * once and not at the next 5-minute sweep. Best effort and never blocks the change: a failure is
+ * logged and the cron sweep catches up. Called as the system for the academy (a subscription or a
+ * cron has no caller); files runs it only for the academy in that session.
+ */
+async function sweepFilesNow(tenantId: string): Promise<void> {
+  try {
+    await files.noticeHoldSweepNow({ authData: system(tenantId) });
+  } catch (e) {
+    warn("staff photo: the files notice sweep could not be started; the cron sweep catches up", {
+      reason: e instanceof Error ? e.message : String(e),
+    });
+  }
 }
 
 const changed = (tenantId: string, path: string, staffId: string) =>
@@ -713,7 +731,7 @@ async function isErased(userId: string): Promise<boolean> {
 
 /** `GET /tenancy/staff/me/photo` — the caller's own official photo in this academy. */
 export const myStaffPhoto = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff/me/photo" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/staff/me/photo" },
   async (): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -732,7 +750,7 @@ export const myStaffPhoto = api(
  * included.
  */
 export const submitMyStaffPhoto = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/me/photo" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/tenancy/staff/me/photo" },
   async (req: Idem & { fileId: string | null }): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -785,7 +803,7 @@ export async function ownStaffRecordFor(a: Caller): Promise<string> {
       : await ensureOwnStaffRecord(
           em,
           a,
-          { name: a.displayName, ...titleFor(a), email: null },
+          { name: await callerName(a), ...titleFor(a), email: null },
           { staffVerified: true },
         );
     return record;
@@ -835,7 +853,7 @@ async function submit(a: Caller, id: string, idempotencyKey: string): Promise<st
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.submitted",
     scopePath: out.path,
-    target: { type: "staff", id: staffId, label: a.displayName },
+    target: { type: "staff", id: staffId, label: await callerName(a) },
     changes: [
       { field: "status", before: out.before, after: "pending", class: "public" },
       { field: "replacedWaiting", after: out.replaced, class: "public" },
@@ -875,10 +893,11 @@ async function withdraw(a: Caller, idempotencyKey: string) {
   if (!out) return;
   await flushDoomed(a.tenantID, out.staffId);
   await changed(a.tenantID, out.path, out.staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.withdrawn",
     scopePath: out.path,
-    target: { type: "staff", id: out.staffId, label: a.displayName },
+    target: { type: "staff", id: out.staffId, label: await callerName(a) },
     changes: [{ field: "status", before: "pending", after: out.after, class: "public" }],
     idempotencyKey,
   });
@@ -895,7 +914,7 @@ async function withdraw(a: Caller, idempotencyKey: string) {
  * The answer is always the caller's photo as it is now, a retry included.
  */
 export const removeMyStaffPhoto = api(
-  { expose: true, auth: true, method: "DELETE", path: "/tenancy/staff/me/photo" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/tenancy/staff/me/photo" },
   async (req: Idem): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -943,6 +962,7 @@ async function removeOwnApproved(a: Caller, idempotencyKey: string) {
   await raceAt("remove:after-commit", a.tenantID);
   await flushDoomed(a.tenantID, out.staffId);
   await changed(a.tenantID, out.path, out.staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.removed",
     scopePath: out.path,
@@ -965,7 +985,7 @@ async function removeOwnApproved(a: Caller, idempotencyKey: string) {
  * are 5-minute links to the derived copies (signed in batches, so every row gets its picture).
  */
 export const staffPhotoQueue = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff/photos" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/staff/photos" },
   async (req: { status?: Query<"status"> }): Promise<StaffPhotoQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -995,7 +1015,13 @@ export const staffPhotoQueue = api(
  * The answer is the row as it is now (a retry included).
  */
 export const reviewStaffPhoto = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/staff/:staffId/photo/review" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/staff/:staffId/photo/review",
+  },
   async (
     req: Idem & {
       staffId: string;
@@ -1094,6 +1120,7 @@ async function decide(
   });
   await flushDoomed(a.tenantID, s.staffId);
   await changed(a.tenantID, path, s.staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: req.decision === "approve" ? "staff_photo.approved" : "staff_photo.rejected",
     scopePath: path,
@@ -1138,7 +1165,13 @@ async function decide(
  * null (no file id leaves tenancy). Replaces the retired admin-set `profile_photo` (2026-11-14).
  */
 export const setStaffPhoto = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/:staffId/photo" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/staff/:staffId/photo",
+  },
   async (
     req: Idem & { staffId: string; fileId: string | null },
   ): Promise<{ staffId: string; photoFileId: string | null }> =>
@@ -1192,6 +1225,7 @@ async function removeAll(a: Caller, staffId: string, name: string, path: string,
   await raceAt("remove:after-commit", a.tenantID);
   await flushDoomed(a.tenantID, staffId);
   await changed(a.tenantID, path, staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.removed",
     scopePath: path,
@@ -1263,6 +1297,7 @@ async function addForStaff(
   });
   await flushDoomed(a.tenantID, s.staffId);
   await changed(a.tenantID, path, s.staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.approved",
     scopePath: path,
@@ -1308,6 +1343,7 @@ const NO_STORE = "private, no-store";
 export const staffPhotoLinks = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1448,6 +1484,8 @@ async function applyMembership(
   });
   for (const r of [...out.back, ...out.left])
     await changed(tenantId, out.path, toPublicId("staff", r.staff_id));
+  // One sweep for the whole batch: leavers' library copies are held at once, a return's restored.
+  if (out.back.length || out.left.length) await sweepFilesNow(tenantId);
   return { left: out.left.length, back: out.back.length };
 }
 
@@ -1736,8 +1774,10 @@ async function auditClaimed(
   reason: string,
   dedupe: string,
 ) {
+  let any = false;
   for (const r of rows) {
     if (!r.approved_file_id && !r.pending_file_id) continue;
+    any = true;
     const staffId = toPublicId("staff", r.staff_id);
     await changed(tenantId, path, staffId);
     await recordSystemAudit(tenantId, SYSTEM, {
@@ -1749,6 +1789,8 @@ async function auditClaimed(
       dedupeKey: `staff_photo.removed:${dedupe}:${staffId}`,
     });
   }
+  // One sweep for the batch (ACA-2993 item 5).
+  if (any) await sweepFilesNow(tenantId);
 }
 
 /**

@@ -52,6 +52,17 @@ Read `apps/academorix/docs/src/internal/standards/ui.md`, `apps/academorix/docs/
    code, the other thirteen languages are produced by the translation run: a new key is added to
    `en` and `ar` only); dates and numbers through `useFmt()`. Logical `ms-` / `pe-` classes;
    geography never mirrors.
+5-bis. **The strings load in two parts** (ACA-836; the console's mechanism, `@academorix/i18n/strings`): the core
+   (`shell`, 11 KiB gzip in English) holds the keys the files `main.tsx` reaches by static imports name (the
+   sign-in page, the frame, the public pages, the words an authority's terms are built from); the rest holds every
+   other key. English's core is preloaded by `index.html`; every lazy module that reads the rest has its `import()`
+   rewritten by `src/build/catalogue-strings.plugin.ts` to resolve only once the rest is in (English and the active
+   language), so a lazy screen suspends behind its own skeleton and never paints a raw key or shifts. A screen
+   needs nothing for this: write a key as a literal (or a template with a literal head, `oversight.role.${role}`)
+   so the scan sees it; a key it cannot see shows nothing and asks for every part (`OversightI18n`'s
+   `missingText`). Never import a catalogue file, `virtual:oversight-ns/*` or `import.meta.glob` a catalogue in a
+   screen: read words through `useT()`. `scripts`-side: `check oversight-bundle-budget` reports initial, total and
+   "per user" (app code + English + the worst other language; every language stays in the total).
 5a. **Fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr, es, pt-BR, de, tr; the
     landing page's and the console's list). One registry, `src/functions/locales.function.ts`: code, own-script
     name (never a flag), direction (ar, ur, fa run right to left), script, Beta flag (every language
@@ -120,12 +131,18 @@ Read `apps/academorix/docs/src/internal/standards/ui.md`, `apps/academorix/docs/
 13. **Pages and lists use the shared console kit (`@academorix/console-kit`,
     `packages/platform/console-kit`)**: `PageShell`, `PageHeader`, `SubPageHeader` (through the
     router wrapper `components/sub-page-header.tsx`), `IconButton`, `EmptyState`, the status chips,
-    `InlineHelp` / `LockedReason` / `LabelWithHelp`, `RecordPager` and the list order come from the
-    kit, which speaks through `ConsoleKitProvider` (mounted once in `Host` by
-    `components/console-kit-text.tsx`, words under `oversight.kit.*`). The list parts still in
-    `src/components/kit-console/` are local copies waiting for their move (ACA-1292): every file
-    there starts with "Local copy: to be replaced by the shared UI kit after launch (see
-    apps/academorix/console/src/components/<path>)". Never a second copy of a kit part; never import from
+    `InlineHelp` / `LockedReason` / `LabelWithHelp`, `RecordPager`, the list order and the list
+    parts (`ResourceTable`, `SummaryTable`, `Filters`, `LoadMoreFoot` / `PageSizePicker`, the
+    column customizer, `CardRow`, `MenuButton`, the cursor-list rules and the table memory) come
+    from the kit, which speaks through `ConsoleKitProvider` (mounted once in `Host` by
+    `components/academies-switch/console-kit-text.tsx`, words under `oversight.kit.*`). The same
+    provider lends the kit's list parts Oversight's own pieces (`ConsoleKitParts`: `ErrorState`,
+    `OfflineState`, the paused `StaleLine`, `Picker`, `OverlaySheet`) and the person's density.
+    Oversight keeps two thin wrappers over kit parts: `components/error-state/error-state.tsx`
+    (reads the error with `functions/error-view.function.ts`, step-up and the server's wait, then
+    draws the kit's `ErrorNote`) and `hooks/use-cursor-list.ts` (`useOversightInfiniteList` into the
+    kit's `useCursorListView`). Every kit-console local copy has moved (ACA-1292); there is no
+    `components/kit-console/` any more. Never a second copy of a kit part; never import from
     `apps/academorix/console` and never depend on `@figentra/ui`. Bring a console primitive over only when a
     screen needs it, under the same name; leave out console-only wiring (Refine, tenancy, the
     command menu) and say so in the file's head.
@@ -133,8 +150,8 @@ Read `apps/academorix/docs/src/internal/standards/ui.md`, `apps/academorix/docs/
       read) and one `PageHeader`; a page with no place in the rail (an academy, a case, a
       request, a shared record, the minister's report) opens with `SubPageHeader`.
     - A fixed, read-only table (a few rows of a figure, a comparison, a chart's "Show as table") is
-      `SummaryTable` (the console's name and props: `columns` of `{ id, header, cell, align }`; local copy
-      in `kit-console/summary-table.tsx`, with the row action and phone-scroll additions). Never a raw
+      `SummaryTable` (the console's name and props: `columns` of `{ id, header, cell, align }`; the kit's
+      part, with the row action and phone-scroll additions). Never a raw
       `<table>` or a hand-built HeroUI `Table` (`scripts/check-console-rules.mjs`).
     - A list of records is `ResourceTable`: the page owns search, filters and sort, and reads its
       rows with `useCursorList(root, method, input, { tableId, getId })` (cursor paging over

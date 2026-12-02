@@ -9,12 +9,11 @@
 import {
   ACADEMY_PLANS,
   ACADEMY_PLAN_IDS,
-  AI_TOKEN_CREDITS_PER_MONTH,
-  SIDEKICK_PACKS,
   SIDEKICK_PACK_IDS,
   type AcademyPlanId,
 } from "../../../../../functions/marketing/plan-facts.function";
 
+import { planValue } from "../../../prices/plan-tokens";
 import { price as priceTok } from "../../../prices/tokens.constant";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
@@ -22,9 +21,9 @@ import { DATA_LOCATION } from "@academorix/domain/company-facts";
 const DL_EN = DATA_LOCATION.en;
 const DL_RU = DATA_LOCATION.ru;
 
-const en = (v: number) => v.toLocaleString("en-US");
-const n = (v: number) => v.toLocaleString("ru-RU");
-const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
+/** The plan-value tokens the document prints: a plan's AI credits, a pack's size. */
+const credits = (p: AcademyPlanId) => planValue(`${p}.ai_credits`);
+const packSize = (id: (typeof SIDEKICK_PACK_IDS)[number]) => planValue(`pack.${id}.units`);
 const packPrice = (id: (typeof SIDEKICK_PACK_IDS)[number]) => priceTok(`pack.${id}`);
 /** The English plan price the document prints: a price token ("from <token>" for Enterprise). */
 const planPrice = (p: AcademyPlanId) => priceTok(`plan.${p}.month`);
@@ -35,9 +34,7 @@ void plan;
 
 /** "500 credits for <price>, 2,000 for <price>, …" (English, as the document builds it). */
 const enPacks = SIDEKICK_PACK_IDS.map((id, i) =>
-  i === 0
-    ? `${en(SIDEKICK_PACKS[id].credits)} credits for ${packPrice(id)}`
-    : `${en(SIDEKICK_PACKS[id].credits)} for ${packPrice(id)}`,
+  i === 0 ? `${packSize(id)} credits for ${packPrice(id)}` : `${packSize(id)} for ${packPrice(id)}`,
 ).join(", ");
 
 export const STRINGS: Record<string, string> = {
@@ -108,8 +105,8 @@ export const STRINGS: Record<string, string> = {
   "Nothing is sent without a person approving it":
     "Ничего не отправляется без утверждения человеком",
   "On every plan, with a monthly allowance": "На каждом тарифе, с месячным лимитом",
-  "Every plan includes AI credits each month. A typical answer uses 2 or 3 credits, and the 15-day trial includes credits too.":
-    "Каждый тариф включает ИИ-кредиты на месяц. Обычный ответ расходует 2–3 кредита, и 15-дневный пробный период тоже включает кредиты.",
+  "Every plan includes AI credits each month. A typical answer uses 2 or 3 credits, and the {{plan:trial.days}}-day trial includes credits too.":
+    "Каждый тариф включает ИИ-кредиты на месяц. Обычный ответ расходует 2–3 кредита, и {{plan:trial.days}}-дневный пробный период тоже включает кредиты.",
   "Unused credits don't roll over": "Неиспользованные кредиты не переносятся",
   "An owner can set a lower monthly cap": "Владелец может задать меньший месячный лимит",
   "Running out pauses the Assistant, and nothing else":
@@ -160,7 +157,7 @@ export const STRINGS: Record<string, string> = {
   "Message text": "Текст сообщений",
   // Computed from the price book, like the document.
   [AI_PLANS_ANSWER]: `Все тарифы. В ${plan("starter")} — ${credits("starter")} кредитов в месяц, в ${plan("pro")} — ${credits("pro")}, в ${plan("business")} — ${credits("business")}, в ${plan("enterprise")} — ${credits("enterprise")}. Неиспользованные кредиты не переносятся, а дополнительные пакеты можно докупить.`,
-  [`Extra packs: ${enPacks}`]: `Дополнительные пакеты: ${SIDEKICK_PACK_IDS.map((id, i) => (i === 0 ? `${n(SIDEKICK_PACKS[id].credits)} кредитов за ${packPrice(id)}` : `${n(SIDEKICK_PACKS[id].credits)} за ${packPrice(id)}`)).join(", ")}`,
+  [`Extra packs: ${enPacks}`]: `Дополнительные пакеты: ${SIDEKICK_PACK_IDS.map((id, i) => (i === 0 ? `${packSize(id)} кредитов за ${packPrice(id)}` : `${packSize(id)} за ${packPrice(id)}`)).join(", ")}`,
   ...Object.fromEntries(
     ACADEMY_PLAN_IDS.map((p) => [
       enPlanPrice(p),

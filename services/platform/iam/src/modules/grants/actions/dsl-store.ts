@@ -22,11 +22,14 @@
  */
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { warn } from "encore.dev/log";
+import { identity } from "~encore/clients";
 
 import {
   academyWide,
   DSL_ROLE,
   isDslHolderGrant,
+  isRotaLeadGrant,
   type ConfirmationFact,
   type ConfirmationStatus,
   type ConfirmationVia,
@@ -151,8 +154,25 @@ export async function dslHolders(
     [DSL_ROLE],
   );
   return new Set(
-    rows.map(heldFact).flatMap((g) => (isDslHolderGrant(g, rootPath, now) ? [g.userId] : [])),
+    rows
+      .map(heldFact)
+      .flatMap((g) => (isDslHolderGrant(g, { scopePath: rootPath }, now) ? [g.userId] : [])),
   );
+}
+
+/**
+ * The academy's safeguarding lead rota as iam sees it (ACA-3088): everyone whose `dsl` grant leads
+ * some node of the academy, decided at that grant's own node by the shared lead rule
+ * (`isRotaLeadGrant`). A root lead and a branch lead are both on it; a conditioned grant (no case to
+ * test its conditions against) or one not in force is not. Safety's rota check compares its
+ * `dsl_rota` with this set.
+ */
+export async function rotaLeads(em: EntityManager, now: Date): Promise<Set<string>> {
+  const rows = await em.execute<GrantSqlRow[]>(
+    `SELECT ${GRANT_COLS} FROM grants WHERE role = ? AND revoked_at IS NULL`,
+    [DSL_ROLE],
+  );
+  return new Set(rows.map(heldFact).flatMap((g) => (isRotaLeadGrant(g, now) ? [g.userId] : [])));
 }
 
 /** A stored grant as the staff and lead checks read it (its node and conditions too, ACA-2910). */
@@ -188,7 +208,27 @@ export async function dslGrantEdges(em: EntityManager): Promise<DslGrantEdge[]> 
   }));
 }
 
-/** Owners and admins on the academy root itself, in force, unconditioned: who hears about the lead (never a branch admin). */
+/** Identity's answer to "who of these is an ACTIVE member of this academy" (at most 500 ids). */
+const ACTIVE_MEMBERS_MAX = 500;
+
+/**
+ * The ids among `ids` who are ACTIVE members of the caller's academy (ACA-2911): identity's
+ * membership is the source of truth for who belongs, so a removed or suspended member whose grant is
+ * still in force is not one. Ids past the answer's limit are left out (fail closed). Throws when
+ * identity can't be read: the caller decides whether that fails the call or just the notice.
+ */
+export async function activeMemberIds(ids: readonly string[]): Promise<Set<string>> {
+  const unique = [...new Set(ids)].slice(0, ACTIVE_MEMBERS_MAX);
+  if (unique.length === 0) return new Set();
+  const { members } = await identity.activeMembers({ userIds: unique });
+  return new Set(members.map((m) => m.userId));
+}
+
+/**
+ * Owners and admins on the academy root itself, in force, unconditioned, and still active members
+ * of the academy (ACA-2911): who hears about the lead (never a branch admin, never a removed
+ * member). Notices are best effort: identity unreachable answers nobody, with ids never logged.
+ */
 export async function academyNoticeRecipients(
   em: EntityManager,
   rootPath: string,
@@ -197,7 +237,16 @@ export async function academyNoticeRecipients(
   const rows = await em.execute<GrantSqlRow[]>(
     `SELECT ${GRANT_COLS} FROM grants WHERE role IN ('owner', 'admin') AND revoked_at IS NULL`,
   );
-  return academyWide(rows.map(heldFact), ["owner", "admin"], rootPath, now);
+  const wide = academyWide(rows.map(heldFact), ["owner", "admin"], rootPath, now);
+  try {
+    const active = await activeMemberIds(wide);
+    return wide.filter((id) => active.has(id));
+  } catch (e: unknown) {
+    warn("iam: membership not read for a dsl notice", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return [];
+  }
 }
 
 /**
@@ -231,7 +280,14 @@ export async function academyOwnership(
     createdBy: r.created_by ? toPublicId("user", r.created_by) : null,
     createdAt: new Date(r.created_at),
   }));
-  return { owners: new Set(academyWide(ownerGrants, ["owner"], rootPath, now)), ownerGrants };
+  // ACA-2911: an owner is an active member too. Identity unreachable throws (an owner set read
+  // as empty would hand a one-owner academy to Ops), so the call fails instead of guessing.
+  const wide = academyWide(ownerGrants, ["owner"], rootPath, now);
+  const active = await activeMemberIds([...wide, ...ownerGrants.map((g) => g.userId)]);
+  return {
+    owners: new Set(wide.filter((id) => active.has(id))),
+    ownerGrants: ownerGrants.filter((g) => active.has(g.userId)),
+  };
 }
 
 /** One stored confirmation request (ids as text). */

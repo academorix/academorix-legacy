@@ -45,6 +45,7 @@ import {
   emailStepUpFlagOn,
   emailUnlockEscape,
 } from "../../identity/actions/step-up-email-rule";
+import { sessionIdOf } from "../../identity/actions/session-ref";
 
 /*
  * Step-up (apps/academorix/docs/src/internal/policies/tenant-erasure.md, row 7.10): a signed-in member proves a second factor
@@ -142,7 +143,7 @@ export const STEP_UP_LOCKED =
 
 const TOTP = /^\d{6}$/;
 
-const sha = (s: string) => createHash("sha256").update(s).digest();
+const _sha = (s: string) => createHash("sha256").update(s).digest();
 // A keyed hash of the code with the member AND the session in it (a bare SHA-256 of six digits would be
 // guessed offline from a leaked cache entry). Without a configured key (local runs, tests) a per-process one.
 let localKey: Buffer | null = null;
@@ -236,7 +237,7 @@ export const stepUp = api(
           "identity_not_available_in_support_session",
           "not available in a support session",
         );
-      const sessionId = a.sessionID;
+      const sessionId = sessionIdOf(a);
       if (!sessionId)
         throw coded.failedPrecondition(
           "identity_sign_in_again_to_confirm",
@@ -269,7 +270,7 @@ export const stepUp = api(
                    (SELECT count(*)::int FROM backup_codes b
                      WHERE b.user_id = u.id AND b.used_at IS NULL AND NOT b.pending) AS codes
             FROM session s JOIN "user" u ON u.id = s."userId"
-            WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
+            WHERE s.id = ${sessionIdOf(a)} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
           if (!row)
             throw coded.unauthenticated(
               "identity_session_has_ended_sign_in_again",
@@ -324,7 +325,7 @@ export const stepUp = api(
               (pending.ttlMinutes ?? STEP_UP_CODE_TTL_MINUTES) * 60_000;
             // And only the session that asked for it can use it: another session of the member (a
             // stolen one) neither confirms nor burns it.
-            const mine = pending.session === a.sessionID;
+            const mine = pending.session === sessionIdOf(a);
             if (expired) await stepUpCodes.delete({ user: a.userID });
             else if (mine) {
               if (sameHash(pending.codeHash, codeHash(a.userID, sessionId, code))) {
@@ -497,6 +498,7 @@ export interface SendStepUpCodeResponse {
 export const sendStepUpCode = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/step-up/code",
@@ -521,7 +523,7 @@ export const sendStepUpCode = api(
           "step_up_authenticator_required",
           STEP_UP_AUTHENTICATOR_REQUIRED,
         );
-      const sessionId = a.sessionID;
+      const sessionId = sessionIdOf(a);
       if (!sessionId)
         throw coded.failedPrecondition(
           "identity_sign_in_again_to_confirm",
@@ -546,7 +548,7 @@ export const sendStepUpCode = api(
             SELECT u.email, u.locale, u."twoFactorEnabled" AS totp,
                    (SELECT count(*)::int FROM passkey p WHERE p."userId" = u.id) AS passkeys
             FROM session s JOIN "user" u ON u.id = s."userId"
-            WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
+            WHERE s.id = ${sessionIdOf(a)} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
           if (!user)
             throw coded.unauthenticated(
               "identity_session_has_ended_sign_in_again",
@@ -584,7 +586,7 @@ export const sendStepUpCode = api(
           // Asking again at once sends nothing new, but only for the session the mail is bound to.
           if (
             live &&
-            live.session === a.sessionID &&
+            live.session === sessionIdOf(a) &&
             Date.now() - live.sentAt < policy.resendSeconds * 1000
           )
             // The mail on its way keeps the time it was sent with.
@@ -594,7 +596,7 @@ export const sendStepUpCode = api(
           // send allowance.
           if (
             live &&
-            live.session !== a.sessionID &&
+            live.session !== sessionIdOf(a) &&
             Date.now() - live.sentAt <= (live.ttlMinutes ?? STEP_UP_CODE_TTL_MINUTES) * 60_000
           )
             throw coded.permissionDenied(
@@ -649,6 +651,7 @@ export const sendStepUpCode = api(
 export const lockOperatorAuthority = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/operator-session/lock",
@@ -661,9 +664,10 @@ export const lockOperatorAuthority = api(
   }): Promise<{ locked: boolean }> =>
     guard(async () => {
       const a = caller();
-      if (a.actingFor || !a.sessionID) return { locked: false };
-      await lockOperatorSession(a.sessionID);
-      const at = await lockMemberSession(a.sessionID, a.secondFactorAt);
+      const sessionId = sessionIdOf(a);
+      if (a.actingFor || !sessionId) return { locked: false };
+      await lockOperatorSession(sessionId);
+      const at = await lockMemberSession(sessionId, a.secondFactorAt);
       await recordLockEvent(a, "session.locked", lockReasonOf(req.reason), at);
       return { locked: true };
     }),

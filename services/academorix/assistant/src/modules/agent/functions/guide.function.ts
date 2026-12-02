@@ -3,7 +3,7 @@ import {
   GUIDE_MANIFEST,
   planGuide,
   UI_ROUTE_IDS,
-  UI_ROUTES,
+  uiRouteIdsFor,
   type GuideManifestEntry,
   type GuidePlan,
   type UiApp,
@@ -48,9 +48,7 @@ export function anchorCatalogue(
 
 /** The routes of this app (all of them when the app is unknown). */
 export const appRoutes = (app: UiApp | null): string =>
-  UI_ROUTE_IDS.filter((r) => !app || (UI_ROUTES[r].apps as readonly UiApp[]).includes(app)).join(
-    ", ",
-  );
+  (app ? uiRouteIdsFor(app) : UI_ROUTE_IDS).join(", ");
 
 export function guideTool(ctx: {
   can(permission: string): boolean;

@@ -128,7 +128,7 @@ export function renderInApp(
 
 /** `GET /me/marketing/in-app?format=` — the member's newest active banner or pop-up, or null. */
 export const myInAppMessage = api(
-  { expose: true, auth: true, method: "GET", path: "/me/marketing/in-app" },
+  { expose: true, auth: true, method: "GET", path: "/me/marketing/in-app", sensitive: true },
   async (req: { format?: Query<"format"> }): Promise<{ message: MyInAppMessageWire | null }> =>
     guard(async () => {
       const a = me();
@@ -184,7 +184,13 @@ interface InAppEventInputWire extends Idem {
  * Only the caller's own send; anyone else's is not found. Counts and times only.
  */
 export const recordInAppEvent = api(
-  { expose: true, auth: true, method: "POST", path: "/me/marketing/in-app/:sendId/events" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/me/marketing/in-app/:sendId/events",
+  },
   async (req: InAppEventInputWire): Promise<{ recorded: boolean }> =>
     guard(async () => {
       const a = me();
@@ -248,7 +254,7 @@ export const recordInAppEvent = api(
 
 /** `GET /marketing/in-app` — in-app campaigns (newest 200) and live / scheduled / draft per format. */
 export const inAppCampaigns = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/in-app" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/in-app" },
   async (): Promise<InAppCampaignsWire> =>
     guard(async () => {
       const a = me();
@@ -302,6 +308,7 @@ export const inAppCampaigns = api(
 export const inAppResults = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/marketing/campaigns/:campaignId/in-app-results",

@@ -29,7 +29,7 @@ const KEY_ORDER: (keyof EndpointRegistryEntry)[] = [
   "invalidates",
   "idempotent",
   "permission",
-  "sensitive",
+  "specialCategory",
   "audit",
   "tool",
 ];
@@ -94,8 +94,8 @@ export function validateEndpoint(name: string, options: EndpointOptions): string
   }
   if (options.idempotent && options.method === "GET") fail("a GET is not idempotent-keyed");
   if (options.invalidates?.length && !options.resource) fail("invalidates needs a resource");
-  if (options.sensitive && options.tool?.expose)
-    fail("a sensitive endpoint can't be an AI/MCP tool");
+  if (options.specialCategory && options.tool?.expose)
+    fail("a special-category endpoint can't be an AI/MCP tool");
   if (options.tool?.expose && !options.permission) fail("an AI/MCP tool needs a permission");
   return errors;
 }

@@ -13,7 +13,7 @@ import {
   validateCommunityReaction,
   type CommunityState,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { guard } from "#lib/errors";
@@ -65,7 +65,13 @@ import { requireReady } from "./api-posts.action";
 
 /** Comments on a post or a live session, oldest first, replies nested one level. */
 export const communityComments = api(
-  { expose: true, auth: true, method: "GET", path: "/community/comments/:targetType/:targetId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/community/comments/:targetType/:targetId",
+  },
   async (req: { targetType: string; targetId: string }): Promise<{ comments: CommentWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -90,7 +96,7 @@ export const communityComments = api(
 
 /** Comment on a post or a live session, or reply to a top-level comment (`parentCommentId`). */
 export const addComment = api(
-  { expose: true, auth: true, method: "POST", path: "/community/comments" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/community/comments" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     targetType: string;
@@ -160,7 +166,7 @@ export const addComment = api(
               holdReason: st.holdReason,
               authorUserId: a.userID as never,
               authorKind: c.actor.kind,
-              authorName: storedAuthorName(c),
+              authorName: await storedAuthorName(c),
               authorMinor: c.actor.minor,
               body: req.body.trim(),
               involvesMinor: c.actor.minor || t.involvesMinor,
@@ -243,7 +249,13 @@ export async function removeComment(em: Em, m: Comment, by: string, reason: stri
 
 /** The author deletes their comment; its record is kept for the retention period. */
 export const deleteComment = api(
-  { expose: true, auth: true, method: "DELETE", path: "/community/comments/:commentId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/community/comments/:commentId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     commentId: string;
@@ -292,7 +304,7 @@ export const deleteComment = api(
  * only while `comms.crestReaction` is on and the academy has a crest (`crest-reaction.ts`).
  */
 export const setReaction = api(
-  { expose: true, auth: true, method: "PUT", path: "/community/reactions" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/community/reactions" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     targetType: string;
@@ -375,7 +387,7 @@ async function followList(em: Em, c: Ctx): Promise<{ scopePaths: string[] }> {
 
 /** The nodes the caller follows: their posts, stories and live sessions notify the caller. */
 export const communityFollows = api(
-  { expose: true, auth: true, method: "GET", path: "/community/follows" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/follows" },
   async (): Promise<{ scopePaths: string[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -385,7 +397,7 @@ export const communityFollows = api(
 
 /** Follow or unfollow a team, a branch or the academy the caller can see. */
 export const setFollow = api(
-  { expose: true, auth: true, method: "PUT", path: "/community/follows" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/community/follows" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     scopePath: string;
@@ -430,17 +442,68 @@ export const setFollow = api(
 
 // --- blocks ---------------------------------------------------------------------------------------------
 
-async function blockList(em: Em, c: Ctx): Promise<{ blocked: { userId: string; at: string }[] }> {
-  const rows = await em.find(BlockRow, { userId: c.a.userID as never }, { orderBy: { at: "asc" } });
+export interface BlockedWire {
+  userId: string;
+  at: string;
+  /**
+   * The name the member last posted or commented under in this academy, as it was shown then (an
+   * under-18 is first name and last initial); null when they never posted or commented here.
+   * The caller's own list only (ACA-881).
+   */
+  name: string | null;
+  /** What they posted or commented as then: staff, guardian or athlete; null with no name. */
+  kind: string | null;
+}
+
+/** A member's id as the entities type it (parsed, so a malformed id fails here). */
+const userRef = (id: string) => toPublicId("user", fromPublicId("user", id));
+
+/**
+ * The name each member last posted or commented under in this academy: the name every member
+ * of the audience already saw beside that item, never a lookup in another service.
+ */
+async function shownNames(
+  em: Em,
+  userIds: readonly string[],
+): Promise<Map<string, { name: string; kind: string }>> {
+  if (userIds.length === 0) return new Map();
+  const uuids = `{${userIds.map((id) => fromPublicId("user", id)).join(",")}}`;
+  const rows = await em.execute<{ author: string; name: string; kind: string }[]>(
+    `SELECT DISTINCT ON (author_user_id) author_user_id::text AS author, author_name AS name,
+            author_kind AS kind
+       FROM (SELECT author_user_id, author_name, author_kind, created_at FROM posts
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                AND author_user_id = ANY(?::uuid[])
+             UNION ALL
+             SELECT author_user_id, author_name, author_kind, created_at FROM comments
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                AND author_user_id = ANY(?::uuid[])) shown
+      ORDER BY author_user_id, created_at DESC`,
+    [uuids, uuids],
+  );
+  return new Map(rows.map((r) => [toPublicId("user", r.author), { name: r.name, kind: r.kind }]));
+}
+
+async function blockList(em: Em, c: Ctx): Promise<{ blocked: BlockedWire[] }> {
+  const rows = await em.find(BlockRow, { userId: userRef(c.a.userID) }, { orderBy: { at: "asc" } });
+  const names = await shownNames(
+    em,
+    rows.map((r) => r.blockedUserId),
+  );
   return {
-    blocked: rows.map((r) => ({ userId: r.blockedUserId as string, at: r.at.toISOString() })),
+    blocked: rows.map((r) => ({
+      userId: r.blockedUserId,
+      at: r.at.toISOString(),
+      name: names.get(r.blockedUserId)?.name ?? null,
+      kind: names.get(r.blockedUserId)?.kind ?? null,
+    })),
   };
 }
 
-/** The members the caller blocked (ids only: names come from the posts the caller already saw). */
+/** The members the caller blocked, each with the name they were last shown under here. */
 export const communityBlocks = api(
-  { expose: true, auth: true, method: "GET", path: "/community/blocks" },
-  async (): Promise<{ blocked: { userId: string; at: string }[] }> =>
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/blocks" },
+  async (): Promise<{ blocked: BlockedWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
       return run(a, (em, c) => blockList(em, c));
@@ -452,12 +515,12 @@ export const communityBlocks = api(
  * live sessions, and they can no longer comment on the caller's posts. Moderation is unaffected.
  */
 export const setBlock = api(
-  { expose: true, auth: true, method: "PUT", path: "/community/blocks" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/community/blocks" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     userId: string;
     on: boolean;
-  }): Promise<{ blocked: { userId: string; at: string }[] }> =>
+  }): Promise<{ blocked: BlockedWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
       fromPublicId("user", req.userId);
@@ -496,7 +559,7 @@ export const setBlock = api(
 
 /** Accept the community rules (once per version) before the first post or comment. */
 export const acceptRules = api(
-  { expose: true, auth: true, method: "POST", path: "/community/rules/accept" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/community/rules/accept" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     version: number;

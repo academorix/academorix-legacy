@@ -61,7 +61,7 @@ export interface TenantContextWire {
 
 /** `GET /tenancy/tenant-context` — the active tenant with its regions, branches and seasons. */
 export const tenantContext = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/tenant-context" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/tenant-context" },
   async (): Promise<TenantContextWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -99,7 +99,7 @@ const MAX_ARCHIVE = 200;
  * enrolled, or a branch with active teams, is refused with the reason.
  */
 export const archiveStructure = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/archive/:resource" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/archive/:resource" },
   async (req: ArchiveStructureRequest): Promise<ArchiveResultWire> =>
     guard(async () => {
       const a = tenantCaller();

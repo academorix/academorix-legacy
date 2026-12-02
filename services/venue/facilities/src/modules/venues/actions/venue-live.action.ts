@@ -118,7 +118,13 @@ function momentOf(at: string | undefined): number {
 }
 
 export const venueLive = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/live" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/venues/:venueId/live",
+  },
   async (req: { venueId: string; at?: Query<string> }): Promise<VenueLiveWire> =>
     guard(async () => {
       const a = tenantCaller();

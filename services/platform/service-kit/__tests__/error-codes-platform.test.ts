@@ -13,14 +13,12 @@ import { describe, expect, it } from "vitest";
  * they keep their own machine field (`plan_limit`, `plan_status`, `retryAfter` …) and add a code.
  */
 const ROOT = resolve(__dirname, "../../..");
-const LIB_FACTORIES = new Set(["../errors.ts"]);
 
-function sources(dir: string, top = false): string[] {
+function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
     if (e.isDirectory())
       return ["node_modules", "encore.gen", "migrations"].includes(e.name) ? [] : sources(p);
-    if (top && LIB_FACTORIES.has(e.name)) return [];
     return e.name.endsWith(".ts") && !e.name.endsWith(".test.ts") && !e.name.endsWith(".d.ts")
       ? [p]
       : [];
@@ -34,7 +32,8 @@ const WITH_CODE =
   /withCode\(\s*APIError\.\w+\([\s\S]*?\)(?:\.withDetails\([\s\S]*?\))?,\s*"([a-z0-9_]+)"\s*,?\s*\)/g;
 
 describe("stable error codes on every platform 4xx (K1)", () => {
-  const files = [...sources(join(ROOT, "platform")), ...sources(join(ROOT, "lib"), true)];
+  // The shared guards (the old lib/) are platform/service-kit now, so one scan of platform/ covers both.
+  const files = sources(join(ROOT, "platform"));
 
   it("finds the platform and lib sources", () => {
     expect(files.length).toBeGreaterThan(150);
@@ -68,10 +67,7 @@ describe("stable error codes on every platform 4xx (K1)", () => {
   it("every error.code.* translation names a catalogued code and is in en, ar and ru", () => {
     const locale = (l: string) =>
       JSON.parse(
-        readFileSync(
-          join(ROOT, "../../..", "packages/figentra/i18n/assets/lang", `${l}.json`),
-          "utf8",
-        ),
+        readFileSync(join(ROOT, "..", "packages/figentra/i18n/assets/lang", `${l}.json`), "utf8"),
       ) as Record<string, string>;
     const [en, ar, ru] = ["en", "ar", "ru"].map(locale) as [
       Record<string, string>,

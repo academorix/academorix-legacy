@@ -41,7 +41,7 @@ import { caller } from "../../../../../service-kit/authz";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { sendIntents } from "../../../../../service-kit/notify-intents";
 import { authAs } from "../../../../../service-kit/synthetic-auth";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import {
   confirmationUserIds,
   confirmationWire,
@@ -117,7 +117,7 @@ async function tenantOfConfirmation(uuid: string): Promise<string | null> {
 /** The academy's root path, asked of tenancy as the operator inside that academy. */
 async function rootPathOf(a: AuthData, tenantId: string): Promise<string> {
   const root = await tenancy.rootScope({
-    authData: authAs({ tenantID: tenantId, userID: a.userID, name: a.displayName }),
+    authData: authAs({ tenantID: tenantId, userID: a.userID }),
   });
   return root.path;
 }

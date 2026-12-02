@@ -159,7 +159,13 @@ async function settingsWire(
  * switch, and every academy in the caller's reach with whether its website is published.
  */
 export const orgSiteHub = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/website-hub" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/organizations/:id/website-hub",
+  },
   async ({ id }: { id: string }): Promise<OrgHubSettingsWire> =>
     guard(async () => {
       const a = caller();
@@ -194,7 +200,13 @@ const PROBLEM_MESSAGES: Record<string, string> = {
  * with ids and the switch only.
  */
 export const saveOrgSiteHub = api(
-  { expose: true, auth: true, method: "PUT", path: "/organizations/:id/website-hub" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/organizations/:id/website-hub",
+  },
   async (req: Idem & { id: string } & OrgHubSaveInput): Promise<OrgHubSettingsWire> =>
     guard(async () => {
       // The organization guard first (owner / admin, `rename` in orgCan), before any read.
@@ -278,7 +290,7 @@ export const saveOrgSiteHub = api(
             const outside = (prev?.academy_ids ?? []).filter(
               (id) => !reach.has(id) && !input.academyIds.includes(id),
             );
-            const listed = [...input.academyIds, ...outside];
+            const listedIds = [...input.academyIds, ...outside];
             try {
               await em.execute(
                 `INSERT INTO org_site_hubs
@@ -294,7 +306,7 @@ export const saveOrgSiteHub = api(
                   fromPublicId("tenant", stampId),
                   input.slug,
                   input.enabled,
-                  `{${listed.map((t) => fromPublicId("tenant", t)).join(",")}}`,
+                  `{${listedIds.map((t) => fromPublicId("tenant", t)).join(",")}}`,
                   input.enabled ? now : null,
                   a.userID,
                   now,
@@ -312,7 +324,7 @@ export const saveOrgSiteHub = api(
                 );
               throw e;
             }
-            return { prev, listed };
+            return { prev, listed: listedIds };
           });
           const changes = [
             {

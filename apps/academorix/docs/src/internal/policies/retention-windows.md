@@ -67,6 +67,12 @@ earlier than the one they were told when they asked. A longer one only keeps the
   the staff photo purge above (day 30 after leaving, a late return, the account erasure; files `removeStaffPhotoHashes`
   from tenancy's purge), and rows of uploads never attached to a staff record 1 day after their file is gone
   (`ORPHAN_HASH_DAYS`, files backfill cron). Kept in code: they follow the staff photo window, not a setting.
+- **Guardian return hold address key (12 months; people; CTO ruling 1 Dec 2026, DRAFT pending counsel):** the
+  keyed `address_key` on `guardian_return_holds` is cleared 12 months after the hold opened (daily cron
+  `people-return-hold-address-key-purge`, `return-hold-address-key-purge.ts`) and at once when staff confirm the
+  return; the hold row stays (ids, a time, a category) and matches no one. A fixed number in code, not a setting:
+  changing it is an owner and legal decision (counsel has not yet confirmed the period or the lawful basis; see
+  `dpia-pilot-child-data.md` §7).
 - **Logs only:** webhook delivery log (30), website content counts (90).
 - **Contract wording:** "export for 30 days, deleted within 90 days after" in the Terms, the privacy notice and the DPA is
   a contract term, not a purge window in code.

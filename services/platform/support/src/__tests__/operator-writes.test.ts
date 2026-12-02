@@ -92,14 +92,6 @@ const CAPABILITY_WRITES: [string, Call][] = [
   ["issueAcademyInvite", (a) => support.issueAcademyInvite({ email: "x@example.test" }, opts(a))],
   ["markAcademyLive", (a) => support.markAcademyLive(tenantAction(), opts(a))],
   [
-    "operatorDecideRequirement",
-    (a) =>
-      support.operatorDecideRequirement(
-        { idempotencyKey: idem(), itemId: "x", decision: "approve" },
-        opts(a),
-      ),
-  ],
-  [
     "operatorReply",
     (a) => support.operatorReply({ idempotencyKey: idem(), id: "stk_x", body: "x" }, opts(a)),
   ],

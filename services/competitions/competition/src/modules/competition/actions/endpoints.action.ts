@@ -176,7 +176,7 @@ async function visibleFixture(ctx: Ctx, id: string): Promise<{ b: Bundle; f: Fix
 // --- endpoints -----------------------------------------------------------------------------------
 
 export const competitions = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/competitions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/competition/competitions" },
   async (req: {
     status?: Query<"status">;
     sportKey?: Query<"sportKey">;
@@ -408,7 +408,7 @@ export async function finishCreateCompetition(
 
 /** Fixtures (byes left out). Families, athletes and coaches get only their teams' by default. */
 export const fixtures = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/fixtures" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/competition/fixtures" },
   async (req: {
     competitionId?: Query<"competitionId">;
     teamId?: Query<"teamId">;
@@ -449,7 +449,7 @@ export const fixtures = api(
 );
 
 export const fixture = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/fixtures/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/competition/fixtures/:id" },
   async ({ id }: { id: string }): Promise<FixtureDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -477,7 +477,13 @@ interface EnterResultRequest {
  * PBs → card suggestions); a decided knockout round draws the next one.
  */
 export const enterFixtureResult = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/fixtures/:fixtureId/result" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/competition/fixtures/:fixtureId/result",
+  },
   async (req: EnterResultRequest): Promise<EnterResultOutcomeWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -835,7 +841,13 @@ async function manageCompetition(
 
 /** Archives a competition (hidden from lists); unplayed fixtures are cancelled. Idempotent. */
 export const archiveCompetition = api(
-  { expose: true, auth: true, method: "PUT", path: "/competition/competitions/:id/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/competition/competitions/:id/archive",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -866,7 +878,13 @@ interface AddEntryRequest {
  * robin); a gala entry just swims. A cup's bracket is fixed once drawn.
  */
 export const addCompetitionEntry = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/competitions/:id/entries" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/competition/competitions/:id/entries",
+  },
   async (req: AddEntryRequest): Promise<CompetitionDetailWire> =>
     guard(() =>
       manageCompetition(req, "addCompetitionEntry", "competition.entry_added", (ctx, b, out) => {
@@ -963,6 +981,7 @@ export const addCompetitionEntry = api(
 export const withdrawCompetitionEntry = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/competition/competitions/:id/entries/:entryId/withdraw",
@@ -1016,7 +1035,13 @@ export const withdrawCompetitionEntry = api(
  * the competition completes once nothing is left to play. A cup tie can't be cancelled.
  */
 export const cancelFixture = api(
-  { expose: true, auth: true, method: "PUT", path: "/competition/fixtures/:fixtureId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/competition/fixtures/:fixtureId/cancel",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     fixtureId: string;

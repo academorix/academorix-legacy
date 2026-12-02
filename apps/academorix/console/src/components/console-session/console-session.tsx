@@ -1,6 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { endSitePreviewIfOpen, queryKeys, useApi, useMe } from "@academorix/api/react";
-import type { Me } from "@academorix/domain";
+import { PRODUCT_LOCAL_STORES, type Me } from "@academorix/domain";
 import {
   isIdentityError,
   isPasskeyCancel,
@@ -28,6 +28,11 @@ import { AI_APPROVE_PATH, aiApprovePending } from "../../functions/ai-approve";
 import { AI_BRIEF_STOP_PATH, aiBriefStopPending } from "../../functions/ai-brief-stop";
 import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "../../functions/oauth-authorize";
 import { CHAT_LINK_PATH, chatLinkPending } from "../../functions/chat-link";
+import {
+  AUTHORITY_INVITATION_PATH,
+  AUTHORITY_INVITE_PATH,
+  authorityInvitePending,
+} from "../../functions/authority-invite";
 import { invokeShell, isTauriShell } from "../../functions/desktop-env.function";
 import { desktopText } from "../../functions/desktop-i18n.function";
 import {
@@ -55,6 +60,7 @@ import { isNetworkFailure } from "../../functions/network-error.function";
 import { orgSsoRefusal } from "../../functions/sign-in-realm";
 import { turnstileRefusalCode } from "../../functions/turnstile.function";
 import { browserPeers, startupSessionState } from "../../functions/session-check.function";
+import { sessionRetryStep } from "../../functions/boot/session-boot.function";
 import {
   holdsConsoleSession,
   markSignedOut,
@@ -100,6 +106,11 @@ const SIGN_IN_PAGES = new Set([
   AI_BRIEF_STOP_PATH,
   // Linking a chat to the Assistant: it shows the chat and the code to type back (ACA-2718).
   CHAT_LINK_PATH,
+  // An Oversight invitation (ACA-2998 F22): the invited official signs in and accepts on this host.
+  AUTHORITY_INVITE_PATH,
+  AUTHORITY_INVITATION_PATH,
+  // The person's own account (ACA-2852): it stays put for someone in no academy yet.
+  "/account",
 ]);
 
 /**
@@ -190,8 +201,15 @@ interface ConsoleSession {
    * null. The route gate shows the can't-reach state for it instead of a role message.
    */
   unreachable: unknown;
-  /** Reads the session again (the can't-reach state's "Try again"). */
+  /**
+   * Reads the session again (the outage state's Retry, ACA-3022): the start-up check while it has not
+   * answered, otherwise `me`. Each call is a new attempt (`bootAttempt`), with a new time limit.
+   */
   retrySession(): void;
+  /** Counts the Retry presses of this tab; a gate's time limit belongs to one attempt (ACA-3022). */
+  bootAttempt: number;
+  /** `me` is being read (the first read, a Retry or a refetch). */
+  sessionFetching: boolean;
   signIn(input: ConsoleSignIn): Promise<SignInResult>;
   /** Answers a `two_factor` result with a code from the authenticator or a backup code. */
   completeTwoFactor(input: {
@@ -259,25 +277,26 @@ export async function desktopSessionSettled(): Promise<boolean> {
  * sign-out and with a different person signing in, like the academy's brand. When a session merely EXPIRES only the
  * tracing picture goes (the sensitive item); the mirrored draft stays: it is the only copy of the person's unsaved
  * work and the same person comes back to it. A signed-out cold start clears nothing (it cannot tell an expiry from a
- * sign-out made in another tab). Loaded only now, so the editor's code is not part of the first load.
+ * sign-out made in another tab). Venue is its own app (ADR 0079): the console deletes by the NAMES of
+ * `PRODUCT_LOCAL_STORES` through the shared purge and imports no Venue code. With no person the purge removes
+ * everything of the product. Loaded only now, so it is not part of the first load.
  */
 const forgetVenueLocalData = (): Promise<void> =>
-  import("@/components/dashboard/venue/editor/local-data-core")
-    .then((m) => m.clearVenueLocalData())
-    .then(() => undefined)
+  import("@academorix/web-ui/local-stores")
+    .then((m) => m.purgeOthersLocalStores(PRODUCT_LOCAL_STORES.venue, null))
     .catch(() => undefined);
 
 /** A session expired: the tracing picture goes, the unsaved drafts stay (they are the person's only copy). */
 const forgetVenueUnderlays = (): void => {
-  void import("@/components/dashboard/venue/editor/local-data-core")
-    .then((m) => m.clearVenueUnderlays())
+  void import("@academorix/web-ui/local-stores")
+    .then((m) => m.purgeOthersUnderlays(PRODUCT_LOCAL_STORES.venue, null))
     .catch(() => undefined);
 };
 
 /** A person signed in: whatever the editor kept for anybody else goes; this person's own (any academy) stays. */
 const forgetOthersVenueLocalData = (userId: string): void => {
-  void import("@/components/dashboard/venue/editor/local-data-core")
-    .then((m) => m.purgeOthersLocalData(userId))
+  void import("@academorix/web-ui/local-stores")
+    .then((m) => m.purgeOthersLocalStores(PRODUCT_LOCAL_STORES.venue, userId))
     .catch(() => undefined);
 };
 
@@ -294,6 +313,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // Whether this tab has held a session: the start-up check saw one, or the person signed in here.
   // A visit whose check was refused only ASSUMES one (below), and has no session to end (ACA-2259).
   const sessionHeld = useRef(false);
+  // ACA-3022: a Retry while the start-up check has not answered runs it again (`checkRun`); the old
+  // run, if it ever answers, is ignored (`live`). Every Retry is a new attempt for the gates' limit.
+  const [checkRun, setCheckRun] = useState(0);
+  const [bootAttempt, setBootAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -330,7 +353,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, []);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a Retry (`checkRun`) is the trigger
+  }, [checkRun]);
 
   // /sign-up runs with a session that has no academy (no console role) yet: don't load `me`
   // there, and don't sign that session out — the page drives it until the academy exists.
@@ -429,12 +453,14 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         // Nor a family member on their way to an email approval link (ACA-2724).
         // Nor one on their way to a morning brief's opt-out link (ACA-2736).
         // Nor one on their way to linking their own chat to the Assistant (ACA-2718).
+        // Nor an invited official on their way to accepting an Oversight invitation (ACA-2998).
         if (
           !pendingInvite() &&
           !oauthConnectPending() &&
           !aiApprovePending() &&
           !aiBriefStopPending() &&
-          !chatLinkPending()
+          !chatLinkPending() &&
+          !authorityInvitePending()
         )
           refuseOnConsole(holdsConsoleSession(who));
       } catch {
@@ -618,8 +644,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const unreachable = sessionUnreachable({ hasMe: me !== null, meError: meQuery.error })
     ? meQuery.error
     : null;
-  const { refetch: refetchMe } = meQuery;
-  const retrySession = useCallback(() => void refetchMe(), [refetchMe]);
+  const { refetch: refetchMe, isFetching: sessionFetching } = meQuery;
+  const retrySession = useCallback(() => {
+    setBootAttempt((n) => n + 1);
+    if (sessionRetryStep(signedIn) === "check") setCheckRun((n) => n + 1);
+    else void refetchMe();
+  }, [signedIn, refetchMe]);
 
   const value = useMemo<ConsoleSession>(
     () => ({
@@ -628,6 +658,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       ended,
       unreachable,
       retrySession,
+      bootAttempt,
+      sessionFetching,
       signIn,
       completeTwoFactor,
       completeDesktopSignIn,
@@ -640,6 +672,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       ended,
       unreachable,
       retrySession,
+      bootAttempt,
+      sessionFetching,
       signIn,
       completeTwoFactor,
       completeDesktopSignIn,

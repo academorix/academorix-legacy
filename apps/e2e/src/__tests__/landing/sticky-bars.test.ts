@@ -10,11 +10,16 @@ import { expect, test, type Page } from "@playwright/test";
  *    scroll up brings it back after 10 px of upward travel wherever the page is (owner round 2,
  *    ACA-2449: one top-stack controller, `decideHead` in shell/top-stack-state.ts; the pinned-bar
  *    rule that kept the header away is gone).
- * 3. One Book a demo of the two bars is on screen at every scroll position: the bar's while the
- *    header is hidden, the header's while it shows. (The hero's own button is the page's content,
- *    not a bar's, and is not counted.)
- * 4. The header's Book a demo is the brand's primary (lime) button, never the outline.
- * Also: exactly one current topic, and a hovered topic never looks current.
+ * 3. Never two Book a demo buttons of the bars on screen: the header's while it shows, none while it
+ *    has slid away. The sub-nav is a floating pill with no action of its own (ACA-2939, boards
+ *    LandSubnavPillDark / LandSubnavPillLight; ui.md "Floating sub-nav pill (landing)", "The pill").
+ *    (The hero's own button is the page's content, not a bar's, and is not counted.)
+ * 4. One lime action in view (DH-0003; CTO, 1 Dec 2026, ACA-2940; ui.md "Floating sub-nav pill
+ *    (landing)", "The header"): the header's Book a demo is the ghost button while the hero's primary
+ *    action is on screen, the lime primary once it has scrolled out, and the ghost again on the way
+ *    back up. Never the outline or the secondary.
+ * Also: exactly one current topic, shown as the filled chip with the slanted mark (never a ring), and
+ * a hovered topic never looks current.
  */
 
 const PAGE = "/product/payments";
@@ -65,6 +70,16 @@ function headerShown(page: Page) {
     const head = document.querySelector(".ld-header");
     return !!head && head.getBoundingClientRect().bottom > 1;
   });
+}
+
+/**
+ * The bars' Book a demo on screen matches the header: one (the header's) while it shows, none while
+ * it has slid away (the pill has no action of its own, ACA-2939).
+ */
+function barActionsFollowHeader(page: Page) {
+  return Promise.all([headerShown(page), visibleBarActions(page)]).then(
+    ([shown, seen]) => seen === (shown ? 1 : 0),
+  );
 }
 
 /** The topics of this page (anchors), in order. */
@@ -125,20 +140,13 @@ for (const width of [1440, 768]) {
           const ids = await topics(page);
           expect(ids.length).toBeGreaterThanOrEqual(3);
 
-          // At the top: the header shows with its lime Book a demo, the only one of the bars.
+          // At the top: the header shows with its Book a demo, the only one of the bars; the hero's
+          // lime action is on screen, so the header's is the ghost button (ACA-2940).
           expect(await headerShown(page)).toBe(true);
           expect(await visibleBarActions(page)).toBe(1);
           const cta = page.locator(".lk-head-cta");
-          await expect(cta).toHaveClass(/button--primary/);
-          const lime = await page.evaluate(() => {
-            const probe = document.createElement("span");
-            probe.style.background = "var(--accent)";
-            document.querySelector(".ld-header")!.append(probe);
-            const c = getComputedStyle(probe).backgroundColor;
-            probe.remove();
-            return c;
-          });
-          await expect(cta).toHaveCSS("background-color", lime);
+          await expect(cta).toHaveClass(/button--ghost/);
+          await expect(cta).not.toHaveClass(/button--(primary|secondary|outline)/);
           expect(await currentCount(page)).toBe(1);
 
           // (1) A press on a later topic scrolls smoothly and lands the section under the bar.
@@ -173,10 +181,23 @@ for (const width of [1440, 768]) {
           expect(landing.top).toBeGreaterThanOrEqual(landing.bar - 1);
           if (!landing.atEnd) expect(landing.top).toBeLessThanOrEqual(landing.bar + 4);
           await expect(page).toHaveURL(new RegExp(`#${later}$`));
-          // the header went, the bar's Book a demo is the one on screen, one topic is current
+          // the header went and the pill has no action of its own, so no Book a demo of the bars is
+          // on screen; one topic is current
           expect(await headerShown(page)).toBe(false);
-          expect(await visibleBarActions(page)).toBe(1);
+          expect(await visibleBarActions(page)).toBe(0);
           expect(await currentCount(page)).toBe(1);
+          // the hero's action has scrolled out, so the header's (out of view with it) is now the
+          // brand's lime primary button (ACA-2940)
+          await expect(cta).toHaveClass(/button--primary/);
+          const lime = await page.evaluate(() => {
+            const probe = document.createElement("span");
+            probe.style.background = "var(--accent)";
+            document.querySelector(".ld-header")!.append(probe);
+            const c = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return c;
+          });
+          await expect(cta).toHaveCSS("background-color", lime);
 
           // (2) A press on an EARLIER topic never brings the header back, at any frame of its scroll.
           const earlier = ids[1]!;
@@ -198,7 +219,7 @@ for (const width of [1440, 768]) {
           expect(await watch).toBe(false);
           await settled(page);
           expect(await headerShown(page)).toBe(false);
-          expect(await visibleBarActions(page)).toBe(1);
+          expect(await visibleBarActions(page)).toBe(0);
           expect(await currentCount(page)).toBe(1);
           await expect(
             page
@@ -229,19 +250,29 @@ for (const width of [1440, 768]) {
                     )!
                   : bar.querySelector<HTMLElement>(q)!;
               const cs = getComputedStyle(el);
-              return { bg: cs.backgroundColor, ring: cs.boxShadow, weight: cs.fontWeight };
+              const mark = getComputedStyle(el, "::before").content;
+              return {
+                bg: cs.backgroundColor,
+                ring: cs.boxShadow,
+                weight: cs.fontWeight,
+                mark: mark !== "none" && mark !== "normal",
+              };
             }, sel);
           const [h, c] = [await look('.lk-pbar-topics a[href="#main"]'), await look("lit")];
+          // the current topic is the pill's filled chip with the slanted mark at its start, never a
+          // ring (ACA-2939, ui.md "The pill"); the hovered one is the row tint with neither
           expect(h.bg).not.toBe(c.bg);
           expect(h.ring).toBe("none");
-          expect(c.ring).not.toBe("none");
+          expect(c.ring).toBe("none");
+          expect(h.mark).toBe(false);
+          expect(c.mark).toBe(true);
           expect(Number(h.weight)).toBeLessThan(Number(c.weight));
           expect(await currentCount(page)).toBe(1);
           await page.mouse.move(2, 450);
 
           // (3) A real scroll up in the middle of the page brings the header back (ACA-2449: 10 px of
-          // upward travel, wherever the page is), and the bar drops its own action while the header
-          // shows: still exactly one Book a demo, the header's, and one current topic.
+          // upward travel, wherever the page is): exactly one Book a demo, the header's, and one
+          // current topic.
           const before = await page.evaluate(() => window.scrollY);
           for (let i = 0; i < 3; i++) {
             await page.mouse.wheel(0, -160);
@@ -264,8 +295,8 @@ for (const width of [1440, 768]) {
           ).toBe(true);
           expect(await currentCount(page)).toBe(1);
 
-          // Scrolled up to the top of the page, the header stays and the bar keeps its own action
-          // away.
+          // Scrolled up to the top of the page, the header stays with the one Book a demo, and with
+          // the hero's lime action back on screen the header's is the ghost again (ACA-2940).
           while ((await page.evaluate(() => window.scrollY)) > 0) {
             await page.mouse.wheel(0, -900);
             await page.waitForTimeout(80);
@@ -273,10 +304,11 @@ for (const width of [1440, 768]) {
           await page.waitForTimeout(600);
           expect(await headerShown(page)).toBe(true);
           expect(await visibleBarActions(page)).toBe(1);
+          await expect(cta).toHaveClass(/button--ghost/);
           expect(await currentCount(page)).toBe(1);
 
-          // And on the way down again: never two at any frame of the scroll, and exactly one at each
-          // place once the page has come to rest (while the header slides away, the bar's waits).
+          // And on the way down again: never two at any frame of the scroll, and once the page has
+          // come to rest the header's one while it shows, none while it has slid away.
           for (const y of [60, 400, 1200, 2400]) {
             const most = page.evaluate(
               () =>
@@ -301,8 +333,8 @@ for (const width of [1440, 768]) {
             await page.mouse.wheel(0, y - (await page.evaluate(() => window.scrollY)));
             expect(await most, `while scrolling to ${y} px`).toBeLessThanOrEqual(1);
             await expect
-              .poll(() => visibleBarActions(page), { message: `at ${y} px`, timeout: 3000 })
-              .toBe(1);
+              .poll(() => barActionsFollowHeader(page), { message: `at ${y} px`, timeout: 3000 })
+              .toBe(true);
             expect(await currentCount(page), `at ${y} px`).toBe(1);
           }
         });
@@ -330,6 +362,7 @@ test.describe("sticky bars, reduced motion", () => {
     expect(Math.abs(two[1]! - two[0]!)).toBeLessThan(1);
     await settled(page);
     expect(await headerShown(page)).toBe(false);
-    expect(await visibleBarActions(page)).toBe(1);
+    // the pill has no action of its own (ACA-2939): no Book a demo of the bars while the header is away
+    expect(await visibleBarActions(page)).toBe(0);
   });
 });

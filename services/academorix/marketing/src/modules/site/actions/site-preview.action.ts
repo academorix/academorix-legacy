@@ -34,7 +34,7 @@ import { inTenant, me, type Caller } from "../../campaigns/services/shared.servi
 import { publicFavicon } from "./site.action";
 import { brandedAppOf } from "./site-app.action";
 import { gonePostsOf } from "./site-post-checks.action";
-import { liveData, publicKey } from "./site-v2.action";
+import { feesOf, liveData, publicKey } from "./site-v2.action";
 import { siteExtrasFor } from "./site-words.action";
 import { tid } from "../../campaigns/services/tenant-sql.service";
 
@@ -523,7 +523,13 @@ export const mintPreviewDocument = api(
  * are gone; otherwise `unavailable` (`marketing_preview_could_not_be_ended`) or the store's error.
  */
 export const endSitePreview = api(
-  { expose: true, auth: true, method: "DELETE", path: "/marketing/site/v2/preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/marketing/site/v2/preview",
+  },
   async (): Promise<void> => guard(() => endMemberPreview(me())),
 );
 
@@ -571,10 +577,10 @@ async function memberAuth(g: PreviewGrant): Promise<AuthData> {
   const r = await iam.resolve({ userID: g.user, tenantID: g.tenant });
   return {
     userID: g.user,
-    displayName: "Website preview",
     personID: null,
     method: "bearer",
-    sessionID: null,
+    sessionRef: null,
+    actorLabel: "Website preview",
     tenantID: g.tenant,
     activeScopePath: null,
     grants: r.grants,
@@ -623,8 +629,6 @@ export async function withStagedBrand<A extends SitePreviewWire["academy"]>(
   };
 }
 
-type FeesChoices = { offers?: SiteChoice[]; camps?: SiteChoice[] };
-
 /** The live sections of a document (hidden ones too: their choices are filtered the same way). */
 const liveSectionsOf = (doc: SiteDocumentV2) =>
   doc.pages.flatMap((p) =>
@@ -651,10 +655,7 @@ export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise
     ...new Set([
       ...refs(["fees"]),
       ...sections
-        .flatMap((s) => [
-          ...((s as unknown as FeesChoices).offers ?? []),
-          ...((s as unknown as FeesChoices).camps ?? []),
-        ])
+        .flatMap((s) => [...(feesOf(s).offers ?? []), ...(feesOf(s).camps ?? [])])
         .map((c) => c.ref),
     ]),
   ];
@@ -674,7 +675,7 @@ export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise
       sections: p.sections.map((s) => {
         if (!(SITE_LIVE_KINDS as readonly string[]).includes(s.kind)) return s;
         const live = s as SiteSectionV2 & { items: SiteChoice[]; showFee?: boolean };
-        const fees = live as unknown as FeesChoices;
+        const fees = feesOf(live);
         return {
           ...live,
           items: live.items.filter((c) => ok.has(c.ref)),

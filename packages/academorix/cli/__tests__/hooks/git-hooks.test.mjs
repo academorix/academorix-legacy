@@ -52,6 +52,7 @@ import {
   inspectHook,
   install,
   isHubWorktree,
+  laneCloneInstallSkip,
   readEnv,
   staleToMove,
   wrapperScript,
@@ -647,6 +648,70 @@ test("install in a normal clone (and its linked worktree) writes the wrappers an
   const linkedResult = install({ cwd: linked, environ: {} });
   assert.equal(linkedResult.installed, true, "a laptop worktree of a normal clone still installs");
   assert.equal(linkedResult.skipped, null);
+});
+
+// ACA-2974: box 2's bare lane clone kept only git's sample hooks (plain `install` skips every bare hub), so no
+// oxfmt / oxlint / gitleaks / commitlint ran on commit there. `install-lane` writes the wrapper into a bare lane clone.
+test("laneCloneInstallSkip: a bare lane clone installs; the shared hub, a normal clone and the env skip", () => {
+  assert.equal(
+    laneCloneInstallSkip({
+      commonDir: "/work/lanes/academorix.git",
+      bare: true,
+      skipEnv: undefined,
+    }),
+    null,
+  );
+  assert.match(
+    laneCloneInstallSkip({ commonDir: SHARED_HUB, bare: true, skipEnv: undefined }) ?? "",
+    /shared hub/,
+    "the box-1 hub is never re-pointed (ACA-2864)",
+  );
+  assert.match(
+    laneCloneInstallSkip({ commonDir: SHARED_HUB, bare: false, skipEnv: undefined }) ?? "",
+    /shared hub/,
+    "even when core.bare reads false",
+  );
+  assert.match(
+    laneCloneInstallSkip({
+      commonDir: "/home/dev/academorix/.git",
+      bare: false,
+      skipEnv: undefined,
+    }) ?? "",
+    /not a bare lane clone/,
+  );
+  assert.match(
+    laneCloneInstallSkip({ commonDir: "/work/lanes/academorix.git", bare: true, skipEnv: "1" }) ??
+      "",
+    /ACADEMORIX_SKIP_HOOK_INSTALL=1/,
+  );
+});
+
+test("install-lane in a worktree of a bare lane clone writes the wrappers; plain install there still does not", () => {
+  const { hub, worktree } = fixtures("lane");
+  const hooksDir = join(hub, "hooks");
+  const plain = install({ cwd: worktree, environ: {} });
+  assert.equal(plain.installed, false, "plain install keeps skipping a bare clone");
+  assert.ok(!existsSync(join(hooksDir, "pre-commit")), "no hook written by plain install");
+
+  const lane = install({ cwd: worktree, environ: {}, laneClone: true });
+  assert.deepEqual(lane, { code: 0, installed: true, skipped: null });
+  for (const name of ["pre-commit", "commit-msg"]) {
+    assert.equal(readFileSync(join(hooksDir, name), "utf8"), wrapperScript(name), name);
+    assert.equal(statSync(join(hooksDir, name)).mode & 0o777, 0o755, `${name} is executable`);
+  }
+  const again = snapshot(hooksDir);
+  assert.equal(install({ cwd: worktree, environ: {}, laneClone: true }).installed, true);
+  assert.deepEqual(snapshot(hooksDir), again, "a second run changes nothing");
+});
+
+test("install-lane in a normal clone writes nothing", () => {
+  const { clone } = fixtures("lane-clone");
+  const hooksDir = join(clone, ".git", "hooks");
+  const before = snapshot(hooksDir);
+  const result = install({ cwd: clone, environ: {}, laneClone: true });
+  assert.equal(result.installed, false);
+  assert.match(result.skipped ?? "", /not a bare lane clone/);
+  assert.deepEqual(snapshot(hooksDir), before);
 });
 
 test("pnpm-workspace.yaml denies lefthook's postinstall, which would run lefthook install behind the guard", () => {

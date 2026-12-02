@@ -879,7 +879,7 @@ const view = async (realm: SsoRealm) => {
  */
 
 export const getOrganizationSso = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/sso" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/organizations/:id/sso" },
   async (req: { id: string }): Promise<{ connection: SsoConnectionWire | null }> =>
     guard(async () => {
       const org = await requireOrgPermission(req.id, "manage_sso");
@@ -902,7 +902,13 @@ export const saveOrganizationSso = api(
 );
 
 export const organizationSsoDomain = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/sso/domains" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/sso/domains",
+  },
   async (req: {
     id: string;
     action: "add" | "verify" | "remove";
@@ -925,7 +931,14 @@ export const organizationSsoDomain = api(
 );
 
 export const getAuthoritySso = api(
-  { expose: true, auth: true, method: "GET", path: "/authority/sso", tags: ["authority"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/authority/sso",
+    tags: ["authority"],
+  },
   async (): Promise<{ connection: SsoConnectionWire | null }> =>
     guard(() => manage(authorityAdmin, "", undefined, view)),
 );
@@ -948,7 +961,14 @@ export const saveAuthoritySso = api(
 );
 
 export const authoritySsoDomain = api(
-  { expose: true, auth: true, method: "POST", path: "/authority/sso/domains", tags: ["authority"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/authority/sso/domains",
+    tags: ["authority"],
+  },
   async (req: {
     action: "add" | "verify" | "remove";
     domain: string;
@@ -975,7 +995,13 @@ async function startTest(realm: SsoRealm, a: AuthData): Promise<{ startUrl: stri
 }
 
 export const testOrganizationSso = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/sso/test" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/sso/test",
+    sensitive: true,
+  },
   async (req: { id: string }): Promise<{ startUrl: string }> =>
     guard(async () => {
       const org = await requireOrgPermission(req.id, "manage_sso");
@@ -984,13 +1010,20 @@ export const testOrganizationSso = api(
 );
 
 export const testAuthoritySso = api(
-  { expose: true, auth: true, method: "POST", path: "/authority/sso/test", tags: ["authority"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/authority/sso/test",
+    tags: ["authority"],
+    sensitive: true,
+  },
   async (): Promise<{ startUrl: string }> =>
     guard(() => manage(authorityAdmin, "", undefined, startTest)),
 );
 
 export const getAcademySso = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/academy/sso" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/academy/sso" },
   async (): Promise<{ connection: SsoConnectionWire | null }> =>
     guard(() => manage(() => academyAdmin(), "", undefined, view)),
 );
@@ -1009,7 +1042,13 @@ export const saveAcademySso = api(
 );
 
 export const academySsoDomain = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/academy/sso/domains" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/academy/sso/domains",
+  },
   async (req: {
     action: "add" | "verify" | "remove";
     domain: string;
@@ -1030,7 +1069,7 @@ export const academySsoDomain = api(
 );
 
 export const testAcademySso = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/academy/sso/test" },
+  { expose: true, auth: true, method: "POST", path: "/identity/academy/sso/test", sensitive: true },
   async (): Promise<{ startUrl: string }> =>
     guard(() => manage(() => academyAdmin(), "", undefined, startTest)),
 );
@@ -1072,7 +1111,7 @@ export async function connectionForEmail(
  * no account, another realm's domain), so it never says whether an account exists.
  */
 export const discoverSignIn = api(
-  { expose: true, auth: false, method: "POST", path: "/public/sign-in/discover" },
+  { expose: true, auth: false, method: "POST", path: "/public/sign-in/discover", sensitive: true },
   async (req: { host: string; email: string }): Promise<DiscoverWire> =>
     guard(async () => {
       await hitIp(signupAttempts, DISCOVER_IP);

@@ -6,7 +6,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../../files/services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { storeUpload } from "../../files/actions/upload.action";
@@ -53,13 +53,13 @@ describe("match video slot", () => {
     expect(up.file.status).toBe("pending");
     expect(up.parts.map((p) => p.sizeBytes)).toEqual([FAKE_PART_BYTES, 1000]);
     // Each part URL is a single-use signed token on our API: no bucket URL, no public address.
-    for (const p of up.parts) expect(p.url).toMatch(/\/file-uploads\/[A-Za-z0-9_-]{43}$/);
+    for (const p of up.parts) expect(p.url).toMatch(/\/file-uploads\?t=[A-Za-z0-9_-]{43}$/);
     // Not complete until every part is there.
     expect(await code(files.completeVideoUpload({ ownerId, fileId: up.file.id }, as))).toBe(
       "failed_precondition",
     );
     for (const p of up.parts) {
-      const token = p.url.split("/").pop()!;
+      const token = new URL(p.url).searchParams.get("t")!;
       expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(200);
       expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(404);
     }

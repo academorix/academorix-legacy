@@ -5,7 +5,7 @@ in production.** The feature is built behind a flag that is off. The owner's rol
 2026-11-12): the community launches off everywhere and opens for one pilot academy only. Video
 (clips, live, replays) is processed by Cloudflare Stream (ADR 0034) and stays off
 (`CloudflareStream` = `off`) until the Cloudflare checklist and a real-account smoke test are done.
-The owner wants all data kept in the UAE (Encore environments `staging-aws` and `prod-aws`, AWS
+The owner wants all data kept in the UAE (Encore environments `staging-aws` and `production-aws`, AWS
 me-central-1). Stream keeps video on Cloudflare's own global network, not in the UAE, so for an
 academy whose data must stay in the UAE video stays off unless Cloudflare confirms in writing that
 Stream video can be kept in-region.
@@ -19,7 +19,7 @@ Stream video can be kept in-region.
 | Copied from people | Each athlete's first and last name, date of birth, team / branch node, photo consent and own login (`athlete_facts`), to decide who may be tagged and who sees what. Copied only for an academy with the community switched on; an academy that never had it on holds no copy. **Deleted when it is switched off** for the academy (the operator's `community` override set to off or removed, and the academy's effective answer off): `config.flag-override-changed` → `onFlagOverrideChanged` in `lifecycle.ts`; posts, comments, reports and evidence stay, and a consent withdrawal while off still holds the academy's posts. Copied again by the first request after it is switched back on. A new copy is made only under a per-academy lock with the academy's own answer read afresh, and the switch-off purge takes the same lock (`lockFacts`). People's photo consent and status are re-read every 15 minutes (`reconcileAthleteFacts`), so a lost `people.athlete-updated` can't leave a withdrawn child's posts up |
 | Subjects | Athletes (mostly minors), guardians, staff |
 | Special risk | Images and video of children; comments from adults on content showing children; live video |
-| Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators whose grant covers the item; the DSL rota (oversight). The academy's safeguarding records: every child-safety report and escalation opens a safeguarding case, with ids only (CD-26). **Cloudflare, Inc. as processor of video** (Cloudflare Stream, ADR 0034): clips, live streams and replays, all private (signed playback only). **Stream stores and serves video from Cloudflare's own global network, not in the UAE.** Posts, photos, comments and every other community record stay in the Academorix backend, which for `staging-aws` and `prod-aws` is AWS me-central-1 (UAE). So for an academy whose data must stay in the UAE, video stays off (`CloudflareStream` = `off`) unless Cloudflare confirms in writing that Stream video can be kept in-region. **Buffer (Buffer Inc.), only for an academy that switches `community.externalPublishing` on and connects its own Buffer account** (CD-22): the text of a post a staff member chooses to send to the academy's own public social channels, and through Buffer the public on those channels; no photo, clip, tag list or name the text doesn't already carry |
+| Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators whose grant covers the item; the DSL rota (oversight). The academy's safeguarding records: every child-safety report and escalation opens a safeguarding case, with ids only (CD-26). **Cloudflare, Inc. as processor of video** (Cloudflare Stream, ADR 0034): clips, live streams and replays, all private (signed playback only). **Stream stores and serves video from Cloudflare's own global network, not in the UAE.** Posts, photos, comments and every other community record stay in the Academorix backend, which for `staging-aws` and `production-aws` is AWS me-central-1 (UAE). So for an academy whose data must stay in the UAE, video stays off (`CloudflareStream` = `off`) unless Cloudflare confirms in writing that Stream video can be kept in-region. **Buffer (Buffer Inc.), only for an academy that switches `community.externalPublishing` on and connects its own Buffer account** (CD-22): the text of a post a staff member chooses to send to the academy's own public social channels, and through Buffer the public on those channels; no photo, clip, tag list or name the text doesn't already carry |
 | Lawful basis | Photo consent of every linked guardian (adult athlete: their own) for any media showing an athlete, and for video (clips, live, replays) also an explicit Video "yes" in the Consent Centre — no decision is no (CD-20); legitimate interest of the academy for text-only posts. Sending a post to the academy's public social channels (CD-22): every tagged athlete's photo consent **and** an explicit Consent Centre Marketing "yes" (no decision is no), plus Video "yes" for a post with a clip |
 | Retention | Stories: 24 hours, media deleted within a day. Removed items: media 30 days, text record 7 years with a minor involved, 2 years otherwise. Live replay: 7 days (academy setting, 0–30), deleted earlier when a child of that team or branch loses consent. Media held for withdrawn consent: deleted after 30 days. Items under an open report, a child-safety hold or an escalation keep their media until the review is closed, then 30 days. Edits keep the previous version for as long as the post |
 
@@ -262,7 +262,7 @@ should change them where they disagree.
   (`apps/academorix/landing/src/constants/marketing/content/docs/legal.constant.ts`), not for video. No call has yet been made to a
   real Cloudflare account from this code (ADR 0034).
 - **Condition the signer accepts:** video stays `off` in `staging`, `staging-aws`, `prod` and
-  `prod-aws` until the owner confirms the Cloudflare terms cover Stream, the privacy notice names
+  `production-aws` until the owner confirms the Cloudflare terms cover Stream, the privacy notice names
   Cloudflare as processor of video, the real-account smoke test in
   `apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md` has passed, and risk 11's residency condition is met.
 
@@ -377,18 +377,18 @@ should change them where they disagree.
 - **Likelihood:** high, if video is switched on. **Impact:** medium to high (children's video held
   outside the region the academy was promised).
 - **What can happen:** the owner wants all data kept in the UAE: the Encore environments
-  `staging-aws` and `prod-aws` run in AWS me-central-1. Cloudflare Stream stores and serves video
+  `staging-aws` and `production-aws` run in AWS me-central-1. Cloudflare Stream stores and serves video
   from Cloudflare's own global network, not in the UAE. A clip, a live stream or a replay would
   leave the UAE.
 - **Mitigation in code:** posts, photos, comments, reports, the moderation trail and the athlete
   facts copy stay in the Academorix backend (`services/comms/community` and
-  `services/platform/files`), which for `staging-aws` and `prod-aws` is in me-central-1. Video is
+  `services/platform/files`), which for `staging-aws` and `production-aws` is in me-central-1. Video is
   off whenever the `CloudflareStream` secret is `off` (`services/comms/community/video/registry.ts`),
   and the clients then hide clip upload and Go live. Only video and ids reach Cloudflare (risk 6).
 - **What is left:** Cloudflare has not confirmed that Stream video can be kept in the UAE. No other
   video provider is built.
 - **Condition the signer accepts:** for every academy whose data must stay in the UAE, video stays
-  off (`CloudflareStream` = `off` in `staging-aws` and `prod-aws`) unless Cloudflare confirms in
+  off (`CloudflareStream` = `off` in `staging-aws` and `production-aws`) unless Cloudflare confirms in
   writing that Stream video can be stored and served in-region. The feed, stories with photos,
   comments and reactions work without video.
 
@@ -417,10 +417,10 @@ Reasons:
 Conditions attached to going live:
 
 1. The `community` module stays off in production and staging (`staging`, `staging-aws`, `prod`
-   and `prod-aws`); a Platform Operator switches it on for one pilot academy only (owner,
+   and `production-aws`); a Platform Operator switches it on for one pilot academy only (owner,
    2026-11-12), and only after that academy has a moderation contact and at least one person on
    the safeguarding lead rota (enforced in code). The default is off in all four: `staging-aws`
-   reads as staging and `prod-aws` as production (`selectEnvName` in `services/lib/env-config.ts`,
+   reads as staging and `production-aws` as production (`selectEnvName` in `services/lib/env-config.ts`,
    `flagEnv` in `services/platform/config/store.ts`).
 2. Staff-only posting and the under-18 hold stay the defaults.
 3. Each academy names who reviews the queue before it is switched on and commits to act within 24

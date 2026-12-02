@@ -75,7 +75,7 @@ import { toIamGrants } from "../../../../../service-kit/grants";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
 import { sendIntents } from "../../../../../service-kit/notify-intents";
 import { requireFreshSecondFactor } from "../../../../../service-kit/step-up";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { isCustomRole } from "../../custom_roles/functions/custom-roles-core.function";
 import {
@@ -411,7 +411,7 @@ const mayNominate = (a: AuthData, rootPath: string): boolean =>
  * owner's confirmation. Owners and admins (`iam.grants.view` on the root).
  */
 export const safeguardingLead = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/safeguarding-lead" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/iam/safeguarding-lead" },
   async (): Promise<SafeguardingLeadWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -510,7 +510,13 @@ export const safeguardingLead = api(
  * is already a lead, someone without in-date safeguarding training, and any support session.
  */
 export const nominateSafeguardingLead = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/safeguarding-lead/nominations" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/iam/safeguarding-lead/nominations",
+  },
   async (
     req: Idem & { nomineeUserId: string; position?: DslPosition },
   ): Promise<DslNominationWire> =>
@@ -614,6 +620,7 @@ export const nominateSafeguardingLead = api(
 export const cancelSafeguardingLeadNomination = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/iam/safeguarding-lead/nominations/:nominationId/cancel",
@@ -673,7 +680,13 @@ export const cancelSafeguardingLeadNomination = api(
 
 /** The caller's own latest offer in the active academy (open first), or null. */
 export const mySafeguardingLeadOffer = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/safeguarding-lead/offer" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/iam/safeguarding-lead/offer",
+  },
   async (): Promise<{ offer: DslOfferWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -744,6 +757,7 @@ interface RevokedSqlRow {
 export const acceptSafeguardingLead = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/iam/safeguarding-lead/offer/:nominationId/accept",
@@ -986,6 +1000,7 @@ export const acceptSafeguardingLead = api(
 export const declineSafeguardingLead = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/iam/safeguarding-lead/offer/:nominationId/decline",

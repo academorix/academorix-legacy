@@ -71,7 +71,7 @@ environments:
     region: edge
     data: none
     state: legacy
-    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=production-aws are both set, so the AWS variants carry every deploy
     approval: none
   staging-aws:
     trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws (zone routes on academorix.online)
@@ -89,6 +89,28 @@ environments:
     approval: approve-production
 
 uses: [sanity]
+
+# What the edge Worker needs from this unit (ADR 0084 section 9, ACA-3024). Literals only. `pnpm academorix gen edge` turns every unit's block into .generated/edge/; the edge's tables are never hand-written once an environment is switched.
+edge:
+  app: web
+  maintenance: never
+  staging:
+    hosts:
+      exact: [staging.academorix.com, apps-staging.academorix.com]
+    routes:
+      - { pattern: "staging.academorix.com/*", fallback: custom_domain, state: owned }
+      # The apps store (ACA-2603), a route group of this Worker: staging only, one label under the zone.
+      - { pattern: "apps-staging.academorix.com/*", fallback: academorix-web-staging, state: owned }
+  production:
+    hosts:
+      exact: [academorix.com, www.academorix.com, apps.academorix.com]
+    # The staging hosts are never served by the production edge, not even as an academy slug.
+    reserved: [staging.academorix.com, apps-staging.academorix.com]
+    routes:
+      - { pattern: "academorix.com/*", fallback: custom_domain, state: declared }
+      - { pattern: "www.academorix.com/*", fallback: custom_domain, state: declared }
+      # Below 500, not 2xx: production answers 404 until the owner opens the apps store (ACA-2603).
+      - { pattern: "apps.academorix.com/*", fallback: custom_domain, expect: below-500, state: declared }
 
 secrets:
   ci:

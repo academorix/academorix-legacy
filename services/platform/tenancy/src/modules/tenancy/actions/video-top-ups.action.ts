@@ -221,7 +221,13 @@ export interface BuyVideoTopUpResponse {
 
 /** `POST /tenancy/billing/video-top-up` — buy a Video Analytics pack (one-time Stripe Checkout). */
 export const buyVideoTopUp = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/billing/video-top-up" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/billing/video-top-up",
+    sensitive: true,
+  },
   async (req: BuyVideoTopUpRequest): Promise<BuyVideoTopUpResponse> =>
     guard(async () => {
       const a = tenantCaller();

@@ -3,9 +3,8 @@ import { useEnforcementLadder } from "@academorix/oversight-api/react";
 import { Check, CircleXmark } from "@gravity-ui/icons";
 
 import { CaseStepChip, Ltr, OfficialLine } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { ErrorState } from "@/components/kit-console/error-state";
-import { PageHeader, PageShell } from "@academorix/console-kit";
+import { SummaryTable, type SummaryColumn, PageHeader, PageShell } from "@academorix/console-kit";
+import { ErrorState } from "@/components/error-state/error-state";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Loading, Panel } from "@/components/kit/kit";

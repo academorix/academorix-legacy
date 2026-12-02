@@ -1,7 +1,30 @@
 /* Oversight styles: the console's stack (brand tokens + the shared theme + HeroUI + Pro, apps/academorix/docs/src/internal/standards/ui.md). */
 @import "tailwindcss";
 @import "@heroui/styles";
-@import "@heroui-pro/react/css";
+/* HeroUI Pro: the styles of the components the app uses (and the ones those use), not the whole library's 370 KB.
+   A new Pro import in src/ needs its line here (`@heroui-pro/react/css/components/<name>.css`). */
+@import "@heroui-pro/react/css/components/action-bar.css";
+@import "@heroui-pro/react/css/components/app-layout.css";
+@import "@heroui-pro/react/css/components/area-chart.css";
+@import "@heroui-pro/react/css/components/bar-chart.css";
+@import "@heroui-pro/react/css/components/chart-tooltip.css";
+@import "@heroui-pro/react/css/components/chat-message.css";
+@import "@heroui-pro/react/css/components/command.css";
+@import "@heroui-pro/react/css/components/drop-zone.css";
+@import "@heroui-pro/react/css/components/empty-state.css";
+@import "@heroui-pro/react/css/components/kpi.css";
+@import "@heroui-pro/react/css/components/kpi-group.css";
+@import "@heroui-pro/react/css/components/map.css";
+@import "@heroui-pro/react/css/components/number-value.css";
+@import "@heroui-pro/react/css/components/prompt-input.css";
+@import "@heroui-pro/react/css/components/prompt-suggestion.css";
+@import "@heroui-pro/react/css/components/resizable.css";
+@import "@heroui-pro/react/css/components/segment.css";
+@import "@heroui-pro/react/css/components/sheet.css";
+@import "@heroui-pro/react/css/components/sidebar.css";
+@import "@heroui-pro/react/css/components/stepper.css";
+@import "@heroui-pro/react/css/components/timeline.css";
+@import "@heroui-pro/react/css/components/trend-chip.css";
 @import "@academorix/brand/tokens.css";
 @import "@academorix/theming/theme.css";
 /* The theme layer, as in the console and Ops (apps/academorix/docs/src/internal/standards/theming.md; ACA-1021): corner roles, the one
@@ -17,7 +40,7 @@
 
 @source "../../node_modules/@heroui-pro/react/dist";
 /* The shared console parts (@academorix/console-kit, ACA-1292). */
-@source "../../../packages/figentra/console-kit/src";
+@source "../../../../../packages/platform/console-kit/src";
 
 @custom-variant dark (&:is(.dark *));
 

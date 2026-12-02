@@ -4,8 +4,8 @@
  * the stocktake count sheet is exempt only inside its marked data-entry region (apps/academorix/docs/src/internal/standards/ui.md
  * 5g.7), never as a whole file. Another raw or HeroUI table anywhere else in that file still fails,
  * as do a missing, unpaired or stray marker. The real stocktakes-view.tsx is read so the test follows
- * the file as it changes. performance-view.tsx keeps its whole-file entry until its raw results grid
- * moves to the HeroUI Table pattern (5g.7 never allows a raw table in a data-entry region).
+ * the file as it changes. The same holds for the Development performance view's results grid
+ * (ACA-2902): it left the whole-file exemption and is listed under dataEntry like the stocktake sheet.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,6 +15,8 @@ import { dataEntry, findPlatformProblems, splitDataEntryRegions } from "../check
 
 const STOCKTAKES = "src/components/dashboard/inventory/stocktakes-view.tsx";
 const real = readFileSync(new URL(`../../${STOCKTAKES}`, import.meta.url), "utf8");
+const PERFORMANCE = "src/components/dashboard/development/performance-view.tsx";
+const performance = readFileSync(new URL(`../../${PERFORMANCE}`, import.meta.url), "utf8");
 const BEGIN = "{/* check-platform: data-entry-table begin */}";
 const END = "{/* check-platform: data-entry-table end */}";
 const tableRule = (rel, text) => findPlatformProblems(rel, text).filter((p) => p.rule === "table");
@@ -57,6 +59,35 @@ test("the marked regions hold every HeroUI Table use in the stocktake file", () 
   assert.doesNotMatch(outside, /<\/?Table[\s.>/]|(?<![\w.])Table\.[A-Z]/);
   // The stocktake list outside the region is still the shared ResourceTable.
   assert.match(outside, /<ResourceTable/);
+});
+
+test("the performance results grid passes with its table inside the marked region (ACA-2902)", () => {
+  assert.deepEqual(findPlatformProblems(PERFORMANCE, performance), []);
+  assert.ok(dataEntry.includes(PERFORMANCE));
+  const { inside, outside, errors } = splitDataEntryRegions(performance);
+  assert.deepEqual(errors, []);
+  assert.equal(inside.length, 2);
+  assert.match(inside.join("\n"), /<Table variant="secondary">/);
+  assert.match(inside.join("\n"), /function ResultRow\(/);
+  assert.match(inside.join("\n"), /function TotalsRow\(/);
+  assert.doesNotMatch(outside, /<\/?Table[\s.>/]|(?<![\w.])Table\.[A-Z]/);
+  assert.doesNotMatch(performance, /<table[\s>]/);
+});
+
+test("the performance view is no longer exempt as a whole file", () => {
+  // Without its markers the file fails like any other screen, and a raw table or a HeroUI Table
+  // outside the marked region fails too.
+  const unmarked = performance.replaceAll(
+    /\{?\/\*\s*check-platform:\s*data-entry-table\s+(begin|end)\s*\*\/\}?/g,
+    "",
+  );
+  assert.notEqual(unmarked, performance);
+  assert.match(tableRule(PERFORMANCE, unmarked)[0].why, /no data-entry-table region/);
+  assert.match(tableRule(PERFORMANCE, performance + rawTable)[0].why, /raw <table>/);
+  assert.match(
+    tableRule(PERFORMANCE, performance + herouiTable)[0].why,
+    /outside the marked data-entry-table region/,
+  );
 });
 
 test("another raw <table> in the stocktake file still fails", () => {

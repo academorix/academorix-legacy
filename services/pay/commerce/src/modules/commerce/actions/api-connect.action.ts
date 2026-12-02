@@ -338,6 +338,7 @@ function checkUrl(u: string, field: string): string {
 export const connectStatus = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect",
@@ -552,6 +553,7 @@ export const startConnectOAuth = api(
     method: "POST",
     path: "/commerce/admin/connect/oauth-link",
     tags: ["financial"],
+    sensitive: true,
   },
   /** `redirectUri`: where to come back to (the academy's own origin + path), kept server side. */
   async (req: { redirectUri: string }): Promise<{ url: string }> =>
@@ -825,6 +827,7 @@ async function recentPayouts(
 export const connectPayouts = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect/payouts",
@@ -849,6 +852,7 @@ export interface ConnectPayoutsCsvWire {
 export const connectPayoutsCsv = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect/payouts/csv",
@@ -931,6 +935,7 @@ export function payoutPaymentsWire(
 export const connectPayoutPayments = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect/payouts/:payoutId/payments",
@@ -1236,6 +1241,7 @@ export function nextPayoutOf(
 export const connectBalance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect/balance",

@@ -135,6 +135,76 @@ export const resolveScopePath = api(
     }),
 );
 
+export interface ScopeNodeWire {
+  id: string;
+  type: string;
+  path: string;
+  name: string;
+  root: boolean;
+  /** A team's sport (from its structure record); null for other nodes. */
+  sportKey: string | null;
+}
+
+const SCOPE_PATH = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
+
+/**
+ * Active nodes of the caller's academy: those whose path is in `at`, and those at or under a path
+ * in `under` — for community's spaces (ACA-881), which names the nodes a member can already see.
+ * The caller passes the paths its own rule allows; RLS confines the read to the caller's academy,
+ * so a foreign path simply matches nothing. Ordered by path, at most 500.
+ */
+export const scopeNodes = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/scope-nodes" },
+  async (req: { at: string[]; under: string[] }): Promise<{ nodes: ScopeNodeWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const at = [...new Set(req.at)];
+      const under = [...new Set(req.under)];
+      if (at.length + under.length > 1000)
+        throw coded.invalidArgument("invalid_scope_path", "too many scope paths");
+      for (const p of [...at, ...under])
+        if (!SCOPE_PATH.test(p) || p.length > 500)
+          throw coded.invalidArgument("invalid_scope_path", "invalid scope path");
+      if (!at.length && !under.length) return { nodes: [] };
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        // Paths are checked above (no comma can split one), so a joined list is safe to pass.
+        const rows = await em.execute<
+          { id: string; type: string; path: string; name: string; root: boolean }[]
+        >(
+          `SELECT id::text AS id, type, path::text AS path, name, parent_id IS NULL AS root
+             FROM scopes
+            WHERE tenant_id = ?::uuid AND status = 'active'
+              AND (path::text = ANY(string_to_array(?, ','))
+                   OR path <@ ANY(string_to_array(?, ',')::ltree[]))
+            ORDER BY path
+            LIMIT 500`,
+          [tenantUuid, at.join(","), under.join(",")],
+        );
+        const teamIds = rows.filter((r) => r.type === "team").map((r) => toPublicId("team", r.id));
+        const sports = teamIds.length
+          ? await em.execute<{ team: string; sport: string | null }[]>(
+              `SELECT input->>'teamId' AS team, input->>'sportKey' AS sport FROM structure_teams
+                WHERE tenant_id = ?::uuid AND input->>'teamId' = ANY(string_to_array(?, ','))`,
+              [tenantUuid, teamIds.join(",")],
+            )
+          : [];
+        const sportOf = new Map(sports.map((s) => [s.team, s.sport || null]));
+        return {
+          nodes: rows.map((r) => ({
+            id: toPublicId("scope", r.id),
+            type: r.type,
+            path: r.path,
+            name: r.name,
+            root: r.root,
+            sportKey: r.type === "team" ? (sportOf.get(toPublicId("team", r.id)) ?? null) : null,
+          })),
+        };
+      });
+    }),
+);
+
 interface TenantSummariesRequest {
   ids: string[];
 }

@@ -28,11 +28,11 @@ import { buildTestWorld, idem, type TestWorld } from "../../../__tests__/testing
 
 const OFF = "module_off";
 const FILES = [
-  "leads.ts",
-  "registration-kit.ts",
-  "registrations.ts",
-  "search.ts",
-  "waitlist.ts",
+  "../actions/leads.action.ts",
+  "../actions/registration-kit.ts",
+  "../actions/registrations.action.ts",
+  "../actions/search.action.ts",
+  "../actions/waitlist.action.ts",
 ].map((f) => join(__dirname, f));
 const as = (authData: AuthData) => ({ authData });
 

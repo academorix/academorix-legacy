@@ -33,6 +33,11 @@ export const CHECKS = [
   },
   { id: "backend-closure", module: "../../check/functions/backend-closure.function.mjs" },
   { id: "casts", module: "../../check/functions/casts.function.mjs" },
+  // ADR 0084 section 7 (ACA-2961): blocks a new finding only; the baseline is today's tree.
+  {
+    id: "contribution-boundaries",
+    module: "../../check/functions/contribution-boundaries.function.mjs",
+  },
   { id: "events-catalogue", module: "../../check/functions/events-catalogue.function.mjs" },
   {
     id: "events-versions",

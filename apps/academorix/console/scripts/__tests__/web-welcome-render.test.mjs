@@ -10,6 +10,8 @@ import { after, before, test } from "node:test";
 
 import { createServer, defaultServerConditions } from "vite";
 
+import { testStrings } from "../strings-plugin.mjs";
+
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SRC = fileURLToPath(new URL("../../src", import.meta.url));
 
@@ -22,6 +24,7 @@ let WebWelcome;
 
 before(async () => {
   server = await createServer({
+    plugins: [testStrings()],
     configFile: false,
     root: ROOT,
     logLevel: "error",
@@ -44,7 +47,7 @@ before(async () => {
   const load = (id) => server.ssrLoadModule(id);
   React = await import("react");
   ({ renderToStaticMarkup } = await import("react-dom/server"));
-  i18n = await load("/src/lib/i18n.tsx");
+  i18n = await load("/src/components/i18n/i18n.tsx");
   ConsoleI18n = i18n.ConsoleI18n;
   await i18n.loadCatalog("en");
   ({ default: WebWelcome } = await load("/src/components/onboarding/web-welcome.tsx"));

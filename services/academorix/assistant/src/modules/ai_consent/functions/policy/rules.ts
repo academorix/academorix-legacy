@@ -38,7 +38,7 @@ export const POLICY_ROLE_CANNOT_CONNECT =
 export const CEILING_INVALID = "The AI ceiling isn't valid";
 
 /**
- * The generated tools an admin can switch on by role: ACA-2721's table (`pnpm ai:tool-table`),
+ * The generated tools an admin can switch on by role: ACA-2721's table (`pnpm academorix gen ai-tool-table`),
  * each row checked against the safety lines again here (`generatedToolRefusal`), so a row the
  * lines refuse can never be stored in a policy, whatever the table says.
  */

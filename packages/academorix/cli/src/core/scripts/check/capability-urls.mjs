@@ -86,7 +86,7 @@ const CONFIRM = "services/academorix/marketing/src/modules/consent/actions/impor
 export const CAPABILITY_URLS = [
   {
     id: "player-card-share",
-    url: "website /s/:token, app s/[token], GET /public/shares/:token",
+    url: "website /s/:token, app s/[token] (the API hop is POST /public/shares/view, token in the body, trace leak f2)",
     properties: {
       unguessable: [
         { file: SHARES, random: /const token = randomBytes\((\d+)\)/g, says: "32 random bytes" },
@@ -101,8 +101,8 @@ export const CAPABILITY_URLS = [
       revocable: [
         {
           file: SHARES,
-          has: /method: "PUT",\s*path: "\/development\/shares\/:token\/revoke"/,
-          says: "the sharer or academy managers revoke it; resolveShare refuses a revoked one",
+          has: /method: "POST",\s*path: "\/development\/shares\/revoke"/,
+          says: "the sharer or academy managers revoke it (token in the body, trace leak f2); resolveShare refuses a revoked one",
         },
       ],
       noReferrer: [
@@ -175,7 +175,7 @@ export const CAPABILITY_URLS = [
   },
   {
     id: "marketing-confirm",
-    url: "API GET|POST /marketing/confirm/:token (the double opt-in email)",
+    url: "API GET|POST /marketing/confirm#t=<token> (the double opt-in email; trace leak f2: the token rides the fragment, the old path link is a legacy row to 2027-01-31)",
     properties: {
       unguessable: [
         {
@@ -218,9 +218,20 @@ export const CAPABILITY_URLS = [
           says: "services/academorix/marketing/src/modules/site/actions/confirm-page.ts, every answer",
         },
         {
-          file: CONFIRM,
-          has: /for \(const \[name, value\] of Object\.entries\(CONFIRM_PAGE_HEADERS\)\) resp\.setHeader\(name, value\);/,
-          says: "the handler sends them before anything else",
+          file: "services/platform/service-kit/link-page.ts",
+          has: /for \(const \[name, value\] of Object\.entries\(linkPageHeaders\(nonce\)\)\) resp\.setHeader\(name, value\);/,
+          says: "the link page handler (both forms, trace leak f2) sends them on every answer",
+        },
+        {
+          run: async (root) => {
+            const { linkPageHeaders } = await load(
+              root,
+              "services/platform/service-kit/fragment-link.ts",
+            );
+            assert.equal(linkPageHeaders("n")["referrer-policy"], "no-referrer");
+            assert.equal(linkPageHeaders("n")["x-robots-tag"], "noindex, nofollow");
+          },
+          says: "services/platform/service-kit/fragment-link.ts linkPageHeaders, every answer",
         },
       ],
       noindex: [
@@ -264,7 +275,13 @@ export async function checkEvidence(root, evidence, where = "") {
       );
     return "ok";
   }
-  assert.match(text, evidence.has, `${where} ${evidence.file}: ${evidence.says}`);
+  // An endpoint's options object may be written over several lines (the formatter breaks it once it
+  // grows, as `sensitive: true` did on every exposed endpoint, ACA-2952): the evidence also matches
+  // the file with its white space folded.
+  assert.ok(
+    evidence.has.test(text) || evidence.has.test(text.replace(/\s+/g, " ")),
+    `${where} ${evidence.file}: ${evidence.says}`,
+  );
   return "ok";
 }
 

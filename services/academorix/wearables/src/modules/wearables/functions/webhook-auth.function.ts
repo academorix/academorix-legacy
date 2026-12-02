@@ -32,6 +32,9 @@ import type { RateLimitRule } from "../../../../../../platform/service-kit/rate-
  *      `(object_id, aspect_type, event_time)`, the time re-written one way by
  *      `canonicalIdempotencyKey`) answers a replay as a duplicate; it keeps keys for
  *      `WEBHOOK_DEDUPE_TTL_DAYS`, longer than the window, so a replay can never fall between the two.
+ *      A stale drop is counted on the user's `footbar_users` rows (ACA-2983) and the daily
+ *      reconcile (`webhook-reconcile.function.ts`) fetches that user's recent sessions, so a late
+ *      delivery no longer loses the session.
  *   4. Rate limits per client network: `WEBHOOK_RATE_RULE` on every request and the miss-only
  *      `WEBHOOK_MISS_RULE` on wrong tokens (429 once spent).
  *
@@ -163,6 +166,24 @@ export function webhookPathToken(url: string | undefined, strict: boolean): stri
   }
 }
 
+/** The query parameter of the webhook URL that carries the token (trace leak f2). */
+export const WEBHOOK_TOKEN_PARAM = "token";
+
+/**
+ * The token of a `POST /integrations/footbar/webhook?token=<token>` request URL (trace leak f2), or
+ * "" when there is none: read from the QUERY only, never a path segment. Footbar offers no
+ * signature (checked 1 Dec 2026), so the URL secret stays, but in the query of this sensitive raw
+ * endpoint, which Encore never records (the recorded path is `uri.path()`, api/endpoint.rs:724; the
+ * payload of a sensitive endpoint is '<redacted>', trace/protocol.rs:262). Any other path than the
+ * webhook's own is no token. Repeated parameters are no token (one value only, so no smuggling).
+ */
+export function webhookQueryToken(url: string | undefined): string {
+  const u = new URL(url ?? "/", "http://webhook.local");
+  if (u.pathname.replace(/\/$/, "") !== "/integrations/footbar/webhook") return "";
+  const values = u.searchParams.getAll(WEBHOOK_TOKEN_PARAM);
+  return values.length === 1 ? values[0]! : "";
+}
+
 /** What the intake answered; the handler logs `outcome` (and the token slot) only. */
 export interface IntakeResult {
   status: 200 | 404;
@@ -186,6 +207,12 @@ export interface IntakeEffects {
   remember: (idempotencyKey: string) => Promise<boolean>;
   /** Queues the delivery for the worker, which re-fetches the session through the API. */
   enqueue: (event: FootbarWebhookEvent) => Promise<void>;
+  /**
+   * A delivery dropped as stale (flag on; ACA-2983): counts it on the Footbar user's link rows so
+   * the daily reconcile fetches that user's recent sessions. Best effort: a failure is swallowed,
+   * the delivery is still acked.
+   */
+  noteStale?: (event: FootbarWebhookEvent) => Promise<void>;
 }
 
 /**
@@ -226,7 +253,10 @@ export async function runIntake(
   let e = parsed.event;
   if (mode.authV2) {
     const verdict = eventTimeVerdict(e.eventTime, mode.now);
-    if (verdict !== "fresh") return { status: 200, outcome: "stale", token, reason: verdict };
+    if (verdict !== "fresh") {
+      if (verdict === "stale") await effects.noteStale?.(e).catch(() => undefined);
+      return { status: 200, outcome: "stale", token, reason: verdict };
+    }
     // One instant, one key: the queued message carries the same key the worker marks done.
     e = { ...e, idempotencyKey: canonicalIdempotencyKey(e.idempotencyKey, e.eventTime) };
   }

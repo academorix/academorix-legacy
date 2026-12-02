@@ -12,7 +12,9 @@ import { authAs } from "../../../../../../../platform/service-kit/synthetic-auth
 import { profileOf } from "../../../chat/functions/profile.function";
 import { systemPrompt } from "../../../capabilities/functions/capabilities.function";
 import { checkDraft } from "../../../capabilities/functions/checks.function";
+import { linkedWhatsAppNumber } from "../channels/link";
 import { recordChannelSend } from "../channels/metering";
+import { sendBriefOnWhatsApp } from "../channels/whatsapp";
 import { briefConsentOn, channelDelivery } from "../consent-channels";
 import { saveDraft } from "../../../drafts/actions/drafts.action";
 import {
@@ -30,6 +32,7 @@ import {
   BRIEF_FLAG,
   BRIEF_MAX_OUTPUT_TOKENS,
   BRIEF_PURPOSE,
+  BRIEF_SENDABLE_CHANNELS,
   briefDeliveryChannels,
   briefDue,
   briefGate,
@@ -39,6 +42,7 @@ import {
   briefSections,
   briefStopHash,
   briefStopUrl,
+  briefTemplateDate,
   briefTextProblems,
   localClock,
   newBriefStopToken,
@@ -267,6 +271,31 @@ export async function runBriefFor(
         warn("ai morning brief email not sent", { reason: "unreadable" });
       }
     }
+    // ACA-2735: WhatsApp only once it is in BRIEF_SENDABLE_CHANNELS (after its verify), only while
+    // the academy's AI policy has it on, through the gate as the member, never naming a withheld
+    // child, and only to the verified phone of their live WhatsApp link (a minor was skipped above).
+    let whatsappTo: string | null = null;
+    if (
+      BRIEF_SENDABLE_CHANNELS.includes("whatsapp") &&
+      schedule.channels.includes("whatsapp") &&
+      (await policyChannelOnFor(a, "whatsapp"))
+    ) {
+      try {
+        const g = await channelDelivery(a, "whatsapp", {
+          brief: true,
+          athleteIds: namedAthleteIds,
+        });
+        if (!g.allowed) warn("ai morning brief whatsapp not sent", { reason: g.reason });
+        else if (g.athletes.withheld)
+          warn("ai morning brief whatsapp not sent", { reason: "children" });
+        else {
+          whatsappTo = await linkedWhatsAppNumber(a);
+          if (!whatsappTo) warn("ai morning brief whatsapp not sent", { reason: "not_linked" });
+        }
+      } catch {
+        warn("ai morning brief whatsapp not sent", { reason: "unreadable" });
+      }
+    }
     const channels = briefDeliveryChannels(emailGate);
     const email = channels.includes("email");
     // The token's hash is stored before anything is sent, so every link that goes out works.
@@ -292,6 +321,22 @@ export async function runBriefFor(
     );
     // ACA-2751: the email's cost to the platform, once per run (best effort, never stops the brief).
     if (email) await recordChannelSend(a, "email", { mode: "session", refId: `brief:${runId}` });
+    if (whatsappTo) {
+      const wa = await sendBriefOnWhatsApp(whatsappTo, {
+        text: res.text,
+        templateDate: briefTemplateDate(date, locale),
+        locale,
+      }).catch(() => null);
+      if (wa && wa.sent > 0 && wa.mode !== "none") {
+        channels.push("whatsapp");
+        // ACA-2751: in the window or as the approved template, once per run.
+        await recordChannelSend(a, "whatsapp", {
+          mode: wa.mode,
+          refId: wa.providerRef ?? `brief:${runId}:whatsapp`,
+          messages: wa.sent,
+        });
+      } else warn("ai morning brief whatsapp not sent", { reason: "send" });
+    }
     await settle(tenantId, runId, {
       status: "sent",
       channels,

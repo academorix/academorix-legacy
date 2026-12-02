@@ -2,7 +2,7 @@
 -- `retain_until` (safeguarding evidence: 7 years a minor's thread, 2 otherwise); once the
 -- academy itself is erased the messages go with it — the erasure path deletes them whatever the
 -- retention says. Messages stay never-edited: the exception admits DELETE only, keyed on the
--- transaction-local `app.erasing` that only services/platform/service-kit/tenant-erasure.ts sets, and the row's
+-- transaction-local `app.erasing` that only services/lib/tenant-erasure.ts sets, and the row's
 -- tenant must be the transaction's.
 CREATE OR REPLACE FUNCTION messages_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

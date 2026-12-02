@@ -8,7 +8,7 @@ import { defineCommand } from "../../functions/define-command.function.mjs";
 import { runSteps } from "../../functions/run-steps.function.mjs";
 
 /**
- * Development's blocking Repository checks ran `pnpm ci:scripts:test`: every ci/scripts/*.test.mjs and eleven named
+ * Development's blocking Repository checks ran `pnpm ci:scripts:test`: every 35ac9f5f30:ci/scripts/*.test.mjs and eleven named
  * tools/scripts tests (hooks-fail-closed, hooks-wrapper, scan-train-commits ...). The ones Window B did not put under
  * __tests__/ci, at their Window B paths. A missing file fails the run (never a silent skip).
  */

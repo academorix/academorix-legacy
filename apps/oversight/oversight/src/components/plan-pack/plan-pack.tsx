@@ -13,8 +13,13 @@ import { useId, useMemo, useState } from "react";
 
 import { CountedText } from "@/components/fields/fields";
 import { Fact, Facts, QueryState } from "@/components/kit/kit";
-import { StatusChip, IconButton, LockedReason } from "@academorix/console-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  StatusChip,
+  IconButton,
+  LockedReason,
+  SummaryTable,
+  type SummaryColumn,
+} from "@academorix/console-kit";
 import { MenuButton } from "@/components/menu-button/menu-button";
 import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";

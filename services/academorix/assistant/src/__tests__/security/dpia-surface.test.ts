@@ -18,8 +18,10 @@ import { THREATS } from "../../modules/ai_consent/functions/security/threats";
  * the code: the cited files exist, the cited controls are exported, and the numbers match the constants.
  */
 
-const assistant = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const root = resolve(assistant, "../../..");
+/** `services/academorix/assistant/src`: the threat register names its modules and tests from here. */
+const assistant = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+/** The repository root (src, assistant, academorix, services, root). */
+const root = resolve(assistant, "../../../..");
 const doc = readFileSync(
   resolve(
     root,

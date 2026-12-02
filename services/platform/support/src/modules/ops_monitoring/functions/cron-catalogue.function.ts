@@ -33,13 +33,19 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "assistant-approval-set-sweep",
     title: "Clear expired AI approval previews and purge approval sets 30 days after expiry",
     schedule: "every 1h",
-    service: "insights/assistant",
+    service: "academorix/assistant",
   },
   {
     name: "assistant-brief-run-retention",
     title: "Purge morning brief run records older than 90 days",
     schedule: "56 3 * * *",
-    service: "insights/assistant",
+    service: "academorix/assistant",
+  },
+  {
+    name: "assistant-channel-link-expiry",
+    title: "Purge chat channel links 30 days after they expired or were revoked",
+    schedule: "44 3 * * *",
+    service: "academorix/assistant",
   },
   {
     name: "assistant-coach-brief",
@@ -77,7 +83,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title:
       "Academorix AI: morning brief at each member's chosen time (opt-in, flag off by default)",
     schedule: "every 15m",
-    service: "insights/assistant",
+    service: "academorix/assistant",
+  },
+  {
+    name: "assistant-outside-approval-sweep",
+    title: "Expire waiting outside assistant approvals and delete them 30 days later",
+    schedule: "17 * * * *",
+    service: "academorix/assistant",
   },
   {
     name: "assistant-prompt-retention",
@@ -137,7 +149,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "commerce-funding-holds",
     title: "Release booking funding holds nobody confirmed",
     schedule: "every 1m",
-    service: "pay/commerce/entitlements",
+    service: "pay/commerce",
   },
   {
     name: "commerce-fx-backfill",
@@ -192,7 +204,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "commerce-unresolved-reservations",
     title: "Queue reservations still waiting 24 h after their session ended",
     schedule: "every 1h",
-    service: "pay/commerce/entitlements",
+    service: "pay/commerce",
   },
   {
     name: "commerce-zatca-submit",
@@ -212,7 +224,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title:
       "Community: check new photos with the image moderation provider (holds only, never removes)",
     schedule: "every 2m",
-    service: "comms/community",
+    service: "community/community",
   },
   {
     name: "community-purge",
@@ -256,36 +268,43 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title:
       "Clear an outside hirer's name, email and phone 24 months after the hire (first run: dry run)",
     schedule: "20 3 * * *",
-    service: "academy/facilities",
+    service: "venue/facilities",
   },
   {
     name: "facilities-recorder-retention",
     title: "Purge venue recordings 30 days after they were made",
     schedule: "40 3 * * *",
-    service: "academy/facilities",
+    service: "venue/facilities",
   },
   {
     name: "facilities-session-videos",
     title: "File recorded sessions as their match videos",
     schedule: "*/5 * * * *",
-    service: "academy/facilities",
+    service: "venue/facilities",
   },
   {
     name: "facilities-stream-gate",
     title: "Run the consent gate for cameras that stream themselves",
     schedule: "* * * * *",
-    service: "academy/facilities",
+    service: "venue/facilities",
   },
   {
     name: "facilities-stream-retention",
     title: "Tidy camera drafts and purge camera stream recordings after 30 days",
     schedule: "50 3 * * *",
-    service: "academy/facilities",
+    service: "venue/facilities",
   },
   {
     name: "files-export-purge",
     title: "Remove export files a day after they were made",
     schedule: "every 1h",
+    service: "platform/files",
+  },
+  {
+    name: "files-notice-hold-sweep",
+    title:
+      "Hold family-visible copies of staff photos not cleared for families (notice, replaced, left, withdrawn); restore them when cleared",
+    schedule: "every 5m",
     service: "platform/files",
   },
   {
@@ -298,6 +317,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "files-scan-sweep",
     title: "Read virus-scan verdicts for queued uploads; alert when one is overdue",
     schedule: "every 1m",
+    service: "platform/files",
+  },
+  {
+    name: "files-staff-photo-hash-backfill",
+    title:
+      "Hash staff official photos that have no content hash yet; delete hashes of uploads never attached",
+    schedule: "every 15m",
     service: "platform/files",
   },
   {
@@ -354,7 +380,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "identity-account-merge-sweep",
     title: "Run approved account merges after their 72 hours, lapse old requests, drop old aliases",
     schedule: "every 15m",
-    service: "platform/identity",
+    service: "id/identity",
   },
   {
     name: "identity-breach-recheck",
@@ -366,6 +392,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "identity-erase-deleted-accounts",
     title: "Erase deleted accounts within 30 days of the deletion request",
     schedule: "3 * * * *",
+    service: "id/identity",
+  },
+  {
+    name: "identity-member-recovery",
+    title: "Complete member recovery requests whose wait is over",
+    schedule: "*/10 * * * *",
+    service: "id/identity",
+  },
+  {
+    name: "identity-oauth-purge",
+    title: "Delete ended OAuth codes, tokens and grants, and unused registered clients",
+    schedule: "27 3 * * *",
     service: "id/identity",
   },
   {
@@ -408,7 +446,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "marketing-boost-sync",
     title: "Boost: pause adverts whose switch or add-on ended, end finished boosts, refresh counts",
     schedule: "every 1h",
-    service: "comms/marketing",
+    service: "academorix/marketing",
   },
   {
     name: "marketing-crm-leads-sync",
@@ -480,13 +518,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "mediaday-meter-jobs",
     title: "Media day: charge unmetered portraits",
     schedule: "every 10m",
-    service: "coaching/mediaday",
+    service: "showcase/mediaday",
   },
   {
     name: "mediaday-run-jobs",
     title: "Media day: run queued portrait jobs",
     schedule: "every 1m",
-    service: "coaching/mediaday",
+    service: "showcase/mediaday",
   },
   {
     name: "medical-alert-flag-republish",
@@ -506,7 +544,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "messaging-inbound-replay",
     title: "Replay inbound replies held while messaging was closed, once it is open again",
     schedule: "every 5m",
-    service: "comms/messaging",
+    service: "academorix/messaging",
   },
   {
     name: "messaging-retention",
@@ -584,16 +622,35 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "oversight/oversight",
   },
   {
+    name: "payroll-deliver",
+    title: "Deliver payroll's pending audit events and ledger postings",
+    schedule: "every 5m",
+    service: "workforce/payroll",
+  },
+  {
+    name: "payroll-retention-sweep",
+    title:
+      "Purge an erased academy's pay runs and pay profiles once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
+    service: "workforce/payroll",
+  },
+  {
+    name: "people-athlete-handover",
+    title: "Tell athletes and guardians 30 days before 18, and hand the account over on the day",
+    schedule: "every 1h",
+    service: "academorix/people",
+  },
+  {
     name: "people-consent-legacy-export",
     title: "Hand staff-recorded consents to the Consent Centre as legacy paper records (once each)",
     schedule: "every 5m",
-    service: "academy/people",
+    service: "academorix/people",
   },
   {
     name: "people-enrollment-sweep",
     title: "Expire place offers, auto-offer freed places, complete due transfers",
     schedule: "every 5m",
-    service: "academorix/people/crm",
+    service: "academorix/people",
   },
   {
     name: "people-facts-sweep",
@@ -613,13 +670,19 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title:
       "Put back kit of declined or withdrawn registrations; retry, then alert on a dead letter",
     schedule: "every 1m",
-    service: "academy/people/crm",
+    service: "academorix/people",
+  },
+  {
+    name: "people-return-hold-address-key-purge",
+    title: "Clear guardian return-hold address keys 12 months after the hold opened",
+    schedule: "40 2 * * *",
+    service: "academy/people",
   },
   {
     name: "people-website-leads-purge",
     title: "Delete unconverted website leads after 12 months",
     schedule: "30 2 * * *",
-    service: "academorix/people/crm",
+    service: "academorix/people",
   },
   {
     name: "person-registry-link-expiry",
@@ -855,6 +918,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-requirements-adopt",
+    title: "Requirements: hand the old review items to the one register",
+    schedule: "*/10 * * * *",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-staff-photo-leaver-check",
     title: "Take down leavers' staff photos a lost event missed; alert Ops (counts only)",
     schedule: "every 15m",
@@ -897,6 +966,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/verification",
   },
   {
+    name: "video-allowance-reservation-expiry",
+    title: "Give back Video Analytics reservations a lost job never settled or released",
+    schedule: "every 1h",
+    service: "vision/video-allowance",
+  },
+  {
+    name: "video-allowance-usage-retention",
+    title: "Delete Video Analytics job rows past the academy's AI usage retention period",
+    schedule: "10 4 * * *",
+    service: "vision/video-allowance",
+  },
+  {
     name: "video-batch-poll",
     title: "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)",
     schedule: "every 10m",
@@ -915,16 +996,28 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "vision/video-analysis",
   },
   {
+    name: "video-season-reel-retention",
+    title: "Season reels: delete 60 days after the season ends",
+    schedule: "55 3 * * *",
+    service: "vision/video-analysis",
+  },
+  {
     name: "video-tracking-tick",
     title: "Video analysis: move tracking files on (rewrites owed, recomputes, retention)",
     schedule: "every 10m",
-    service: "coaching/video-analysis",
+    service: "vision/video-analysis",
   },
   {
     name: "video-trial-retention",
     title: "Trial-day video: delete trialists' clips and stats after the trial closes",
     schedule: "55 3 * * *",
     service: "vision/video-analysis",
+  },
+  {
+    name: "wearables-webhook-reconcile",
+    title: "Footbar: import sessions whose stale webhook deliveries were dropped",
+    schedule: "40 3 * * *",
+    service: "academorix/wearables",
   },
   {
     name: "webhooks-purge-deliveries",
@@ -945,9 +1038,15 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "sites/website",
   },
   {
+    name: "workforce-handover-retention",
+    title: "Shift handovers: delete 90 days after they were written",
+    schedule: "35 3 * * *",
+    service: "workforce/workforce",
+  },
+  {
     name: "workforce-status-sweep",
     title: "Workforce: clear staff status words past their end",
     schedule: "every 10m",
-    service: "academy/workforce",
+    service: "workforce/workforce",
   },
 ];

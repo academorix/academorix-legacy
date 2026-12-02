@@ -481,7 +481,7 @@ run (`--update`), never by CI. The run uploads `screenshots/` and `diffs/` as ar
 `apps/e2e/src/__tests__/mobile-contract/` (Playwright project `mobile-contract`, no browser): for each Persona
 Account, sign in through `POST /dev/sign-in` (local) or password (staging), then call the
 endpoint behind each pilot route's read hooks (map generated from the inventory + the
-`packages/academorix/api` route table `packages/academorix/api/src/http/routes-*.ts`) and assert: status 200, the
+`packages/academorix/api` route table `packages/academorix/api/src/core/http/routes-*.ts`) and assert: status 200, the
 `@academorix/api` type via its zod/fit check, and non-empty data where a journey needs it (the
 "seed expectations" list in task 4.5). Negative cases (Requirement 8.2): Sara asks for Zain's
 athlete, Khalid's other invoice ids from another family, a pickup overview of a non-child →

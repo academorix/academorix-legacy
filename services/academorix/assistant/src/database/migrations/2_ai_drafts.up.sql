@@ -1,4 +1,4 @@
--- assistant: AI drafts and the feedback on them (docs/standards/AI.md §2.6, §2.10; ADR-0007 places them in
+-- assistant: AI drafts and the feedback on them (docs/AI.md §2.6, §2.10; ADR-0007 places them in
 -- the product tier because `ai` never stores an output).
 --   ai_drafts     one row per `/assistant/run` answer: who asked, which capability, the record it
 --                 is about, the locale, the draft text (may name a child: personal) and every

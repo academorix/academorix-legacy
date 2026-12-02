@@ -63,7 +63,6 @@ const insideSession = (a: AuthData): AuthData => ({
   ...a,
   actingFor: {
     operatorUserID: A.operator.userID,
-    operatorName: "Sam Support",
     grantID: "sag_x",
     grantScope: "academy",
     sessionID: "ims_x",

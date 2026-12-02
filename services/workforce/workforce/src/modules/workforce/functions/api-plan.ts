@@ -30,7 +30,7 @@ import {
   type ShiftEntity,
   type TemplateEntity,
 } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { announcePublished } from "./rota-notify";
 import { cleanNote, countDays } from "./rules.function";
 import {
@@ -153,7 +153,7 @@ interface CreateTemplateRequest {
 }
 
 export const createTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/templates" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/templates" },
   async (req: CreateTemplateRequest): Promise<TemplateWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -233,7 +233,7 @@ interface ListTemplatesRequest {
 }
 
 export const listTemplates = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/templates" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/templates" },
   async (req: ListTemplatesRequest): Promise<{ items: TemplateWire[] }> =>
     guard(async () => {
       const a = managerCaller(false);
@@ -276,7 +276,7 @@ interface UpdateTemplateRequest {
 }
 
 export const updateTemplate = api(
-  { expose: true, auth: true, method: "PUT", path: "/workforce/templates/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/workforce/templates/:id" },
   async (req: UpdateTemplateRequest): Promise<TemplateWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -347,7 +347,13 @@ export const updateTemplate = api(
 );
 
 export const archiveTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/templates/:id/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/templates/:id/archive",
+  },
   async (req: { id: string; idempotencyKey: Header<"Idempotency-Key"> }): Promise<TemplateWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -425,7 +431,13 @@ export interface ApplyTemplateWire {
 }
 
 export const applyTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/templates/:id/apply" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/templates/:id/apply",
+  },
   async (req: ApplyTemplateRequest): Promise<ApplyTemplateWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -786,7 +798,7 @@ interface PlanCheckRequest {
 }
 
 export const planCheck = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/plan/check" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/plan/check" },
   async (req: PlanCheckRequest): Promise<PlanCheckWire> =>
     guard(async () => {
       const a = managerCaller(false);
@@ -813,7 +825,7 @@ interface OpenShiftsRequest {
 }
 
 export const listOpenShifts = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/open-shifts" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/open-shifts" },
   async (req: OpenShiftsRequest): Promise<{ items: ShiftWire[] }> =>
     guard(async () => {
       const { a, staffId, all } = readerCaller();
@@ -887,7 +899,7 @@ export interface PublishWire {
 }
 
 export const publishRota = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/shifts/publish" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/shifts/publish" },
   async (req: PublishRequest): Promise<PublishWire> =>
     guard(async () => {
       const a = managerCaller(true);

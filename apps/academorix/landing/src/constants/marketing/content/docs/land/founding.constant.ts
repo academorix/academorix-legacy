@@ -22,16 +22,20 @@
 import {
   ACADEMY_PLANS,
   FOUNDING_OFFER_DEFAULTS,
-  TRIAL_DAYS,
+  FOUNDING_OFFER_KEY,
 } from "../../../../../functions/marketing/plan-facts.function";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, PageDoc } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 
 /** The offer's default terms for the few words no component fills (meta description, alt text). */
 const OFFER = FOUNDING_OFFER_DEFAULTS;
 const PLAN = ACADEMY_PLANS[OFFER.plan].name;
-const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+/** The founding offer's terms as plan-value tokens (places, free months, days of notice). */
+const OFFER_TERM = (term: "max_grants" | "lock_months" | "notice_days") =>
+  planValue(`founding.${FOUNDING_OFFER_KEY}.${term}`);
+const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 
 const FOUNDING: PageDoc = {
   _type: "page",
@@ -41,7 +45,7 @@ const FOUNDING: PageDoc = {
   title: "Founding academies",
   seo: {
     title: "Founding academies",
-    description: `Be one of our first ${OFFER.maxGrants} academies: ${OFFER.lockMonths} months free on ${PLAN}, no card needed. Then the ${PLAN} list price; we ask for a card ${OFFER.noticeDays} days before the first charge.`,
+    description: `Be one of our first ${OFFER_TERM("max_grants")} academies: ${OFFER_TERM("lock_months")} months free on ${PLAN}, no card needed. Then the ${PLAN} list price; we ask for a card ${OFFER_TERM("notice_days")} days before the first charge.`,
   },
   sections: [
     {
@@ -168,7 +172,7 @@ const FOUNDING: PageDoc = {
         url: "console.academorix.com",
         tray: true,
         bar: "none",
-        alt: `The plan step in set-up: ${PLAN} with your founding offer, ${OFFER.lockMonths} months free before the first charge`,
+        alt: `The plan step in set-up: ${PLAN} with your founding offer, ${OFFER_TERM("lock_months")} months free before the first charge`,
         caption:
           "The plan step shows your free months as soon as you create your academy, before you pay anything.",
       },

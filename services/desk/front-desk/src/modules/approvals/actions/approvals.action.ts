@@ -65,6 +65,7 @@ import type {
   DecideApprovalResultWire,
 } from "../../front_desk/functions/wire.function";
 import { gate } from "../../front_desk/functions/gate.function";
+import { callerName } from "../../front_desk/functions/caller-name";
 
 /*
  * The approvals inbox (M9): ONE list of pending decisions across modules. A read model —
@@ -347,7 +348,13 @@ interface RaiseRequest {
  * decides it, and approving applies it in the owning module.
  */
 export const raiseApprovalRequest = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/approvals/requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/approvals/requests",
+  },
   async (req: RaiseRequest): Promise<ApprovalWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -412,7 +419,7 @@ export const raiseApprovalRequest = api(
         if (!req.from || !req.until || req.until < req.from)
           throw coded.invalidArgument("front_desk_give_leave_dates", "give the leave dates");
         Object.assign(base, {
-          title: `Leave · ${req.staffName ?? a.displayName}`,
+          title: `Leave · ${req.staffName ?? (await callerName(a))}`,
           summary: `${req.from} → ${req.until} · ${reason}`,
           href: "/people/staff",
           payload: { from: req.from, until: req.until },
@@ -502,7 +509,7 @@ export const raiseApprovalRequest = api(
               title: base.title,
               summary: base.summary,
               requestedBy: a.userID,
-              requestedByName: a.displayName,
+              requestedByName: await callerName(a),
               requestedAt: now,
               amount: base.amount,
               athlete: base.athlete,
@@ -565,7 +572,7 @@ async function notifyClashDeciders(approvalId: string, sessionPath: string): Pro
         title: i.title,
         body: i.body,
         createdAt: i.createdAt,
-        data: i.data as unknown as Record<string, string | number | boolean | null>,
+        data: scalarData(i.data),
       })),
     });
   } catch (e) {
@@ -744,7 +751,13 @@ async function decideOne(
 
 /** Decide up to 50 requests; each through its owning module. `approvals.view`. */
 export const decideApprovals = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/approvals/decide" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/approvals/decide",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     approvalIds: string[];
@@ -815,6 +828,10 @@ async function notifyRequesters(decided: DecidedApproval[], deciderUserId: strin
   }
 }
 
+/** An intent's `data` bag as the wire's scalar map; the producers only ever put scalars in it. */
+const scalarData = (data: unknown): Record<string, string | number | boolean | null> =>
+  data as Record<string, string | number | boolean | null>;
+
 const wireOf = (i: NotificationIntent) => ({
   category: i.category,
   kind: i.kind,
@@ -824,7 +841,7 @@ const wireOf = (i: NotificationIntent) => ({
   title: i.title,
   body: i.body,
   createdAt: i.createdAt,
-  data: i.data as unknown as Record<string, string | number | boolean | null>,
+  data: scalarData(i.data),
 });
 
 /**

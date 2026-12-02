@@ -23,8 +23,6 @@
 import {
   ACADEMY_PLANS,
   ACADEMY_PLAN_CURRENCY,
-  ADD_ONS,
-  TRIAL_DAYS,
   type AcademyPlanId,
 } from "../../../../../functions/marketing/plan-facts.function";
 import {
@@ -34,8 +32,8 @@ import {
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import { formatPrice } from "../../../prices/money.constant";
-import { formatFeeBps } from "../../../prices/percent.constant";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
@@ -43,7 +41,7 @@ const DL_EN = DATA_LOCATION.en;
 /* ------------------------------------------------------------------------------------- shared */
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
-const TRIAL: Cta = { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF };
+const TRIAL: Cta = { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
 const FINE = "The trial needs no card. No VAT on Academorix prices.";
 const PLATFORM = { label: "Platform overview", href: "/product" };
@@ -62,13 +60,10 @@ const APPROVAL_OVER = aed(DEFAULT_EXPENSE_POLICY.approvalThresholdMinor);
 const PLAN = (id: AcademyPlanId) => ACADEMY_PLANS[id].name;
 
 /** Academorix Pay's fee on a family card payment, from the plan's basis points: "1.5%", "0.75%". */
-const payFee = (id: AcademyPlanId) => formatFeeBps(ACADEMY_PLANS[id].payFeeBps);
+const payFee = (id: AcademyPlanId) => `${planValue(`${id}.fee_pct`)}%`;
 
 /** Employees included in payroll on a plan (the Payroll and WPS add-on, price book). */
-const payrollIncluded = (id: AcademyPlanId) => {
-  const on = ADD_ONS.payroll.perPlan[id];
-  return on.kind === "included" ? (on.quantity ?? 0) : 0;
-};
+const payrollIncluded = (id: AcademyPlanId) => planValue(`addon.payroll.${id}.included`);
 
 /** A shot captured from the board (`land-shot.mjs grab … --frame stage tours-run/<name>`). */
 function shot(name: string, width: number, height: number, alt: string): ProductShot {

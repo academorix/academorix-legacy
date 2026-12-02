@@ -11,7 +11,7 @@ import {
   TaskRow,
   TaskTemplateRow,
 } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { groupChecklists, type ChecklistKind } from "./rules-task-templates";
 import { academyTimeZone } from "./venues.function";
 import { taskWire, type ChecklistWire } from "../services/wire.service";
@@ -46,7 +46,7 @@ interface ListChecklistsResponse {
 }
 
 export const listChecklists = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/checklists" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/checklists" },
   async (req: ListChecklistsRequest): Promise<ListChecklistsResponse> =>
     guard(async () => {
       const { a, staffId: self, all } = readerCaller();

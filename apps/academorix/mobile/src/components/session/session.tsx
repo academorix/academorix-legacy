@@ -42,11 +42,17 @@ import { wipeMatchQueues } from "../../functions/match-queue-store.function";
 import { clearBiometricUnlock } from "../../functions/biometric-keys.function";
 import { push } from "../../functions/push.function";
 import { personaStoreKey, resolvePersona } from "../../functions/persona.function";
+import { bootFailure } from "../../functions/session-boot.function";
 
 // Before OD-2 the persona was remembered once per device; still read so nobody is asked again.
 const LEGACY_PERSONA_KEY = "academorix.persona";
 
-export type Status = "loading" | "signedOut" | "signedIn";
+/**
+ * `unreachable` (ACA-2949): the cold-start session read got no answer (no connection, a timeout,
+ * a server failure). The member is NOT signed out and the stored token is untouched; the root
+ * layout shows the can't-reach state and `retry` reads the session again.
+ */
+export type Status = "loading" | "signedOut" | "signedIn" | "unreachable";
 
 interface SessionValue {
   status: Status;
@@ -83,6 +89,12 @@ interface SessionValue {
     code: string;
     trustDevice?: boolean;
   }) => Promise<void>;
+  /**
+   * `status === "unreachable"` only: reads the stored session again (Try again). The can't-reach
+   * state stays up while it runs; a real refusal then signs the member out, a failure leaves it
+   * showing.
+   */
+  retry: () => void;
   /** Signs out — or, inside a support session, only ends that session. */
   signOut: () => Promise<void>;
   setPersona: (p: Persona) => Promise<void>;
@@ -169,18 +181,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setStatus("signedIn");
   }, [qc]);
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const session = await identity.session();
-        if (!session) return setStatus("signedOut");
-        await load();
-      } catch {
-        api.setToken(null);
-        setStatus("signedOut");
-      }
-    })();
+  /**
+   * Cold start (ACA-2949): reads the stored session, then `me`, and answers the status to settle
+   * on. Only a real refusal (the server says unauthenticated, or the account is console-only)
+   * leaves the member signed out; a read that got no answer is `unreachable` and keeps the token
+   * in SecureStore, so an outage or a dead connection never signs anyone out.
+   */
+  const boot = useCallback(async (): Promise<Status> => {
+    try {
+      const session = await identity.session();
+      if (!session) return "signedOut";
+      await load();
+      return "signedIn";
+    } catch (e) {
+      if (bootFailure(e) === "unreachable") return "unreachable";
+      api.setToken(null);
+      return "signedOut";
+    }
   }, [load]);
+
+  useEffect(() => {
+    void (async () => setStatus(await boot()))();
+  }, [boot]);
+
+  const retrying = useRef(false);
+  const retry = useCallback(() => {
+    // The can't-reach state stays up while it reads (no blank screen); one read at a time.
+    if (retrying.current) return;
+    retrying.current = true;
+    void boot()
+      .then(setStatus)
+      .finally(() => {
+        retrying.current = false;
+      });
+  }, [boot]);
 
   /** A sign-in step finished with a session: load `me` and the persona. */
   const enter = useCallback(async () => {
@@ -344,6 +378,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       lastMethod,
       twoFactorRememberDays,
       verifyTwoFactor,
+      retry,
       signOut,
       setPersona,
       reload,
@@ -361,6 +396,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       lastMethod,
       twoFactorRememberDays,
       verifyTwoFactor,
+      retry,
       signOut,
       setPersona,
       reload,

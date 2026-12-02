@@ -935,6 +935,24 @@ export interface AdminAthleteRow {
   balance: Money | null;
   /** Start date of the last confirmed session the athlete attended (present or late); null if none. */
   lastAttendedOn: IsoDate | null;
+  /**
+   * The athlete's next scheduled session across their active teams (ACA-2678); null when none is
+   * scheduled or the schedule could not be read. `kind` is worded with the sport's terminology.
+   */
+  nextSession: {
+    eventId: Id<"event">;
+    title: string;
+    kind: EventKind;
+    startsAt: string;
+    teamName: string;
+  } | null;
+  /**
+   * How late the family is on fees (ACA-2678): whole days since the oldest overdue invoice's due day
+   * and the late total (integer minor units). Null when nothing is late, when the caller may not see
+   * family money (the server decides: `households.view` at the athlete's scope), or when commerce
+   * could not answer.
+   */
+  feeLate: { daysLate: number; oldestDueOn: IsoDate; amount: Money } | null;
 }
 
 /** A cursor page (lists are cursor-paginated; `limit` ≤ 100). */

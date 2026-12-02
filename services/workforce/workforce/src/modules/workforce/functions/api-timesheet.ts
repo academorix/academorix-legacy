@@ -24,7 +24,7 @@ import {
   type VenueReach,
 } from "./authz.function";
 import { AssignmentRow, ClockEventRow, ShiftRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import {
   buildTimesheets,
   checkMargin,
@@ -162,7 +162,7 @@ interface ReadTimesheetResponse {
 }
 
 export const readTimesheet = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/timesheet" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/timesheet" },
   async (req: ReadTimesheetRequest): Promise<ReadTimesheetResponse> =>
     guard(async () => {
       const { a, staffId: self, all } = readerCaller();

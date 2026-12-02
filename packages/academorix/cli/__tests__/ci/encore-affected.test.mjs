@@ -436,6 +436,31 @@ test("ACA-2112: the full suite is one wave on our 7 runners plus 2 shards on Git
   assert.deepEqual(shardMatrix(0, "academorix-ci"), { include: [] });
 });
 
+test("CI trim t5: ENCORE_SELF_HOSTED_ONLY puts every shard and service row on our runners, never GitHub-hosted", () => {
+  const only = { selfHostedOnly: true };
+  assert.deepEqual(
+    shardMatrix(FULL_SHARDS, "academorix-ci", only).include.map((r) => r.runner),
+    Array(FULL_SHARDS).fill("academorix-ci"),
+  );
+  // No runner variable: the label stays empty (the job fails at start) instead of falling back to ubuntu-latest.
+  assert.ok(shardMatrix(FULL_SHARDS, "", only).include.every((r) => r.runner === ""));
+  assert.ok(shardMatrix(3, undefined, only).include.every((r) => r.runner === ""));
+  const rows = [
+    { service: "lib", files: ["lib/a.test.ts"], part: "1/1" },
+    { service: "academy/people", files: ["academy/people/a.test.ts"], part: "1/1" },
+  ];
+  assert.deepEqual(
+    serviceMatrix(rows, "academorix-ci", only).include.map((r) => r.runner),
+    ["academorix-ci", "academorix-ci"],
+  );
+  assert.ok(serviceMatrix(rows, "", only).include.every((r) => r.runner === ""));
+  const serviceOf = (rel) => rel.split("/").slice(0, 2).join("/");
+  const full = testMatrix({ mode: "full", files: [] }, {}, serviceOf, "academorix-ci", only);
+  assert.ok(full.matrix.include.every((r) => r.runner === "academorix-ci"));
+  // Without the option the ACA-2112 split is unchanged (the test above).
+  assert.equal(shardMatrix(FULL_SHARDS, "academorix-ci").include.at(-1).runner, HOSTED_RUNNER);
+});
+
 test("ACA-2356: an affected selection runs one job per service, read from the services tree", () => {
   const serviceOf = serviceOfFactory(join(dir, "services"));
   // The nearest encore.service.ts names the service; a file outside every service groups by its top folder.

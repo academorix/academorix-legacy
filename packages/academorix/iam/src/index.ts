@@ -87,6 +87,7 @@ export {
   subjectFromMe,
   TEAM_SCOPED_CONSOLE_ROLES,
   tenancyPermissionCheck,
+  consoleCan,
   type AcademorixCondition,
   type AcademorixGrant,
   type AcademorixObject,
@@ -96,6 +97,21 @@ export {
   type ConsoleArea,
   type ConsoleRoleKey,
 } from "./core/access/academy";
+
+// --- The safeguarding lead: one rule for safety's rota and iam (ACA-3088) ---------------------
+// A dsl grant leads the cases inside its scope subtree; conditions by iam's own evaluator.
+export {
+  holdsSafeguardingLead,
+  holdsSafeguardingLeadSomewhere,
+  isSafeguardingLeadGrant,
+  SAFEGUARDING_LEAD_PERMISSION,
+  SAFEGUARDING_LEAD_ROLE,
+  safeguardingLeadIds,
+  type HeldSafeguardingLeadGrant,
+  type SafeguardingLeadGrant,
+  type SafeguardingLeadSubject,
+  type SafeguardingScopeNode,
+} from "./core/access/safeguarding-lead";
 
 // --- Oversight: authority-only keys and the authority roles' bundles (ACA-878) ----------------
 export {

@@ -4,7 +4,7 @@ import { defineService } from "../../service-kit/kit/declaration";
  * The declaration of the iam service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 2 of 36 endpoints are generated, 34 stay by hand.
+ * 35ac9f5f30:tools/scripts/codemods/to-declaration.mjs; 2 of 36 endpoints are generated, 34 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -177,7 +177,7 @@ deletes zero rows.`,
       },
       // internal (expose: false), called by a cron: the grant-changed outbox relay (ACA-2929)
       { export: "relayGrantOutbox", file: "./modules/grants/actions/grant-outbox" },
-      // internal (expose: false), called by safety's rota check: the dsl holders in force (ACA-2929)
+      // internal (expose: false), called by safety's rota check (ACA-2929) and people's return confirm tier (ACA-2769 k2): the dsl holders in force
       { export: "safeguardingLeadHolders", file: "./modules/grants/actions/dsl-rota-source" },
       // internal (expose: false), called by tenancy's staff-photo leaver check: who may have started or stopped being staff (ACA-2935)
       { export: "staffStandingChanges", file: "./modules/grants/actions/staff-standing-changes" },

@@ -6,7 +6,7 @@
  * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
  */
 import { parseIsoDateTime, roleAllowedFor } from "@academorix/domain";
-import { check as iamCheck, type AcademorixPermission } from "@academorix/iam";
+import { academorixIam, check as iamCheck, type AcademorixPermission } from "@academorix/iam";
 import {
   assertLtreePath,
   decodeCursor,
@@ -30,7 +30,7 @@ import {
 } from "../../../../../service-kit/step-up";
 import { roleChangeIntents } from "../functions/role-notices.function";
 import { scopeChanged, type ScopeChangedV1 } from "../../../../../tenancy/src/infra/topics";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import {
   can,
   requirePermission,
@@ -61,7 +61,12 @@ import {
   spendConfirmation,
   type GuardResult,
 } from "./dsl-confirmations";
-import { conditionChangeRefusal, isRoundTrip, unheldConferred } from "./dsl-nominations-rules";
+import {
+  conditionChangeRefusal,
+  isRoundTrip,
+  unheldConferred,
+  unheldGiveRefusal,
+} from "./dsl-nominations-rules";
 import { dslFacts, lockAcademy } from "./dsl-store";
 import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import {
@@ -209,7 +214,7 @@ interface ListGrantsRequest {
 
 /** Grants visible to the caller (under their granted paths), newest first. `iam.grants.view`. */
 export const listGrants = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/grants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/iam/grants" },
   async (req: ListGrantsRequest): Promise<{ items: GrantWire[]; nextCursor: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -254,7 +259,7 @@ export const listGrants = api(
 
 /** One grant. notFound outside the caller's tenant or granted paths. */
 export const getGrant = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/grants/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/iam/grants/:id" },
   async ({ id }: { id: string }): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -282,7 +287,7 @@ interface CreateGrantRequest {
 
 /** Give a role (or one permission) on a scope node. `iam.grants.manage` on that node. */
 export const createGrant = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/grants" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/grants" },
   async (req: CreateGrantRequest): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -404,7 +409,18 @@ export const createGrant = api(
       const unheld = unheldConferred(conferred, (p) =>
         can(a, p as AcademorixPermission, scope.path),
       );
-      if (unheld) throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${unheld}`);
+      if (unheld) {
+        // ACA-2926: the lead role's permission points to "Name the safeguarding lead" (the code
+        // and the status stay; only the words and a `nextStep` detail change; nothing is written).
+        const refusal = unheldGiveRefusal(
+          unheld,
+          academorixIam.rolesWith(unheld as AcademorixPermission),
+        );
+        const refused = coded.permissionDenied("iam_you_cannot_give", refusal.message);
+        throw refusal.nextStep
+          ? refused.withDetails({ ...refused.details, nextStep: refusal.nextStep })
+          : refused;
+      }
       // Only an active member of this academy can hold a grant; notFound, so no existence leak.
       const { member } = await identity.memberCheck({
         userId: req.subjectUserId,
@@ -559,7 +575,7 @@ interface UpdateGrantRequest {
  * (ACA-2910, `conditionChangeRefusal`).
  */
 export const updateGrant = api(
-  { expose: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
   async (req: UpdateGrantRequest): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -706,7 +722,7 @@ async function tellSubject(
 
 /** Revoke a grant (soft: the row stays for history). Idempotent: a second call is a no-op. */
 export const revokeGrant = api(
-  { expose: true, auth: true, method: "PUT", path: "/iam/grants/:id/revoke" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/iam/grants/:id/revoke" },
   async ({ id }: { id: string }): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -791,7 +807,7 @@ interface CheckRequest {
 
 /** `check(caller, relation, object)` — the server's answer; clients only hide UI with it. */
 export const check = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/check" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/check" },
   async (req: CheckRequest): Promise<{ allowed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();

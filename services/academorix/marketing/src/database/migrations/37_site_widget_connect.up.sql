@@ -1,5 +1,5 @@
 -- Connecting a WordPress plugin or a Shopify app to an academy (sites revamp wave 10, boards
--- EmbedWordPress, EmbedShopify, EmbedUsage, EmbedKeys; docs/integrations/CONNECT-CONTRACT.md).
+-- EmbedWordPress, EmbedShopify, EmbedUsage, EmbedKeys; integrations/CONNECT-CONTRACT.md).
 --
 -- A plugin or app asks to connect ONE shop address. An academy admin says yes in the console;
 -- yes makes a new publishable key whose allowed sites are that address. Two parts:

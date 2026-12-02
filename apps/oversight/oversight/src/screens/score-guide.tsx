@@ -5,8 +5,7 @@ import { useSearchParams } from "react-router";
 
 import { GateChip, Ltr, useCaseWords } from "@/components/case-kit/case-kit";
 import { ChartFigure } from "@/components/chart-figure/chart-figure";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { PageHeader, PageShell } from "@academorix/console-kit";
+import { SummaryTable, type SummaryColumn, PageHeader, PageShell } from "@academorix/console-kit";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { BandChip, BandShape, DataBar, Panel, QueryState } from "@/components/kit/kit";
 import { useFmt } from "@/functions/format.function";

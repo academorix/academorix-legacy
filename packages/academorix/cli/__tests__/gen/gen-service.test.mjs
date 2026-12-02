@@ -2235,19 +2235,20 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
     );
   test("http.tags: written after the path in the declared order, only the known words", () => {
     const api = apiOf(TAGS(`["safety-read"]`));
+    // every exposed endpoint is sensitive (ACA-2952 trace leak lane 1): `sensitive: true` after tags
     assert.match(
-      api,
-      /\{ expose: true, auth: true, method: "GET", path: "\/neg\/things", tags: \["safety-read"\] \}/,
+      api.replace(/\s+/g, " "),
+      /\{ expose: true, auth: true, method: "GET", path: "\/neg\/things", tags: \["safety-read"\], sensitive: true,? \}/,
     );
     // the formatter may break a long options object over lines: compare without the white space
     assert.match(
       apiOf(TAGS(`["financial", "safety-always"]`)).replace(/\s+/g, " "),
-      /path: "\/neg\/things", tags: \["financial", "safety-always"\],? \}/,
+      /path: "\/neg\/things", tags: \["financial", "safety-always"\], sensitive: true,? \}/,
     );
     // the other endpoint is written as before
     assert.match(
-      slice(api, "createThing"),
-      /\{ expose: true, auth: true, method: "POST", path: "\/neg\/things" \}/,
+      slice(api, "createThing").replace(/\s+/g, " "),
+      /\{ expose: true, auth: true, method: "POST", path: "\/neg\/things", sensitive: true,? \}/,
     );
     for (const bad of [`[]`, `["x"]`, `["safety-read", "safety-read"]`, `"safety-read"`, `[7]`])
       assertRefused("G4", TAGS(bad), {}, "http.tags");
@@ -2997,6 +2998,7 @@ describe("surface", () => {
       expose: true,
       method: "POST",
       path: "/widgets",
+      sensitive: true,
     });
   });
 
@@ -4296,13 +4298,17 @@ describe("step G3: liveResource, sensitive, a body-field idempotency key", () =>
       `path: "/neg/things", expose: true, auth: true, sensitive: true },\n      permission: { key: "structure.edit"`,
     );
 
-  test("sensitive: written after the path in the api() options of that endpoint only", () => {
+  test("sensitive: written after the path; every exposed endpoint has it, declared or not", () => {
     const api = apiOf(SENSITIVE);
     assert.match(
       flat(slice(api, "createThing")),
       /\{ expose: true, auth: true, method: "POST", path: "\/neg\/things", sensitive: true \}/,
     );
-    assert.ok(!slice(api, "listThings").includes("sensitive"));
+    // sensitive by default (ACA-2952 trace leak lane 1): the undeclared exposed endpoint has it too
+    assert.match(
+      flat(slice(api, "listThings")),
+      /\{ expose: true, auth: true, method: "GET", path: "\/neg\/things", sensitive: true \}/,
+    );
     // the files outside api.ts do not change, and the hash does
     const g = gen(SENSITIVE);
     assert.notEqual(g.hash, PLAIN.hash);
@@ -4331,13 +4337,17 @@ describe("step G3: liveResource, sensitive, a body-field idempotency key", () =>
     const s = surfaceOf(ts, [{ name: "api.ts", text: api }]);
     const create = s.endpoints.find((e) => e.export === "createThing");
     assert.equal(create.options.sensitive, true);
-    assert.equal(s.endpoints.find((e) => e.export === "listThings").options.sensitive, undefined);
+    // sensitive by default (ACA-2952 trace leak lane 1): every exposed endpoint carries it
+    assert.equal(s.endpoints.find((e) => e.export === "listThings").options.sensitive, true);
     assert.match(renderSurface(s), /"sensitive": true/);
     // and a surface without it is a different one (the proof would see a dropped option)
-    const plain = surfaceOf(ts, [
-      { name: "api.ts", text: PLAIN.files.find((f) => f.name === "api.ts").text },
+    const dropped = surfaceOf(ts, [
+      {
+        name: "api.ts",
+        text: PLAIN.files.find((f) => f.name === "api.ts").text.replace(/,\s*sensitive: true/g, ""),
+      },
     ]);
-    assert.notEqual(renderSurface(s), renderSurface(plain));
+    assert.notEqual(renderSurface(s), renderSurface(dropped));
   });
 
   test("sensitive: only true; false, a string and other options are still refused", () => {
@@ -5291,7 +5301,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       // the other endpoint is untouched
       assert.equal(
         optionsOf(api, "createThing"),
-        `expose: true, auth: true, method: "POST", path: "/neg/things"`,
+        `expose: true, auth: true, method: "POST", path: "/neg/things", sensitive: true`,
       );
     }
   });
@@ -6077,7 +6087,7 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
       resource: "things",
       permission: "structure.view",
     });
-    // The field order is the committed file's: wire facts, resource, invalidates, idempotent, permission, audit, sensitive.
+    // The field order is the committed file's: wire facts, resource, invalidates, idempotent, permission, audit, specialCategory.
     assert.deepEqual(Object.keys(by["things.renameThing"]), [
       "expose",
       "auth",
@@ -6089,7 +6099,12 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
       "audit",
     ]);
     assert.equal(by["things.renameThing"].idempotent, true);
-    assert.equal(by["things.removeThing"].sensitive, true);
+    assert.equal(by["things.removeThing"].specialCategory, true);
+    assert.equal(
+      "sensitive" in by["things.removeThing"],
+      false,
+      "the registry key is specialCategory, never sensitive (ACA-3002)",
+    );
     assert.equal(by["things.removeThing"].permission, "structure.edit");
   });
 

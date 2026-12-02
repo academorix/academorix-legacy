@@ -15,7 +15,7 @@ import {
   QUICK_REACTIONS_FLAG,
   type QuickReactionsWire,
 } from "../../../../../../platform/service-kit/quick-reactions";
-import { recordAudit } from "../../../../../../care/medical/src/modules/medical/functions/audit-publish.function";
+import { recordAudit } from "./audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { gatedCaller } from "./gate.function";
 import { QUICK_REACTIONS_KEY } from "./settings-definitions.function";
@@ -39,7 +39,7 @@ import { forgetSettings, quickReactionsSetting } from "../listeners/settings-rea
 const flagRead: QuickReactionsFlagRead = () => config.capabilityFlag({ key: QUICK_REACTIONS_FLAG });
 
 export const messagingQuickReactions = api(
-  { expose: true, auth: true, method: "GET", path: "/messages/quick-reactions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/quick-reactions" },
   async (): Promise<QuickReactionsWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -59,7 +59,7 @@ interface UpdateMessagingQuickReactionsRequest {
 }
 
 export const updateMessagingQuickReactions = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/quick-reactions" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/messages/quick-reactions" },
   async (req: UpdateMessagingQuickReactionsRequest): Promise<QuickReactionsWire> =>
     guard(async () => {
       const a = await gatedCaller();

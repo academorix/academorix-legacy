@@ -10,7 +10,7 @@
 ## Context
 
 ADR 0007 said the assistant writes drafts, never records. The product now writes behind approval cards: the
-chat agent's 28 tools and the MCP server's 5 tools are a closed list (`names.ts`, `mcp.ts`), each write runs
+chat agent's tools and the MCP server's tools are a closed list (`names.function.ts` `AGENT_TOOL_NAMES`, `mcp.ts`), each write runs
 only with the person's single-use approval token, re-checked inside the write and audited with ids only. ADRs
 0016, 0037, 0038 and 0043 are built and still say "Proposed".
 
@@ -46,7 +46,9 @@ only with the person's single-use approval token, re-checked inside the write an
   fields could take `allergies` or `photo_consent` under any key; 10 more rows, 27 in all; ACA-2721 D9). The runtime
   also checks every key the model sends against the same lines at call time. platform/ocr is a never-tool service
   (an OCR job returns what it read from a passport or an ID card, unmasked, under `fields[].value`; ACA-2721 D8), and
-  OCR, MRZ and Textract are identity-document words wherever they live. 404 generated tools after fix round 3.
+  OCR, MRZ and Textract are identity-document words wherever they live. The number of generated tools is the row count of
+  `tool-table.ts`, which `pnpm ai:tool-table:check` prints and compares with the manifest's `summary.generated`; no count is kept in
+  this page (it said 404 after fix round 3 while the table held another number: ACA-2967).
   `pnpm ai:tool-table` turns those rows into `services/academorix/assistant/src/modules/assistant/generated/tool-table.ts`, checking each again
   against the catalogue; any row that would cross a line stops the generation.
 - **Output allow-lists (decision 3):** derived per tool from its endpoint's answer schema (`outputAllowList`): no special,

@@ -1,4 +1,4 @@
--- The App Store review academy (services/platform/service-kit/seed/review-world.ts) is the one fictional academy
+-- The App Store review academy (services/lib/seed/review-world.ts) is the one fictional academy
 -- production may hold. `is_demo` marks it so platform jobs leave it out: the trial sweep
 -- (tenancy), membership billing / dunning / credit expiry (commerce) and marketing dispatch
 -- (marketing); the operator directory reports it and the operator listing does not count it.

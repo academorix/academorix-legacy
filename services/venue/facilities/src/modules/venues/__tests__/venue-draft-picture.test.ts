@@ -47,7 +47,7 @@ describe("readPicturePlan", () => {
   it("reads a plan in pixels and fills the defaults", () => {
     const r = readPicturePlan(JSON.stringify({ plot: [0, 0, 400, 250], spaces: [] }));
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.plan.buildings).toEqual([]);
+    expect(r.ok ? r.plan.buildings : null).toEqual([]);
   });
 
   it("sends back what is wrong: not JSON, an unknown kind, a rectangle with no size", () => {
@@ -62,7 +62,7 @@ describe("readPicturePlan", () => {
       }),
     );
     expect(bad.ok).toBe(false);
-    if (!bad.ok) expect(bad.problems.join(" ")).toContain("kind from the catalogue");
+    expect(bad.ok ? "" : bad.problems.join(" ")).toContain("kind from the catalogue");
   });
 });
 
@@ -118,7 +118,7 @@ describe("proposalFromPicture", () => {
       MARK,
     );
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.problems.join(" ")).toContain("space far is outside the plot");
+    expect(r.ok ? "" : r.problems.join(" ")).toContain("space far is outside the plot");
   });
 
   it("refuses an unusable scale", () => {

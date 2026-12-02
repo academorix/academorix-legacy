@@ -36,6 +36,15 @@
  * A module switched off (here, by env or by the academy's config) is hidden from the nav, ⌘K and
  * the mobile app; a typed console link to it says it is switched off. Never demo data.
  *
+ * Installed by default (ACA-2564): every module here is installed and listed for every academy
+ * (Settings > Modules), whatever its flag. The flag is the module's switch, and a module is active
+ * only when the switch is on AND every requirement that blocks it is met (`MODULE_REQUIREMENTS` in
+ * ./module-install.ts, read from the Requirements centre). A switched-on module that still owes a
+ * requirement reads "Installed, needs setup"; one waiting for Academorix's own part (a signed
+ * privacy assessment, an engine not wired yet) reads "Coming". The defaults below do not change:
+ * a module off in production stays off until its platform part is done and an operator switches it
+ * on, and the server keeps enforcing every gate.
+ *
  * Ops can flip a single module without a code change through the apps' env (`…_MODULES_ON`,
  * `…_MODULES_OFF`: comma lists of keys), e.g. when a backend agent lands a module early or a
  * launch-day fault means one must be pulled.
@@ -276,7 +285,7 @@ export const MODULE_FLAGS = {
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
     pilot: false,
-    note: "services/academy/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
+    note: "services/workforce/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
   },
   mediaday: {
     label: "Media day (AI studio portraits)",
@@ -917,7 +926,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Duplicate accounts, link and merge (ACA-2777, `services/platform/identity/account-merge*.ts`,
+   * Duplicate accounts, link and merge (ACA-2777, `services/id/identity/src/modules/identity/actions/account-merge*.ts`,
    * `services/platform/support/src/modules/support/actions/account-merge.ts`): a person signed in to account A proves account B (a sign-in to B in
    * the same flow, with B's second step) and merges B into A, choosing the primary address; or, for someone who can't
    * prove one, two operators holding `support` ask and approve, both accounts are told and it runs 72 hours later
@@ -1076,6 +1085,24 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Long-lived sockets re-check their credential (ACA-2769, CTO 1 Dec): `/website/sync`,
+   * `/studio/sync/:boardId` and `/assistant/chat` ask identity (`identity.connectionLive`) before
+   * each write batch and at most every 60 s whether the session or API key, the account and the
+   * membership still stand, and close with `signed_out` when they don't. Off: identity answers
+   * "live" without reading anything (the 30-minute lifetime cap applies either way). On in
+   * development and staging; OFF in production until the test track's adversarial verify (owner
+   * law, FIG-88 30 Nov: HIGH items ship with their flag off), then a Platform Operator turns it on.
+   * Global only.
+   */
+  "identity.socketRevocationCheck": {
+    label: "Open sync sockets stop when access ends",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Owner rank (ACA-2894, `services/platform/iam/src/modules/grants/actions/owner-rank.ts`): only an owner gives owner rank (the
    * owner role, an owner-only permission, or a custom role holding one), at any node and in their own
    * session, never an admin; and an owner made in the last 90 days by someone in a safeguarding lead
@@ -1086,6 +1113,23 @@ export const CAPABILITY_FLAGS = {
    */
   "iam.ownerRank": {
     label: "Owner rank: only an owner makes an owner; self-made owners don't confirm",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Idempotent refusal replay (ACA-2911, `services/platform/iam/src/modules/grants/actions/dsl-refusal-flag.ts`):
+   * a refused safeguarding lead grant whose confirmation request is already waiting for an owner
+   * (the same request retried, same Idempotency-Key or not) does not send the owners a second
+   * "confirmation needed" notice. The refusal, its audit line and the stored request are unchanged.
+   * Read per request by iam; a read that fails leaves it off. OFF everywhere until a Platform
+   * Operator turns it on (owner law, FIG-88: new safeguarding behaviour ships flag off in
+   * production). Global only.
+   */
+  "iam.dslRefusalReplay": {
+    label: "A retried safeguarding lead refusal does not notify the owners again",
     kind: "capability",
     type: "boolean",
     default: { development: true, staging: true, production: false },
@@ -1107,6 +1151,27 @@ export const CAPABILITY_FLAGS = {
    */
   "care.safeguardingTypeMinimum": {
     label: "Document and incident types: academy lists with a safeguarding minimum",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Consent data minimum (ACA-3017, HIGH: child data and consent; `services/care/safety/src/modules/read_model/services/core.service.ts`
+   * `refuseGuardianDecisionForAdultNow`, `services/academorix/people/src/modules/athletes/actions/guest-visit-minimise.ts`). With it on:
+   * (1) safety asks people, the owner of the birth date, before it accepts a guardian's consent decision for an athlete its own
+   * copy still shows as a child, so a birth date corrected by staff to 18 or over refuses at once (`safety_adult_decides_consent`)
+   * instead of after the copy catches up; people not answering refuses (fails closed); (2) once an academy's old guest-visit
+   * ticks (the guardian's photo and emergency-treatment answers the desk used to record) have been handed to the Consent
+   * Centre, people clears them from `guest_visits`, so the guest-visit row keeps only the visit window and the visitor-terms
+   * acceptance. Off, or a store that cannot be read, and everything stays as before. On in development and staging; OFF in
+   * production (HIGH: child data, FIG-88 ship-first rule) until its staging run, then a Platform Operator turns it on.
+   * Global only.
+   */
+  "care.consentDataMinimum": {
+    label:
+      "Consent data minimum: people's birth date decides, guest visits keep no guardian answers",
     kind: "capability",
     type: "boolean",
     default: { development: true, staging: true, production: false },
@@ -1316,7 +1381,7 @@ export const CAPABILITY_FLAGS = {
    * every academy, whatever its own Settings → AI switch says. On by default in development and
    * staging (which covers `staging-aws` and previews), and ON in production from day 1 (owner
    * decision 2026-11-25, "enable all ai day 1", relayed by the CTO). The server picks the catalogue environment by Encore environment type and by name
-   * (`flagEnvFor`, `selectEnvName`: `prod`, `prod-aws`, `production` read production). It fails
+   * (`flagEnvFor`, `selectEnvName`: `prod`, `production-aws`, `production` read production). It fails
    * closed: the engine trusts it only when read from the flag store (`flagOnFromStore`), so an
    * unreadable store never switches AI on from this default. A Platform Operator flips it with a
    * global override (operator app → Flags,
@@ -1882,7 +1947,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The Help Centre Assistant on help.academorix.com (ACA-2732, services/insights/assistant/
+   * The Help Centre Assistant on help.academorix.com (ACA-2732, services/academorix/assistant/
    * docs-help.ts): answers from the public Help Centre articles only and cites them, with no
    * sign-in. It also needs `ai.publicHelp` on, and spends from that chat's daily cap. Off in every
    * environment and out of every all-on list: production waits for the AI day-1 switch-on gates
@@ -1890,7 +1955,7 @@ export const CAPABILITY_FLAGS = {
    */
   "ai.publicHelp.docs": offEverywhere("Academorix AI: the Help Centre Assistant", false),
   /**
-   * Cloudflare Turnstile on the public AI (ACA-2952 wave f1; services/insights/assistant/
+   * Cloudflare Turnstile on the public AI (ACA-2952 wave f1; services/academorix/assistant/
    * public-turnstile.ts): while on, `POST /assistant/public/help` and `POST /assistant/public/docs-help`
    * need a Turnstile token (actions `public-help`, `docs-help`), checked before the per-visitor
    * limit and any model call. FAIL CLOSED: a missing token, a failed check, another host or form, an
@@ -2145,6 +2210,31 @@ export const CAPABILITY_FLAGS = {
    */
   "carve.video_allowance.enabled": offEverywhere(
     "Carve: Video Analytics packs served by video-allowance",
+    false,
+  ),
+  /**
+   * Payroll's carve (ACA-2800, HIGH: money and PII): on → pay profiles, pay runs and their exports
+   * are served by services/workforce/payroll (each academy's rows copied there once, on its first
+   * authorised call) and finance's public `/finance/pay-profiles`, `/finance/payroll/preview` and
+   * `/finance/pay-runs*` paths forward there, each use logged as deprecated; off → finance
+   * serves them from its own tables, as before. Global only (where an academy's payroll lives is
+   * not the academy's switch); read by finance and payroll through `config.platformCapabilityFlag`
+   * (`PAYROLL_CARVE_FLAG`, platform/service-kit/carve-flags.ts). Off in every environment,
+   * production included, until the copy is checked on staging.
+   */
+  "carve.payroll.enabled": offEverywhere("Carve: payroll served by the payroll service", false),
+  /**
+   * The Video Analytics usage ledger's carve (ACA-2797): on → reserve / settle / release, the
+   * hourly expiry and the operator's footage view run in services/vision/video-allowance (each
+   * academy's `ai_video_usage` rows copied there once, on its first call), ai's old internal names
+   * forward there and `GET /ai/allowances` reads its video meter there; off → ai serves them from
+   * its own table, as before. Global only; read by ai and video-allowance through
+   * `config.platformCapabilityFlag` (`VIDEO_USAGE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
+   * Off everywhere until the copy is checked on staging; best switched after
+   * `carve.video_allowance.enabled`, so a pack spend stays in one service.
+   */
+  "carve.ai_video_usage.enabled": offEverywhere(
+    "Carve: Video Analytics usage ledger served by video-allowance",
     false,
   ),
   /**
@@ -2531,7 +2621,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Staff status (ACA-1837, services/academy/workforce): a coach or staff member shows a status word
+   * Staff status (ACA-1837, services/workforce/workforce): a coach or staff member shows a status word
    * (on the pitch, in a session, off today, at a tournament) that clears itself, optionally worked out
    * from the schedule and the clock-in; families and the front desk read the WORD only, never a place.
    * Server only so far (the screens wait for their board). OFF in every environment until a Platform
@@ -2564,6 +2654,20 @@ export const CAPABILITY_FLAGS = {
   "staffPhoto.hideUnacknowledgedPublished": offEverywhere(
     "Staff photos: hide published family-visible copies until the notice is acknowledged",
     true,
+  ),
+  /**
+   * Staff photo notice, who counts as staff for the viewer (ACA-2956): the gate that decides whether
+   * a viewer sees a staff member's approved photo before the notice line is acknowledged trusted the
+   * session's built-in staff role first, which ignores a grant's start and end dates. On, the gate
+   * asks only iam's `activeStaff` (built-in and custom roles, dates applied), so a just-expired or
+   * future-dated staff grant no longer sees unacknowledged photos. Off (the default, in every
+   * environment, production included), the earlier rule stands. An unreadable flag counts as off.
+   * Safeguarding-adjacent, so platform-wide (one switch, no academy or member override); an
+   * operator turns it on in staging first.
+   */
+  "staffPhoto.viewerStaffByGrantDates": offEverywhere(
+    "Staff photos: the viewer counts as staff only through iam (grant dates applied)",
+    false,
   ),
   /**
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
@@ -2718,6 +2822,90 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
     note: "The Branded store app (the academy's own app in the Apple and Google stores) shows Coming in the Apps store while this is off.",
   },
+  /**
+   * ADR 0084 section 5 (ACA-2961, wave 0): the visible contribution ids in `GET /me/config`. Off =
+   * the Member Config carries no visible ids and every shell renders none of a moved kind's
+   * contributed items (it fails closed; its chrome still renders). On in staging so wave 0 can be
+   * verified there; off in production until the owner's yes after that verify. No non-HIGH wave
+   * (5, 9, 10, 12) lands in production before this is on there. Global: one answer for every
+   * academy (the per-academy switch is each wave's `contributions.<product>`).
+   */
+  "config.visibleContributions": onInStagingOnly(
+    "Module contributions: visible ids in the member config",
+    false,
+  ),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `platform` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.platform": offEverywhere("Module contributions: the platform wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `id` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.id": offEverywhere("Module contributions: the id wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `academorix` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.academorix": offEverywhere("Module contributions: the academorix wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `pay` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.pay": offEverywhere("Module contributions: the pay wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `care` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.care": offEverywhere("Module contributions: the care wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `vision` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.vision": offEverywhere("Module contributions: the vision wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `studio` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.studio": offEverywhere("Module contributions: the studio wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `competitions` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.competitions": offEverywhere("Module contributions: the competitions wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `desk` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.desk": offEverywhere("Module contributions: the desk wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `showcase` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.showcase": offEverywhere("Module contributions: the showcase wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `community` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.community": offEverywhere("Module contributions: the community wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `workforce` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.workforce": offEverywhere("Module contributions: the workforce wave", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

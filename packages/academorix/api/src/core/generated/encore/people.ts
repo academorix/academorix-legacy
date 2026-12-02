@@ -48,6 +48,7 @@ export namespace people {
             this.changeFamilyInviteEmail = this.changeFamilyInviteEmail.bind(this)
             this.completeTransfer = this.completeTransfer.bind(this)
             this.confirmFamilyInviteOnPaper = this.confirmFamilyInviteOnPaper.bind(this)
+            this.confirmGuardianReturn = this.confirmGuardianReturn.bind(this)
             this.convertTrialCandidate = this.convertTrialCandidate.bind(this)
             this.createAthlete = this.createAthlete.bind(this)
             this.createLead = this.createLead.bind(this)
@@ -68,6 +69,7 @@ export namespace people {
             this.getLead = this.getLead.bind(this)
             this.getRegistration = this.getRegistration.bind(this)
             this.getRegistrationKit = this.getRegistrationKit.bind(this)
+            this.guardianReturn = this.guardianReturn.bind(this)
             this.handOutRegistrationKit = this.handOutRegistrationKit.bind(this)
             this.handedOverWithoutLogin = this.handedOverWithoutLogin.bind(this)
             this.heldInviteCount = this.heldInviteCount.bind(this)
@@ -135,6 +137,7 @@ export namespace people {
             this.undoAthleteImport = this.undoAthleteImport.bind(this)
             this.undoAthleteImportPreview = this.undoAthleteImportPreview.bind(this)
             this.unsubscribeLeadLink = this.unsubscribeLeadLink.bind(this)
+            this.unsubscribeLeadPage = this.unsubscribeLeadPage.bind(this)
             this.updateAthlete = this.updateAthlete.bind(this)
             this.updateDocument = this.updateDocument.bind(this)
             this.updateLead = this.updateLead.bind(this)
@@ -495,6 +498,26 @@ export namespace people {
         }
 
         /**
+         * `PUT /people/invites/:id/readmission/confirm` — staff confirm the return of a guardian whose
+         * access to the academy ended, after seeing the earlier end's date and category. The invite goes
+         * out with a fresh link (held instead while the academy is not live); only the person's acceptance
+         * of it brings them back (invites.ts `acceptFamilyInvite` closes the hold, identity then lets the
+         * family membership become active). Audited: who confirmed, never a detail. Idempotent.
+         */
+        public async confirmGuardianReturn(id: string, params: {
+    idempotencyKey: string
+}): Promise<GuardianReturnWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/invites/${encodeURIComponent(id)}/readmission/confirm`, undefined, {headers})
+            return await resp.json() as GuardianReturnWire
+        }
+
+        /**
          * `convertTrialCandidate` — an offered candidate → a registration request (front desk channel,
          * preferred team = the trial's team). Once: a second call returns the same registration.
          */
@@ -838,6 +861,17 @@ export namespace people {
             return await resp.json() as {
     kit: RegistrationKitLineWire[]
 }
+        }
+
+        /**
+         * `GET /people/invites/:id/readmission` — what the confirmation shows: the earlier end's date and
+         * category. `guardians.manage` on every child the invite names; an invite that was not made for a
+         * held person is not_found.
+         */
+        public async guardianReturn(id: string): Promise<GuardianReturnWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/${encodeURIComponent(id)}/readmission`)
+            return await resp.json() as GuardianReturnWire
         }
 
         /**
@@ -1294,8 +1328,12 @@ export namespace people {
          * flag `identity.appLinksInFragment` is OFF (production until the app that reads the fragment and
          * calls the POST is out), emails still carry `/join/<token>` and older apps still open it, so this
          * answers as before. Once the flag is ON it answers ONLY a redirect hint (`failed_precondition`,
-         * PREVIEW_MOVED), never the academy or the address. Remove the route 30 days after that app
-         * release (allow-list `removeAfter`, set at release).
+         * PREVIEW_MOVED), never the academy or the address. Trace leak f2: whatever the flag, the window
+         * ends on 2026-12-15 (lib/legacy-window.ts `invitePreview`, policy `tokenPaths.legacy`); after it the
+         * row answers only the hint and the route is deleted. While the flag is OFF in production it still
+         * answers the preview (the released app reads only this path): the flag is the production gate. The
+         * path it is called on is recorded by Encore: its trace sampling is 0% for the window
+         * (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
          */
         public async previewFamilyInviteByPath(token: string): Promise<InvitePreviewWire> {
             // Now make the actual call to the API
@@ -2174,12 +2212,23 @@ export namespace people {
         }
 
         /**
-         * `GET|POST /people/leads/unsubscribe/:token` — PUBLIC (the link in CRM marketing mail and its
-         * `List-Unsubscribe` one-click POST, RFC 8058). GET only shows a confirmation button (link
-         * scanners must not unsubscribe anyone); POST withdraws the marketing consent. Rate-limited per IP.
+         * `GET|POST /people/leads/unsubscribe/:token` — LEGACY (trace leak f2): the link in mail sent before
+         * the fragment form. GET → one 303 to the fragment form; POST (an old one-click) still withdraws;
+         * through 2027-01-31 (lib/legacy-window.ts `emailLinks`), then 410.
          */
         public async unsubscribeLeadLink(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/people/leads/unsubscribe/${encodeURIComponent(token)}`, body, options)
+        }
+
+        /**
+         * `GET|POST /people/leads/unsubscribe` — PUBLIC (the link in CRM marketing mail and its
+         * `List-Unsubscribe` one-click POST, RFC 8058). The token rides the FRAGMENT of the emailed link,
+         * never the path (ACA-2952 trace leak f2): GET only shows a confirmation button (link scanners must
+         * not unsubscribe anyone) whose script moves the token into the form; POST withdraws the marketing
+         * consent (token in the form body, or the query of the one-click header URL). Rate-limited per IP.
+         */
+        public async unsubscribeLeadPage(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/people/leads/unsubscribe`, body, options)
         }
 
         /**
@@ -2604,6 +2653,18 @@ export namespace people {
         expiresOn?: string | null
     }
 
+    /**
+     * The earlier end, as the confirmation shows it: a date (YYYY-MM-DD, UTC) and a category.
+     */
+    export interface EarlierEndView {
+        /**
+         * The day the access ended (YYYY-MM-DD, UTC); never a time.
+         */
+        on: string
+
+        category: GuardianEndCause
+    }
+
     export interface EligibilityPreviewRequest {
         teamId: string
         dateOfBirth?: string
@@ -2717,6 +2778,13 @@ export namespace people {
         }
     }
 
+    /**
+     * Why the person's access ended: the category staff see, never the detail behind it.
+     * `account_deleted` (ACA-2769 c1, CTO ruling 1 Dec 2026) is its own category, never folded into
+     * `left` or `deprovisioned`: staff confirming a later return see the truth.
+     */
+    export type GuardianEndCause = "removed" | "left" | "deprovisioned" | "account_deleted"
+
     export interface GuardianImportResultWire {
         dryRun: boolean
         total: number
@@ -2768,6 +2836,43 @@ export namespace people {
         linkStatus: string
 
         invite: FamilyInviteWire | null
+    }
+
+    /**
+     * A guardian's return as staff see it before confirming: the earlier end of the person's access to
+     * the academy as a DATE and a CATEGORY only (removed | left | deprovisioned | account_deleted),
+     * never a time, a
+     * reason or anything about why.
+     */
+    export interface GuardianReturnWire {
+        inviteId: string
+        /**
+         * The person the invite is for (`usr_…`).
+         */
+        guardianUserId: string
+
+        /**
+         * The earlier end of their access here.
+         */
+        earlierEnd: EarlierEndView
+
+        /**
+         * `awaiting_readmission` until staff confirm; then the invite's own status.
+         */
+        status: string
+
+        /**
+         * When staff confirmed the return (ISO), or null.
+         */
+        confirmedAt: string | null
+
+        /**
+         * What the confirm surface says up front (ACA-2769 k2 ADDITIONS (1)): `standard` (the normal
+         * confirm permission), `safeguarding_lead` ("This return needs your safeguarding lead") or
+         * `no_safeguarding_lead` (the academy has none yet: assign one first). Value-free; the server
+         * works it out so the console never recomputes a permission.
+         */
+        confirmTier: ReturnConfirmTierView
     }
 
     export interface GuestVisitWire {
@@ -3344,6 +3449,19 @@ export namespace people {
         idempotencyKey: string
     }
 
+    /**
+     * What the console's confirm surface says up front (ACA-2769 k2 ADDITIONS (1), CTO 1 Dec 2026). A
+     * value-free field on the readmission payload, so the console never works out a permission itself
+     * (AGENTS.md rule 5):
+     * - `standard`: the normal confirm permission is enough (no notice);
+     * - `safeguarding_lead`: "This return needs your safeguarding lead";
+     * - `no_safeguarding_lead`: the academy has no safeguarding lead (nobody holds a `dsl` grant in
+     * force), so nobody can confirm it yet: "Assign a safeguarding lead in Settings → Safeguarding
+     * first", linked to that page.
+     * Written out, never computed from a const array: it reaches an Encore response.
+     */
+    export type ReturnConfirmTierView = "standard" | "safeguarding_lead" | "no_safeguarding_lead"
+
     export interface RosterPlayerWire {
         enrollmentId: string
         athleteId: string
@@ -3765,6 +3883,28 @@ export namespace people {
         } | null
         balance: MoneyWire | null
         lastAttendedOn: string | null
+        /**
+         * The athlete's next scheduled session across their active teams (ACA-2678): null when none is
+         * scheduled, or when the schedule could not be read (the list still loads).
+         */
+        nextSession: {
+            eventId: string
+            title: string
+            kind: string
+            startsAt: string
+            teamName: string
+        } | null
+
+        /**
+         * How late the family is on fees (ACA-2678): the oldest payable invoice past its due day, in whole
+         * days, and the late total. Null when nothing is late, when the caller may not see family
+         * money (`households.view` at the athlete's scope), or when commerce could not answer.
+         */
+        feeLate: {
+            daysLate: number
+            oldestDueOn: string
+            amount: MoneyWire
+        } | null
     }
 
     export interface AdminHouseholdChildWire {

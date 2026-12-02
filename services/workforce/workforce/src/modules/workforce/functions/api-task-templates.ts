@@ -23,7 +23,7 @@ import {
 } from "./authz.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { ShiftRow, TaskRow, TaskTemplateRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { isUniqueViolation } from "./rules-swaps.function";
 import { TASKS_PER_SHIFT_MAX } from "./rules-tasks";
 import {
@@ -84,7 +84,7 @@ interface CreateTaskTemplateRequest {
 }
 
 export const createTaskTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/task-templates" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/task-templates" },
   async (req: CreateTaskTemplateRequest): Promise<TaskTemplateWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -156,7 +156,7 @@ interface ListTaskTemplatesRequest {
 }
 
 export const listTaskTemplates = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/task-templates" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/task-templates" },
   async (req: ListTaskTemplatesRequest): Promise<Page<TaskTemplateWire>> =>
     guard(async () => {
       const a = managerCaller(false);
@@ -210,7 +210,13 @@ interface UpdateTaskTemplateRequest {
 }
 
 export const updateTaskTemplate = api(
-  { expose: true, auth: true, method: "PATCH", path: "/workforce/task-templates/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/workforce/task-templates/:id",
+  },
   async (req: UpdateTaskTemplateRequest): Promise<TaskTemplateWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -300,7 +306,13 @@ interface TaskTemplateActionRequest {
 }
 
 export const archiveTaskTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/task-templates/:id/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/task-templates/:id/archive",
+  },
   async (req: TaskTemplateActionRequest): Promise<TaskTemplateWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -365,7 +377,13 @@ interface ApplyTaskTemplateResponse {
 }
 
 export const applyTaskTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/task-templates/:id/apply" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/task-templates/:id/apply",
+  },
   async (req: ApplyTaskTemplateRequest): Promise<ApplyTaskTemplateResponse> =>
     guard(async () => {
       const a = managerCaller(true);

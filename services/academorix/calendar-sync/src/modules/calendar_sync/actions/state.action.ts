@@ -119,7 +119,7 @@ export async function calendarState(
 
 /** The caller's calendar state: connections, whether they may connect, the overlay switch. */
 export const calendarSync = api(
-  { expose: true, auth: true, method: "GET", path: "/calendar-sync" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/calendar-sync" },
   async (): Promise<CalendarSyncStateWire> => guard(async () => calendarState(tenantCaller())),
 );
 
@@ -136,7 +136,7 @@ interface PrefsRequest {
 
 /** Change the overlay preference and / or one own connection's switches; answers the new state. */
 export const setCalendarSyncPrefs = api(
-  { expose: true, auth: true, method: "PUT", path: "/calendar-sync/preferences" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/calendar-sync/preferences" },
   async (req: PrefsRequest): Promise<CalendarSyncStateWire> =>
     guard(async () => {
       const a = tenantCaller();

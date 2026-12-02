@@ -35,6 +35,7 @@ import {
   sessionRef,
   teamOr404,
   teams,
+  contentAs,
 } from "../../boards/services/shared.service";
 import type {
   PlanBlockWire,
@@ -99,7 +100,7 @@ export async function studioPlansHandler(
 
 /** One plan, with its attached session. */
 export const studioPlan = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/plans/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/plans/:id" },
   async (q: { id: string }): Promise<StudioPlanViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -205,7 +206,7 @@ async function prunedNames(pruned: PlanGroupsPruned): Promise<{
 
 /** Create or update a plan (optimistic lock). Attaching to a session is `attachToSession`. */
 export const saveStudioPlan = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/plans" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/plans" },
   async (req: SavePlanRequest): Promise<StudioPlanViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -321,7 +322,7 @@ export const saveStudioPlan = api(
               sportKey: req.sportKey,
               eventId: null,
               ownerUserId: a.userID as never,
-              content: parsed.data as unknown as Record<string, unknown>,
+              content: contentAs<Record<string, unknown>>(parsed.data),
               changeNotes: null,
               version: 1,
               updatedAt: now,

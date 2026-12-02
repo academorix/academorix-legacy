@@ -94,7 +94,7 @@ To wire (do not edit in this branch). Also listed in `apps/oversight/oversight/R
    serves real officials' work. `infra-dns`, monitors, residency, a11y routes and the size check are the build lane's.
 4. Cloudflare for SaaS custom hostnames (the authority's `oversight.`, `register.`, `portal.` hosts as custom hostnames of the
    Worker; the realm registry holds the same hosts), `apps/academorix/docs/src/internal/runbooks/domains.md` line and the ADR 0014 host map.
-5. The server halves owed: the Worker's portal-host hand-off, the sign-in host's `/authority-invitation` page, the portal session
+5. The server halves owed: the Worker's portal-host hand-off, the portal session
    mapping in the HTTP adapter, `GET /public/sign-in/context` carrying `indexing`, `OBJECT_STORE_ORIGIN` once the object store has a
    host, a passkey step-up endpoint. `apps/academorix/docs/src/internal/oversight/backend-brief.md` section 10 lists every open gap.
 

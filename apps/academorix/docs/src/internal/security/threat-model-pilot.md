@@ -163,7 +163,7 @@ never downloadable. This affects medical-card attachments, consents, documents, 
 
 The code is fail-closed, which is correct: there is no confidentiality gap. The risk is operational pressure to make it
 "work for the pilot" by special-casing the provider or marking files clean by hand. Any such shortcut would be a HIGH.
-The prod-aws and staging-aws environments depend on `ScanAws*` secrets and a GuardDuty-protected bucket (`scan.ts:93-98`,
+The production-aws and staging-aws environments depend on `ScanAws*` secrets and a GuardDuty-protected bucket (`scan.ts:93-98`,
 `:113-120`). **Needs staging check** that a verdict arrives.
 
 **F-12 (LOW, needs staging check):** for the env names `staging` and `prod`, the scan-staging bucket is in `eu-west-1`
@@ -412,7 +412,7 @@ customer". It is internal only (front-desk).
 2. Each environment's database role: confirm the ORM connects as a role **without** `SUPERUSER` or `BYPASSRLS`
    (`rls.ts:8-9`, `rls-role.ts`), or FORCE RLS and the RESTRICTIVE medical and safeguarding policies do nothing.
 3. Cross-tenant read of a file id from another academy: expect `not_found`.
-4. A GuardDuty verdict arrives on `prod-aws` and `staging-aws` (F-05), and EICAR is quarantined.
+4. A GuardDuty verdict arrives on `production-aws` and `staging-aws` (F-05), and EICAR is quarantined.
 5. JWT lifetime actually issued (F-08). The default is assumed to be 15 minutes from Better Auth 1.7.25.
 6. The pilot academy's branch structure and finance grants (F-03 exposure).
 7. `BetterAuthApiKey` unset in the UAE environments (F-14), and which environment hosts the pilot tenant (F-12).

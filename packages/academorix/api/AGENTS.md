@@ -8,17 +8,26 @@
   `src/react/hand-written-hooks.registry.ts` with its group and reason (its test fails otherwise).
   Generate a hook when the generator covers it, and drop its entry in the same commit.
 - Import the Encore binding only through `./http`. Root code stays platform-neutral.
-- Do not hand-edit `src/generated/`. Everything there comes from `pnpm gen` (from the repo root: the
+- Do not hand-edit `src/generated/`. Everything there comes from `pnpm academorix gen api` (from the repo root: the
   Encore client, then the contract, then hooks, query keys, fixtures and the console's Refine map from
-  the endpoint registry + `hooks.config.json`); `pnpm gen:check` names a stale stage. A generated
+  the endpoint registry + `hooks.config.json`); `pnpm academorix gen api --check` names a stale stage. A generated
   domain's file in `src/react/` only re-exports them. Never import `./fixtures` from app code.
 - `AcademorixClient` is generated. Declare a method in its domain's `*Api` interface (or `CoreApi`),
-  add its route, then run `pnpm gen`. Never list the parts by hand.
+  add its route, then run `pnpm academorix gen api`. Never list the parts by hand.
 - `@academorix/api/fixture-client` (`createFixtureClient`) is for tests and stories only, with fake data.
 - Recorded responses in `src/core/http/__recorded__/` are fake data. Never replace them with real ones.
 - The package holds no product literal beyond the Academorix operation contract. Shared
   behaviour takes a factory, not a constant.
 - Never import from `services/` or `apps/`.
+
+## The browser client (ACA-2653 R1)
+
+`@academorix/api/http/web` is the factory every Academorix web app uses (the console, the Venue app):
+`createWebHttpClient` (the cookie session, or an operator's support bearer while the tab holds one; `X-Tenant-Hint`;
+`X-Scope-Path`; the maintenance block; the session-lock step-up), `usesSameOriginApi` / `webApiBaseURL` (a custom
+domain or a workers.dev build calls `/api` on its own origin) and the support-session credential
+(`readSupportToken`, `beginSupportSession`, `endSupportSession` …; sessionStorage, this tab only). What only one app
+has (the desktop keychain bearer, Dev tools, the live streams) stays in that app and is passed in as a parameter.
 
 ## PII
 

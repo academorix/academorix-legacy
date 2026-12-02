@@ -42,6 +42,7 @@ import {
   holdsDslRole,
   isActiveStaff,
   isDslHolderGrant,
+  isRotaLeadGrant,
   isOpen,
   isRoundTrip,
   isUpstream,
@@ -369,15 +370,23 @@ describe("active staff and leads", () => {
   });
 
   it("ACA-2910: isDslHolderGrant reads the role, the node, the conditions and the dates", () => {
-    expect(isDslHolderGrant(role("dsl"), ROOT_PATH, NOW)).toBe(true);
-    expect(isDslHolderGrant(role("admin"), ROOT_PATH, NOW)).toBe(false);
-    expect(isDslHolderGrant(role("dsl", { conditions: ["own-records"] }), ROOT_PATH, NOW)).toBe(
-      false,
-    );
-    expect(isDslHolderGrant(role("dsl", { scopePath: `${ROOT_PATH}.a` }), ROOT_PATH, NOW)).toBe(
-      false,
-    );
-    expect(isDslHolderGrant(role("dsl", { revokedAt: EARLIER }), ROOT_PATH, NOW)).toBe(false);
+    // The drawer and the accept path ask on the academy root (ACA-3088: pass the root).
+    const root = { scopePath: ROOT_PATH };
+    expect(isDslHolderGrant(role("dsl"), root, NOW)).toBe(true);
+    expect(isDslHolderGrant(role("admin"), root, NOW)).toBe(false);
+    expect(isDslHolderGrant(role("dsl", { conditions: ["own-records"] }), root, NOW)).toBe(false);
+    expect(isDslHolderGrant(role("dsl", { scopePath: `${ROOT_PATH}.a` }), root, NOW)).toBe(false);
+    expect(isDslHolderGrant(role("dsl", { revokedAt: EARLIER }), root, NOW)).toBe(false);
+  });
+
+  it("ACA-3088: a branch dsl grant leads its own branch's nodes, never the root's", () => {
+    const branch = role("dsl", { scopePath: `${ROOT_PATH}.a` });
+    expect(isDslHolderGrant(branch, { scopePath: `${ROOT_PATH}.a.u12` }, NOW)).toBe(true);
+    expect(isDslHolderGrant(branch, { scopePath: `${ROOT_PATH}.b` }, NOW)).toBe(false);
+    expect(isRotaLeadGrant(branch, NOW)).toBe(true);
+    expect(isRotaLeadGrant(role("dsl", { conditions: ["own-records"] }), NOW)).toBe(false);
+    expect(isRotaLeadGrant(role("dsl", { revokedAt: EARLIER }), NOW)).toBe(false);
+    expect(holdsDslRole([branch], ROOT_PATH, NOW)).toBe(false);
   });
 });
 
@@ -487,6 +496,18 @@ describe("the 90-day window", () => {
     // Mutation: the same cancel 95 days ago no longer counts.
     const older = made("usr_o", "usr_b", 200, "cancelled", { by: "usr_c", daysAgo: 95 });
     expect(recentlyNominatedOrCancelled("usr_c", [older], NOW)).toBe(false);
+  });
+
+  it("a cancel by someone else does not count for a person who only asked or was asked (ACA-2911 mutant: cancel by anyone)", () => {
+    // usr_x cancelled usr_o's request to usr_b 10 days ago: it counts for usr_x only, never for
+    // the person who asked (usr_o, who asked 200 days ago) or the person asked (usr_b).
+    const n = [made("usr_o", "usr_b", 200, "cancelled", { by: "usr_x", daysAgo: 10 })];
+    expect(recentlyNominatedOrCancelled("usr_x", n, NOW)).toBe(true);
+    expect(recentlyNominatedOrCancelled("usr_o", n, NOW)).toBe(false);
+    expect(recentlyNominatedOrCancelled("usr_b", n, NOW)).toBe(false);
+    // And an open or answered (not cancelled) request carries no canceller at all.
+    const answered = [made("usr_o", "usr_b", 200, "declined", { by: "usr_x", daysAgo: 10 })];
+    expect(recentlyNominatedOrCancelled("usr_x", answered, NOW)).toBe(false);
   });
 
   it("being asked, declining or accepting is not asking or cancelling", () => {
@@ -628,6 +649,19 @@ describe("which confirmation a grant may spend", () => {
     const w = conf({ status: "requested", confirmedBy: null });
     expect(waitingRequest({ ...base, confirmations: [w] })?.id).toBe(w.id);
     expect(waitingRequest({ ...base, confirmations: [conf()] })).toBeNull();
+  });
+
+  it("a waiting request is reused only for the same nomination (ACA-2911 mutant: waiting drops nominationId)", () => {
+    const w = conf({
+      status: "requested",
+      confirmedBy: null,
+      via: "nomination",
+      nominationId: "dsn_1",
+    });
+    const accept = { ...base, via: "nomination" as const };
+    expect(waitingRequest({ ...accept, nominationId: "dsn_1", confirmations: [w] })?.id).toBe(w.id);
+    expect(waitingRequest({ ...accept, nominationId: "dsn_2", confirmations: [w] })).toBeNull();
+    expect(waitingRequest({ ...accept, nominationId: null, confirmations: [w] })).toBeNull();
   });
 });
 

@@ -22,7 +22,7 @@ import {
   syncU10IntoSafety,
 } from "../../../../care/safety/src/__tests__/test-world";
 import { EventRow } from "../../../../academorix/scheduling/src/database/entities/entities";
-import { getOrm as schedulingOrm } from "../../../../academorix/messaging/src/database/orm";
+import { getOrm as schedulingOrm } from "../../../../academorix/scheduling/src/database/orm";
 import {
   opsWorld,
   soonSession,
@@ -79,7 +79,6 @@ const supportSession = (a: AuthData): AuthData => ({
   ...a,
   actingFor: {
     operatorUserID: newPublicId("user"),
-    operatorName: "Sam Support",
     grantID: newPublicId("supportGrant"),
     grantScope: "academy",
     sessionID: newPublicId("impersonationSession"),

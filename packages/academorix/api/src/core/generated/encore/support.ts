@@ -7,7 +7,6 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { platform } from "./platform";
 
 /**
  * support — consented, audited support access (spec 046): Support Grants (account / academy,
@@ -75,8 +74,9 @@ export namespace support {
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorAssistant = this.operatorAssistant.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
+            this.operatorClearDslRotaDeadLetters = this.operatorClearDslRotaDeadLetters.bind(this)
             this.operatorConfirmSafeguardingLead = this.operatorConfirmSafeguardingLead.bind(this)
-            this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
+            this.operatorDslRotaHealth = this.operatorDslRotaHealth.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorErasureConfirmation = this.operatorErasureConfirmation.bind(this)
             this.operatorFactorResets = this.operatorFactorResets.bind(this)
@@ -104,8 +104,6 @@ export namespace support {
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorRequestFile = this.operatorRequestFile.bind(this)
             this.operatorRequestedFile = this.operatorRequestedFile.bind(this)
-            this.operatorRequirement = this.operatorRequirement.bind(this)
-            this.operatorRequirementsQueue = this.operatorRequirementsQueue.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
             this.operatorResumeTokenRevocationCheck = this.operatorResumeTokenRevocationCheck.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
@@ -1137,6 +1135,27 @@ export namespace support {
 }
         }
 
+        /**
+         * Clears the `safety-dsl-rota` dead-letter count after the replay. The reason goes into the
+         * operator trail before anything runs; the count cleared is added once safety answers. A second
+         * clear is harmless (it answers 0).
+         */
+        public async operatorClearDslRotaDeadLetters(params: ClearDeadLettersRequest): Promise<ClearDeadLettersResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/safeguarding/dsl-rota/dead-letters/clear`, JSON.stringify(body), {headers})
+            return await resp.json() as ClearDeadLettersResult
+        }
+
         public async operatorConfirmSafeguardingLead(confirmationId: string, params: {
     idempotencyKey: string
     /**
@@ -1159,32 +1178,14 @@ export namespace support {
             return await resp.json() as OpsDslConfirmResult
         }
 
-        public async operatorDecideRequirement(itemId: string, params: {
-    idempotencyKey: string
-    /**
-     * approve | ask_again | reject
-     */
-    decision: string
-
-    /**
-     * Required to ask again or reject (3 to 500 characters); the academy reads it.
-     */
-    reason?: string
-}): Promise<OpsRequirementDetailWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                decision: params.decision,
-                reason:   params.reason,
-            }
-
+        /**
+         * The rota's routing health now: a yes / no, the reasons and three counts. Every operator reads
+         * (like the other Ops Health lines); the answer carries no academy, person, grant or case.
+         */
+        public async operatorDslRotaHealth(): Promise<DslRotaHealth> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/requirements/${encodeURIComponent(itemId)}/decision`, JSON.stringify(body), {headers})
-            return await resp.json() as OpsRequirementDetailWire
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/safeguarding/dsl-rota/health`)
+            return await resp.json() as DslRotaHealth
         }
 
         public async operatorErasure(id: string): Promise<OperatorErasureStatusWire> {
@@ -1545,47 +1546,6 @@ export namespace support {
             return await resp.json() as {
     url: string
     expiresAt: string
-}
-        }
-
-        public async operatorRequirement(itemId: string): Promise<OpsRequirementDetailWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/requirements/${encodeURIComponent(itemId)}`)
-            return await resp.json() as OpsRequirementDetailWire
-        }
-
-        public async operatorRequirementsQueue(params: {
-    /**
-     * Default `in_review`; any status lists what was decided.
-     */
-    status?: string
-
-    key?: string
-    /**
-     * Part of the academy's name.
-     */
-    search?: string
-
-    cursor?: string
-    limit?: number
-}): Promise<{
-    items: OpsRequirementRowWire[]
-    nextCursor: string | null
-}> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                cursor: params.cursor,
-                key:    params.key,
-                limit:  params.limit === undefined ? undefined : String(params.limit),
-                search: params.search,
-                status: params.status,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/requirements`, undefined, {query})
-            return await resp.json() as {
-    items: OpsRequirementRowWire[]
-    nextCursor: string | null
 }
         }
 
@@ -2947,6 +2907,21 @@ export namespace support {
         idempotencyKey: string
     }
 
+    export interface ClearDeadLettersRequest {
+        idempotencyKey: string
+        /**
+         * Why the count is cleared: the replay was done and handled (the platform's reason rule).
+         */
+        reason: string
+    }
+
+    /**
+     * How many dead letters the clear removed from the count.
+     */
+    export interface ClearDeadLettersResult {
+        cleared: number
+    }
+
     export interface ClearRequest {
         idempotencyKey: string
         /**
@@ -3615,88 +3590,6 @@ export namespace support {
         ownerCount: number
 
         confirmations: DslConfirmationWire[]
-    }
-
-    export interface OpsRequirementDetailWire {
-        item: {
-            itemId: string
-            tenantId: string
-            academyName: string
-            kind: platform.RequirementsKind
-            key: platform.ReviewKey
-            status: platform.RequirementStatus
-            /**
-             * Submissions so far.
-             */
-            attempt: number
-
-            submittedAt: string | null
-            decidedAt: string | null
-            /**
-             * An identity number as the reviewer sees it: dots and the last four.
-             */
-            maskedNumber: string | null
-
-            /**
-             * The SMS sender name or the signatory's name, as typed.
-             */
-            text: string | null
-
-            /**
-             * The reason given at the last decision.
-             */
-            reason: string | null
-        }
-        academy: {
-            id: string
-            name: string
-            kind: platform.RequirementsKind
-            verified: boolean
-        }
-        documents: OpsRequirementDocumentWire[]
-        trail: OpsRequirementTrailWire[]
-    }
-
-    export interface OpsRequirementDocumentWire {
-        fileId: string
-        /**
-         * A signed link, 5 minutes; null while the file is not ready (still being checked) and in a decision's answer.
-         */
-        url: string | null
-
-        expiresAt: string | null
-    }
-
-    export interface OpsRequirementRowWire {
-        itemId: string
-        tenantId: string
-        academyName: string
-        kind: platform.RequirementsKind
-        key: platform.ReviewKey
-        status: platform.RequirementStatus
-        /**
-         * Submissions so far.
-         */
-        attempt: number
-
-        submittedAt: string | null
-        decidedAt: string | null
-    }
-
-    export interface OpsRequirementTrailWire {
-        action: "submitted" | platform.ReviewDecision
-        attempt: number
-        /**
-         * The academy member who submitted, or the reviewer.
-         */
-        actorUserId: string
-
-        /**
-         * The reviewer's words, shown to the academy.
-         */
-        reason: string | null
-
-        at: string
     }
 
     export interface PostMessageRequest {
@@ -4389,6 +4282,28 @@ export namespace support {
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
     export type AssistActionKind = "note" | "trial" | "plan" | "suspend" | "reinstate" | "live"
+
+    /**
+     * The rota's routing health, as the internal read `GET /internal/safety/dsl-rota-delivery/health`
+     * answers it to the Pub/Sub canary: a yes / no, the reasons and three counts. Tenant-free; no
+     * message id, person, grant or case.
+     */
+    export interface DslRotaHealth {
+        healthy: boolean
+        reasons: DslRotaUnhealthyReason[]
+        /**
+         * Whole minutes, rounded down; null when nothing is undelivered.
+         */
+        oldestUndeliveredMinutes: number | null
+
+        retryingMessages: number
+        deadLetters: number
+    }
+
+    /**
+     * Why the rota's routing is not healthy (the canary withholds its ping).
+     */
+    export type DslRotaUnhealthyReason = "routing_delayed" | "failed_attempts" | "dead_letter"
 
     export interface EnteredSessionWire {
         sessionId: string

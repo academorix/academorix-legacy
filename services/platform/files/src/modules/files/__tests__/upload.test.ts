@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { issueUploadUrl, readCapped, storeUpload } from "../actions/upload.action";
 
 const pdf = Buffer.from("%PDF-1.4 upload test");
 
 async function slot(objectKey: string, bytes = pdf, mime = "application/pdf") {
   const url = await issueUploadUrl({ objectKey, mime, sizeBytes: bytes.length });
-  expect(url).toMatch(/^https?:\/\/[^/]+.*\/file-uploads\/[A-Za-z0-9_-]{43}$/);
-  return url.split("/").pop()!;
+  expect(url).toMatch(/^https?:\/\/[^/]+.*\/file-uploads\?t=[A-Za-z0-9_-]{43}$/);
+  return new URL(url).searchParams.get("t")!;
 }
 
 describe("upload via our API host (row 20.2)", () => {

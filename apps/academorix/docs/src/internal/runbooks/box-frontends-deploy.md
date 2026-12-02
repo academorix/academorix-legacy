@@ -21,8 +21,11 @@ steps.
 | `frontends-only` | staging: `all`, `sites`, then `edge`; prod: `all`, then `sites`. **Without a backend deploy**, once the API gate passes (deploy split, below) | staging; prod only while its switch is on, with the owner's approval marker |
 | `edge-maintenance` | `deploy-frontends.sh prod edge` alone, **without a matching backend**, behind the owner's approval marker (deploy split, below) | prod only |
 
-`all` on staging covers the console, the ops console, Oversight, the landing, the help centre, the host routes and
-the academy websites. It never carries the edge (CTO ruling, 29 Nov): `everything` adds the edge and its route step
+`all` on staging covers Venue, the console, the ops console, Oversight, the landing, the help centre, the host routes and
+the academy websites. Venue (ADR 0079, ACA-2653 R4) is its own Worker with no host (`academorix-venue`, `-staging`,
+`-staging-aws`, `-dev`); the console Worker forwards `/venue` and `/venue/*` to it by service binding, so `all` deploys it
+**before** the console, and a console deployed alone (`deploy-frontends.sh <env> console`) fails at Cloudflare when that
+env's Venue Worker does not exist yet. `deploy-frontends.sh <env> venue` deploys it alone (not in previews). It never carries the edge (CTO ruling, 29 Nov): `everything` adds the edge and its route step
 (check-only first, then the real run).
 
 Production has no Oversight (off until the owner turns it on). Its edge is **deploy only** (CTO ruling, 29 Nov):
@@ -145,6 +148,43 @@ The rule for every case (what may deploy alone, in what order, which gate, which
   target=edge-maintenance …` line.
 - Every other production target (`all`, `sites`, `edge`) keeps the backend match, approval marker or not.
 
+## The checkout: the commit's tracked tree and nothing else
+
+The wrapper checks the sha out in `/work/state/deploy/wt-frontends`, a clone of the hub, and then runs
+`git clean -ffdx` there (CTO, 30 Nov; ACA-2864), so the build sees exactly the tracked tree at that sha. No ignored
+file of an earlier run, or of anyone, survives: no `apps/academorix/landing/.env.production.local` or other `.env*`,
+no `.npmrc`, no build output (`.next`, `.open-next`, `dist`, `.turbo`), no nested repository and no `node_modules`.
+`-x` drops every ignore rule (`.gitignore`, `info/exclude`, `core.excludesFile`), `-d` takes directories and the
+second `-f` takes nested repositories. Nothing is excluded, not even `node_modules`: `pnpm install --frozen-lockfile`
+relinks it from the pnpm store (the one install cache a build may use, checked by its integrity hashes) in seconds,
+so no leftover package and no `.env` under `node_modules` can reach a build either.
+
+Why the clean and not a fresh worktree per deploy: `git worktree add` writes into the hub's own `worktrees/` folder,
+which the deploy user may not write (the hub belongs to another user), and a fresh clone per deploy copies every
+object again. `git clean -ffdx` on the one clone gives the same tree.
+
+git never lists, cleans or reports a path named `.git`, so a nested `.git` (a folder or a `gitdir:` file) inside a
+tracked folder such as `apps/academorix/landing` would survive any `git clean` and make that folder another
+repository: wrangler reads `git rev-parse HEAD` and `git log` there for the deploy's metadata, and any git command run
+there runs that repository's config. The wrapper removes every `.git` under the checkout except the checkout's own,
+before it fetches, and only under the exact checkout path.
+
+Before the checkout the wrapper clears every assume-unchanged and every skip-worktree mark in the index (a mark would
+hide a changed tracked file), one `git update-index` call per mark: given both options in one call, git 2.43 clears
+only assume-unchanged. After the clean, `git status --porcelain --ignored=matching --untracked-files=all` must print
+nothing, no nested `.git` may be left and no index entry may be marked; otherwise the run is refused (`… is not
+exactly <sha> after the clean: <n> path(s) left`, `… holds <n> nested .git path(s) after the clean` or `… has marked
+index entries after the checkout`, counts only) before any key is read, anything installed or built. The clean runs
+only in that exact folder, a real folder at the top level of its own repository: a `wt-frontends` that is a link to a
+folder elsewhere is refused before that folder is fetched, checked out or cleaned, and inside another repository the
+run is refused and nothing is cleaned. No caller `GIT_*` setting reaches these git commands. The log line
+`checkout <sha>: exact (git clean -ffdx, nothing untracked or ignored left)` records each clean checkout. A dry run
+cleans the checkout too.
+
+The other box wrappers have no deploy checkout to clean: `academorix-deploy` reads the hub with `git show` /
+`git cat-file` only and checks nothing out, and `academorix-mobile-build` builds from a fresh `git archive` of the sha
+in a new folder per build (no earlier file can be there).
+
 ## Keys: Infisical, read at run time (no secret file on the box)
 
 The wrapper reads its keys from Infisical `<env>:/box/deploy` (`staging` for staging, `prod` for production), the
@@ -158,11 +198,17 @@ so no other identity, folder or Infisical server can be pointed at.
 | `CLOUDFLARE_API_TOKEN`                         | every deploy     | staging, prod | **required**: a missing one refuses the run, naming it     |
 | `CLOUDFLARE_ACCOUNT_ID`                        | every deploy     | staging, prod | optional (an id; `apps/*/wrangler.jsonc` name it too)      |
 | `CF_ACCESS_AUD`                                | every deploy     | staging       | optional: unset, staging's Dev tools refuse every call     |
-| the public build keys (`PUBLIC_KEYS` in the wrapper: the `VITE_*` / `NEXT_PUBLIC_*` names of `deploy-frontends.sh`) | every deploy | staging, prod | optional: an unset one turns its feature off (Sentry, Google sign-in, analytics) |
+| the public build keys (`PUBLIC_KEYS` in the wrapper: the `VITE_*` / `NEXT_PUBLIC_*` names of `deploy-frontends.sh`, less every ad name: the console's `VITE_META_PIXEL_ID`, `VITE_GOOGLE_ADS_ID`, `VITE_GOOGLE_ADS_SIGNUP_LABEL` and the landing's production ad switch `NEXT_PUBLIC_AD_PIXELS_PRODUCTION`) | every deploy | staging, prod | optional: an unset one turns its feature off (Sentry, Google sign-in, analytics) |
 | `SEED_KEY`, `SEED_API_URL`                     | `seed`           | staging       | **required** for `seed`                                    |
 
 Only those names are taken. Everything else in the folder (`ENCORE_CLIENT_ID` / `ENCORE_CLIENT_SECRET`, any other
-name) never reaches a step, and `seed` takes no Cloudflare token. A value of `__unset__` counts as not set. A
+name) never reaches a step, and `seed` takes no Cloudflare token. No ad name ever comes from the box (ACA-2867,
+restored from `991bd5235b`): the wrapper never names, reads, exports or passes the console's three ad ids or the
+landing's production ad switch `NEXT_PUBLIC_AD_PIXELS_PRODUCTION`, from the folder or from the caller (any `VITE_*` /
+`NEXT_PUBLIC_*` name the caller exported is dropped before the folder is read, with or without `FE_CLEAN`), so a box
+build carries no ad tag. Production ad pixels switch on only through the landing's reviewed code
+(`apps/academorix/landing/src/functions/ad-pixels.function.ts`: no ad id is read in production, G13 / ACA-2109), never
+through a build name. A value of `__unset__` counts as not set. A
 refused login, an unreadable folder, a missing required name, a value that is not one line or a name listed twice
 refuses the run before the install (exit 1); the log line names what is missing, never a value.
 
@@ -179,13 +225,14 @@ and runs `pnpm install` with no key in it.
 sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-staging-launch <sha> everything --dry-run
 ```
 
-Runs every gate, checks the sha out and lists the steps `deploy-frontends.sh` would take (its `--plan`). No install,
-no Infisical call, no key read, nothing deployed. It says whether the box deploy identity is there and which names a
-real run reads.
+Runs every gate, checks the sha out (cleaned, as above) and lists the steps `deploy-frontends.sh` would take (its
+`--plan`). No install, no Infisical call, no key read, nothing deployed. It says whether the box deploy identity is
+there and which names a real run reads.
 
 ## Log lines
 
 `/work/state/deploy/staging.log` (and the terminal): `<time> <user> frontends[<env>] …`: `plan … secrets=infisical`,
+`checkout <sha>: exact (git clean -ffdx, nothing untracked or ignored left)`,
 `keys from Infisical <env>:/box/deploy (box deploy identity; names only): <names>`, the `note` when no public build
 key is set, `install all`, `deploy-frontends <env> <all|sites|oversight>`, `edge wrangler deploy (staging)` or
 `edge wrangler deploy (prod, deploy only: no route step)`, `<step> rc=<n>`, `end <sha> rc=<n>`. The step output also
@@ -231,7 +278,8 @@ goes to `/work/state/deploy/fe-deploy.log`, the install output to `/work/state/d
      `staging:/ci`) and `SEED_API_URL` (the `staging-gcp` GitHub Environment's `SEED_API_URL` variable) for `seed`;
      each public build key of the table above that has a real value in `staging:/ci`, same value.
    - environment `prod`: `CLOUDFLARE_API_TOKEN` (required); `CLOUDFLARE_ACCOUNT_ID` =
-     `8c6048c0174bc3ae148c88792e7db5a9`; each public build key that has a real value in `prod:/ci`. Nothing else.
+     `8c6048c0174bc3ae148c88792e7db5a9`; each public build key that has a real value in `prod:/ci`. Nothing else
+     (never an ad name: the wrapper would not take one anyway).
    - The machine identity `academorix-box-deploy` already reads `/box/deploy` in both environments: no change.
 3. **Box 1**: if `/etc/academorix-deploy` still holds `frontends-staging.env`, `frontends-prod.env`,
    `public-build-staging.env` or `public-build-prod.env` (placed for the first version of this wrapper), delete each
@@ -242,7 +290,8 @@ goes to `/work/state/deploy/fe-deploy.log`, the install output to `/work/state/d
 ## Install (owner, once)
 
 Keeps the installed file as `academorix-deploy-frontends.before-r2`, then installs the wrapper from the deployed
-checkout. Roll back by copying `.before-r2` back over it.
+checkout. Roll back by copying `.before-r2` back over it. Every later reinstall of the wrapper uses the pinned,
+cleaned steps of "Clean-checkout reinstall (ACA-2864)" below.
 
 ```bash
 cd /work/state/deploy/wt-frontends && sudo -u academorix-deploy git -c safe.directory=/work/git/academorix.git fetch -q origin && sudo -u academorix-deploy git checkout -q --detach <sha of the landed commit> && sudo cp -p /usr/local/lib/academorix-deploy/academorix-deploy-frontends /usr/local/lib/academorix-deploy/academorix-deploy-frontends.before-r2 && sudo install -m 0755 packages/academorix/cli/src/core/scripts/box/academorix-deploy-frontends /usr/local/lib/academorix-deploy/academorix-deploy-frontends
@@ -284,7 +333,7 @@ proves them). `client-calls/` is created by the tools under `/work/state/deploy`
 ## Oversight on staging (ACA-2864): reinstall, then the first `academorix-oversight-staging` deploy
 
 **Why a reinstall.** The wrapper installed on 30 Nov (the deploy split, from `tools/box/`) still runs
-`tools/scripts/deploy-frontends.sh` and `tools/scripts/seed-env.sh`. Since the layout move those files live under
+`packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` and `packages/academorix/cli/src/core/scripts/deploy/seed-env.sh`. Since the layout move those files live under
 `packages/academorix/cli/src/core/scripts/deploy/`, so every box frontends run of a current `development` sha fails
 before a step starts, Oversight included. Install the deploy tool, the wrapper and the API gate again, from one landed
 sha, in one go. Lukas or the CTO runs it (sudo on box 1). No value is typed and no secret is read.
@@ -300,7 +349,7 @@ sha, in one go. Lukas or the CTO runs it (sudo on box 1). No value is typed and 
    must say `ok`.
 
    ```bash
-   cd /work/state/deploy/wt-frontends && for p in box/academorix-deploy:/usr/local/bin/academorix-deploy box/academorix-deploy-frontends:/usr/local/lib/academorix-deploy/academorix-deploy-frontends check/api-compat-gate.mjs:/usr/local/lib/academorix-deploy/api-compat-gate.mjs; do src="packages/academorix/cli/src/core/scripts/${p%%:*}"; dst="${p#*:}"; [ "$(sudo -u academorix-deploy git rev-parse "HEAD:$src")" = "$(sudo -u academorix-deploy git hash-object "$dst")" ] && echo "ok $dst" || echo "MISMATCH $dst"; done; grep -q 'packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && ! grep -q 'tools/scripts/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && echo "ok wrapper path"
+   cd /work/state/deploy/wt-frontends && for p in box/academorix-deploy:/usr/local/bin/academorix-deploy box/academorix-deploy-frontends:/usr/local/lib/academorix-deploy/academorix-deploy-frontends check/api-compat-gate.mjs:/usr/local/lib/academorix-deploy/api-compat-gate.mjs; do src="packages/academorix/cli/src/core/scripts/${p%%:*}"; dst="${p#*:}"; [ "$(sudo -u academorix-deploy git rev-parse "HEAD:$src")" = "$(sudo -u academorix-deploy git hash-object "$dst")" ] && echo "ok $dst" || echo "MISMATCH $dst"; done; grep -q 'packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && ! grep -q 'packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && echo "ok wrapper path"
    ```
 
 3. **Dry run.** `frontends-only` carries Oversight (`all` on staging) and, unlike the `oversight` target, does not
@@ -321,6 +370,122 @@ sha, in one go. Lukas or the CTO runs it (sudo on box 1). No value is typed and 
 5. **Then the edge binding.** Only once `academorix-oversight-staging` exists: land the held edge branch (the
    `OVERSIGHT` service binding in the edge Worker's staging environment, Oversight off the staging pending list).
    Binding it earlier breaks the edge deploy (29 Nov). Production keeps no Oversight binding.
+
+## Clean-checkout reinstall (ACA-2864): Lukas or the CTO, once the hardening lands
+
+Until this is installed, the installed wrapper's clean (`-fd`) leaves ignored files in `wt-frontends` in place (an
+ignored `apps/academorix/landing/.env.production.local` there would reach a build). Only the wrapper changes: the
+deploy tool and the API gate stay as installed. If the Oversight reinstall above has not run yet, run it instead at
+the same sha (it installs this wrapper too), then the CHECK of step 7 below.
+
+Run one line at a time, each followed by its CHECK. Do not move on while a CHECK fails: stop and send the output to
+the CTO. `<sha>` is the landed commit on `development` that carries this wrapper (40 hex characters), pasted as it is:
+the install is pinned to that one commit, never to a moving ref such as `origin/development`, so the version installed
+is the one named and not whatever the hub holds at the time. Every line is plain `git` (no `-c`): box 1's system
+gitconfig trusts the hub (`safe.directory`). If git refuses with "detected dubious ownership", stop and tell the CTO;
+do not add a flag or change a config.
+
+1. Go to the deployed checkout (the literal path, as `STATE` and `WT` define it in the wrapper):
+
+   ```bash
+   cd /work/state/deploy/wt-frontends
+   ```
+
+   CHECK: `pwd` prints `/work/state/deploy/wt-frontends`.
+
+2. Fetch the hub:
+
+   ```bash
+   sudo -u academorix-deploy git fetch origin
+   ```
+
+   CHECK: it ends without an error, and `sudo -u academorix-deploy git cat-file -e '<sha>^{commit}'` prints nothing
+   (the sha is in the hub). If it prints `fatal: Not a valid object name`, the sha is not on the hub yet: stop.
+
+3. Check out the pinned commit, detached, discarding any local change:
+
+   ```bash
+   sudo -u academorix-deploy git checkout -q --force --detach <sha>
+   ```
+
+   CHECK: it prints nothing.
+
+4. Remove everything the commit does not track (untracked, ignored and nested repositories, `node_modules` too):
+
+   ```bash
+   sudo -u academorix-deploy git clean -ffdx
+   ```
+
+   CHECK: it prints only `Removing …` lines (or nothing).
+
+5. Prove the tree is exactly the commit:
+
+   ```bash
+   sudo -u academorix-deploy git status --porcelain --ignored
+   ```
+
+   CHECK: it prints nothing.
+
+   ```bash
+   sudo -u academorix-deploy git rev-parse HEAD
+   ```
+
+   CHECK: it prints the `<sha>`, character for character. Any other output: stop, install nothing.
+
+6. Keep the installed wrapper:
+
+   ```bash
+   sudo cp -p /usr/local/lib/academorix-deploy/academorix-deploy-frontends "/usr/local/lib/academorix-deploy/academorix-deploy-frontends.before-$(date -u +%Y%m%dT%H%MZ)"
+   ```
+
+   CHECK: `ls -l /usr/local/lib/academorix-deploy/` lists a new `academorix-deploy-frontends.before-<UTC time>` file.
+
+7. Install the wrapper from the checkout:
+
+   ```bash
+   sudo install -m 0755 packages/academorix/cli/src/core/scripts/box/academorix-deploy-frontends /usr/local/lib/academorix-deploy/academorix-deploy-frontends
+   ```
+
+   CHECK: `git hash-object /usr/local/lib/academorix-deploy/academorix-deploy-frontends` prints the same id as
+   `sudo -u academorix-deploy git rev-parse '<sha>:packages/academorix/cli/src/core/scripts/box/academorix-deploy-frontends'`,
+   and on the installed file `grep -c 'clean --quiet -ffdx'` prints `1`, `grep -c 'nested_git_path'` prints `4`,
+   `grep -c 'update-index --no-skip-worktree -z'` prints `1` and `grep -c 'compgen -e'` prints `2` (`1` for the
+   hardening alone, without ACA-2867's caller drop). Otherwise the `<sha>` does not carry the hardening: stop and tell
+   the CTO. With ACA-2867 (the ad-switch guard), `grep -cE 'VITE_META_PIXEL_ID|AD_PIXELS'` on the installed file
+   prints `0` and `grep -c 'VITE_\* | NEXT_PUBLIC_\*) unset'` prints `1`.
+
+8. Dry run (it cleans the checkout like a real run). `<launch sha>` is one the deploy tool accepts for a staging
+   `frontends-only` (a `launch/*` tip with its quick check and the API gate, as in the Oversight steps above):
+
+   ```bash
+   sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-staging-launch <launch sha> frontends-only --dry-run
+   ```
+
+   CHECK: the log shows `frontends[staging] checkout <launch sha>: exact (git clean -ffdx, nothing untracked or ignored
+   left)` right after the `plan` line.
+
+Roll back by copying the newest `academorix-deploy-frontends.before-*` file back over the installed file.
+
+## Threat notes (the clean checkout)
+
+What the checkout and its clean do not cover, and what each case costs:
+
+1. **The clone's own `.git` and the deploy user's home can still act on a checkout.** The deploy clone's
+   `/work/state/deploy/wt-frontends/.git` (hooks such as `post-checkout`, config filters) and the deploy home's
+   gitconfig (`/work/state/deploy/home`) run when git checks out, in the install steps above and in every wrapper
+   run. The clean removes untracked and ignored files and every nested `.git`, never the checkout's own `.git` or
+   the home. Only the deploy user can write them, and the CTO accepted this on 30 Nov. Anyone who can already act as
+   `academorix-deploy` can run code as it without a hook; the deploy user's accounts and `sudo` rules are where this
+   is held, not the wrapper.
+2. **An unreadable leftover directory makes every deploy refuse.** A folder in `wt-frontends` that the deploy user
+   cannot read or enter (a mode-0 folder, a root-owned one) cannot be cleaned: `git clean -ffdx` fails, the wrapper
+   ends `cannot clean …` (or the check after it reports paths left) before any key is read, and every later deploy
+   refuses the same way until a human removes or fixes that folder. Nothing deploys over it. Install step 4 fails
+   there too: fix the folder first (with `sudo`, by hand, naming the exact path), then run the steps again.
+3. **Every run removes `node_modules`.** The clean takes `node_modules` too, so each deploy runs
+   `pnpm install --frozen-lockfile` and relinks it from the pnpm store (checked by its integrity hashes). The install
+   takes seconds when the store has every package (a package it lacks is downloaded, and is checked against the
+   lockfile's hashes like the rest); a deploy is never served from the previous run's `node_modules`.
 
 ## Tests
 

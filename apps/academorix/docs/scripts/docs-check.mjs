@@ -5,14 +5,14 @@
 // drifted page; with --ledger each becomes one "new issue" line of the Linear ledger (deduped by its
 // drift-key). It never writes to Linear and never fails the build: it is a report.
 //
-//   pnpm docs:check                                print the report
-//   pnpm docs:check --json <file>                  also write the entries as JSON
-//   pnpm docs:check --ledger <file>                append a new-issue line per page with a broken finding
-//   pnpm docs:check --ledger <file> --review       … and per page with only review findings
-//   pnpm docs:check --strict                       exit 1 when any finding is broken
+//   pnpm academorix check docs-check                                print the report
+//   pnpm academorix check docs-check --json <file>                  also write the entries as JSON
+//   pnpm academorix check docs-check --ledger <file>                append a new-issue line per page with a broken finding
+//   pnpm academorix check docs-check --ledger <file> --review       … and per page with only review findings
+//   pnpm academorix check docs-check --strict                       exit 1 when any finding is broken
 //
 // DOCS_CHECK_LEDGER=<file> stands for --ledger <file>. The nightly full run (packages/academorix/cli/src/core/scripts/ci/full-checks.sh)
-// runs `pnpm docs:check`; the build box sets DOCS_CHECK_LEDGER to its Linear ledger, so each drifted
+// runs `pnpm academorix check docs-check`; the build box sets DOCS_CHECK_LEDGER to its Linear ledger, so each drifted
 // page becomes one new-issue line there (apps/academorix/docs/src/internal/standards/docs.md, "Keeping pages true").
 //
 // Run through packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs (the package sources are TypeScript). Reads code and git

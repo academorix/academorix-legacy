@@ -218,9 +218,9 @@ the error's stable code and the server's request id. An answer the official can 
 to fix) is not reported. The SDK's own global handlers, console capture, sessions, tracing and replay are off.
 
 **Bundle.** The first load is measured by `packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs` after each build (it prints which
-mode it measured). One budget serves both modes: the production build is the smaller one, because the demo's screens,
-the fixture and the sample words are not in it. English is its own `catalog-en` chunk, the other languages load when
-picked, the HTTP adapter and the demo's screens are chunks of their own, the record drawers, charts and the map load
+mode it measured, the first load, the total of every language and the per-user figure: app code, English and the worst other language). One budget serves both modes: the production build is the smaller one, because the demo's screens,
+the fixture and the sample words are not in it. The strings load in two parts (ACA-836: the core, English's preloaded with the page, and the rest each lazy
+screen waits for; `src/build/catalogue-strings.plugin.ts`), a language loads when picked, the HTTP adapter and the demo's screens are chunks of their own, the record drawers, charts and the map load
 when asked.
 
 ### Wrangler environments
@@ -355,7 +355,7 @@ For an authority's own host (not the demo address) the build lane also needs:
 - **`/api` proxy:** nothing to set up beyond `API_ORIGIN`; the API does no CORS for an authority host.
 - **The sign-in host:** its `/custom-host` page must hand back to `https://<host>/auth/callback` for an
   authority host (it does for any registered realm host), and an invitation page at `/authority-invitation`
-  (spec 11.2).
+  (the emailed link's `/authority-invite` too; built, ACA-2998 F22, spec 11.2).
 - **CSP:** `connect-src 'self'` plus the map's tile origins and the object store; a new outside host is a binding
   (`MAP_TILE_ORIGINS`, `OBJECT_STORE_ORIGIN`), and `src/worker/headers.ts` and "Production mode" say which directive it joins.
 

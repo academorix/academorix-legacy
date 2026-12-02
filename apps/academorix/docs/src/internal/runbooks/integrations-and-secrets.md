@@ -55,7 +55,7 @@ path): `openssl rand -hex 32`. `check-secrets.sh` reports any other format as WR
 
 | Name | Purpose | Rotation note |
 | --- | --- | --- |
-| `BetterAuthSecret` | session/cookie signing | rotating signs everyone out |
+| `BetterAuthSecret` | session/cookie signing; also the base people derives the guardian return address key from (HKDF, label `academorix/people/guardian-return-address-key/v1`, ACA-2769 k1) | rotating signs everyone out. **Rotating BetterAuthSecret: first ship a PR that declares BetterAuthSecretPrevious and returns it from previousBaseSecrets(); the owner sets it to the old value; then rotate. Remove both after 12 months.** `previousBaseSecrets()` is in `services/academorix/people/src/modules/athletes/actions/return-hold-address-key.ts` and returns nothing today: `BetterAuthSecretPrevious` is not declared, so no environment needs a value for it (ACA-2769 k2). There is no re-key job: the address itself is gone after the erase, so a hold is re-keyed only when the same address comes back; rotating without the previous value readable leaves every hold keyed under the old value matching no one (a deleted guardian's new account is then not held) |
 | `CloudflareApiToken` | tenancy registers verified academy custom domains with Cloudflare for SaaS (Custom Hostnames on the academorix.com zone only; ADR 0014 §7) | unset: domains stop at "DNS verified", no certificate |
 | `ContextDevApiKey` | tenancy reads an academy's public website brand (logo, colours, fonts) from context.dev for brand import (plan 2026-11-11 item 12; flag `branding.import.contextDev`, off everywhere). **Do not set until the owner signs `apps/academorix/docs/src/internal/policies/dpia-brand-import-context-dev.md`** and the endpoint paths are re-checked against docs.context.dev | unset: brand import answers "isn't set up yet" |
 | `CalendarTokenEncryptionKey` | encrypts Google/Microsoft calendar tokens at rest | rotating breaks stored connections (users reconnect) |
@@ -241,7 +241,7 @@ offered there, stop and ask which region to use. Never pick one without deciding
    `SesSecretAccessKey`. Until you do step 5, set each to the word `off` (the code treats `off` and an empty
    value as "SES off"; the sync skips empty values, so use `off`). Then sync:
    `pnpm academorix secrets sync-to-encore staging env=staging-aws SesAccessKeyId SesSecretAccessKey`
-   (production: `prod env=prod-aws`; the argument shapes are in `cloudflare-stream-setup.md` section 5).
+   (production: `prod env=production-aws`; the argument shapes are in `cloudflare-stream-setup.md` section 5).
 7. **The switch (the only one).** In `services/platform/service-kit/env-config.ts` each of these has ONE line per Encore
    environment name, so the AWS environments move on their own, apart from Encore Cloud's `staging` /
    `production` (dev and previews follow `staging`). Per environment, set:
@@ -250,7 +250,7 @@ offered there, stop and ask which region to use. Never pick one without deciding
    - `EMAIL_SES_ACCOUNT_ID` → the 12-digit account id (default `""` = the webhook answers 503);
    - `EMAIL_SES_TOPIC` → the topic name `academorix-ses-events-<env>` (default `""` = any topic of the account;
      set it, so no other topic of the account can talk to the webhook).
-   The lines, one per environment: `staging-aws`, `prod-aws`, `staging` (Encore Cloud), `production`
+   The lines, one per environment: `staging-aws`, `production-aws`, `staging` (Encore Cloud), `production`
    (Encore Cloud). Local and test always stay on Resend with nothing set. `EMAIL_SES_REGION` is the region.
    Deploy.
    Do staging first. The SNS subscription confirms on its own once the deploy is live (SNS → resend the
@@ -352,7 +352,7 @@ Google verification before going beyond 100 test users).
 
 | Name | Where to get it | Callback / webhook | Notes |
 | --- | --- | --- | --- |
-| `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook/<FootbarWebhookPathToken>` | guardian consent required before connecting |
+| `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook?token=<FootbarWebhookPathToken>` (query, never the path: trace leak f2; the old path form ends 2026-12-15) | guardian consent required before connecting |
 | `CloudflareStream` | Cloudflare dashboard → Stream (API token with Stream: Edit, a signing key, the customer code); built by `packages/academorix/cli/src/core/scripts/secrets/cloudflare-stream-setup.sh` | none; clips upload straight to Cloudflare and playback is signed by the backend | community video (spec 055, ADR 0034). Empty or `off` = video off. Must exist in every environment before the community code deploys. Owner checklist, sync commands and the real-account smoke test: `apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md` |
 | Buffer API key (per academy, **not** an Encore secret) | the academy's own Buffer account → publish.buffer.com/settings/api → API key | none; `POST https://api.buffer.com` (GraphQL) | community sharing to social channels (spec 055 CD-22). Each academy's owner or admin pastes its own key in Console → Settings → Privacy → Community (`community.externalPublishing.buffer.token`, write-only settings secret sealed under the academy data key; never returned, logged or audited). Off unless `community.externalPublishing` is on. Text only. Local development and tests use the fake publisher and never reach Buffer |
 | `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `apps/academorix/docs/src/internal/integrations/uae-pass-onboarding.md` §5 |
@@ -460,7 +460,7 @@ CI or under a test runner. In a deployed environment, a Platform Operator can al
 
 ## Gaps to close
 
-Open work: `REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, expiry reminders, verify bulk-set
+Open work: `cbc6fc6270:docs/history/REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, expiry reminders, verify bulk-set
 values), 18.3 (provider ids and secrets) and 0.3 (deploy), and the owner step below.
 
 ### Owner step: delete the declined support chat's secret values (ACA-2884)

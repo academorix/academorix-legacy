@@ -265,7 +265,13 @@ export interface OfferWire {
 
 /** `GET /commerce/admin/pricing/offers` — plans, packs and PAYG rates with today's price. */
 export const listPricingOffers = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/pricing/offers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/pricing/offers",
+  },
   async (): Promise<{ offers: OfferWire[] }> =>
     guard(async () => {
       const a = me();
@@ -316,7 +322,13 @@ interface ListVersionsRequest {
 
 /** `GET /commerce/admin/pricing/versions?offerId=` — every version of one offer, newest first. */
 export const listPriceVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/pricing/versions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/pricing/versions",
+  },
   async (req: ListVersionsRequest): Promise<{ versions: PriceVersionWire[] }> =>
     guard(async () => {
       const a = me();
@@ -352,6 +364,7 @@ interface PublishPriceRequest {
 export const publishPriceVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/pricing/versions",
@@ -446,6 +459,7 @@ interface ArchiveRequest {
 export const archivePriceVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/commerce/admin/pricing/versions/:id/archive",
@@ -526,6 +540,7 @@ interface CreateRateRequest {
 export const createPaygRate = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/pricing/rates",
@@ -576,6 +591,7 @@ export const createPaygRate = api(
 export const archivePaygRate = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/commerce/admin/pricing/rates/:id/archive",
@@ -653,7 +669,13 @@ const ruleOut = (r: RuleRow): CreditRuleVersionWire => ({
 
 /** `GET /commerce/admin/pricing/credit-rules` — every rule version, newest first. */
 export const listCreditRules = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/pricing/credit-rules" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/pricing/credit-rules",
+  },
   async (): Promise<{ rules: CreditRuleVersionWire[] }> =>
     guard(async () => {
       const a = me();
@@ -681,6 +703,7 @@ interface PublishRuleRequest {
 export const publishCreditRule = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/pricing/credit-rules",
@@ -755,6 +778,7 @@ export const publishCreditRule = api(
 export const archiveCreditRule = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/commerce/admin/pricing/credit-rules/:id/archive",

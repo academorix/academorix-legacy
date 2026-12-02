@@ -170,7 +170,13 @@ async function liveDeps(tenantId: string): Promise<DomainConnectDeps> {
  * provider in one click? Never an error for "no": the manual records are always shown.
  */
 export const domainConnectOffer = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/domains/:domainId/connect" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/domains/:domainId/connect",
+  },
   async (req: { domainId: string }): Promise<DomainConnectOffer> =>
     guard(async () => {
       const a = tenantCaller();

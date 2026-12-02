@@ -10,6 +10,7 @@ import type {
   AuthorityPrincipal,
 } from "../../../../../../platform/service-kit/auth-data";
 import { coded } from "../../../../../../platform/service-kit/errors";
+import { APPROVAL_ROLES, VIEW_ACCESS_ROLES } from "../../approvals/functions/approvals";
 import { AUDIT_READER_ROLES, OFFICIAL_ROLES } from "../../audit/functions/audit";
 
 /*
@@ -79,6 +80,14 @@ export const OVERSIGHT_ROUTE_ROLES: Readonly<Record<string, readonly string[]>> 
   getOversightMapTile: MAP_ROLES,
   getOversightMapTileSprite: MAP_ROLES,
   getOversightMapTileGlyphs: MAP_ROLES,
+  // The approvals engine (ACA-1539): the roles with the contract's `approvals` section; the rules and
+  // every approval are the chairman's and the head of licensing's (`viewAccess`). Each route still
+  // checks what the caller may see of the record (section and reach) and answers `not_found` for the rest.
+  listApprovalRules: VIEW_ACCESS_ROLES,
+  listApprovals: APPROVAL_ROLES,
+  getApproval: APPROVAL_ROLES,
+  decideApproval: APPROVAL_ROLES,
+  withdrawApproval: APPROVAL_ROLES,
 };
 
 /**

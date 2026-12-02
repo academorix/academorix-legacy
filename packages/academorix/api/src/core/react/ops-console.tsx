@@ -12,7 +12,7 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  * Generated (row 14.4): the hooks come from `generated/hooks/ops-console.ts` (`pnpm academorix gen hooks`);
  * this file keeps the names screens import. Writes refresh what they change and the trail; a
  * ticket or roster change also refreshes `support`, where the session's capabilities live.
- * Ticket threads are member free text: `sensitive`, so never kept once unused.
+ * Ticket threads are member free text: `specialCategory`, so never kept once unused.
  * `useOperatorTickets({ status }?)` reads one page; `useInfiniteOperatorTickets` page by page
  * (`{ academy }` for one academy's, the workbench). `useInfiniteOperatorTenantRequests({ id })`
  * pages one academy's request log (ACA-2445).

@@ -24,6 +24,7 @@ import {
   squadPlayers,
   teamOr404,
   teams,
+  contentAs,
 } from "../../boards/services/shared.service";
 import type {
   LineupContentWire,
@@ -36,7 +37,7 @@ import { gate } from "../../studio/functions/gate.function";
 
 /** A lineup's academy formation at its pinned version (null for a built-in or none). */
 async function pinned(a: AuthData, l: LineupEntity): Promise<StudioFormationWire | null> {
-  const c = l.content as unknown as LineupContentWire;
+  const c = contentAs<LineupContentWire>(l.content);
   if (!c.formationId?.startsWith("fmn_")) return null;
   const orm = await getOrm();
   const r = await withTenant(orm, a, (em) =>
@@ -76,7 +77,7 @@ export async function studioLineupsHandler(
 
 /** One lineup, with its match. */
 export const studioLineup = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/lineups/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/lineups/:id" },
   async (q: { id: string }): Promise<StudioLineupViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -106,7 +107,7 @@ interface SaveLineupRequest extends LineupContentWire {
 
 /** Create or update a lineup: formation slots, bench, captain, set pieces (optimistic lock). */
 export const saveStudioLineup = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/lineups" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/lineups" },
   async (req: SaveLineupRequest): Promise<StudioLineupViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -167,7 +168,7 @@ export const saveStudioLineup = api(
           const { l, from } = await withTenant(orm, a, async (em) => {
             const squad = await squadPlayers(em, t, req.eventId);
             const issues = checkLineup(
-              content as unknown as LineupContent,
+              contentAs<LineupContent>(content),
               squad.map((p) => ({
                 athleteId: p.athleteId as never,
                 availability: p.availability as "available",
@@ -219,7 +220,7 @@ export const saveStudioLineup = api(
               eventId: req.eventId,
               surfaceId: req.surfaceId,
               ownerUserId: a.userID as never,
-              content: content as unknown as Record<string, unknown>,
+              content: contentAs<Record<string, unknown>>(content),
               athleteIds,
               sharedWithAthletes: req.sharedWithAthletes,
               version: 1,

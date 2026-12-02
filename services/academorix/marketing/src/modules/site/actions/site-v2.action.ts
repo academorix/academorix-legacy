@@ -312,6 +312,9 @@ const liveSections = (doc: SiteDocumentV2) =>
 
 export type FeesChoices = { offers?: SiteChoice[]; camps?: SiteChoice[] };
 
+/** The fee-bearing lists a section may carry (offers, camps); the section union does not name them. */
+export const feesOf = (section: object): FeesChoices => section as FeesChoices;
+
 /** The plan, offer and camp refs a document's fees sections choose (pure). */
 export const feeRefsOf = (doc: SiteDocumentV2): Set<string> =>
   new Set(
@@ -319,8 +322,8 @@ export const feeRefsOf = (doc: SiteDocumentV2): Set<string> =>
       .filter((x) => x.s.kind === "fees")
       .flatMap((x) => [
         ...(x.s.items as SiteChoice[]),
-        ...((x.s as unknown as FeesChoices).offers ?? []),
-        ...((x.s as unknown as FeesChoices).camps ?? []),
+        ...(feesOf(x.s).offers ?? []),
+        ...(feesOf(x.s).camps ?? []),
       ])
       .map((c) => c.ref),
   );
@@ -427,7 +430,7 @@ export async function recheckChoices(
   const skip = (ref: string) => !com.fees && kept.has(ref);
   const gone = new Map((com.unavailable ?? []).map((u) => [u.ref, u.why]));
   for (const x of sections) {
-    const own = x.s as unknown as FeesChoices;
+    const own = feesOf(x.s);
     const groups: [string, SiteChoice[]][] = [
       ["items", x.s.items as SiteChoice[]],
       ...(x.s.kind === "fees"
@@ -469,7 +472,7 @@ const problem = (problems: string[]) =>
 
 /** `GET /marketing/site/v2` */
 export const siteEditorV2 = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/v2" },
   async (): Promise<SiteEditorV2Wire> =>
     guard(async () => {
       const a = editor();
@@ -495,7 +498,7 @@ export const SESSION_GAP_MS = 30 * 60_000;
 
 /** `PUT /marketing/site/v2` — save the draft (autosave). Nothing changes for visitors. */
 export const saveSiteV2 = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/v2" },
   async (req: SaveV2Request): Promise<SiteEditorV2Wire> =>
     guard(async () => {
       const a = editor();
@@ -722,7 +725,7 @@ async function publishDocument(
  * live). Refusals before anything changed are thrown as before.
  */
 export const publishSiteV2 = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/publish" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/v2/publish" },
   async (req: Idem & { version: number }): Promise<SitePublishV2Wire> =>
     guard(async () => {
       const a = editor();
@@ -779,7 +782,7 @@ export const publishSiteV2 = api(
  * Confirm-it's-you dialog), like revoking a widget key: it replaces what every visitor sees.
  */
 export const revertSite = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/revert" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/v2/revert" },
   async (req: Idem): Promise<SiteEditorV2Wire> =>
     guard(async () => {
       const a = editor();
@@ -834,7 +837,7 @@ export const revertSite = api(
  * content back) keeps its step-up.
  */
 export const unpublishSite = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/unpublish" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/unpublish" },
   async (req: Idem): Promise<{ unpublished: boolean }> =>
     guard(async () => {
       const a = editor();

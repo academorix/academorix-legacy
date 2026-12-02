@@ -957,6 +957,16 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     expect(FLAG_META[KEY]).toMatchObject({ owner: "safety", removal: "ACA-2964" });
   });
 
+  it("staff photo viewer by grant dates (ACA-2956): off everywhere, platform-wide, a dated rollout", () => {
+    const KEY = "staffPhoto.viewerStaffByGrantDates";
+    for (const env of ENVS) expect([env, at(env, KEY)]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "tenant", true)).toBe("not_overridable");
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "user", true)).toBe("not_overridable");
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "global", true)).toBeNull();
+    expect(STAGING_ONLY.has(KEY)).toBe(false);
+    expect(FLAG_META[KEY]).toMatchObject({ owner: "safety", removal: "ACA-2956" });
+  });
+
   it("coach live view (ACA-2833): off everywhere, per academy only, in no all-on list", () => {
     for (const env of ENVS) expect([env, at(env, "venue.cameras.liveView")]).toEqual([env, false]);
     expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras.liveView", "tenant", true)).toBeNull();
@@ -1175,6 +1185,24 @@ describe("wearables.webhookAuthV2 (ACA-2952, HIGH)", () => {
       "not_overridable",
     );
     expect(FLAG_META["wearables.webhookAuthV2"]?.owner).toBe("coaching");
+  });
+});
+
+describe("care.consentDataMinimum (ACA-3017, HIGH)", () => {
+  it("is on in development and staging, off in production, global only", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["care.consentDataMinimum"]]).toEqual([
+        env,
+        env !== "production",
+      ]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.consentDataMinimum", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.consentDataMinimum", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.consentDataMinimum", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(FLAG_META["care.consentDataMinimum"]?.owner).toBe("safety");
   });
 });
 

@@ -110,7 +110,13 @@ export function exitDeadlineOf(endedAt: string | null | undefined): string | nul
 }
 
 export const operatorErasure = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id/erasure" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/tenants/:id/erasure",
+  },
   async (req: { id: string }): Promise<OperatorErasureStatusWire> =>
     guard(async () => {
       await operatorFor(false);
@@ -120,7 +126,13 @@ export const operatorErasure = api(
 );
 
 export const startOperatorErasure = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/erasure" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/erasure",
+  },
   async (req: StartRequest): Promise<OperatorErasureStartWire> =>
     guard(async () => {
       const a = await operatorWith("support", { stepUp: true });
@@ -176,6 +188,7 @@ export const startOperatorErasure = api(
 export const cancelOperatorErasure = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/tenants/:id/erasure/cancel",
@@ -230,6 +243,7 @@ export const operatorErasureConfirmation = api(
     auth: true,
     method: "GET",
     path: "/support/operator/tenants/:id/erasure/confirmation",
+    sensitive: true,
   },
   async (req: { id: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

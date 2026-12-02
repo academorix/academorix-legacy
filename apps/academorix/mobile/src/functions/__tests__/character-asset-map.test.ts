@@ -58,7 +58,7 @@ describe("the character asset map (AC-2)", () => {
   it("accepts a whole manifest and answers it in the list's order", () => {
     const r = parseCharacterManifest(manifest());
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.characters.map((c) => c.id)).toEqual([...CHARACTER_IDS]);
+    expect(r.ok ? r.characters.map((c) => c.id) : null).toEqual([...CHARACTER_IDS]);
   });
 
   it("refuses an incomplete, padded or unknown manifest", () => {

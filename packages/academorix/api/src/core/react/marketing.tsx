@@ -28,7 +28,7 @@ import { endpointKeys } from "../generated/query-keys";
  * Generated (ACA-183): 20 reads and the 26 writes come from `generated/hooks/marketing.ts`
  * (`pnpm gen:hooks`; resource "marketing" in services/endpoints.json, the "marketing" domain of
  * hooks.config.json). Each read is keyed ["marketing", <name>, params]; the consent reads
- * (ledger, one person's, the member's own, the in-app message) are `sensitive`, so they keep
+ * (ledger, one person's, the member's own, the in-app message) are `specialCategory`, so they keep
  * `gcTime: 0` and are never persisted. A write refreshes the whole "marketing" root. This file
  * keeps the names and arguments screens import.
  *

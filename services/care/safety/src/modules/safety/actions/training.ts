@@ -19,7 +19,7 @@ import { config, files } from "~encore/clients";
 import { can, requirePermission, tenantCaller } from "../../../../../../platform/service-kit/authz";
 import { coded, guard } from "../../../../../../platform/service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../../platform/service-kit/idempotency";
-import { recordAudit } from "../../../../../../platform/files/src/modules/files/functions/audit-publish.function";
+import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   rememberTenant,
@@ -233,7 +233,7 @@ async function credentialFor(
 // --- reads -------------------------------------------------------------------------------------
 
 export const myTraining = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/my-training" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/safety/my-training" },
   async (): Promise<MyTrainingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -247,7 +247,7 @@ export const myTraining = api(
 );
 
 export const trainingHoursBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/training-hours" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/safety/training-hours" },
   async (): Promise<TrainingBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -271,7 +271,13 @@ export const trainingHoursBoard = api(
 );
 
 export const credentialTraining = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/credentials/:credentialId/training" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/safety/credentials/:credentialId/training",
+  },
   async (req: { credentialId: string }): Promise<CredentialTrainingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -319,7 +325,13 @@ const PROBLEM: Record<string, string> = {
 };
 
 export const logTraining = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/credentials/:credentialId/training" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/credentials/:credentialId/training",
+  },
   async (req: LogTrainingRequest): Promise<CredentialTrainingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -415,6 +427,7 @@ interface SetTrainingTargetRequest {
 export const setTrainingTarget = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/credentials/:credentialId/training-target",

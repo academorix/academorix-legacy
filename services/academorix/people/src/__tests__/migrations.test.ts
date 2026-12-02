@@ -45,6 +45,10 @@ const TENANT_TABLES = [
   "athlete_handovers",
   // the registration kit put-back outbox (ACA-1912, migration 25)
   "registration_kit_outbox",
+  // a guardian's return hold after their access ended (ACA-2769 b1, migration 32; the address key
+  // of an account deletion's hold, c1 + k1, migration 33). No scope_path, so not in SCOPED_TABLES;
+  // tenant erasure finds it by its RLS + tenant_id (lib/tenant-erasure.ts).
+  "guardian_return_holds",
 ];
 
 /**

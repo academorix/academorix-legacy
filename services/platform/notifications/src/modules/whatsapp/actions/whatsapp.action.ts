@@ -320,7 +320,13 @@ export const whatsappWebhookVerify = api.raw(
 
 /** `POST /notifications/webhooks/whatsapp` — PUBLIC (Meta → us): X-Hub-Signature-256; 401 otherwise. */
 export const whatsappWebhook = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/notifications/webhooks/whatsapp" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/notifications/webhooks/whatsapp",
+  },
   async (req, resp) => {
     let result: WebhookResult;
     try {

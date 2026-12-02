@@ -4,7 +4,7 @@ import { documents, files, people, safety } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../../../../platform/files/src/modules/files/actions/scan.action";
 import {
   buildTestWorld,
@@ -110,6 +110,20 @@ function noticesFor(
         m.tenantId === w.W.tenantId && m.resource === resource && (id === undefined || m.id === id),
     );
 }
+
+/**
+ * A signature request's record scope is its athlete's node as safety holds it (`requestScope`).
+ * People places an athlete on the BRANCH of its team (`branchScopeOf`), and its versioned snapshot
+ * wins over the test's own `syncAthlete` (which carries no sourceSeq), so the node is the branch,
+ * not the team. Read it the way the action does and pin that it is in the branch, never the root.
+ */
+async function athleteNode(): Promise<string> {
+  const r = await safety.careContext({ athleteIds: [w.athleteId] }, { authData: w.W.owner });
+  const node = r.athletes.find((x) => x.id === w.athleteId)?.scopePath ?? "";
+  expect(node.startsWith(w.W.branch.path)).toBe(true);
+  return node;
+}
+
 beforeAll(async () => {
   w = await docWorld("live");
 });
@@ -283,7 +297,7 @@ describe("live publish", () => {
       id: sent.sent[0]!.id,
       op: "create",
     });
-    expect(call.scopePath).toBe(w.W.teams.u10.scopePath);
+    expect(call.scopePath).toBe(await athleteNode());
     const json = JSON.stringify(spy.mock.calls);
     expect(json).not.toContain("Mona");
     expect(json).not.toContain("Nasser");
@@ -334,7 +348,7 @@ describe("live publish", () => {
       id: reqId,
       op: "update",
     });
-    expect(call.scopePath).toBe(w.W.teams.u10.scopePath);
+    expect(call.scopePath).toBe(await athleteNode());
     const json = JSON.stringify(spy.mock.calls);
     expect(json).not.toContain("Mona");
     expect(json).not.toContain("Nasser");
@@ -381,7 +395,7 @@ describe("live publish", () => {
       id: reqId,
       op: "update",
     });
-    expect(call.scopePath).toBe(w.W.teams.u10.scopePath);
+    expect(call.scopePath).toBe(await athleteNode());
     const json = JSON.stringify(spy.mock.calls);
     expect(json).not.toContain("Mona");
     expect(json).not.toContain("Nasser");
@@ -423,7 +437,7 @@ describe("live publish", () => {
       id: reqId,
       op: "archive",
     });
-    expect(call.scopePath).toBe(w.W.teams.u10.scopePath);
+    expect(call.scopePath).toBe(await athleteNode());
     const json = JSON.stringify(spy.mock.calls);
     expect(json).not.toContain("Mona");
     expect(json).not.toContain("Nasser");

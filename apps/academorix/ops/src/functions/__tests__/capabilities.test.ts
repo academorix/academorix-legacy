@@ -23,6 +23,7 @@ const SUPPORT: OpsAction[] = [
   "erasure",
   "note",
   "safeguardingLead",
+  "dslRota",
 ];
 
 test("support alone is no longer offered flags, the banner or billing", () => {

@@ -27,6 +27,7 @@ import type {
   OpsProposalStatusWire,
   OpsProposalWire,
 } from "../functions/wire.function";
+import { callerName } from "./caller-name";
 
 /*
  * Ops proposals (R1-32c, ACA-1015; board OpsProposal). What Academorix offers one lead academy:
@@ -167,7 +168,7 @@ function writtenProposal(row: ProposalRow | undefined): OpsProposalWire {
 
 /** `GET /support/operator/proposals` — open ones first, then the newest (every operator). */
 export const operatorProposals = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/proposals" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/proposals" },
   async (req: {
     /** `open` (draft or sent), `closed` or `all` (the default). */
     state?: Query<string>;
@@ -190,7 +191,13 @@ export const operatorProposals = api(
 
 /** `GET /support/operator/proposals/:id` — one proposal and its history, oldest first. */
 export const operatorProposal = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/proposals/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/proposals/:id",
+  },
   async (req: { id: string }): Promise<OpsProposalDetailWire> =>
     guard(async () => {
       await operatorFor(false);
@@ -213,7 +220,13 @@ export const operatorProposal = api(
 
 /** `POST /support/operator/proposals` — write a proposal to a lead academy, as a draft (`billing`). */
 export const createOperatorProposal = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/proposals" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/proposals",
+  },
   async (
     req: Idem & {
       /** The lead academy (ten_…). */
@@ -284,7 +297,7 @@ export const createOperatorProposal = api(
                 d.validUntil,
                 d.note,
                 a.userID,
-                a.displayName,
+                await callerName(a),
                 now,
                 now,
               ],
@@ -292,7 +305,7 @@ export const createOperatorProposal = api(
             await em.execute(
               `INSERT INTO ops_proposal_events (id, proposal_id, status, note, by_user, by_name, at)
                VALUES (?::uuid, ?::uuid, 'draft', ?, ?, ?, ?)`,
-              [uuidv7(), id, d.note, a.userID, a.displayName, now],
+              [uuidv7(), id, d.note, a.userID, await callerName(a), now],
             );
             const [row] = await em.execute<ProposalRow[]>(
               `${SELECT_PROPOSAL} WHERE p.id = ?::uuid`,
@@ -316,7 +329,13 @@ export const createOperatorProposal = api(
 
 /** `POST /support/operator/proposals/:id/status` — send, record the answer, or withdraw (`billing`). */
 export const moveOperatorProposal = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/proposals/:id/status" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/proposals/:id/status",
+  },
   async (
     req: Idem & {
       id: string;
@@ -354,7 +373,7 @@ export const moveOperatorProposal = api(
             await em.execute(
               `INSERT INTO ops_proposal_events (id, proposal_id, status, note, by_user, by_name, at)
                VALUES (?::uuid, ?::uuid, ?, ?, ?, ?, ?)`,
-              [uuidv7(), uuid, next.status, next.note, a.userID, a.displayName, now],
+              [uuidv7(), uuid, next.status, next.note, a.userID, await callerName(a), now],
             );
             await em.execute(
               `UPDATE ops_proposals

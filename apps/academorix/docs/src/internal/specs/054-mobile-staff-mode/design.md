@@ -167,7 +167,7 @@ apps/academorix/console/src/components/workspace-hint-switch/workspace-hint-swit
 
 ### Screen inventory
 
-Status: **E** the endpoint and hook exist and are wired (`packages/academorix/api/src/http/routes*.ts`) ·
+Status: **E** the endpoint and hook exist and are wired (`packages/academorix/api/src/core/http/routes*.ts`) ·
 **E/off** they exist but the module is `pilot: false` in staging and production · **N** new
 (see § Missing backend). Every row also has "Open in console" for its record unless noted.
 

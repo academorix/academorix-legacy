@@ -245,6 +245,31 @@
             {
               "scheme": "https",
               "host": "academorix.com",
+              "pathPrefix": "/ar/join/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/ru/join/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "path": "/join"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "path": "/ar/join"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "path": "/ru/join"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
               "pathPrefix": "/pay/inv_"
             },
             {

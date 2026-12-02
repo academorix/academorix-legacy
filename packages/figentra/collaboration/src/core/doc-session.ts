@@ -254,8 +254,13 @@ export class LiveDocSession {
         if (m.code === "rate_limited" || m.code === "too_large" || m.code === "invalid")
           this.set({ lostChange: m.code });
         if (m.code === "rate_limited") return;
-        this.set({ error: m.code, ...(m.code === "not_found" ? { status: "unavailable" } : {}) });
-        if (m.code === "not_found") this.conn.stop();
+        {
+          // `not_found` (no access) and `signed_out` (the credential ended, ACA-2769) are final:
+          // no reconnect; `signed_out` reads like a sign-out to the app.
+          const final = m.code === "not_found" || m.code === "signed_out";
+          this.set({ error: m.code, ...(final ? { status: "unavailable" } : {}) });
+          if (final) this.conn.stop();
+        }
         return;
     }
   }

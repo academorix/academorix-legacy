@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ACA-2013 + ACA-2101: production refuses unless PROD_ENCORE_ENV is prod-aws (AWS UAE) or production-gcp (Google
+/* ACA-2013 + ACA-2101: production refuses unless PROD_ENCORE_ENV is production-aws (AWS UAE) or production-gcp (Google
    Cloud Doha, the interim region). Reads the two workflows, checks the guard job is
    wired in front of the production approval, and runs the guard's own shell with each value. */
 import assert from "node:assert/strict";
@@ -39,7 +39,7 @@ for (const name of ["backend.yml", "frontends.yml"]) {
       "",
       "prod",
       "production",
-      "prod-aws ",
+      "production-aws ",
       "production-gcp ",
       "staging-aws",
       "staging-gcp",
@@ -50,8 +50,8 @@ for (const name of ["backend.yml", "frontends.yml"]) {
     }
   });
 
-  test(`${name}: passes for prod-aws and production-gcp`, () => {
-    const aws = run("prod-aws");
+  test(`${name}: passes for production-aws and production-gcp`, () => {
+    const aws = run("production-aws");
     assert.equal(aws.status, 0, aws.stdout + aws.stderr);
     assert.match(aws.stdout, /production targets AWS me-central-1 \(UAE\)/);
     const gcp = run("production-gcp");
@@ -60,8 +60,8 @@ for (const name of ["backend.yml", "frontends.yml"]) {
   });
 }
 
-test("backend.yml: the rollout guard step accepts prod-aws or production-gcp only for production", () => {
+test("backend.yml: the rollout guard step accepts production-aws or production-gcp only for production", () => {
   const text = readFileSync(join(repo, ".github", "workflows", "backend.yml"), "utf8");
-  assert.match(text, /case "\$ENCORE_ENV" in\n\s+prod-aws\|production-gcp\) ;;/);
-  assert.doesNotMatch(text, /prod\|prod-aws\) ;;/);
+  assert.match(text, /case "\$ENCORE_ENV" in\n\s+production-aws\|production-gcp\) ;;/);
+  assert.doesNotMatch(text, /prod\|production-aws\) ;;/);
 });

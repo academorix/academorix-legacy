@@ -13,18 +13,10 @@
 name: backend memory
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - services/**
-      - packages/**
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - .npmrc
-      - packages/academorix/cli/src/core/scripts/check/check-backend-rss.script.mjs
-      - packages/academorix/cli/src/core/scripts/check/check-lazy-imports.script.mjs
-      - .github/workflows/backend-memory.yml
-      - .github/actions/**
+  # CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers"; FIG-88;
+  # apps/academorix/docs/src/internal/runbooks/ci.md §0): by hand only, on our self-hosted runners
+  # only. Was: a push to main / development (pull requests before the first trim). box-green runs the backend suites
+  # on every landing; this memory budget runs when someone asks for it.
   workflow_dispatch:
 
 permissions:
@@ -37,7 +29,7 @@ concurrency:
 jobs:
   backend-memory:
     name: backend memory (rss)
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

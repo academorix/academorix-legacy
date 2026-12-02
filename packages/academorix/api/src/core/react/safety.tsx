@@ -46,7 +46,7 @@ import { useIdempotentWrite } from "./idempotent-write";
  * Generated (ACA-183): 26 reads and 25 of the 27 writes come from `generated/hooks/safety.ts`
  * (`pnpm gen:hooks`; resource "safety" in services/endpoints.json, the "safety" domain of
  * hooks.config.json). Each read is keyed ["safety", <name>, params]; every read of a child's
- * medical, injury or safeguarding data is `sensitive` in the registry, so it keeps `gcTime: 0`
+ * medical, injury or safeguarding data is `specialCategory` in the registry, so it keeps `gcTime: 0`
  * and is never persisted (as the hand-written reads did). A write refreshes "safety" and
  * "notifications" (plus the roots its registry entry lists). This file keeps the names and
  * arguments screens import: a one-line wrapper where the old argument differs.

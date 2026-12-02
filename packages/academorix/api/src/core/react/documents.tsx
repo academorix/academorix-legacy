@@ -1,7 +1,6 @@
 import type { DocumentReviewState } from "@academorix/domain";
 
 import type { AcademorixClient } from "../client";
-import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 
 import { useDocumentTemplateList } from "../generated/hooks/documents";

@@ -23,13 +23,13 @@ import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../../../../service-kit/authz";
 import { coded, guard } from "../../../../../service-kit/errors";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { bumpVersion } from "../services/grants.service";
 import { getOrm } from "../../../database/orm";
 
 /** The causes identity sends (identity/academy-removal-rule.ts `EndCause`). */
-export type MemberAccessEndCause = "removed" | "left" | "deprovisioned";
+export type MemberAccessEndCause = "removed" | "left" | "deprovisioned" | "account_deleted";
 
 /** `POST /internal/iam/member-access/end` request. */
 export interface EndMemberAccessRequest {
@@ -63,9 +63,10 @@ const REASON: Record<MemberAccessEndCause, string> = {
   removed: "Removed from the academy",
   left: "Left the academy",
   deprovisioned: "Removed by the organization's directory",
+  account_deleted: "The person deleted their account",
 };
 
-const CAUSES = new Set<string>(["removed", "left", "deprovisioned"]);
+const CAUSES = new Set<string>(["removed", "left", "deprovisioned", "account_deleted"]);
 
 /**
  * Revoke every live grant of the person in the caller's academy and every pending staff invite to

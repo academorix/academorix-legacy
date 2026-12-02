@@ -229,7 +229,7 @@ const viewer = (a: Caller, path: string) => ({
 
 /** `GET /commerce/admin/products` */
 export const adminProducts = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/products" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/products" },
   async (): Promise<{ products: ProductWire[] }> =>
     guard(async () => {
       const a = me();
@@ -257,6 +257,7 @@ interface UpsertProductRequest extends Idem {
 export const upsertProduct = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/products",
@@ -363,7 +364,13 @@ async function draftScope(
 
 /** `POST /commerce/admin/orders/quote` — price a draft without saving (VAT by the scope's entity). */
 export const quoteOrder = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders/quote" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/orders/quote",
+  },
   async (
     req: DraftRequest,
   ): Promise<{
@@ -462,7 +469,14 @@ async function createOrderAs(a: Caller, req: DraftRequest & Idem & { submit: boo
 
 /** `POST /commerce/admin/orders` — `submit: true` issues the invoice (→ pending_payment). */
 export const createOrderEndpoint = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders", tags: ["financial"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/orders",
+    tags: ["financial"],
+  },
   async (req: DraftRequest & Idem & { submit: boolean }): Promise<OrderViewOutWire> =>
     guard(async () => createOrderAs(await paymentsCaller(), req)),
 );
@@ -498,7 +512,7 @@ interface AdminOrdersRequest {
  * list (`adminInvoices`) is the one that hides them from the desk (CN-21, ACA-673).
  */
 export const adminOrders = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/orders" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/orders" },
   async (
     req: AdminOrdersRequest,
   ): Promise<{ orders: AdminOrderRowOutWire[]; nextCursor: string | null }> =>
@@ -552,7 +566,7 @@ export const adminOrders = api(
 
 /** `GET /commerce/admin/orders/:id` */
 export const adminOrder = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/orders/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/orders/:id" },
   async ({ id }: { id: string }): Promise<OrderViewOutWire> =>
     guard(async () => {
       const a = await deskOrdersCaller();
@@ -576,6 +590,7 @@ export const deskOrder = api(
 export const transitionOrders = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/orders/transition",
@@ -753,6 +768,7 @@ const RETURN_TARGETS: readonly string[] = [
 export const adminRefunds = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/refunds",
@@ -795,6 +811,7 @@ interface IssueRefundRequest extends Idem {
 export const issueRefund = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/refunds",
@@ -867,6 +884,7 @@ async function refundScopeFor(
 export const refundRouteAsPaidEndpoint = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/refunds/as-paid",
@@ -927,6 +945,7 @@ interface RefundAsPaidRequest extends Idem {
 export const refundAsPaid = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/refunds/as-paid",
@@ -980,6 +999,7 @@ export const refundAsPaid = api(
 export const decideRefunds = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/refunds/decide",
@@ -1019,6 +1039,7 @@ export const decideRefunds = api(
 export const markRefundPaidOutEndpoint = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/refunds/:id/paid-out",
@@ -1054,7 +1075,7 @@ export const markRefundPaidOutEndpoint = api(
 
 /** `GET /commerce/admin/returns` */
 export const adminReturns = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/returns" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/returns" },
   async (req: { status?: Query<"status"> }): Promise<{ returns: ReturnOutWire[] }> =>
     guard(async () => {
       const a = await paymentsCaller();
@@ -1083,7 +1104,13 @@ export const adminReturns = api(
  * refunded (a pre-approved refund of the line, to the original card) | exchanged.
  */
 export const advanceReturns = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/returns/advance" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/returns/advance",
+  },
   async (
     req: Idem & { returnIds: string[]; to: string; note?: string | null },
   ): Promise<BulkResultWire> =>
@@ -1187,7 +1214,7 @@ export const advanceReturns = api(
 
 /** `GET /commerce/admin/disputes` */
 export const adminDisputes = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/disputes" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/disputes" },
   async (): Promise<{ disputes: DisputeOutWire[] }> =>
     guard(async () => {
       const a = me();
@@ -1216,7 +1243,13 @@ const EVIDENCE_KINDS = new Set([
  * attached to the dispute (staff with `disputes.manage` may download it).
  */
 export const addDisputeEvidence = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/evidence" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/disputes/:id/evidence",
+  },
   async (
     req: Idem & { id: string; kind: string; name: string; text?: string; fileId?: string },
   ): Promise<DisputeOutWire> =>
@@ -1314,6 +1347,7 @@ export const addDisputeEvidence = api(
 export const submitDisputeEvidence = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/disputes/:id/submit",
@@ -1394,6 +1428,7 @@ export const submitDisputeEvidence = api(
 export const acceptDisputes = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/disputes/accept",
@@ -1447,7 +1482,7 @@ export const acceptDisputes = api(
 
 /** `GET /commerce/admin/cases` */
 export const adminCases = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/cases" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/cases" },
   async (req: {
     status?: Query<"status">;
     assigneeUserId?: Query<"assigneeUserId">;
@@ -1482,7 +1517,7 @@ interface CreateCaseRequest extends Idem {
 
 /** `POST /commerce/admin/cases` */
 export const createCase = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/cases" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/commerce/admin/cases" },
   async (req: CreateCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
@@ -1555,7 +1590,7 @@ interface UpdateCaseRequest extends Idem {
 
 /** `PATCH /commerce/admin/cases/:id` */
 export const updateCase = api(
-  { expose: true, auth: true, method: "PATCH", path: "/commerce/admin/cases/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/commerce/admin/cases/:id" },
   async (req: UpdateCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
@@ -1643,6 +1678,9 @@ export interface AssigneeWire {
 }
 
 /** Console users a case can be assigned to: holders of `cases.manage` (iam), with names. */
+/** One field of a settings object by name (for the audit's before / after pairs). */
+const fieldOf = (source: object, key: string): unknown => (source as Record<string, unknown>)[key];
+
 async function caseAssignees(): Promise<AssigneeWire[]> {
   const { holders } = await iam.permissionHolders({ permission: "cases.manage" });
   const names = await loadNames(
@@ -1656,7 +1694,7 @@ async function caseAssignees(): Promise<AssigneeWire[]> {
 
 /** `GET /commerce/admin/assignees` — who resolution cases can be assigned to. cases.manage. */
 export const adminAssignees = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/assignees" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/assignees" },
   async (): Promise<{ assignees: AssigneeWire[] }> =>
     guard(async () => {
       const a = me();
@@ -1672,7 +1710,13 @@ export const adminAssignees = api(
  * that gets an assignee moves to in progress. Each case succeeds or fails on its own.
  */
 export const assignCases = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/cases/assign" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/cases/assign",
+  },
   async (
     req: Idem & { caseIds: string[]; assigneeUserId: string | null },
   ): Promise<BulkResultWire> =>
@@ -1779,6 +1823,7 @@ interface AdjustWalletRequest extends Idem {
 export const adjustWallet = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/wallets/adjust",
@@ -1885,7 +1930,13 @@ export const adjustWallet = api(
 
 /** `GET /commerce/admin/ledger/summary` — trial balance per currency; nets to zero. */
 export const adminLedgerSummary = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/ledger/summary" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/ledger/summary",
+  },
   async (): Promise<{ summaries: LedgerSummaryWire[]; currency: string }> =>
     guard(async () => {
       const a = me();
@@ -1923,7 +1974,7 @@ export const adminLedgerSummary = api(
 
 /** `GET /commerce/admin/discounts` */
 export const adminDiscounts = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/discounts" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/discounts" },
   async (): Promise<{ discounts: DiscountWire[] }> =>
     guard(async () => {
       const a = me();
@@ -1964,6 +2015,7 @@ interface UpsertDiscountRequest extends Idem {
 export const upsertDiscount = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/discounts",
@@ -2048,6 +2100,7 @@ export const upsertDiscount = api(
 export const setDiscountsActive = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/commerce/admin/discounts/active",
@@ -2086,7 +2139,13 @@ export const setDiscountsActive = api(
 
 /** `GET /commerce/admin/payment-plans` — overdue instalments marked on read. */
 export const adminPaymentPlans = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/payment-plans" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/payment-plans",
+  },
   async (): Promise<{ plans: PlanOutWire[] }> =>
     guard(async () => {
       const a = me();
@@ -2115,6 +2174,7 @@ export const adminPaymentPlans = api(
 export const createPaymentPlan = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/payment-plans",
@@ -2272,6 +2332,7 @@ export const createPaymentPlan = api(
 export const cancelPaymentPlans = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/payment-plans/cancel",
@@ -2347,7 +2408,7 @@ export interface DunningRowWire {
  * state (`dunningState` under the academy's policy), the payer and the athlete. finance.manage.
  */
 export const adminDunning = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/dunning" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/dunning" },
   async (): Promise<{ rows: DunningRowWire[] }> =>
     guard(async () => {
       const a = me();
@@ -2416,7 +2477,7 @@ const DOC_PREFIX = /^[A-Z0-9]{2,6}$/;
 
 /** `GET /commerce/admin/settings` */
 export const commerceSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/settings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/settings" },
   async (): Promise<CommerceSettingsWire> =>
     guard(async () => {
       const a = me();
@@ -2433,7 +2494,7 @@ export const commerceSettings = api(
 
 /** `PATCH /commerce/admin/settings` — tax.manage. */
 export const updateCommerceSettings = api(
-  { expose: true, auth: true, method: "PATCH", path: "/commerce/admin/settings" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/commerce/admin/settings" },
   async (req: Idem & { patch: CommerceSettingsPatch }): Promise<CommerceSettingsWire> =>
     guard(async () => {
       const a = me();
@@ -2518,8 +2579,8 @@ export const updateCommerceSettings = api(
             target: { type: "settings", id: "commerce", label: "Invoicing & payments" },
             changes: Object.keys(patch).map((k) => ({
               field: k,
-              before: (before as unknown as Record<string, unknown>)[k],
-              after: (next as unknown as Record<string, unknown>)[k],
+              before: fieldOf(before, k),
+              after: fieldOf(next, k),
               class: "public",
             })),
           });
@@ -2564,7 +2625,7 @@ export const planOut = (p: Plan): PlanWire => ({
  * Families see the plans on sale; staff who sell or price plans also see retired ones.
  */
 export const membershipPlans = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/plans" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/plans" },
   async (): Promise<{ plans: PlanWire[] }> =>
     guard(async () => {
       const a = me();
@@ -2593,7 +2654,14 @@ interface UpsertPlanRequest extends Idem {
 
 /** `POST /commerce/admin/plans` — create or update a membership plan (discounts.manage). */
 export const upsertPlan = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/plans", tags: ["financial"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/plans",
+    tags: ["financial"],
+  },
   async (req: UpsertPlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = me();

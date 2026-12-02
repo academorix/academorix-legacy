@@ -9,6 +9,8 @@
   checkpoint that needs more than plain tensors and argument namespaces is refused.
 - One forward pass per frame at the lowest per-class threshold, then each class is cut at its own
   threshold (the record's, a job may override the classes the weights produce).
+- The tiled ball pass (ACA-855, ``ball_pass.py``): ``detect_ball_tiles`` reads chosen tiles of a frame at
+  full resolution for the ball only, where the one pass over the whole frame found none.
 - Runs on Apple MPS when available, else CUDA, else CPU. With a CPU backend other than ``torch``
   (``backends.py``: ``onnx``, ``onnx-int8``, ``openvino``; ADR 0073), the verified model is
   exported at start into a private temporary directory and that artifact runs instead, on the CPU.
@@ -33,6 +35,7 @@ from .backends import (
     cpu_threads,
     export_artifact,
 )
+from .ball_pass import Tile, crop_view, tiled_ball_candidates
 from .base import Detection, Detector, Frame
 from .kit import kit_colour
 from .weights import FOOTBALL_LABELS, DetectorWeights, configured_record, thresholds_for
@@ -216,3 +219,39 @@ class RfDetrDetector(Detector):
             dets.class_id,
             frame.pixels,
         )
+
+    def detect_ball_tiles(self, frame: Frame, tiles: Sequence[Tile]) -> list[Detection]:
+        """Ball detections from reading ``tiles`` of the frame at full resolution (frame pixels).
+
+        Each tile is cut from the frame in memory, run through the same model at the ball's own
+        threshold and dropped again; only boxes of the ball class leave (no kit colour, no crop).
+        """
+        if frame.pixels is None or not tiles:
+            return []
+        import numpy as np
+
+        threshold = self.thresholds["ball"]
+
+        def predict(tile: Tile) -> list[Detection]:
+            view = crop_view(frame.pixels, tile)
+            if view is None:
+                return []
+            pixels = np.ascontiguousarray(view)
+            if self.runtime is not None:
+                dets = self.runtime.predict(pixels, threshold=threshold)
+            else:
+                dets = self.model.predict(pixels, threshold=threshold)
+            out: list[Detection] = []
+            for box, score, cid in zip(dets.xyxy, dets.confidence, dets.class_id):
+                if self.record.map_class(int(cid), self.class_names) != "ball" or float(score) < threshold:
+                    continue
+                out.append(
+                    Detection(
+                        cls="ball",
+                        score=float(score),
+                        box=(float(box[0]), float(box[1]), float(box[2]), float(box[3])),
+                    )
+                )
+            return out
+
+        return tiled_ball_candidates(tiles, predict)

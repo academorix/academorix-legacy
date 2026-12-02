@@ -177,6 +177,7 @@
             "owner:phone"
           ],
           "severity": "SEV1",
+          "state": "maintenance",
           "unit": "backend",
           "url": "https://api.academorix.com/health"
         },
@@ -193,6 +194,7 @@
             "owner:phone"
           ],
           "severity": "SEV1",
+          "state": "maintenance",
           "unit": "backend",
           "url": "https://api.academorix.com/health/deep"
         },
@@ -208,6 +210,7 @@
             "owner:phone"
           ],
           "severity": "SEV1",
+          "state": "maintenance",
           "unit": "console",
           "url": "https://console.academorix.com"
         },
@@ -222,6 +225,7 @@
             "linear:incident"
           ],
           "severity": "SEV3",
+          "state": "maintenance",
           "unit": "docs",
           "url": "https://help.academorix.com"
         },
@@ -236,6 +240,7 @@
             "linear:incident"
           ],
           "severity": "SEV3",
+          "state": "maintenance",
           "unit": "operator",
           "url": "https://ops.academorix.com"
         },
@@ -252,6 +257,7 @@
             "owner:message"
           ],
           "severity": "SEV2",
+          "state": "maintenance",
           "unit": "backend",
           "url": "https://api.academorix.com/health/pubsub"
         },
@@ -268,6 +274,7 @@
             "owner:phone"
           ],
           "severity": "SEV1",
+          "state": "maintenance",
           "unit": "backend",
           "url": "https://api.academorix.com/auth/ok"
         },
@@ -286,6 +293,7 @@
             "owner:message"
           ],
           "severity": "SEV2",
+          "state": "maintenance",
           "unit": "sites",
           "url": "https://uptime-check.academorix.site/"
         },
@@ -301,6 +309,7 @@
             "owner:message"
           ],
           "severity": "SEV2",
+          "state": "maintenance",
           "unit": "web",
           "url": "https://academorix.com"
         }
@@ -321,126 +330,9 @@
             "linear:incident"
           ],
           "severity": "SEV3",
+          "state": "active",
           "unit": "backend",
           "url": "https://staging.api.academorix.com/health"
-        },
-        {
-          "check": "keyword",
-          "interval": 180,
-          "key": "api-deep",
-          "keyword": "\"ok\":true",
-          "name": "Academorix API deep health (staging)",
-          "routing": [
-            "betterstack:email",
-            "betterstack:push",
-            "linear:incident"
-          ],
-          "severity": "SEV3",
-          "unit": "backend",
-          "url": "https://staging.api.academorix.com/health/deep"
-        },
-        {
-          "check": "status",
-          "interval": 180,
-          "key": "console",
-          "name": "Academorix console (staging)",
-          "routing": [
-            "betterstack:email",
-            "betterstack:push",
-            "linear:incident"
-          ],
-          "severity": "SEV3",
-          "unit": "console",
-          "url": "https://staging.console.academorix.com"
-        },
-        {
-          "check": "status",
-          "interval": 180,
-          "key": "help",
-          "name": "Academorix help centre (staging)",
-          "routing": [
-            "betterstack:email",
-            "betterstack:push",
-            "linear:incident"
-          ],
-          "severity": "SEV3",
-          "unit": "docs",
-          "url": "https://staging.help.academorix.com"
-        },
-        {
-          "check": "status",
-          "interval": 180,
-          "key": "ops",
-          "name": "Academorix ops console (internal) (staging)",
-          "routing": [
-            "betterstack:email",
-            "betterstack:push",
-            "linear:incident"
-          ],
-          "severity": "SEV3",
-          "unit": "operator",
-          "url": "https://staging.ops.academorix.com"
-        },
-        {
-          "check": "keyword",
-          "interval": 180,
-          "key": "pubsub",
-          "keyword": "\"ok\":true",
-          "name": "Academorix Pub/Sub delivery (staging)",
-          "routing": [
-            "betterstack:email",
-            "betterstack:push",
-            "linear:incident"
-          ],
-          "severity": "SEV3",
-          "unit": "backend",
-          "url": "https://staging.api.academorix.com/health/pubsub"
-        },
-        {
-          "check": "keyword",
-          "interval": 180,
-          "key": "sign-in",
-          "keyword": "\"ok\":true",
-          "name": "Academorix sign-in (staging)",
-          "routing": [
-            "betterstack:email",
-            "betterstack:push",
-            "linear:incident"
-          ],
-          "severity": "SEV3",
-          "unit": "backend",
-          "url": "https://staging.api.academorix.com/auth/ok"
-        },
-        {
-          "check": "expected_status_code",
-          "expect": [
-            404
-          ],
-          "interval": 180,
-          "key": "sites",
-          "name": "Academorix academy websites (staging)",
-          "routing": [
-            "betterstack:email",
-            "betterstack:push",
-            "linear:incident"
-          ],
-          "severity": "SEV3",
-          "unit": "sites",
-          "url": "https://uptime-check.academorix.online/"
-        },
-        {
-          "check": "status",
-          "interval": 180,
-          "key": "web",
-          "name": "Academorix website (staging)",
-          "routing": [
-            "betterstack:email",
-            "betterstack:push",
-            "linear:incident"
-          ],
-          "severity": "SEV3",
-          "unit": "web",
-          "url": "https://staging.academorix.com"
         }
       ]
     }
@@ -670,6 +562,7 @@
       }
     ]
   },
+  "productionState": "maintenance",
   "routing": {
     "SEV1": [
       "betterstack:call",

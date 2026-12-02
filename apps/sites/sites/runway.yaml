@@ -150,5 +150,5 @@ monitoring:
       expect: [404]
       severity: SEV2
       urls:
-        staging: https://uptime-check.academorix.online/
+        # free plan limit 10; staging twins return if the plan is upgraded
         production: https://uptime-check.academorix.site/

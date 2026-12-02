@@ -154,5 +154,5 @@ monitoring:
       name: Academorix ops console (internal)
       severity: SEV3
       urls:
-        staging: https://staging.ops.academorix.com
+        # free plan limit 10; staging twins return if the plan is upgraded
         production: https://ops.academorix.com

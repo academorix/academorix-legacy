@@ -194,7 +194,7 @@ monitoring:
       name: Academorix website
       severity: SEV2
       urls:
-        staging: https://staging.academorix.com
+        # free plan limit 10; staging twins return if the plan is upgraded
         production: https://academorix.com
   sentry:
     project: academorix-web

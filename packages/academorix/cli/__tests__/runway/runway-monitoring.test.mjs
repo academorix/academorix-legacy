@@ -28,6 +28,7 @@ import {
   isReason,
   monitoringFiles,
   monitoringFindings,
+  PRODUCTION_MONITOR_STATE,
   ROUTING,
 } from "../../src/core/runway/src/functions/monitoring.function.mjs";
 import {
@@ -445,6 +446,11 @@ test("the real tree: the committed plan is current, every cron is accounted for,
   const envOf = { prod: "production", staging: "staging" };
   for (const m of cfg.monitors) {
     const p = plan.environments[envOf[m.env]].monitors.find((x) => x.key === m.key);
+    // Free plan limit 10 (ACA-3026): the staging twins are not declared, except the API's own.
+    if (m.env === "staging" && m.key !== "api") {
+      assert.equal(p, undefined, `staging/${m.key} is dropped while the plan is the free one`);
+      continue;
+    }
     assert.ok(p, `${m.env}/${m.key} is declared`);
     assert.equal(p.url, m.url);
     assert.equal(p.check, m.type);
@@ -460,4 +466,57 @@ test("the real tree: the committed plan is current, every cron is accounted for,
   }
   const text = readFileSync(join(repo, ".generated/monitoring/plan.json"), "utf8");
   assert.doesNotMatch(text, /betterstack\.com\/api\/v\d+\/heartbeat\/|:\/\/[^/\s"@]+@/);
+});
+
+test("the real plan holds exactly 10 monitors (9 production + staging api) and every production one is in maintenance", () => {
+  const plan = JSON.parse(readFileSync(join(repo, ".generated/monitoring/plan.json"), "utf8"));
+  const prod = plan.environments.production.monitors;
+  const stg = plan.environments.staging.monitors;
+  assert.ok(prod.length + stg.length <= 10, "the Better Stack free plan allows 10 monitors");
+  assert.equal(prod.length, 9);
+  assert.deepEqual(
+    stg.map((m) => m.key),
+    ["api"],
+  );
+  assert.equal(plan.productionState, "maintenance");
+  assert.ok(prod.every((m) => m.state === "maintenance"));
+  assert.ok(stg.every((m) => m.state === "active"));
+  const manifest = JSON.parse(
+    readFileSync(join(repo, ".generated/monitoring/manifest.json"), "utf8"),
+  );
+  assert.equal(manifest.betterStackFreePlan.over, 0);
+  assert.equal(manifest.betterStackFreePlan.monitors, 10);
+});
+
+test("apply creates a production monitor paused and a staging one active; the state is the plan's constant", () => {
+  assert.equal(PRODUCTION_MONITOR_STATE, "maintenance");
+  const { plan } = buildMonitoring([unit("api", { health: [health("api")] })]);
+  const [prod] = plan.environments.production.monitors;
+  const [stg] = plan.environments.staging.monitors;
+  assert.equal(prod.state, "maintenance");
+  assert.equal(stg.state, "active");
+  assert.equal(monitorAttributes(prod).paused, true);
+  assert.equal(monitorAttributes(stg).paused, false);
+  const live = { monitors: [], heartbeats: [] };
+  const steps = applySteps(plan, diffBetterStack(plan, live, ["production"]), "production");
+  assert.equal(steps.find((s) => s.kind === "create-monitor").body.paused, true);
+  // Step E3: the plan says active, the live monitor is paused, apply updates it to unpaused.
+  const active = { ...prod, state: "active" };
+  const liveMonitor = { id: "9", attributes: { ...monitorAttributes(prod) } };
+  const e3 = applySteps(
+    {
+      ...plan,
+      environments: { ...plan.environments, production: { monitors: [active], heartbeats: [] } },
+    },
+    diffBetterStack(
+      {
+        ...plan,
+        environments: { ...plan.environments, production: { monitors: [active], heartbeats: [] } },
+      },
+      { monitors: [liveMonitor], heartbeats: [] },
+      ["production"],
+    ),
+    "production",
+  );
+  assert.deepEqual(e3.find((s) => s.kind === "update-monitor").body, { paused: false });
 });

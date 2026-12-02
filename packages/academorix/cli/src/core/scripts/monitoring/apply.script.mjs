@@ -6,8 +6,9 @@
 //   pnpm academorix monitoring apply --env staging --yes                   staging: only after the CTO's go at apply time
 //   pnpm academorix monitoring apply --env production --yes --owner-approved   production: only with the owner's word
 //
-// Creates missing monitors and heartbeats and updates changed monitors; never deletes or pauses anything (an
-// unmanaged item is listed for a person). Monitors are created in the plan's keep order (the Better Stack free plan,
+// Creates missing monitors and heartbeats and updates changed monitors; never deletes anything (an unmanaged item
+// is listed for a person). A monitor whose plan state is `maintenance` (every production one, until the cutover
+// runbook's step E3) is created and kept paused (`paused: true`); at E3 the plan says `active` and apply unpauses it. Monitors are created in the plan's keep order (the Better Stack free plan,
 // `gen monitoring`), and only the kept ones unless --all. A new heartbeat's URL is never printed: a person copies it
 // from Better Stack into the named secret through the owner's Infisical sync. Sentry projects and alert rules are
 // listed for a person to create. Token: BETTERSTACK_API_TOKEN, for this command only; never printed or stored.

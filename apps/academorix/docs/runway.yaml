@@ -150,5 +150,5 @@ monitoring:
       name: Academorix help centre
       severity: SEV3
       urls:
-        staging: https://staging.help.academorix.com
+        # free plan limit 10; staging twins return if the plan is upgraded
         production: https://help.academorix.com

@@ -945,6 +945,13 @@ drop or merge (a staging twin first; several checks of one host merged into one 
 warning, not a failure: a "needs Better Stack paid" line goes to the owner's list (the deferred subscriptions), and
 apply creates the top of the order first.
 
+The plan is held at the free plan (CTO ruling, 2 Dec 2026; Better Stack paid is deferred): 10 monitors, the 9
+production checks plus `staging/api`. The other 8 staging twins are not declared; each place they were declared carries
+the line `free plan limit 10; staging twins return if the plan is upgraded`, and an upgrade puts the `staging:` URL back.
+Every production monitor is in the state `maintenance` (the constant `PRODUCTION_MONITOR_STATE`; apply creates it with
+`paused: true`) until the AWS cutover runbook's step E3 (`gcp-to-aws-cutover.md`, phase 4, step 7): at E3 the constant
+becomes `active`, `pnpm academorix gen monitoring` is run again, and `apply --env production` unpauses them.
+
 #### 12.6 What does not change
 
 - `infra/platform/config/betterstack.json` and `betterstack-sync.mjs` stay until the plan has been applied once in

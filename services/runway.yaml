@@ -205,7 +205,7 @@ monitoring:
       keyword: '"ok":true'
       severity: SEV1
       urls:
-        staging: https://staging.api.academorix.com/health/deep
+        # free plan limit 10; staging twins return if the plan is upgraded
         production: https://api.academorix.com/health/deep
     - key: sign-in
       name: Academorix sign-in
@@ -213,7 +213,7 @@ monitoring:
       keyword: '"ok":true'
       severity: SEV1
       urls:
-        staging: https://staging.api.academorix.com/auth/ok
+        # free plan limit 10; staging twins return if the plan is upgraded
         production: https://api.academorix.com/auth/ok
     - key: pubsub
       name: Academorix Pub/Sub delivery
@@ -221,7 +221,7 @@ monitoring:
       keyword: '"ok":true'
       severity: SEV2
       urls:
-        staging: https://staging.api.academorix.com/health/pubsub
+        # free plan limit 10; staging twins return if the plan is upgraded
         production: https://api.academorix.com/health/pubsub
   # One heartbeat per critical cron (ACA-2933). Each URL is the Encore secret named here, set by a human in production only (unset = no ping),
   # reaching Infisical only through the owner's sync. Every other cron is listed below with heartbeat: none and its reason.

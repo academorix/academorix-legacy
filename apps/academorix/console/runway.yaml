@@ -223,7 +223,7 @@ monitoring:
       name: Academorix console
       severity: SEV1
       urls:
-        staging: https://staging.console.academorix.com
+        # free plan limit 10; staging twins return if the plan is upgraded
         production: https://console.academorix.com
   sentry:
     project: academorix-console

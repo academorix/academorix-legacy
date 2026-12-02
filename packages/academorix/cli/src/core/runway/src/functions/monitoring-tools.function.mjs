@@ -91,6 +91,8 @@ export function monitorAttributes(m) {
     email: routes.has("betterstack:email"),
     push: routes.has("betterstack:push"),
     sms: false,
+    // `maintenance` is a paused monitor (production until the cutover runbook's step E3); active otherwise.
+    paused: m.state === "maintenance",
   };
 }
 

@@ -78,7 +78,10 @@ Status: **skeleton.** Each step gets its exact commands after the `staging-aws` 
 5. Replay the write-ahead journal into `production-aws`; go on only at 0 pending.
 6. Move the custom domain `api.academorix.com` to `production-aws` in Encore; change the Cloudflare record only if
    Encore gives a new target.
-7. Smoke on production, T3 trace check, Better Stack heartbeats green.
+7. Smoke on production, T3 trace check, Better Stack heartbeats green. **E3 (monitoring):** the 9 production
+   monitors of the Better Stack plan are paused (state `maintenance`) until now; set `PRODUCTION_MONITOR_STATE` to
+   `active` in `monitoring.function.mjs`, run `pnpm academorix gen monitoring`, commit the plan, then
+   `pnpm academorix monitoring apply --env production --yes --owner-approved` (ADR 0084 section 12.5).
 8. Decision point: go (maintenance off) or roll back (domain back to production-gcp, freeze lifted on GCP).
 
 ## Phase 5. After

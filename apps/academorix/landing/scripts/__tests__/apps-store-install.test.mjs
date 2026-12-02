@@ -67,7 +67,8 @@ describe("the Install link carries the app id only", () => {
       assert.equal(url.hash, "", id);
       assert.equal(url.pathname, `/apps/${addOnKey(id)}`, id);
       assert.equal(addOnOfStoreAppId(url.pathname.split("/")[2]), id);
-      assert.doesNotMatch(href, /tenant|price|plan|perm|amount|ten_/i, id);
+      // `plan(?!ner)`: the Planner is an app of its own (ACA-1334), so its id may say "planner".
+      assert.doesNotMatch(href, /tenant|price|plan(?!ner)|perm|amount|ten_/i, id);
     }
   });
 

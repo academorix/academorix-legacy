@@ -218,8 +218,8 @@ describe("plans (§3.1, D1, D2, D3, D23, D24)", () => {
 
 describe("included add-ons by plan (§3.1, D13–D16, D26)", () => {
   it.each([
-    ["starter", ["basic_look", "e_signatures"]],
-    ["pro", ["basic_look", "e_signatures"]],
+    ["starter", ["basic_look", "e_signatures", "planner"]],
+    ["pro", ["basic_look", "e_signatures", "planner"]],
     [
       "business",
       [
@@ -232,6 +232,7 @@ describe("included add-ons by plan (§3.1, D13–D16, D26)", () => {
         "payroll",
         "developer_api",
         "extra_staff_login",
+        "planner",
       ],
     ],
     [
@@ -252,6 +253,7 @@ describe("included add-ons by plan (§3.1, D13–D16, D26)", () => {
         "premium_support",
         "guided_onboarding",
         "wearables",
+        "planner",
       ],
     ],
   ] as const)("%s includes %j", (plan, ids) => {
@@ -735,6 +737,21 @@ describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542) unles
     expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "unlisted")).toEqual([]);
     for (const id of ["sms_sender_ae", "sms_sender_sa"] as const)
       expect(Object.values(ADD_ONS[id].perPlan).every((on) => on.kind === "contract")).toBe(true);
+  });
+
+  it("the Planner is included at no extra charge on every plan from Starter up, with no price (ACA-1334)", () => {
+    const planner = ADD_ONS.planner;
+    expect(planner.launchState).toBe("live");
+    expect(planner.minimumPlan).toBe("starter");
+    expect(planner.rule).toBeNull();
+    for (const p of PLANS) {
+      // `included` with no quantity and no per-unit amount: nothing to charge on any plan.
+      expect(planner.perPlan[p], p).toEqual({ kind: "included" });
+      expect(includedAddOns(p), p).toContain("planner");
+    }
+    // No Stripe price or meter exists for it, so nothing can bill it, and the governance rules pass.
+    expect(stripeCatalogueObjects().some((o) => o.lookupKey.includes("_planner_"))).toBe(false);
+    expect(catalogueProblems()).toEqual([]);
   });
 
   it("the priced add-ons are Live, except the ones named Coming above", () => {

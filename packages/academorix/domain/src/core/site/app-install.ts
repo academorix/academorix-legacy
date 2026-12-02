@@ -118,6 +118,8 @@ export const ADD_ON_STATUS_SLUG: Readonly<Record<AddOnId, string | null>> = {
   identity_checks: null,
   background_checks: "background-check",
   wearables: null,
+  // ACA-1334: included on every plan from Starter up; the landing has no add-on page for it.
+  planner: null,
   sms_sender_ae: "sms-sender",
   sms_sender_sa: null,
   // ACA-754: the landing's shop / showcase-studio / workforce / video-analysis pages are not mapped

@@ -453,6 +453,12 @@
       "shell": true,
       "note": "Ops console for Academorix staff"
     },
+    "apps/academorix/venue": {
+      "product": "academorix",
+      "labels": ["os:unknown"],
+      "shell": true,
+      "note": "Venue by Academorix: the /venue path of every console host (ADR 0079)"
+    },
     "apps/academorix/docs": {
       "product": "academorix",
       "labels": ["os:unknown"]
@@ -2101,19 +2107,19 @@
     },
     {
       "unit": "apps/academorix/docs",
-      "match": "^content/docs/safety/",
+      "match": "^content/docs/care/",
       "product": "care",
       "note": "Help Centre: consents, access log, incidents, raising a concern, who can see what"
     },
     {
       "unit": "apps/academorix/docs",
-      "match": "^content/docs/payments-and-invoices/taking-payments\\.mdx$",
+      "match": "^content/docs/pay/taking-payments/taking-payments\\.mdx$",
       "product": "pay",
       "note": "card payments on the academy's own Stripe account"
     },
     {
       "unit": "apps/academorix/docs",
-      "match": "^content/docs/troubleshooting/(signing-in|support-access)\\.mdx$",
+      "match": "^content/docs/start/(troubleshooting/signing-in|contact-support/support-access)\\.mdx$",
       "product": "platform",
       "note": "sign-in and support access"
     },

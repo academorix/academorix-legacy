@@ -28,7 +28,7 @@ import type { ApprovalPreview } from "../../chat/functions/types.function";
 
 /*
  * Generated AI tools (ACA-2721; ADR 0054 decisions 2 to 6; AI surface plan §5): one tool per
- * action-catalogue row the safety lines allow, written by `pnpm ai:tool-table` into
+ * action-catalogue row the safety lines allow, written by `pnpm academorix gen ai-tool-table` into
  * generated/tool-table.ts from apps/academorix/docs/src/internal/api/mcp-manifest.json. Pure: no Encore, no I/O. The transport
  * (the MCP server module, ACA-2725) binds `GeneratedInvoke` to the owning endpoint called AS the
  * signed-in person, and reads the gate with generated-gate.ts.

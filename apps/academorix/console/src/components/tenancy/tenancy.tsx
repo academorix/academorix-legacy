@@ -1,7 +1,8 @@
 import { stableErrorCode } from "@academorix/api";
 import { useLiveInvalidation, useMe, useSwitchTenant, useTenancy } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES, type ScopeNode } from "@academorix/domain";
-import { TenantProvider, useActiveScope, type ScopeStorage } from "@academorix/tenancy";
+import { activeScope, TenantProvider, useActiveScope } from "@academorix/tenancy";
+import { browserScopeStorage } from "@academorix/tenancy/web";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, type ReactNode } from "react";
 
@@ -17,35 +18,7 @@ import { realmSignInUrl } from "../../functions/workspace-host.function";
  * filter every list to it without each page passing `meta.scopePath` itself.
  */
 
-// --- the active scope, readable outside React (the data provider) ------------------------
-let currentPath: string | null = null;
-export const activeScope = {
-  path: () => currentPath,
-  set(path: string | null) {
-    currentPath = path;
-  },
-};
-
-// Namespaced here, not in @academorix/tenancy: the stored key stays `academorix.scope.<tenant>`
-// (named in the privacy notice).
-const ns = (key: string) => `academorix.${key}`;
-const storage: ScopeStorage = {
-  get(key) {
-    try {
-      return window.localStorage.getItem(ns(key));
-    } catch {
-      return null;
-    }
-  },
-  set(key, value) {
-    try {
-      if (value) window.localStorage.setItem(ns(key), value);
-      else window.localStorage.removeItem(ns(key));
-    } catch {
-      /* storage blocked */
-    }
-  },
-};
+export { activeScope };
 
 export function ConsoleTenancy({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
@@ -74,7 +47,7 @@ export function ConsoleTenancy({ children }: { children: ReactNode }) {
       error={tenancy.error ?? undefined}
       scopeTypes={ACADEMORIX_SCOPE_TYPES}
       snapshot={tenancy.data}
-      storage={storage}
+      storage={browserScopeStorage}
       onActiveScopeChange={onActiveScopeChange}
       onRetry={() => void tenancy.refetch()}
       onSwitchTenant={async (id) => {

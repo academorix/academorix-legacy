@@ -8,7 +8,7 @@ import {
   type ErasureTombstone,
 } from "#lib/erasure-tombstones";
 import { coded, guard } from "#lib/errors";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { withStorageRetry } from "../services/storage-retry.service";
 
 /*

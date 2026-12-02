@@ -43,10 +43,13 @@ import {
 } from "../events/wearable-events.event";
 import { advisoryLock, budget, clientFor, tokenStore } from "../services/footbar-client.service";
 import { familyConsented } from "../services/family-consent.service";
+import { gate } from "../functions/gate.function";
 import {
   consentAnswerFrom,
   consentQuestions,
   deliveryOutcome,
+  moduleAnswerFrom,
+  moduleQuestions,
   planFanout,
   type AcademyResult,
   type AcademyStep,
@@ -82,7 +85,9 @@ import { importSession, schedulingEvents, type EventSource } from "../services/s
  *   3. the worker re-fetches the session through the API with the stored token.
  * With `wearables.webhookAuthV2` on (ACA-2952): the token may be a rotation pair `<new>,<old>`,
  * a value under 32 characters counts as unset, events outside the replay window are dropped, the
- * dedupe keys expire after WEBHOOK_DEDUPE_TTL_DAYS, and each client network is rate limited.
+ * dedupe keys expire after WEBHOOK_DEDUPE_TTL_DAYS, and each client network is rate limited. A
+ * dropped stale event is counted on the user's link rows and a daily reconcile imports what it
+ * missed (ACA-2983, webhook-reconcile.action.ts).
  * `authorized: "false"` revokes the connection and purges its tokens: flag off on the body's word
  * (as before); flag on (ACA-2981) only once the Footbar API refuses the stored token (401 or
  * invalid_grant). Unreachable: "check pending" and a bounded retry; a valid token: the claim is
@@ -141,7 +146,25 @@ export async function acceptFootbarWebhook(
           ...(authV2 && e.kind === "deauthorized" ? { network: options.network ?? null } : {}),
         });
       },
+      noteStale: authV2 ? (e) => countStaleDrop(e.userId) : undefined,
     },
+  );
+}
+
+/**
+ * A stale delivery was dropped (flag on; ACA-2983): count it on the Footbar user's link rows, so
+ * the daily reconcile (webhook-reconcile.action.ts) reads that user's recent sessions. A user we
+ * don't know matches no row. The count carries no body value and no session id.
+ */
+async function countStaleDrop(userId: number): Promise<void> {
+  const orm = await getOrm();
+  await withGlobal(orm, (em) =>
+    em.execute(
+      `UPDATE footbar_users
+          SET stale_events = stale_events + 1, stale_since = COALESCE(stale_since, now())
+        WHERE external_user_id = ?`,
+      [String(userId)],
+    ),
   );
 }
 
@@ -230,7 +253,9 @@ async function serveFootbarWebhook(
 }
 
 /**
- * `POST /integrations/footbar/webhook?token=<token>` — PUBLIC by necessity (Footbar → us), unsigned
+ * `POST /integrations/footbar/webhook?token=<token>` — PUBLIC by necessity (Footbar → us), open on
+ * purpose in flags.gates.ts (ACA-3064): the token is checked (404 otherwise); an academy with
+ * `wearables` off imports nothing from the delivery (processFootbarWebhook). Unsigned
  * (Footbar offers no signature and publishes no source ranges; checked 1 Dec 2026). The URL secret
  * rides the QUERY of this sensitive raw endpoint, never a path segment (ACA-2952 trace leak f2):
  * Encore records the path (`/integrations/footbar/webhook`) and keeps no query on a sensitive
@@ -279,6 +304,9 @@ export const footbarWebhook = api.raw(
 
 export type WorkerClient = (tenantId: string, connectionId: string) => FootbarClient;
 
+/** Is `wearables` on for this academy (its own answer)? Tests pass a fake. */
+export type WearablesOn = (tenantId: string) => Promise<boolean>;
+
 /** One academy's result, for tests (each connection holding the Footbar user reports once). */
 export type AcademyReport = (tenantId: string, result: AcademyResult) => void;
 
@@ -296,6 +324,8 @@ export interface WorkerDeps {
   probe?: RevokeProbe;
   /** Each revoke claim's outcome (flag on), for tests. */
   onRevokeClaim?: (tenantId: string, connectionId: string, outcome: RevokeClaimOutcome) => void;
+  /** The academy's `wearables` answer; omitted = the module gate's (moduleOnForAcademy). */
+  moduleOn?: WearablesOn;
 }
 
 /** The delivery outcome while a revoke check waits for Footbar; the handler then throws (retry). */
@@ -327,12 +357,19 @@ export async function processFootbarWebhook(
     );
     targets.push({ tenantId, connectionId, connection: row, row });
   }
+  // The webhook is open on purpose (ACA-3064): an academy with `wearables` off is accepted and
+  // dropped (Footbar had its 2xx); nothing is fetched or imported there, and no consent is asked.
+  const wearablesOn = deps.moduleOn ?? ((t: string) => gate.moduleOnForAcademy("wearables", t));
+  const on = new Set<string>();
+  for (const tenantId of moduleQuestions(msg, targets))
+    if (await wearablesOn(tenantId)) on.add(tenantId);
+  const moduleOn = moduleAnswerFrom(on);
   // No family consent (owner decision of 27 Nov 2026): the session is not fetched or imported.
   // Asked for every academy before any import; each academy answers for its own children only.
   const allowed = new Map<string, Set<string>>();
-  for (const [tenantId, athleteIds] of consentQuestions(msg, targets))
+  for (const [tenantId, athleteIds] of consentQuestions(msg, targets, moduleOn))
     allowed.set(tenantId, await familyConsented(tenantId, athleteIds));
-  const steps = planFanout(msg, targets, consentAnswerFrom(allowed));
+  const steps = planFanout(msg, targets, consentAnswerFrom(allowed), moduleOn);
   // A revoke is checked with Footbar first when the flag is on (ACA-2981).
   const authV2 = steps.includes("revoke") ? (deps.authV2 ?? (await webhookAuthV2On())) : false;
 
@@ -369,6 +406,7 @@ async function runStep(
 ): Promise<AcademyResult> {
   const { tenantId, connectionId, row } = t;
   if (step === "skipped_family_consent") return step;
+  if (step === "skipped_module_off") return "none";
   if (step === "none" || !row) return "none";
   const orm = await getOrm();
   if (step === "revoke") {

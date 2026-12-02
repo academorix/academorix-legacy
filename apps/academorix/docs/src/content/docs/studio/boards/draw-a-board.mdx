@@ -1,0 +1,60 @@
+---
+title: Draw a board
+description: Place players, arrows and zones on a board, apply a formation, and export or archive it.
+product: studio
+section: boards
+status: studio
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/studio/board-editor.tsx"
+  - "apps/academorix/console/src/components/studio/board-toolbar.tsx"
+  - "apps/academorix/console/src/components/studio/studio-shell.tsx"
+permission: studio.team.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach"]} />
+
+A board is a drawing of a formation, a set play or a drill. Several staff can work on the same board
+at once. Your academy may use other words.
+
+## Draw on the board
+
+1. Open a board from **Boards and plans**.
+2. Pick a tool in **Board tools**: **Select**, **Players**, **Draw** or equipment.
+3. Place players (**Our player**, **Opponent**, **Ball**), arrows, zones, lines or text.
+4. Select an item to change it under **Properties**.
+5. Choose **Save**.
+
+The top bar says **All changes saved** or **Unsaved changes**. On a live board it says
+**Live · changes saved automatically**, and you see who else is on the board.
+
+## Apply a formation
+
+1. Open the **Formation** tab.
+2. Choose a formation. Players already on the board keep matching positions.
+3. To show the other side, choose **Mirror as opponents**.
+
+To keep a shape you drew, choose **Save as formation**, type a **Formation name** and save it. It joins
+your academy's formations.
+
+## Export, present or archive
+
+- **Export** saves the board as **Image (PNG)**, **PDF (print)**, **Vector (SVG)**, **Video (MP4)** or
+  **Animation (GIF)**. If your browser can't record video, use the GIF.
+- **Present** shows the board full screen for a team talk.
+- Under **More**, **Duplicate board** makes a copy and opens it. **Archive board** takes it out of Coach
+  Studio for everyone. Archiving never deletes it.
+
+## If the connection drops
+
+The board says **You're offline**. Your changes stay in this window and go out when the connection is
+back. If you close the window before then, they are lost.
+
+## Related
+
+- [Share a board with your team](/studio/boards/share-a-board)
+- [Manage formations](/studio/boards/formations)

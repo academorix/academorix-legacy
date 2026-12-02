@@ -38,6 +38,8 @@ export namespace site_sync {
          * credential again), and identity is asked before admission, before each frame (every write
          * batch) and while quiet on each expiry, at most every 60 s, whether the credential still stands
          * (lib/realtime/sync-socket.ts). Revoked: the frame is not applied, `error` `signed_out`, closed.
+         * The 30 minutes count from the open, not from the admission (main hotfix #1134): an admission
+         * still pending at the cap closes the socket, and a late admission then hands out no frame.
          */
         public async websiteSync(): Promise<StreamInOut<SiteInFrame, SiteOutFrame>> {
             return await this.baseClient.createStreamInOut(`/website/sync`)

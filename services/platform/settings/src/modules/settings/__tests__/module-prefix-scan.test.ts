@@ -244,10 +244,17 @@ function scanSettingsPrefixes(
     return name !== undefined && (readTyped.get(name)?.has(index) ?? false);
   };
 
+  /**
+   * Whether `fn` forwards a request it was handed to a reader. A wrapper that builds its own request
+   * (`(tenantId) => () => settings.tenantValuesInternal({ tenantId, prefix: "tenancy." })`) is not a
+   * forwarder: its prefix is read at the inner call, so its callers are not reads of their own.
+   */
   const forwards = (fn: ts.Node): boolean => {
     let found = false;
     visit(fn, (n) => {
-      if (ts.isCallExpression(n) && READERS.has(calleeName(n) ?? "")) found = true;
+      if (!ts.isCallExpression(n) || !READERS.has(calleeName(n) ?? "")) return;
+      const arg = n.arguments[0];
+      if (!(arg && ts.isObjectLiteralExpression(arg))) found = true;
     });
     return found;
   };

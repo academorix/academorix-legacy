@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   FLAGS_PATH,
   META_PATH,
+  TIER_FLAG_KEYS,
   checkFlagExpiry,
   checkFromDisk,
   dayNumber,
@@ -219,6 +220,27 @@ test("summary counts permanent and expiring per owner", () => {
     owner: { permanent: 0, expiring: 1 },
     platform: { permanent: 1, expiring: 1 },
   });
+});
+
+test("the tierFlags() spread stands for the four model tier flags, at the spread's line", () => {
+  const keys = parseFlagKeys(FLAGS.replace("  structure: {", "  ...tierFlags(),\n  structure: {"));
+  assert.deepEqual(
+    keys.slice(0, 4).map((k) => k.key),
+    TIER_FLAG_KEYS,
+  );
+  assert.ok(keys.slice(0, 4).every((k) => k.line === 4));
+  assert.equal(keys[4].key, "structure");
+});
+
+test("TIER_FLAG_KEYS is MODEL_TIER_FLAG of bedrock-offers.ts, in its order", () => {
+  const file = join(root, "packages/academorix/api/src/core/platform/bedrock-offers.ts");
+  if (!existsSync(file)) return;
+  const body = /export const MODEL_TIER_FLAG = \{([^}]*)\}/.exec(readFileSync(file, "utf8"))?.[1];
+  assert.ok(body, "MODEL_TIER_FLAG not found");
+  assert.deepEqual(
+    [...body.matchAll(/"([^"]+)"/g)].map((m) => m[1]),
+    TIER_FLAG_KEYS,
+  );
 });
 
 test("the real files: every flag has a valid row, and no row is left over", () => {

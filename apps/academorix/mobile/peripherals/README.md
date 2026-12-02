@@ -12,7 +12,7 @@ Stackra's STA-739 certification certifies nothing for Academorix.
 ## What a screen uses
 
 ```ts
-const peripherals = useDeskPeripherals(); // lib/use-desk-peripherals.ts
+const peripherals = useDeskPeripherals(); // src/hooks/use-desk-peripherals.ts
 const printed = await peripherals.receiptPrinter.print({ orderId, lines, raster }); // raster for Arabic
 if (!printed.ok) toast.warning(t(`peripherals.refusal.${printed.error.code}`));
 const opened = await peripherals.cashDrawer.open(); // the only way to the drawer
@@ -69,7 +69,7 @@ card-present payment only while Stripe offers Terminal in the academy's Stripe a
 (`stripeTerminalAvailability`, checked against Stripe's documents on 29 Nov 2026). Neither the UAE nor Qatar is
 offered, so it stays off for every academy we serve, whatever the switches say; the desk's "Take payment" shows Tap to
 Pay only when `useTerminalStatus()` answers `ready`. This phone's own setting is turned on by the Tap to Pay set-up
-("Set up Tap to Pay on this phone", `saveDeskDevice`), shared across screens by `lib/desk-devices.ts`.
+("Set up Tap to Pay on this phone", `saveDeskDevice`), shared across screens by `src/functions/desk-devices.function.ts`.
 
 ## Threat model (HIGH)
 

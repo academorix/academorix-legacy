@@ -5,8 +5,8 @@
  */
 export const STRINGS: Record<string, string> = {
   // Meta
-  "Be one of our first 10 academies: 12 months free on Pro, no card needed. Then the Pro list price; we ask for a card 30 days before the first charge.":
-    "كن من أول 10 أكاديميات: 12 شهرا مجانا على الخطة الاحترافية، دون بطاقة. ثم سعر القائمة للخطة الاحترافية؛ نطلب بطاقة قبل 30 يوما من أول تحصيل.",
+  "Be one of our first {{plan:founding.founding_2026.max_grants}} academies: {{plan:founding.founding_2026.lock_months}} months free on Pro, no card needed. Then the Pro list price; we ask for a card {{plan:founding.founding_2026.notice_days}} days before the first charge.":
+    "كن من أول {{plan:founding.founding_2026.max_grants}} أكاديميات: {{plan:founding.founding_2026.lock_months}} شهرا مجانا على الخطة الاحترافية، دون بطاقة. ثم سعر القائمة للخطة الاحترافية؛ نطلب بطاقة قبل {{plan:founding.founding_2026.notice_days}} يوما من أول تحصيل.",
 
   // Hero
   "Be one of our first {places} academies": "كن واحدة من أول {places} أكاديميات",
@@ -82,8 +82,8 @@ export const STRINGS: Record<string, string> = {
   "Your data in Doha, Qatar": "بياناتك في الدوحة، قطر",
   "Your academy's records, files and backups are hosted on Google Cloud in Doha, Qatar, like every academy's, with at least 14 days' written notice before any move.":
     "تُستضاف سجلات أكاديميتك وملفاتها ونسخها الاحتياطية على Google Cloud في الدوحة، قطر، مثل كل الأكاديميات، مع إشعار كتابي قبل 14 يوماً على الأقل من أي نقل.",
-  "The plan step in set-up: Pro with your founding offer, 12 months free before the first charge":
-    "خطوة اختيار الخطة في الإعداد: خطة Pro مع عرضك التأسيسي، 12 شهرا مجانا قبل أول تحصيل",
+  "The plan step in set-up: Pro with your founding offer, {{plan:founding.founding_2026.lock_months}} months free before the first charge":
+    "خطوة اختيار الخطة في الإعداد: خطة Pro مع عرضك التأسيسي، {{plan:founding.founding_2026.lock_months}} شهرا مجانا قبل أول تحصيل",
   "The plan step shows your free months as soon as you create your academy, before you pay anything.":
     "تعرض خطوة اختيار الخطة أشهرك المجانية فور إنشاء أكاديميتك، قبل أن تدفع أي شيء.",
 

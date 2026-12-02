@@ -16,7 +16,6 @@
  * (ratings, surfaces, tier thresholds, the number of sports, trial days) is read from the registry
  * or the price book here, never typed.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
 import {
   CARD_TIER_THRESHOLDS,
   REGISTRY_SPORTS,
@@ -38,6 +37,7 @@ import type {
   SportTheme,
   TerminologyRow,
 } from "../../schema";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 
 /* ------------------------------------------------------------------ counts from the registry */
 
@@ -84,7 +84,7 @@ const HB = sport("handball");
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
 const TRIAL: Cta = {
-  label: `Start ${TRIAL_DAYS}-day free trial`,
+  label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`,
   href: START_TRIAL_HREF,
   variant: "secondary",
 };

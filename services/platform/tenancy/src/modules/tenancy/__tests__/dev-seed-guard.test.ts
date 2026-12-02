@@ -51,7 +51,7 @@ const DEPLOYED: Meta[] = [
 /** Production metas: each must refuse all four. */
 const PRODUCTION: Meta[] = [
   { name: "production", type: "production", cloud: "aws" },
-  { name: "prod-aws", type: "production", cloud: "aws" },
+  { name: "production-aws", type: "production", cloud: "aws" },
   { name: "production-gcp", type: "production", cloud: "gcp" },
 ];
 

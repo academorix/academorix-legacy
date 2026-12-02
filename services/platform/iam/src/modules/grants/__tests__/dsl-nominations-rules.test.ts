@@ -489,6 +489,18 @@ describe("the 90-day window", () => {
     expect(recentlyNominatedOrCancelled("usr_c", [older], NOW)).toBe(false);
   });
 
+  it("a cancel by someone else does not count for a person who only asked or was asked (ACA-2911 mutant: cancel by anyone)", () => {
+    // usr_x cancelled usr_o's request to usr_b 10 days ago: it counts for usr_x only, never for
+    // the person who asked (usr_o, who asked 200 days ago) or the person asked (usr_b).
+    const n = [made("usr_o", "usr_b", 200, "cancelled", { by: "usr_x", daysAgo: 10 })];
+    expect(recentlyNominatedOrCancelled("usr_x", n, NOW)).toBe(true);
+    expect(recentlyNominatedOrCancelled("usr_o", n, NOW)).toBe(false);
+    expect(recentlyNominatedOrCancelled("usr_b", n, NOW)).toBe(false);
+    // And an open or answered (not cancelled) request carries no canceller at all.
+    const answered = [made("usr_o", "usr_b", 200, "declined", { by: "usr_x", daysAgo: 10 })];
+    expect(recentlyNominatedOrCancelled("usr_x", answered, NOW)).toBe(false);
+  });
+
   it("being asked, declining or accepting is not asking or cancelling", () => {
     const n = [
       made("usr_o", "usr_c", 5, "declined", { by: "usr_c", daysAgo: 4 }),
@@ -628,6 +640,19 @@ describe("which confirmation a grant may spend", () => {
     const w = conf({ status: "requested", confirmedBy: null });
     expect(waitingRequest({ ...base, confirmations: [w] })?.id).toBe(w.id);
     expect(waitingRequest({ ...base, confirmations: [conf()] })).toBeNull();
+  });
+
+  it("a waiting request is reused only for the same nomination (ACA-2911 mutant: waiting drops nominationId)", () => {
+    const w = conf({
+      status: "requested",
+      confirmedBy: null,
+      via: "nomination",
+      nominationId: "dsn_1",
+    });
+    const accept = { ...base, via: "nomination" as const };
+    expect(waitingRequest({ ...accept, nominationId: "dsn_1", confirmations: [w] })?.id).toBe(w.id);
+    expect(waitingRequest({ ...accept, nominationId: "dsn_2", confirmations: [w] })).toBeNull();
+    expect(waitingRequest({ ...accept, nominationId: null, confirmations: [w] })).toBeNull();
   });
 });
 

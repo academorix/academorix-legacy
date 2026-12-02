@@ -1,0 +1,68 @@
+---
+title: "عرض أنواع الأحداث"
+description: "الأحداث التي يمكن أن تصل إلى نقطة الاستقبال، مع مجموعتها وإصدارها."
+product: developers
+section: webhooks
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "apps/e2e/src/__tests__/api/inventory.json"
+  - "services/platform/webhooks/src/modules/webhooks/actions/api.action.ts"
+permission: settings.tenant.view
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<Endpoint method="GET" path="/webhooks/catalog" needs="settings.tenant.view" />
+<ApiParams operation="webhooks.catalog" />
+<ApiResponses operation="webhooks.catalog" />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="request" />
+
+<Tabs items={["curl","JavaScript"]}>
+<Tab value="curl">
+
+```bash
+curl "https://api.academorix.com/webhooks/catalog" \
+  -H "Authorization: Bearer $ACADEMORIX_KEY"
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```js
+const res = await fetch("https://api.academorix.com/webhooks/catalog", {
+  headers: {
+    Authorization: `Bearer ${process.env.ACADEMORIX_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+</Tab>
+</Tabs>
+
+<ApiResponse status="200 OK">
+
+```json
+{
+  "events": [
+    {
+      "type": "string",
+      "group": "string",
+      "version": 0
+    }
+  ]
+}
+```
+
+</ApiResponse>
+</ApiSample>
+<SectionFeedback section="catalog" />
+</ApiColumns>

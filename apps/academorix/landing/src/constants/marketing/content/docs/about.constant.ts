@@ -6,7 +6,6 @@
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
  * (Figentra Technologies FZ-LLC, United Arab Emirates; `COMPANY_FACTS`, ACA-2113).
  */
-import { TRIAL_DAYS } from "../../../../functions/marketing/plan-facts.function";
 import {
   DEMO_HREF,
   LEGAL_ENTITY,
@@ -14,6 +13,7 @@ import {
   START_TRIAL_HREF,
 } from "../../../../functions/marketing/site.function";
 import type { PageDoc } from "../schema";
+import { TRIAL_DAYS_TOKEN } from "../../prices/plan-tokens";
 
 export const ABOUT: PageDoc = {
   _type: "page",
@@ -130,9 +130,9 @@ export const ABOUT: PageDoc = {
       _type: "cta",
       _key: "cta",
       title: "Help shape Academorix",
-      body: `Our first academies shape what we build next. Start a ${TRIAL_DAYS}-day free trial, or see it with your own squads in a demo.`,
+      body: `Our first academies shape what we build next. Start a ${TRIAL_DAYS_TOKEN}-day free trial, or see it with your own squads in a demo.`,
       primary: { label: "Book a demo", href: DEMO_HREF },
-      secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+      secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
     },
   ],
 };

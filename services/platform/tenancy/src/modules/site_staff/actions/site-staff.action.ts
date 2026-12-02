@@ -1,4 +1,10 @@
-import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withTenant,
+  pgArrayLiteral,
+} from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { can, tenantCaller } from "#lib/authz";
@@ -50,9 +56,6 @@ interface TeamInputJson {
 
 const SPORT_KEY = /^[a-z_]{2,30}$/;
 
-/** A uuid list as one Postgres array literal for `= ANY(?::uuid[])` (the ORM would expand an array). */
-const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
-
 /** The first word of a name (pure). */
 export const firstNameOf = (name: string): string => name.trim().split(/\s+/)[0] ?? "";
 
@@ -74,7 +77,7 @@ export const siteStaff = api(
         const tenant = fromPublicId("tenant", req.tenantId);
         const people = await em.execute<{ profile: Profile }[]>(
           `SELECT profile FROM structure_staff WHERE tenant_id = ?::uuid AND staff_id = ANY(?::uuid[])`,
-          [tenant, pgArray(ids)],
+          [tenant, pgArrayLiteral(ids)],
         );
         const active = people
           .map((r) => r.profile)
@@ -148,7 +151,7 @@ export const siteStaffChoicesAllowed = api(
           `SELECT staff_id::text AS staff_id FROM structure_staff
             WHERE tenant_id = ?::uuid AND staff_id = ANY(?::uuid[])
               AND coalesce(profile->>'status', 'active') = 'active'`,
-          [fromPublicId("tenant", a.tenantID), pgArray(ids)],
+          [fromPublicId("tenant", a.tenantID), pgArrayLiteral(ids)],
         ),
       );
       const ok = new Set(rows.map((r) => toPublicId("staff", r.staff_id)));
@@ -184,7 +187,7 @@ export const teamCoaches = api(
         const tenant = fromPublicId("tenant", req.tenantId);
         const teams = await em.execute<{ input: TeamInputJson }[]>(
           `SELECT input FROM structure_teams WHERE tenant_id = ?::uuid AND team_id = ANY(?::uuid[])`,
-          [tenant, pgArray(ids)],
+          [tenant, pgArrayLiteral(ids)],
         );
         const staffIds = [
           ...new Set(
@@ -196,7 +199,7 @@ export const teamCoaches = api(
         if (!staffIds.length) return { coaches: [] };
         const people = await em.execute<{ profile: Profile }[]>(
           `SELECT profile FROM structure_staff WHERE tenant_id = ?::uuid AND staff_id = ANY(?::uuid[])`,
-          [tenant, pgArray(staffIds)],
+          [tenant, pgArrayLiteral(staffIds)],
         );
         const byUuid = new Map(
           people

@@ -25,7 +25,10 @@ function functionBody(source: string, name: string): string {
 
 describe("the video test world's teams are in scheduling", () => {
   it("video analysis reads the fixture team's node from scheduling (the dependency)", () => {
-    const body = functionBody(read("access.ts"), "fixtureCoachedBy");
+    const body = functionBody(
+      read("../modules/match_analysis/services/access.service.ts"),
+      "fixtureCoachedBy",
+    );
     // Asked as the caller (22d r5b, ACA-2630): access-as-caller.test.ts holds that rule.
     expect(body).toMatch(
       /scheduling\.teamsInfo\(\{ teamIds: \[f\.team\.id\] \}, \{ authData: a \}\)/,

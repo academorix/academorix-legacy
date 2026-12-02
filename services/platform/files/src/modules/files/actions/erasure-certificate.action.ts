@@ -4,7 +4,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { api } from "encore.dev/api";
 
 import { coded, guard } from "#lib/errors";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { getOrm } from "../../../database/orm";
 import { withStorageRetry } from "../services/storage-retry.service";
 

@@ -17,8 +17,8 @@
  *   - that the mobile build refuses a live Stripe key (`apps/academorix/mobile/src/functions/stripe.function.ts`);
  *   - the youngest own-login age (`minor.ownLogin.minAge` `min`) and the under-13 legal gate.
  *
- *   pnpm store:disclosures              check (exit 1 on drift)
- *   pnpm store:disclosures --write      rewrite the generated facts table in APP-PRIVACY.md
+ *   pnpm academorix mobile store-disclosures              check (exit 1 on drift)
+ *   pnpm academorix mobile store-disclosures --write      rewrite the generated facts table in APP-PRIVACY.md
  *   node packages/academorix/cli/src/core/scripts/deploy/store-disclosures.mjs --manifest <merged AndroidManifest.xml>
  *       compare a release build's merged manifest with the declared permissions
  *
@@ -111,7 +111,7 @@ export const SENSITIVE_PERMISSIONS = Object.freeze([
 ]);
 
 const FACTS_BEGIN =
-  "<!-- store-disclosures:facts:begin (generated: pnpm store:disclosures --write) -->";
+  "<!-- store-disclosures:facts:begin (generated: pnpm academorix mobile store-disclosures --write) -->";
 const FACTS_END = "<!-- store-disclosures:facts:end -->";
 
 /**
@@ -577,7 +577,7 @@ export function main(argv, { root }) {
   });
   if (!write && next !== ios)
     drift.unshift(
-      `${PATHS.appPrivacy}: build facts changed; run pnpm store:disclosures --write, then re-read the answers`,
+      `${PATHS.appPrivacy}: build facts changed; run pnpm academorix mobile store-disclosures --write, then re-read the answers`,
     );
   return drift.length
     ? { code: 1, out: drift.join("\n") }

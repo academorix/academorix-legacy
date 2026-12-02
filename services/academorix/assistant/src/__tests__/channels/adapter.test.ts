@@ -303,9 +303,10 @@ describe("channel bindings", () => {
 });
 
 describe("adapters translate only (source)", () => {
-  const files = readdirSync(here)
+  const channels = join(here, "../../modules/ai_consent/functions/channels");
+  const files = readdirSync(channels)
     .filter((f) => f.endsWith("adapter.ts"))
-    .map((f) => join(here, f));
+    .map((f) => join(channels, f));
 
   it("there are adapter files to check", () => {
     expect(files.length).toBeGreaterThanOrEqual(2);

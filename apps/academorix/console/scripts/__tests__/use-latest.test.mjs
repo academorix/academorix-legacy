@@ -5,19 +5,29 @@ import { test } from "node:test";
 /*
  * react/refs: twelve "latest value" refs were written while rendering (`ref.current = value`), which
  * is impure and can keep a value from a render React threw away. They use useLatest
- * (src/hooks/use-latest.ts), which writes the ref after each commit; their readers are handlers,
+ * (packages/platform/web-ui/src/core/use-latest.ts), which writes the ref after each commit; their readers are handlers,
  * timers and subscriptions, which run after commit, so they see the same value as before.
  */
-const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), "utf8");
+// "@ui/..." is a file of @academorix/web-ui (the shared part), anything else is under the console's src.
+const read = (p) =>
+  readFileSync(
+    new URL(
+      p.startsWith("@ui/")
+        ? `../../../../../packages/platform/web-ui/src/core/${p.slice(4)}`
+        : `../../src/${p}`,
+      import.meta.url,
+    ),
+    "utf8",
+  );
 
 test("useLatest writes the ref in a layout effect, never during render", () => {
-  const src = read("hooks/use-latest.ts");
+  const src = read("@ui/use-latest.ts");
   assert.match(src, /useLayoutEffect\(\(\) => \{\s*ref\.current = value;\s*\}\);/);
   assert.doesNotMatch(src.replace(/useLayoutEffect\([\s\S]*?\}\);/, ""), /ref\.current =/);
 });
 
 const CASES = [
-  ["components/dashboard/drawer/leave-guard.tsx", "dirtyRef"],
+  ["@ui/overlays/leave-guard.tsx", "dirtyRef"],
   ["components/dashboard/drawer/layer.tsx", "closeRef"],
   ["components/dashboard/drawer/stacked-context.tsx", "addressRef"],
   ["components/dashboard/pickers/entity-combobox.tsx", "loadRef"],

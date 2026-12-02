@@ -187,7 +187,10 @@ interface SetMorningBriefRequest {
  * Turn a member's brief off in their academy: the schedule goes and a no is recorded (the
  * member's own press, signed in). True when anything changed.
  */
-export async function stopBriefFor(a: Caller, source: "settings" | "link"): Promise<boolean> {
+export async function stopBriefFor(
+  a: Caller,
+  source: "settings" | "link" | "whatsapp",
+): Promise<boolean> {
   const changed = await withTenant(await getOrm(), a, async (em) => {
     const removed = await em.nativeDelete(AssistantBriefScheduleRow, { userId: a.userID });
     const withdrawn = await recordOwnBriefConsent(em, a, false, new Date());

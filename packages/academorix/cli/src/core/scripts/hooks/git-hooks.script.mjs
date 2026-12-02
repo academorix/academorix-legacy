@@ -8,6 +8,9 @@
 //   --root <dir>         act on another checkout (the tests' temp repositories); default: this repository
 //   node packages/academorix/cli/src/core/scripts/hooks/git-hooks.script.mjs guard-hub
 //                        build box only: make the shared hub's lefthook hooks call `lefthook run --no-auto-install`
+//   node packages/academorix/cli/src/core/scripts/hooks/git-hooks.script.mjs install-lane --root <worktree>
+//                        box 2 only (ACA-2974): `install` for a worktree of a BARE lane clone (/work/lanes/academorix.git),
+//                        which plain `install` skips; refuses the box-1 shared hub and any non-bare clone
 //
 // Why a wrapper of our own: `lefthook install` writes one shell script per hook into the hooks folder that every
 // worktree of a clone shares (`git rev-parse --git-path hooks`). Each script bakes in the absolute path of the lefthook
@@ -495,6 +498,33 @@ export function hookInstallSkip(facts) {
   return null;
 }
 
+/**
+ * Why `install-lane` must leave the hooks folder alone, or null when it may install (ACA-2974). Pure: every fact comes in.
+ *
+ * A box-2 lane clone (/work/lanes/academorix.git) is a bare repository whose worktrees share one hooks folder, so
+ * plain `install` skips it like the shared hub and the clone kept only git's sample hooks: no oxfmt, oxlint, gitleaks
+ * or commitlint on commit. The fail-closed wrapper bakes in no path (it finds lefthook from the committing worktree),
+ * so sharing it is safe; what ACA-2864 forbids is the BUILD BOX's shared hub, which this mode never touches: it refuses
+ * that path (and any clone whose common dir is not bare, where plain `install` is right), and honours
+ * ACADEMORIX_SKIP_HOOK_INSTALL=1.
+ *
+ * @param {object} facts the facts `hookInstallFacts` reads
+ * @param {string | null} facts.commonDir
+ * @param {boolean} facts.bare
+ * @param {string | undefined} facts.skipEnv
+ * @returns {string | null} the reason to skip, or null to install
+ */
+export function laneCloneInstallSkip(facts) {
+  if (facts.skipEnv === "1") return `${SKIP_HOOK_INSTALL_ENV}=1 is set`;
+  if (facts.commonDir === SHARED_HUB) {
+    return `this is a worktree of the shared hub ${SHARED_HUB}, whose hooks stay as they are (ACA-2864); install-lane is for a box-2 lane clone`;
+  }
+  if (!facts.bare) {
+    return `${facts.commonDir ?? "this checkout"} is not a bare lane clone; use \`pnpm hooks:install\` there`;
+  }
+  return null;
+}
+
 /** True when the facts name a worktree of the shared hub, or of any bare hub (their hooks folder is shared). */
 export function isHubWorktree(facts) {
   return facts.commonDir === SHARED_HUB || facts.bare;
@@ -661,6 +691,7 @@ function moveAside(from, suffix) {
  * @param {object} [options]
  * @param {string} [options.cwd]                 the checkout (default: this repository)
  * @param {NodeJS.ProcessEnv} [options.environ]  the environment (default: process.env)
+ * @param {boolean} [options.laneClone]          `install-lane`: install into a bare box-2 lane clone (ACA-2974), never the shared hub
  * @returns {{ code: 0, installed: boolean, skipped: string | null }} skipped is the reason the hooks were left alone
  */
 export function install(options = {}) {
@@ -671,7 +702,8 @@ export function install(options = {}) {
     console.log("hooks: not a git checkout; skipped");
     return { code: 0, installed: false, skipped: "not a git checkout" };
   }
-  const skipped = hookInstallSkip(hookInstallFacts(root, environ));
+  const facts = hookInstallFacts(root, environ);
+  const skipped = options.laneClone ? laneCloneInstallSkip(facts) : hookInstallSkip(facts);
   if (skipped !== null) {
     console.log(`hooks: install skipped: ${skipped}; the hooks folder is left as it is (ACA-2864)`);
     print(findProblems(env));
@@ -774,6 +806,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   let code = 0;
   try {
     if (mode === "install") code = install({ cwd: root }).code;
+    else if (mode === "install-lane") code = install({ cwd: root, laneClone: true }).code;
     else if (mode === "guard-hub") code = guardHub({ cwd: root }).code;
     else code = check(root, rest.includes("--strict"));
   } catch (error) {

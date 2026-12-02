@@ -34,8 +34,8 @@ export interface AuthEnv {
 /** The page of the sign-in host that takes `return`, `state` and `code_challenge` (apps/academorix/console `/custom-host`). */
 export const AUTH_HOST_PAGE = "/custom-host";
 /**
- * ASSUMED, not built on the sign-in host yet (apps/academorix/console has no such page): where a new official
- * accepts an invitation. It gets the token in its FRAGMENT (`#token=…`, ACA-2952 u5), never the query. `POST /authority/invitations/accept` is a *personal* endpoint: it needs the
+ * Where a new official accepts an invitation: the sign-in host's page (apps/academorix/console
+ * `routes/authority-invite.tsx`, ACA-2998 F22). It gets the token in its FRAGMENT (`#token=…`, ACA-2952 u5), never the query. `POST /authority/invitations/accept` is a *personal* endpoint: it needs the
  * account's own sign-in on the sign-in host (the invited address, verified), because the invitee has no
  * session on an authority host until the invitation is accepted. That page accepts, then sends the
  * browser to `https://<return>/auth/start`.

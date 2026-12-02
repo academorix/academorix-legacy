@@ -17,7 +17,7 @@ import { configFor } from "../env-config";
  * the root, on purpose; they are allowlisted and checked to stay on the root domain.
  */
 
-const REPO = join(__dirname, "../../..", "../../..");
+const REPO = join(__dirname, "../../../..");
 const ROOTS = ["services", join("packages", "academorix", "emails"), "apps", "workers"];
 const SKIP_DIRS = new Set([
   "node_modules",

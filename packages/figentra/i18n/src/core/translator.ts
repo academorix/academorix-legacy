@@ -44,6 +44,11 @@ export interface TranslatorOptions {
   pseudo?: PseudoMode | null;
   /** Called once per missing key (dev warnings, telemetry). */
   onMissing?: (key: string) => void;
+  /**
+   * What `t` returns for a key no catalog holds (default: the key itself). An app whose catalogs
+   * load in parts returns "" while a part is still out, so a raw key never shows.
+   */
+  missingText?: (key: string) => string;
 }
 
 /** `{name}` substitution only — the last resort when a message can't be formatted at all. */
@@ -57,7 +62,7 @@ function naiveFormat(message: string, values?: MessageValues): string {
 export function createTranslator<K extends string = string>(
   options: TranslatorOptions,
 ): Translate<K> {
-  const { locale, messages, fallback, overrides, pseudo, onMissing } = options;
+  const { locale, messages, fallback, overrides, pseudo, onMissing, missingText } = options;
   const fallbackLocale = options.fallbackLocale ?? null;
   // Hermes has no Intl.PluralRules: without it every `{n, plural, …}` would come out raw.
   ensurePluralRules();
@@ -97,7 +102,7 @@ export function createTranslator<K extends string = string>(
         missing.add(key);
         onMissing?.(key);
       }
-      return key;
+      return missingText ? missingText(key) : key;
     }
     return format(key, message, values);
   }) as Translate<K>;

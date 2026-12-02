@@ -67,8 +67,10 @@ import { callerName } from "./caller-name";
 /*
  * ICS subscription feeds. The URL carries a revocable, unguessable token; only its SHA-256
  * and last four characters are stored, and the token is returned once, at creation. The
- * `.ics` endpoint is public by design (calendar apps can't send credentials): unknown,
- * revoked and wrong-token feeds all answer the same 404.
+ * `.ics` endpoint is public by design (calendar apps can't send credentials): unknown and
+ * wrong-token feeds answer the same 404. Only the holder of the right token learns more: a
+ * revoked link, or one whose academy has `schedule` off, answers 410 (ACA-3064, CTO 2 Dec 2026),
+ * so the calendar app stops polling and nothing about the sessions is served.
  */
 
 /** Public base the `cal.` host maps onto this app's `/feeds/*` route. */
@@ -521,28 +523,48 @@ function sameHash(a: string, b: string): boolean {
 /** The module gate a feed passes once its token resolves it to an academy (ACA-2630). */
 export type FeedGate = (tenantId: string) => Promise<void>;
 
+/** A feed whose right token was presented but that serves nothing any more: answered 410. */
+export const FEED_GONE = "gone";
+
+/** What one feed render answers: the ICS body, null (404: unknown or wrong token) or gone (410). */
+export type FeedRender = string | null | typeof FEED_GONE;
+
+/** Is this a gate refusal (`module_off`, a failed precondition)? Anything else is rethrown. */
+export function isModuleRefusal(e: unknown): boolean {
+  return (
+    typeof e === "object" && e !== null && (e as { code?: unknown }).code === "failed_precondition"
+  );
+}
+
 /**
- * The feed body for `/feeds/<feedId>/<token>.ics`, or null for an unknown / revoked /
- * wrong-token feed (the caller answers each with the same 404). Once the token resolves the feed
- * to its academy, `admit` decides for that academy (nobody is signed in): a refusal throws before
- * anything is read, and `limitedFeedIcs` answers it with the same 404, so a switched-off module
- * tells a link holder nothing more than a revoked feed does.
+ * The feed body for `/feeds/<feedId>/<token>.ics`: null for an unknown or wrong-token feed (the
+ * caller answers each with the same 404), FEED_GONE (410) for a revoked one or one whose academy
+ * refuses `schedule` (ACA-3064). The token is checked first, so only its holder ever sees a 410.
+ * Once the token resolves the feed to its academy, `admit` decides for that academy (nobody is
+ * signed in): a refusal answers FEED_GONE before anything else is read.
  */
 export async function renderFeedIcs(
   feedId: string,
   file: string,
   admit: FeedGate,
-): Promise<string | null> {
+): Promise<FeedRender> {
   if (!tryFromPublicId("calendarFeed", feedId) || !file.endsWith(".ics")) return null;
   const token = decodeURIComponent(file.slice(0, -4));
   const orm = await getOrm();
   const tok = await withGlobal(orm, (em) => em.findOne(FeedTokenRow, { feedId: feedId as never }));
-  if (!tok || tok.revokedAt || !sameHash(tok.tokenHash, hashToken(token))) return null;
-  await admit(tok.tenantId);
+  if (!tok || !sameHash(tok.tokenHash, hashToken(token))) return null;
+  if (tok.revokedAt) return FEED_GONE;
+  try {
+    await admit(tok.tenantId);
+  } catch (e) {
+    if (isModuleRefusal(e)) return FEED_GONE;
+    throw e;
+  }
   const now = new Date();
-  return withTenant(orm, { tenantID: tok.tenantId }, async (em) => {
+  return withTenant(orm, { tenantID: tok.tenantId }, async (em): Promise<FeedRender> => {
     const f = await em.findOne(FeedRow, { id: feedId as never });
-    if (!f || f.revokedAt) return null;
+    if (!f) return null;
+    if (f.revokedAt) return FEED_GONE;
     f.lastFetchedAt = now;
     const cal = await loadCalendar(tok.tenantId);
     const sessions = await feedSessions(em, f, now);
@@ -567,18 +589,21 @@ export const FEED_LIMITS = {
   missIp: { bucket: "feed-miss-ip", max: 30, windowMs: 60_000 },
 } as const satisfies Record<string, RateLimitRule>;
 
-/** A feed's render behind FEED_LIMITS: the ICS body, `null` (404) or "limited" (exported for tests). */
+/**
+ * A feed's render behind FEED_LIMITS: the ICS body, `null` (404), FEED_GONE (410, the right token:
+ * never counted as a miss) or "limited" (exported for tests).
+ */
 export async function limitedFeedIcs(
   feedId: string,
   file: string,
   ip: string,
-  render: (feedId: string, file: string) => Promise<string | null>,
+  render: (feedId: string, file: string) => Promise<FeedRender>,
   now = Date.now(),
-): Promise<string | null | "limited"> {
+): Promise<FeedRender | "limited"> {
   const perIp = !skipIp(ip);
   if (perIp && (await spent(feedCounters, FEED_LIMITS.missIp, ip, now))) return "limited";
   if (!(await consume(feedCounters, FEED_LIMITS.feed, feedId, now)).allowed) return "limited";
-  let body: string | null;
+  let body: FeedRender;
   try {
     body = await render(feedId, file);
   } catch {
@@ -588,8 +613,18 @@ export async function limitedFeedIcs(
   return body;
 }
 
-/** Writes one feed answer: the ICS body, 404 for any miss, 429 when limited. */
-function writeFeed(res: ServerResponse, r: string | null | "limited"): void {
+/** The 410 words of a feed that serves nothing any more (revoked, or schedule is off). */
+export const FEED_GONE_TEXT =
+  "This calendar link no longer works. Open the Academorix app and add your calendar again.";
+
+/** Writes one feed answer: the ICS body, 404 for any miss, 410 when gone, 429 when limited. */
+function writeFeed(res: ServerResponse, r: FeedRender | "limited"): void {
+  if (r === FEED_GONE) {
+    res.statusCode = 410;
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.end(FEED_GONE_TEXT);
+    return;
+  }
   if (r === "limited") {
     res.statusCode = 429;
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
@@ -631,7 +666,8 @@ export function feedQueryParts(
  * this sensitive raw endpoint (ACA-2952 trace leak f2, CTO 1 Dec 2026). Encore records the request
  * path (`uri.path()`: `/feeds/cal_….ics`, api/endpoint.rs:724) and writes '<redacted>' for the
  * payload of a sensitive endpoint (trace/protocol.rs:228, :262); the query is never written. Every
- * miss is the same 404. The feed's own academy answers the `schedule` gate (ACA-2630).
+ * miss is the same 404. The feed's own academy answers the `schedule` gate (ACA-2630): open on
+ * purpose in flags.gates.ts, the handler checks the token, then the gate (410 when off or revoked).
  */
 export const calendarFeedIcsByQuery = api.raw(
   { expose: true, auth: false, method: "GET", path: "/feeds/:feedId", sensitive: true },
@@ -676,7 +712,8 @@ export const calendarFeedIcs = api.raw(
       clientIpFrom(req.headers),
       (id, file) => renderFeedIcs(id, file, admitSchedule),
     );
-    if (r && r !== "limited") await feedOldLinkFetches.set({ feedId }, 1).catch(() => undefined);
+    if (r && r !== "limited" && r !== FEED_GONE)
+      await feedOldLinkFetches.set({ feedId }, 1).catch(() => undefined);
     writeFeed(res, r);
   },
 );

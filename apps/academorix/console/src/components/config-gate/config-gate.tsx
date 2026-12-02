@@ -69,6 +69,9 @@ const AUTH_PATHS = new Set([
   "/signed-out",
   "/invite/accept",
   "/link/chat",
+  "/authority-invite",
+  "/authority-invitation",
+  "/account",
 ]);
 
 const subscribeOnline = (onChange: () => void) => {

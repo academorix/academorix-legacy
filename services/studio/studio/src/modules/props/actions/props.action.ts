@@ -270,7 +270,7 @@ export async function archiveStudioPropHandler(
 
 /** What `archiveStudioProp` does after the transaction and the audit line: its answer is the response. */
 export async function finishArchiveStudioProp(
-  row: Awaited<ReturnType<typeof archiveStudioPropHandler>>["out"],
+  _row: Awaited<ReturnType<typeof archiveStudioPropHandler>>["out"],
 ): Promise<{ archived: boolean }> {
   return { archived: true };
 }

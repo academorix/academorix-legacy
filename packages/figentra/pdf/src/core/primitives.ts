@@ -14,15 +14,21 @@ let loaded: typeof ReactPdf | undefined;
 /** The real renderer, loaded on first use. */
 export const reactPdf = (): typeof ReactPdf => (loaded ??= nodeRequire("@react-pdf/renderer"));
 
-export const Document = "DOCUMENT" as unknown as typeof ReactPdf.Document;
-export const G = "G" as unknown as typeof ReactPdf.G;
-export const Image = "IMAGE" as unknown as typeof ReactPdf.Image;
-export const Page = "PAGE" as unknown as typeof ReactPdf.Page;
-export const Path = "PATH" as unknown as typeof ReactPdf.Path;
-export const Polygon = "POLYGON" as unknown as typeof ReactPdf.Polygon;
-export const Svg = "SVG" as unknown as typeof ReactPdf.Svg;
-export const Text = "TEXT" as unknown as typeof ReactPdf.Text;
-export const View = "VIEW" as unknown as typeof ReactPdf.View;
+/**
+ * A react-pdf host element is its tag name at runtime; the types describe the component it stands for.
+ * The one place a name is read as a component, so the nine primitives below carry no cast of their own.
+ */
+const tag = <T>(name: string): T => name as unknown as T;
+
+export const Document = tag<typeof ReactPdf.Document>("DOCUMENT");
+export const G = tag<typeof ReactPdf.G>("G");
+export const Image = tag<typeof ReactPdf.Image>("IMAGE");
+export const Page = tag<typeof ReactPdf.Page>("PAGE");
+export const Path = tag<typeof ReactPdf.Path>("PATH");
+export const Polygon = tag<typeof ReactPdf.Polygon>("POLYGON");
+export const Svg = tag<typeof ReactPdf.Svg>("SVG");
+export const Text = tag<typeof ReactPdf.Text>("TEXT");
+export const View = tag<typeof ReactPdf.View>("VIEW");
 
 /** `StyleSheet.create` is the identity function in react-pdf; kept so documents read the same. */
 export const StyleSheet: Pick<typeof ReactPdf.StyleSheet, "create"> = {

@@ -8,9 +8,14 @@ import { createPortal } from "react-dom";
 
 import { AuthorityMark } from "@/components/authority-mark/authority-mark";
 import { ExportStatusSheet, useExportRun } from "@/components/export-run/export-run";
-import { EmptyState, StatusChip, PageShell } from "@academorix/console-kit";
+import {
+  EmptyState,
+  StatusChip,
+  PageShell,
+  SummaryTable,
+  type SummaryColumn,
+} from "@academorix/console-kit";
 import { useCaseWords } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import {
   BandsBar,
   CountValue,

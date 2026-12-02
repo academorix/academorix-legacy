@@ -291,10 +291,10 @@ export const sendRequestedFile = api(
 export const operatorRequestedFile = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "GET",
     path: "/support/operator/tickets/:id/file-requests/:requestId/file",
+    sensitive: true,
   },
   async (req: { id: string; requestId: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

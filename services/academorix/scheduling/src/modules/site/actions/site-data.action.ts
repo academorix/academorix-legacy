@@ -1,13 +1,10 @@
 import { recurrenceUntil, SITE_GROUP_FLOOR } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { can, tenantCaller } from "#lib/authz";
 import { guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
-
-/** A uuid list as one Postgres array literal for `= ANY(?::uuid[])` (the ORM would expand an array). */
-const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
 
 /*
  * What an academy website may show about the training times of the teams and the trial sessions
@@ -141,7 +138,7 @@ export const siteWeeklySlots = api(
                    OR EXISTS (SELECT 1 FROM events e
                                WHERE e.tenant_id = series.tenant_id AND e.series_id = series.id
                                  AND e.status <> 'cancelled'))`,
-          [fromPublicId("tenant", req.tenantId), pgArray(refs.map((r) => r.id))],
+          [fromPublicId("tenant", req.tenantId), pgArrayLiteral(refs.map((r) => r.id))],
         ),
       );
       return {
@@ -184,7 +181,7 @@ export const siteTrials = api(
             WHERE e.tenant_id = ?::uuid AND e.id = ANY(?::uuid[])
               AND e.kind = 'trial' AND e.status = 'scheduled' AND e.starts_at > now()
             ORDER BY e.starts_at`,
-          [SITE_GROUP_FLOOR, fromPublicId("tenant", req.tenantId), pgArray(ids)],
+          [SITE_GROUP_FLOOR, fromPublicId("tenant", req.tenantId), pgArrayLiteral(ids)],
         ),
       );
       return {
@@ -210,7 +207,7 @@ export const siteChoicesAllowed = api(
         em.execute<{ id: string; scope_path: string }[]>(
           `SELECT id::text AS id, scope_path::text AS scope_path FROM events
             WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[]) AND kind = 'trial'`,
-          [fromPublicId("tenant", a.tenantID), pgArray(ids)],
+          [fromPublicId("tenant", a.tenantID), pgArrayLiteral(ids)],
         ),
       );
       const ok = new Set(

@@ -1,13 +1,14 @@
-import { BarChart, Text } from "@stackra/ui/react";
 import type { ReactElement } from "react";
 
+import { BarChart } from "./card-bar-chart";
 import { CardFigures } from "./card-figures";
+import { Text } from "./card-parts";
 import { CardHeader, type CardBodyProps } from "./card-shell";
 import { labelText } from "./card-words";
 
 /*
- * The chart card (ACA-2727): the summary figures, then one bar per row the tool returned (Stackra
- * `BarChart`, which carries its own data table for assistive technology).
+ * The chart card (ACA-2727): the summary figures, then one bar per row the tool returned (the
+ * card's `BarChart`, which carries its own data table for assistive technology).
  */
 const PERCENT: Intl.NumberFormatOptions = {
   style: "unit",
@@ -24,11 +25,13 @@ export function ChartBody({ i18n, card }: CardBodyProps<"chart">): ReactElement 
       {card.points.length ? (
         <BarChart
           label={title}
-          data={card.points.map((p) => ({ label: p.label, value: p.value }))}
-          series={[{ key: "value", label: labelText(i18n, card.series) }]}
-          xKey="label"
+          data={card.points}
+          seriesLabel={labelText(i18n, card.series)}
           height={200}
-          valueFormat={card.format === "percent" ? PERCENT : undefined}
+          isRtl={i18n.dir === "rtl"}
+          formatValue={(v) =>
+            i18n.format.number(v, card.format === "percent" ? PERCENT : undefined)
+          }
         />
       ) : (
         <Text tone="muted">{i18n.t("ai.mcpCard.empty")}</Text>

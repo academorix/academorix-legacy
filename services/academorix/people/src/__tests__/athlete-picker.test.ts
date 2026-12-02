@@ -26,7 +26,16 @@ describe("people · athlete picker", () => {
     const b = draft(W.teams.u12.id);
     onU12 = (
       await people.createAthlete(
-        { ...b, athlete: { ...b.athlete, firstName: "Pickertwo", lastName: "Beta" } } as never,
+        {
+          ...b,
+          // 11 on the season's first day: U12 takes 10 to 11, and the draft's 9-year-old is refused there.
+          athlete: {
+            ...b.athlete,
+            firstName: "Pickertwo",
+            lastName: "Beta",
+            dateOfBirth: "2015-03-02",
+          },
+        } as never,
         { authData: W.owner },
       )
     ).athlete.id;

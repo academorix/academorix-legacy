@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "#lib/authz";
@@ -38,8 +38,6 @@ interface RecipientFilterWire {
 }
 
 const MAX_RECIPIENTS = 5000;
-
-const uuidArray = (ids: string[]) => `{${ids.join(",")}}`;
 
 export const marketingRecipients = api(
   { expose: false, auth: true, method: "POST", path: "/internal/people/marketing-recipients" },
@@ -122,13 +120,13 @@ export const marketingRecipients = api(
             LIMIT ${MAX_RECIPIENTS}`,
           [
             filtered,
-            uuidArray(teamIds),
-            uuidArray(scopeIds),
-            `{${req.sportKeys.map((k) => `"${k.replace(/["\\]/g, "")}"`).join(",")}}`,
+            pgArrayLiteral(teamIds),
+            pgArrayLiteral(scopeIds),
+            pgArrayLiteral(req.sportKeys),
             wantGuardians,
             wantAdults,
-            uuidArray(userIds),
-            uuidArray(userIds),
+            pgArrayLiteral(userIds),
+            pgArrayLiteral(userIds),
           ],
         ),
       );
@@ -167,7 +165,7 @@ export const contactPhones = api(
         em.execute<{ user_id: string; phone: string }[]>(
           `SELECT user_id::text AS user_id, phone FROM guardians
             WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND user_id = ANY(?::uuid[]) AND phone IS NOT NULL AND phone <> ''`,
-          [uuidArray(ids)],
+          [pgArrayLiteral(ids)],
         ),
       );
       return {

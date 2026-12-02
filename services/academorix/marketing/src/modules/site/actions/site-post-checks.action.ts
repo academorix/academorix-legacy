@@ -7,7 +7,7 @@ import {
   type SiteDocument,
   type SiteDocumentV2,
 } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { withTenant, pgArrayLiteral } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
@@ -95,9 +95,6 @@ export function postLinksOf(
   return [...out];
 }
 
-const pgArray = (xs: readonly string[]): string =>
-  `{${xs.map((x) => `"${x.replace(/(["\\])/g, "\\$1")}"`).join(",")}}`;
-
 /**
  * The post links of `doc` whose post is gone, as the last check recorded. Fails open on a read
  * error (nothing is flagged on a doubt).
@@ -113,7 +110,7 @@ export async function gonePostsOf(
       em.execute<{ url: string }[]>(
         `SELECT url FROM site_post_checks
           WHERE tenant_id = ?::uuid AND state = 'gone' AND url = ANY(?::text[])`,
-        [tid(em), pgArray(links)],
+        [tid(em), pgArrayLiteral(links)],
       ),
     );
     return new Set(rows.map((r) => r.url));
@@ -148,7 +145,7 @@ export async function checkSitePosts(
   const before = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute<{ url: string; state: string }[]>(
       `SELECT url, state FROM site_post_checks WHERE tenant_id = ?::uuid AND url = ANY(?::text[])`,
-      [tid(em), pgArray(links)],
+      [tid(em), pgArrayLiteral(links)],
     ),
   );
   const was = new Map(before.map((r) => [r.url, r.state]));

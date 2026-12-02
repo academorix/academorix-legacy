@@ -49,7 +49,7 @@ cache (`useSwitchTenant`), one that composes another hook or client state (`useE
 `why`. `services/endpoints.json` holds the moved domains' entries until encore-compose emits the whole
 registry (row 14.22).
 
-To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm gen`,
+To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm academorix gen api`,
 replace the hand-written hooks with a re-export, and lower the query-key baseline
 (`pnpm academorix check query-keys packages/academorix/api/src --write`).
 
@@ -78,10 +78,10 @@ generated client functions behind it and whether it is an idempotent write. The 
 
 The parts keep the signatures because they narrow the wire types (branded ids, closed unions, read
 models shaped for a screen); the generated Encore client only has the widened ones. To add a method:
-declare it in its domain's `*Api` interface, add its route, then run `pnpm gen`. A new domain
+declare it in its domain's `*Api` interface, add its route, then run `pnpm academorix gen api`. A new domain
 file needs nothing else: an exported interface whose name ends in `Api` is picked up.
 
-`pnpm gen:check` fails when a committed file is stale and names the stage. The generator
+`pnpm academorix gen api --check` fails when a committed file is stale and names the stage. The generator
 also refuses a routed method that no part declares, a method declared by two parts, an optional or
 generic member, and a route table that is not spread into `HTTP_ROUTES`.
 
@@ -89,7 +89,7 @@ generic member, and a route table that is not spread into `HTTP_ROUTES`.
 
 ```bash
 pnpm gen                                    # from the repo root: Encore client, contract, hooks + Refine map (commit them)
-pnpm gen:check                              # names each stage whose committed output is stale (CI: full-checks)
+pnpm academorix gen api --check                              # names each stage whose committed output is stale (CI: full-checks)
 pnpm --filter @academorix/api test          # unit tests (vitest)
 pnpm --filter @academorix/api coverage      # API coverage report (scripts/api-coverage.ts)
 pnpm --filter @academorix/api smoke:http    # HTTP smoke run (scripts/smoke-http.ts)

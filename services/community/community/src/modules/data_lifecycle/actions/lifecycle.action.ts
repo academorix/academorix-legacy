@@ -4,7 +4,7 @@ import {
   communityRetention,
   communitySettings,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -1414,7 +1414,6 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
           em.find(PostRow, { authorUserId: msg.userId as never }),
         )
       : [];
-    const pg = (ids: readonly string[]) => `{${ids.join(",")}}`;
     // Kept as a row; kept with its media; taken out of sight now; kept 7 years, not 2.
     const keepRows = mine.filter(
       (m) =>
@@ -1469,16 +1468,16 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
                         AND id = ANY(?::uuid[]) RETURNING id)
          SELECT count(*)::int AS n FROM k`,
         [
-          pg(keepMedia),
-          pg(keepMedia),
-          pg(hide),
-          pg(hide),
-          pg(hide),
-          pg(hide),
-          pg(minorYears),
+          pgArrayLiteral(keepMedia),
+          pgArrayLiteral(keepMedia),
+          pgArrayLiteral(hide),
+          pgArrayLiteral(hide),
+          pgArrayLiteral(hide),
+          pgArrayLiteral(hide),
+          pgArrayLiteral(minorYears),
           t,
           u,
-          pg(keepRows.map((m) => m.id)),
+          pgArrayLiteral(keepRows.map((m) => m.id)),
         ],
       );
       const [{ n: deletedPosts } = { n: 0 }] = await em.execute<{ n: number }[]>(
@@ -1487,7 +1486,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
                          RETURNING id)
          ${DEPENDENTS}
          SELECT count(*)::int AS n FROM gone`,
-        [t, u, pg(keepRows.map((m) => m.id)), t, t, t, t, t],
+        [t, u, pgArrayLiteral(keepRows.map((m) => m.id)), t, t, t, t, t],
       );
       const [{ n: comments } = { n: 0 }] = await em.execute<{ n: number }[]>(
         `WITH a AS (UPDATE comments SET author_name = 'Deleted user'

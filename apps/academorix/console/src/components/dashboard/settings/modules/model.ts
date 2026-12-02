@@ -1,4 +1,4 @@
-import type { ModuleKey } from "@academorix/api";
+import type { ModuleInstallState, ModuleKey, ModuleRequirementRow } from "@academorix/api";
 import type { AiPermissionId } from "@academorix/domain";
 
 /*
@@ -102,20 +102,46 @@ export function moduleSettingKeys(module: ModuleKey, all: readonly string[]): st
 
 /**
  * A module's state for this academy: on, not in the plan, or off (the plan allows it but the
- * business type, Academorix or this build has it off). `planModules` is null while the plan is
+ * business type, Academorix or this build has it off). Every module is installed (ACA-2564): one
+ * switched on that still owes a blocking requirement is "needsSetup" ("Installed, needs setup"),
+ * and one waiting for Academorix's own part is "coming". `planModules` is null while the plan is
  * unknown (config unavailable): an off module is then just "off".
  */
-export type ModuleState = "on" | "notInPlan" | "off";
+export type ModuleState = "on" | "needsSetup" | "coming" | "notInPlan" | "off";
 
+/** The install state (`moduleInstall` in @academorix/api) as the page's state word. */
+const FROM_INSTALL: Readonly<Record<ModuleInstallState, ModuleState>> = {
+  active: "on",
+  needs_setup: "needsSetup",
+  coming: "coming",
+  off: "off",
+  not_in_plan: "notInPlan",
+};
+
+/**
+ * The state shown. With `install` (the server's answers read through `moduleInstall`), that state;
+ * without it, the switch and the plan alone, as before the Requirements centre.
+ */
 export function moduleState(
   module: string,
   on: boolean,
   planModules: readonly string[] | null,
+  install?: ModuleInstallState | null,
 ): ModuleState {
+  if (install) return FROM_INSTALL[install];
   if (on) return "on";
   if (planModules && !planModules.includes(module)) return "notInPlan";
   return "off";
 }
+
+/** The order of the left list: what runs, then what needs setup, then what is coming, then the rest. */
+const STATE_RANK: Readonly<Record<ModuleState, number>> = {
+  on: 0,
+  needsSetup: 1,
+  coming: 2,
+  notInPlan: 3,
+  off: 3,
+};
 
 export interface ModuleRow<K extends string = ModuleKey> {
   key: K;
@@ -123,7 +149,10 @@ export interface ModuleRow<K extends string = ModuleKey> {
   state: ModuleState;
 }
 
-/** The left list: modules that are on first, then the rest, each by name in the reader's language. */
+/**
+ * The left list: modules that are on first, then those that need setup, then those coming, then
+ * the rest, each by name in the reader's language.
+ */
 export function moduleRows<K extends string>(
   keys: readonly K[],
   label: (key: K) => string,
@@ -134,8 +163,7 @@ export function moduleRows<K extends string>(
   return keys
     .map((key) => ({ key, label: label(key), state: state(key) }))
     .sort(
-      (a, b) =>
-        Number(b.state === "on") - Number(a.state === "on") || collator.compare(a.label, b.label),
+      (a, b) => STATE_RANK[a.state] - STATE_RANK[b.state] || collator.compare(a.label, b.label),
     );
 }
 
@@ -187,4 +215,17 @@ export function moduleLauncherActions<T extends LauncherSource>(
       out.push({ item, kind: "create", href: item.create.href });
   }
   return out;
+}
+
+/**
+ * Where a module's requirement is finished (ACA-2564): its row in the Requirements centre while
+ * the academy still owes it (`/settings/requirements#<key>`, the centre's deep link), else null.
+ * Academorix's own part and the families' consents have no academy action, so no link.
+ */
+export function requirementHref(row: ModuleRequirementRow): string | null {
+  const key = row.requirement.register;
+  if (row.requirement.source !== "register" || !key) return null;
+  return row.status === "to_do" || row.status === "in_review"
+    ? `/settings/requirements#${key}`
+    : null;
 }

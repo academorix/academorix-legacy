@@ -1,4 +1,4 @@
-// node --test packages/academorix/cli/__tests__/gen/locale-coverage-baseline.test.mjs  (pnpm locales:baseline:test)
+// node --test packages/academorix/cli/__tests__/gen/locale-coverage-baseline.test.mjs  (pnpm academorix test gen)
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";

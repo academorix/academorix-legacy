@@ -15,8 +15,14 @@ import { api } from "encore.dev/api";
 import { error as logError, warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 import { getAuthData } from "~encore/auth";
-import { config, tenancy } from "~encore/clients";
+import { config, tenancy, video_allowance } from "~encore/clients";
 import { flags } from "../functions/flag-reads.function";
+import { logDeprecatedUsageAlias, videoUsageCarved } from "../functions/video-usage-carve.function";
+import {
+  packVideosLeft,
+  refundPackVideos,
+  spendPackVideos,
+} from "../functions/video-packs.function";
 
 import type { AuditInput } from "#lib/audit";
 import type { AuthData } from "#lib/auth-data";
@@ -64,6 +70,13 @@ import {
  * `VIDEO_RESERVATION_TTL_MS` (the video service lost the job) is given back as `failed` by the
  * hourly `ai-video-reservation-expiry` job, pack videos included. 80% / 100% alerts go to owners and admins for this pool
  * on its own (`ai_credit_alerts.pool = 'video'`), numbers only.
+ *
+ * Carve (ACA-2797): the ledger moves to services/vision/video-allowance (`video_usage`), behind
+ * `carve.ai_video_usage.enabled` (global, off everywhere). Off: everything here runs as above. On:
+ * reserve / settle / release / the operator's footage view are one-release aliases of
+ * `video-allowance.*Usage` (deprecation log), `videoMonth` reads there, `ai.exportVideoUsage`
+ * hands each academy's rows over once (stamping `carved_at`), and the hourly expiry here gives
+ * back only rows that were never handed over.
  */
 
 type Tenant = AuthData & { tenantID: string };
@@ -159,7 +172,7 @@ export async function videosThisMonth(
 
 async function packsLeft(): Promise<number> {
   try {
-    return (await tenancy.videoTopUpBalanceOf()).remaining;
+    return await packVideosLeft();
   } catch {
     return 0;
   }
@@ -217,7 +230,7 @@ async function maybeVideoAlert(a: Tenant, academyCap: number | null, allowance: 
 /** Give a job's pack videos back to tenancy (idempotent there); a failure is logged. */
 async function refundPacks(refId: string) {
   try {
-    await tenancy.refundVideoTopUp({ refId });
+    await refundPackVideos({ refId });
   } catch (e) {
     warn("video pack videos not given back", {
       ref: refId,
@@ -247,8 +260,14 @@ export const VIDEO_RESERVATION_TTL_MS = 48 * 60 * 60 * 1000;
  * Give back one academy's reservations older than the TTL: released as `failed`, pack videos
  * refunded (tenancy refunds each job once), audited. Returns how many were given back.
  */
-export async function expireVideoReservations(tenantID: string, now = new Date()) {
+export async function expireVideoReservations(
+  tenantID: string,
+  now = new Date(),
+  uncarvedOnly = false,
+) {
   const cutoff = new Date(now.getTime() - VIDEO_RESERVATION_TTL_MS);
+  // With the carve on, a row handed to video-allowance is expired there (ACA-2797), not here.
+  const carvedRows = uncarvedOnly ? " AND carved_at IS NULL" : "";
   const expired = await withTenant(await getOrm(), { tenantID }, (em) =>
     em.execute<
       {
@@ -260,7 +279,7 @@ export async function expireVideoReservations(tenantID: string, now = new Date()
       }[]
     >(
       `UPDATE ai_video_usage SET status = 'released', release_reason = 'failed', released_at = ?
-        WHERE status = 'reserved' AND created_at < ?
+        WHERE status = 'reserved' AND created_at < ?${carvedRows}
         RETURNING ref_id, minutes, videos, plan_videos, top_up_videos`,
       [now, cutoff],
     ),
@@ -278,7 +297,7 @@ export async function expireVideoReservations(tenantID: string, now = new Date()
     };
     if (row.topUpVideos > 0) {
       try {
-        await tenancy.refundVideoTopUp({ refId: row.refId }, { authData: a });
+        await refundPackVideos({ refId: row.refId }, { authData: a });
       } catch (e) {
         warn("video pack videos not given back", {
           ref: row.refId,
@@ -299,6 +318,7 @@ export async function expireVideoReservations(tenantID: string, now = new Date()
 export const expireVideoReservationsAll = api(
   { expose: false, method: "POST", path: "/internal/ai/video/expire-reservations" },
   async (): Promise<{ tenants: number; released: number }> => {
+    const uncarvedOnly = await videoUsageCarved();
     const orm = await getOrm();
     const ids =
       // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
@@ -313,7 +333,7 @@ export const expireVideoReservationsAll = api(
     const out = { tenants: 0, released: 0 };
     for (const tenantID of ids) {
       try {
-        const n = await expireVideoReservations(tenantID);
+        const n = await expireVideoReservations(tenantID, new Date(), uncarvedOnly);
         if (n) out.tenants++;
         out.released += n;
       } catch (e) {
@@ -338,6 +358,13 @@ export const reserveVideo = api(
   async (req: { refId: string; minutes: number }): Promise<VideoReservationWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (await videoUsageCarved()) {
+        logDeprecatedUsageAlias({
+          alias: "ai.reserveVideo",
+          target: "video-allowance.reserveVideoUsage",
+        });
+        return video_allowance.reserveVideoUsage({ refId: req.refId, minutes: req.minutes });
+      }
       const refId = refOf(req.refId);
       if (!Number.isFinite(req.minutes) || req.minutes <= 0 || req.minutes > MAX_VIDEO_MINUTES)
         throw coded.invalidArgument(
@@ -404,9 +431,9 @@ export const reserveVideo = api(
       // Pack videos are spent after the row exists; a race that leaves the job unpaid gives the
       // reservation back (and any pack videos it did take) and refuses the job.
       if (row.topUpVideos > 0) {
-        const spent = await tenancy
-          .spendVideoTopUp({ refId, count: row.topUpVideos })
-          .catch(() => ({ spent: 0 }));
+        const spent = await spendPackVideos({ refId, count: row.topUpVideos }).catch(() => ({
+          spent: 0,
+        }));
         if (spent.spent < row.topUpVideos) {
           await withTenant(orm, a, (em) => releaseRow(em, refId, "unpaid", new Date()));
           await refundPacks(refId);
@@ -433,6 +460,13 @@ export const settleVideo = api(
   async (req: { refId: string }): Promise<VideoReservationWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (await videoUsageCarved()) {
+        logDeprecatedUsageAlias({
+          alias: "ai.settleVideo",
+          target: "video-allowance.settleVideoUsage",
+        });
+        return video_allowance.settleVideoUsage({ refId: req.refId });
+      }
       const refId = refOf(req.refId);
       const orm = await getOrm();
       const r = await withTenant(orm, a, async (em) => {
@@ -466,6 +500,13 @@ export const releaseVideo = api(
   async (req: { refId: string; reason: string }): Promise<VideoReservationWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (await videoUsageCarved()) {
+        logDeprecatedUsageAlias({
+          alias: "ai.releaseVideo",
+          target: "video-allowance.releaseVideoUsage",
+        });
+        return video_allowance.releaseVideoUsage({ refId: req.refId, reason: req.reason });
+      }
       const refId = refOf(req.refId);
       if (!(VIDEO_RELEASE_REASONS as readonly string[]).includes(req.reason))
         throw coded.invalidArgument(
@@ -508,6 +549,8 @@ export async function videoMonth(a: Tenant): Promise<{
   academyCap: number | null;
   packsLeft: number;
 }> {
+  // With the carve on the ledger is video-allowance's (ACA-2797): read the month there.
+  if (await videoUsageCarved()) return video_allowance.videoUsageMonth();
   const [allowance, academyCap, left] = [
     await videoAllowance(),
     await academyVideoCap(a.tenantID),
@@ -525,6 +568,14 @@ export async function videoMonth(a: Tenant): Promise<{
 }
 
 // --- operator: footage hours per academy (V21 / VD-3, ACA-857) ------------------------------
+
+/** True when the academy's rows were handed to video-allowance (ACA-2797; inside withTenant). */
+async function handedOver(em: EntityManager): Promise<boolean> {
+  const rows = await em.execute<{ one: number }[]>(
+    "SELECT 1 AS one FROM ai_video_usage WHERE carved_at IS NOT NULL LIMIT 1",
+  );
+  return rows.length > 0;
+}
 
 /** The academies' names, or none when tenancy can't answer (the rows keep an empty name). */
 type TenantNames = { tenants: { id: string; name: string }[] };
@@ -562,7 +613,7 @@ async function planAndContractOf(tenantID: string): Promise<{
 async function packsLeftOf(tenantID: string): Promise<number> {
   try {
     const as = { authData: authAs({ tenantID, name: "Video Analytics" }) };
-    return (await tenancy.videoTopUpBalanceOf(as)).remaining;
+    return await packVideosLeft(as);
   } catch {
     return 0;
   }
@@ -582,6 +633,18 @@ export const aiVideoFootageOperator = api(
       videoOperatorOnly();
       const now = new Date();
       const orm = await getOrm();
+      // With the carve on (ACA-2797) video-allowance answers for the academies whose rows it holds;
+      // this view adds only the academies whose rows were never handed over.
+      const carved = await videoUsageCarved();
+      let moved: VideoFootageAcademyWire[] = [];
+      if (carved) {
+        logDeprecatedUsageAlias({
+          alias: "ai.aiVideoFootageOperator",
+          target: "video-allowance.videoUsageFootageOperator",
+        });
+        moved = (await video_allowance.videoUsageFootageOperator()).academies;
+      }
+      const movedIds = new Set(moved.map((r) => r.tenantId));
       const ids =
         // guard-queries: global known_tenants is the platform's academy index, read for the operator's roll-up
         (
@@ -594,10 +657,13 @@ export const aiVideoFootageOperator = api(
         ).map((r) => toPublicId("tenant", r.tenant_id));
       const academies: VideoFootageAcademyWire[] = [];
       for (const tenantId of ids) {
+        if (movedIds.has(tenantId)) continue;
         try {
-          const sums = await withTenant(orm, { tenantID: tenantId }, (em) =>
-            videosThisMonth(em, now),
-          );
+          const sums = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+            if (carved && (await handedOver(em))) return null;
+            return videosThisMonth(em, now);
+          });
+          if (!sums) continue;
           // An academy that started no video this month is never close: skip its plan reads.
           if (sums.used <= 0) continue;
           const { allowance, contract } = await planAndContractOf(tenantId);
@@ -633,6 +699,7 @@ export const aiVideoFootageOperator = api(
         for (const s of tenants) names.set(s.id, s.name);
       }
       for (const r of academies) r.name = names.get(r.tenantId) ?? "";
+      academies.push(...moved);
       academies.sort(compareFootage);
       return {
         month: aiCreditMonth(now),
@@ -641,5 +708,112 @@ export const aiVideoFootageOperator = api(
         closePercent: FOOTAGE_CLOSE_PERCENT,
         academies,
       };
+    }),
+);
+
+// --- carve: hand an academy's rows to video-allowance (ACA-2797) -----------------------------
+
+/** One video job as ai holds it, for the carve's copy (ids and counts only). */
+export interface VideoUsageExportJob {
+  id: string;
+  /** Who started the job, as the raw user uuid the column holds (the copy keeps it as is). */
+  userUuid: string;
+  refId: string;
+  minutes: number;
+  videos: number;
+  planVideos: number;
+  topUpVideos: number;
+  /** reserved | settled | released */
+  status: string;
+  /** failed | cancelled | unpaid (released rows only). */
+  releaseReason: string | null;
+  createdAt: string;
+  settledAt: string | null;
+  releasedAt: string | null;
+}
+
+/** One Video Analytics 80% / 100% notice already sent (`ai_credit_alerts`, pool 'video'). */
+export interface VideoUsageExportAlert {
+  id: string;
+  /** YYYY-MM (UTC). */
+  month: string;
+  threshold: number;
+  sentAt: string;
+}
+
+export interface VideoUsageExport {
+  jobs: VideoUsageExportJob[];
+  alerts: VideoUsageExportAlert[];
+}
+
+const isoOf = (d: Date | string | null): string | null => (d ? new Date(d).toISOString() : null);
+
+/**
+ * Internal (video-allowance, ACA-2797): the caller's academy's video jobs and this pool's sent
+ * notices, for the carve's copy. Read as the academy (RLS: no other academy's row can come back);
+ * stamps `carved_at` on the jobs it hands over. Refused with the carve off, so nothing is handed
+ * over (or stamped) before the switch. Ids and counts only.
+ */
+export const exportVideoUsage = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/ai/video/export" },
+  async (): Promise<VideoUsageExport> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!(await videoUsageCarved()))
+        throw coded.failedPrecondition(
+          "ai_video_usage_not_carved",
+          "the Video Analytics usage still runs in ai",
+        );
+      return withTenant(await getOrm(), a, async (em) => {
+        const jobs = await em.execute<
+          {
+            id: string;
+            user_id: string;
+            ref_id: string;
+            minutes: number | string;
+            videos: number | string;
+            plan_videos: number | string;
+            top_up_videos: number | string;
+            status: string;
+            release_reason: string | null;
+            created_at: Date | string;
+            settled_at: Date | string | null;
+            released_at: Date | string | null;
+          }[]
+        >(
+          `UPDATE ai_video_usage SET carved_at = COALESCE(carved_at, now())
+           RETURNING id::text AS id, user_id::text AS user_id, ref_id, minutes, videos,
+                     plan_videos, top_up_videos, status, release_reason, created_at, settled_at,
+                     released_at`,
+        );
+        const alerts = await em.execute<
+          { id: string; month: string; threshold: number | string; sent_at: Date | string }[]
+        >(
+          `SELECT id::text AS id, month, threshold, sent_at
+             FROM ai_credit_alerts WHERE pool = 'video'`,
+        );
+        return {
+          jobs: jobs.map((j) => ({
+            id: j.id,
+            userUuid: j.user_id,
+            refId: j.ref_id,
+            minutes: Number(j.minutes),
+            videos: Number(j.videos),
+            planVideos: Number(j.plan_videos),
+            topUpVideos: Number(j.top_up_videos),
+            status: j.status,
+            releaseReason: j.release_reason,
+            createdAt: isoOf(j.created_at) ?? "",
+            settledAt: isoOf(j.settled_at),
+            releasedAt: isoOf(j.released_at),
+          })),
+          alerts: alerts.map((r) => ({
+            id: r.id,
+            month: r.month,
+            threshold: Number(r.threshold),
+            sentAt: isoOf(r.sent_at) ?? "",
+          })),
+        };
+      });
     }),
 );

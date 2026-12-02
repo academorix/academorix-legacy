@@ -28,10 +28,13 @@
 // deployed). An asset only one language loads is part of that language's download too (CTO ruling,
 // 28 Nov 2026): the Noto Sans SC stylesheet, loaded with zh-Hans only, counts as zh-Hans's, never in
 // the shared total (bundle-meta.ts `LANGUAGE_ASSETS` lists it with its language; no budget number
-// changed). No metadata, or metadata from another build: the check fails. Separately, every
-// catalogue chunk, English's included, must load on demand: none may be in the first load
-// (dist/index.html) or reachable from the entry by static imports (lib/i18n.tsx loads the active
-// language and English, behind the boot splash).
+// changed). No metadata, or metadata from another build: the check fails. Separately, the strings
+// load by namespace (2 Dec 2026, ACA-3042; apps/academorix/console/src/build/catalog-namespaces.plugin.ts):
+// exactly one catalogue chunk is in the first load, English's shell namespace (`ns:shell`, what the
+// first screen paints with; index.html modulepreloads it, so it counts in the initial size), and it
+// must be there, so English paints with no round trip after the entry. Every other catalogue chunk
+// (the route namespaces, every other language, help, stories) loads on demand: none may be in the
+// first load (dist/index.html) or reachable from the entry by static imports.
 // The numbers live in console-bundle-budget.json (with their history). Owner decision 2026-10-18
 // (row 3.8): the initial budget is locked at the current size and goes down 5% per console release.
 // `pnpm academorix release version` runs --ratchet, so the "Version Packages" PR carries the new, lower
@@ -78,9 +81,9 @@ export function effective(budget, date) {
   // Fail closed: a temporary block that cannot say when it ends or what comes back must not keep the raised budget.
   const real = (d) => {
     if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
-    const t = new Date(`${d}T00:00:00Z`);
+    const day = new Date(`${d}T00:00:00Z`);
     // Round trip: Date.parse accepts a day that does not exist (2026-02-30 becomes 2 March).
-    return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+    return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === d;
   };
   const num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
   if (!real(t.until) || !num(t.restore?.initialGzip) || !num(t.restore?.totalGzip))
@@ -160,9 +163,18 @@ export function catalogAccount(meta, gzipOf) {
   };
 }
 
+/** The one catalogue chunk the first load carries: English's shell namespace. */
+export const FIRST_LOAD_CATALOG = { lang: SOURCE_LANGUAGE, kinds: ["ns:shell"] };
+
+const isFirstLoadCatalog = (catalog) =>
+  catalog.lang === FIRST_LOAD_CATALOG.lang &&
+  catalog.kinds.length === FIRST_LOAD_CATALOG.kinds.length &&
+  catalog.kinds.every((k, i) => k === FIRST_LOAD_CATALOG.kinds[i]);
+
 /**
- * Catalogue chunks in the first load. Every language's strings load on demand, English's too.
- * Also fails when the metadata names no catalogue at all (bundle-meta.ts no longer recognises them).
+ * Catalogue chunks in the wrong place: any catalogue in the first load but English's shell
+ * namespace, or English's shell namespace NOT in the first load (index.html must preload it). Also
+ * fails when the metadata names no catalogue at all (bundle-meta.plugin.ts no longer recognises them).
  */
 export function catalogProblems(meta, initialNames) {
   const graph = staticGraph(meta);
@@ -174,10 +186,34 @@ export function catalogProblems(meta, initialNames) {
     );
   for (const [file, { catalog }] of catalogs) {
     const name = bare(file);
-    if (initialNames.has(name) || graph.has(name))
-      problems.push(`${name} (${catalog.lang} ${catalog.kinds.join("+")}) is in the first load`);
+    const first = initialNames.has(name) || graph.has(name);
+    const label = `${name} (${catalog.lang} ${catalog.kinds.join("+")})`;
+    if (isFirstLoadCatalog(catalog)) {
+      if (!initialNames.has(name))
+        problems.push(`${label} is not preloaded by index.html (English's first paint would wait)`);
+    } else if (first) problems.push(`${label} is in the first load`);
   }
   return problems;
+}
+
+/**
+ * English's string namespaces by size (gzip): the shell (first load) and the largest route
+ * namespace, for the report.
+ */
+export function namespaceSizes(meta, gzipOf) {
+  const rows = Object.entries(meta.chunks)
+    .filter(([, c]) => c.catalog?.lang === SOURCE_LANGUAGE)
+    .flatMap(([file, c]) =>
+      c.catalog.kinds.length === 1 && c.catalog.kinds[0].startsWith("ns:")
+        ? [{ ns: c.catalog.kinds[0].slice(3), file: bare(file), gzip: gzipOf(bare(file)) }]
+        : [],
+    )
+    .sort((a, b) => b.gzip - a.gzip || a.ns.localeCompare(b.ns));
+  return {
+    count: rows.length,
+    shell: rows.find((r) => r.ns === "shell") ?? null,
+    largestRoute: rows.find((r) => r.ns !== "shell") ?? null,
+  };
 }
 
 /** Why `meta` cannot describe this dist/ (another build's, or none): null when it does. */
@@ -254,6 +290,7 @@ function measure() {
   // Without metadata for this build nothing is left out: the total counts every language.
   m.catalogs = m.metaProblem ? null : catalogAccount(meta, (name) => m.sizes.get(name) ?? 0);
   m.catalogProblems = m.metaProblem ? [] : catalogProblems(meta, initialNames);
+  m.namespaces = m.metaProblem ? null : namespaceSizes(meta, (name) => m.sizes.get(name) ?? 0);
   m.countedGzip = m.totalGzip - (m.catalogs?.leftOutGzip ?? 0);
   return m;
 }
@@ -310,6 +347,13 @@ function main() {
         `${c.leftOut.length} left out (${kib(c.leftOutGzip)}: ${c.leftOut.map((g) => g.lang).join(", ")})`,
     );
   } else console.log(`  languages  every catalogue counted: ${m.metaProblem}`);
+  if (m.namespaces?.count) {
+    const n = m.namespaces;
+    const row = (r) => (r ? `${r.ns} ${kib(r.gzip)} (${r.file})` : "none");
+    console.log(
+      `  strings    en: ${n.count} namespaces; shell ${row(n.shell)}; largest route namespace ${row(n.largestRoute)}`,
+    );
+  }
   console.log(
     `  largest    ${m.largest.name}  gzip ${kib(m.largest.gzip)}  (budget ${kib(BUDGET.largestChunkGzip)})`,
   );
@@ -358,7 +402,7 @@ function main() {
     return 1;
   }
   console.log(
-    "Within budget; route sections hold (none loads first, none imports another); every translation loads on demand.",
+    "Within budget; route sections hold (none loads first, none imports another); only English's shell strings load first.",
   );
   return 0;
 }

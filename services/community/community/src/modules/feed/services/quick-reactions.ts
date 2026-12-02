@@ -16,7 +16,7 @@ import {
   QUICK_REACTIONS_FLAG,
   type QuickReactionsWire,
 } from "../../../../../../platform/service-kit/quick-reactions";
-import { recordAudit } from "../../../../../../academorix/messaging/src/modules/messaging/functions/audit-publish.function";
+import { recordAudit } from "../../community/functions/audit-publish.function";
 import { idemScope, idempotencyStore } from "../../community/services/cache.service";
 import { gatedCaller } from "../../access/services/gate.service";
 import {

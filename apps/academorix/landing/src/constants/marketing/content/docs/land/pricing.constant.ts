@@ -33,15 +33,11 @@ import {
   FOUNDING_OFFER_KEY,
   MOST_POPULAR_PLAN,
   PLAN_CATALOGUE,
-  TRIAL_DAYS,
   TRIAL_PLAN,
-  AI_TOKEN_CREDITS_PER_MONTH,
-  METERS,
   priceBookVersionAt,
   quotableVersionAt,
   quotedMonthlyMinor,
   quotedPeriodMinor,
-  VIDEO_PACKS,
   isAddOnComing,
   type AcademyPlanId,
   type AddOnId,
@@ -56,7 +52,6 @@ import {
   EXTRA_STAFF,
   exampleHasAdjustment,
 } from "../../../prices/example.constant";
-import { formatFeeBps } from "../../../prices/percent.constant";
 import {
   isAddOnNotConfigured,
   isChannelNotConfigured,
@@ -76,6 +71,7 @@ import type {
   PricingPlan,
   ShipStatus,
 } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 import { NOT_ON_SALE } from "./addons-prices.constant";
 
 /* ------------------------------------------------------------------------ prices and limits */
@@ -126,16 +122,23 @@ const storageGb = (plan: AcademyPlanId): number | null => {
 const n = (value: number) => value.toLocaleString("en-US");
 const count = (value: number, one: string, many: string) =>
   `${n(value)} ${value === 1 ? one : many}`;
+/** A plan value's token and its noun, the noun chosen by the plan tables' figure. */
+const countOf = (key: string, value: number, one: string, many: string) =>
+  `${planValue(key)} ${value === 1 ? one : many}`;
 
 /** A plan's limits: the card's numeric fields and its summary line. */
 const limits = (plan: AcademyPlanId) => {
   const { athletes, branches, staffLogins } = ACADEMY_PLANS[plan].limits;
   const parts = [
-    athletes === null ? "unlimited athletes" : count(athletes, "athlete", "athletes"),
-    branches === null ? "unlimited branches" : count(branches, "branch", "branches"),
+    athletes === null
+      ? "unlimited athletes"
+      : countOf(`${plan}.athletes`, athletes, "athlete", "athletes"),
+    branches === null
+      ? "unlimited branches"
+      : countOf(`${plan}.branches`, branches, "branch", "branches"),
     staffLogins === null
       ? "unlimited staff logins"
-      : count(staffLogins, "staff login", "staff logins"),
+      : countOf(`${plan}.staff_logins`, staffLogins, "staff login", "staff logins"),
   ];
   return {
     limits: parts.join(" · "),
@@ -148,12 +151,14 @@ const limits = (plan: AcademyPlanId) => {
 /** The plan the free trial runs on, and its limits. */
 const TRIAL_PLAN_NAME = NAME(TRIAL_PLAN);
 const TRIAL_LIMITS = ACADEMY_PLANS[TRIAL_PLAN].limits;
-const TRIAL_ATHLETES = count(TRIAL_LIMITS.athletes ?? 0, "athlete", "athletes");
+const TRIAL_ATHLETES = countOf(
+  `${TRIAL_PLAN}.athletes`,
+  TRIAL_LIMITS.athletes ?? 0,
+  "athlete",
+  "athletes",
+);
 
-/** The largest self-serve plan: past it, the estimator says Enterprise. */
-const LARGEST = ACADEMY_PLANS.business.limits;
-const ENTERPRISE = ACADEMY_PLANS.enterprise;
-const ENTERPRISE_TERM = PLAN_CATALOGUE.enterprise.minimumTermMonths;
+const ENTERPRISE_TERM = planValue("enterprise.term_months");
 
 /** The VAT line every price display carries: Figentra is not VAT-registered. */
 export const VAT_NOTE = `No VAT charged: ${LEGAL_ENTITY.legalName} is not registered for VAT, so no Academorix price, plan or add-on carries VAT.`;
@@ -170,28 +175,6 @@ const ACADEMIES = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].organization.acad
  */
 const tok = (key: string) => priceTok(key);
 const tokAmount = (key: string) => amountTok(key);
-
-/** Small counts in words ("five academies"), as the boards write them. */
-const WORDS = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-  "eleven",
-  "twelve",
-];
-const word = (value: number) => WORDS[value] ?? n(value);
-const Word = (value: number) => {
-  const w = word(value);
-  return w.charAt(0).toUpperCase() + w.slice(1);
-};
 
 /** An add-on on a plan (`ADD_ONS`, the pricing catalogue). */
 const on = (id: AddOnId, plan: AcademyPlanId) => ADD_ONS[id].perPlan[plan];
@@ -212,11 +195,6 @@ const setupOf = (id: AddOnId): string => {
     if (a.kind === "price" && a.setup) return `addon.${id}.${plan}.setup`;
   }
   throw new Error(`${id} has no set-up fee`);
-};
-/** The add-on's units included with its price on a plan (payroll: 5 employees). */
-const unitsWith = (id: AddOnId, plan: AcademyPlanId): number => {
-  const a = on(id, plan);
-  return a.kind === "price" ? (a.includedUnits ?? 0) : 0;
 };
 /** The token of the add-on's price for each unit past those on a plan. */
 const perUnitOn = (id: AddOnId, plan: AcademyPlanId): string => {
@@ -271,13 +249,13 @@ const OWN_DOMAIN = (() => {
   return { amount: a.amount, aed: a.amount.AED };
 })();
 
-/** A basis-point fee as words: 150 → "1.5%". */
-const fee = (bps: number) => formatFeeBps(bps);
-const FEES = PLAN_IDS.map((p) => `${fee(ACADEMY_PLANS[p].payFeeBps)} on ${NAME(p)}`);
+/** A plan's card fee as a plan-value token and its sign: "{{plan:pro.fee_pct}}%" ("1%"). */
+const fee = (plan: AcademyPlanId) => `${planValue(`${plan}.fee_pct`)}%`;
+const FEES = PLAN_IDS.map((p) => `${fee(p)} on ${NAME(p)}`);
 const FEE_LIST = `${FEES.slice(0, -1).join(", ")} and ${FEES.at(-1)}`;
 
 /** The share above a plan's athletes that is never billed (5%), and the price past it. */
-const TOLERANCE = PLAN_CATALOGUE.starter.capacity.athleteTolerancePct;
+const TOLERANCE = planValue("plans.tolerance_pct");
 const OVERAGE_LINE = `${tok("plan.starter.overage")}, ${PLAN_IDS.slice(1, -1)
   .map((p) => tokAmount(`plan.${p}.overage`))
   .join(", ")} or ${tokAmount("plan.enterprise.overage")}`;
@@ -287,9 +265,8 @@ const overage = (plan: AcademyPlanId): PriceTable => ({
   ...PLAN_CATALOGUE[plan].athleteOverage,
 });
 
-/** Footage hours of Video Analytics a month on a plan. */
-const footageHours = (plan: AcademyPlanId) =>
-  PLAN_CATALOGUE[plan].allowances["video.footage_minutes"] / 60;
+/** Footage hours of Video Analytics a month on a plan (a plan-value token). */
+const footageHours = (plan: AcademyPlanId) => planValue(`${plan}.video_hours`);
 
 /* ---------------------------------------------------------------- comparison and add-ons */
 
@@ -314,22 +291,19 @@ const addOnCell = (id: AddOnId, plan: AcademyPlanId): boolean | string => {
       return "By contract";
     case "included":
       if (def.kind === "capacity") return "Unlimited";
-      return a.quantity && def.unitMeter ? `Included for ${n(a.quantity)}` : true;
+      return a.quantity && def.unitMeter
+        ? `Included for ${planValue(`addon.${id}.${plan}.included`)}`
+        : true;
     case "price":
       return a.includedUnits
-        ? `${tok(priceOn(id, plan))} for ${n(a.includedUnits)}`
+        ? `${tok(priceOn(id, plan))} for ${planValue(`addon.${id}.${plan}.included`)}`
         : tok(priceOn(id, plan));
   }
 };
 
-const payrollFor = (plan: AcademyPlanId) => {
-  const a = on("payroll", plan);
-  return a.kind === "included" ? (a.quantity ?? 0) : 0;
-};
-const apiFor = (plan: AcademyPlanId) => {
-  const a = on("developer_api", plan);
-  return a.kind === "included" ? (a.quantity ?? 0) : 0;
-};
+/** The employees payroll includes on a plan, and the developer API's requests (plan-value tokens). */
+const payrollFor = (plan: AcademyPlanId) => planValue(`addon.payroll.${plan}.included`);
+const apiFor = (plan: AcademyPlanId) => planValue(`addon.developer_api.${plan}.included`);
 
 const SUPPORT: Record<AcademyPlanId, { card: string; table: string }> = {
   starter: { card: "Email", table: "Email, 2 working days" },
@@ -447,7 +421,7 @@ const PLAN_CARD = (
   cta,
 });
 
-const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 /** "Start free trial" is never the lime action (owner, 15 Nov): always the secondary button. */
 const TRIAL_CTA = { label: TRIAL_LABEL, href: START_TRIAL_HREF, variant: "secondary" as const };
 const ADD_ONS_HREF = "/pricing/add-ons";
@@ -459,7 +433,7 @@ const PLANS_SECTION = {
   _key: "plans",
   anchor: "plans",
   eyebrow: "Plans",
-  title: `${Word(PLAN_IDS.length)} plans, sized to your academy`,
+  title: `${planValue("plans.count", "Word")} plans, sized to your academy`,
   annualMonthsCharged: ANNUAL_MONTHS_CHARGED,
   regions: [
     {
@@ -520,7 +494,7 @@ const PLANS_SECTION = {
     "Free for families to use",
   ],
   trialBand: {
-    title: `${TRIAL_DAYS} days free, on ${TRIAL_PLAN_NAME}`,
+    title: `${TRIAL_DAYS_TOKEN} days free, on ${TRIAL_PLAN_NAME}`,
     body: "Set up with your own teams and times. After the trial the academy is read-only until you choose a plan.",
     cta: { label: TRIAL_LABEL, href: START_TRIAL_HREF },
   },
@@ -765,12 +739,12 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
       {
         label: "Allowance",
         value: `${PLAN_IDS.slice(0, -1)
-          .map((p) => n(footageHours(p)))
-          .join(", ")} or ${n(footageHours("enterprise"))} footage hours a month, by plan`,
+          .map((p) => footageHours(p))
+          .join(", ")} or ${footageHours("enterprise")} footage hours a month, by plan`,
       },
       {
         label: "Then",
-        value: `${tok("meter.video.footage_minutes")} an hour, or ${n(VIDEO_PACKS.video_10h.footageHours)} hours for ${tok("pack.video_10h")}`,
+        value: `${tok("meter.video.footage_minutes")} an hour, or ${planValue("pack.video_10h.hours")} hours for ${tok("pack.video_10h")}`,
       },
       { label: "Needs", value: "Any plan" },
     ],
@@ -781,7 +755,7 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     facts: [
       {
         label: "Price",
-        value: `${tok(priceOn("payroll", "starter"))} on ${NAME("starter")}, ${tokAmount(priceOn("payroll", "pro"))} on ${NAME("pro")}, with ${n(unitsWith("payroll", "starter"))} employees`,
+        value: `${tok(priceOn("payroll", "starter"))} on ${NAME("starter")}, ${tokAmount(priceOn("payroll", "pro"))} on ${NAME("pro")}, with ${planValue("addon.payroll.starter.included")} employees`,
       },
       {
         label: "Then",
@@ -808,11 +782,11 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     facts: [
       {
         label: "Allowance",
-        value: `${n(apiFor("business"))} requests on ${NAME("business")}, ${n(apiFor("enterprise"))} on ${NAME("enterprise")}`,
+        value: `${apiFor("business")} requests on ${NAME("business")}, ${apiFor("enterprise")} on ${NAME("enterprise")}`,
       },
       {
         label: "Then",
-        value: `${tok("meter.api.requests")} per ${n(METERS["api.requests"].per)}`,
+        value: `${tok("meter.api.requests")} per ${planValue("meter.api.requests.per")}`,
       },
       { label: "Needs", value: needs("developer_api") },
     ],
@@ -1130,7 +1104,7 @@ const PRICING: PageDoc = {
   title: "Pricing",
   seo: {
     title: "Pricing",
-    description: `Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a ${TRIAL_DAYS}-day free trial. Coach, family and athlete apps in every plan.`,
+    description: `${planValue("plans.count", "Word")} plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a ${TRIAL_DAYS_TOKEN}-day free trial. Coach, family and athlete apps in every plan.`,
   },
   sections: [
     {
@@ -1139,7 +1113,7 @@ const PRICING: PageDoc = {
       eyebrow: "Pricing",
       title: "A bill you can read first",
       titleMark: "read first",
-      body: `Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start ${TRIAL_DAYS} days of every ${TRIAL_PLAN_NAME} feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.`,
+      body: `Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start ${TRIAL_DAYS_TOKEN} days of every ${TRIAL_PLAN_NAME} feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.`,
       ctas: [
         { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         TRIAL_CTA,
@@ -1277,12 +1251,12 @@ const PRICING: PageDoc = {
       anchor: "enterprise",
       eyebrow: "Enterprise",
       title: "Running schools, federations or several brands?",
-      body: `${NAME("enterprise")} starts at ${n(ENTERPRISE.limits.athletes ?? 0)} athletes and ${word(ACADEMIES("enterprise") ?? 0)} academies under one organization, with a named manager and terms agreed with you.`,
+      body: `${NAME("enterprise")} starts at ${planValue("enterprise.athletes")} athletes and ${planValue("enterprise.academies", "word")} academies under one organization, with a named manager and terms agreed with you.`,
       points: [
-        `${Word(ACADEMIES("enterprise") ?? 0)} academies and unlimited branches, more by contract`,
+        `${planValue("enterprise.academies", "Word")} academies and unlimited branches, more by contract`,
         "A named manager and a 4-hour response",
         "Guided onboarding with your data imported",
-        `A card fee of ${fee(ENTERPRISE.payFeeBps)} on family payments`,
+        `A card fee of ${fee("enterprise")} on family payments`,
         `A ${ENTERPRISE_TERM}-month minimum term`,
       ],
       cta: { label: "Talk to sales", href: "/contact" },
@@ -1324,7 +1298,7 @@ const PRICING: PageDoc = {
       agreed: "yearly price agreed",
       currentLabel: "Shown above",
       points: [
-        `Monthly prices; yearly billing charges ${word(ANNUAL_MONTHS_CHARGED)} months for twelve`,
+        `Monthly prices; yearly billing charges ${planValue("plans.annual_months", "word")} months for twelve`,
         "No VAT charged on Academorix plans",
         "Dinar and rial prices show three decimals, as they are charged",
       ],
@@ -1368,7 +1342,7 @@ const PRICING: PageDoc = {
       items: [
         {
           q: "What happens after the free trial?",
-          a: `The trial runs for ${TRIAL_DAYS} days on ${TRIAL_PLAN_NAME}, with no card. We remind you on day 10 and day 14. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.`,
+          a: `The trial runs for ${TRIAL_DAYS_TOKEN} days on ${TRIAL_PLAN_NAME}, with no card. We remind you on day ${planValue("trial.reminder_1")} and day ${planValue("trial.reminder_2")}. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.`,
         },
         {
           q: "What if we pass our plan's athletes?",
@@ -1491,7 +1465,7 @@ const PRICING_ADD_ONS: PageDoc = {
       note: "Estimate only, before card processing fees. Your quote is confirmed on the demo call.",
       overLimit: {
         title: "You're Enterprise-sized",
-        body: `More than ${LARGEST.branches} branches is an ${NAME("enterprise")} plan. We price it with you, based on your branches, programmes and rollout.`,
+        body: `More than ${planValue("business.branches")} branches is an ${NAME("enterprise")} plan. We price it with you, based on your branches, programmes and rollout.`,
         cta: { label: "Talk to sales", href: "/contact" },
       },
       cta: { label: "Get an exact quote", href: DEMO_HREF },
@@ -1575,22 +1549,22 @@ const PRICING_ADD_ONS: PageDoc = {
           rows: [
             perPlan("Athletes, on the busiest day", (p) => {
               const a = ACADEMY_PLANS[p].limits.athletes;
-              return a === null ? "Unlimited" : n(a);
+              return a === null ? "Unlimited" : planValue(`${p}.athletes`);
             }),
             perPlan(`Each athlete above the cap plus ${TOLERANCE}%`, (p) =>
               tok(`plan.${p}.overage`),
             ),
             perPlan("Academies", (p) => {
               const a = ACADEMIES(p);
-              return a === null ? "Unlimited" : n(a);
+              return a === null ? "Unlimited" : planValue(`${p}.academies`);
             }),
             perPlan("Branches", (p) => {
               const b = ACADEMY_PLANS[p].limits.branches;
-              return b === null ? "Unlimited" : n(b);
+              return b === null ? "Unlimited" : planValue(`${p}.branches`);
             }),
             perPlan("Staff logins", (p) => {
               const s = ACADEMY_PLANS[p].limits.staffLogins;
-              return s === null ? "Unlimited" : n(s);
+              return s === null ? "Unlimited" : planValue(`${p}.staff_logins`);
             }),
           ],
         },
@@ -1598,14 +1572,12 @@ const PRICING_ADD_ONS: PageDoc = {
           module: "Allowances each month",
           pictogram: "report",
           rows: [
-            perPlan("AI credits", (p) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0)),
-            perPlan("Storage", (p) => `${n(storageGb(p) ?? 0)} GB`),
-            perPlan("Video analysis, footage hours", (p) => n(footageHours(p))),
-            perPlan("SMS segments", (p) => n(PLAN_CATALOGUE[p].allowances.sms)),
-            perPlan(WHATSAPP_ALLOWANCE, (p) => n(PLAN_CATALOGUE[p].allowances.whatsapp)),
-            perPlan("Bulk and marketing email", (p) =>
-              n(PLAN_CATALOGUE[p].allowances["email.bulk"]),
-            ),
+            perPlan("AI credits", (p) => planValue(`${p}.ai_credits`)),
+            perPlan("Storage", (p) => `${planValue(`${p}.storage_gb`)} GB`),
+            perPlan("Video analysis, footage hours", (p) => footageHours(p)),
+            perPlan("SMS segments", (p) => planValue(`${p}.sms`)),
+            perPlan(WHATSAPP_ALLOWANCE, (p) => planValue(`${p}.whatsapp`)),
+            perPlan("Bulk and marketing email", (p) => planValue(`${p}.email_bulk`)),
             perPlan("Child safety and its messages", () => "Never counted"),
           ],
         },
@@ -1650,7 +1622,7 @@ const PRICING_ADD_ONS: PageDoc = {
           module: "Fees and support",
           pictogram: "report",
           rows: [
-            perPlan("Card fee on family payments", (p) => fee(ACADEMY_PLANS[p].payFeeBps)),
+            perPlan("Card fee on family payments", (p) => fee(p)),
             perPlan("Support", (p) => SUPPORT[p].table),
           ],
         },

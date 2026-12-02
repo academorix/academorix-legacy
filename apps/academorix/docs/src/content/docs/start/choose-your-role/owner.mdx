@@ -1,0 +1,122 @@
+---
+title: Getting started as an owner
+description: Set up your academy in the console, invite your team and go live.
+product: start
+section: choose-your-role
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "packages/academorix/iam/src/core/permissions/roles.ts"
+  - "apps/academorix/console/src/components/onboarding/academy-journey.tsx"
+  - "services/id/identity/src/modules/identity/services/auth.service.ts"
+permission: none
+shots:
+  - "console-structure"
+review: pending
+assistant: true
+---
+
+<WhoFor roles={["owner"]} />
+
+<RolePath
+  role="owner"
+  steps={[
+    { href: "/academorix/set-up/structure", minutes: 5 },
+    { href: "/academorix/set-up/seasons-and-teams", minutes: 5 },
+    { href: "/academorix/people/staff-and-credentials", minutes: 5 },
+    { href: "/academorix/settings-and-roles/roles", minutes: 6 },
+    { href: "/academorix/settings-and-roles/settings", minutes: 6 },
+    { href: "/pay/taking-payments/taking-payments", minutes: 6 },
+    { href: "/care/overview/who-can-see-what", minutes: 5 },
+  ]}
+/>
+
+As the owner you set up the academy in the **console**. Staff work there too; coaches, families
+and athletes use the mobile app. Your academy may use other words.
+
+<BeforeYouStart>
+
+- Your work email, to sign in and set up your passkey or two-step verification.
+- Your academy's name, logo and colour, and the plan you want.
+- The bank account that receives payouts, if you take card payments.
+
+</BeforeYouStart>
+
+## Your first day
+
+- Sign in with your work email, and add a passkey or two-step verification. Owners must add one, within 14 days by default.
+- Work through the setup checklist: your academy's details, your plan, a first team and the first invitations.
+- Set up your branches, seasons and teams before you invite many people.
+- Invite your staff, and choose a role for each person.
+
+## Every day
+
+- Check new registrations under **Registrations**.
+- Follow invoices and payments under **Finance**.
+- Keep staff access right: new people, changed roles and people who leave.
+
+## Your academy's address
+
+Each academy has its own address, such as `youracademy.academorix.com`. Bookmark it: it opens
+your academy's console directly. You can change the address later; the old one keeps working for
+90 days.
+
+## The setup checklist
+
+The console guides you through setup with a checklist. Each step can be done in any order, and
+you can finish later from any device:
+
+1. **Company details** and your **profile and branding**: your academy's name, logo and colour.
+2. **Choose a plan.**
+3. **Create your first team**, then **invite a coach**.
+4. **Add athletes**, one by one or by importing a CSV file.
+5. **Invite families**, so guardians can use the mobile app.
+6. **Set up card payments** and the bank account that receives payouts, if you take card payments.
+7. **Remove the sample data** once you are ready.
+
+<Callout title="Nothing reaches families before you go live">
+  Until your academy goes live, family invitations are held and card payments stay in test mode. You
+  can try everything with sample data first.
+</Callout>
+
+## Shape the academy
+
+Before you invite many people, set up how your academy is organised:
+
+<Screenshot id="console-structure" />
+
+- [Branches and regions](/academorix/set-up/structure)
+- [Seasons, age groups and teams](/academorix/set-up/seasons-and-teams)
+- [Sports and terminology](/academorix/set-up/sports-and-terminology)
+
+## Invite your team
+
+Invite staff by email from **Staff** and choose a role for each person. See
+[Staff, invitations and credentials](/academorix/people/staff-and-credentials) and
+[Roles and what each can do](/academorix/settings-and-roles/roles).
+
+## Keep your account safe
+
+Owners must add a passkey or two-step verification. See
+[Signing in and security](/start/sign-in/sign-in-and-security).
+
+## What only you do
+
+Billing and your plan, and transferring ownership, are the owner's. Settings changes are recorded in
+the audit log. If you belong to more than one academy, switch between them from your account menu.
+Safeguarding cases are read only by the academy's designated safeguarding lead rota, so being the
+owner doesn't open them (see [Who can see what](/care/overview/who-can-see-what)).
+
+## Who to ask
+
+- Your academy's admins: the day-to-day running of the academy.
+- Academorix support: your plan, billing, sign-in and anything that doesn't work. See [Contact support](/start/contact-support/contact-support).
+
+## If something doesn't work
+
+- **Family invitations haven't arrived.** Until your academy goes live they are held; nothing
+  reaches families before then.
+- **Card payments say test mode.** That is expected until you go live.
+- **I can't see a case or clinical notes.** Owners don't get them automatically, by design.
+- **I'm locked out.** See [Signing in](/start/troubleshooting/signing-in).

@@ -14,7 +14,7 @@ import {
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { code } from "../../../../../../care/safety/src/__tests__/test-world";
 import { idem } from "../../../../../service-kit/testing";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

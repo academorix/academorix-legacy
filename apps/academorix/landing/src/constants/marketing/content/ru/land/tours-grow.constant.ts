@@ -614,28 +614,29 @@ export const STRINGS: Record<string, string> = {
 
   "500 minutes stored, 10,000 delivered": "500 минут хранения, 10,000 доставлено",
 
-  "1,000 stored, 20,000 delivered": "1,000 хранения, 20,000 доставлено",
+  "{{plan:enterprise.stream_stored}} stored, {{plan:enterprise.stream_delivered}} delivered":
+    "{{plan:enterprise.stream_stored}} хранения, {{plan:enterprise.stream_delivered}} доставлено",
   "E-signatures": "Электронные подписи",
   "500 envelopes a month": "500 конвертов в месяц",
   "Run the people and the money": "Люди и деньги",
   "Pay runs, payslips and the WPS file": "Выплаты, расчётные листки и файл WPS",
 
-  "5 employees, then {{price:addon.payroll.pro.unit}} each":
-    "5 сотрудников, затем {{price:addon.payroll.pro.unit}} за каждого",
-  "5 employees, then {{price:addon.payroll.starter.unit}} each":
-    "5 сотрудников, затем {{price:addon.payroll.starter.unit}} за каждого",
+  "{{plan:addon.payroll.pro.included}} employees, then {{price:addon.payroll.pro.unit}} each":
+    "{{plan:addon.payroll.pro.included}} сотрудников, затем {{price:addon.payroll.pro.unit}} за каждого",
+  "{{plan:addon.payroll.starter.included}} employees, then {{price:addon.payroll.starter.unit}} each":
+    "{{plan:addon.payroll.starter.included}} сотрудников, затем {{price:addon.payroll.starter.unit}} за каждого",
 
-  "25, then {{price:addon.payroll.business.unit}} each":
-    "25, затем {{price:addon.payroll.business.unit}} за каждого",
-  "100, then {{price:addon.payroll.enterprise.unit}} each":
-    "100, затем {{price:addon.payroll.enterprise.unit}} за каждого",
+  "{{plan:addon.payroll.business.included}}, then {{price:addon.payroll.business.unit}} each":
+    "{{plan:addon.payroll.business.included}}, затем {{price:addon.payroll.business.unit}} за каждого",
+  "{{plan:addon.payroll.enterprise.included}}, then {{price:addon.payroll.enterprise.unit}} each":
+    "{{plan:addon.payroll.enterprise.included}}, затем {{price:addon.payroll.enterprise.unit}} за каждого",
   "Live on Business and Enterprise. Coming on Starter and Pro":
     "Работает на Business и Enterprise. Скоро на Starter и Pro",
   "Extra branch": "Дополнительный филиал",
   "Extra academy": "Дополнительная академия",
 
   "By contract": "По договору",
-  "5 included": "5 входит",
+  "{{plan:enterprise.academies}} included": "{{plan:enterprise.academies}} входит",
   "Extra staff login": "Дополнительный вход для сотрудника",
 
   "On the pitch": "На поле",
@@ -644,16 +645,17 @@ export const STRINGS: Record<string, string> = {
 
   "a connected athlete": "за подключённого спортсмена",
 
-  "100 included": "100 входит",
+  "{{plan:addon.wearables.enterprise.included}} included":
+    "{{plan:addon.wearables.enterprise.included}} входит",
   "then {{price:addon.wearables.enterprise.unit}}":
     "затем {{price:addon.wearables.enterprise.unit}}",
   "Match video review, in beta": "Разбор видео матчей, бета",
-  "2 hours": "2 часа",
+  "{{plan:starter.video_hours}} hours": "{{plan:starter.video_hours}} часа",
   "then {{price:meter.video.footage_minutes}} an hour":
     "затем {{price:meter.video.footage_minutes}} в час",
-  "4 hours": "4 часа",
-  "8 hours": "8 часов",
-  "24 hours": "24 часа",
+  "{{plan:pro.video_hours}} hours": "{{plan:pro.video_hours}} часа",
+  "{{plan:business.video_hours}} hours": "{{plan:business.video_hours}} часов",
+  "{{plan:enterprise.video_hours}} hours": "{{plan:enterprise.video_hours}} часа",
   "Showcase studio": "Студия витрины",
   "Cuts and collages from match video": "Нарезки и коллажи из видео матчей",
   "Price shown at checkout": "Цена показывается при оплате",
@@ -664,7 +666,8 @@ export const STRINGS: Record<string, string> = {
 
   "light (10 hours)": "лёгкий (10 часов)",
 
-  "12 month minimum term": "Минимальный срок 12 месяцев",
+  "{{plan:enterprise.term_months}} month minimum term":
+    "Минимальный срок {{plan:enterprise.term_months}} месяцев",
   "Coming outside Enterprise": "Скоро вне Enterprise",
   "Identity checks": "Проверка личности",
   "Optional, for adults. Checks a safeguarding rule requires are free":
@@ -676,8 +679,8 @@ export const STRINGS: Record<string, string> = {
 
   "For developers and growth": "Для разработчиков и роста",
   "API keys and a requests meter": "API-ключи и счётчик запросов",
-  "100,000 requests": "100,000 запросов",
-  "1,000,000 requests": "1,000,000 запросов",
+  "{{plan:business.api_requests}} requests": "{{plan:business.api_requests}} запросов",
+  "{{plan:enterprise.api_requests}} requests": "{{plan:enterprise.api_requests}} запросов",
   "Live where included": "Работает там, где входит в тариф",
   "Ads connector": "Рекламный коннектор",
   "Accounts, hashed audiences, lead forms": "Кабинеты, аудитории в виде хешей, лид-формы",
@@ -744,8 +747,8 @@ export const STRINGS: Record<string, string> = {
   [`Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps ${DL_EN.outside}`]: `Бухгалтерские сервисы: Xero и QuickBooks обрабатывают данные в США и сначала требуют разрешения владельца; запрос сотрудника на QuickBooks ждёт владельца, рядом переключатель, разрешающий приложения ${DL_RU.outside}`,
   "For developers": "Для разработчиков",
   "Your own tools can listen, and ask": "Ваши инструменты могут слушать и спрашивать",
-  "Webhooks are live. The developer API is included from Business, with 100,000 requests, and 1,000,000 on Enterprise.":
-    "Вебхуки работают. API для разработчиков входит с тарифа Business: 100,000 запросов, а на Enterprise 1,000,000.",
+  "Webhooks are live. The developer API is included from Business, with {{plan:business.api_requests}} requests, and {{plan:enterprise.api_requests}} on Enterprise.":
+    "Вебхуки работают. API для разработчиков входит с тарифа Business: {{plan:business.api_requests}} запросов, а на Enterprise {{plan:enterprise.api_requests}}.",
   "Signed outbound webhooks": "Подписанные исходящие вебхуки",
   "Events on your academy's records go to your endpoint, signed, with retries and a delivery log you can read. Pause an endpoint any time.":
     "События по записям вашей академии уходят на ваш адрес подписанными, с повторами и журналом доставки, который можно прочитать. Приостановить адрес можно в любой момент.",
@@ -756,8 +759,8 @@ export const STRINGS: Record<string, string> = {
   "Create keys in Developer, see the requests meter against your plan, and get 14 days' notice before a key stops.":
     "Создавайте ключи в разделе «Разработчик», смотрите счётчик запросов по вашему тарифу и получайте уведомление за 14 дней до остановки ключа.",
   "Keys by name, with an expiry and who made them": "Ключи с названиями, сроком действия и автором",
-  "A requests meter: 100,000 on Business, 1,000,000 on Enterprise":
-    "Счётчик запросов: 100,000 на Business, 1,000,000 на Enterprise",
+  "A requests meter: {{plan:business.api_requests}} on Business, {{plan:enterprise.api_requests}} on Enterprise":
+    "Счётчик запросов: {{plan:business.api_requests}} на Business, {{plan:enterprise.api_requests}} на Enterprise",
   "Private apps your academy built, with their own approval screen":
     "Частные приложения, созданные вашей академией, с собственным экраном одобрения",
   "Tenant and scope come from the session, never from a request":
@@ -936,7 +939,8 @@ export const STRINGS: Record<string, string> = {
   "Your crest and colours, free on every plan": "Ваш логотип и цвета, бесплатно на каждом тарифе",
   "Codes for coaches and families to join the app":
     "Коды, по которым тренеры и семьи подключаются к приложению",
-  "Pricing and the 15-day trial": "Цены и 15-дневный пробный период",
+  "Pricing and the {{plan:trial.days}}-day trial":
+    "Цены и {{plan:trial.days}}-дневный пробный период",
   "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done":
     "Выберите, как начать: импортируйте данные, начните с примерных данных или с нуля; карточка настройки на главной с 2 выполненными шагами из 6",
   "Import step 2 of 5: six columns of the athletes workbook, each with its sample, our field and Matched, Check or Left out, a day-first or month-first question, and Back or Check the rows":
@@ -1067,7 +1071,8 @@ export const STRINGS: Record<string, string> = {
   "Your crest, colours and look, free on every plan":
     "Ваш логотип, цвета и оформление, бесплатно на каждом тарифе",
   "Copy the set-up to a second site": "Копирование настроек на второй сайт",
-  "Plans, add-ons and the 15-day trial": "Тарифы, дополнения и 15-дневный пробный период",
+  "Plans, add-ons and the {{plan:trial.days}}-day trial":
+    "Тарифы, дополнения и {{plan:trial.days}}-дневный пробный период",
   "Import fixes, and the Assistant everywhere": "Исправления импорта и Ассистент везде",
   "Start with the file you already have": "Начните с файла, который у вас уже есть",
   "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or from the coach at training.":

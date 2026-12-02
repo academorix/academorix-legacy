@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
+import { invoiceMarkupFor, markupList, type InvoiceFacts } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
 export interface PaymentFailedEmailProps {
@@ -9,6 +10,11 @@ export interface PaymentFailedEmailProps {
   athleteName: string;
   /** Pre-formatted with `formatMoney`. */
   amount: string;
+  /**
+   * The amount due as integer minor units plus the ISO currency, and the ISO due date, for the
+   * Gmail Invoice markup (ACA-2874). Omitted: the email goes out without that markup.
+   */
+  invoice?: InvoiceFacts | null;
   /** Provider-safe reason ("Card declined"), never raw processor output. */
   reason: string;
   /** When the membership pauses if unpaid (dunning). */
@@ -267,6 +273,9 @@ export default function PaymentFailedEmail(p: PaymentFailedEmailProps) {
       preferencesUrl={p.preferencesUrl}
       mandatoryReason={t.mandatory}
       eyebrow={{ label: t.eyebrow, tone: "danger" }}
+      markup={markupList(
+        invoiceMarkupFor(p.academy, p.invoiceNumber, p.invoice, "due", p.updateCardUrl),
+      )}
     >
       <Title>{t.title}</Title>
       <Paragraph>{t.body(p)}</Paragraph>
@@ -290,6 +299,7 @@ PaymentFailedEmail.PreviewProps = {
   invoiceNumber: "INV-2026-0142",
   athleteName: "Adam",
   amount: "AED 450.00",
+  invoice: { amountMinor: 45_000, currency: "AED", dueOn: "2026-10-01" },
   reason: "Card declined",
   pausesOn: "8 Oct 2026",
   updateCardUrl: "https://console.academorix.com/pay/inv_1",

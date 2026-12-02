@@ -43,6 +43,7 @@ import type {
   StreamKeyWire,
 } from "./stream-wire";
 import { actorIdOf, supportReason } from "../../facilities/actions/venues.action";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * Cameras that stream themselves, staff side (ACA-2830, Cameras 1; board VenueCameraAdd "A camera that sends its own
@@ -123,6 +124,7 @@ export const createStreamCamera = api(
   }): Promise<StreamCameraWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -251,6 +253,7 @@ export const streamCamera = api(
   async (req: { cameraId: string }): Promise<StreamCameraWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       requirePermission(a, "cameras.view", null);
       const orm = await getOrm();
@@ -299,6 +302,7 @@ export const showStreamKey = api(
   }): Promise<StreamKeyWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       requirePermission(a, "cameras.manage", null);
       if (typeof req.replace !== "boolean")
@@ -427,6 +431,7 @@ export const addStreamCamera = api(
   }): Promise<StreamCameraWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -544,6 +549,7 @@ export const createPhoneCode = api(
   async (req: { venueId: string; idempotencyKey: string }): Promise<NewPhoneCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,
@@ -631,6 +637,7 @@ export const phoneCode = api(
   async (req: { codeId: string }): Promise<PhoneCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       requirePermission(a, "cameras.manage", null);
       return phoneCodeWire(await phoneCodeOr404(a, req.codeId), Date.now());
@@ -649,6 +656,7 @@ export const cancelPhoneCode = api(
   async (req: { codeId: string; idempotencyKey: string }): Promise<PhoneCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCamerasOn(a);
       return idempotent(
         idempotencyStore,

@@ -3883,6 +3883,28 @@ export namespace people {
         } | null
         balance: MoneyWire | null
         lastAttendedOn: string | null
+        /**
+         * The athlete's next scheduled session across their active teams (ACA-2678): null when none is
+         * scheduled, or when the schedule could not be read (the list still loads).
+         */
+        nextSession: {
+            eventId: string
+            title: string
+            kind: string
+            startsAt: string
+            teamName: string
+        } | null
+
+        /**
+         * How late the family is on fees (ACA-2678): the oldest payable invoice past its due day, in whole
+         * days, and the late total. Null when nothing is late, when the caller may not see family
+         * money (`households.view` at the athlete's scope), or when commerce could not answer.
+         */
+        feeLate: {
+            daysLate: number
+            oldestDueOn: string
+            amount: MoneyWire
+        } | null
     }
 
     export interface AdminHouseholdChildWire {

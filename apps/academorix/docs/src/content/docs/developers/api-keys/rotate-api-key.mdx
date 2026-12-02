@@ -1,0 +1,91 @@
+---
+title: "Rotate an API key"
+description: "Replace a key: the old one is revoked and the new secret is in the answer, once."
+product: developers
+section: api-keys
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "apps/e2e/src/__tests__/api/inventory.json"
+  - "services/id/identity/src/modules/identity/actions/api-keys.action.ts"
+permission: settings.tenant.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<Endpoint method="PUT" path="/identity/api-keys/:keyId/rotate" needs="settings.tenant.edit" />
+<ApiParams operation="identity.rotateApiKey" />
+<ApiResponses operation="identity.rotateApiKey" />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="request" />
+
+<Tabs items={["curl","JavaScript"]}>
+<Tab value="curl">
+
+```bash
+curl -X PUT "https://api.academorix.com/identity/api-keys/$KEY_ID/rotate" \
+  -H "Authorization: Bearer $ACADEMORIX_KEY" \
+  -H "Idempotency-Key: $(uuidgen)"
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```js
+const res = await fetch(`https://api.academorix.com/identity/api-keys/${keyId}/rotate`, {
+  method: "PUT",
+  headers: {
+    Authorization: `Bearer ${process.env.ACADEMORIX_KEY}`,
+    "Idempotency-Key": crypto.randomUUID(),
+  },
+});
+const data = await res.json();
+```
+
+</Tab>
+</Tabs>
+
+<ApiResponse status="200 OK">
+
+```json
+{
+  "key": {
+    "id": "string",
+    "name": "string",
+    "prefix": "string",
+    "access": "read",
+    "scopePath": null,
+    "permissions": null,
+    "expiresAt": null,
+    "createdAt": "2026-11-27T18:04:12Z",
+    "createdByName": "string",
+    "lastUsedAt": null,
+    "revokedAt": null
+  },
+  "secret": "string",
+  "revoked": {
+    "id": "string",
+    "name": "string",
+    "prefix": "string",
+    "access": "read",
+    "scopePath": null,
+    "permissions": null,
+    "expiresAt": null,
+    "createdAt": "2026-11-27T18:04:12Z",
+    "createdByName": "string",
+    "lastUsedAt": null,
+    "revokedAt": null
+  }
+}
+```
+
+</ApiResponse>
+</ApiSample>
+<SectionFeedback section="rotate-api-key" />
+</ApiColumns>

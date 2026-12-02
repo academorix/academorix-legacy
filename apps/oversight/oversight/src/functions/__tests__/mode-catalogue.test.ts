@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import {
   catalogueForMode,
   demoOnlyPhrases,
+  isCatalogueFile,
   isDemoOnlyKey,
   modeCatalogueProblems,
   PRODUCTION_SUFFIX,
@@ -132,5 +133,27 @@ describe("the real catalogues", () => {
     const demo = catalogueForMode(en, "demo");
     for (const key of Object.keys(production))
       assert.ok(key in en && (key in demo || isDemoOnlyKey(key)), key);
+  });
+});
+
+describe("the files of the catalogue", () => {
+  it("are found where the i18n package keeps them (assets/lang) and where it used to (locales)", () => {
+    for (const id of [
+      "/repo/packages/figentra/i18n/assets/lang/en/oversight.json",
+      "/repo/packages/figentra/i18n/assets/lang/pt-BR/oversight.json?import",
+      "C:\\repo\\packages\\figentra\\i18n\\assets\\lang\\ar\\oversight.json",
+      "/repo/packages/academorix/i18n/locales/en/oversight.json",
+    ])
+      assert.ok(isCatalogueFile(id), id);
+  });
+
+  it("are not the other catalogues or the coverage list", () => {
+    for (const id of [
+      "/repo/packages/figentra/i18n/assets/lang/en.json",
+      "/repo/packages/figentra/i18n/assets/lang/oversight-coverage.json",
+      "/repo/packages/figentra/i18n/assets/lang/en/console.json",
+      "/repo/apps/oversight/oversight/src/oversight.json",
+    ])
+      assert.ok(!isCatalogueFile(id), id);
   });
 });

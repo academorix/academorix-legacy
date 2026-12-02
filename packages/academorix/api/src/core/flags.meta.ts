@@ -332,31 +332,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "per-academy Ops switch for Boost, off by default (owner decision 28 Nov late, FIG-88)",
   },
-  "iam.ownerRank": {
-    owner: "platform",
-    expires: "2027-03-31",
-    reason:
-      "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
-    removal: "services/platform/iam/AGENTS.md (Owner rank)",
-  },
-  "people.guardianAttestation": {
-    owner: "build-lane",
-    expires: "2027-03-31",
-    reason:
-      "guardian 18+ and authority attestation (ACA-2550): off until the apps show the step, then on in staging and production; then on everywhere and the flag removed",
-    removal: "services/academorix/people/AGENTS.md (Guardian attestation)",
-  },
   "identity.operatorSignIn": {
     owner: "platform",
     permanent: true,
     reason:
       "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
-  },
-  "identity.turnstile.passwordForms": {
-    owner: "platform",
-    permanent: true,
-    reason:
-      "ACA-2952 (HIGH, Cloudflare-first wave 2): password sign-in and password reset ask for a Cloudflare Turnstile token from a browser, fail closed; off everywhere until the CTO applies infra/cloudflare and the owner places the keys, then a kill switch kept for good",
   },
   "identity.desktopBrowserSignIn": {
     owner: "platform",
@@ -450,6 +430,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "members' sessions end when idle (24 h web / desktop, 14 days phone): on in development and staging, off in production until its staging run; then a kept kill switch",
     removal: "services/id/identity/README.md (Session tokens hardened)",
   },
+  "identity.turnstile.passwordForms": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "ACA-2952 (HIGH, Cloudflare-first wave 2): password sign-in and password reset ask for a Cloudflare Turnstile token from a browser, fail closed; off everywhere until the CTO applies infra/cloudflare and the owner places the keys, then a kill switch kept for good",
+  },
   "identity.emailStepUpForEnrolled": {
     owner: "platform",
     expires: "2027-01-31",
@@ -461,7 +447,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "platform",
     expires: "2027-03-31",
     reason:
-      "ACA-2952 app-bound links (the app's magic link, the family invite) carry the token in the fragment: on in development and staging; OFF in production until the app release that reads the fragment is live (an older build reads only the query)",
+      "ACA-2952 / ACA-2989 app-bound links (the app's magic link, the family invite, the operator's support link) carry the token in the fragment: on in development and staging; OFF in production until the app release that reads the fragment is live (an older build reads only the query)",
     removal: "ACA-2952",
   },
   "identity.tokenRevocationCheck": {
@@ -476,12 +462,33 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "ACA-2769 sync sockets re-check their credential before each write batch (at most every 60 s) and close with signed_out once it ends, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2769 passes, then ON",
   },
+  "iam.ownerRank": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
+    removal: "services/platform/iam/AGENTS.md (Owner rank)",
+  },
+  "iam.dslRefusalReplay": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "a retried safeguarding lead refusal does not notify the owners again (ACA-2911): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
+    removal: "services/platform/iam/AGENTS.md (Owner rank)",
+  },
   "care.safeguardingTypeMinimum": {
     owner: "safety",
     expires: "2027-03-31",
     reason:
       "the safeguarding minimum of document types and incident kinds, and the server refusing a switched-off type (ACA-2708): on in development and staging, off in production until its staging run; then on for good and removed",
     removal: "services/care/safety/README.md (Incident kinds and the safeguarding minimum)",
+  },
+  "care.consentDataMinimum": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "safety checks people's birth date before a guardian's consent decision stands, and a guest visit keeps no guardian photo or medical answer once handed to the Consent Centre (ACA-3017): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/care/safety/README.md (Consent owner at 18)",
   },
   "wearables.footbarConsentFromEighteen": {
     owner: "coaching",
@@ -496,6 +503,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the Footbar webhook's token rotation, replay window and rate limits (ACA-2952, HIGH): on in development and staging, off in production until verified there; then on for good and removed",
     removal: "services/academorix/wearables/README.md (Webhook authentication)",
+  },
+  "people.guardianAttestation": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "guardian 18+ and authority attestation (ACA-2550): off until the apps show the step, then on in staging and production; then on everywhere and the flag removed",
+    removal: "services/academorix/people/AGENTS.md (Guardian attestation)",
   },
   "collaboration.liveBoards": {
     owner: "coaching",
@@ -551,6 +565,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "wave 6: off until the owner launches Hire, Sponsors and Rent (money and a hirer's contact details)",
     removal: "cbc6fc6270:docs/plans/venue-income-backend-2026-11-17.md",
   },
+  "facilities.venueTour": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "LV9: off until the website's tour block ships (design first: no tour board yet; the open-day link waits for ACA-2673)",
+    removal: "Linear ACA-1496",
+  },
   "facilities.cameraPlan": {
     owner: "build-lane",
     expires: "2027-03-31",
@@ -558,12 +579,10 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "LV13: off until the Venue app's camera screens ship (apps/venue after ACA-2653; boards VenueCameraPlace, VenueCameraPitch)",
     removal: "Linear ACA-1499",
   },
-  "facilities.venueTour": {
-    owner: "build-lane",
-    expires: "2027-03-31",
-    reason:
-      "LV9: off until the website's tour block ships (design first: no tour board yet; the open-day link waits for ACA-2673)",
-    removal: "Linear ACA-1496",
+  "facilities.hireDeposits": {
+    owner: "billing",
+    permanent: true,
+    reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
   "facilities.spaceMoney": {
     owner: "billing",
@@ -578,11 +597,6 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "ACA-1498: off until the owner launches events and parties packages (money, a hirer's contact details, a guest pay link)",
     removal: "apps/academorix/docs/src/internal/security/threat-model-event-packages-aca-1498.md",
-  },
-  "facilities.hireDeposits": {
-    owner: "billing",
-    permanent: true,
-    reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
   walkthroughs: {
     owner: "design-lane",
@@ -770,24 +784,6 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
-  "ai.connectors.staff": {
-    owner: "ai",
-    permanent: true,
-    reason:
-      "kill switch for staff connector grants (threat model R-6); off in production until the AI day-1 switch-on gates (ACA-2716)",
-  },
-  "ai.approvals.outside": {
-    owner: "ai",
-    permanent: true,
-    reason:
-      "kill switch for approvals of outside assistants' writes (threat SA); off in production until the AI day-1 switch-on gates (ACA-2723)",
-  },
-  "ai.tools.generated": {
-    owner: "ai",
-    permanent: true,
-    reason:
-      "kill switch for the generated AI tools (threat model R-6); off in production until the AI day-1 switch-on gates and the privacy review (ACA-2721)",
-  },
   "ai.oauth": {
     owner: "ai",
     permanent: true,
@@ -841,6 +837,24 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason:
       "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2736)",
+  },
+  "ai.connectors.staff": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for staff connector grants (threat model R-6); off in production until the AI day-1 switch-on gates (ACA-2716)",
+  },
+  "ai.approvals.outside": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for approvals of outside assistants' writes (threat SA); off in production until the AI day-1 switch-on gates (ACA-2723)",
+  },
+  "ai.tools.generated": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for the generated AI tools (threat model R-6); off in production until the AI day-1 switch-on gates and the privacy review (ACA-2721)",
   },
   "ai.personas.coach": {
     owner: "ai",
@@ -906,6 +920,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "on in staging and production under the 200 credits a day cap (owner decision 28 Nov 2026, all on, FIG-88); review once the chat has a month of use",
   },
+  "ai.publicHelp.dailyCapCredits": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "platform-wide daily cost cap for the unauthenticated help chat (200 credits, owner decision 28 Nov 2026, FIG-88), a configuration value",
+  },
   "ai.publicHelp.docs": {
     owner: "ai",
     permanent: true,
@@ -917,12 +937,6 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason:
       "ACA-2952 (HIGH, Cloudflare-first wave 1): the public AI asks for a Cloudflare Turnstile token, fail closed; off everywhere until the CTO applies infra/cloudflare and the owner places the keys, then a kill switch kept for good",
-  },
-  "ai.publicHelp.dailyCapCredits": {
-    owner: "ai",
-    permanent: true,
-    reason:
-      "platform-wide daily cost cap for the unauthenticated help chat (200 credits, owner decision 28 Nov 2026, FIG-88), a configuration value",
   },
   "billing.catalogue.fromRecord": {
     owner: "billing",
@@ -1094,6 +1108,24 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "credit packs stay off until pack sales are decided",
   },
+  "carve.video_allowance.enabled": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "carve switch (ACA-2796): off until the per-academy copy is checked on staging; removed with tenancy's old tables",
+  },
+  "carve.payroll.enabled": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "carve switch (ACA-2800, HIGH): off until the per-academy copy is checked on staging; removed with finance's old pay tables",
+  },
+  "carve.ai_video_usage.enabled": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "carve switch (ACA-2797): off until the per-academy usage copy is checked on staging; removed with ai's old ai_video_usage table",
+  },
   "ai.credits.contractAllowance": {
     owner: "billing",
     permanent: true,
@@ -1174,6 +1206,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "F2: mileage claims (money), server only; off until its screens ship (design first) and the owner launches it",
     removal: "Linear ACA-1507",
   },
+  "commerce.einvoicing.uae": {
+    owner: "billing",
+    expires: "2027-06-30",
+    reason:
+      "UAE e-invoicing (money, tax filing): fake ASP only; off until the owner registers the UAE TRN, picks an ASP and the provider adapter ships",
+    removal: "Linear ACA-28",
+  },
   "video.trialDay": {
     owner: "coaching",
     expires: "2027-03-31",
@@ -1244,6 +1283,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "sites.widgets": {
+    owner: "comms",
+    permanent: true,
+    reason: "operator kill switch, on everywhere from day 1 (owner decision 2026-11-15)",
+  },
   "documents.ocr.textract": {
     owner: "owner",
     expires: "2027-03-31",
@@ -1291,6 +1335,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "HIGH-risk rollout (ACA-683 promotions #8c and #8d), per academy, default off: on for a pilot academy first once the adversarial verify passes, then on everywhere and the flag removed",
     removal: "ACA-2964",
   },
+  "staffPhoto.viewerStaffByGrantDates": {
+    owner: "safety",
+    expires: "2027-01-31",
+    reason:
+      "safeguarding-adjacent rollout (ACA-2956), platform-wide, default off: on in staging first, then production, then the flag and the built-in-role shortcut are removed",
+    removal: "ACA-2956",
+  },
   "console.shell.v2": {
     owner: "build-lane",
     expires: "2026-12-04",
@@ -1302,6 +1353,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "the layout overview page (G5), off until an operator turns it on per academy",
     removal: "ACA-1249",
+  },
+  "console.content.sanity": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "the Studio-backed sign-in slides and What's new notes, off in production until seen working in staging",
+    removal: "ACA-757",
   },
   "ai.assistant.qualityModes": {
     owner: "build-lane",
@@ -1372,5 +1430,96 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "Apps store pilot switch: off in production until the owner turns the Branded store app live",
     removal: "ACA-2603",
+  },
+  "config.visibleContributions": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ADR 0084 wave 0: the visible contribution ids in GET /me/config; off in production until wave 0 is verified, then on for good and the flag removed",
+    removal: "ACA-2961",
+  },
+  "contributions.platform": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for platform: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.id": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for id: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.academorix": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for academorix: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.pay": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for pay: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.care": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for care: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.vision": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for vision: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.studio": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for studio: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.competitions": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for competitions: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.desk": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for desk: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.showcase": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for showcase: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.community": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for community: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.workforce": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for workforce: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
   },
 };

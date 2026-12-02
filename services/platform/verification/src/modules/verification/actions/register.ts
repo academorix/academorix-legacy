@@ -5,6 +5,7 @@ import {
   tryFromPublicId,
   withGlobal,
   withTenant,
+  pgArrayLiteral,
 } from "@academorix/db";
 import {
   REVIEW_KEYS,
@@ -22,6 +23,7 @@ import type { AuthData } from "../../../../../service-kit/auth-data";
 import { requirePermission, tenantCaller, caller } from "../../../../../service-kit/authz";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
+import { alertOnLastAttempt } from "../../../../../service-kit/account-erased-retry";
 import { authAs } from "../../../../../service-kit/synthetic-auth";
 import {
   accountErased,
@@ -211,7 +213,7 @@ export const fileOwnerOf = (r: Pick<RegisterDbRow, "id" | "file_owner_id">): str
 
 /** A Postgres uuid[] literal of public file ids. */
 export const fileUuids = (ids: readonly string[]): string =>
-  `{${ids.map((id) => fromPublicId("file", id)).join(",")}}`;
+  pgArrayLiteral(ids.map((id) => fromPublicId("file", id)));
 
 async function currentRow(
   em: EntityManager,
@@ -570,6 +572,7 @@ export const registerDocumentUrl = api(
     auth: true,
     method: "GET",
     path: "/internal/verification/register/:kind/documents/:fileId",
+    sensitive: true,
   },
   async (req: { kind: string; fileId: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
@@ -1349,7 +1352,11 @@ export const _registerAccountErased = new Subscription(
   "verification-register-account-erased",
   {
     handler: async (m) => {
-      await onRegisterAccountErased(m);
+      await alertOnLastAttempt("verification-register-account-erased", m.userId, () =>
+        onRegisterAccountErased(m),
+      );
     },
+    // ACCOUNT_ERASED_RETRY (service-kit/account-erased-policy.ts): done well inside the 2-day erase margin.
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
   },
 );

@@ -85,9 +85,15 @@ describe("wearables gate: which endpoints it covers", () => {
     expect(endpointsGatedAs(moduleFiles("wearables"), "wearables")).toEqual(
       moduleEndpoints("wearables"),
     );
-    // open on purpose: Footbar's own browser callback and webhook (the provider calls them)
+    // open on purpose: Footbar's own browser callback and webhook, both URL forms (the provider
+    // calls them; an academy with the module off imports nothing, ACA-3064)
     expect(exposedEndpoints(moduleFiles("wearables"))).toEqual(
-      [...moduleEndpoints("wearables"), "footbarCallback", "footbarWebhook"].sort(),
+      [
+        ...moduleEndpoints("wearables"),
+        "footbarCallback",
+        "footbarWebhook",
+        "footbarWebhookByQuery",
+      ].sort(),
     );
   });
 

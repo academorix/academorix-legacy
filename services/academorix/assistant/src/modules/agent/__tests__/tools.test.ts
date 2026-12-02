@@ -1,5 +1,5 @@
 import { serviceSources } from "#lib/source-tree";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,8 +11,8 @@ import { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES } from "../functions/names.functio
  * The chat agent's tool list is closed (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 1
  * safety): no tool, and no builder a tool uses, reads medical records, message text or
  * safeguarding. Safety is called only for the AI consent check and the family access-log line
- * (ai-access-log.ts); messaging only to list who the caller may message, preview who a note
- * reaches and send the note the person approved (coach.ts) — never the inbox, a thread or search.
+ * (ai-access-log.service.ts); messaging only to list who the caller may message, preview who a note
+ * reaches and send the note the person approved (coach.function.ts) — never the inbox, a thread or search.
  * Checked on the source, so a new import fails here before review.
  */
 
@@ -33,7 +33,7 @@ describe("agent tools", () => {
       const names = clients.split(",").map((s) => s.trim());
       expect(names, f).not.toContain("medical");
       expect(src, f).not.toMatch(/\bsafety\.(?!aiConsents\b|recordAiAccess\b)/);
-      for (const name of f.endsWith("ai-access-log.ts") ? [] : ["safety"])
+      for (const name of f.endsWith("ai-access-log.service.ts") ? [] : ["safety"])
         expect(names, f).not.toContain(name);
     }
   });
@@ -49,7 +49,7 @@ describe("agent tools", () => {
           .includes("messaging")
       )
         continue;
-      expect(f.endsWith("coach.ts"), f).toBe(true);
+      expect(f.endsWith("coach.function.ts"), f).toBe(true);
       const used = [...src.matchAll(/\bmessaging\.([A-Za-z]+)/g)].map((m) => m[1]!);
       expect(used.length).toBeGreaterThan(0);
       for (const u of used) expect(MESSAGING_ALLOWED.has(u), `messaging.${u}`).toBe(true);

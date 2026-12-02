@@ -1,0 +1,44 @@
+---
+title: My payment didn't go through
+description: What each payment message in the app means, and what to do next.
+product: app
+section: troubleshooting
+status: payments
+appliesTo: [app]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/mobile/src/app/pay-split.tsx"
+  - "apps/academorix/mobile/src/app/invoices/[id].tsx"
+  - "apps/academorix/mobile/src/app/payment-methods/index.tsx"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+## Check first
+
+- You are the designated payer. Only that person can pay an invoice.
+- You are online. Payments need a connection.
+- Your saved card has not expired.
+
+## What you see, and what to do
+
+| What you see                                   | Why                                                  | What to do                                                                           |
+| ---------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Your bank needs to check this payment          | Your bank wants an extra check. Nothing was charged. | Pay with a new card, or ask your academy for a payment link.                         |
+| Card payment didn't go through                 | The card was refused.                                | Try another card. The card part is still due on the invoice.                         |
+| Payment not confirmed yet                      | The card provider has not answered yet.              | Wait a minute and check the invoice before you pay again.                            |
+| Card payments aren't set up                    | Your academy can't take cards in the app yet.        | Use wallet credit, or pay by bank transfer or cash and ask the academy to record it. |
+| Only the designated payer can pay this invoice | Another guardian is the payer.                       | Ask the payer to pay it, or ask your academy to change the payer.                    |
+| A saved card has expired                       | The card is out of date.                             | Add a new card so autopay keeps working.                                             |
+
+## Still stuck
+
+[Contact support](/start/contact-support/contact-support) or your academy. Give the invoice number and
+the message you saw. Never send your card number.
+
+## Related
+
+- [Pay an invoice in the app](/app/family/pay-an-invoice)
+- [Save a card and turn on autopay](/app/family/payment-methods)

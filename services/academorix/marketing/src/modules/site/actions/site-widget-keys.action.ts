@@ -31,7 +31,7 @@ import {
   type WidgetSiteProblem,
   type WidgetUsageWire,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { error } from "encore.dev/log";
@@ -477,7 +477,15 @@ export const createWidgetKey = api(
             const [r] = await em.execute<KeyRow[]>(
               `INSERT INTO site_widget_keys (tenant_id, id, name, kind, key, sites, created_by)
                VALUES (?::uuid, ?, ?, ?, ?, ?::text[], ?) RETURNING ${COLUMNS}`,
-              [tid(em), newId(), name, req.kind, newWidgetKey(req.kind), pgArray(sites), userId(a)],
+              [
+                tid(em),
+                newId(),
+                name,
+                req.kind,
+                newWidgetKey(req.kind),
+                pgArrayLiteral(sites),
+                userId(a),
+              ],
             );
             return r!;
           });
@@ -553,7 +561,7 @@ export const changeWidgetKeySites = api(
             const [u] = await em.execute<KeyRow[]>(
               `UPDATE site_widget_keys SET sites = ?::text[] WHERE tenant_id = ?::uuid AND id = ?
                RETURNING ${COLUMNS}`,
-              [pgArray(sites), tid(em), r.id],
+              [pgArrayLiteral(sites), tid(em), r.id],
             );
             return { row: u!, before: r.sites };
           });
@@ -613,8 +621,8 @@ export const rotateWidgetKey = api(
                 r.name,
                 r.kind,
                 newWidgetKey(r.kind),
-                pgArray(r.sites),
-                pgArray(r.dismissed),
+                pgArrayLiteral(r.sites),
+                pgArrayLiteral(r.dismissed),
                 userId(a),
               ],
             );
@@ -1279,7 +1287,7 @@ export async function sweepWidgetKeys(tenantId: string): Promise<{ keys: number;
       `WITH d AS (DELETE FROM site_widget_counts WHERE tenant_id = ?::uuid
          AND (day < current_date - ? OR key_id = ANY(?::text[])) RETURNING 1)
        SELECT count(*)::int AS n FROM d`,
-      [tid(em), COUNTS_KEEP_DAYS, pgArray(keys.map((k) => k.id))],
+      [tid(em), COUNTS_KEEP_DAYS, pgArrayLiteral(keys.map((k) => k.id))],
     );
     return { keys: keys.length, counts: counts[0]?.n ?? 0 };
   });
@@ -1302,8 +1310,3 @@ export const runWidgetKeySweep = api(
     return { tenants };
   },
 );
-
-/** A Postgres text[] literal of plain values (sites, hosts and ids have no quote or comma). */
-export function pgArray(values: readonly string[]): string {
-  return `{${values.map((v) => `"${v.replace(/["\\]/g, "")}"`).join(",")}}`;
-}

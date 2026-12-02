@@ -1,0 +1,54 @@
+---
+title: Create a discount or promo code
+description: Make a promo code or a staff-applied discount, set its limits, and turn it off when it ends.
+product: shop
+section: orders
+status: financeOps
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/commerce/discounts-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/commerce/order-create.tsx"
+permission: discounts.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["finance", "owner", "admin"]} />
+
+A discount is either a promo code or a discount staff apply to an order. The sibling discount is
+set elsewhere, in **Settings → Memberships & discounts**.
+
+## Create a discount
+
+1. Open **Commerce → Discounts & promo codes** and choose **New discount**.
+2. Enter a **Name**.
+3. Enter a **Promo code**, 3 to 20 letters, digits or dashes. Leave it empty for a staff-applied discount.
+4. Choose the **Type**: **Percentage** or **Fixed amount**, then the **Percent off** or **Amount off**.
+5. Choose what it **Applies to**: at least one item type, such as memberships, kit or camps.
+6. Set **Valid from** and **Valid until** if it has dates.
+7. Set the limits you need: **Total redemptions**, **Per family** and **Minimum spend**. Empty means unlimited.
+8. Check **What it does**, then choose **Create discount**.
+
+## Choose how it meets the sibling discount
+
+- Turn on **Adds to the sibling discount** to give both.
+- Leave it off and a family gets whichever is larger, this code or the sibling discount.
+
+For pay-as-you-go sessions, **Pay-as-you-go days** limits the code to sessions on those days. Leave
+it empty for any day. Your academy may use other words.
+
+## Turn a discount off
+
+1. Select the discount and choose **Deactivate**.
+2. Confirm.
+
+The code stops working at once. Orders already priced keep their discount. Choose **Activate** to
+turn it back on, or **Edit** to change it.
+
+## Related
+
+- [Create an order](/shop/orders/create-an-order)
+- [A promo code doesn't work](/shop/orders/promo-code-not-working)
+- [Memberships and pricing](/pay/memberships/memberships-and-pricing)

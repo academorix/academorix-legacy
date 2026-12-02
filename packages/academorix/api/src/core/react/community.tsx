@@ -35,12 +35,13 @@ import { optimisticUpdate } from "./optimistic";
  * that carries a key and no target scope come from `generated/hooks/community.ts` (`pnpm gen:hooks`;
  * resource "community" in services/endpoints.json, the "community" domain of hooks.config.json). The
  * reads keep the "community" root; a write refreshes it, the notification inbox and the audit log.
- * The moderation queue and the DSL oversight are `sensitive`: never kept once unused. The hooks below
+ * The moderation queue and the DSL oversight are `specialCategory`: never kept once unused. The hooks below
  * that follow the stream add it to the generated read (`refetchInterval` from the socket's state).
  *
  * Stays here, with its reason:
  *   - `useCommunityFeed`, `useCommunityTaggable`, `useCreatePost`, `useSetFollow`,
- *     `useStartLiveSession`, `useLivePreflight`: they carry an audience (`scopePath`), a target scope
+ *     `useStartLiveSession`, `useLivePreflight`, `useCommunitySpaces`, `useCommunitySpace`,
+ *     `useCommunityAlbum` (ACA-881): they carry an audience (`scopePath`), a target scope
  *     that the tenant-and-scope rule refuses as a generated parameter until the owner says how a
  *     target scope may be sent.
  *   - `useViewStory`: the server takes no idempotency key (a repeat is ignored).
@@ -111,6 +112,9 @@ export const communityKeys = {
   root: (r: string) => ["community", r] as const,
   post: (id: string) => endpointKeys.community.communityPostFor(id),
   stories: () => endpointKeys.community.communityStoriesFor(),
+  spaces: () => ["community", "spaces"] as const,
+  space: (scopePath: string) => ["community", "space", scopePath] as const,
+  album: (scopePath: string) => ["community", "album", scopePath] as const,
   taggable: (scopePath: string) => ["community", "taggable", scopePath] as const,
   comments: (targetType: string, targetId: string) =>
     endpointKeys.community.communityCommentsFor({ targetType, targetId }),
@@ -146,6 +150,8 @@ export {
   useReportContentMutation as useReportContent,
   useRequestClipUploadMutation as useRequestClipUpload,
   useSetBlockMutation as useSetBlock,
+  /** Pin a post on its space (or unpin it): moderators of the space, at most three pins there. */
+  useSetPostPinMutation as useSetPostPin,
   useUpdatePostMutation as useUpdatePost,
 } from "../generated/hooks/community";
 
@@ -186,6 +192,52 @@ export const useCommunityPost = (id: Id<"communityPost"> | null | undefined, ena
   }, on);
   // Removed, or hidden from this member by their own report: the earlier copy goes too.
   return withoutGone(useCommunityPostFor(id, on));
+};
+
+/** The spaces the caller may open (ACA-881): scope nodes inside their reach, in tree order. */
+export const useCommunitySpaces = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.spaces(),
+    queryFn: () => api.communitySpaces(),
+    enabled,
+  });
+};
+
+/** One space's header (name, nodes above and below, follow / post / moderate answers). */
+export const useCommunitySpace = (scopePath: string | null | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.space(scopePath ?? ""),
+    queryFn: () => api.communitySpace({ scopePath: scopePath ?? "" }),
+    enabled: enabled && !!scopePath,
+  });
+};
+
+/**
+ * A space's photo album (ACA-700), newest first, a page at a time. Signed links last five minutes,
+ * so it goes stale after four; a post published, held or removed refetches it.
+ */
+export const useCommunityAlbum = (scopePath: string | null | undefined, enabled = true) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  const on = enabled && !!scopePath;
+  useCommunityStream((e) => {
+    if (scopePath && (!e || e.kind === "post"))
+      void qc.invalidateQueries({ queryKey: communityKeys.album(scopePath) });
+  }, on);
+  return useInfiniteQuery({
+    queryKey: communityKeys.album(scopePath ?? ""),
+    queryFn: ({ pageParam }) =>
+      api.communityAlbum({
+        scopePath: scopePath ?? "",
+        ...(pageParam ? { cursor: pageParam } : {}),
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    staleTime: MEDIA_STALE_MS,
+    enabled: on,
+  });
 };
 
 /** The story rail: groups with unseen stories first. */

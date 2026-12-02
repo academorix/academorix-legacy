@@ -17,6 +17,12 @@ import { createHmac } from "node:crypto";
 import { files, iam, notifications, people, scheduling } from "~encore/clients";
 import { coded } from "#lib/errors";
 import { ownLoginOf } from "#lib/own-login";
+import {
+  ADULT_DECIDES_CONSENT,
+  CONSENT_AGE_UNREADABLE,
+  consentDeciderAge,
+} from "../../../../../../platform/service-kit/adult-consent";
+import { consentDataMinimumGate } from "../../safety/services/consent-minimum-flag";
 import { athleteOwnLoginGate } from "../../safety/services/own-login-flag";
 
 import type { AuthData } from "#lib/auth-data";
@@ -177,12 +183,14 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
 }
 
 /**
- * Who may read and decide one athlete's consents: a guardian reads always and decides while the
- * athlete is a child; an adult athlete (18+) reads and decides every kind for themself
- * (SELF_DECIDED_CONSENT_KINDS, R6). Anyone else gets not_found (another family's child is
- * indistinguishable from none). R6 (ACA-2584, CTO ruling FIG-88, 28 Nov): from 18 a guardian's NEW
- * decision on any kind is refused (`safety_adult_decides_consent`; "ai" keeps its older code);
- * their answer from the athlete's childhood stands until the athlete answers. With
+ * Who may read and decide one athlete's consents: a guardian reads always and decides only while
+ * the athlete is a child by a readable birth date; an adult athlete (18+) reads and decides every
+ * kind for themself (SELF_DECIDED_CONSENT_KINDS, R6). Anyone else gets not_found (another family's
+ * child is indistinguishable from none). R6 (ACA-2584, CTO ruling FIG-88, 28 Nov; main hotfix 1
+ * Dec): from 18 a guardian's NEW decision on any kind is refused (`safety_adult_decides_consent`;
+ * "ai" keeps its older code), and so is one for an athlete with no readable birth date (fails
+ * closed, `consentDeciderAge`; its own code, `safety_consent_age_unreadable`); their answer from the athlete's childhood stands until the
+ * athlete answers. With
  * `identity.athleteOwnLogin` on (ACA-2775, the 18th-birthday handover) the stricter rule applies on
  * top: from 18 a guardian (a former guardian after the handover) neither reads nor decides
  * (`safety_adult_decides_consents`); off, or a flag store that can't be read, R6 alone applies.
@@ -190,13 +198,73 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
 export const ADULT_DECIDES_AI =
   "From 18 an athlete decides Academorix AI for themself, in their own Consent Centre";
 
-/** R6: the refusal of a guardian's (or a guardian's paper form's) new decision for an adult. */
-export const ADULT_DECIDES_CONSENT =
-  "From 18 an athlete decides their own consents, in their own Consent Centre. Their earlier answers stand until they do.";
+/**
+ * R6: the refusal of a guardian's (or a guardian's paper form's) new decision for an adult: the
+ * English catalogue's words for `safety_adult_decides_consent` (development's wording, CTO 2 Dec);
+ * one copy, in services/platform/service-kit/adult-consent.ts. An athlete of unknown age gets
+ * `safety_consent_age_unreadable` (CONSENT_AGE_UNREADABLE) instead.
+ */
+export { ADULT_DECIDES_CONSENT };
 
-/** R6: refuse a new decision a guardian (or their paper form) would make for this athlete from 18. */
+/**
+ * R6: refuse a new decision a guardian (or their paper form) would make for this athlete from 18,
+ * or while their birth date is missing or unreadable (fails closed, `consentDeciderAge`, the same
+ * rule main's hotfix uses). Each reason keeps its own code (CTO 2 Dec): an unknown age is
+ * `safety_consent_age_unreadable`, 18 or over `safety_adult_decides_consent`.
+ */
 export function refuseGuardianDecisionForAdult(x: Pick<Athlete, "dateOfBirth">): void {
-  if (!guardianDecides(ageOf(x)))
+  const age = consentDeciderAge(x.dateOfBirth);
+  if (age === "unknown")
+    throw coded.failedPrecondition("safety_consent_age_unreadable", CONSENT_AGE_UNREADABLE);
+  if (age === "adult")
+    throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
+}
+
+/**
+ * Where people's birth-date answer is read (ACA-3017). A test replaces `anyUnder18` in its own
+ * process (as `ownLoginReads`); handlers never do.
+ */
+export const birthDateReads: {
+  /** People's answer: whether this athlete is under 18 there (an unknown athlete counts as under 18). */
+  anyUnder18: (athleteId: string) => Promise<boolean>;
+} = {
+  anyUnder18: async (athleteId) =>
+    (await people.anyAthleteUnder18({ athleteIds: [athleteId] })).anyUnder18,
+};
+
+/**
+ * ACA-3017 (flag `care.consentDataMinimum`): whether people, the owner of the birth date, says this
+ * athlete is 18 or over although safety's copy still shows a child. The copy trails a staff
+ * correction of the birth date (people's `athlete-updated` event lands a moment later), and in that
+ * gap a guardian's decision would be accepted for an adult. Nothing is asked unless the copy says
+ * child and the flag is on. People not answering throws, so the decision is refused (fails closed,
+ * as `isAthleteOwnLogin`); an athlete people does not know answers under 18 (no refusal here).
+ */
+export async function peopleSaysAdult(
+  athlete: Pick<Athlete, "id" | "dateOfBirth">,
+): Promise<boolean> {
+  if (!guardianDecides(ageOf(athlete))) return false;
+  if (!(await consentDataMinimumGate.flag())) return false;
+  try {
+    return !(await birthDateReads.anyUnder18(athlete.id as string));
+  } catch (e) {
+    warn("consent: people did not answer the athlete's age; the guardian's decision is refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    throw e;
+  }
+}
+
+/**
+ * R6 for a writer (ACA-3017): refuse a guardian's new decision for an athlete of 18 or over, from
+ * safety's copy (`refuseGuardianDecisionForAdult`) and, flag on, from people's birth date too, so a
+ * staff correction to 18 refuses at once. Same refusal and code as the copy's.
+ */
+export async function refuseGuardianDecisionForAdultNow(
+  athlete: Pick<Athlete, "id" | "dateOfBirth">,
+): Promise<void> {
+  refuseGuardianDecisionForAdult(athlete);
+  if (await peopleSaysAdult(athlete))
     throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
 }
 
@@ -220,15 +288,25 @@ export async function requireConsentDecider(
     // stored login itself; if people does not answer, nothing is decided (fails closed).
     if (kind !== null && (await isAthleteOwnLogin(a, athlete)))
       return requireSelfDecider(em, a, athleteId, kind);
+    // ACA-3017 (flag `care.consentDataMinimum`): a decision (kind set) for an athlete safety's copy
+    // still shows as a child is checked against people's birth date, so a correction to 18 or over
+    // refuses at once. Reads (kind null) and the flag off judge from the copy alone, as before.
+    const adult =
+      !guardianDecides(ageOf(athlete)) || (kind !== null && (await peopleSaysAdult(athlete)));
     // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
-    if (kind === "ai" && !guardianDecides(ageOf(athlete)))
+    if (kind === "ai" && adult)
       throw coded.failedPrecondition("safety_adult_decides_ai", ADULT_DECIDES_AI);
     // ACA-2775 (flag on): from 18 the consent owner is the athlete; a guardian neither reads nor
     // decides. The stricter rule, so it is checked before R6.
-    if (!guardianDecides(ageOf(athlete)) && (await athleteOwnLoginGate.flag()))
+    if (adult && (await athleteOwnLoginGate.flag()))
       throw coded.failedPrecondition("safety_adult_decides_consents", ADULT_DECIDES_CONSENTS);
-    // R6: from 18 the athlete decides every other kind too; the guardian still reads.
-    if (kind !== null) refuseGuardianDecisionForAdult(athlete);
+    // R6: from 18 the athlete decides every other kind too (an unknown or unreadable birth date
+    // fails closed; ACA-3017, flag on: people's birth date counts too); the guardian still reads.
+    if (kind !== null) {
+      refuseGuardianDecisionForAdult(athlete);
+      if (adult)
+        throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
+    }
     return { athlete, asSelf: false };
   }
   return requireSelfDecider(em, a, athleteId, kind);

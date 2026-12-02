@@ -76,7 +76,7 @@ export const highlightQueue = api(
 
 /** The coach's review of one reel; a fresh single-use approval token while it waits. */
 export const highlightReview = api(
-  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/highlights/:id" },
+  { expose: true, auth: true, method: "GET", path: "/video/highlights/:id", sensitive: true },
   async ({ id }: { id: string }): Promise<HighlightReviewWire> =>
     guard(async () => {
       const a = await caller();

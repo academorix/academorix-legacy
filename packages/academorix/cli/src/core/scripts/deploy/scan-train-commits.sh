@@ -145,7 +145,7 @@ review_paths+=(.github/workflows/secrets-all-refs.yml
 #   - lockfiles (a tool's version, download URL and checksum), one beside each config root: mise.lock,
 #     mise.local.lock, mise.<env>.lock, .config/mise.lock, .config/mise/mise.lock, .mise/mise.lock, mise/mise.lock.
 # The folders .config/mise, .mise and mise are held whole on top (mise also reads its tasks there). Not read by this
-# mise, so not listed: .rtx.toml, .mise.lock and idiomatic files (.node-version, .nvmrc ...:
+# mise, so not listed: .rtx.toml, .mise.lock and idiomatic files (.nvmrc, .python-version ...:
 # idiomatic_version_file_enable_tools is empty, and turning it on is a change to a file listed here).
 # A git pathspec `*` also matches `/`, so conf.d/*.toml covers conf.d/<dir>/mise.toml. The hooks run mise at the top
 # level (git runs hooks there, and git-hooks.mjs runs `mise which` there), so a config in a subfolder is never read.

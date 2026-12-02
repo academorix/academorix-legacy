@@ -24,6 +24,8 @@ import {
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { readCatalogue } from "./catalogue-parts.mjs";
+
 import {
   acceptBatch,
   advance,
@@ -73,7 +75,8 @@ const fail = (msg) => {
   console.error(msg);
   process.exit(1);
 };
-const source = () => readJson(join(pkg, "assets", "lang", "en.json"), {});
+// A language's strings are its main file and its parts (scripts/catalogue-parts.mjs).
+const source = () => readCatalogue(pkg, "en");
 const batchFile = (lang, n, kind) =>
   join(state, "batches", lang, `${String(n).padStart(4, "0")}.${kind}.json`);
 const batchNumbers = (lang, kind) => {
@@ -87,7 +90,7 @@ const batchNumbers = (lang, kind) => {
 if (cmd === "init") {
   if (existsSync(rowsPath(a))) fail(`${a} is already tracked (use sync)`);
   const backupPath = join(pkg, "assets", "lang", `${a}.json`);
-  const backup = readJson(backupPath, {});
+  const backup = existsSync(backupPath) ? readCatalogue(pkg, a) : {};
   writeAtomic(join(state, "backup", `${a}.json`), JSON.stringify(backup, null, 2) + "\n");
   saveRows(a, initRows(source(), backup, now));
   journal({ cmd, lang: a });

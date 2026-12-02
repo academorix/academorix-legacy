@@ -4,7 +4,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { careFiles, errorClass, isObjectNotFound, variantKey } from "../services/bucket.service";
+import { errorClass, isObjectNotFound, variantKey } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { isVariant } from "../../images/listeners/derive.listener";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

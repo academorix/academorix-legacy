@@ -134,8 +134,10 @@ test("the plan line for the approval issue groups languages and stays short", ()
   ];
   assert.equal(shortLine(docs), "4 documents: legal-terms (en, ar, ru), legal-dpa (en)");
   const many = Array.from({ length: 80 }, (_, i) => ({ _id: `page-number-${i}`, _type: "page" }));
-  const line = shortLine(many);
-  assert.ok(line.length <= 300 && line.endsWith(", …") && line.startsWith("80 documents: "));
+  const longLine = shortLine(many);
+  assert.ok(
+    longLine.length <= 300 && longLine.endsWith(", …") && longLine.startsWith("80 documents: "),
+  );
   const table = summaryTable(docs, "change-legal-v1.ndjson", sha256("x"));
   assert.match(table, /4 documents will be \*\*replaced\*\*/);
   assert.match(table, /\| `legal-terms-ru` \| legal \| ru \|/);

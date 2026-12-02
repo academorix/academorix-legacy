@@ -25,6 +25,8 @@ export interface I18nOptions<L extends string> {
   /** Tenant label overrides and other per-tenant wording (`tenantLabelOverrides`). */
   overrides?: Catalog;
   onMissing?: (key: string, locale: L) => void;
+  /** What `t` returns for a key no catalog holds (default: the key; see `TranslatorOptions`). */
+  missingText?: (key: string) => string;
 }
 
 export interface I18n<L extends string = string, K extends string = string> {
@@ -79,6 +81,7 @@ export function createI18n<L extends string, K extends string = string>(
       overrides: opts.overrides,
       pseudo: definition.pseudo,
       onMissing: opts.onMissing ? (key) => opts.onMissing?.(key, opts.locale) : undefined,
+      missingText: opts.missingText,
     }),
   };
 }

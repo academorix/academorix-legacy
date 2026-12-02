@@ -6,7 +6,13 @@ import { commerce } from "~encore/clients";
 
 import { authAs, idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { hashPayToken, linkLive, newPayToken, payLinkUrl } from "../actions/pay-links.action";
+import {
+  hashPayToken,
+  linkLive,
+  newPayToken,
+  PAY_LINK_MOVED,
+  payLinkUrl,
+} from "../actions/pay-links.action";
 import { signStripePayload } from "../services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 import { handleStripeWebhook } from "../actions/webhook.action";
@@ -124,7 +130,7 @@ describe("hosted invoice payment link", () => {
       { idempotencyKey: idem(), id: invoiceId },
       { authData: A.frontDesk },
     );
-    expect(link.url).toMatch(/\/pay\/[A-Za-z0-9_-]{43}$/);
+    expect(link.url).toMatch(/\/pay#token=[A-Za-z0-9_-]{43}$/);
     const token = tokenOf(link.url);
 
     // Only the hash is stored.
@@ -255,7 +261,7 @@ describe("reminder pay link (row 2.59: reminders carry the hosted link)", () => 
       { invoiceId, payerUserId: A.family.userID },
       { authData: system(A) },
     );
-    expect(r.url).toMatch(/\/pay\/[A-Za-z0-9_-]{43}$/);
+    expect(r.url).toMatch(/\/pay#token=[A-Za-z0-9_-]{43}$/);
     expect(Date.parse(r.expiresAt!)).toBeGreaterThan(Date.now());
     const view = await commerce.payLinkView({ token: tokenOf(r.url!) });
     expect(view.amountDue.amountMinor).toBe(18_900);
@@ -296,5 +302,38 @@ describe("reminder pay link (row 2.59: reminders carry the hosted link)", () => 
         { authData: system(A) },
       ),
     ).toEqual(none);
+  });
+});
+
+/*
+ * The legacy path rows (`GET /commerce/pay-links/:token`, `POST …/:token/intent`) are open on
+ * purpose in flags.gates.ts (ACA-3064, CTO 2 Dec 2026): they never read the token, so they answer
+ * the same "moved" page for a live link and a made-up one, never an invoice, and never make a
+ * payment intent, whatever the module answers (`invoices` is core: the gate never closes it).
+ */
+describe("legacy pay-link path rows (ACA-3064)", () => {
+  it("answer only 'moved' and never a payment intent, for a live link or a made-up one", async () => {
+    const invoiceId = await openInvoice();
+    const link = await commerce.createInvoicePaymentLink(
+      { idempotencyKey: idem(), id: invoiceId },
+      { authData: A.frontDesk },
+    );
+    const live = tokenOf(link.url);
+    for (const token of [live, randomBytes(32).toString("base64url")]) {
+      await expect(commerce.payLinkViewByPath({ token })).rejects.toMatchObject({
+        code: "not_found",
+        message: expect.stringContaining(PAY_LINK_MOVED),
+      });
+      await expect(
+        commerce.payLinkIntentByPath({ idempotencyKey: idem(), token }),
+      ).rejects.toMatchObject({
+        code: "not_found",
+        message: expect.stringContaining(PAY_LINK_MOVED),
+      });
+    }
+    // The live link is untouched: the body form still answers the full amount, nothing paid.
+    expect((await commerce.payLinkView({ token: live })).amountDue.amountMinor).toBe(18_900);
+    const inv = await commerce.invoice({ id: invoiceId }, { authData: A.family });
+    expect(inv.status).not.toBe("paid");
   });
 });

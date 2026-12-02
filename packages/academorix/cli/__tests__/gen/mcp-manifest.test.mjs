@@ -1,4 +1,4 @@
-// node --test packages/academorix/cli/__tests__/gen/mcp-manifest.test.mjs  (pnpm api:mcp-manifest:test)
+// node --test packages/academorix/cli/__tests__/gen/mcp-manifest.test.mjs  (pnpm academorix test gen)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -980,10 +980,10 @@ test("buildManifest: a channel write is refused, never a tool (message sends and
     wires: [
       wireOf(invite, [{ name: "id", in: "body", required: true, schema: { type: "string" } }]),
       wireOf(notify, text("subject")),
-      wireOf(sendPlan, [], null, "services/academy/facilities/plans.ts:7"),
+      wireOf(sendPlan, [], null, "services/venue/facilities/plans.ts:7"),
       wireOf(declared, text("body")),
     ],
-    sendsMessages: (wire) => wire?.source === "services/academy/facilities/plans.ts:7",
+    sendsMessages: (wire) => wire?.source === "services/venue/facilities/plans.ts:7",
   });
   // The invite (external, no free text) stays; the notification with a subject, the plan sent
   // through Messages and the declared publish with a body are refused.

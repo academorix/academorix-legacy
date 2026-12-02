@@ -534,6 +534,8 @@ export const SERVICE_ERROR_CODES = [
   "finance_mileage_rate_unset",
   "finance_mileage_invalid",
   "finance_mileage_claim_not_found",
+  // payroll: pay profiles and runs carved out of finance (ACA-2800)
+  "payroll_carve_off",
   // marketing
   // the Meta ad-account connector and Boost (ACA-1521)
   "marketing_boost_account_changed",
@@ -933,11 +935,14 @@ export const SERVICE_ERROR_CODES = [
   "wearables_connect_attempt_not_found",
   "wearables_connect_not_allowed_now",
   "wearables_consent_wording_changed",
+  // R6 hotfix (ACA-2584): fail closed on an unreadable age (forward-ported from the main hotfix)
+  "wearables_consent_age_unreadable",
   "wearables_data_sharing_consent_is_required",
   "wearables_family_consent_required",
   "wearables_adult_athlete_decides",
   "wearables_guardian_decides",
   "wearables_consent_giver_unknown",
+  "wearables_demo_adult_athlete_decides",
   "wearables_demo_data_not_allowed_now",
   "wearables_epts_not_allowed_now",
   "wearables_footbar_is_not_configured_for_this_environment",
@@ -1287,6 +1292,13 @@ export const SERVICE_ERROR_CODES = [
   "marketing_staff_cannot_record_opt_in",
   // video analysis: a session's recording is being filed as the match's video (Cameras 2, ACA-2831)
   "video_match_session_copy_under_way",
+  // video allowance: the Video Analytics packs carved out of tenancy (ACA-2796)
+  "video_allowance_carve_off",
+  "video_allowance_count_must_be_1_100",
+  "video_allowance_invalid_source_ref",
+  "video_allowance_refid_is_required_1_64_letters_digits",
+  // video allowance: the Video Analytics usage ledger carved out of ai (ACA-2797)
+  "video_allowance_usage_carve_off",
   // showcase (the academy's studio: services/comms/showcase, spec 059)
   "showcase_module_off",
   "showcase_missing_permission",

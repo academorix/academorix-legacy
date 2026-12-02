@@ -60,6 +60,20 @@ of a bad body), never the token, the body or a value from it. With the flag off 
 before: one token compared whole, no window, no limit. A flag store that can't be read keeps the last
 answer (off when there is none).
 
+**Stale deliveries are reconciled** (ACA-2983; `functions/webhook-reconcile.function.ts`,
+`actions/webhook-reconcile.action.ts`, cron `wearables-webhook-reconcile`, daily at 03:40 UTC). A delivery outside
+the replay window is still acked and dropped, but the intake now counts it on the Footbar user's
+`footbar_users` rows (`stale_events`, `stale_since`: counts and times only). Once a day the reconcile reads the
+newest sessions of those users (one list call each) and imports any session from the last 14 days that the
+link does not hold (`importSession`, the same upsert key as a webhook import), then clears the count it read.
+Footbar's Discovery tier allows 100 database requests a week for every academy together, so it never polls a
+healthy link, handles at most 10 links and 5 sessions per link a run, and stops while 25 weekly requests stay
+free for webhook re-fetches. A link it could not finish keeps its count and is tried again the next day; a link
+without the family's consent, or no longer connected, is only cleared. It needs no flag and no new secret: with
+the flag off nothing is counted, so nothing is polled. It does not repair a missed `update` or `destroy` of a
+session we already hold. The run logs one `footbar reconcile` line of counts; a rising `failed` or `partial`
+count is the signal to look.
+
 **Rotate the path token** (flag on; a human sets every value, generate with `openssl rand -hex 32`, never
 base64: a `/` or `+` breaks the URL):
 

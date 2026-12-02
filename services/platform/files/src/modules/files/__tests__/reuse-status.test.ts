@@ -10,7 +10,7 @@ import {
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { REUSE_WINDOW_MS } from "../functions/reuse.function";

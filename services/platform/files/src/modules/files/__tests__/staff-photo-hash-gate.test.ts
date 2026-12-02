@@ -107,6 +107,8 @@ vi.mock("@academorix/db", () => ({
   withTenant: async (_orm: unknown, ctx: { tenantID: string }, fn: (em: unknown) => unknown) =>
     fn(fake.em(ctx.tenantID)),
   withGlobal: async (_orm: unknown, fn: (em: unknown) => unknown) => fn(fake.em(null)),
+  // The real one makes a Postgres array literal; the fake database reads the list itself.
+  pgArrayLiteral: (xs: unknown) => xs,
 }));
 vi.mock("encore.dev/api", () => ({ api: (_opts: unknown, handler: unknown) => handler }));
 vi.mock("encore.dev/cron", () => ({
@@ -123,7 +125,7 @@ vi.mock("../../../../../service-kit/errors", () => ({
   guard: (fn: () => unknown) => fn(),
 }));
 vi.mock("../functions/audit-publish.function", () => ({ recordAudit: async () => undefined }));
-vi.mock("../services/bucket.service", () => ({
+vi.mock("../../../infra/buckets", () => ({
   careFiles: {
     download: async () => {
       fake.counts.downloads += 1;
@@ -131,6 +133,8 @@ vi.mock("../services/bucket.service", () => ({
     },
     remove: async () => undefined,
   },
+}));
+vi.mock("../services/bucket.service", () => ({
   errorClass: () => "error",
   isObjectNotFound: () => false,
   variantKey: (key: string, v: string) => `${key}/${v}`,

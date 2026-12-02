@@ -41,7 +41,7 @@ import { caller } from "../../../../../service-kit/authz";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { sendIntents } from "../../../../../service-kit/notify-intents";
 import { authAs } from "../../../../../service-kit/synthetic-auth";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import {
   confirmationUserIds,
   confirmationWire,

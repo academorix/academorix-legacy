@@ -1,5 +1,4 @@
 import {
-  ageOn,
   guardianDecides,
   PAPER_FORM_ATTESTATION_VERSION,
   TRIAL_VIDEO_CONSENT_TEXT_VERSION,
@@ -40,6 +39,7 @@ import {
   trialistConsentValid,
   trialVideoConsentWire,
 } from "../functions/trial-video-consent.function";
+import { trialistAgeOn } from "../functions/trialist-age.function";
 import { auditTarget, candidateOr404, candidateView, trialReach } from "./trials.action";
 import { gate } from "../../people/functions/gate.function";
 
@@ -80,7 +80,7 @@ export const ADULT_TRIALIST_SIGNS_OWN_FORM =
  * written or published (so nothing is purged). An unknown age is a child's (`guardianDecides`).
  */
 function refuseGuardianDecisionForAdultTrialist(dateOfBirth: string, now: Date): void {
-  if (!guardianDecides(ageOn(dateOfBirth, now)))
+  if (!guardianDecides(trialistAgeOn(dateOfBirth, now)))
     throw coded.failedPrecondition(
       "people_trial_video_adult_trialist_decides",
       ADULT_TRIALIST_DECIDES,
@@ -185,7 +185,7 @@ export const recordTrialVideoConsent = api(
             // own signed form, still go through.
             if (req.givenBy === "guardian")
               refuseGuardianDecisionForAdultTrialist(c.child.dateOfBirth, now);
-            const adult = !guardianDecides(ageOn(c.child.dateOfBirth, now));
+            const adult = !guardianDecides(trialistAgeOn(c.child.dateOfBirth, now));
             // R8 (nit 1): from 18 a paper yes is the trialist's own signed form or nothing.
             if (paper && adult && req.givenBy !== "trialist")
               throw coded.invalidArgument(
@@ -232,7 +232,7 @@ export const recordTrialVideoConsent = api(
             if (!paper) {
               const giver = trialVideoConsentGiverError(
                 req.givenBy,
-                ageOn(c.child.dateOfBirth, now),
+                trialistAgeOn(c.child.dateOfBirth, now),
               );
               if (giver && !["guardian", "trialist"].includes(req.givenBy))
                 throw withCode(
@@ -574,7 +574,7 @@ export const myTrialVideoConsents = api(
           candidateId: c.id,
           childFirstName: c.child.firstName,
           consent: trialVideoConsentWire(c, now),
-          canDecide: guardianDecides(ageOn(c.child.dateOfBirth, now)),
+          canDecide: guardianDecides(trialistAgeOn(c.child.dateOfBirth, now)),
         }));
       });
       return { items, textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION };
@@ -694,7 +694,7 @@ function candidateFacts(
     id: c.id,
     firstName: c.child.firstName,
     lastName: c.child.lastName,
-    age: ageOn(c.child.dateOfBirth, now),
+    age: trialistAgeOn(c.child.dateOfBirth, now),
     status: c.status,
     decision: c.decision ?? null,
     registrationId: (c.registrationId as string | null) ?? null,

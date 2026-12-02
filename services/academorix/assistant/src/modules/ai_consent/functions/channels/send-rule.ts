@@ -17,7 +17,8 @@ import {
  * server-side link record gave (channels/link.ts `resolveLinkedSender` → channels/ports.ts
  * `linkedCaller`). The Telegram, Apple and email webhooks call it through `meterReply` after their
  * own send, with the count actually sent and an id of their own making (the provider's update or
- * message id, which the webhook already saw once only). Nothing in the inbound message names who
+ * message id, which the webhook already saw once only; WhatsApp, ACA-2735, also passes whether it
+ * went inside the window or as a template). Nothing in the inbound message names who
  * is billed: no field, no text, no header. A reply to a sender with no live link (the linking reply,
  * STOP, a refused message before the link is read) has no person and no academy, so nothing is
  * recorded for it.
@@ -43,9 +44,14 @@ export function sendMessages(n: number | undefined): number {
 }
 
 /** A reply's messages that actually went out → the send to record, or null when none went out. */
-export function replySend(sent: number, refId: string): ChannelSend | null {
+export function replySend(
+  sent: number,
+  refId: string,
+  mode: "session" | "template" | "none" = "session",
+): ChannelSend | null {
+  if (mode === "none") return null;
   if (!Number.isFinite(sent) || Math.trunc(sent) < 1 || !cleanRefId(refId)) return null;
-  return { mode: "session", refId, messages: sendMessages(sent) };
+  return { mode, refId, messages: sendMessages(sent) };
 }
 
 /**
@@ -71,8 +77,9 @@ export async function meterReply(
   reply: { recordSend?: SendRecorder | null },
   sent: number,
   refId: string,
+  mode: "session" | "template" | "none" = "session",
 ): Promise<boolean> {
-  const send = replySend(sent, refId);
+  const send = replySend(sent, refId, mode);
   if (!send || !reply.recordSend) return false;
   return reply.recordSend(send).catch(() => false);
 }

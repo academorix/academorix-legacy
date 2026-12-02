@@ -5,6 +5,7 @@ import { api } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
 import { tenantCaller } from "#lib/authz";
+import { framesWhile, lifetime } from "#lib/realtime/lifetime";
 import { safeSend } from "#lib/realtime/relay";
 import {
   ConnectionGuard,
@@ -35,62 +36,74 @@ interface SiteInFrame {
  * credential again), and identity is asked before admission, before each frame (every write
  * batch) and while quiet on each expiry, at most every 60 s, whether the credential still stands
  * (lib/realtime/sync-socket.ts). Revoked: the frame is not applied, `error` `signed_out`, closed.
+ * The 30 minutes count from the open, not from the admission (main hotfix #1134): an admission
+ * still pending at the cap closes the socket, and a late admission then hands out no frame.
  */
 export const websiteSync = api.streamInOut<SiteInFrame, SiteOutFrame>(
   { expose: true, sensitive: true, auth: true, path: "/website/sync" },
   async (stream) => {
     const a = tenantCaller();
-    const openedAt = Date.now();
-    // Asked as the member (the stream's AuthData rides along); the open time only narrows it.
-    // Under support access no outage grace: an operator's socket fails closed (ACA-2769 g2).
-    const guard = new ConnectionGuard(
-      async () => {
-        const r = await identity.connectionLive({ openedAt });
-        return r.verdict;
-      },
-      Date.now,
-      guardOptionsFor(a),
-    );
-    const conn = {
-      key: randomUUID(),
-      tenantId: a.tenantID,
-      userId: a.userID,
-      name: await callerName(a),
-      send: (m: SiteOutFrame) => {
-        safeSend(() => stream.send(m));
-      },
-      close: () => {
-        safeSend(() => stream.close());
-      },
-    };
-    // A credential that ended between the handshake and now is never admitted.
-    const refused = await guard.verify();
-    if (refused) {
-      conn.send({ t: "error", code: refused });
-      conn.close();
-      return;
-    }
-    if (!(await hub.open(conn))) {
+    const close = () => {
       safeSend(() => stream.close());
-      return;
-    }
+    };
+    // Started at the open, before admission (main #1134); ended in the outer finally, so a refused
+    // or failed admission leaves no timer.
+    const life = lifetime(close);
     try {
-      await serveGuarded(
-        {
-          frames: stream,
-          refuse: (code) => conn.send({ t: "error", code }),
-          close: conn.close,
+      const openedAt = Date.now();
+      // Asked as the member (the stream's AuthData rides along); the open time only narrows it.
+      // Under support access no outage grace: an operator's socket fails closed (ACA-2769 g2).
+      const guard = new ConnectionGuard(
+        async () => {
+          const r = await identity.connectionLive({ openedAt });
+          return r.verdict;
         },
-        guard,
-        async (frame) => {
-          const m = parseDocClientMessage(frame);
-          if (m) await hub.handle(conn, m);
-        },
+        Date.now,
+        guardOptionsFor(a),
       );
-    } catch {
-      // dropped connection
+      const conn = {
+        key: randomUUID(),
+        tenantId: a.tenantID,
+        userId: a.userID,
+        name: await callerName(a),
+        send: (m: SiteOutFrame) => {
+          safeSend(() => stream.send(m));
+        },
+        close,
+      };
+      // A credential that ended between the handshake and now is never admitted.
+      const refused = await guard.verify();
+      if (refused) {
+        conn.send({ t: "error", code: refused });
+        conn.close();
+        return;
+      }
+      if (!(await hub.open(conn))) {
+        close();
+        return;
+      }
+      try {
+        await serveGuarded(
+          {
+            // framesWhile: no frame after the cap counted from the open (the guard's own timer
+            // starts at admission, later).
+            frames: framesWhile(stream, life),
+            refuse: (code) => conn.send({ t: "error", code }),
+            close: conn.close,
+          },
+          guard,
+          async (frame) => {
+            const m = parseDocClientMessage(frame);
+            if (m) await hub.handle(conn, m);
+          },
+        );
+      } catch {
+        // dropped connection
+      } finally {
+        await hub.close(conn);
+      }
     } finally {
-      await hub.close(conn);
+      life.end();
     }
   },
 );

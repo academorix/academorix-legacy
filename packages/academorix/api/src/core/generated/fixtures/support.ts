@@ -50,6 +50,21 @@ export const closeTicketFixture: Res<support.ServiceClient, "closeTicket"> = {
   },
 };
 
+/** `GET /public/console-content` (support.consoleContent) */
+export const consoleContentFixture: Res<support.ServiceClient, "consoleContent"> = {
+  context: "signin",
+  slides: [
+    {
+      id: "id",
+      scene: "coach",
+      title: "title",
+      body: "body",
+      from: null,
+      until: null,
+    },
+  ],
+};
+
 /** `POST /support/tickets` (support.createTicket) */
 export const createTicketFixture: Res<support.ServiceClient, "createTicket"> = {
   id: "id",
@@ -645,10 +660,24 @@ export const supportSessionFixture: Res<support.ServiceClient, "supportSession">
   operatorSession: null,
 };
 
+/** `GET /support/whats-new` (support.whatsNew) */
+export const whatsNewFixture: Res<support.ServiceClient, "whatsNew"> = {
+  notes: [
+    {
+      id: "id",
+      title: "title",
+      summary: "summary",
+      publishedAt: "publishedAt",
+      href: null,
+    },
+  ],
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const supportFixtures = {
   "support.apiKeyRequests": { method: "GET", path: "/support/api-keys/:keyId/requests", response: apiKeyRequestsFixture },
   "support.closeTicket": { method: "PUT", path: "/support/tickets/:id/close", response: closeTicketFixture },
+  "support.consoleContent": { method: "GET", path: "/public/console-content", response: consoleContentFixture },
   "support.createTicket": { method: "POST", path: "/support/tickets", response: createTicketFixture },
   "support.enterGrant": { method: "POST", path: "/support/grants/:id/enter", response: enterGrantFixture },
   "support.getTicket": { method: "GET", path: "/support/tickets/:id", response: getTicketFixture },
@@ -678,4 +707,5 @@ export const supportFixtures = {
   "support.supportChatIdentity": { method: "GET", path: "/support/chat/identity", response: supportChatIdentityFixture },
   "support.supportRouting": { method: "GET", path: "/support/routing", response: supportRoutingFixture },
   "support.supportSession": { method: "GET", path: "/support/session", response: supportSessionFixture },
+  "support.whatsNew": { method: "GET", path: "/support/whats-new", response: whatsNewFixture },
 } as const;

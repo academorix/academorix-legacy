@@ -34,6 +34,7 @@ import {
   venueOr404,
   type Resource,
 } from "../../facilities/actions/venues.action";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * Camera planning on the venue plan (LV13, ACA-1499). Staff place planned cameras on a venue's PUBLISHED plan: the
@@ -406,6 +407,7 @@ export const venueCameraPlan = api(
   async (req: { venueId: string }): Promise<VenueCameraPlanWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCameraPlanOn(a);
       const all = await resourcesOf();
       const v = venueOr404(all, a, req.venueId);
@@ -434,6 +436,7 @@ export const addPlannedCamera = api(
   async (req: AddPlannedCameraRequest): Promise<PlannedCameraWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCameraPlanOn(a);
       return idempotent(
         idempotencyStore,
@@ -547,6 +550,7 @@ export const updatePlannedCamera = api(
   async (req: UpdatePlannedCameraRequest): Promise<PlannedCameraWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCameraPlanOn(a);
       return idempotent(
         idempotencyStore,
@@ -647,6 +651,7 @@ export const removePlannedCamera = api(
   async (req: RemovePlannedCameraRequest): Promise<{ removed: true }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireCameraPlanOn(a);
       return idempotent(
         idempotencyStore,

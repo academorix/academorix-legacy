@@ -282,8 +282,10 @@ describe("scripts/check.mjs and legal-fallback.keys", () => {
   const fake = join(tmp, "a", "b", "pkg");
   for (const dir of ["scripts", "src/core/check", "assets/lang"])
     mkdirSync(join(fake, dir), { recursive: true });
-  for (const f of ["check.mjs", "legal-fallback-keys.mjs"])
+  for (const f of ["check.mjs", "legal-fallback-keys.mjs", "catalogue-parts.mjs"])
     copyFileSync(join(PKG, "scripts", f), join(fake, "scripts", f));
+  // The catalogue parts (ACA-2653 R1): check.mjs reads a language with its parts; these copies have none.
+  writeFileSync(join(fake, "assets", "lang", "parts.json"), JSON.stringify({ parts: {} }));
   for (const f of ["check.ts", "legal-detector.ts"])
     copyFileSync(join(PKG, "src", "core", "check", f), join(fake, "src", "core", "check", f));
   symlinkSync(join(PKG, "node_modules"), join(fake, "node_modules"));
@@ -385,8 +387,10 @@ describe("scripts/check.mjs and the desktop catalogues (legalNamespaces)", () =>
   const fake = join(tmp, "a", "b", "pkg");
   for (const dir of ["scripts", "src/core/check", "assets/lang", "desk"])
     mkdirSync(join(fake, dir), { recursive: true });
-  for (const f of ["check.mjs", "legal-fallback-keys.mjs"])
+  for (const f of ["check.mjs", "legal-fallback-keys.mjs", "catalogue-parts.mjs"])
     copyFileSync(join(PKG, "scripts", f), join(fake, "scripts", f));
+  // The catalogue parts (ACA-2653 R1): check.mjs reads a language with its parts; these copies have none.
+  writeFileSync(join(fake, "assets", "lang", "parts.json"), JSON.stringify({ parts: {} }));
   for (const f of ["check.ts", "legal-detector.ts"])
     copyFileSync(join(PKG, "src", "core", "check", f), join(fake, "src", "core", "check", f));
   symlinkSync(join(PKG, "node_modules"), join(fake, "node_modules"));

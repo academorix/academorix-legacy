@@ -30,6 +30,16 @@ environments:
     data: none
     approval: none
 
+# What the edge Worker needs from this unit (ADR 0084 section 9, ACA-3024). Literals only. `pnpm academorix gen edge` turns every unit's block into .generated/edge/; the edge's tables are never hand-written once an environment is switched.
+edge:
+  app: pitch
+  maintenance: never
+  production:
+    hosts:
+      exact: [pitch.academorix.com]
+    routes:
+      - { pattern: "pitch.academorix.com/*", fallback: custom_domain, state: declared }
+
 secrets:
   manual: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID]
 

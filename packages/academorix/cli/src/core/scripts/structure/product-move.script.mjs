@@ -33,6 +33,7 @@ import {
   importsOf,
   makeLocator,
 } from "../../structure/functions/product-map.function.mjs";
+import { isFrozenRecordPath } from "../../structure/functions/migration-record.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SELF_PLACEMENT = resolve(here, "data/product-units.json");
@@ -344,6 +345,7 @@ export function filesNaming(root, unitId, moving) {
           f &&
           TEXT_REF.test(f) &&
           !REF_SKIP.test(f) &&
+          !isFrozenRecordPath(f) &&
           !moving.has(f) &&
           !f.startsWith(`${unitId}/`),
       );

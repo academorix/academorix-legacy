@@ -27,6 +27,16 @@
       "types": "./dist/core/web/index.d.mts",
       "default": "./dist/core/web/index.mjs"
     },
+    "./strings": {
+      "academorix-source": "./src/core/strings/index.ts",
+      "types": "./dist/core/strings/index.d.mts",
+      "default": "./dist/core/strings/index.mjs"
+    },
+    "./strings/split": {
+      "academorix-source": "./src/core/strings/split.ts",
+      "types": "./dist/core/strings/split.d.mts",
+      "default": "./dist/core/strings/split.mjs"
+    },
     "./check": {
       "academorix-source": "./src/core/check/check.ts",
       "types": "./dist/core/check/check.d.mts",
@@ -70,7 +80,9 @@
       "academorix-source": "./src/core/check/fallback-isolation.ts",
       "types": "./dist/core/check/fallback-isolation.d.mts",
       "default": "./dist/core/check/fallback-isolation.mjs"
-    }
+    },
+    "./locales/parts.json": "./assets/lang/parts.json",
+    "./locales/*/venue.json": "./assets/lang/*/venue.json"
   },
   "scripts": {
     "build": "tsdown",

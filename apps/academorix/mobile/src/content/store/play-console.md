@@ -14,7 +14,7 @@ groups come back only with that gate opened and the Families policy (§5, §5a) 
 
 Updated 2026-11-30 (ACA-2563, Legal v2.2 T17): `marketing` is on in production (owner "all on",
 28 Nov), so §6 adds the marketing purpose to the contact rows; Academorix AI is on, so §6 declares AI
-questions and names where they are processed (§6a). `pnpm store:disclosures` fails when these answers
+questions and names where they are processed (§6a). `pnpm academorix mobile store-disclosures` fails when these answers
 stop matching the build (facts table in `APP-PRIVACY.md`).
 
 Updated 2026-10-18 (row 19.12): `messages` and `medicalRecords` are on (owner decision
@@ -129,7 +129,7 @@ in the form.
 - Analytics (PostHog) is **optional** and starts only after the in-app consent.
 - Data is **not shared** with third parties (processors such as hosting, Stripe, PostHog, Amazon
   Bedrock and Anthropic act on our behalf and are not "sharing" under Google's definition; counsel
-  question S1 in `docs/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md`).
+  question S1 in `cbc6fc6270:docs/history/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md`).
 
 | Google data type | Collected | Optional? | Purposes |
 | --- | --- | --- | --- |

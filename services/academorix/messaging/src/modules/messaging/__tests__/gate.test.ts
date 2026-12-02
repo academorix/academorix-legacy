@@ -131,8 +131,19 @@ function everyEndpoint(w: CareWorld): Record<string, (a: AuthData) => Promise<un
     searchMessages: (a) => messaging.searchMessages({ q: "hello" }, as(a)),
     // ACA-2889 follow-up: the reopening notice reads nothing while messaging is off.
     heldRepliesNotice: (a) => messaging.heldRepliesNotice(as(a)),
+    // L3 (ACA-1839): the quick reactions and the crest reaction answer behind the same gate.
+    messagingQuickReactions: (a) => messaging.messagingQuickReactions(as(a)),
+    updateMessagingQuickReactions: (a) =>
+      messaging.updateMessagingQuickReactions(
+        { idempotencyKey: k(), reactions: ["👍", "❤️", "😂"] },
+        as(a),
+      ),
+    messagingCrestReaction: (a) => messaging.messagingCrestReaction(as(a)),
   };
 }
+
+/** The service folder (encore.service.ts and src/), four levels above this __tests__ folder. */
+const SERVICE_ROOT = join(__dirname, "../../../..");
 
 /** Every source file of the service (the handlers can live in any of them). */
 function sourceFiles(): string[] {
@@ -145,7 +156,7 @@ function sourceFiles(): string[] {
         out.push(join(dir, e.name));
     }
   };
-  walk(__dirname);
+  walk(SERVICE_ROOT);
   return out;
 }
 

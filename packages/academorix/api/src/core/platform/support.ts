@@ -18,6 +18,8 @@ import type { AcademyPlanId, CatalogueCurrency, DataRegionId, Iso } from "@acade
 
 import type { OperatorFactorReset } from "./operator-recovery";
 import type {
+  OperatorDslRotaCleared,
+  OperatorDslRotaHealth,
   OperatorSafeguardingLeadConfirmations,
   SafeguardingLeadConfirmation,
 } from "./safeguarding-lead";
@@ -749,6 +751,46 @@ export interface HelpForRoute {
   helpCentreUrl: string;
   /** "" likewise. */
   searchUrl: string;
+}
+
+/** Which sign-in screen the slides are for. */
+export type SignInSlidesContext = "signin" | "signup";
+
+/** One served sign-in slide (ACA-757): the console's `SignInSlides` shape, read by `readSignInSlides`. */
+export interface ServedSignInSlide {
+  /** The Studio document's slug (also the analytics `slide_id`). */
+  id: string;
+  /** One of the console's scenes: "coach" | "family" | "front_desk" | "owner" | "trial" | "founding". */
+  scene: string;
+  title: string;
+  /** "" when the document has none. */
+  body: string;
+  /** `YYYY-MM-DD` or null. */
+  from: string | null;
+  /** `YYYY-MM-DD` or null. */
+  until: string | null;
+}
+
+/** `GET /public/console-content`: empty = show the built-in slides (flag off, nothing published, CDN down). */
+export interface ServedSignInSlides {
+  context: SignInSlidesContext;
+  slides: readonly ServedSignInSlide[];
+}
+
+/** One "What's new" note from the Studio (ACA-757). */
+export interface WhatsNewNote {
+  id: string;
+  title: string;
+  summary: string;
+  /** `YYYY-MM-DD`. */
+  publishedAt: string;
+  /** An https link to the full note, or null. */
+  href: string | null;
+}
+
+/** `GET /support/whats-new`: empty = show the built-in release notes. */
+export interface WhatsNewNotes {
+  notes: readonly WhatsNewNote[];
 }
 
 export const SUPPORT_TICKET_CATEGORIES = [
@@ -1875,6 +1917,21 @@ export interface SupportApi {
     confirmationId: string;
     reason: string;
   }): Promise<{ tenantId: string; confirmation: SafeguardingLeadConfirmation }>;
+  /**
+   * `GET /support/operator/safeguarding/dsl-rota/health` (ACA-2960) — the safeguarding rota's
+   * delivery health on Ops Health: a yes / no, the reasons and counts only. Every operator reads.
+   */
+  operatorDslRotaHealth(): Promise<OperatorDslRotaHealth>;
+  /**
+   * `POST /support/operator/safeguarding/dsl-rota/dead-letters/clear` (ACA-2960) — clears the
+   * safeguarding-routing dead-letter count after the replay (runbook incident.md 5b step 5). Roster
+   * `support`, a fresh second factor and a reason (10–500); the operator trail keeps the reason and
+   * the count, nothing else. A second clear answers 0.
+   */
+  clearOperatorDslRotaDeadLetters(input: {
+    idempotencyKey: string;
+    reason: string;
+  }): Promise<OperatorDslRotaCleared>;
   /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
   operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
   /**
@@ -2059,6 +2116,14 @@ export interface SupportApi {
     reason: string;
   }): Promise<{ id: string; status: string }>;
   helpForRoute(q: { route: string; locale?: string }): Promise<HelpForRoute>;
+  /**
+   * `GET /public/console-content` — the sign-in panel's Studio slides (public: no session needed).
+   * Empty while `console.content.sanity` is off, nothing is published or the CDN is down: the
+   * console then shows its built-in slides (ACA-757).
+   */
+  signInSlides(q: { context: SignInSlidesContext; locale?: string }): Promise<ServedSignInSlides>;
+  /** `GET /support/whats-new` — the Studio's "What's new" notes for the caller; empty = the built-ins. */
+  whatsNewNotes(q: { locale?: string }): Promise<WhatsNewNotes>;
   createSupportTicket(input: SupportTicketInput): Promise<SupportTicket>;
   /** `GET /support/tickets` — "My requests", newest activity first. */
   supportTickets(q?: {

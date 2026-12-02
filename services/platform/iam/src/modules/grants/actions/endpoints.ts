@@ -6,7 +6,7 @@
  * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
  */
 import { parseIsoDateTime, roleAllowedFor } from "@academorix/domain";
-import { check as iamCheck, type AcademorixPermission } from "@academorix/iam";
+import { academorixIam, check as iamCheck, type AcademorixPermission } from "@academorix/iam";
 import {
   assertLtreePath,
   decodeCursor,
@@ -30,7 +30,7 @@ import {
 } from "../../../../../service-kit/step-up";
 import { roleChangeIntents } from "../functions/role-notices.function";
 import { scopeChanged, type ScopeChangedV1 } from "../../../../../tenancy/src/infra/topics";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import {
   can,
   requirePermission,
@@ -61,7 +61,12 @@ import {
   spendConfirmation,
   type GuardResult,
 } from "./dsl-confirmations";
-import { conditionChangeRefusal, isRoundTrip, unheldConferred } from "./dsl-nominations-rules";
+import {
+  conditionChangeRefusal,
+  isRoundTrip,
+  unheldConferred,
+  unheldGiveRefusal,
+} from "./dsl-nominations-rules";
 import { dslFacts, lockAcademy } from "./dsl-store";
 import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import {
@@ -404,7 +409,18 @@ export const createGrant = api(
       const unheld = unheldConferred(conferred, (p) =>
         can(a, p as AcademorixPermission, scope.path),
       );
-      if (unheld) throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${unheld}`);
+      if (unheld) {
+        // ACA-2926: the lead role's permission points to "Name the safeguarding lead" (the code
+        // and the status stay; only the words and a `nextStep` detail change; nothing is written).
+        const refusal = unheldGiveRefusal(
+          unheld,
+          academorixIam.rolesWith(unheld as AcademorixPermission),
+        );
+        const refused = coded.permissionDenied("iam_you_cannot_give", refusal.message);
+        throw refusal.nextStep
+          ? refused.withDetails({ ...refused.details, nextStep: refusal.nextStep })
+          : refused;
+      }
       // Only an active member of this academy can hold a grant; notFound, so no existence leak.
       const { member } = await identity.memberCheck({
         userId: req.subjectUserId,

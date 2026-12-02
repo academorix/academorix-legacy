@@ -73,9 +73,9 @@ describe("generated help corpus", () => {
   it("the articles the old 120 000-character cut left out are back in the English corpus", () => {
     const lines = new Set(HELP_CORPUS.en.split("\n"));
     for (const path of [
-      "/troubleshooting/support-access",
-      "/privacy-and-data/where-data-is-stored",
-      "/privacy-and-data/cookies-and-analytics",
+      "/start/contact-support/support-access",
+      "/start/privacy/where-data-is-stored",
+      "/start/privacy/cookies-and-analytics",
     ])
       expect(lines.has(`Help Centre article: https://help.academorix.com/en${path}`)).toBe(true);
   });
@@ -214,8 +214,8 @@ describe("planHelpCorpus (every article, whole)", () => {
   });
 
   it("names an article by its path without host or language", () => {
-    expect(helpArticlePath("https://help.academorix.com/en/getting-started/owners")).toBe(
-      "/getting-started/owners",
+    expect(helpArticlePath("https://help.academorix.com/en/start/choose-your-role/owner")).toBe(
+      "/start/choose-your-role/owner",
     );
     expect(helpArticlePath("https://help.academorix.com/ar/safety/incidents?x=1#y")).toBe(
       "/safety/incidents",
@@ -231,7 +231,7 @@ describe("Help Centre articles (MDX)", () => {
     "",
     "## Invite a family",
     "",
-    "Open **Families** and press [Invite](/people-and-families/families).",
+    "Open **Families** and press [Invite](/academorix/people/families).",
     "It works for `7 days`.",
     "",
     '<Callout title="Held until you go live">',

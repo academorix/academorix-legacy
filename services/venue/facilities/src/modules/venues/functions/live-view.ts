@@ -31,6 +31,7 @@ import type {
   LiveViewWire,
 } from "./live-view-wire";
 import { getOrm } from "../../../database/orm";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * The coach live view, the coach's side (ACA-2833, Cameras 4; ADR 0081; DPIA section 9 and the recorder addendum
@@ -76,6 +77,7 @@ export const liveViewCameras = api(
   async (): Promise<LiveViewCamerasWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireLiveViewOn(a);
       requireWatcher(a);
       const now = Date.now();
@@ -148,6 +150,7 @@ export const openLiveView = api(
   async (req: { cameraId: string; idempotencyKey: string }): Promise<LiveViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireLiveViewOn(a);
       return idempotent(
         idempotencyStore,
@@ -236,6 +239,7 @@ export const renewLiveView = api(
   async (req: { viewId: string; idempotencyKey: string }): Promise<LiveViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireLiveViewOn(a);
       return idempotent(
         idempotencyStore,
@@ -305,6 +309,7 @@ export const endLiveView = api(
   async (req: { viewId: string; idempotencyKey: string }): Promise<LiveViewEndWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireLiveViewOn(a);
       return idempotent(
         idempotencyStore,

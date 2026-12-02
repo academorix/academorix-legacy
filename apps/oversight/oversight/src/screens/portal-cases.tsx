@@ -5,9 +5,14 @@ import { useNavigate } from "react-router";
 
 import { Ltr, useCaseWords } from "@/components/case-kit/case-kit";
 import { Panel, QueryState } from "@/components/kit/kit";
-import { StatusChip, EmptyState, PageHeader, PageShell } from "@academorix/console-kit";
-import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import {
+  StatusChip,
+  EmptyState,
+  PageHeader,
+  PageShell,
+  LoadMoreFoot,
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { PortalAppealSheet } from "@/components/portal-appeal-sheet/portal-appeal-sheet";
 import { useRouteSheet } from "@/functions/drawer.function";
 import { useFmt } from "@/functions/format.function";

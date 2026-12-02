@@ -36,11 +36,10 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AiMark } from "@/components/ai-mark/ai-mark";
 import { OfficialLine } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn, StatusChip, IconButton } from "@academorix/console-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { CountedText } from "@/components/fields/fields";
 import { CountValue, Loading, LoadError, RateValue, SafetyValue } from "@/components/kit/kit";
-import { StatusChip, IconButton } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm } from "@/components/overlay/overlay";
 import {

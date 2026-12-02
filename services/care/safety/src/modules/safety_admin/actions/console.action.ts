@@ -178,11 +178,11 @@ async function readableCases(em: Em, a: Caller): Promise<Case[]> {
 export const safeguardingCases = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/safeguarding/cases",
+    sensitive: true,
   },
   async (): Promise<SafeguardingQueueWire> =>
     guard(async () => {
@@ -254,11 +254,11 @@ async function detail(em: Em, c: Case, hours: TriageHours): Promise<Safeguarding
 export const safeguardingCase = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/safeguarding/cases/:id",
+    sensitive: true,
   },
   async ({ id }: { id: string }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
@@ -315,11 +315,11 @@ async function caseReporter(
 export const caseEvidenceUrl = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/safeguarding/cases/:caseId/evidence/:fileId",
+    sensitive: true,
   },
   async ({
     caseId,
@@ -1027,11 +1027,11 @@ export const adminIncidentReporting = api(
 export const adminIncidents = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/admin/incidents",
+    sensitive: true,
   },
   async (): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {

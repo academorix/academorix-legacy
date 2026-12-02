@@ -174,10 +174,10 @@ async function requireConnectable(a: Caller): Promise<void> {
 export const connectMetaAds = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "POST",
     path: "/marketing/meta-ads/connect",
+    sensitive: true,
   },
   async (req: Idem): Promise<{ authorizeUrl: string; expiresAt: string }> =>
     guard(async () => {

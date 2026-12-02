@@ -37,6 +37,7 @@ import {
   planView,
   requireStaff,
   teamOr404,
+  contentAs,
 } from "../../boards/services/shared.service";
 import type {
   CurriculumDrillInfoWire,
@@ -60,7 +61,7 @@ import { callerName } from "../../studio/actions/caller-name";
 const rootOf = (a: AuthData) =>
   [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "root";
 
-const contentOf = (c: CurriculumEntity) => c.content as unknown as CurriculumContent;
+const contentOf = (c: CurriculumEntity) => contentAs<CurriculumContent>(c.content);
 
 /** The library drills a set of curricula name, as `CurriculumDrillInfo` by id. */
 async function libraryFor(
@@ -310,7 +311,7 @@ export const saveStudioCurriculum = api(
               level: parsed.data.level,
               ageGroup: parsed.data.ageGroup,
               status: parsed.data.status,
-              content: parsed.data.content as unknown as Record<string, unknown>,
+              content: contentAs<Record<string, unknown>>(parsed.data.content),
               updatedBy: a.userID as never,
               updatedByName: await callerName(a),
               updatedAt: now,
@@ -499,7 +500,7 @@ export const planFromCurriculumUnit = api(
               sportKey: c.sportKey,
               eventId: null,
               ownerUserId: a.userID as never,
-              content: parsed.data as unknown as Record<string, unknown>,
+              content: contentAs<Record<string, unknown>>(parsed.data),
               version: 1,
               updatedAt: new Date(),
               archivedAt: null,

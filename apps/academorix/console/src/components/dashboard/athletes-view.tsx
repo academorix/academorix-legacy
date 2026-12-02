@@ -125,6 +125,13 @@ import { SportTag, TeamTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
 import { pickedFace } from "./person-face";
 import { BalanceCell, balanceMinWidth } from "./athletes/balance-cell";
+import {
+  feesText,
+  LateFeeCell,
+  LateFeeChip,
+  NextSessionCell,
+  nextSessionLines,
+} from "./athletes/next-session-cell";
 import { ErrorNote, RowsSkeleton } from "./ui";
 import { useActiveScope, useAllOfLevel } from "@academorix/tenancy";
 
@@ -223,6 +230,9 @@ function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }
  * `currency` is the academy's own (the tenant's settings, `useAcademyDefaults`): the Fees column's
  * floor is sized from an amount in it, so a three-decimal academy (KWD, BHD, OMR) gets the digit more.
  */
+/** The Fees column's floor for the late chip's icon and "12 days late" (px, at the table's 14 px). */
+const LATE_CHIP_MIN_WIDTH = 160;
+
 const makeColumns = (t: T, currency: string): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "name",
@@ -307,6 +317,16 @@ const makeColumns = (t: T, currency: string): readonly ResourceColumn<AdminAthle
       ),
   },
   {
+    id: "nextSession",
+    header: t("console.athletes.list.nextSession"),
+    minWidth: 168,
+    value: (r) => {
+      const n = nextSessionLines(r, t);
+      return n ? `${n.when} — ${n.what}` : "";
+    },
+    cell: (r) => <NextSessionCell row={r} t={t} />,
+  },
+  {
     id: "attendance",
     header: t("console.athletes.list.attendance"),
     width: 168,
@@ -378,13 +398,19 @@ const makeColumns = (t: T, currency: string): readonly ResourceColumn<AdminAthle
     id: "balance",
     header: t("console.athletes.list.fees"),
     align: "end",
-    minWidth: balanceMinWidth(
-      t("console.athletes.families.nothingOwed"),
-      boundMoneyLocaleTag(),
-      currency,
+    // Wide enough for the late chip ("12 days late") as well as the amount or the zero wording.
+    minWidth: Math.max(
+      balanceMinWidth(t("console.athletes.families.nothingOwed"), boundMoneyLocaleTag(), currency),
+      LATE_CHIP_MIN_WIDTH,
     ),
-    value: (r) => (r.balance ? formatMoney(r.balance) : ""),
-    cell: (r) => <BalanceCell balance={r.balance} t={t} />,
+    value: (r) => feesText(r, t),
+    // A family that is late shows the warning chip and the late total; otherwise the balance.
+    cell: (r) =>
+      r.feeLate ? (
+        <LateFeeCell late={r.feeLate} t={t} />
+      ) : (
+        <BalanceCell balance={r.balance} t={t} />
+      ),
   },
   {
     id: "lastAttended",
@@ -1667,8 +1693,25 @@ function AthleteCard({
               <span className="type-small text-muted">{docNote(t, row)}</span>
             ) : null}
           </span>
-          <span className="type-small mt-1.5 flex flex-wrap gap-x-3 text-muted">
+          {nextSessionLines(row, t) ? (
+            <span className="type-small mt-1.5 block text-muted">
+              {t("console.athletes.list.nextSessionOn", {
+                when: nextSessionLines(row, t)?.when ?? "",
+              })}
+            </span>
+          ) : null}
+          <span className="type-small mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
             <span>{g ? g.name : t("console.athletes.list.noGuardian")}</span>
+            {row.feeLate ? (
+              <>
+                <LateFeeChip late={row.feeLate} t={t} />
+                <span className="type-data tabular-nums">
+                  {t("console.athletes.list.amountOverdue", {
+                    amount: formatMoney(row.feeLate.amount),
+                  })}
+                </span>
+              </>
+            ) : null}
             {row.balance ? (
               <span className="type-data">
                 {t("console.athletes.list.amountDue", { amount: formatMoney(row.balance) })}

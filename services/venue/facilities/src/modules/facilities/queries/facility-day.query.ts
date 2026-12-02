@@ -29,5 +29,5 @@ export const facilityDay = defineQuery({
   }`,
   typeImports: [],
   handler: { file: "../actions/endpoints.action", export: "facilityDayHandler" },
-  meta: { risk: "L0", app: null, sensitive: false, module: "facilities" },
+  meta: { risk: "L0", app: null, sensitive: false, module: "facilities", public: true },
 });

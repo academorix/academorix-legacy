@@ -32,6 +32,9 @@ import type { RateLimitRule } from "../../../../../../platform/service-kit/rate-
  *      `(object_id, aspect_type, event_time)`, the time re-written one way by
  *      `canonicalIdempotencyKey`) answers a replay as a duplicate; it keeps keys for
  *      `WEBHOOK_DEDUPE_TTL_DAYS`, longer than the window, so a replay can never fall between the two.
+ *      A stale drop is counted on the user's `footbar_users` rows (ACA-2983) and the daily
+ *      reconcile (`webhook-reconcile.function.ts`) fetches that user's recent sessions, so a late
+ *      delivery no longer loses the session.
  *   4. Rate limits per client network: `WEBHOOK_RATE_RULE` on every request and the miss-only
  *      `WEBHOOK_MISS_RULE` on wrong tokens (429 once spent).
  *
@@ -204,6 +207,12 @@ export interface IntakeEffects {
   remember: (idempotencyKey: string) => Promise<boolean>;
   /** Queues the delivery for the worker, which re-fetches the session through the API. */
   enqueue: (event: FootbarWebhookEvent) => Promise<void>;
+  /**
+   * A delivery dropped as stale (flag on; ACA-2983): counts it on the Footbar user's link rows so
+   * the daily reconcile fetches that user's recent sessions. Best effort: a failure is swallowed,
+   * the delivery is still acked.
+   */
+  noteStale?: (event: FootbarWebhookEvent) => Promise<void>;
 }
 
 /**
@@ -244,7 +253,10 @@ export async function runIntake(
   let e = parsed.event;
   if (mode.authV2) {
     const verdict = eventTimeVerdict(e.eventTime, mode.now);
-    if (verdict !== "fresh") return { status: 200, outcome: "stale", token, reason: verdict };
+    if (verdict !== "fresh") {
+      if (verdict === "stale") await effects.noteStale?.(e).catch(() => undefined);
+      return { status: 200, outcome: "stale", token, reason: verdict };
+    }
     // One instant, one key: the queued message carries the same key the worker marks done.
     e = { ...e, idempotencyKey: canonicalIdempotencyKey(e.idempotencyKey, e.eventTime) };
   }

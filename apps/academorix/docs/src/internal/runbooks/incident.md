@@ -13,7 +13,7 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 | On-call | The owner (interim) until the senior engineer hire (FIG-83). No separate alert mailbox. A suspected personal-data breach escalates 24/7 to the second decider (Qossai) by hand, `breach-procedure.md` §2a, until a second person and an escalation policy are on the Better Stack rota | CTO decision, 26 Nov; second on-call: **You** (ACA-2559) |
 | AWS alarms | The infra alerts topic `academorix-infra-alerts` (me-central-1: CloudTrail, GuardDuty, Config, ops data and upload-scan alarms) sends to Better Stack's **Amazon CloudWatch** integration over HTTPS, so no personal inbox subscription has to be confirmed. The owner puts the integration's endpoint in `BETTERSTACK_CLOUDWATCH_URL` (`apps/academorix/docs/src/internal/runbooks/infra-platform.md` §4); the next infra deploy swaps the alert-email subscription for it | Code done; endpoint: owner |
 | Post-deploy smoke | `node infra/platform/scripts/post-deploy-smoke.mjs <prod\|staging> [--surface api,web,…]` probes the same checks once, the way the monitors do, with retries. `backend.yml` runs it (surface `api`) and `frontends.yml` runs it (the apps deployed) after every production deploy and every classic-staging deploy; a red check fails the run | Automatic |
-| Log alerts | `logAlerts` in `infra/platform/config/betterstack.json`: an incident opens when the backend logs a named line (two, so far, both at error level, 1 in 5 minutes: `identity.account_erased_dead_letter` and `identity.account_erase_failed`, section 5; `safety.dsl_rota_routing_delayed` is a diagnosis line only and pages through the canary heartbeat instead, section 5b), paging the on-call named in `alertPolicy.onCall` (the owner) as the alert policy says for its environment. The sync prints each one (`log alert …`) for a person to set in Better Stack **Telemetry → Alerts** on the backend's logs source; it never creates them. They fire only once the backend's logs reach a Better Stack logs source: on 29 Nov none does (the account holds only the onboarding sample sources), so connecting the Encore logs is the open step | Engineering keeps the file; **You** connect the logs and set the alert from the sync's line |
+| Log alerts | `logAlerts` in `infra/platform/config/betterstack.json`: an incident opens when the backend logs a named line (two, so far, both at error level, 1 in 5 minutes: `identity.account_erased_dead_letter` and `identity.account_erase_failed`, section 5; `safety.dsl_rota_routing_delayed` is a diagnosis line only and pages through the canary heartbeat instead, section 5b), paging the on-call named in `alertPolicy.onCall` (the owner) as the alert policy says for its environment. The sync prints each one (`log alert …`) for a person to set in Better Stack **Telemetry → Alerts** on the backend's logs source; it never creates them. They fire only once the backend's logs reach a Better Stack logs source: on 29 Nov none does (the account holds only the onboarding sample sources), so connecting the Encore logs is the open step (the forwarder is built and off: `infra-platform.md` §12, ACA-2954) | Engineering keeps the file; **You** connect the logs and set the alert from the sync's line |
 | GCP backlog alert | `infra/gcp-app/monitoring.tf`: a Cloud Monitoring alert policy "Academorix safeguarding routing backlog" on the `safety-dsl-rota` subscription's `oldest_unacked_message_age` (over 600 s for a minute), sent to Better Stack's **Google Monitoring** integration through a notification channel named in `betterstack_alert_channel` (`envs/<env>.tfvars`). It sees the true backlog: messages Pub/Sub has not handed to the app yet, which the app's own monitor cannot see. Unset = nothing is created (section 5b) | Code done (plan only); **You** create the webhook channel in each project and set its name; the CTO applies once billing is back |
 | Backend signals | Encore Cloud tracing, metrics, logs (Encore MCP `trace_list`, `metrics_query`) | Claude (read-only) |
 | Business-type gate fails open | When an academy's business type can't be read (no academy row, or tenancy unreachable), the type gate (`makeTypeGate`: medical, medical records, front desk) and config's `moduleFlag` let the module in: the type decides what an academy shows, not who may see it, and every endpoint's permission checks still apply (FIG-88, 28 Nov). Each such decision writes one warn line with code `module_type_unknown` (fields `module`, `reason` = `no_row` or `tenancy_error`, `tenantId`; never a name): watch it in the Encore Cloud logs (Encore MCP `telemetry_logs_aggregate`, grouped by `module` and `reason`); a run of `tenancy_error` means tenancy is down or slow | Automatic; the on-call watches |
@@ -192,8 +192,12 @@ pages on it.
      dead-letter queue back to its source queue (SQS → the dead-letter queue → **Start DLQ
      redrive**); it reaches safety only. Delete a message that no longer holds from the
      dead-letter queue first.
-5. **Clear the dead-letter count** once every replayed message was handled (its trace has no error):
-   call `safety.clearDslRotaDeadLetters` (`POST /internal/safety/dsl-rota-delivery/dead-letters/clear`,
+5. **Clear the dead-letter count** once every replayed message was handled (its trace has no error).
+   **Use Ops → Health → "Safeguarding routing" → Clear dead-letter count** (ACA-2960): the roster's
+   `support` capability, a fresh second factor and a reason; the operator trail keeps who, when, the
+   reason and the count (`dsl_rota.dead_letters_clear_requested`, `dsl_rota.dead_letters_cleared`),
+   never an academy, person or case. The same section shows the health read of step 6. The API
+   explorer route below is the fallback when Ops is unreachable: call `safety.clearDslRotaDeadLetters` (`POST /internal/safety/dsl-rota-delivery/dead-letters/clear`,
    no body; it answers `{ "cleared": <count> }`) by the route below. The health read is healthy
    again, the canary pings on its next run (within 5 minutes) and Better Stack closes the heartbeat
    incident by itself.
@@ -219,7 +223,7 @@ recorded (who, when) in the runbook's practice log (below, "Practice log").
 | Environment | Where | Endpoint to call |
 | --- | --- | --- |
 | `production-gcp` | Encore Cloud → the app → environment `production-gcp` → **API Explorer** | service `safety` → `dslRotaDeliveryHealth` (GET) or `clearDslRotaDeadLetters` (POST, empty body) → **Call** |
-| `production-aws` (once it exists: the Encore Cloud environment on AWS, `docs/plans/runway-standard-implementation-2026-11-17.md`) | Encore Cloud → the app → environment `production-aws` → **API Explorer** | the same two |
+| `production-aws` (once it exists: the Encore Cloud environment on AWS, `cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md`) | Encore Cloud → the app → environment `production-aws` → **API Explorer** | the same two |
 | `staging-gcp` (to practise first) | the same, environment `staging-gcp` | the same two |
 
 - **Order**: health first (note `deadLetters`), clear once, health again (`deadLetters: 0`). Clear
@@ -231,12 +235,13 @@ recorded (who, when) in the runbook's practice log (below, "Practice log").
   message body (step 4).
 - **Trail**: the call shows in that environment's traces in Encore Cloud (endpoint
   `safety.clearDslRotaDeadLetters`), and safety logs `dsl_rota_dead_letters_cleared` at warn level
-  with the subscription and the count. No reason is asked and nothing is written to the audit log,
-  so the incident record is where the reason goes.
-- **If the API explorer does not list `safety` → `clearDslRotaDeadLetters` for that environment**,
-  stop and tell the CTO: production then has no supported route for this step. The fallback is an
-  audited Ops action (roster `support`, step-up, a reason, counts only), which does not exist yet
-  (ACA-2933 r3 finding).
+  with the subscription and the count. Through the API explorer no reason is asked and nothing is
+  written to the operator trail, so the incident record is where the reason goes; through Ops
+  (step 5) the reason and the count are in the operator trail.
+- **If Ops is unreachable and the API explorer does not list `safety` → `clearDslRotaDeadLetters`
+  for that environment**, stop and tell the CTO: production then has no supported route for this
+  step. The audited Ops action (roster `support`, step-up, a reason, counts only) is the supported
+  route (ACA-2960, closing the ACA-2933 r3 finding).
 
 **Practice log.** One row per practice run of the route above (health, clear, health again, incident
 note). Write only the date (UTC), who ran it, the environment and the result in counts (for example

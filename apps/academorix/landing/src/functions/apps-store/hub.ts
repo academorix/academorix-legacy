@@ -118,6 +118,7 @@ export const HUB_APP_OF: Readonly<Record<string, HubAppKey>> = {
   odoo: "accounting",
   "google-calendar": "calendar",
   footbar: "wearables",
+  xbotgo: "wearables",
   meta: "ads-connector",
   tiktok: "ads-connector",
   "uae-pass": "sign-in",
@@ -166,6 +167,8 @@ export const HUB_SLOTS: Readonly<Record<string, HubSlot>> = {
   meta: { x: 658, y: 317.8, tilt: -3 },
   tiktok: { x: 565.9, y: 406.6, tilt: 2 },
   footbar: { x: 620.8, y: 520.3, tilt: -4 },
+  // ACA-2628: not on the board yet; a free place below QuickBooks until design places it.
+  xbotgo: { x: 350, y: 690, tilt: -3 },
   odoo: { x: 490.9, y: 531.5, tilt: 3 },
   xero: { x: 457, y: 652.6, tilt: -2 },
   quickbooks: { x: 350, y: 580.8, tilt: 4 },
@@ -416,6 +419,28 @@ export interface HubCardIds {
 export function hubCardIds(anchor: string, slug: string): HubCardIds {
   const base = `${anchor}-${slug}`;
   return { category: `${base}-category`, app: `${base}-app` };
+}
+
+/**
+ * The category anchors of the directory (ACA-3038): the directory lists its cards category by
+ * category, so the first card of each category carries the category's key as its id
+ * (`/integrations#payments`). Each connection's page links "All <category> apps" there, in every
+ * language.
+ *
+ * @param connections - The directory's cards, in the directory's order.
+ * @returns The first card of each category (by slug) and the category key it is anchored by.
+ */
+export function hubCategoryAnchors(
+  connections: readonly Pick<HubConnection, "slug" | "category">[],
+): ReadonlyMap<string, HubConnection["category"]> {
+  const anchors = new Map<string, HubConnection["category"]>();
+  const seen = new Set<string>();
+  for (const c of connections) {
+    if (seen.has(c.category)) continue;
+    seen.add(c.category);
+    anchors.set(c.slug, c.category);
+  }
+  return anchors;
 }
 
 /** One way to reach a tool the directory does not list, as the page's words give it. */

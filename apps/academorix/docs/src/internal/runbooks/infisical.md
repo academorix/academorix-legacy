@@ -46,7 +46,7 @@ Three kinds of secret, three mechanisms, never a fourth (`.agents/rules/secrets.
 | Developer and MCP token | Infisical `/agents` (Development only) | `packages/academorix/cli/src/core/scripts/deploy/mcp.sh` injects it into the tool; agents never read it |
 
 The Infisical project is on the **EU instance**, `https://eu.infisical.com` (`.github/actions/vault-secrets/action.yml`
-sets `domain`; `docs/HANDOVER.md` 6.2). The CLI needs `infisical login` against it, run from the main checkout,
+sets `domain`; `cbc6fc6270:docs/history/HANDOVER.md` 6.2). The CLI needs `infisical login` against it, run from the main checkout,
 which holds the untracked `.infisical.json` (it is in `.gitignore` and `.easignore`).
 
 ## 2. Architecture
@@ -63,7 +63,7 @@ which holds the untracked `.infisical.json` (it is in `.gitignore` and `.easigno
      |            |                    +--> sync-secrets.sh -> AWS Secrets Manager (me-central-1, eu-west-1)
      |            |                                            -> infra platform: ops tools, status page, CI cache,
      |            |                                               Docker Hub pull-through (infra-platform.yml restart)
-     |            +--> sync-to-encore.sh -> Encore secret manager (staging, staging-aws, prod, prod-aws, dev)
+     |            +--> sync-to-encore.sh -> Encore secret manager (staging, staging-aws, prod, production-aws, dev)
      |            |                         -> backend (Encore deploy via backend.yml)
      |            +--> sync-edge-secret.sh -> Workers: landing, academy sites, console (EDGE_WORKER_SHARED_SECRET)
      |
@@ -111,7 +111,7 @@ Sources: the workflows named in the "Consumed by" column, `infra/platform/script
 
 | Folder | Env | NAME | Consumed by | Owner / notes |
 | --- | --- | --- | --- | --- |
-| `/ci` | Stg, Prod (Dev: empty) | `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET` | `backend.yml` rollout job (GitHub Environments `staging`, `production`) | Encore OAuth client. Stg set 2026-11-21, client "github-ci staging 2026-11-21", role Deployer. **Dev and Prod are empty.** Prod gets its own client when `prod-aws` exists (ACA-96) |
+| `/ci` | Stg, Prod (Dev: empty) | `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET` | `backend.yml` rollout job (GitHub Environments `staging`, `production`) | Encore OAuth client. Stg set 2026-11-21, client "github-ci staging 2026-11-21", role Deployer. **Dev and Prod are empty.** Prod gets its own client when `production-aws` exists (ACA-96) |
 | `/ci` | Stg, Prod | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `frontends.yml`; `previews.yml`; `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh`, `api-waf.mjs` | Owner. Token scopes in `apps/academorix/docs/src/internal/runbooks/staging.md` and `apps/academorix/docs/src/internal/runbooks/review-loop.md` 4.3. Dev values: to confirm |
 | `/ci` | Stg, Prod | `HEROUI_AUTH_TOKEN`, `UNIWIND_AUTH_TOKEN` | `./.github/actions/setup` in `ci.yml`, `e2e.yml`, `full-checks.yml`, `frontends.yml`, `previews.yml`, `release.yml`, `desktop-release.yml`, `mobile-e2e.yml`, `update-snapshots.yml`, `desktop-e2e.yml`; also EAS secrets | Licence tokens, CI/CD kind, not personal. **Workflows with no `environment:` read repository-level secrets: to confirm how those get the value** |
 | `/ci` | Stg, Prod | `VITE_GOOGLE_CLIENT_ID`, `VITE_SENTRY_DSN`, `VITE_WEB_PUSH_PUBLIC_KEY`, `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_GA_ID` | `frontends.yml` build env | Public build values, optional. Placeholder `__unset__` means "off" (`deploy-frontends.sh`) |
@@ -130,7 +130,7 @@ Sources: the workflows named in the "Consumed by" column, `infra/platform/script
 
 ### 3.2 Folder `/services/backend` (Encore secrets)
 
-All Encore environments read these. Encore `staging-aws` assumes Infisical Staging, and `prod-aws` assumes
+All Encore environments read these. Encore `staging-aws` assumes Infisical Staging, and `production-aws` assumes
 Production (`apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md`). Encore refuses to provision while a declared secret is
 undefined, so an **empty value is allowed and synced** ("provider off").
 
@@ -277,13 +277,13 @@ Time: about 90 minutes plus provider logins. Do the steps in order. Nothing here
    4. GitHub → repository → **Settings** → **Secrets and variables** → **Actions** → **Variables** → add
       `INFISICAL_IDENTITY_ID` (the id from 3), `INFISICAL_PROJECT_SLUG` (from step 2), `TURBO_TEAM`. They are not secret.
 8. **Other repository variables that gate Infisical-fed jobs.** `PRODUCTION_APPROVERS`, `DEV_ENCORE_ENV`,
-   `STAGING_ENCORE_ENV` (leave unset), `PROD_ENCORE_ENV` (the owner sets `prod-aws` only when it exists; ACA-96).
+   `STAGING_ENCORE_ENV` (leave unset), `PROD_ENCORE_ENV` (the owner sets `production-aws` only when it exists; ACA-96).
 9. **Fill values, by name.** Type each value into Infisical only: **Secrets** → environment → folder → **Add secret**
    (or edit). Use the names in section 3. Order that avoids rework:
    1. `/ci` Staging: `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET` (new Encore client, section 6.1), `CLOUDFLARE_API_TOKEN`,
       `CLOUDFLARE_ACCOUNT_ID`, `HEROUI_AUTH_TOKEN`, `UNIWIND_AUTH_TOKEN`, then the desktop, video and test-persona names.
    2. `/ci` Production: the same names with production values. Leave `ENCORE_CLIENT_ID` and `ENCORE_CLIENT_SECRET`
-      **empty** until `prod-aws` exists. Empty is fine: the deploy skips with a notice.
+      **empty** until `production-aws` exists. Empty is fine: the deploy skips with a notice.
    3. `/services/backend` Staging, then Production, then Development (empty is allowed).
       Run `bash packages/academorix/cli/src/core/scripts/secrets/check-secrets.sh staging` and `… prod` (names and shapes only, no values).
    4. `/infra` Production, `/apps/academorix/landing`, `/apps/academorix/mobile`, `/agents`.
@@ -324,7 +324,7 @@ Order matters: create, store, sync, prove, then revoke. Never revoke first.
 
 Facts of today's rotation: new client **"github-ci staging 2026-11-21"**, role **Deployer**. `ENCORE_CLIENT_ID` and
 `ENCORE_CLIENT_SECRET` are set in `/ci` Staging, and **empty** in Development and Production. Production gets its own
-client only when `prod-aws` exists (ACA-96) and the owner sets repository variable `PROD_ENCORE_ENV=prod-aws`.
+client only when `production-aws` exists (ACA-96) and the owner sets repository variable `PROD_ENCORE_ENV=production-aws`.
 
 1. **Create it in the provider.** <https://app.encore.dev> → app `academorix-xt52` → **Settings** → **OAuth Clients** →
    create a client. Name it `github-ci <environment> <date>`, role **Deployer**. Copy the id and the secret once.
@@ -501,7 +501,7 @@ Do this the same day. Each line is a check, not an assumption.
    `TURBO_TEAM` and the seven GitHub Environments exist in the new repository (environments and variables don't always
    move with a repository).
 5. **Webhooks.** Repository **Settings** → **Webhooks** and Encore's GitHub integration (Encore → **Settings** → **Git**:
-   automatic deploys stay off for `prod-aws`, CI is the only path). Infisical project **Webhooks**, if any. List them;
+   automatic deploys stay off for `production-aws`, CI is the only path). Infisical project **Webhooks**, if any. List them;
    whether any exist is to confirm.
 6. **Proof.** Run step 12 of section 5: one staging backend deploy shows a `rollout roll_…` line, and the desktop OIDC
    step is green when next used.
@@ -521,7 +521,7 @@ inside `set -euo pipefail`.
 - **Since ACA-2022 the request sends `grant_type=client_credentials`.** Without it Encore also answers 500. So a 500
   has three causes to rule out in this order: the sync is stale (8.1), the client was deleted or the secret is wrong
   (6.1), the request lacks `grant_type` (the workflow, ACA-2022). Not "Encore is down".
-- **Production:** `PROD_ENCORE_ENV` must be `prod-aws`; any other value fails earlier with "production is prod-aws only
+- **Production:** `PROD_ENCORE_ENV` must be `production-aws`; any other value fails earlier with "production is production-aws only
   (ACA-2013)". With the production client still empty, a production deploy skips with the notice above.
 - **Staging health:** a green rollout is not enough; the run also follows the rollout to its end, and the provider smoke
   test runs after it (`backend.yml`).
@@ -532,7 +532,7 @@ Open items (decisions or work):
 
 | # | Item | Who |
 | --- | --- | --- |
-| 1 | Production Encore client: create one for `prod-aws`, put it in `/ci` Production, sync, set `PROD_ENCORE_ENV=prod-aws` (ACA-96) | owner |
+| 1 | Production Encore client: create one for `production-aws`, put it in `/ci` Production, sync, set `PROD_ENCORE_ENV=production-aws` (ACA-96) | owner |
 | 2 | Development values are empty (`ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET`, and likely others). Dev deploys skip until set and a `dev` sync exists | owner |
 | 3 | GitHub Environments `dev` and `preview` have no sync (`review-loop.md` 4.4 expects one from `/ci` Development) | owner |
 | 4 | Repository-level secrets (`HEROUI_AUTH_TOKEN`, `UNIWIND_AUTH_TOKEN`, `TURBO_*`, `DEMO_PASSWORD`, `EMAIL_*` used by jobs with no environment): no sync feeds them. Either add a repository-scope sync or move those jobs to an environment | owner, Head of Engineering |

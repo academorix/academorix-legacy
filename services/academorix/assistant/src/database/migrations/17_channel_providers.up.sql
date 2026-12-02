@@ -1,5 +1,5 @@
 -- AI data residency (ACA-2747): the provider each assistant chat channel passes through, recorded
--- per academy (services/academorix/assistant/src/modules/ai_consent/functions/residency.ts, policy/residency-api.ts).
+-- per academy (services/insights/assistant/residency.ts, policy/residency-api.ts).
 --
 -- assistant_channel_providers: one row per academy and channel (whatsapp, telegram, email, apple):
 -- the processor register key of the provider the academy recorded (Meta for WhatsApp, Telegram, the

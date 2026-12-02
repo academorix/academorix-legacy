@@ -1005,11 +1005,11 @@ export async function incidentViews(
 export const incidents = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/incidents",
+    sensitive: true,
   },
   async (q: { athleteId?: Query<string> }): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
@@ -1039,11 +1039,11 @@ export const incidents = api(
 export const incident = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/incidents/:id",
+    sensitive: true,
   },
   async ({ id }: { id: string }): Promise<IncidentWire> =>
     guard(async () => {
@@ -1075,11 +1075,11 @@ export const incident = api(
 export const incidentAttachmentUrl = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/incidents/:incidentId/attachments/:fileId",
+    sensitive: true,
   },
   async ({
     incidentId,

@@ -1,0 +1,1338 @@
+{
+ "version": 1,
+ "note": "ADR 0084 section 7: the allowed findings of `academorix check contribution-boundaries`, per rule, with their counts. A finding not listed, or a count above its line, fails; a count may only go down: --update-baseline rewrites this file in a commit that lowers a count.",
+ "total": 660874,
+ "rules": {
+  "assistant-imports-domain": [
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/ask-options.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/athlete.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/attendance-mark.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/billing.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/coach.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/family.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/finance-desk.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/finance.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/frontdesk.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/generated-gate.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/owner-desk.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/owner.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/read.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/studio.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/venue.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/video-ask.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/video.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/account-merge.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/account-merge.ts",
+    "detail": "unit services/platform/audit",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/ai-consent.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/approvals/outside-store.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/approvals/store.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/brief/api.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/brief/facts.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/brief/runner.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/channels/link.ts",
+    "detail": "unit services/platform/audit",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/channels/link.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/channels/metering.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/channels/whatsapp.ts",
+    "detail": "unit services/platform/notifications",
+    "count": 2
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/channels/whatsapp.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/connectors/connect-options.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/connectors/connect-options.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/connectors/layers.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/connectors/staff-switch.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts",
+    "detail": "unit services/platform/audit",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts",
+    "detail": "unit services/platform/iam",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/docs-help.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/gate.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/limits.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/mcp/endpoint.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/mcp/endpoint.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/mcp/legacy.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/mcp/server.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/mcp/tool-policy.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/minors.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/policy/client-blocks.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/policy/client-identity-rule.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/policy/org-guard.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/policy/residency-api.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/policy/store.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/public-turnstile.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/listeners/consent-withdrawal.listener.ts",
+    "detail": "unit services/care/safety",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/assistant/functions/attachments.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/assistant/functions/audit-publish.function.ts",
+    "detail": "unit services/platform/audit",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/assistant/functions/context.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/assistant/functions/support-recorder.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/assistant/listeners/erasure.listener.ts",
+    "detail": "unit services/platform/tenancy",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/assistant/services/ai-access-log.service.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/capabilities/actions/api.action.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/capabilities/actions/api.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/capabilities/actions/run.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/chat/actions/chat.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/chat/services/chat-agent.service.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/data_lifecycle/actions/match-report-retention.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/data_lifecycle/listeners/member-erasure.listener.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/data_lifecycle/services/retention-window.service.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/drafts/actions/operator-feedback.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/guides/actions/guides-platform.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/help/actions/public-help.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/match_reports/actions/match-reports.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/match_reports/functions/match-context.function.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/sidekick/actions/hints.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/sidekick/actions/permissions.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/sidekick/actions/preferences.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/stories/actions/api.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/stories/listeners/subscribers.listener.ts",
+    "detail": "unit services/academorix/development",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/stories/listeners/subscribers.listener.ts",
+    "detail": "unit services/competitions/competition",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/stories/listeners/subscribers.listener.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/stories/services/generator.service.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/threads/actions/threads.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/workflows/actions/api.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/workflows/actions/jobs.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/workflows/actions/runner.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/workflows/actions/term-drafts.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/workflows/actions/term-reports.action.ts",
+    "detail": "~encore/clients",
+    "count": 1
+   }
+  ],
+  "shell-imports-module-internals": [
+   {
+    "path": "apps/academorix/cms/scripts/case-study-drafts.ts",
+    "detail": "unit apps/academorix/landing",
+    "count": 2
+   },
+   {
+    "path": "apps/academorix/cms/scripts/legal-republish.ts",
+    "detail": "unit apps/academorix/landing",
+    "count": 2
+   },
+   {
+    "path": "apps/academorix/cms/scripts/republish-legal-from-repo.ts",
+    "detail": "unit apps/academorix/landing",
+    "count": 4
+   },
+   {
+    "path": "apps/academorix/cms/scripts/seed-help.ts",
+    "detail": "unit apps/academorix/console",
+    "count": 2
+   },
+   {
+    "path": "apps/academorix/cms/scripts/seed.ts",
+    "detail": "unit apps/academorix/landing",
+    "count": 12
+   },
+   {
+    "path": "apps/academorix/cms/src/constants/schema-types/lists.constant.ts",
+    "detail": "unit apps/academorix/landing",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/cms/src/constants/schema-types/lists.constant.ts",
+    "detail": "unit packages/academorix/brand",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/cms/src/constants/schema-types/sections/land/company.constant.ts",
+    "detail": "unit apps/academorix/landing",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/console/scripts/mcp-apps.mjs",
+    "detail": "unit apps/academorix/landing",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/console/src/build/catalog-namespaces.plugin.ts",
+    "detail": "unit packages/figentra/i18n",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/docs/scripts/developers-gen.mjs",
+    "detail": "unit packages/academorix/domain",
+    "count": 2
+   },
+   {
+    "path": "apps/academorix/docs/scripts/developers-gen.mjs",
+    "detail": "unit packages/academorix/iam",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/docs/scripts/docs-check.mjs",
+    "detail": "unit packages/academorix/api",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/docs/scripts/docs-check.mjs",
+    "detail": "unit packages/academorix/domain",
+    "count": 2
+   },
+   {
+    "path": "apps/academorix/docs/scripts/docs-check.mjs",
+    "detail": "unit packages/academorix/iam",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/docs/scripts/docs-check.mjs",
+    "detail": "unit services/platform/support",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/docs/scripts/product-facts-gen.mjs",
+    "detail": "unit packages/academorix/api",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/docs/scripts/product-facts-gen.mjs",
+    "detail": "unit packages/academorix/iam",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/landing/scripts/gen-apps-store-catalogue.mjs",
+    "detail": "unit packages/academorix/iam",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/mobile/scripts/characters-gen.mjs",
+    "detail": "unit packages/academorix/brand",
+    "count": 1
+   },
+   {
+    "path": "apps/oversight/oversight/scripts/check-console-rules.mjs",
+    "detail": "unit apps/academorix/console",
+    "count": 2
+   },
+   {
+    "path": "apps/oversight/oversight/scripts/check-strings.mjs",
+    "detail": "unit packages/figentra/i18n",
+    "count": 1
+   },
+   {
+    "path": "apps/oversight/oversight/src/build/catalogue-strings.plugin.ts",
+    "detail": "unit apps/academorix/console",
+    "count": 3
+   },
+   {
+    "path": "apps/oversight/oversight/src/build/catalogue-strings.plugin.ts",
+    "detail": "unit packages/figentra/i18n",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/onboarding/src/modules/onboarding/functions/audit-publish.function.ts",
+    "detail": "unit services/platform/audit",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/onboarding/src/modules/onboarding/listeners/erasure.listener.ts",
+    "detail": "unit services/platform/tenancy",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/onboarding/src/service.declaration.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/account-merge-moves.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/account-merge.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/account-merge.ts",
+    "detail": "unit services/platform/audit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/account-merge.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/api.action.ts",
+    "detail": "unit services/platform/live",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/gate.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/inbound-auto-reply.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 2
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/jobs.action.ts",
+    "detail": "unit services/platform/live",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/reception-notices.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/security-push.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/status-notice.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/whatsapp-assistant-readiness.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/whatsapp-interactive.ts",
+    "detail": "unit services/academorix/assistant",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/whatsapp-interactive.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 3
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/functions/audit-publish.function.ts",
+    "detail": "unit services/platform/audit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/functions/transfer-notices.function.ts",
+    "detail": "unit services/academorix/people",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/account-notices.listener.ts",
+    "detail": "unit services/platform/tenancy",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/ai-credits.listener.ts",
+    "detail": "unit services/platform/ai",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/development-notices.listener.ts",
+    "detail": "unit services/academorix/development",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/dunning.listener.ts",
+    "detail": "unit services/platform/tenancy",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/erasure.listener.ts",
+    "detail": "unit services/platform/tenancy",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/goals.listener.ts",
+    "detail": "unit services/academorix/development",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/lead-messages.listener.ts",
+    "detail": "unit services/academorix/people",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/match-notices.listener.ts",
+    "detail": "unit services/competitions/competition",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/member-erasure.listener.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/member-erasure.listener.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/money-notices.listener.ts",
+    "detail": "unit services/pay/commerce",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/scheduling-notices.listener.ts",
+    "detail": "unit services/academorix/scheduling",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/subscriptions.listener.ts",
+    "detail": "unit services/academorix/attendance",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/subscriptions.listener.ts",
+    "detail": "unit services/academorix/people",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/subscriptions.listener.ts",
+    "detail": "unit services/academorix/scheduling",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/subscriptions.listener.ts",
+    "detail": "unit services/competitions/competition",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/subscriptions.listener.ts",
+    "detail": "unit services/pay/commerce",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/transfer-subscription.listener.ts",
+    "detail": "unit services/academorix/people",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/trial.listener.ts",
+    "detail": "unit services/platform/tenancy",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/wiring.listener.ts",
+    "detail": "unit services/academorix/development",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/wiring.listener.ts",
+    "detail": "unit services/academorix/reports",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/wiring.listener.ts",
+    "detail": "unit services/academorix/wearables",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/listeners/wiring.listener.ts",
+    "detail": "unit services/platform/files",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/services/core.service.ts",
+    "detail": "unit services/platform/live",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/services/fanout.service.ts",
+    "detail": "unit services/platform/live",
+    "count": 1
+   },
+   {
+    "path": "services/platform/notifications/src/modules/whatsapp/actions/whatsapp.action.ts",
+    "detail": "unit services/academorix/assistant",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/audit-publish.function.ts",
+    "detail": "unit services/platform/audit",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/academorix/assistant",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/academorix/attendance",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/academorix/calendar-sync",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/academorix/development",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/academorix/marketing",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/academorix/messaging",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/academorix/people",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/academorix/scheduling",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/care/documents",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/care/safety",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/comms/showcase",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/community/community",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/desk/front-desk",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/id/identity",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/pay/commerce",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/pay/finance",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/platform/ai",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/platform/config",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/platform/files",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/platform/forms",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/platform/notifications",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/platform/support",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/platform/tenancy",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/platform/verification",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/studio/studio",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/venue/facilities",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/vision/video-analysis",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "unit services/workforce/workforce",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/listeners/erasure.listener.ts",
+    "detail": "unit services/platform/tenancy",
+    "count": 1
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/services/layout-overview.ts",
+    "detail": "unit services/platform/service-kit",
+    "count": 2
+   }
+  ],
+  "central-list": [
+   {
+    "path": "apps/academorix/console/src/app/router.tsx",
+    "detail": "row 4",
+    "count": 376
+   },
+   {
+    "path": "apps/academorix/console/src/components/dashboard/help/registry.ts",
+    "detail": "row 7",
+    "count": 96
+   },
+   {
+    "path": "apps/academorix/console/src/components/dashboard/nav.ts",
+    "detail": "row 3",
+    "count": 157
+   },
+   {
+    "path": "apps/academorix/console/src/components/dashboard/settings/registry.ts",
+    "detail": "row 2",
+    "count": 42
+   },
+   {
+    "path": "apps/academorix/mobile/src/app",
+    "detail": "row 39",
+    "count": 254
+   },
+   {
+    "path": "apps/academorix/ops/src/functions/nav.function.ts",
+    "detail": "row 25",
+    "count": 56
+   },
+   {
+    "path": "apps/desktop/src/constants/menu.constant.ts",
+    "detail": "row 6",
+    "count": 35
+   },
+   {
+    "path": "packages/academorix/domain/src/core/integrations.ts",
+    "detail": "row 21",
+    "count": 10
+   },
+   {
+    "path": "packages/academorix/domain/src/core/platform/requirements.ts",
+    "detail": "row 11",
+    "count": 13
+   },
+   {
+    "path": "packages/academorix/domain/src/core/reports/catalog.ts",
+    "detail": "row 8",
+    "count": 7
+   },
+   {
+    "path": "packages/academorix/domain/src/core/ui/search.ts",
+    "detail": "row 10",
+    "count": 9
+   },
+   {
+    "path": "packages/academorix/domain/src/core/ui/ui-routes.ts",
+    "detail": "row 20",
+    "count": 23
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
+    "detail": "row 16",
+    "count": 44
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts",
+    "detail": "row 19",
+    "count": 5
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/whatsapp-assistant-templates.ts",
+    "detail": "row 15",
+    "count": 3
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/functions/templates.function.ts",
+    "detail": "row 13",
+    "count": 84
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "row 1",
+    "count": 28
+   }
+  ],
+  "contribution-duplicate-id": [
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
+    "detail": "tool book_session (services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts)",
+    "count": 2
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
+    "detail": "tool booking_quote (services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts)",
+    "count": 2
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
+    "detail": "tool cancel_booking (services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts)",
+    "count": 2
+   }
+  ],
+  "contribution-foreign-data": [],
+  "contribution-unowned": [],
+  "ai-never-line": [],
+  "ai-dpia": [],
+  "template-variable-line": [],
+  "locale-foreign-namespace": [],
+  "locale-undeclared": [
+   {
+    "path": "apps/academorix/docs/src/functions/i18n.function.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/ar.json",
+    "detail": "landing catalogue",
+    "count": 13280
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/bn.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/de.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/es.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/fa.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/fil.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/fr.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/hi.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/ml.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/pt-br.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/ru.json",
+    "detail": "landing catalogue",
+    "count": 12480
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/tr.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/ur.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/zh-hans.json",
+    "detail": "landing catalogue",
+    "count": 9909
+   },
+   {
+    "path": "apps/academorix/ops/src/functions/website/catalogue-words.function.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "apps/sites/sites/src/functions/words.function.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "packages/academorix/emails/src/core/i18n.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ar.json",
+    "detail": "flat catalogue",
+    "count": 38929
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ar/oversight.json",
+    "detail": "namespace oversight (ar) has no declaration",
+    "count": 9658
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ar/venue.json",
+    "detail": "namespace venue (ar) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/bn.json",
+    "detail": "flat catalogue",
+    "count": 25562
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/bn/venue.json",
+    "detail": "namespace venue (bn) has no declaration",
+    "count": 365
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/de.json",
+    "detail": "flat catalogue",
+    "count": 35196
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/de/venue.json",
+    "detail": "namespace venue (de) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/en.json",
+    "detail": "flat catalogue",
+    "count": 38934
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/en/oversight.json",
+    "detail": "namespace oversight (en) has no declaration",
+    "count": 9658
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/en/venue.json",
+    "detail": "namespace venue (en) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/es.json",
+    "detail": "flat catalogue",
+    "count": 38425
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/es/venue.json",
+    "detail": "namespace venue (es) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fa.json",
+    "detail": "flat catalogue",
+    "count": 35196
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fa/venue.json",
+    "detail": "namespace venue (fa) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fil.json",
+    "detail": "flat catalogue",
+    "count": 35196
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fil/venue.json",
+    "detail": "namespace venue (fil) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fr.json",
+    "detail": "flat catalogue",
+    "count": 38407
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fr/venue.json",
+    "detail": "namespace venue (fr) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/hi.json",
+    "detail": "flat catalogue",
+    "count": 38226
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/hi/venue.json",
+    "detail": "namespace venue (hi) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ml.json",
+    "detail": "flat catalogue",
+    "count": 7586
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ml/venue.json",
+    "detail": "namespace venue (ml) has no declaration",
+    "count": 1
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/pt-BR.json",
+    "detail": "flat catalogue",
+    "count": 38425
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/pt-BR/venue.json",
+    "detail": "namespace venue (pt-BR) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ru.json",
+    "detail": "flat catalogue",
+    "count": 38524
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ru/oversight.json",
+    "detail": "namespace oversight (ru) has no declaration",
+    "count": 291
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ru/venue.json",
+    "detail": "namespace venue (ru) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/tr.json",
+    "detail": "flat catalogue",
+    "count": 35196
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/tr/venue.json",
+    "detail": "namespace venue (tr) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ur.json",
+    "detail": "flat catalogue",
+    "count": 38226
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ur/venue.json",
+    "detail": "namespace venue (ur) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/zh-Hans.json",
+    "detail": "flat catalogue",
+    "count": 7573
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/zh-Hans/venue.json",
+    "detail": "namespace venue (zh-Hans) has no declaration",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/approvals/words.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "workers/platform/edge/src/functions/state-page.function.ts",
+    "detail": "word table",
+    "count": 1
+   }
+  ]
+ }
+}

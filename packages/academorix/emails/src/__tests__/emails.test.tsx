@@ -9,17 +9,25 @@ import {
   SAFEGUARDING_NOTICE_KINDS,
   EMAIL_TEMPLATES,
   emailLocale,
+  eventReservationMarkup,
+  invoiceMarkup,
   isRtl,
+  orderMarkup,
   otpSmsBody,
+  parcelDeliveryMarkup,
   renderEmail,
   type AnnouncementEmailProps,
   type EmailTemplateName,
   type EmailTemplates,
+  type EventReservationInput,
+  type OrderMarkupInput,
 } from "../index";
 import { oklchToHex, parseOklch } from "../core/oklch";
 import { color, dark, DARK_TOKEN_SOURCE, TOKEN_SOURCE } from "../core/tokens";
 import { ACADEMORIX_ICON } from "../core/components/layout";
 import { shortLink } from "../core/components/parts";
+import { jsonLd } from "../core/components/markup";
+import type { EmailLocale } from "../core/i18n";
 
 describe("brand tokens", () => {
   it("match @academorix/brand/tokens.css (light)", () => {
@@ -696,6 +704,456 @@ describe("staff invite with a custom role", () => {
       expect(out.html).toContain("Camp coordinator");
       expect(out.html).not.toContain("undefined");
       expect(out.text).not.toContain("undefined");
+    }
+  });
+});
+
+/** The JSON-LD objects in an email's html, in order. Only the html part ever carries them. */
+function ldBlocks(html: string): unknown[] {
+  return [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) =>
+    JSON.parse(m[1] ?? "null"),
+  );
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The one block of a type; fails the test when there is none. */
+function blockOf(html: string, type: string): Record<string, unknown> {
+  for (const b of ldBlocks(html)) if (isRecord(b) && b["@type"] === type) return b;
+  throw new Error(`no ${type} JSON-LD in the html`);
+}
+
+/** A value that must be a record; fails the test when it is not. */
+function asRecord(v: unknown): Record<string, unknown> {
+  if (!isRecord(v)) throw new Error("expected a JSON object");
+  return v;
+}
+
+/** A nested record by key path; fails the test when a step is not a record. */
+function at(rec: Record<string, unknown>, ...path: string[]): unknown {
+  let cur: unknown = rec;
+  for (const key of path) {
+    if (!isRecord(cur)) throw new Error(`${path.join(".")}: ${key} is not under a record`);
+    cur = cur[key];
+  }
+  return cur;
+}
+
+/** Keys that only ever hold a person's details; none may appear anywhere in markup. */
+const PERSON_KEYS = new Set([
+  "email",
+  "telephone",
+  "faxNumber",
+  "birthDate",
+  "givenName",
+  "familyName",
+  "additionalName",
+  "underName",
+  "customer",
+  "recipient",
+  "sender",
+  "author",
+  "creator",
+  "billingAddress",
+  "gender",
+  "image",
+]);
+
+/** What in a JSON-LD value is a person or a child: a Person type, a person-only key, an address. */
+function personDataIn(value: unknown, path = "$"): string[] {
+  if (typeof value === "string") {
+    return /[^\s@]+@[^\s@]+\.[^\s@]+/.test(value) ? [`${path}: an email address`] : [];
+  }
+  if (Array.isArray(value)) return value.flatMap((v, n) => personDataIn(v, `${path}[${n}]`));
+  if (!isRecord(value)) return [];
+  const found: string[] = [];
+  if (value["@type"] === "Person") found.push(`${path}: a Person`);
+  for (const [key, v] of Object.entries(value)) {
+    if (PERSON_KEYS.has(key)) found.push(`${path}.${key}: a person-only key`);
+    found.push(...personDataIn(v, `${path}.${key}`));
+  }
+  return found;
+}
+
+/** Every string prop whose key names a person or a child (their names, ids, contact, birth date). */
+function personValues(props: object): string[] {
+  const person =
+    /^(payer|recipient|invitee|inviter|athlete|guardian|child|member|user|coach|player)|email|phone|mobile|birth|dob/i;
+  return Object.entries(props).flatMap(([key, v]) =>
+    key !== "academy" && person.test(key) && typeof v === "string" && v.length > 1 ? [v] : [],
+  );
+}
+
+async function carrier<K extends EmailTemplateName>(name: K, locale: EmailLocale) {
+  const props = { ...preview(name), locale };
+  return { name, props, out: await renderEmail(name, props) };
+}
+
+type MarkupCarrier =
+  | "payment-due"
+  | "payment-failed"
+  | "payment-receipt"
+  | "session-change"
+  | "document-request"
+  | "family-invite"
+  | "staff-invite"
+  | "academy-invite";
+const PAYMENT_MAILS: MarkupCarrier[] = ["payment-due", "payment-failed", "payment-receipt"];
+const NON_INVOICE_KINDS: ("refund_approved" | "refund_declined" | "wallet_credit")[] = [
+  "refund_approved",
+  "refund_declined",
+  "wallet_credit",
+];
+const DOCUMENT_KINDS: ("expiring" | "rejected" | "signature")[] = [
+  "expiring",
+  "rejected",
+  "signature",
+];
+const LOCALES: EmailLocale[] = ["en", "ar"];
+const ACADEMY = {
+  name: "Elite Sports Academy",
+  url: "https://elite.example",
+  address: "Al Barsha, Dubai",
+};
+
+describe("Invoice markup on the payment emails (ACA-2874)", () => {
+  it("payment-due carries a PaymentDue Invoice beside its ViewAction, with the same values in English and Arabic", async () => {
+    const en = await renderEmail("payment-due", preview("payment-due"));
+    const ar = await renderEmail("payment-due", { ...preview("payment-due"), locale: "ar" });
+    const invoice = blockOf(en.html, "Invoice");
+    expect(invoice["@context"]).toBe("http://schema.org");
+    expect(invoice.paymentStatus).toBe("PaymentDue");
+    expect(invoice.confirmationNumber).toBe("INV-2026-0142");
+    expect(invoice.totalPaymentDue).toEqual({
+      "@type": "PriceSpecification",
+      price: "450.00",
+      priceCurrency: "AED",
+    });
+    expect(invoice.paymentDueDate).toBe("2026-10-01");
+    expect(invoice.provider).toEqual({ "@type": "Organization", name: "Elite Sports Academy" });
+    expect(invoice.url).toBe("https://console.academorix.com/pay/inv_1");
+    // The visible text keeps formatMoney; the markup has the minor units written by exponent.
+    expect(en.text).toContain("AED 450.00");
+    // Two scripts: the existing ViewAction and the Invoice.
+    expect(ldBlocks(en.html).length).toBe(2);
+    expect(blockOf(en.html, "EmailMessage")).toBeTruthy();
+    // Locale-independent: Arabic carries the same Invoice.
+    expect(blockOf(ar.html, "Invoice")).toEqual(invoice);
+  });
+
+  it("payment-failed carries a PaymentDue Invoice and no action", async () => {
+    const out = await renderEmail("payment-failed", preview("payment-failed"));
+    const invoice = blockOf(out.html, "Invoice");
+    expect(invoice.paymentStatus).toBe("PaymentDue");
+    expect(invoice.confirmationNumber).toBe("INV-2026-0142");
+    expect(at(invoice, "totalPaymentDue", "price")).toBe("450.00");
+    expect(at(invoice, "totalPaymentDue", "priceCurrency")).toBe("AED");
+    expect(invoice.paymentDueDate).toBe("2026-10-01");
+    expect(at(invoice, "provider", "name")).toBe("Elite Sports Academy");
+    expect(invoice.url).toBe("https://console.academorix.com/pay/inv_1");
+    // A button that does not open the invoice itself gets no go-to action.
+    expect(ldBlocks(out.html).length).toBe(1);
+    expect(JSON.stringify(invoice)).not.toContain("Action");
+  });
+
+  it("payment-receipt carries a PaymentComplete Invoice for a payment in full", async () => {
+    const out = await renderEmail("payment-receipt", preview("payment-receipt"));
+    const invoice = blockOf(out.html, "Invoice");
+    expect(invoice.paymentStatus).toBe("PaymentComplete");
+    expect(invoice.confirmationNumber).toBe("INV-2026-0142");
+    expect(at(invoice, "totalPaymentDue", "price")).toBe("450.00");
+    expect(at(invoice, "totalPaymentDue", "priceCurrency")).toBe("AED");
+    expect(at(invoice, "provider", "name")).toBe("Elite Sports Academy");
+    expect(ldBlocks(out.html).length).toBe(1);
+  });
+
+  it("a part payment's receipt stays PaymentDue for the balance still owed", async () => {
+    const out = await renderEmail("payment-receipt", {
+      ...preview("payment-receipt"),
+      balance: "AED 200.00",
+      invoice: { amountMinor: 25_000, currency: "AED", dueOn: "2026-10-01", balanceMinor: 20_000 },
+    });
+    const invoice = blockOf(out.html, "Invoice");
+    expect(invoice.paymentStatus).toBe("PaymentDue");
+    expect(at(invoice, "totalPaymentDue", "price")).toBe("200.00");
+  });
+
+  it("refunds and credits carry no Invoice, and an email without facts carries none", async () => {
+    for (const kind of NON_INVOICE_KINDS) {
+      const out = await renderEmail("payment-receipt", { ...preview("payment-receipt"), kind });
+      expect(ldBlocks(out.html), kind).toEqual([]);
+    }
+    const bare = await renderEmail("payment-failed", {
+      ...preview("payment-failed"),
+      invoice: null,
+    });
+    expect(ldBlocks(bare.html)).toEqual([]);
+  });
+
+  it("leaves the plain-text part exactly as it was without the markup", async () => {
+    const withFacts = await renderEmail("payment-due", preview("payment-due"));
+    const without = await renderEmail("payment-due", { ...preview("payment-due"), invoice: null });
+    expect(withFacts.text).toBe(without.text);
+    for (const name of PAYMENT_MAILS) {
+      const { out } = await carrier(name, "en");
+      expect(out.text, name).not.toMatch(
+        /schema\.org|ld\+json|PriceSpecification|PaymentDue|PaymentComplete/,
+      );
+    }
+  });
+
+  it("writes the price from integer minor units by the currency's exponent, never through a float", () => {
+    const priceOf = (amountMinor: number, currency: string) => {
+      const m = invoiceMarkup({
+        provider: ACADEMY,
+        invoiceNumber: "INV-1",
+        status: "PaymentDue",
+        amountMinor,
+        currency,
+      });
+      return m ? at(m, "totalPaymentDue", "price") : null;
+    };
+    expect(priceOf(45_000, "AED")).toBe("450.00");
+    expect(priceOf(5, "AED")).toBe("0.05");
+    expect(priceOf(1_005, "AED")).toBe("10.05");
+    expect(priceOf(12_345, "KWD")).toBe("12.345");
+    expect(priceOf(0, "AED")).toBe("0.00");
+    // Not an amount: no markup rather than a wrong one.
+    expect(priceOf(450.5, "AED")).toBeNull();
+    expect(priceOf(-1, "AED")).toBeNull();
+    expect(priceOf(100, "dirham")).toBeNull();
+  });
+
+  it("drops a due date that is not ISO and an http url, and keeps the academy's public details", () => {
+    const m = invoiceMarkup({
+      provider: ACADEMY,
+      invoiceNumber: "INV-1",
+      status: "PaymentComplete",
+      amountMinor: 100,
+      currency: "AED",
+      dueOn: "1 Oct 2026",
+      url: "http://insecure.example/pay",
+    });
+    expect(m).not.toBeNull();
+    expect(m).not.toHaveProperty("paymentDueDate");
+    expect(m).not.toHaveProperty("url");
+    expect(m && at(m, "provider")).toEqual({
+      "@type": "Organization",
+      name: "Elite Sports Academy",
+      url: "https://elite.example/",
+      address: { "@type": "PostalAddress", streetAddress: "Al Barsha, Dubai" },
+    });
+    expect(
+      invoiceMarkup({
+        provider: ACADEMY,
+        invoiceNumber: " ",
+        status: "PaymentDue",
+        amountMinor: 1,
+        currency: "AED",
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("EventReservation, Order and ParcelDelivery markup (ACA-2874)", () => {
+  const roundTrip = (data: object | null): unknown => {
+    if (data === null) throw new Error("the builder returned no markup");
+    return JSON.parse(jsonLd(data));
+  };
+
+  it("EventReservation has Google's required fields and no person", () => {
+    const m = eventReservationMarkup({
+      reservationNumber: "BK-2026-0031",
+      status: "Confirmed",
+      eventName: "U10 Boys training",
+      startsAt: "2026-10-03T10:00:00+04:00",
+      endsAt: "2026-10-03T11:30:00+04:00",
+      venue: {
+        name: "Pitch 3, Al Barsha",
+        address: {
+          streetAddress: "Al Barsha South",
+          addressLocality: "Dubai",
+          addressCountry: "AE",
+        },
+      },
+      url: "https://console.academorix.com/events/evt_1",
+    });
+    const data = asRecord(roundTrip(m));
+    expect(data["@context"]).toBe("http://schema.org");
+    expect(data["@type"]).toBe("EventReservation");
+    expect(data.reservationNumber).toBe("BK-2026-0031");
+    expect(data.reservationStatus).toBe("http://schema.org/Confirmed");
+    expect(at(data, "reservationFor", "@type")).toBe("Event");
+    expect(at(data, "reservationFor", "name")).toBe("U10 Boys training");
+    expect(at(data, "reservationFor", "startDate")).toBe("2026-10-03T10:00:00+04:00");
+    expect(at(data, "reservationFor", "location", "@type")).toBe("Place");
+    expect(at(data, "reservationFor", "location", "name")).toBe("Pitch 3, Al Barsha");
+    expect(at(data, "reservationFor", "location", "address", "addressCountry")).toBe("AE");
+    expect(personDataIn(data)).toEqual([]);
+    expect(data).not.toHaveProperty("underName");
+  });
+
+  it("EventReservation needs a reference, a name, a venue and an ISO start", () => {
+    const ok: EventReservationInput = {
+      reservationNumber: "BK-1",
+      status: "Confirmed",
+      eventName: "Training",
+      startsAt: "2026-10-03T10:00:00+04:00",
+      venue: { name: "Pitch" },
+    };
+    expect(eventReservationMarkup(ok)).not.toBeNull();
+    expect(eventReservationMarkup({ ...ok, reservationNumber: "" })).toBeNull();
+    expect(eventReservationMarkup({ ...ok, startsAt: "Sat 3 Oct, 10:00" })).toBeNull();
+    expect(eventReservationMarkup({ ...ok, venue: { name: " " } })).toBeNull();
+  });
+
+  it("Order has Google's required fields, money by exponent, and no person", () => {
+    const m = orderMarkup({
+      merchant: ACADEMY,
+      orderNumber: "ORD-2026-0007",
+      status: "OrderProcessing",
+      totalMinor: 21_000,
+      currency: "AED",
+      items: [
+        { name: "Home kit", quantity: 2, unitAmountMinor: 9_500 },
+        { name: "Water bottle", quantity: 1, unitAmountMinor: 2_000 },
+      ],
+      orderedOn: "2026-10-01",
+      url: "https://elite.example/orders/ORD-2026-0007",
+    });
+    const data = asRecord(roundTrip(m));
+    expect(data["@type"]).toBe("Order");
+    expect(at(data, "merchant", "name")).toBe("Elite Sports Academy");
+    expect(data.orderNumber).toBe("ORD-2026-0007");
+    expect(data.orderStatus).toBe("http://schema.org/OrderProcessing");
+    expect(data.priceCurrency).toBe("AED");
+    expect(data.price).toBe("210.00");
+    expect(data.orderDate).toBe("2026-10-01");
+    const offers = Array.isArray(data.acceptedOffer) ? data.acceptedOffer : [];
+    expect(offers.length).toBe(2);
+    const first = asRecord(offers[0]);
+    expect(at(first, "itemOffered", "name")).toBe("Home kit");
+    expect(first.price).toBe("95.00");
+    expect(first.priceCurrency).toBe("AED");
+    expect(at(first, "eligibleQuantity", "value")).toBe(2);
+    expect(personDataIn(data)).toEqual([]);
+  });
+
+  it("Order refuses an empty basket, a fractional quantity and an amount that is not whole minor units", () => {
+    const ok: OrderMarkupInput = {
+      merchant: ACADEMY,
+      orderNumber: "ORD-1",
+      status: "OrderProcessing",
+      totalMinor: 1_000,
+      currency: "AED",
+      items: [{ name: "Cap", quantity: 1, unitAmountMinor: 1_000 }],
+    };
+    expect(orderMarkup(ok)).not.toBeNull();
+    expect(orderMarkup({ ...ok, items: [] })).toBeNull();
+    expect(
+      orderMarkup({ ...ok, items: [{ name: "Cap", quantity: 1.5, unitAmountMinor: 1_000 }] }),
+    ).toBeNull();
+    expect(orderMarkup({ ...ok, totalMinor: 10.5 })).toBeNull();
+  });
+
+  it("ParcelDelivery has the order, the tracking reference and an organisation's address only", () => {
+    const m = parcelDeliveryMarkup({
+      merchant: ACADEMY,
+      orderNumber: "ORD-2026-0007",
+      carrier: "Aramex",
+      trackingNumber: "AX123456789",
+      trackingUrl: "https://track.example/AX123456789",
+      expectedArrivalUntil: "2026-10-05T18:00:00+04:00",
+      items: ["Home kit"],
+      collectionPoint: { name: "Elite Sports Academy front desk", address: "Al Barsha, Dubai" },
+    });
+    const data = asRecord(roundTrip(m));
+    expect(data["@type"]).toBe("ParcelDelivery");
+    expect(at(data, "partOfOrder", "orderNumber")).toBe("ORD-2026-0007");
+    expect(at(data, "partOfOrder", "merchant", "name")).toBe("Elite Sports Academy");
+    expect(at(data, "carrier", "name")).toBe("Aramex");
+    expect(data.trackingNumber).toBe("AX123456789");
+    expect(data.trackingUrl).toBe("https://track.example/AX123456789");
+    expect(data.expectedArrivalUntil).toBe("2026-10-05T18:00:00+04:00");
+    expect(at(data, "deliveryAddress", "name")).toBe("Elite Sports Academy front desk");
+    expect(personDataIn(data)).toEqual([]);
+  });
+
+  it("ParcelDelivery carries no delivery address for a home delivery, and needs a tracking reference", () => {
+    const home = parcelDeliveryMarkup({
+      merchant: ACADEMY,
+      orderNumber: "ORD-1",
+      trackingNumber: "AX1",
+    });
+    expect(home).not.toBeNull();
+    expect(home).not.toHaveProperty("deliveryAddress");
+    expect(parcelDeliveryMarkup({ merchant: ACADEMY, orderNumber: "ORD-1" })).toBeNull();
+  });
+});
+
+describe("no person or child data in any markup (ACA-2874)", () => {
+  it("the checker itself catches a person, a person-only key and an email", () => {
+    expect(personDataIn({ "@type": "Person", name: "Sara" })).not.toEqual([]);
+    expect(personDataIn({ underName: { name: "Sara" } })).not.toEqual([]);
+    expect(personDataIn({ contactPoint: "sara@example.com" })).not.toEqual([]);
+    expect(personDataIn({ provider: { "@type": "Organization", name: "Elite" } })).toEqual([]);
+  });
+
+  const carriers: MarkupCarrier[] = [
+    "payment-due",
+    "payment-failed",
+    "payment-receipt",
+    "session-change",
+    "document-request",
+    "family-invite",
+    "staff-invite",
+    "academy-invite",
+  ];
+
+  for (const name of carriers) {
+    for (const locale of LOCALES) {
+      it(`${name} (${locale}) markup has no person or child field`, async () => {
+        const { props, out } = await carrier(name, locale);
+        const blocks = ldBlocks(out.html);
+        expect(blocks.length, "markup present").toBeGreaterThan(0);
+        for (const b of blocks) expect(personDataIn(b)).toEqual([]);
+        const markup = JSON.stringify(blocks);
+        const values = personValues(props);
+        for (const v of values) {
+          const escaped = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          expect(markup, `markup carries "${v}"`).not.toMatch(
+            new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u"),
+          );
+        }
+        // No go-to action beyond the ViewAction, and no ConfirmAction anywhere.
+        expect(markup).not.toContain("ConfirmAction");
+        expect(out.text).not.toMatch(/schema\.org|ld\+json/);
+      });
+    }
+  }
+
+  it("document-request never puts the child or the document in the markup, whatever the kind", async () => {
+    for (const kind of DOCUMENT_KINDS) {
+      for (const locale of LOCALES) {
+        const out = await renderEmail("document-request", {
+          ...preview("document-request"),
+          kind,
+          locale,
+        });
+        const markup = JSON.stringify(ldBlocks(out.html));
+        expect(markup, `${kind} ${locale}`).not.toContain("Adam");
+        expect(markup, `${kind} ${locale}`).not.toContain("Passport");
+        expect(markup, `${kind} ${locale}`).not.toContain("Sara");
+      }
+    }
+  });
+
+  it("each markup template parses as one ViewAction or Invoice and nothing else", async () => {
+    for (const name of carriers) {
+      const { out } = await carrier(name, "en");
+      for (const b of ldBlocks(out.html))
+        expect(["EmailMessage", "Invoice"]).toContain(asRecord(b)["@type"]);
     }
   });
 });

@@ -292,4 +292,59 @@ describe("safety honours people's canPickUp (ACA-2769 d1b)", () => {
     vi.restoreAllMocks();
     expect((await verify(eventId, child, { kind: "code", code: c.code })).outcome).toBe("released");
   });
+
+  // Main's c2 case (hotfix #1135, fefff4c7c5), ported: people can't be asked, so a person a
+  // guardian added is not released (neither from the list nor by their code), and no person is
+  // saved or edited and no code issued. On this layout people's one decision call is
+  // `releasingGuardiansInternal` (main asks `guardianChildrenInternal`), and the desk's answer is
+  // PICKUP_CHECK_UNAVAILABLE (main: PICKUP_NOT_ON_LIST); both stay neutral and alerted.
+  it("people unreachable: a pickup person is refused at the gate, and no person is saved and no code issued (c2)", async () => {
+    const child = w.u10.athletes[3]!;
+    const g = await guardianOf("Omaira Offline", [child]);
+    const save = (name: string, id?: string) =>
+      safety.savePickupPerson(
+        {
+          idempotencyKey: idem(),
+          ...(id ? { id } : {}),
+          athleteId: child,
+          name,
+          relationship: "driver",
+          phone: null,
+          photoRef: null,
+          validFrom: "2020-01-01",
+          validUntil: null,
+          days: null,
+        },
+        { authData: g },
+      );
+    const sitter = await save("Sahar Sitter");
+    const before = await issue(g, child, sitter.id);
+    const eventId = await sessionWith(child);
+    const names = ["Omaira", "Offline", "Sahar", "Sitter"];
+
+    const down = vi
+      .spyOn(people, "releasingGuardiansInternal")
+      .mockRejectedValue(new Error("people is down"));
+    expectNeutral(
+      await verify(eventId, child, { kind: "person", authorisationId: sitter.id }),
+      PICKUP_CHECK_UNAVAILABLE,
+      names,
+    );
+    expectNeutral(
+      await verify(eventId, child, { kind: "code", code: before.code }),
+      PICKUP_CHECK_UNAVAILABLE,
+      names,
+    );
+    await expect(save("Sahar Sitter", sitter.id)).rejects.toBeDefined();
+    await expect(save("Ola Other")).rejects.toBeDefined();
+    expect(await codeOf(issue(g, child, sitter.id))).toBe("failed_precondition");
+    expect(await codeOf(issue(g, child))).toBe("failed_precondition");
+    expect(down).toHaveBeenCalled();
+
+    // Back up: the code made before the outage releases (it was refused, never cancelled).
+    vi.restoreAllMocks();
+    expect((await verify(eventId, child, { kind: "code", code: before.code })).outcome).toBe(
+      "released",
+    );
+  });
 });

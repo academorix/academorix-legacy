@@ -3,6 +3,7 @@ import {
   anySampleResult,
   processedAbroadOf,
   isApiError,
+  isUploadsUnavailable,
   type TrialCandidateId,
   type TrialCandidateView,
   type TrialClipView,
@@ -608,7 +609,14 @@ function UploadSection({ sessionId }: { sessionId: NonNullable<TrialVideoSlot["s
       await upload.mutateAsync({ id: sessionId, file, onProgress: setProgress });
       notify.success(t("console.trialVideo.uploaded"));
     } catch (e) {
-      notify.danger(isApiError(e) ? e.message : t("console.trialVideo.uploadFailed"));
+      // No scanner here (ACA-2192, ACA-2224): the catalogue's sentence, not the server's English.
+      notify.danger(
+        isUploadsUnavailable(e)
+          ? t("console.video.upload.unavailable")
+          : isApiError(e)
+            ? e.message
+            : t("console.trialVideo.uploadFailed"),
+      );
     } finally {
       setProgress(null);
     }

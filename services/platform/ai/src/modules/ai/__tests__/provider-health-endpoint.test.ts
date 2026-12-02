@@ -184,7 +184,7 @@ describe("GET /ai/operator/providers (ACA-1389)", () => {
       expect(p.model, p.provider).toEqual(expect.any(String));
       expect(p.health, p.provider).toEqual(expect.any(String));
       // Only Bedrock has a Region; the Claude API's location is its inference geo.
-      if (p.provider !== "bedrock") expect(p.region).toBeNull();
+      expect(p.provider === "bedrock" ? null : p.region, p.provider).toBeNull();
       // Provider, model, status and time only: never a key, a secret's value or provider text.
       expect(Object.keys(p).sort()).toEqual(
         [

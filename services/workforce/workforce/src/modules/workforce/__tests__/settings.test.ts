@@ -117,7 +117,9 @@ describe("workforce settings registry", () => {
       for (const k of keys) {
         expect(typeof c[k], `${lang} ${k}`).toBe("string");
         expect(c[k]!.trim().length, `${lang} ${k}`).toBeGreaterThan(0);
-        if (lang !== "en") expect(c[k], `${lang} ${k} is not the English text`).not.toBe(en[k]);
+        expect(lang === "en" ? undefined : c[k], `${lang} ${k} is not the English text`).not.toBe(
+          en[k],
+        );
       }
     }
   });

@@ -12,14 +12,17 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
-import { StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
-import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import {
+  StatusChip,
+  PageHeader,
+  PageShell,
+  ALL,
+  type ResourceFilter,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
-} from "@/components/kit-console/resource-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { OfficialLine } from "@/components/case-kit/case-kit";
 import { DecideExceptionSheet } from "@/components/presence/decide-sheets";
 import { OneTimeSecretDialog, useOneTimeSecret } from "@/components/settings/one-time-secret";

@@ -4,7 +4,10 @@
 //     service for an affected selection, encore-affected.mjs testMatrix), keeps its runner from the matrix, and keeps
 //     the full-suite names "encore test (n/N)" that the push-to-main proof counts;
 //   - ci.yml verifies every merge into development in full (pull requests are narrowed to the affected workspaces);
-//   - nothing here moved a deploy: backend.yml's push branches and its deploy job's needs are what they were.
+//   - nothing here moved a deploy: backend.yml's deploy job starts from the same branches. CI trim t5 (owner 1 Dec,
+//     FIG-88: "all testing is done on our servers") took the suite off pushes (backend.yml pushes only to main and
+//     integrate/launch, where it deploys) and the deploy now needs the box gate instead of "encore tests"
+//     (github-deploy-only.test.mjs); ci.yml runs by hand only, on our self-hosted runners.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -56,21 +59,16 @@ test("backend.yml test job: full-suite rows keep the name the push-to-main proof
   assert.deepEqual(gate.needs, ["changes", "test"]);
 });
 
-test("backend.yml: no deploy moved (push branches and the deploy job's needs as before)", () => {
+test("backend.yml: no deploy moved (it pushes to the deploy branches only; the box gate replaced encore tests, t5)", () => {
   const wf = read("backend.yml");
-  assert.deepEqual(wf.on.push.branches, ["main", "integrate/**", "!integrate/train-*"]);
-  assert.deepEqual(wf.jobs.deploy.needs, ["encore-tests", "approve-production"]);
+  assert.deepEqual(wf.on.push.branches, ["main", "integrate/launch"]);
+  assert.deepEqual(wf.jobs.deploy.needs, ["box-gate", "approve-production"]);
 });
 
-test("ci.yml: every merge into development is verified in full, each push in a group of its own", () => {
+test("ci.yml: by hand only, on our self-hosted runners (t5); the box gate checks verify every change", () => {
   const wf = read("ci.yml");
-  assert.deepEqual(wf.on.push.branches, [
-    "main",
-    "development",
-    "integrate/**",
-    "!integrate/train-*",
-  ]);
-  assert.match(wf.concurrency.group, /github\.ref == 'refs\/heads\/development'/);
+  assert.deepEqual(Object.keys(wf.on), ["workflow_dispatch"]);
+  assert.equal(wf.jobs.verify["runs-on"], "${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}");
   // ci.yml deploys nothing: no job of it names an environment.
   for (const [id, job] of Object.entries(wf.jobs))
     assert.equal(job.environment, undefined, `${id} names an environment`);

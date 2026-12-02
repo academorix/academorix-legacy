@@ -29,7 +29,7 @@ import {
   type SiteNewsPostWire,
   type SiteText,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { config, tenancy } from "~encore/clients";
@@ -128,8 +128,6 @@ const changed = () =>
 
 const json = (d: unknown) => JSON.stringify(d);
 const newId = () => `nws_${randomBytes(9).toString("base64url")}`;
-/** A pg array literal of already-validated keys (the ORM would expand a JS array). */
-const pgArray = (xs: readonly string[]): string => `{${xs.join(",")}}`;
 
 // --- rows ------------------------------------------------------------------------------------
 
@@ -305,7 +303,7 @@ async function checkInput(a: Caller, p: SiteNewsPostInput, locale: SiteLocale): 
     const have = await inTenant(a, (em) =>
       em.execute<{ key: string }[]>(
         `SELECT key FROM site_images WHERE tenant_id = ?::uuid AND key = ANY(?::text[])`,
-        [tid(em), pgArray(keys)],
+        [tid(em), pgArrayLiteral(keys)],
       ),
     );
     const known = new Set(have.map((r) => r.key));

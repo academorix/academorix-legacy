@@ -73,6 +73,7 @@ describe("enrollment hooks (D5)", () => {
   });
 
   it("never marks an enrollment read as never-cached (no special-category data here)", () => {
-    for (const spec of Object.values(E) as EndpointSpec[]) expect(spec.sensitive).toBeUndefined();
+    for (const spec of Object.values(E) as EndpointSpec[])
+      expect(spec.specialCategory).toBeUndefined();
   });
 });

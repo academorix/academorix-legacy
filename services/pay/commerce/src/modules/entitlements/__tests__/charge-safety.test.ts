@@ -766,9 +766,8 @@ describe("D6: pay as you go owed while the academy was paused is held for staff"
     expect(ex[0]).toMatchObject({ kind: "payg_held", status: "open" });
     // CN-23 (N6-5): the queue also says the price with the VAT the invoice will add (never less than the price before VAT).
     const queue = await commerce.listEntitlementExceptions({}, { authData: w.owner });
-    const held = queue.exceptions.find(
-      (e) => e.bookingId === toPublicId("sessionBooking", b.booking),
-    )!;
+    // b.booking is already the booking's public id (newPublicId), so it is compared as it is.
+    const held = queue.exceptions.find((e) => e.bookingId === b.booking)!;
     expect(queue.canResolve).toBe(true);
     expect(
       held.amountWithVat === null || held.amountWithVat.amountMinor >= held.amount!.amountMinor,

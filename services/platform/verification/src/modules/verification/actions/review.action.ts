@@ -290,10 +290,10 @@ async function loadReviewCase(
 export const reviewCase = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "GET",
     path: "/verification/review/cases/:id",
+    sensitive: true,
   },
   async (req: { id: string }): Promise<ReviewCaseWire> =>
     guard(async () => {

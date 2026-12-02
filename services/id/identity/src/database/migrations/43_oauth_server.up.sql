@@ -1,4 +1,4 @@
--- ACA-2714: the OAuth 2.1 authorization server (services/id/identity/src/modules/identity/actions/oauth/**), behind the
+-- ACA-2714: the OAuth 2.1 authorization server (services/platform/identity/oauth/**), behind the
 -- flag `ai.oauth` (off in production). Global by design, like the other sign-in tables: a client
 -- is not an academy's, and the token endpoint finds a code or a token before it knows a person.
 -- Every read by a person filters on their own user id (code-enforced, oauth/store.ts); a grant's

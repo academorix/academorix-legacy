@@ -120,7 +120,7 @@ workflow's `job_workflow_ref`, and put its id in a variable of its own.
 
 - EAS **file** variables (`GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST`) and plaintext `EXPO_PUBLIC_*`
   build values: configuration, not secrets; still set in EAS.
-- Workers of `dev`, `staging-aws` and `preview`, and Encore `staging-aws` / `prod-aws`: add rows when those
+- Workers of `dev`, `staging-aws` and `preview`, and Encore `staging-aws` / `production-aws`: add rows when those
   environments carry secrets.
 - Box 1's frontends deploy tool (`packages/academorix/cli/src/core/scripts/box/academorix-deploy-frontends`, in git since ACA-2864; see
   `apps/academorix/docs/src/internal/runbooks/box-frontends-deploy.md`): no settings files any more. It reads `CLOUDFLARE_API_TOKEN`, the optional

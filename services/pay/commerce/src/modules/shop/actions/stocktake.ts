@@ -23,6 +23,8 @@ import {
   newPublicId,
   pageLimit,
   toPublicId,
+  pgArrayLiteral,
+  pgIntArrayLiteral,
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
@@ -49,8 +51,6 @@ import {
   MAX_STOCK_STEP,
   nodesById,
   noteOf,
-  pgArrayLiteral,
-  pgIntArrayLiteral,
   stockNode,
   visibleNodes,
 } from "./stock";

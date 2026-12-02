@@ -1,4 +1,4 @@
--- Every assistant turn records its channel (ACA-2717, services/academorix/assistant/src/modules/ai_consent/functions/channels/adapter.ts).
+-- Every assistant turn records its channel (ACA-2717, services/insights/assistant/channels/adapter.ts).
 --
 -- ai_drafts.channel: the surface a chat turn was answered on: in_app (the console / mobile
 -- Assistant), mcp (an outside assistant's tools), or a chat channel (whatsapp, telegram, email,

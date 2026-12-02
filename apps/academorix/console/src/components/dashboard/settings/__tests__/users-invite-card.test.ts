@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 /*
  * 3.18c (ACA-799): Settings → Users & access offers the real invite flow, never a "coming soon"
- * card. The wiring audit (docs/audits/console-wiring.md) found the Users invite card was a
+ * card. The wiring audit (cbc6fc6270:docs/history/audits/console-wiring.md) found the Users invite card was a
  * `ComingSoonCard` ("email invites arrive in a later release") although `POST /iam/invites`
  * existed and /staff/invite used it. The card is now `InvitesCard`: pending invites, revoke, and
  * "Invite staff" opening the same drawer as /staff/invite at /settings/users/invite. The sources

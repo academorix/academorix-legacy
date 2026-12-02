@@ -276,6 +276,43 @@ describe("a removed guardian's code no longer releases the child (ACA-2769)", ()
     await unlinked(g.userID, child);
     expect(await codeState(c.codeId)).toBe("cancelled");
   });
+
+  // Main's h1v case (hotfix #1135, a1cc07e0ac's file), ported: the code is made out to a guardian
+  // who is removed; the issuer still stands. Refused neutrally before and after safety hears.
+  it("a code another guardian issued FOR a guardian who is then removed is refused, with no name (h1v)", async () => {
+    const child = w.u10.athletes[2]!;
+    const issuer = await guardianOf("Issuing Imad", [child]);
+    const named = await guardianOf("Named Nadia", [child]);
+    const nadia = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOne(AuthorisationRow, {
+        athleteId: child as never,
+        guardianUserId: named.userID as never,
+      }),
+    );
+    expect(nadia?.id).toBeTruthy();
+    const whileLost = await issue(issuer, child, nadia!.id);
+    const afterUnlink = await issue(issuer, child, nadia!.id);
+    const own = await issue(issuer, child);
+    const eventId = await sessionWith(child);
+    const names = ["Nadia", "Imad"];
+
+    // Removed in people, the "unlinked" event lost: the issuer stands, the named guardian doesn't.
+    await setPeopleLink(named.userID, child, "ended");
+    expectNeutralRefusal(
+      await verify(eventId, child, { kind: "code", code: whileLost.code }),
+      names,
+    );
+    // The event arrives: the named guardian's row is revoked; the code is refused just as neutrally.
+    await unlinked(named.userID, child);
+    expectNeutralRefusal(
+      await verify(eventId, child, { kind: "code", code: afterUnlink.code }),
+      names,
+    );
+    // The issuer's own code still releases.
+    expect((await verify(eventId, child, { kind: "code", code: own.code })).outcome).toBe(
+      "released",
+    );
+  });
 });
 
 describe("the people a removed guardian added are suspended (ACA-2769)", () => {
@@ -307,6 +344,14 @@ describe("the people a removed guardian added are suspended (ACA-2769)", () => {
     expect(await codeState(forPerson.codeId)).toBe("cancelled");
 
     const eventId = await sessionWith(child);
+    // Off the release list the coach and the desk read: no entry, no name (main hotfix #1135).
+    const listOf = async (id: string) =>
+      (await safety.sessionSafety({ eventId: id }, { authData: w.headCoach })).roster.find(
+        (r) => r.athleteId === child,
+      )!.pickupList;
+    const off = await listOf(eventId);
+    expect(off.map((p) => p.authorisationId)).not.toContain(person.id);
+    expect(JSON.stringify(off)).not.toContain("Zaid");
     const byList = await verify(eventId, child, { kind: "person", authorisationId: person.id });
     expect(byList).toMatchObject({
       outcome: "blocked",
@@ -332,7 +377,10 @@ describe("the people a removed guardian added are suspended (ACA-2769)", () => {
       { authData: stays },
     );
     const fresh = await issue(stays, child, person.id);
-    const ok = await verify(await sessionWith(child), child, { kind: "code", code: fresh.code });
+    const next = await sessionWith(child);
+    // Back on the list once re-confirmed.
+    expect((await listOf(next)).map((p) => p.authorisationId)).toContain(person.id);
+    const ok = await verify(next, child, { kind: "code", code: fresh.code });
     expect(ok).toMatchObject({ outcome: "released" });
     expect(ok.collector?.name).toBe("Driver Zaid");
   });

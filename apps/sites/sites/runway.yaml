@@ -38,7 +38,7 @@ environments:
     region: edge
     data: none
     state: legacy
-    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=production-aws are both set, so the AWS variants carry every deploy
     approval: none
   staging-aws:
     trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws (zone route on academorix.online)
@@ -54,6 +54,32 @@ environments:
     region: edge
     data: none
     approval: approve-production
+
+# What the edge Worker needs from this unit (ADR 0084 section 9, ACA-3024). Literals only. `pnpm academorix gen edge` turns every unit's block into .generated/edge/; the edge's tables are never hand-written once an environment is switched.
+edge:
+  app: sites
+  maintenance: own_page
+  staging:
+    # ACA-2171: staging academy sites on the single-level host `<slug>-sites-staging.academorix.com`, which
+    # Universal SSL covers. The two-level `<slug>.sites-staging.academorix.com` never had a certificate: its
+    # family stays only so its retired route resolves.
+    hosts:
+      families:
+        - { suffix: sites-staging.academorix.com, join: "-" }
+        - { suffix: sites-staging.academorix.com }
+    routes:
+      - { pattern: "*-sites-staging.academorix.com/*", fallback: academorix-sites-staging, probe: edge-check-sites-staging.academorix.com, expect: below-500, state: owned }
+      - { pattern: "*.sites-staging.academorix.com/*", fallback: academorix-sites-staging, probe: edge-check.sites-staging.academorix.com, expect: below-500, state: retired }
+  production:
+    # The interim apex `<slug>.sites.academorix.com` and the academy's own domain `<slug>.academorix.site` (ACA-2095).
+    hosts:
+      families:
+        - { suffix: sites.academorix.com }
+        - { suffix: academorix.site }
+    routes:
+      - { pattern: "*.sites.academorix.com/*", fallback: academorix-sites, probe: edge-check.sites.academorix.com, expect: below-500, state: declared }
+      # On the academorix.site zone, which the edge route step does not attach yet.
+      - { pattern: "*.academorix.site/*", fallback: academorix-sites, probe: edge-check.academorix.site, expect: below-500, zone: academorix.site, state: declared }
 
 secrets:
   ci:

@@ -6087,7 +6087,7 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
       resource: "things",
       permission: "structure.view",
     });
-    // The field order is the committed file's: wire facts, resource, invalidates, idempotent, permission, audit, sensitive.
+    // The field order is the committed file's: wire facts, resource, invalidates, idempotent, permission, audit, specialCategory.
     assert.deepEqual(Object.keys(by["things.renameThing"]), [
       "expose",
       "auth",
@@ -6099,7 +6099,12 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
       "audit",
     ]);
     assert.equal(by["things.renameThing"].idempotent, true);
-    assert.equal(by["things.removeThing"].sensitive, true);
+    assert.equal(by["things.removeThing"].specialCategory, true);
+    assert.equal(
+      "sensitive" in by["things.removeThing"],
+      false,
+      "the registry key is specialCategory, never sensitive (ACA-3002)",
+    );
     assert.equal(by["things.removeThing"].permission, "structure.edit");
   });
 

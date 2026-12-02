@@ -451,10 +451,10 @@ function refuseResubmit(status: string): never {
 export const requirementDocumentUrl = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "GET",
     path: "/tenancy/requirements/:key/documents/:fileId",
+    sensitive: true,
   },
   async (req: { key: string; fileId: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

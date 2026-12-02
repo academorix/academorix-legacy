@@ -1,5 +1,6 @@
 import { MikroORM, type Options } from "@mikro-orm/postgresql";
 
+import { arrayParamGuard, arrayParamGuardDefault } from "./pg-array";
 import {
   confiningAfterCreate,
   DEFAULT_RLS_ROLE,
@@ -37,6 +38,13 @@ export interface ServiceOrmOptions {
    * BYPASSRLS). Default `app_rls`. See rls-role.ts.
    */
   rlsRole?: string;
+  /**
+   * Install `arrayParamGuard` as the ORM's `onQuery` hook: a JS array bound as a raw SQL parameter
+   * (anywhere but `IN (?)` / `VALUES (?)`) throws `ArrayParamError` before the query is sent.
+   * Default: on under Vitest or with `NODE_ENV` `test` / `development` (`arrayParamGuardDefault`),
+   * off elsewhere. See pg-array.ts.
+   */
+  guardArrayParams?: boolean;
 }
 
 let ormSeq = 0;
@@ -64,6 +72,8 @@ export function createOrmConfig(opts: ServiceOrmOptions, confinement?: RlsConfin
       : { driverOptions: { connectionTimeoutMillis: opts.acquireTimeoutMillis } }),
     debug: opts.debug ?? false,
     forceUtcTimezone: true,
+    // Dev and tests: a JS array bound as a raw SQL parameter fails loudly here, not as 22P02 / 42601.
+    ...((opts.guardArrayParams ?? arrayParamGuardDefault()) ? { onQuery: arrayParamGuard } : {}),
   };
 }
 

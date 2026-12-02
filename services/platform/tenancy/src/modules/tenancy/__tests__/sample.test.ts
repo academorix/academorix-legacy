@@ -80,8 +80,10 @@ describe("sample data engine", () => {
 
     const after = await snapshot(t.tenantId);
     // Every table is back where it was, except append-only logs (audit) that refuse DELETE and
-    // write bookkeeping that is not sample data: replay records (expire in 24h), the event outbox.
-    const bookkeeping = /^audit\.|idempotency|outbox$/;
+    // write bookkeeping that is not sample data: replay records (expire in 24h), the event outbox, and
+    // the academy's row in the organization roll-up read model (BL 2.12, derived from the academy's
+    // own records and refreshed on any change; never sample data).
+    const bookkeeping = /^audit\.|idempotency|outbox$|\.academy_rollups$/;
     const left = [...after]
       .filter(([k, n]) => !bookkeeping.test(k) && n !== (before.get(k) ?? 0))
       .map(([k, n]) => `${k}: ${before.get(k) ?? 0} → ${n}`);

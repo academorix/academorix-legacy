@@ -107,7 +107,7 @@ import { minor } from "./kit";
  *   Rules     the booking window of each space: shortest and longest hire, how far ahead
  *   Endings   the three endings (book and pay now, ask for a quote, we will contact you) and the spaces in each
  *
- * Reads and writes only through the generated hooks (services/academy/facilities hire-terms.ts, hire-extras.ts and the
+ * Reads and writes only through the generated hooks (services/venue/facilities hire-terms.ts, hire-extras.ts and the
  * facilities update). Edit controls show only where the server says so (`canManage` on a row, `can.manage` on the
  * facilities list). Every write carries the version the person saw; `aborted` shows the reload notice. Money is integer
  * minor units, shown with `formatMoney` (`minor`). The board: venue canvas, HireSettingsPlan, HireEndings, HirePricesSheet,

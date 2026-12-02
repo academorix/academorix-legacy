@@ -1,0 +1,35 @@
+# runway.yaml (version 2): the deploy description of Academorix widgets for WordPress (@academorix/wordpress-plugin), as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: Academorix widgets for WordPress (@academorix/wordpress-plugin): the plugin that wraps the widget loader script tag
+# Scope: packages/integrations/wordpress.
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value. It has none in the repository.
+# yaml-language-server: $schema=../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: wordpress-plugin
+kind: external
+owner:
+  lane: build-lane
+
+paths:
+  own: [packages/integrations/wordpress]
+  extra:
+    - apps/sites/sites/src/assets/embed/loader.src.js
+
+ci:
+  stages: [test]
+
+environments:
+  dev:
+    trigger: "manual: the plugin is submitted to wordpress.org by hand; no workflow deploys it"
+    target: "the wordpress.org plugin directory"
+    region: none
+    data: none
+    approval: none
+
+legacy:
+  deploy:
+    by: manual
+    manual: "submit the plugin folder to wordpress.org as packages/integrations/wordpress/README.md says"
+
+notes:
+  - "On the existing external driver (an integration ships into someone else's platform); the tool plans and checks this unit and runs nothing for it."

@@ -12,6 +12,7 @@ import {
 } from "@academorix/domain";
 import {
   isApiError,
+  isUploadsUnavailable,
   isVideoUploadRefusal,
   savedIdempotencyKey,
   type VideoIdentities,
@@ -21,7 +22,6 @@ import {
   type VideoUploadStatus,
 } from "@academorix/api";
 import {
-  useApproveMatch,
   useCreateVideoMatch,
   useFixture,
   useFlag,
@@ -43,12 +43,16 @@ import { useT, useTn } from "@/components/i18n/i18n";
 
 import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers";
+import { PageTabs } from "../layout";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
 import { CalibrationPanel } from "./calibration";
 import { EventsTimelinePanel } from "./events-timeline";
 import { AnalysingPanel, FailedRetryPanel } from "./failed-retry";
 import { AskAboutMatch, StudioMomentPanel } from "./moment";
 import { PlayerStatsPanel } from "./player-stats";
+import { OverviewTab } from "./overview-tab";
+import { PassMapTab } from "./pass-map-tab";
+import { PlayerReportTab } from "./player-report-tab";
 import { ProcessedInNotice } from "./processed-in-notice";
 import { SampleResultNotice } from "./sample-result-notice";
 
@@ -157,6 +161,8 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
         <Panel title={t("console.video.howTitle")}>
           <p className="type-small text-muted">{t("console.video.howBody")}</p>
         </Panel>
+      ) : hasResults ? (
+        <ResultTabs highlights={highlightsOn} match={m} />
       ) : (
         <>
           <CalibrationPanel match={m} />
@@ -164,7 +170,6 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
           {m.status === "failed" ? <FailedRetryPanel match={m} /> : null}
           {m.status === "processing" ? <AnalysingPanel match={m} /> : null}
           <StagesPanel match={m} />
-          {m.status === "review" || m.status === "approved" ? <ReviewPanels match={m} /> : null}
           <EventsTimelinePanel match={m} />
           <StudioMomentPanel match={m} />
         </>
@@ -235,6 +240,13 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
             limit: sizeWords(VIDEO_MAX_UPLOAD_BYTES),
           }),
         );
+      } else if (isUploadsUnavailable(e)) {
+        // No scanner in this environment (ACA-2192): the server refuses before any link is issued,
+        // so a retry cannot help. Say so in the catalogue's words, not the server's English, and
+        // drop the key: the upload is the point here, so "carry on without one" would be wrong.
+        forgetUploadKey(m.id, file);
+        setAttempt(null);
+        notify.danger(t("console.video.upload.unavailable"));
       } else {
         // A server answer that resuming cannot fix (the match already has its video, the pending
         // upload was replaced elsewhere) must not keep a key that would replay it for a day; only a
@@ -372,10 +384,105 @@ function StagesPanel({ match: m }: { match: VideoMatchView }) {
   );
 }
 
-function ReviewPanels({ match: m }: { match: VideoMatchView }) {
+/*
+ * The tabs of a match with results (Vision analytics boards): Overview (when things happened, who
+ * was most involved, how the goals came, review and share), Who is who, Events, Team (passing and
+ * the plan against how we played), Players (one player's match), Clips and tags, Highlight reels,
+ * Quality (the pitch marks) and Activity (the analysis stages). The tab is in the URL (`?tab=`).
+ */
+function ResultTabs({ match: m, highlights }: { match: VideoMatchView; highlights: boolean }) {
+  const t = useT();
+  return (
+    <PageTabs
+      ariaLabel={t("console.video.analytics.tabs")}
+      tabs={[
+        {
+          id: "overview",
+          label: t("console.video.analytics.tab.overview"),
+          content: <OverviewTab match={m} />,
+        },
+        {
+          id: "who",
+          label: t("console.video.identitiesTitle"),
+          content: <WhoPanels match={m} />,
+        },
+        {
+          id: "events",
+          label: t("console.video.events.title"),
+          content: <EventsTimelinePanel match={m} />,
+        },
+        {
+          id: "team",
+          label: t("console.video.analytics.tab.team"),
+          content: (
+            <div className="space-y-6">
+              <PassMapTab match={m} />
+              <PlanPanel match={m} />
+            </div>
+          ),
+        },
+        {
+          id: "players",
+          label: t("console.video.analytics.tab.players"),
+          content: <PlayerReportTab match={m} />,
+        },
+        {
+          id: "clips",
+          label: t("console.video.analytics.tab.clips"),
+          content: <StudioMomentPanel match={m} />,
+        },
+        ...(highlights
+          ? [
+              {
+                id: "reels" as const,
+                label: t("console.video.highlights.open"),
+                content: <ReelsPanel match={m} />,
+              },
+            ]
+          : []),
+        {
+          id: "quality",
+          label: t("console.video.analytics.tab.quality"),
+          content: <CalibrationPanel match={m} />,
+        },
+        {
+          id: "activity",
+          label: t("console.video.analytics.tab.activity"),
+          content: <StagesPanel match={m} />,
+        },
+      ]}
+    />
+  );
+}
+
+function ReelsPanel({ match: m }: { match: VideoMatchView }) {
+  const t = useT();
+  const navigate = useNavigate();
+  return (
+    <Panel
+      action={
+        m.status === "approved" ? (
+          <Button
+            variant="secondary"
+            onPress={() => void navigate("/competition/video/highlights")}
+          >
+            {t("console.video.highlights.open")}
+          </Button>
+        ) : undefined
+      }
+      description={t("console.video.analytics.reels.help")}
+      title={t("console.video.highlights.open")}
+    >
+      {m.status === "approved" ? null : (
+        <p className="type-small text-muted">{t("console.video.analytics.reels.waiting")}</p>
+      )}
+    </Panel>
+  );
+}
+
+function WhoPanels({ match: m }: { match: VideoMatchView }) {
   const t = useT();
   const q = useMatchIdentities(m.id);
-  const approve = useApproveMatch();
   if (q.isError)
     return (
       <Panel title={t("console.video.identitiesTitle")}>
@@ -386,17 +493,8 @@ function ReviewPanels({ match: m }: { match: VideoMatchView }) {
   const d = q.data;
   const ours = d.identities.filter((x) => x.ours);
   const toConfirm = ours.filter((x) => !x.confirmed && x.shirtNumber !== null);
-  const share = async () => {
-    try {
-      const done = await approve.mutateAsync({ id: m.id });
-      // A sample (the server's mark) is shared labelled and never added to progress: say so.
-      notify.success(done.sample ? t("console.video.sharedSample") : t("console.video.shared"));
-    } catch (e) {
-      notify.danger(isApiError(e) ? e.message : t("console.video.shareFailed"));
-    }
-  };
   return (
-    <>
+    <div className="space-y-6">
       <Panel
         description={
           d.notConsented > 0
@@ -419,32 +517,13 @@ function ReviewPanels({ match: m }: { match: VideoMatchView }) {
         </ul>
       </Panel>
       <PlayerStatsPanel data={d} />
-      <PlanVsActualCard data={d} match={m} />
-      <Panel
-        action={
-          m.status === "approved" ? (
-            <Chip color="success" size="sm" variant="soft">
-              <CircleCheck aria-hidden className="size-3.5" />
-              <Chip.Label>{t("console.video.approvedChip")}</Chip.Label>
-            </Chip>
-          ) : (
-            <Button isPending={approve.isPending} variant="primary" onPress={() => void share()}>
-              {t("console.video.reviewAndShare")}
-            </Button>
-          )
-        }
-        description={t("console.video.shareHelp", { threshold: pct(m.confidenceThreshold) })}
-        title={t("console.video.shareTitle")}
-      >
-        <p className="type-small text-muted">{t("console.video.shareBody")}</p>
-        {m.sample ? (
-          <p className="type-small mt-2 text-muted" data-testid="video.sampleNotOnProgress">
-            {t("console.video.sampleNotOnProgress")}
-          </p>
-        ) : null}
-      </Panel>
-    </>
+    </div>
   );
+}
+
+function PlanPanel({ match: m }: { match: VideoMatchView }) {
+  const q = useMatchIdentities(m.id);
+  return q.data ? <PlanVsActualCard data={q.data} match={m} /> : null;
 }
 
 function IdentityRow({

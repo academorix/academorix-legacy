@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import {
   BANK_WORDS,
   BASELINE_OWNER,
+  BEARER_LINK_PHRASES,
   CREDENTIAL_WORDS,
   PUBLIC_PROOF_REFUSED_HOSTS,
   TOKEN_PATH_BASELINE_MAX,
@@ -30,6 +31,7 @@ import {
   endpointId,
   entrypointGapsOf,
   isBankName,
+  isBearerLinkName,
   isCredentialName,
   main,
   nameWords,
@@ -37,8 +39,10 @@ import {
   isTokenParamName,
   readAllowList,
   readPolicy,
+  registrySensitiveKeys,
   ruleCovers,
   sourceExposedGaps,
+  specialCategoryDisagreements,
 } from "../../src/core/scripts/check/check-sensitive-credential-fields.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -622,6 +626,282 @@ for (const [file, method, path] of U5_MOVED_TOKEN_ENDPOINTS)
     // And the check itself sees the moved token, so dropping the flag fails the gate below too.
     assert.ok(credentialFields(listed[0]).includes("request:token"), `${id} holds request:token`);
   });
+
+test("a short-lived bearer link fires by name: uploadUrl, startUrl, checkoutUrl, authorizeUrl, launchUrl (ACA-3002)", () => {
+  for (const [a, b] of BEARER_LINK_PHRASES) {
+    const camel = `${a}${b[0].toUpperCase()}${b.slice(1)}`;
+    assert.ok(isBearerLinkName(camel), `${camel} should fire`);
+    assert.ok(isBearerLinkName(`${a}_${b}`), `${a}_${b} should fire`);
+  }
+  for (const name of ["uploadUrls", "startUrl", "checkoutUrl", "authorizeUrl", "launchUrl"])
+    assert.ok(isBearerLinkName(name), `${name} should fire`);
+  // A bare url, an image url and a return url are not a bearer link by name.
+  for (const name of [
+    "url",
+    "photoUrl",
+    "logoUrl",
+    "returnUrl",
+    "redirectUri",
+    "uploadedBy",
+    "start",
+  ])
+    assert.ok(!isBearerLinkName(name), `${name} should not fire`);
+  // The two words must sit together: upload and url far apart do not make a phrase.
+  assert.ok(!isBearerLinkName("uploadSizeUrl"));
+});
+
+test("a bearer link needs `sensitive: true`, and is never allow-listed (ACA-3002)", () => {
+  const planted = endpoint({
+    path: "/tenancy/billing/subscribe",
+    response: obj({ checkoutUrl: STR }),
+  });
+  const allow = {
+    fields: {},
+    endpoints: [
+      {
+        endpoint: "POST /tenancy/billing/subscribe",
+        field: "response:checkoutUrl",
+        reason: "a planted reason that tries to wave the link through",
+      },
+    ],
+  };
+  assert.deepEqual(compare({ endpoints: [planted] }, allow).unlisted, [
+    {
+      endpoint: "POST /tenancy/billing/subscribe",
+      source: "services/planted/api.ts:1",
+      fields: ["response:checkoutUrl"],
+    },
+  ]);
+  assert.deepEqual(compare({ endpoints: [{ ...planted, sensitive: true }] }, allow).unlisted, []);
+  const cli = runCli([planted]);
+  assert.equal(cli.status, 1);
+  assert.match(cli.out, /response:checkoutUrl/);
+  assert.match(cli.out, /short-lived bearer link/);
+  assert.equal(runCli([{ ...planted, sensitive: true }]).status, 0);
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-fields-link-"));
+  const write = (data) => {
+    const p = join(dir, `allow-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(p, JSON.stringify(data));
+    return p;
+  };
+  assert.throws(
+    () => readAllowList(write({ fields: { startUrl: "a planted rule for a bearer link" } })),
+    /bearer link/,
+  );
+  assert.throws(() => readAllowList(write({ endpoints: allow.endpoints })), /bearer link/);
+});
+
+test("the hand-listed bearer links must be sensitive; a gone one is stale, a bad entry throws (ACA-3002)", () => {
+  const signed = endpoint({
+    method: "GET",
+    path: "/files/:fileId/download",
+    response: obj({ url: STR, expiresAt: STR }),
+  });
+  const allow = {
+    fields: {},
+    endpoints: [],
+    reviewed: [],
+    bearerLinks: [
+      {
+        endpoint: "GET /files/:fileId/download",
+        where: "response:url",
+        reason: "a signed file link that opens one file for whoever holds it",
+      },
+      {
+        endpoint: "GET /gone/link",
+        where: "response:url",
+        reason: "a planted entry for an endpoint that is gone",
+      },
+    ],
+  };
+  // A bare `url` is not name-shaped, so only the list catches it.
+  assert.deepEqual(credentialFields(signed), []);
+  const open = compare({ endpoints: [signed] }, allow);
+  assert.deepEqual(open.unlisted, [
+    {
+      endpoint: "GET /files/:fileId/download",
+      source: "services/planted/api.ts:1",
+      fields: ["link:response:url"],
+    },
+  ]);
+  assert.deepEqual(open.stale, ['bearerLinks "GET /gone/link" (gone)']);
+  const ok = compare({ endpoints: [{ ...signed, sensitive: true }] }, allow);
+  assert.deepEqual(ok.unlisted, []);
+  // Through the CLI the file is read as written.
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-fields-links-"));
+  writeFileSync(join(dir, "inventory.json"), JSON.stringify({ endpoints: [signed] }));
+  writeFileSync(join(dir, "allow.json"), JSON.stringify(allow));
+  const run = (inv) =>
+    spawnSync(
+      process.execPath,
+      [script, "--inventory", join(dir, inv), "--allow", join(dir, "allow.json")],
+      { encoding: "utf8" },
+    );
+  assert.equal(run("inventory.json").status, 1);
+  writeFileSync(
+    join(dir, "inventory-ok.json"),
+    JSON.stringify({ endpoints: [{ ...signed, sensitive: true }] }),
+  );
+  assert.equal(run("inventory-ok.json").status, 0);
+  const write = (data) => {
+    const p = join(dir, `bad-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(p, JSON.stringify(data));
+    return p;
+  };
+  const link = allow.bearerLinks[0];
+  assert.throws(
+    () => readAllowList(write({ bearerLinks: [{ ...link, reason: "short" }] })),
+    /reason/,
+  );
+  assert.throws(() => readAllowList(write({ bearerLinks: [{ ...link, where: "" }] })), /where/);
+  assert.throws(
+    () => readAllowList(write({ bearerLinks: [{ ...link, endpoint: "files download" }] })),
+    /METHOD/,
+  );
+  assert.throws(() => readAllowList(write({ bearerLinks: [link, link] })), /listed twice/);
+  assert.throws(() => readAllowList(write({ bearerLinks: {} })), /bearerLinks/);
+});
+
+test("an endpoint the registry calls special-category is Encore sensitive too (ACA-3002)", () => {
+  const medical = {
+    ...endpoint({ method: "GET", path: "/medical/roster", response: obj({ names: STR }) }),
+    service: "medical",
+    endpoint: "medicalRoster",
+  };
+  const other = {
+    ...endpoint({ method: "GET", path: "/other", response: obj({ names: STR }) }),
+    service: "other",
+    endpoint: "other",
+  };
+  const registry = {
+    "medical.medicalRoster": { specialCategory: true },
+    "other.other": { resource: "other" },
+    "gone.gone": { specialCategory: true },
+  };
+  assert.deepEqual(specialCategoryDisagreements({ endpoints: [medical, other] }, registry), [
+    {
+      key: "medical.medicalRoster",
+      endpoint: "GET /medical/roster",
+      source: "services/planted/api.ts:1",
+    },
+  ]);
+  assert.deepEqual(
+    specialCategoryDisagreements({ endpoints: [{ ...medical, sensitive: true }, other] }, registry),
+    [],
+  );
+  // Through the CLI, a registry is read only when named: a planted inventory has none.
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-fields-registry-"));
+  writeFileSync(join(dir, "inventory.json"), JSON.stringify({ endpoints: [medical] }));
+  writeFileSync(join(dir, "allow.json"), JSON.stringify({ fields: {}, endpoints: [] }));
+  writeFileSync(join(dir, "registry.json"), JSON.stringify(registry));
+  const base = [
+    script,
+    "--inventory",
+    join(dir, "inventory.json"),
+    "--allow",
+    join(dir, "allow.json"),
+  ];
+  assert.equal(spawnSync(process.execPath, base, { encoding: "utf8" }).status, 0);
+  const named = spawnSync(process.execPath, [...base, "--registry", join(dir, "registry.json")], {
+    encoding: "utf8",
+  });
+  assert.equal(named.status, 1);
+  assert.match(named.stderr, /GET \/medical\/roster/);
+  assert.match(named.stderr, /special-category/);
+});
+
+test("`sensitive` is never a key of the registry; the flag is `specialCategory` (ACA-3002 item 3)", () => {
+  // The guard: Encore's word for traces never comes back as a registry key, on any row.
+  assert.deepEqual(registrySensitiveKeys({}), []);
+  assert.deepEqual(registrySensitiveKeys(null), []);
+  assert.deepEqual(
+    registrySensitiveKeys({
+      "a.one": { resource: "a", specialCategory: true },
+      "b.two": { resource: "b", sensitive: true },
+      "c.three": { resource: "c", sensitive: false },
+      "d.four": { resource: "d" },
+    }),
+    ["b.two", "c.three"],
+    "any own `sensitive` key fails, whatever its value",
+  );
+  // Through the CLI: a planted registry with a `sensitive` key fails and names the row.
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-fields-retired-"));
+  writeFileSync(join(dir, "inventory.json"), JSON.stringify({ endpoints: [] }));
+  writeFileSync(join(dir, "allow.json"), JSON.stringify({ fields: {}, endpoints: [] }));
+  const base = [
+    script,
+    "--inventory",
+    join(dir, "inventory.json"),
+    "--allow",
+    join(dir, "allow.json"),
+  ];
+  writeFileSync(join(dir, "good.json"), JSON.stringify({ "a.one": { specialCategory: true } }));
+  const good = spawnSync(process.execPath, [...base, "--registry", join(dir, "good.json")], {
+    encoding: "utf8",
+  });
+  assert.equal(good.status, 0, good.stdout + good.stderr);
+  writeFileSync(join(dir, "bad.json"), JSON.stringify({ "b.two": { sensitive: true } }));
+  const bad = spawnSync(process.execPath, [...base, "--registry", join(dir, "bad.json")], {
+    encoding: "utf8",
+  });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /b\.two/);
+  assert.match(bad.stderr, /specialCategory/);
+});
+
+test("the ACA-3002 bearer links and the special-category reads are sensitive in the repository", () => {
+  const inventory = JSON.parse(
+    readFileSync(join(root, "apps/e2e/src/__tests__/api/inventory.json"), "utf8"),
+  );
+  const byId = new Map(inventory.endpoints.map((e) => [endpointId(e), e]));
+  const allow = readAllowList(
+    join(
+      root,
+      "packages/academorix/cli/src/core/scripts/check/sensitive-credential-fields-allowlist.json",
+    ),
+  );
+  assert.ok(allow.bearerLinks.length >= 16, "the hand-listed bearer links are in the allow-list");
+  for (const link of allow.bearerLinks) {
+    assert.ok(byId.has(link.endpoint), `${link.endpoint} is in the inventory`);
+    assert.equal(byId.get(link.endpoint).sensitive, true, `${link.endpoint} is sensitive`);
+  }
+  for (const id of [
+    // the issue's named class
+    "POST /files/uploads",
+    "GET /files/:fileId/download",
+    "POST /tenancy/billing/subscribe",
+    "POST /tenancy/billing/ai-top-up",
+    "POST /tenancy/billing/video-top-up",
+    "POST /tenancy/billing/portal",
+    "POST /commerce/admin/connect/oauth-link",
+    "POST /organizations/:id/sso/test",
+    "POST /authority/sso/test",
+    "POST /identity/academy/sso/test",
+    "GET /public/sso/start",
+    "GET /support/operator/tenants/:id/erasure/confirmation",
+    "POST /calendar-sync/connect",
+    "POST /wearables/footbar/connect",
+    "POST /marketing/meta-ads/connect",
+    "POST /verification/cases/:id/sessions",
+    // special-category reads the registry calls sensitive
+    "GET /medical/roster",
+    "GET /safety/safeguarding/cases/:id",
+    "GET /messages/threads/:threadId",
+  ]) {
+    assert.ok(byId.has(id), `${id} is in the inventory`);
+    assert.equal(byId.get(id).sensitive, true, `${id} is sensitive`);
+  }
+  // The payroll bank fields stay masked (maskIban) on the staff file; the endpoint is sensitive too.
+  assert.equal(byId.get("GET /finance/staff/:staffId/file").sensitive, true);
+  const registry = JSON.parse(readFileSync(join(root, "services/endpoints.json"), "utf8"));
+  assert.deepEqual(specialCategoryDisagreements(inventory, registry), []);
+  // ACA-3002 item 3: the committed registry has no `sensitive` key, and the rows that carry the flag say specialCategory.
+  assert.deepEqual(registrySensitiveKeys(registry), []);
+  assert.ok(
+    Object.values(registry).some((row) => row.specialCategory === true),
+    "the special-category rows are in the registry",
+  );
+});
 
 test("the repository: every credential-shaped field is on a sensitive endpoint or allow-listed", () => {
   const lines = [];

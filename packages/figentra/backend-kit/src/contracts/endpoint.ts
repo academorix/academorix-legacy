@@ -25,8 +25,8 @@ export interface EndpointOptions {
   idempotent?: boolean;
   /** Permission key (`equipment.loans.manage`) — server check, permission catalog, console `useCan`. */
   permission?: string;
-  /** No client caching (gcTime 0), never persisted, masked in logs, never an AI/MCP tool. */
-  sensitive?: boolean;
+  /** Special-category data (ACA-3002): no client caching (gcTime 0), never persisted, never an AI/MCP tool. Encore's own trace-redaction `sensitive` is a different flag. */
+  specialCategory?: boolean;
   /** Audit action name (`loan.returned`). */
   audit?: string;
   /** AI/MCP tool exposure; the tool runs the same permission check as a human. */

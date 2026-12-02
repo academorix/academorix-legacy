@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Picker } from "@/components/picker/picker";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*

@@ -1,0 +1,73 @@
+---
+title: Reports and exports
+description: "Run, schedule and export figures, and read attendance, load and performance."
+product: academorix
+section: reports
+status: reports
+appliesTo: [console]
+updated: 2026-11-20
+sources:
+  - "apps/academorix/console/src/components/dashboard/reports/reports-home-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/reports/reports-exports-history.tsx"
+  - "apps/academorix/console/src/components/dashboard/reports/schedule-reports-list.tsx"
+  - "services/academorix/reports/src/modules/reports/actions/api.action.ts"
+permission: reports.view
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "coach"]} />
+
+**Reports & exports** is in the **console**. Reports and exports respect each person's access and
+scope: you see only what your role and scope allow.
+
+## Run a report
+
+**Reports** lets you run, schedule and export figures such as attendance, revenue, arrears and
+retention.
+
+<Steps>
+  <Step title="Pick a report and its filters">Choose what to measure and for whom.</Step>
+  <Step title="Review it">Read it on screen or print it.</Step>
+  <Step title="Export or schedule">Export a CSV, or schedule it by email.</Step>
+</Steps>
+
+A scheduled report includes only what its recipient is allowed to see.
+
+## Attendance analytics
+
+**Analytics** turns registers into rates and patterns, such as which teams drop off or which
+athletes are often absent. Use it to spot problems early.
+
+1. Choose a period and scope.
+2. Compare teams or coaches.
+3. Export the table to share with staff.
+
+The rate is present and late athletes divided by those expected, at sessions whose register has been
+submitted; sessions without a submitted register are not counted.
+
+## Team load
+
+**Team load** summarises effort and intensity from connected wearables, to help you balance training
+and recovery. It includes only athletes whose guardians consented to share the data, so an athlete
+can be missing because their device isn't connected or consent hasn't been given. It guides
+planning; it isn't a medical assessment, and medical decisions belong to medical staff.
+
+1. Pick a team and a week.
+2. Look for athletes above or below their usual load.
+3. Adjust upcoming sessions accordingly.
+
+## Performance tests
+
+**Performance** records tests like sprints, jumps or endurance, so you can see how each athlete
+develops. Results are comparable by age group and season. Each sport has its own set of tests and
+you can add more. Coaches, staff and the athlete's guardians see the results.
+
+1. Choose a test and a team.
+2. Enter results for each athlete.
+3. Review the trend on the athlete's profile.
+
+<Callout kind="note" title="Why can't I see a report?">
+  Your role may not include it, or your scope may be narrow. Ask an academy admin.
+</Callout>

@@ -15,6 +15,7 @@ import {
   useDecideRegistration,
   useDocumentQueue,
   usePublishedForm,
+  useRegistrationKit,
 } from "@academorix/api/react";
 import { formatMoney, type RegistrationDecision, type RegistrationId } from "@academorix/domain";
 import { describeSubmission, localize, type StoredForm } from "@academorix/forms/stored";
@@ -73,6 +74,8 @@ import {
   StatusChip,
   useEnrollmentLabels,
 } from "./kit";
+import { RegistrationKit } from "./registration-kit";
+import { kitGoesBack, kitSummary } from "./registration-kit-model";
 import {
   reviewChecks,
   reviewSummary,
@@ -392,6 +395,8 @@ function LoadedReview({
   const labels = useEnrollmentLabels();
   const navigate = useNavigate();
   const decide = useDecideRegistration();
+  // The kit handed out so far (the Kit section reads the same query): declining puts it back.
+  const kit = useRegistrationKit(detail.registration.id, kitGoesBack(detail.registration.status));
   const overlay = useOptionalRouteOverlay();
   const [teamId, setTeamId] = useState<string | null>(null);
   const [override, setOverride] = useState(false);
@@ -606,6 +611,8 @@ function LoadedReview({
           came from a trial; hidden for anyone the server doesn't answer. */}
       <TrialistVideoSection registrationId={r.id} />
       {r.result?.athleteId ? <RegistrationDocuments athleteId={r.result.athleteId} /> : null}
+      {/* Kit from stock (ACA-2888): hand it out here; declining or withdrawing puts it back. */}
+      <RegistrationKit registration={r} />
       {r.status === "declined" && r.declineReason ? (
         <DrawerSection title={t("console.enrollment.registrations.declinedSection")}>
           <p className="type-small">{r.declineReason}</p>
@@ -688,11 +695,21 @@ function LoadedReview({
     </DrawerSection>
   ) : null;
 
+  const kitOut = kitSummary(kit.data?.kit ?? [], r.status).handedOut;
   const declinePrompt = (
     <NotePrompt
       required
       confirmLabel={t("console.enrollment.registrations.declineRegistration")}
-      description={t("console.enrollment.registrations.declineHint")}
+      description={
+        kitOut > 0 ? (
+          <>
+            {t("console.enrollment.registrations.declineHint")}{" "}
+            {t("console.enrollment.registrations.kit.declineGoesBack", { count: kitOut })}
+          </>
+        ) : (
+          t("console.enrollment.registrations.declineHint")
+        )
+      }
       isOpen={declining}
       label={t("console.enrollment.registrations.reason")}
       title={t("console.enrollment.registrations.declineTitle", { child })}

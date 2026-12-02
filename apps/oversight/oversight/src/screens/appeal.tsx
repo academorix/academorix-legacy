@@ -25,7 +25,7 @@ import { ChoiceCards, ClockField, CountedText, DayField } from "@/components/fie
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { LicenceChip, Loading, Panel, PersonAvatar } from "@/components/kit/kit";
 import { StatusChip, PageShell } from "@academorix/console-kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";

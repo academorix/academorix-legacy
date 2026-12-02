@@ -415,6 +415,7 @@ const CustomHost = named(authStatus, "CustomHostPage");
 const AuthReturn = named(authStatus, "AuthReturnPage");
 const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
+const AccountPage = named(() => import("@/routes/account"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
 const AiApprove = named(() => import("@/routes/ai-approve"), "default");
@@ -422,6 +423,9 @@ const AiBriefStop = named(() => import("@/routes/ai-brief-stop"), "default");
 const LinkChat = named(() => import("@/routes/link-chat"), "default");
 // "This wasn't me" on an email-unlock notice (ACA-2901 f4).
 const WasntMe = named(() => import("@/routes/wasnt-me"), "default");
+// The undo link of an address change, mailed to the previous address (ACA-2977).
+const EmailUndo = named(() => import("@/routes/email-undo"), "default");
+const AuthorityInvite = named(() => import("@/routes/authority-invite"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
@@ -674,6 +678,8 @@ const Community = named(
   () => import("@/components/dashboard/community/community-view"),
   "CommunityView",
 );
+// One community space's page (ACA-881): a scope node the member can already see.
+const CommunitySpace = named(() => import("@/components/dashboard/community/spaces"), "SpaceView");
 const Documents = named(
   () => import("@/components/dashboard/care/documents-view"),
   "DocumentsView",
@@ -684,13 +690,15 @@ const Medical = named(() => import("@/components/dashboard/care/medical-view"), 
 const SupportAccess = named(() => import("@/components/help/grants-list"), "SupportAccessView");
 const Operator = named(() => import("@/components/operator/operator-view"), "OperatorView");
 // Workforce (ACA-937, R1-113): the overview with hours to pay, tasks today, opening and closing,
-// task templates.
+// task templates; the duty rota planner, open shifts and shift templates (ACA-2485).
 const workforcePages = () => import("@/components/dashboard/workforce");
 const WorkforceOverview = named(workforcePages, "WorkforceOverviewView");
 const WorkforceTasks = named(workforcePages, "WorkforceTasksView");
 const WorkforceChecklists = named(workforcePages, "WorkforceChecklistsView");
 const WorkforceTemplates = named(workforcePages, "WorkforceTemplatesView");
 const WorkforceRota = named(workforcePages, "WorkforceRotaView");
+const WorkforceOpenShifts = named(workforcePages, "WorkforceOpenShiftsView");
+const WorkforceRotaTemplates = named(workforcePages, "WorkforceRotaTemplatesView");
 // Marketing (spec 048 Phase 1): campaigns + wizard, audiences, templates, reports, settings.
 const Campaigns = named(
   () => import("@/components/dashboard/marketing/campaigns-view"),
@@ -973,6 +981,9 @@ export const routes: RouteObject[] = [
       // After the platform's own sign-in: "Choose where to go" for a person with places of more
       // than one kind (board AuthRealmStates E); everyone else goes straight on to the console.
       { path: "realms", element: fullPage("auth.realm.choose.docTitle", <ChooseRealm />) },
+      // The person's own account on the sign-in host, outside any academy (ACA-2852): linked sign-ins
+      // and account deletion. Signed out goes to sign-in and back; the server decides every change.
+      { path: "account", element: fullPage("auth.account.docTitle", <AccountPage />) },
       // The desktop app signing in through this browser (public; Continue needs the session).
       {
         path: "desktop/authorize",
@@ -1002,6 +1013,22 @@ export const routes: RouteObject[] = [
       {
         path: "security/wasnt-me",
         element: fullPage("auth.wasntMe.docTitle", <WasntMe />),
+      },
+      // "This wasn't me" from the previous address of an address change: public, no session; the
+      // mailbox is the proof and the token is in the fragment (ACA-2977).
+      {
+        path: "email/undo",
+        element: fullPage("auth.emailUndo.docTitle", <EmailUndo />),
+      },
+      // An Oversight invitation (ACA-2998 F22): the emailed link and the Oversight Worker's hand-off.
+      // Public like sign-in, the token in the fragment; accepting needs the invited account's session.
+      {
+        path: "authority-invite",
+        element: fullPage("auth.authorityInvite.docTitle", <AuthorityInvite />),
+      },
+      {
+        path: "authority-invitation",
+        element: fullPage("auth.authorityInvite.docTitle", <AuthorityInvite />),
       },
       // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
       {
@@ -1661,6 +1688,14 @@ export const routes: RouteObject[] = [
             element: page("nav.item.workforce-rota", <WorkforceRota />),
           },
           {
+            path: "workforce/open-shifts",
+            element: page("nav.item.workforce-open-shifts", <WorkforceOpenShifts />),
+          },
+          {
+            path: "workforce/shift-templates",
+            element: page("nav.item.workforce-shift-templates", <WorkforceRotaTemplates />),
+          },
+          {
             path: "workforce/tasks",
             element: page("nav.item.workforce-tasks", <WorkforceTasks />),
           },
@@ -1777,6 +1812,10 @@ export const routes: RouteObject[] = [
           },
           { path: "communication/messages", element: page("nav.item.messages", <Messages />) },
           { path: "communication/community", element: page("nav.item.community", <Community />) },
+          {
+            path: "communication/community/spaces/:scopePath",
+            element: page("nav.item.community", <CommunitySpace />),
+          },
           {
             path: "communication/media",
             element: page("nav.item.media-library", <MediaLibrary />),

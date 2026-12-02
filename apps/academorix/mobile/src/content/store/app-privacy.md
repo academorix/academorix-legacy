@@ -12,7 +12,7 @@ production, so no fitness data is declared until `wearables` is turned on.)
 Updated 2026-11-30 (ACA-2563, Legal v2.2 T17): `marketing` is on in production (owner "all on",
 28 Nov, FIG-88), so the contact rows carry the marketing purpose; Academorix AI is on from day 1
 (owner, 25 Nov), so AI questions are declared and the AI section below says where they go; Sensitive
-Info is **Yes** (CTO, 25 Nov). `pnpm store:disclosures` (`packages/academorix/cli/src/core/scripts/deploy/store-disclosures.mjs`, in
+Info is **Yes** (CTO, 25 Nov). `pnpm academorix mobile store-disclosures` (`packages/academorix/cli/src/core/scripts/deploy/store-disclosures.mjs`, in
 `pnpm repo:check:test`) reads the build facts below from the code and fails when an answer here or in
 `PLAY-CONSOLE.md` no longer matches them.
 
@@ -20,9 +20,9 @@ Info is **Yes** (CTO, 25 Nov). `pnpm store:disclosures` (`packages/academorix/cl
 
 Generated from `app.json`, `store.config.json`, `flags.ts` (production defaults), `lib/stripe.ts`,
 the settings catalogue and `legal-gates.ts`. Do not edit by hand: when a fact changes, run
-`pnpm store:disclosures --write`, then re-read every answer that depends on it.
+`pnpm academorix mobile store-disclosures --write`, then re-read every answer that depends on it.
 
-<!-- store-disclosures:facts:begin (generated: pnpm store:disclosures --write) -->
+<!-- store-disclosures:facts:begin (generated: pnpm academorix mobile store-disclosures --write) -->
 | Build fact | Value |
 | --- | --- |
 | Store version | 1.1.0 (`app.json` 1.1.0) |
@@ -88,7 +88,7 @@ life.
 | **User Content → Gameplay Content** | No | — | — | — | — |
 | **User Content → Customer Support** | Yes | Yes | No | App Functionality | In-app support requests (`src/app/help/contact.tsx`): category, message, app version. |
 | **User Content → Other User Content** | Yes | Yes | No | App Functionality | Uploaded documents, e-signatures (`app/documents/`), consent choices, incident report text, "Request a place" message, emergency-alert answers ("I'm safe" / "Need help"); **Academorix AI** questions (up to 2,000 characters) and saved conversations (kept 90 days after the last message), see "Academorix AI" below. |
-| **Browsing History / Search History** | No | — | — | — | — An Academorix AI question is not a search of the app's content; it is kept as a conversation and declared under Other User Content (counsel question S2 in `docs/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md`). |
+| **Browsing History / Search History** | No | — | — | — | — An Academorix AI question is not a search of the app's content; it is kept as a conversation and declared under Other User Content (counsel question S2 in `cbc6fc6270:docs/history/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md`). |
 | **Identifiers → User ID** | Yes | Yes | No | App Functionality | Account id, used by the server for every request. |
 | **Identifiers → Device ID** | Yes | Yes | No | App Functionality | The APNs push token, registered against the account when the person turns on notifications (`apps/academorix/mobile/src/functions/push.function.ts`, `useRegisterPushDevice`). ⚠ See uncertainty 1. |
 | **Purchases → Purchase History** | Yes | Yes | No | App Functionality | Invoices, orders, refunds and memberships (modules `invoices`, `payments`, `memberships` on). |
@@ -113,7 +113,7 @@ get permission first. Facts from the build (production defaults, see the table a
   ages, teams, attendance, results, balances) from our server, not from the phone. Dictation turns
   speech into text on the device (`requiresOnDeviceRecognition`); no audio goes to a model.
 - **What is never sent.** Medical, safeguarding, injury and incident records
-  (`services/insights/assistant/assistant.ts`).
+  (`services/academorix/assistant/src/modules/ai_consent/functions/security/safety-lines.ts`).
 - **Children.** An athlete under 18 gets no AI: the server refuses (`minors-rule.ts`) and the app
   offers none. A child's records reach a model only after a guardian agrees on the family consent
   screen (`app/family-consent.tsx`), which names the places: AI in Sweden (Amazon Bedrock) and the

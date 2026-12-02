@@ -1,0 +1,54 @@
+---
+title: Take a register
+description: Mark who came to a session in the console, save a draft, and submit the register.
+product: academorix
+section: attendance
+status: attendance
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/registers/registers-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/registers/session-register.tsx"
+  - "apps/academorix/console/src/components/dashboard/registers/registers-model.ts"
+  - "services/academorix/attendance/src/modules/attendance/actions/api.action.ts"
+permission: attendance.take
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach", "admin"]} />
+
+Every session has a register. A coach sees their own teams' registers; an admin sees every one.
+Your academy may use other words.
+
+## Open the register
+
+1. Open **Attendance → Registers**.
+2. Choose the date range, such as **Today** or **7 days**. Filter by team or status if you need to.
+3. Find the session and choose **Open register**.
+
+A register is **Open** until it is submitted. It becomes **Late** 24 hours after the session ends.
+
+## Mark each athlete
+
+1. Mark each athlete **Present**, **Late**, **Absent** or **Excused**.
+2. To add a note, choose **Add note** on the athlete's row.
+3. When most athletes came, choose **Mark the rest present**. It marks everyone not marked yet.
+4. To stop and finish later, choose **Save draft**.
+5. When every athlete is marked, choose **Submit register**.
+
+With keyboard shortcuts on, select an athlete and press P, L, A or E for the four marks.
+
+## What happens next
+
+A head coach's or manager's submit also confirms the register. Otherwise the submitted register
+waits for one of them to confirm it. See
+[Confirm or send back a register](/academorix/attendance/confirm-a-register).
+
+A team with no athletes has nothing to mark. Enrol athletes in the team first.
+
+## Related
+
+- [Taking attendance](/academorix/attendance/registers)
+- [Correct a mark](/academorix/attendance/correct-a-mark)

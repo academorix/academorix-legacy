@@ -42,7 +42,7 @@ import { getOrm } from "../../../database/orm";
 /**
  * The catalogue's environment for an environment configuration name (pure). `envConfig()` picks
  * the name by Encore environment type as well as name (`selectEnvName`): `production` and
- * `prod-aws` (type production) → production; `staging`, `staging-aws` and previews → staging;
+ * `production-aws` (type production) → production; `staging`, `staging-aws` and previews → staging;
  * local and `encore test` → development.
  */
 export function flagEnvFor(name: EnvName): AppEnv {
@@ -223,8 +223,8 @@ export async function latestAttestationRows(): Promise<AttestationRow[]> {
         at: Date | string;
       }[]
     >(
-      // One array literal, never a JavaScript array: em.execute spreads an array parameter into
-      // a list and Postgres answers 42601 (./attestation-read.ts).
+      // One array literal, never a JavaScript array: em.execute writes an array parameter into the
+      // SQL as a comma list ('a', 'b') and Postgres answers 42601 (./attestation-read.ts).
       LATEST_ATTESTATIONS_SQL,
       latestAttestationsParams(),
     ),

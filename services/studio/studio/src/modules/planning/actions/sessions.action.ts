@@ -38,6 +38,7 @@ import {
   teamRef,
   teams,
   type TeamInfo,
+  contentAs,
 } from "../../boards/services/shared.service";
 import type {
   BoardContentWire,
@@ -338,7 +339,7 @@ export const myRoles = api(
         for (const athleteId of who) {
           for (const b of boards) {
             if (!b.athleteIds.includes(athleteId)) continue;
-            const c = b.content as unknown as BoardContent;
+            const c = contentAs<BoardContent>(b.content);
             const r = myRoleOf(c, athleteId);
             const lane = c.swim?.lanes.find((l) => l.athleteIds.includes(athleteId as never));
             const t = all.get(b.teamId!);
@@ -357,7 +358,7 @@ export const myRoles = api(
           }
           for (const l of lineups) {
             if (!l.athleteIds.includes(athleteId)) continue;
-            const c = l.content as unknown as Lineup;
+            const c = contentAs<Lineup>(l.content);
             const slot = c.slots.find((s) => s.athleteId === athleteId);
             const t = all.get(l.teamId);
             out.push({
@@ -399,7 +400,7 @@ export const myRole = api(
           if (!b.sharedWithAthletes || !b.teamId || !b.athleteIds.includes(athleteId))
             throw coded.notFound("studio_board_not_found", "board not found");
           // Staff-only notes never reach an athlete or a guardian, in any form.
-          const c = athleteBoardView(b.content as unknown as BoardContent);
+          const c = athleteBoardView(contentAs<BoardContent>(b.content));
           const t = all.get(b.teamId);
           return {
             athleteId,
@@ -408,7 +409,7 @@ export const myRole = api(
             title: b.title,
             sportKey: b.sportKey,
             team: t ? teamRef(t) : null,
-            content: c as unknown as BoardContentWire,
+            content: contentAs<BoardContentWire>(c),
             role: myRoleOf(c, athleteId) as MyRoleViewWire["role"],
             lane:
               c.swim?.lanes.find((l) => l.athleteIds.includes(athleteId as never))?.name ?? null,
@@ -436,7 +437,7 @@ export const myRole = api(
         );
         const content = lineupBoard(
           {
-            ...(l.content as unknown as Lineup),
+            ...contentAs<Lineup>(l.content),
             id: l.id as never,
             surfaceId: (l.surfaceId ?? null) as never,
             sportKey: l.sportKey as never,
@@ -450,7 +451,7 @@ export const myRole = api(
           title: l.title,
           sportKey: l.sportKey,
           team: t ? teamRef(t) : null,
-          content: content as unknown as BoardContentWire,
+          content: contentAs<BoardContentWire>(content),
           role: myRoleOf(content, athleteId) as MyRoleViewWire["role"],
           lane: null,
           updatedAt: l.updatedAt.toISOString(),

@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 
 import {
   COMMUNITY_LIMITS,
+  COMMUNITY_PINS_PER_SPACE,
   COMMUNITY_QUICK_REACTIONS,
   COMMUNITY_RULES_VERSION,
+  COMMUNITY_SPACE_PATH,
   communityCanPost,
   communityCheckContent,
   communityCheckShare,
@@ -20,10 +22,19 @@ import {
   communityAthleteInAudience,
   communityEditRefusal,
   communityMediaConsent,
+  communityPathsAbove,
+  communityPinActive,
+  communityPosterTitle,
   communityReadinessReason,
   communityStateAfterEdit,
 } from "@academorix/domain";
-import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academorix/db";
+import {
+  decodeCursor,
+  encodeCursor,
+  fromPublicId,
+  newPublicId,
+  pgArrayLiteral,
+} from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files } from "~encore/clients";
 
@@ -63,7 +74,6 @@ import {
 } from "../../external_publishing/services/external-records.service";
 import { applyImageCheck, checkPostImages, needsImageScan } from "../services/image-scan";
 import { followersOf, moderatorIds, sendNotices, type Notice } from "../services/notify.service";
-import { pgArrayLiteral } from "../services/pg-array-literal";
 import { postEvent } from "../../realtime/functions/signals.function";
 import { homeQuickReactions } from "../services/quick-reactions";
 import { countWrite } from "../services/rate.service";
@@ -165,23 +175,13 @@ export const communityHome = api(
 
 // --- reads ------------------------------------------------------------------------------------------
 
-/** Every prefix of each path: the nodes at and above it. */
-const ancestors = (paths: readonly string[]) => {
-  const out = new Set<string>();
-  for (const p of paths) {
-    const parts = p.split(".");
-    for (let i = 1; i <= parts.length; i++) out.add(parts.slice(0, i).join("."));
-  }
-  return [...out];
-};
-
 /**
  * The SQL pre-filter for "might be visible to the caller": a superset of the domain rule
  * (`communityVisible` decides exactly, per row, afterwards).
  */
-function reachFilter(c: Ctx) {
+export function reachFilter(c: Ctx) {
   const own = [...c.viewer.childIds, ...(c.viewer.selfAthleteId ? [c.viewer.selfAthleteId] : [])];
-  const up = ancestors([...c.viewer.staffPaths, ...c.viewer.familyPaths]);
+  const up = communityPathsAbove([...c.viewer.staffPaths, ...c.viewer.familyPaths]);
   return [
     { authorUserId: c.a.userID as never },
     ...(up.length ? [{ scopePath: { $in: up } }] : []),
@@ -254,12 +254,61 @@ async function postPage(
 
 export interface FeedWire {
   items: PostWire[];
+  /**
+   * A space's page (`scopePath`), first page only: the posts pinned on that node now, newest pin
+   * first, at most `COMMUNITY_PINS_PER_SPACE` (ACA-881). They are left out of `items`. Else [].
+   */
+  pinned: PostWire[];
   nextCursor: string | null;
+}
+
+/** The SQL pre-filter for one space: the node and everything under it (`isWithin` decides exactly). */
+export const spaceFilter = (scopePath: string) => ({
+  $or: [{ scopePath }, { scopePath: { $like: `${scopePath}.%` } }],
+});
+
+/** A space path from a query: trimmed, tenancy's shape, or `invalid_argument`. */
+export function spacePath(raw: string | undefined, required: boolean): string {
+  const path = (raw ?? "").trim();
+  if (!path) {
+    if (required) throw APIError.invalidArgument("scopePath is required");
+    return "";
+  }
+  if (path.length > 500 || !COMMUNITY_SPACE_PATH.test(path))
+    throw APIError.invalidArgument("Unknown space");
+  return path;
+}
+
+/** Whether a pin on `p` is in force on `now`. */
+export const pinnedNow = (p: Post, now: Date) =>
+  communityPinActive({ pinnedAt: p.pinnedAt ?? null, pinnedUntil: p.pinnedUntil ?? null }, now);
+
+/**
+ * The posts pinned on one space now, as the caller may see them (the feed's own rules: reach,
+ * blocks, reports, the consent backstop), newest pin first.
+ */
+export async function pinnedOn(em: Em, c: Ctx, scopePath: string, now: Date): Promise<PostWire[]> {
+  const rows = await em.find(
+    PostRow,
+    {
+      kind: "post",
+      state: "published",
+      scopePath,
+      pinnedAt: { $ne: null },
+      $and: [
+        { $or: reachFilter(c) },
+        { $or: [{ pinnedUntil: null }, { pinnedUntil: { $gt: now } }] },
+      ],
+    },
+    { orderBy: { pinnedAt: "desc", id: "desc" }, limit: COMMUNITY_PINS_PER_SPACE * 2 },
+  );
+  const views = await postViews(em, c, rows);
+  return views.filter((v) => v.state === "published").slice(0, COMMUNITY_PINS_PER_SPACE);
 }
 
 /**
  * The feed, newest first. `filter=following` keeps the nodes the caller follows; `scopePath`
- * keeps one node and everything under it (a team's page).
+ * keeps one node and everything under it (a space's page), with that space's pins apart.
  */
 export const communityFeed = api(
   { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/feed" },
@@ -273,7 +322,9 @@ export const communityFeed = api(
       const a = await gatedCaller();
       const limit = Math.max(1, Math.min(COMMUNITY_LIMITS.feedPage, Math.trunc(q.limit ?? 20)));
       const cursor = decodeCursor(q.cursor);
+      const scopePath = spacePath(q.scopePath, false);
       return run(a, async (em, c) => {
+        const now = new Date();
         const following =
           q.filter === "following"
             ? (
@@ -289,10 +340,15 @@ export const communityFeed = api(
           limit,
           keep: (p) =>
             (!following || following.some((f) => isWithin(p.scopePath, f))) &&
-            (!q.scopePath || isWithin(p.scopePath, q.scopePath)),
+            (!scopePath ||
+              (isWithin(p.scopePath, scopePath) &&
+                // A space's own pins are shown apart, above its feed.
+                !(p.scopePath === scopePath && pinnedNow(p, now)))),
+          ...(scopePath ? { extra: [spaceFilter(scopePath)] } : {}),
         });
+        const pinned = scopePath && !cursor ? await pinnedOn(em, c, scopePath, now) : [];
         await em.flush();
-        return { items: page.items, nextCursor: page.nextCursor };
+        return { items: page.items, pinned, nextCursor: page.nextCursor };
       });
     }),
 );
@@ -330,8 +386,7 @@ export const communityAlbum = api(
   }): Promise<AlbumWire> =>
     guard(async () => {
       const a = await gatedCaller();
-      const scopePath = (q.scopePath ?? "").trim();
-      if (!scopePath) throw APIError.invalidArgument("scopePath is required");
+      const scopePath = spacePath(q.scopePath, true);
       const limit = Math.max(1, Math.min(COMMUNITY_LIMITS.feedPage, Math.trunc(q.limit ?? 20)));
       return run(a, async (em, c) => {
         const page = await postPage(em, c, {
@@ -342,6 +397,7 @@ export const communityAlbum = api(
             !p.sharedPostId &&
             isWithin(p.scopePath, scopePath) &&
             p.media.some((m) => m.kind === "image"),
+          extra: [spaceFilter(scopePath)],
         });
         await em.flush();
         const photos: AlbumPhotoWire[] = [];
@@ -560,6 +616,8 @@ export const createPost = api(
     commentsOff?: boolean;
     /** Stories only: up to five coded stickers (an emoji, a label word or a score). */
     stickers?: StickerInput[];
+    /** A poster post's headline, shown large (staff, posts only; ACA-881). Empty = none. */
+    posterTitle?: string;
   }): Promise<PostWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -611,6 +669,12 @@ export const createPost = api(
               isShare: !!original,
             });
             if (why) throw APIError.invalidArgument(why);
+            const poster = communityPosterTitle(req.posterTitle, {
+              staff: c.actor.kind === "staff",
+              kind,
+              isShare: !!original,
+            });
+            if ("error" in poster) throw APIError.invalidArgument(poster.error);
             const parsedStickers = parseStoryStickers(kind, req.stickers);
             if ("error" in parsedStickers) throw APIError.invalidArgument(parsedStickers.error);
             const stickers = original ? [] : parsedStickers.stickers;
@@ -648,11 +712,16 @@ export const createPost = api(
             if (!gate.ok)
               throw APIError.failedPrecondition(gate.reason ?? "Photo consent is missing");
 
-            const verdict = screenCommunityText(body, c.settings.blockedWords, {
-              // M6: a family member's post with a phone number, an email, a link or an @handle
-              // is held; staff posts carry the academy's own contact details and links.
-              contactDetails: c.actor.kind !== "staff",
-            });
+            // The poster headline is post text: it is screened with the body.
+            const verdict = screenCommunityText(
+              poster.title ? `${poster.title}\n${body}` : body,
+              c.settings.blockedWords,
+              {
+                // M6: a family member's post with a phone number, an email, a link or an @handle
+                // is held; staff posts carry the academy's own contact details and links.
+                contactDetails: c.actor.kind !== "staff",
+              },
+            );
             const publish = communityPublishState({
               actor: c.actor,
               authorModerates: canModerate(a, audience.scopePath),
@@ -697,6 +766,10 @@ export const createPost = api(
               imageScan: needsImageScan(media) ? "pending" : null,
               imageScanCode: null,
               imageScannedAt: null,
+              pinnedAt: null,
+              pinnedUntil: null,
+              pinnedBy: null,
+              posterTitle: poster.title,
             });
             if (req.clipAssetRef && !original)
               await em.nativeUpdate(
@@ -728,6 +801,7 @@ export const createPost = api(
                 { field: "imageScan", after: p.imageScan, class: "internal" },
                 { field: "media", after: media.length, class: "internal" },
                 { field: "stickers", after: stickers.length, class: "internal" },
+                { field: "poster", after: poster.title !== null, class: "internal" },
                 { field: "taggedAthletes", after: tagged.length, class: "internal" },
                 { field: "share", after: !!original, class: "internal" },
                 { field: "filterHits", after: verdict.hits, class: "internal" },
@@ -792,6 +866,8 @@ export const updatePost = api(
     taggedAthleteIds?: string[];
     noAthletesConfirmed?: boolean;
     commentsOff?: boolean;
+    /** The poster headline (staff, posts only); "" takes it off. Left out = unchanged. */
+    posterTitle?: string;
   }): Promise<PostWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -840,6 +916,15 @@ export const updatePost = api(
               throw APIError.invalidArgument(
                 `Keep posts under ${COMMUNITY_LIMITS.postChars} characters`,
               );
+            const poster =
+              req.posterTitle !== undefined
+                ? communityPosterTitle(req.posterTitle, {
+                    staff: c.actor.kind === "staff",
+                    kind: p.kind,
+                    isShare: !!p.sharedPostId,
+                  })
+                : { title: p.posterTitle ?? null };
+            if ("error" in poster) throw APIError.invalidArgument(poster.error);
             const tagged =
               req.taggedAthleteIds !== undefined && !p.sharedPostId
                 ? [...new Set(req.taggedAthleteIds)]
@@ -871,13 +956,18 @@ export const updatePost = api(
             });
             if (!gate.ok && !(p.sharedPostId && tagged.length === 0))
               throw APIError.failedPrecondition(gate.reason ?? "Photo consent is missing");
-            const verdict = screenCommunityText(body, c.settings.blockedWords, {
-              // M6: a family member's post with a phone number, an email, a link or an @handle
-              // is held; staff posts carry the academy's own contact details and links.
-              contactDetails: c.actor.kind !== "staff",
-            });
+            const verdict = screenCommunityText(
+              poster.title ? `${poster.title}\n${body}` : body,
+              c.settings.blockedWords,
+              {
+                // M6: a family member's post with a phone number, an email, a link or an @handle
+                // is held; staff posts carry the academy's own contact details and links.
+                contactDetails: c.actor.kind !== "staff",
+              },
+            );
             const changed =
               body !== p.body ||
+              poster.title !== (p.posterTitle ?? null) ||
               tagged.length !== p.taggedAthleteIds.length ||
               tagged.some((t) => !p.taggedAthleteIds.includes(t));
             if (changed) {
@@ -886,13 +976,15 @@ export const updatePost = api(
               // refuses a read without `app.community_oversight`), so no RETURNING.
               await em.execute(
                 `INSERT INTO post_versions
-                   (id, tenant_id, post_id, body, tagged_athlete_ids, state, replaced_at, replaced_by)
-                 VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?::text[], ?, ?, ?::uuid)`,
+                   (id, tenant_id, post_id, body, poster_title, tagged_athlete_ids, state,
+                    replaced_at, replaced_by)
+                 VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?, ?::text[], ?, ?, ?::uuid)`,
                 [
                   randomUUID(),
                   fromPublicId("tenant", a.tenantID),
                   postUuid,
                   p.body,
+                  p.posterTitle ?? null,
                   // ACA-683: every tag quoted AND escaped, so a stored tag with `"`, `\`, `,`
                   // or `}` keeps its version record intact (no 22P02, no extra tags).
                   pgArrayLiteral(p.taggedAthleteIds),
@@ -920,6 +1012,7 @@ export const updatePost = api(
               p.editedAt = new Date();
             }
             p.body = body;
+            p.posterTitle = poster.title;
             p.taggedAthleteIds = tagged;
             p.noAthletesConfirmed = confirmed && tagged.length === 0;
             if (req.commentsOff !== undefined) p.commentsOff = req.commentsOff;
@@ -934,6 +1027,7 @@ export const updatePost = api(
                 { field: "versionKept", after: changed, class: "internal" },
                 { field: "taggedAthletes", after: tagged.length, class: "internal" },
                 { field: "commentsOff", after: p.commentsOff, class: "internal" },
+                { field: "poster", after: p.posterTitle !== null, class: "internal" },
               ],
               idempotencyKey: req.idempotencyKey,
             });
@@ -976,6 +1070,10 @@ export async function removePost(
     hasOpenReport: underReview(review, p.holdReason ?? null),
   });
   p.state = "removed";
+  // A removed post leaves its space's pins at once (ACA-881).
+  p.pinnedAt = null;
+  p.pinnedUntil = null;
+  p.pinnedBy = null;
   p.removedAt = at;
   p.removedBy = by as never;
   p.removedReason = reason;
@@ -1066,7 +1164,7 @@ export const viewStory = api(
  * configured (ADR 0034) and for anyone who can't post.
  */
 export const requestClipUpload = api(
-  { expose: true, sensitive: true, auth: true, method: "POST", path: "/community/clips" },
+  { expose: true, auth: true, method: "POST", path: "/community/clips", sensitive: true },
   async (_req: {
     idempotencyKey: Header<"Idempotency-Key">;
   }): Promise<{ assetRef: string; uploadUrl: string; expiresAt: string; maxSeconds: number }> =>

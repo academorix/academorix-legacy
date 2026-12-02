@@ -69,6 +69,14 @@ const REFUSAL_KEYS_ON_DEVELOPMENT = ["error.code.safety_adult_decides_consent"] 
 const REFUSAL_KEYS_MAIN_ONLY = [
   "error.code.people_adult_decides_consent",
   "error.code.wearables_adult_decides_consent",
+] as const;
+/**
+ * The age-unreadable refusals came to this train with the consent fail-closed tip (ACA-2584 R6,
+ * 1481d3e46f): in en.json and allowed, in the error and validation group, so never on
+ * legal-fallback.keys.
+ */
+const AGE_UNREADABLE_KEYS = [
+  "error.code.safety_consent_age_unreadable",
   "error.code.wearables_consent_age_unreadable",
 ] as const;
 
@@ -109,6 +117,13 @@ describe("the legal-text detector finds legal and consent text without the legal
 
   it("an allow-listed refusal key is not flagged", () => {
     for (const key of REFUSAL_KEYS_MAIN_ONLY) expect(key in en, key).toBe(false);
+    for (const key of AGE_UNREADABLE_KEYS) {
+      expect(key in en, key).toBe(true);
+      expect(
+        review.allow.some((g) => g.keys.includes(key)),
+        key,
+      ).toBe(true);
+    }
     // Allowed, in one group whose reason says it is a refusal and nothing is agreed to.
     const group = review.allow.find((g) => g.keys.includes(REFUSAL_KEYS_ON_DEVELOPMENT[0]));
     expect(group?.why).toContain("error/refusal message, nothing is agreed to");
@@ -119,7 +134,7 @@ describe("the legal-text detector finds legal and consent text without the legal
     }
     // ...but the allow list clears it: never on legal-fallback.keys, never a missed translation.
     const file = parseLegalFallbackKeys(readFileSync(join(PKG, "legal-fallback.keys"), "utf8"));
-    for (const key of REFUSAL_KEYS_ON_DEVELOPMENT) {
+    for (const key of [...REFUSAL_KEYS_ON_DEVELOPMENT, ...AGE_UNREADABLE_KEYS]) {
       expect(legalFallbackKeys(en, review), key).not.toContain(key);
       expect(file.keys, key).not.toContain(key);
     }

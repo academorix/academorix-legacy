@@ -14,7 +14,7 @@ import {
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../../audit/src/infra/topics";
-import { careFiles } from "../../../../../../files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../../../files/src/infra/buckets";
 import { onFileUploaded } from "../../../../../../files/src/modules/files/actions/scan.action";
 import { RequirementDecisionRow, RequirementRow } from "../../../../database/entities/entities";
 import { getOrm } from "../../../../database/orm";

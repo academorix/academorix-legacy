@@ -10,6 +10,14 @@
 - Never import from `services/` or `apps/`.
 - Per-module catalogs (backlog 11.10, in progress): `defineMessages(ns, …)` + `createMessageRegistry()` lazy-load `assets/lang/<lang>/<namespace>.json`; `scripts/split-catalogs.mjs --write` does the split. Until consumers move, the flat `assets/lang/<lang>.json` stays the source of truth.
 
+## Edge page keys (`edge.page.*`, ACA-3025)
+
+The Cloudflare edge Worker's own pages (unknown-host 404, outage) read the `edge.page.*` keys, in all fifteen languages. They
+are not looked up at runtime: `workers/platform/edge/scripts/gen-edge-pages.mjs` bundles ONLY those keys into the Worker at
+build time (a drift check runs in the edge's `lint` and tests), and `apps/sites/sites/scripts/gen-outage-words.mjs` generates the
+sites Worker's cold-cache outage words from `edge.page.outage.*`. Change one of these texts here, then run `gen:pages` in the edge
+and `node scripts/gen-outage-words.mjs` in the sites app. A new `edge.page.*` key needs all fifteen catalogues.
+
 ## Hosting texts in the newer languages (ACA-2125, ACA-2624)
 
 A text whose English says where academy data is hosted or processed (it names Doha, or it is one of
@@ -36,6 +44,35 @@ To lift the fallback for one newer language, once a native reader has reviewed i
    the phone: they read the same list (`hostingFallbackLocales()`), so a lifted language is held
    to the reviewed rule and a language still falling back must carry none of these texts.
 
+## Catalogue parts (ACA-2653 R1)
+
+A part is a slice of the catalogue stored per language in `assets/lang/<lang>/<part>.json`, so a product app loads it
+without the rest. Keys keep their full dotted names; a part is where a key is stored. `assets/lang/parts.json` lists the
+parts, the prefixes that belong to each and how many keys each language has in it. Today: `venue` (`console.venue.*`, `console.venueBench.*`, `console.venueEditor.*`, `console.venueWall.*`; the cameras keys `console.venueCameras.*` are the Vision view's and stay in the main file).
+
+- Every tool that needs all the keys of a language reads it with `scripts/catalogue-parts.mjs` (`readCatalogue`: the
+  main file and its parts): the check, the readiness and tracker scripts do. `AcademorixMessageKey` includes English's
+  parts.
+- `node scripts/move-part.mjs <part> [--write]` moves a part's keys out of every language's main file in one run and
+  checks that the count before equals the count after (and the names) before and after writing.
+- Apps load a part through `@academorix/web-ui/parts` (`createPartLoader`, `PartStrings`); the console's build serves each
+  part as `virtual:catalog-part/<part>/<lang>` (`apps/academorix/console/src/build/catalog-parts.plugin.ts`).
+
 ## PII
 
 none | — | —
+
+## Strings split core / rest (ACA-3042, shared by the console and Oversight)
+
+An app that ships all fifteen catalogues in its first load adds ~500 KiB gzip to every member's download. The split lives
+here so each app reuses one mechanism:
+
+- `@academorix/i18n/strings` (runtime, `src/core/strings/`): `createStringsStore` (per-language, per-namespace loads; `withStrings`
+  for a lazy module; `ensureLanguage` = the language overlay, core first then the rest; `loadEverything`; `complete`) and
+  `<StringsGate store namespaces>` (suspends a screen behind the route's skeleton until its part is in).
+- `@academorix/i18n/strings/split` (build, pure): `namespaceIds`, `splitCatalog`, `loadersModule`, `rewriteImports`, `preloadFiles`.
+- The app decides what is core (`shell`) and which route namespace a key belongs to by scanning its own sources, serves
+  `virtual:<app>-ns/<ns>-<lang>` modules and wires the plugin (the console: `apps/academorix/console/src/build/catalog-namespaces.plugin.ts`).
+- Rules (ui.md 5g.13): a lazy screen suspends with the standard skeleton until its part loads; no raw key, no shift. The app passes
+  `missingText` to `I18nProvider`: a key no loaded namespace holds shows nothing and asks for every namespace; once all are in a
+  missing key shows as before. The union of an app's namespaces is its catalogue, key for key, in every language.

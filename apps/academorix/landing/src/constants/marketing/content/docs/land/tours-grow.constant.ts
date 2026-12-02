@@ -23,7 +23,6 @@ import {
   ACADEMY_PLAN_IDS,
   ACADEMY_PLANS,
   ADD_ONS,
-  TRIAL_DAYS,
   TRIAL_PLAN,
   type AcademyPlanId,
   type AddOnId,
@@ -33,11 +32,12 @@ import {
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import { CURRENCY, price } from "../../../prices/tokens.constant";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 
 /* ------------------------------------------------------------------------------------- shared */
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
-const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 const TRIAL: Cta = { label: TRIAL_LABEL, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
 const FINE = "The trial needs no card. No VAT on Academorix prices.";
@@ -1446,7 +1446,7 @@ const SETUP: PageDoc = {
       ],
       links: [
         { label: "Branding and white label", href: "/white-label" },
-        { label: `Pricing and the ${TRIAL_DAYS}-day trial`, href: "/pricing" },
+        { label: `Pricing and the ${TRIAL_DAYS_TOKEN}-day trial`, href: "/pricing" },
       ],
       scene: "tray",
       flip: true,
@@ -1690,7 +1690,7 @@ const SETUP: PageDoc = {
         { title: "Branches", body: "Copy the set-up to a second site", href: "/product/branches" },
         {
           title: "Pricing",
-          body: `Plans, add-ons and the ${TRIAL_DAYS}-day trial`,
+          body: `Plans, add-ons and the ${TRIAL_DAYS_TOKEN}-day trial`,
           href: "/pricing",
         },
         {

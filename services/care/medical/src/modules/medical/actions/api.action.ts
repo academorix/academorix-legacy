@@ -784,11 +784,11 @@ async function profileView(
 export const medicalProfile = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/medical/profiles/:athleteId",
+    sensitive: true,
   },
   async (req: {
     athleteId: string;
@@ -1201,11 +1201,11 @@ export const addInjuryEntry = api(
 export const medicalRoster = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/medical/roster",
+    sensitive: true,
   },
   async (q: { q?: Query<string>; teamId?: Query<string> }): Promise<MedicalRosterWire> =>
     guard(async () => {
@@ -1291,11 +1291,11 @@ export const medicalRoster = api(
 export const teamMedicalStatus = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/medical/teams/:teamId/status",
+    sensitive: true,
   },
   async ({ teamId }: { teamId: string }): Promise<{ athletes: TeamMedicalStatusWire[] }> =>
     guard(async () => {

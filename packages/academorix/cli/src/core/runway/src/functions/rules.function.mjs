@@ -24,6 +24,11 @@
 //   T2  E  dependency closure: a unit with a package.json reads (relative import, `new URL(.., import.meta.url)`, a `../` path in a
 //          package.json script) a file outside its own folders that no derived trigger covers, or imports a workspace package that
 //          is not in its dependency closure; the fix is `paths.extra` (a unit that does not rebuild on its real inputs ships stale)
+//   E1  E  edge: one host, one owner (ADR 0084 section 9.2): two units claim one host, family, route pattern or catch-all in
+//          an environment, or a wildcard of one unit covers another unit's host without an `except` entry
+//   E2  E  edge: the declarations make sense (a fallback Worker no unit targets, an owned route of an app whose Worker is
+//          missing, a cache rule on an authenticated path, hosts without an `app`)
+//   E3  W  edge: a hand-written host list still stands (report only until the production switch commit, section 9.5)
 //   P1  E  a unit names a `product` that is not in the root's `products` list (a missing or empty product is allowed); a duplicate in the list
 //   S0     `withoutImageDigests`: a `sha256:` + 64 hex image digest is not a secret (used by check-runway's R10)
 //
@@ -38,6 +43,7 @@ import {
   matchesAny,
   validate,
 } from "../../functions/runway-lib.function.mjs";
+import { edgeFindings, edgeUnits, handHostLists } from "./edge.function.mjs";
 
 // T1 and T2 need worker D's derive.mjs; without it (not written yet, or broken) only they are skipped.
 let deriveTriggers = null;
@@ -168,6 +174,16 @@ export function runRules({ root, units = [], rootFile = null, today = new Date()
     checkTriggers(abs, u, warn);
     if (closure) checkClosure(closure, u, error);
   }
+
+  // E1, E2: what each unit needs from the edge (ADR 0084 section 9); E3: the hand lists the generated table replaces.
+  for (const f of edgeFindings(v2)) error(f.id, f.file, f.message);
+  if (edgeUnits(v2).length > 0)
+    for (const h of handHostLists(abs))
+      warn(
+        "E3",
+        h.file,
+        `still a hand-written host list (${h.literals} hostname literal${h.literals === 1 ? "" : "s"}${h.constants.length ? `; ${h.constants.join(", ")}` : ""}); it goes when its environment switches to the generated table (ADR 0084 section 11, wave E)`,
+      );
   if (!rootOk) return { errors, warnings };
 
   const r = rootFile.doc;

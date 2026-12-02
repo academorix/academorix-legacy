@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 
 // ui.md "Feedback": the console's notify is the shared one (the look, the durations, the promise flow).
 test("notify.ts uses the shared notify and no direct HeroUI toast", () => {
-  const notify = read("../notify.ts");
+  const notify = read("../../../../../../../packages/platform/web-ui/src/core/feedback/notify.ts");
   assert.match(notify, /from "@academorix\/ui\/web"/);
   assert.doesNotMatch(notify, /from "@heroui\/react"/);
   assert.doesNotMatch(notify, /\btoast\.(success|danger|info|warning)\(/);
@@ -18,7 +18,7 @@ test("notify.ts uses the shared notify and no direct HeroUI toast", () => {
 // the desktop app's "update ready, Restart" toast passes `timeout: 0` and must stay until closed. The options go
 // through `timed` (ACA-1710: Ops' times and keep-longer), which keeps a caller's own `timeout` first.
 test("every console notify kind forwards its options, timeout included, to the shared notify", () => {
-  const notify = read("../notify.ts");
+  const notify = read("../../../../../../../packages/platform/web-ui/src/core/feedback/notify.ts");
   for (const kind of ["success", "info", "warning", "danger"])
     assert.match(
       notify,
@@ -62,7 +62,7 @@ test("the one toast region is the shared NotifyRegion (bottom centre, 460 px, th
 });
 
 test("Notice is a HeroUI Alert with the six feedback statuses and no hand-styled tint", () => {
-  const notice = read("../notice.tsx");
+  const notice = read("../../../../../../../packages/platform/web-ui/src/core/feedback/notice.tsx");
   assert.match(notice, /import \{ Alert, Button, Spinner \} from "@heroui\/react"/);
   assert.match(notice, /<Alert\b/);
   assert.match(notice, /<Alert\.Indicator/);

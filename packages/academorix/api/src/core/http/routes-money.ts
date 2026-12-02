@@ -30,6 +30,9 @@ type Writable<T> = T extends string | number | boolean | null | undefined
 
 const DAY_MS = 86_400_000;
 
+/** A client result read as the contract's view. The services answer with these shapes; the Encore types only differ in brand names. */
+const view = <T>(v: unknown): T => v as T;
+
 /** `family()` = people's half (children, household) + commerce's (memberships, invoices, cards). */
 async function family(c: RouteContext): Promise<FamilyOverview> {
   const [ppl, bill] = await Promise.all([c.enc.people.family(), c.enc.commerce.familyBilling()]);
@@ -51,10 +54,10 @@ async function family(c: RouteContext): Promise<FamilyOverview> {
           .catch(() => null),
       ]);
       return {
-        ...(ch as unknown as ChildSummary),
-        membership: m as unknown as ChildSummary["membership"],
+        ...view<ChildSummary>(ch),
+        membership: view<ChildSummary["membership"]>(m),
         isPayer: m ? m.youPay : ch.isPayer,
-        nextEvent: (events[0] ?? null) as unknown as ChildSummary["nextEvent"],
+        nextEvent: view<ChildSummary["nextEvent"]>(events[0] ?? null),
         attendanceRate: rate,
       };
     }),

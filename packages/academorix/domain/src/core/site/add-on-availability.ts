@@ -232,6 +232,11 @@ export const ADD_ON_DELIVERY: Readonly<Record<AddOnId, AddOnDelivery>> = {
   wearables: { by: "connector", integrations: ["footbar"] },
   sms_sender_ae: OWN,
   sms_sender_sa: OWN,
+  // ACA-754: Coming (`soon`) until the owner confirms the amounts; each is Academorix's own module.
+  shop: OWN,
+  showcase: OWN,
+  operations: OWN,
+  video_analysis: OWN,
 };
 
 /** Does what the add-on sells work today? Only a connector add-on can say no. */

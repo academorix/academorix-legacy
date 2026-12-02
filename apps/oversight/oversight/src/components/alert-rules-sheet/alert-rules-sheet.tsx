@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { useCaseWords } from "@/components/case-kit/case-kit";
 import { LevelChip, QueryState, useSafetyText } from "@/components/kit/kit";
 import { StatusChip, LockedReason } from "@academorix/console-kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";

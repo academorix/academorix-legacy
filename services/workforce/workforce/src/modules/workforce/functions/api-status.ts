@@ -13,7 +13,6 @@ import { idempotent, idempotencyActor } from "../../../../../../platform/service
 import { recordAudit } from "./audit-publish.function";
 import {
   assertModuleOn,
-  assertStatusOn,
   auditScopePath,
   readsAsStaff,
   selfCaller,
@@ -21,6 +20,7 @@ import {
   viewerCaller,
   type Caller,
 } from "./authz.function";
+import { assertStatusOn } from "./status-flag";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   ClockEventRow,
@@ -28,7 +28,7 @@ import {
   StatusRow,
   type StatusEntity,
 } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import {
   autoStatus,
   clockState,

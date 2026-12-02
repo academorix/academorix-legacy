@@ -40,7 +40,7 @@ import {
   requestQueryOf,
   scopeLabelKey,
   type OAuthSheetView,
-} from "@/src/functions/oauth-connect";
+} from "@/src/functions/oauth-connect.function";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { useSession } from "@/src/components/session/session";
 import { useToast } from "@/src/functions/toast.function";

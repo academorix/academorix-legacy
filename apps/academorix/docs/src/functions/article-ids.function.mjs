@@ -3,18 +3,18 @@
 // article that answers it; next.config.mjs turns this into permanent redirects per language and
 // scripts/__tests__/content.test.mjs checks every id there is mapped and every target exists.
 export const ARTICLE_IDS = {
-  "getting-started": "/getting-started/owners",
-  "support-access": "/troubleshooting/support-access",
-  "add-athletes": "/people-and-families/athletes",
-  "athlete-status": "/people-and-families/athletes#suspend-reactivate-or-archive",
-  "schedule-sessions": "/schedule-and-attendance/sessions",
-  attendance: "/schedule-and-attendance/registers",
-  invoices: "/payments-and-invoices/invoices",
-  memberships: "/payments-and-invoices/memberships-and-pricing",
-  "academy-settings": "/academy-setup/settings",
-  roles: "/getting-started/roles",
-  "two-factor": "/getting-started/sign-in-and-security",
-  "contact-support": "/troubleshooting/contact-support",
+  "getting-started": "/start/choose-your-role/owner",
+  "support-access": "/start/contact-support/support-access",
+  "add-athletes": "/academorix/people/athletes",
+  "athlete-status": "/academorix/people/athletes#suspend-reactivate-or-archive",
+  "schedule-sessions": "/academorix/schedule/sessions",
+  attendance: "/academorix/attendance/registers",
+  invoices: "/pay/invoices/invoices",
+  memberships: "/pay/memberships/memberships-and-pricing",
+  "academy-settings": "/academorix/settings-and-roles/settings",
+  roles: "/academorix/settings-and-roles/roles",
+  "two-factor": "/start/sign-in/sign-in-and-security",
+  "contact-support": "/start/contact-support/contact-support",
 };
 
 /** `next.config.mjs` redirects: `/<lang>/articles/<id>` (and `/articles/<id>`, in English). */

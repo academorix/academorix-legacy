@@ -28,10 +28,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 
 import type { AuditInput } from "../../../../../../platform/service-kit/audit";
 import type { AuthData } from "../../../../../../platform/service-kit/auth-data";
-import {
-  recordAudit,
-  recordSystemAudit,
-} from "../../../../../../platform/files/src/modules/files/functions/audit-publish.function";
+import { recordAudit, recordSystemAudit } from "./audit-publish.function";
 import type { Em } from "../../read_model/services/core.service";
 import {
   AuthorisationRow,

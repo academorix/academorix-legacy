@@ -17,7 +17,8 @@ export type IntegrationId =
   | "whatsapp"
   | "resend"
   | "webhooks"
-  | "accounting";
+  | "accounting"
+  | "xbotgo";
 
 export type IntegrationCapability =
   | "card_payments"
@@ -96,6 +97,16 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
     id: "accounting",
     category: "finance",
     unlocks: ["accounting_sync"],
+    soon: true,
+  },
+  /*
+   * XbotGo AI sports camera (ACA-2628): listed honestly as in development. Nothing connects yet and
+   * it unlocks nothing until the video module ships, after XbotGo answers on its API and terms.
+   */
+  {
+    id: "xbotgo",
+    category: "performance",
+    unlocks: [],
     soon: true,
   },
 ];

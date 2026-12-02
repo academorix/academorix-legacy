@@ -12,8 +12,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const read = (p) => readFileSync(resolve(root, p), "utf8");
 
 test("recorder:test runs the recorder's tests and its typecheck", () => {
-  const script = JSON.parse(read("package.json")).scripts["recorder:test"];
-  assert.equal(typeof script, "string", "package.json has a recorder:test script");
+  // ACA-2999: the root script is the alias ci.yml still calls; `academorix test recorder` runs the two halves
+  const alias = JSON.parse(read("package.json")).scripts["recorder:test"];
+  assert.equal(alias, "pnpm academorix test recorder");
+  const script = read("packages/academorix/cli/src/core/commands/test/recorder.command.mjs");
   assert.match(script, /node --test workers\/venue-recorder\/__tests__\/\*\.test\.ts/);
   assert.match(script, /tsc -p workers\/venue-recorder\b/);
 });

@@ -129,9 +129,17 @@ function useInvitationToken(): string {
   return token;
 }
 
+/**
+ * ACA-2998 F24: a link with no token (or one that is not of a token's shape) has nothing to look up, so
+ * the lookup never runs and its answer never comes. That is the "unknown" state, shown at once, never
+ * the loading rows for good.
+ */
+const NO_TOKEN: InvitationLookup = { state: "unknown" };
+
 export function InvitationScreen() {
   const token = useInvitationToken();
   const invitation = useInvitation(token || undefined);
+  const lookup = token ? invitation.data : NO_TOKEN;
   return (
     <div className="flex min-h-screen flex-col">
       <EnvironmentStrip />
@@ -142,12 +150,12 @@ export function InvitationScreen() {
         </div>
         <div
           className="flex flex-1 flex-col justify-center gap-4 py-8"
-          data-invitation={invitation.data?.state ?? "loading"}
+          data-invitation={lookup?.state ?? "loading"}
         >
-          {invitation.isError ? (
+          {token && invitation.isError ? (
             <LoadError error={invitation.error} onRetry={() => void invitation.refetch()} />
-          ) : invitation.data ? (
-            <Body lookup={invitation.data} token={token} />
+          ) : lookup ? (
+            <Body lookup={lookup} token={token} />
           ) : (
             <Loading rows={3} />
           )}

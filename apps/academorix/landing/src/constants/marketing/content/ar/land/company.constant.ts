@@ -78,8 +78,8 @@ export const STRINGS: Record<string, string> = {
   "Tell us about yourself": "عرّفنا بنفسك",
   "We read every message.": "نقرأ كل رسالة.",
   "See open roles": "شاهد الوظائف المفتوحة",
-  "Our first academies shape what we build next. See it with your own squads in a demo, or start a 15-day free trial.":
-    "أكاديمياتنا الأولى ترسم ما نبنيه لاحقاً. شاهد المنصة بفرقك أنت في عرض تجريبي، أو ابدأ تجربة مجانية لمدة 15 يوماً.",
+  "Our first academies shape what we build next. See it with your own squads in a demo, or start a {{plan:trial.days}}-day free trial.":
+    "أكاديمياتنا الأولى ترسم ما نبنيه لاحقاً. شاهد المنصة بفرقك أنت في عرض تجريبي، أو ابدأ تجربة مجانية لمدة {{plan:trial.days}} يوماً.",
   "Choose the route that fits. We'll get you to the right person, and a person replies.":
     "اختر المسار المناسب. سنوصلك إلى الشخص الصحيح، وسيردّ عليك شخص حقيقي.",
   "Write to us": "اكتب لنا",

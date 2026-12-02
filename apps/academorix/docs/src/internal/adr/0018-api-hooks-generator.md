@@ -22,7 +22,7 @@ stale fixture.
    Query, shared by web and mobile), `generated/query-keys.ts`, `generated/refine-provider.ts` (console) and
    `generated/fixtures/<domain>.ts` (typed fakes for component tests).
 2. **Rules live in the generator**: writes add the idempotency key inside the hook and invalidate the declared
-   resources; query keys are `[resource, op, params]`; cursor lists get `useInfiniteX`; `sensitive: true`
+   resources; query keys are `[resource, op, params]`; cursor lists get `useInfiniteX`; `specialCategory: true`
    endpoints get `gcTime: 0` and no persistence; tenant and scope are never hook parameters; `ApiError` / `aborted`
    pass through for screens to toast.
 3. **Refine stays a console-only adapter.** We neither build our own Refine nor move mobile or command endpoints

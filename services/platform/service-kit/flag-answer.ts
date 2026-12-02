@@ -61,6 +61,34 @@ export type KillSwitch = "engaged" | "clear" | "unknown";
 type KnownKillSwitch = Exclude<KillSwitch, "unknown">;
 
 /**
+ * A module flag as config's `moduleFlag` answers it (ACA-2909): every field is always answered, so a
+ * caller (or a test double) that leaves `academyOff` out no longer types. `academyOff` is true only
+ * while the store was read and its academy layer holds a stored OFF for the module. Written out
+ * as an interface, never a type computed over a const array (it reaches an Encore response).
+ */
+export interface ModuleFlagAnswer {
+  on: boolean;
+  source: "store" | "defaults";
+  killSwitch: KillSwitch;
+  academyOff: boolean;
+}
+
+/**
+ * A capability flag as config's `capabilityFlag` answers it: a capability has no kill switch and
+ * no academy-off reason, so those two fields are forbidden here and a module answer that drops
+ * one of them can never pass for a capability answer.
+ */
+export interface CapabilityFlagAnswer {
+  on: boolean;
+  source: "store" | "defaults";
+  killSwitch?: never;
+  academyOff?: never;
+}
+
+/** What a `FlagRead` answers: a module answer (complete) or a capability answer. */
+export type FlagAnswer = ModuleFlagAnswer | CapabilityFlagAnswer;
+
+/**
  * One flag read as the service's `config` client answers it, or the error it threw. `academyOff`
  * (config's moduleFlag) is true when the store's academy layer holds a stored OFF for the module.
  */
@@ -346,14 +374,7 @@ export function moduleVerdict(
  * `academyOff` are kept only when the answer carries them (config's moduleFlag does; a capability
  * read does not).
  */
-export async function readFlag(
-  ask: () => Promise<{
-    on: boolean;
-    source: "store" | "defaults";
-    killSwitch?: KillSwitch;
-    academyOff?: boolean;
-  }>,
-): Promise<FlagReadResult> {
+export async function readFlag(ask: () => Promise<FlagAnswer>): Promise<FlagReadResult> {
   try {
     return storeAnswer(await ask());
   } catch (error) {
@@ -362,12 +383,7 @@ export async function readFlag(
 }
 
 /** One answer config gave, as a FlagReadResult: the optional parts only when present. */
-export function storeAnswer(r: {
-  on: boolean;
-  source: "store" | "defaults";
-  killSwitch?: KillSwitch;
-  academyOff?: boolean;
-}): FlagReadResult {
+export function storeAnswer(r: FlagAnswer): FlagReadResult {
   return {
     ok: true,
     on: r.on,

@@ -42,6 +42,14 @@ environments:
     data: none
     approval: approve-production
 
+# What the edge Worker needs from this unit (ADR 0084 section 9, ACA-3024). Literals only. `pnpm academorix gen edge` turns every unit's block into .generated/edge/; the edge's tables are never hand-written once an environment is switched.
+edge:
+  # Served from the R2 bucket academorix-downloads, never through the edge.
+  staging:
+    excluded: [downloads.academorix.com]
+  production:
+    excluded: [downloads.academorix.com]
+
 secrets:
   ci:
     - TAURI_SIGNING_PRIVATE_KEY

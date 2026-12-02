@@ -11,7 +11,7 @@ import { scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../../../../../platform/service-kit/auth-data";
 import { idem } from "../../../../../../platform/service-kit/testing";
-import { limitedFeedIcs, renderFeedIcs } from "../actions/feeds.action";
+import { FEED_GONE, limitedFeedIcs, renderFeedIcs } from "../actions/feeds.action";
 import { gate } from "../functions/gate.function";
 import { oneOff, opsWorld, type OpsWorld } from "../../../__tests__/test-world";
 
@@ -54,7 +54,7 @@ describe("ending a member's access revokes their calendar feed links (ACA-2769 e
     );
     expect(out).toEqual({ feedsRevoked: 1 });
 
-    expect(await fetchFeed(theirs.feedId, theirs.file)).toBeNull();
+    expect(await fetchFeed(theirs.feedId, theirs.file)).toBe(FEED_GONE);
     expect(await fetchFeed(other.feedId, other.file)).toContain("BEGIN:VCALENDAR");
     const listed = await scheduling.calendarFeeds({ authData: w.guardian });
     expect(listed.feeds.find((f) => f.id === theirs.feedId)?.active).toBe(false);

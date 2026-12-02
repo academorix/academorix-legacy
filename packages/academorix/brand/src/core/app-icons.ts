@@ -1,5 +1,5 @@
 /**
- * The Apps store's app icon family (ACA-2603; apps/academorix/docs/src/internal/standards/ui.md "App icon tile"): one tile for each of
+ * The Apps store's app icon family (ACA-2603; the UI standard "App icon tile"): one tile for each of
  * our own apps, extracted verbatim from the board AppsStoreIcons (landing canvas v94, owner approved
  * 29 Nov 2026). Do not redraw: a new app gets its tile on the board first, then here.
  *

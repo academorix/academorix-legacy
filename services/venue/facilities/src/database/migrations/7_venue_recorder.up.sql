@@ -1,4 +1,4 @@
--- facilities: the venue recorder (ACA-2832, Cameras 3; DPIA addendum apps/academorix/docs/src/internal/policies/dpia-venue-recorder-addendum-2026-11-29.md),
+-- facilities: the venue recorder (ACA-2832, Cameras 3; DPIA addendum docs/policies/dpia-venue-recorder-addendum-2026-11-29.md),
 -- behind venue.cameras.available (platform) + venue.cameras (the academy's Ops switch), both off everywhere.
 --
 -- A recorder is a box at one venue that records the venue's RTSP cameras. It pairs with a one-time code (10 minutes,

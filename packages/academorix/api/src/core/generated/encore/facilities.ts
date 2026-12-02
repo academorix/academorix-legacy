@@ -1164,7 +1164,9 @@ export namespace facilities {
         }
 
         /**
-         * Every part arrived: the recording is stored (the files service checks the size against what was declared).
+         * Every part arrived: the recording is stored (the files service checks the size against what was declared). Only
+         * while both camera switches are on: switched off, the finish is refused and the file quarantined for retention to
+         * delete (`quarantineAtFinish`).
          */
         public async recordingUploaded(recordingId: string, params: {
     credential?: string

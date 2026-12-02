@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { community, config, iam, notifications, people, safety, settings } from "~encore/clients";
 
 import { code } from "../../../../care/safety/src/__tests__/test-world";
+import { seedDslRota } from "../../../../care/safety/src/__tests__/dsl-rota-seed";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
@@ -572,7 +573,7 @@ describe("the academy's key is opened only for a send that may happen", () => {
 
   it("while the community is read-only nothing is sent, and the check says why", async () => {
     const p = await post(W.headCoach, W.u10.path, { body: "Read-only" });
-    await safety.syncDslRota({ members: [] }, as(W.owner));
+    await seedDslRota(W.tenantId, []);
     resetReadinessCache();
     try {
       expect((await codes(W.owner, p.id))[0]).toBe("read_only");

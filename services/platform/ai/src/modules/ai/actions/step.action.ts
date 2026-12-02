@@ -20,6 +20,7 @@ import { CHANNEL_INVALID, usageChannelOf } from "../functions/channel-metering-r
 import { callKeyOf } from "../functions/academy-keys.function";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "../functions/engine.function";
 import { flags, withFlagReads } from "../functions/flag-reads.function";
+import { serveStepSocket } from "../functions/socket-lifetime.function";
 import { getOrm } from "../../../database/orm";
 import { supports } from "../../provider/functions/provider-features.function";
 import { tierOf } from "../functions/routing.function";
@@ -422,43 +423,19 @@ async function runStep(
   }
 }
 
+/**
+ * ACA-3065: the socket closes 30 minutes after it opened (`serveStepSocket`, the same cap and
+ * close as presence, assistant chat and the sync sockets), so the caller is read again from
+ * AuthData on reconnect. A step frame or an admission still pending at the cap, or a provider call
+ * still running, is aborted (metered as such) and nothing more is sent.
+ */
 export const step = api.streamInOut<StepRequestFrame, StepFrame>(
   { expose: false, auth: true, path: "/ai/step", sensitive: true },
-  async (s) => {
-    const it = s[Symbol.asyncIterator]();
-    const abort = new AbortController();
-    let closed = false;
-    const send = async (f: StepFrame): Promise<boolean> => {
-      if (closed) return false;
-      try {
-        await s.send(f);
-        return true;
-      } catch {
-        closed = true; // the product went away (Stop): end the provider call
-        abort.abort();
-        return false;
-      }
-    };
-    try {
-      const first = await it.next();
-      if (first.done || first.value.t !== "step") return;
-      const req = first.value;
-      // Anything after the step frame, or the product closing its side, means "stop".
-      void (async () => {
-        try {
-          while (!(await it.next()).done) abort.abort();
-        } catch {
-          // dropped
-        }
-        abort.abort();
-      })();
+  async (s) =>
+    serveStepSocket(s, "step", (req, session) =>
       // One flag-store read for the whole step (flag-reads.ts).
-      await withFlagReads(() => runStep(req, send, abort, () => closed));
-    } finally {
-      abort.abort();
-      await s.close().catch(() => undefined);
-    }
-  },
+      withFlagReads(() => runStep(req, session.send, session.abort, session.closed)),
+    ),
 );
 
 export interface StepOnceResponse {

@@ -78,6 +78,9 @@ export const PAGE_TOOLS_BY_KIND: Readonly<Record<string, readonly string[]>> = {
   lead: ["trials_pipeline", "trials_today", "book_trial"],
   board: ["my_boards"],
   fixture: ["video_match_stats", "video_match_events"],
+  // Planner advice (ACA-1310): only ever offered on a planner page (agent/functions/planner-rule.function.ts).
+  plan: ["planner_advise_options"],
+  venue_plan: ["planner_advise_options"],
 };
 
 /** The domain tools of the section on screen: the first path segment of `context.route`. */
@@ -123,6 +126,7 @@ export const PAGE_TOOLS_BY_SECTION: Readonly<Record<string, readonly string[]>> 
   facilities: ["venue_bookings", "venue_occupancy"],
   family: ["family_week", "my_tasks", "book_session", "cancel_booking"],
   communication: ["send_guardian_note"],
+  planner: ["planner_advise_options"],
 };
 
 /** The UI actions a screen keeps first when it registered more than it has room for. */

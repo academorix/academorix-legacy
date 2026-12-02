@@ -40,6 +40,11 @@ import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { requireIncidentKindOn } from "../../safety/listeners/incident-kind-gate";
 import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "../../safeguarding/actions/no-lead.action";
+import {
+  alertBranchWithoutLead,
+  routeCase,
+  type RoutedCase,
+} from "../../safeguarding/actions/case-routing.action";
 import { recordAudit, recordSystemAudit } from "../../safety/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -1327,6 +1332,7 @@ export const raiseConcern = api(
       const evidence = await ownUploads(a, req.evidenceFileIds, "safeguarding_evidence");
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
+      let routed: RoutedCase | null = null;
       const out = await write(a, "raiseConcern", req.idempotencyKey, async (em) => {
         const x = await athleteOr404(em, req.athleteId);
         const allowed =
@@ -1381,11 +1387,21 @@ export const raiseConcern = api(
         if (evidence.length)
           await files.attachFiles({ fileIds: evidence, ownerId: c.id, readers: [] });
         const rota = await dslRota(em);
+        // ACA-3088: the leads of the case's node hear of it (the shared lead rule): the child's
+        // branch's leads and the root's leads. A branch with no lead of its own: the root's leads,
+        // and Ops is alerted after the commit.
+        const routing = await routeCase(
+          a.tenantID,
+          rota.map((r) => r.userId),
+          x.scopePath,
+          c.id as string,
+        );
+        routed = { caseId: c.id as string, routing };
         intents.push(
           ...concernRaisedIntents({
             caseId: c.id,
             severity: c.severity,
-            dslUserIds: rota.map((r) => r.userId),
+            dslUserIds: routing.recipients,
             at: new Date().toISOString(),
           }),
         );
@@ -1396,8 +1412,10 @@ export const raiseConcern = api(
           eventId: null,
           staffId: null,
           severity: c.severity,
-          recipientUserIds: rota.map((r) => r.userId),
+          recipientUserIds: routing.recipients,
         };
+        const to = new Set(routing.recipients);
+        const names = rota.filter((r) => to.has(r.userId)).map((r) => r.name);
         // Neither the child nor the summary on the chain: the audit log is wider than the rota
         // (ACA-2200, threat model F-02). The audit service also hides every case event from
         // anyone without `safeguarding.cases.read`, and withholds the reporter from those who have it.
@@ -1411,19 +1429,21 @@ export const raiseConcern = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
-        // With nobody on the rota the concern reaches no reader: the receipt says so (`noLead`),
-        // and the academy's owners and admins are told below, without any detail (no-lead.ts).
+        // With no lead for the case's node the concern reaches no reader: the receipt says so
+        // (`noLead`), and the academy's owners and admins are told below, without any detail.
         return {
           reference: c.reference,
-          routedTo: rota.length ? rota.map((r) => r.name).join(", ") : NO_LEAD_ROUTED_TO,
-          noLead: rota.length === 0,
+          routedTo: names.length ? names.join(", ") : NO_LEAD_ROUTED_TO,
+          noLead: routing.noLead,
           ownerTold: false,
         };
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
+      await alertBranchWithoutLead(a.tenantID, routed);
       // After the case committed: nothing about the notice can undo or delay it.
-      if (out.noLead) return { ...out, ownerTold: (await tellOwnersNoLead(a.tenantID)) > 0 };
+      if (out.noLead)
+        return { ...out, ownerTold: (await tellOwnersNoLead(a.tenantID, new Date(), 1)) > 0 };
       return out;
     }),
 );
@@ -1451,6 +1471,7 @@ export const raiseCommunityConcern = api(
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
       let noLead = false;
+      let routed: RoutedCase | null = null;
       const out = await write(a, "raiseCommunityConcern", req.idempotencyKey, async (em) => {
         // An athlete this service doesn't know (not synced yet, archived) is no reason to drop
         // the concern: the case is opened without one.
@@ -1489,12 +1510,21 @@ export const raiseCommunityConcern = api(
         });
         await em.flush();
         const rota = await dslRota(em);
-        noLead = rota.length === 0;
+        // ACA-3088: the leads of the case's node (the child's branch and the root; the root for a
+        // case naming no child), as for an ordinary concern.
+        const routing = await routeCase(
+          a.tenantID,
+          rota.map((r) => r.userId),
+          x?.scopePath ?? null,
+          c.id as string,
+        );
+        routed = { caseId: c.id as string, routing };
+        noLead = routing.noLead;
         intents.push(
           ...concernRaisedIntents({
             caseId: c.id,
             severity: c.severity,
-            dslUserIds: rota.map((r) => r.userId),
+            dslUserIds: routing.recipients,
             at: new Date().toISOString(),
           }),
         );
@@ -1505,7 +1535,7 @@ export const raiseCommunityConcern = api(
           eventId: null,
           staffId: null,
           severity: c.severity,
-          recipientUserIds: rota.map((r) => r.userId),
+          recipientUserIds: routing.recipients,
         };
         // Ids and enums only on the chain: no summary, no name.
         await recordSystemAudit(a.tenantID, COMMUNITY_RAISER, {
@@ -1523,9 +1553,10 @@ export const raiseCommunityConcern = api(
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
-      // Same as an ordinary concern: with nobody on the rota the owners and admins are told, after
-      // the case committed (nothing about the notice can undo or delay it; no detail goes).
-      if (noLead) await tellOwnersNoLead(a.tenantID);
+      await alertBranchWithoutLead(a.tenantID, routed);
+      // Same as an ordinary concern: with no lead for the case the owners and admins are told,
+      // after the case committed (nothing about the notice can undo or delay it; no detail goes).
+      if (noLead) await tellOwnersNoLead(a.tenantID, new Date(), 1);
       return out;
     }),
 );

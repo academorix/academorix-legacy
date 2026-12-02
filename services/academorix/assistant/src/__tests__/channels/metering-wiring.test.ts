@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-const assistant = join(here, "..");
+/** The consent module's functions folder: the brief and the channel adapters live under it. */
+const assistant = join(here, "../../modules/ai_consent/functions");
 
 const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -53,22 +54,7 @@ describe("every channel's model call names its channel", () => {
   }
 
   it("the morning brief is metered as the brief", () => {
-    const src = readFileSync(
-      join(
-        assistant,
-        "..",
-        "..",
-        "academorix",
-        "assistant",
-        "src",
-        "modules",
-        "ai_consent",
-        "functions",
-        "brief",
-        "runner.ts",
-      ),
-      "utf8",
-    );
+    const src = readFileSync(join(assistant, "brief", "runner.ts"), "utf8");
     const at = src.search(/\bai\.generate\s*\(/);
     expect(at).toBeGreaterThan(-1);
     expect(callText(src, at)).toContain('channel: "brief"');
@@ -99,22 +85,7 @@ describe("the one brain meters each chat channel's turns on that channel", () =>
 
 describe("every outside-assistant tool call is counted, never charged", () => {
   it("the OAuth MCP server counts each refusal and each call that runs, before the tool", () => {
-    const src = readFileSync(
-      join(
-        assistant,
-        "..",
-        "..",
-        "academorix",
-        "assistant",
-        "src",
-        "modules",
-        "ai_consent",
-        "functions",
-        "mcp",
-        "server.ts",
-      ),
-      "utf8",
-    );
+    const src = readFileSync(join(assistant, "mcp", "server.ts"), "utf8");
     const body = src.slice(src.indexOf("async function callTool("));
     expect(body.match(/countOutside\(s\.a, s\.clientId, "refused"\)/g)).toHaveLength(3);
     const ok = body.indexOf('countOutside(s.a, s.clientId, "ok")');
@@ -124,22 +95,7 @@ describe("every outside-assistant tool call is counted, never charged", () => {
   });
 
   it("the billing MCP endpoint does the same", () => {
-    const src = readFileSync(
-      join(
-        assistant,
-        "..",
-        "..",
-        "academorix",
-        "assistant",
-        "src",
-        "modules",
-        "ai_consent",
-        "functions",
-        "mcp",
-        "legacy.ts",
-      ),
-      "utf8",
-    );
+    const src = readFileSync(join(assistant, "mcp", "legacy.ts"), "utf8");
     const body = src.slice(src.indexOf('case "tools/call"'));
     expect(body.match(/countOutsideCall\(caller, outside, "refused"\)/g)).toHaveLength(4);
     const ok = body.indexOf('countOutsideCall(caller, outside, "ok")');
@@ -148,22 +104,7 @@ describe("every outside-assistant tool call is counted, never charged", () => {
   });
 
   it("counting never charges: the counter is the engine's outside-call endpoint, not a model call", () => {
-    const src = readFileSync(
-      join(
-        assistant,
-        "..",
-        "..",
-        "academorix",
-        "assistant",
-        "src",
-        "modules",
-        "ai_consent",
-        "functions",
-        "channels",
-        "metering.ts",
-      ),
-      "utf8",
-    );
+    const src = readFileSync(join(assistant, "channels", "metering.ts"), "utf8");
     expect(src).toContain("ai.countOutsideCall(");
     expect(src).not.toMatch(MODEL_CALL);
   });
@@ -173,35 +114,13 @@ describe("chat replies are recorded as the linked person, never as the message s
   const read = (...p: string[]) => readFileSync(join(assistant, ...p), "utf8");
 
   it("the linked caller's recorder is bound to the AuthData the link record gave", () => {
-    const src = read(
-      "..",
-      "..",
-      "academorix",
-      "assistant",
-      "src",
-      "modules",
-      "ai_consent",
-      "functions",
-      "channels",
-      "ports.ts",
-    );
+    const src = read("channels", "ports.ts");
     const body = src.slice(src.indexOf("export function linkedCaller("));
     expect(body).toContain("recordSend: (sent) => recordChannelSend(a, channel, sent)");
   });
 
   it("the brain hands back the resolved caller's recorder only", () => {
-    const src = read(
-      "..",
-      "..",
-      "academorix",
-      "assistant",
-      "src",
-      "modules",
-      "ai_consent",
-      "functions",
-      "channels",
-      "brain.ts",
-    );
+    const src = read("channels", "brain.ts");
     expect(src).toContain("payer = caller.recordSend ?? null;");
     expect(src.indexOf("payer = caller.recordSend")).toBeGreaterThan(
       src.indexOf("const caller = await ports.resolve(channel, senderId);"),

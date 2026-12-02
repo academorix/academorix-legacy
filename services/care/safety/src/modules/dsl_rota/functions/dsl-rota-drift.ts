@@ -10,10 +10,12 @@
  * Runtime: any (imported by dsl-rota-check.ts and wiring.ts).
  * Governing contract: Linear ACA-2929.
  */
+import { SAFEGUARDING_LEAD_ROLE } from "@academorix/iam";
+
 import type { AuditInput } from "../../../../../../platform/service-kit/audit";
 
-/** The iam role whose holders make up the rota. */
-export const DSL_ROLE = "dsl";
+/** The iam role whose holders make up the rota (the shared lead rule's role, ACA-3088). */
+export const DSL_ROLE = SAFEGUARDING_LEAD_ROLE;
 
 /** The check's name: the Ops alert's target id and the cron's name. */
 export const DSL_ROTA_CHECK = "safety-dsl-rota-check";

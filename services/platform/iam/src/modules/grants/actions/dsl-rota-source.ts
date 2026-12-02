@@ -6,11 +6,17 @@
  * ACA-2910, so the academy root path is read from tenancy). Safety's rota check compares its
  * `dsl_rota` with this answer and repairs any drift.
  *
+ * ACA-3088 (one source of truth): who counts is the shared lead rule (`isSafeguardingLeadGrant` in
+ * @academorix/iam, through `dslHolders` → `isDslHolderGrant`), the same function safety's rota
+ * decides each person with (`holdsDslNow`), on the same academy root (tenancy's `rootScope`). There
+ * is no second list and no second rule: a `dsl` grant on a branch or with a condition is a lead in
+ * neither service.
+ *
  * Purpose: let the rota be rebuilt from iam whatever happened to an event.
  * Boundary: internal (expose: false); the tenant comes from the caller's AuthData, never the
  * request; user ids only, never a name, a case or a child.
  * Runtime: Encore (iam service).
- * Governing contract: Linear ACA-2929.
+ * Governing contract: Linear ACA-2929, ACA-3088.
  */
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";

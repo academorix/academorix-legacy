@@ -14,30 +14,31 @@
  *     anything raises an Ops alert (`consistency.dsl_rota_repaired` → #acx-alerts-prod) with counts
  *     only. A rota the repair left empty while cases are open tells the owners at once.
  *
+ * ACA-3088 (one source of truth, CTO ruling 2 Dec): this rota is the only authority for who is a
+ * safeguarding lead, because case access follows it. `holdsDslNow` decides each person with the
+ * shared lead rule (`holdsSafeguardingLead`, @academorix/iam: the `dsl` role on the academy root, no
+ * conditions, in force), on the academy root tenancy names; iam's `safeguardingLeadHolders` lists
+ * with the very same function on the same root. Neither keeps its own rule or list, so a `dsl` grant
+ * on a branch or with a condition is a lead in neither and never joins the rota.
+ *
  * Purpose: the rota can't fail silently: a lost, late or reordered event is repaired within 15
  * minutes and Ops hears of it.
  * Boundary: ids and counts only; never a name in a log or an alert, never a case or a child.
  * Runtime: Encore (safety service).
- * Governing contract: Linear ACA-2929 (CTO freeze promotion #1, safeguarding).
+ * Governing contract: Linear ACA-2929 (CTO freeze promotion #1, safeguarding); ACA-3088 (one rule).
  */
 import { withTenant } from "@academorix/db";
-import { grantStatus } from "@academorix/iam";
+import { holdsSafeguardingLead } from "@academorix/iam";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
-import { iam } from "~encore/clients";
+import { iam, tenancy } from "~encore/clients";
 
 import { guard } from "../../../../../../platform/service-kit/errors";
 import { authAs } from "../../../../../../platform/service-kit/synthetic-auth";
 import { recordSystemAudit } from "../../safety/functions/audit-publish.function";
 import { rememberTenant, type Em } from "../../read_model/services/core.service";
-import {
-  DSL_ROLE,
-  hasDrift,
-  rotaDrift,
-  rotaRepairAudit,
-  type RotaDrift,
-} from "../functions/dsl-rota-drift";
+import { hasDrift, rotaDrift, rotaRepairAudit, type RotaDrift } from "../functions/dsl-rota-drift";
 import { DirectoryRow, DslRow } from "../../../database/entities/entities";
 import { knownTenants } from "../../read_model/actions/internal.action";
 import { tellOwnersNoLead } from "../../safeguarding/actions/no-lead.action";
@@ -51,15 +52,32 @@ const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>): Promis
   retryOnConflict(async () => withTenant(await getOrm(), { tenantID: tenantId }, fn));
 
 /**
- * Whether the person holds a `dsl` grant in force in the academy now (iam's own resolve: dates and
- * revocations applied). Throws when iam can't answer, so an event handler is retried.
+ * The academy root's path, from tenancy (the node iam's `safeguardingLeadHolders` reads too). Throws
+ * when tenancy can't answer, so an event handler is retried.
  */
-export async function holdsDslNow(tenantId: string, userId: string): Promise<boolean> {
-  const r = await iam.resolve({ userID: userId, tenantID: tenantId });
-  const now = new Date();
-  // resolve lists every unrevoked grant; only one in force counts (started, not expired), the same
-  // rule as iam's `dslHolders`, so the check and the handler never disagree about an ended grant.
-  return r.grants.some((g) => g.role === DSL_ROLE && grantStatus(g, now) === "active");
+export async function academyRootPath(tenantId: string): Promise<string> {
+  return (await tenancy.rootScope({ authData: system(tenantId) })).path;
+}
+
+/**
+ * Whether the person is the academy's safeguarding lead (or deputy) now: the shared lead rule
+ * (`holdsSafeguardingLead`, ACA-3088) over iam's own resolve of their grants (revoked ones left
+ * out), on the academy root. A `dsl` grant on a branch, with a condition, not yet started or ended
+ * does not count, exactly as in iam's `safeguardingLeadHolders`. Throws when iam or tenancy can't
+ * answer, so an event handler is retried.
+ *
+ * @param rootPath - the academy root's path when the caller already has it (the rota check).
+ */
+export async function holdsDslNow(
+  tenantId: string,
+  userId: string,
+  rootPath?: string,
+): Promise<boolean> {
+  const [r, root] = await Promise.all([
+    iam.resolve({ userID: userId, tenantID: tenantId }),
+    rootPath ?? academyRootPath(tenantId),
+  ]);
+  return holdsSafeguardingLead(r.grants, root, new Date());
 }
 
 /**
@@ -122,12 +140,14 @@ async function rotaUserIds(tenantId: string): Promise<string[]> {
 export async function checkRotaFor(tenantId: string): Promise<RotaDrift> {
   const rota = await rotaUserIds(tenantId);
   const { userIds } = await iam.safeguardingLeadHolders({ authData: system(tenantId) });
+  // One root read per academy; each re-check below uses it (the same root iam just listed on).
+  const root = await academyRootPath(tenantId);
   const drift = rotaDrift(userIds, rota);
   const applied: RotaDrift = { add: [], remove: [] };
   if (!hasDrift(drift)) return applied;
   for (const userId of [...drift.add, ...drift.remove]) {
     // An accept or a revoke may have landed since the two reads: iam's answer now decides.
-    const holds = await holdsDslNow(tenantId, userId);
+    const holds = await holdsDslNow(tenantId, userId, root);
     const did = await inTenant(tenantId, (em) => setRotaMember(em, tenantId, userId, holds));
     if (did === "added") applied.add.push(userId);
     if (did === "removed") applied.remove.push(userId);

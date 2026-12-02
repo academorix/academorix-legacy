@@ -98,6 +98,16 @@ export {
   type ConsoleRoleKey,
 } from "./core/access/academy";
 
+// --- The safeguarding lead: one rule for safety's rota and iam (ACA-3088) ---------------------
+export {
+  holdsSafeguardingLead,
+  isSafeguardingLeadGrant,
+  SAFEGUARDING_LEAD_ROLE,
+  safeguardingLeadIds,
+  type HeldSafeguardingLeadGrant,
+  type SafeguardingLeadGrant,
+} from "./core/access/safeguarding-lead";
+
 // --- Oversight: authority-only keys and the authority roles' bundles (ACA-878) ----------------
 export {
   AUTHORITY_PERMISSION_PREFIX,

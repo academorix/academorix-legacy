@@ -67,8 +67,10 @@
  * ACA-2886 (deputy, training filter, Change); ACA-2910 (holders, condition changes).
  */
 
-/** The restricted role a nominee receives on acceptance. */
-export const DSL_ROLE = "dsl";
+import { isSafeguardingLeadGrant, SAFEGUARDING_LEAD_ROLE } from "@academorix/iam";
+
+/** The restricted role a nominee receives on acceptance (the shared lead rule's role, ACA-3088). */
+export const DSL_ROLE = SAFEGUARDING_LEAD_ROLE;
 
 /** How long an offer stays open. */
 export const NOMINATION_DAYS = 7;
@@ -273,9 +275,13 @@ export function isActiveStaff(grants: readonly GrantFact[], now: Date): boolean 
  * A conditioned `dsl` grant (`own-records` …) or one on a branch is never a holder: it can't stand
  * in for the lead, never blocks naming that person ("already a lead"), never makes an acceptance
  * give nothing, and never counts in the drawer's holders. As `academyWide` for owners (B1).
+ *
+ * ACA-3088: this is the shared lead rule (`isSafeguardingLeadGrant`, @academorix/iam), the same
+ * function safety's rota (`holdsDslNow`) decides with, so iam and the rota can never disagree. Never
+ * re-implement it here.
  */
 export const isDslHolderGrant = (g: GrantFact, rootPath: string, now: Date): boolean =>
-  g.role === DSL_ROLE && g.scopePath === rootPath && g.conditions.length === 0 && inForce(g, now);
+  isSafeguardingLeadGrant(g, rootPath, now);
 
 /** Already a safeguarding lead: holds an academy-wide, unconditioned `dsl` grant in force. */
 export function holdsDslRole(grants: readonly GrantFact[], rootPath: string, now: Date): boolean {

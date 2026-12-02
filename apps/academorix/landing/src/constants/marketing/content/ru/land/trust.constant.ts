@@ -1,7 +1,10 @@
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { AI_PROCESSING } from "../../ai-processing.constant";
 
 const DL_EN = DATA_LOCATION.en;
 const DL_RU = DATA_LOCATION.ru;
+const AI_EN = AI_PROCESSING.en;
+const AI_RU = AI_PROCESSING.ru;
 
 /**
  * Russian for the "trust" area of the 2026-11 redesign. See `../index.ts` for the voice and the
@@ -50,7 +53,7 @@ export const STRINGS: Record<string, string> = {
   [`Data is backed up automatically ${DL_EN.short}, with point-in-time recovery, and restores are rehearsed rather than assumed.`]: `Резервные копии создаются автоматически ${DL_RU.short}, с восстановлением на любой момент; восстановление мы репетируем, а не предполагаем.`,
   "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.":
     "Аккаунты поддерживают двухэтапный вход и ключи доступа, а академия может сделать двухэтапный вход обязательным для каждого администратора.",
-  [`${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.`]: `${DL_RU.long} Мы письменно уведомляем академии не менее чем за 14 дней до переноса их данных в другой регион. Если академия включает Ассистента, его вопросы обрабатываются в США или ЕС и не используются для обучения моделей.`,
+  [`${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. ${AI_EN.where}`]: `${DL_RU.long} Мы письменно уведомляем академии не менее чем за 14 дней до переноса их данных в другой регион. ${AI_RU.where}`,
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs":
     "Записи спортсменов, семей и сотрудников, файлы, фото и медиа, видео и видеоанализ, резервные копии, журналы активности",
   "No silent moves.": "Никаких тихих переносов.",
@@ -67,9 +70,9 @@ export const STRINGS: Record<string, string> = {
   "The console, the apps and your academy website.": "Консоль, приложения и сайт вашей академии.",
   "What you enter is hosted on Google Cloud in Doha, Qatar":
     "То, что вы вводите, размещается в Google Cloud в Дохе (Катар)",
-  [`Assistant questions leave ${DL_EN.country} only if your academy turns the Assistant on`]: `Вопросы Ассистента покидают ${DL_RU.country} только если ваша академия включила Ассистента`,
-  "Switch the Assistant off at any time: all AI processing by Anthropic in the United States stops and everything else keeps working":
-    "Выключите Ассистента в любой момент: вся обработка ИИ компанией Anthropic в США прекращается, а всё остальное продолжает работать",
+  [`Assistant questions leave ${DL_EN.country} only while the Assistant is on. It is on from day one, and one switch turns it off`]: `Вопросы Ассистента покидают ${DL_RU.country}, только пока Ассистент включён. Он включён с первого дня, и один переключатель его выключает`,
+  "Switch the Assistant off at any time: all AI processing stops and everything else keeps working":
+    "Выключите Ассистента в любой момент: вся обработка ИИ прекращается, а всё остальное продолжает работать",
   "Stored here": "Хранится здесь",
   UAE: "ОАЭ",
   "Encrypted in transit and at rest": "Шифрование при передаче и при хранении",
@@ -83,15 +86,13 @@ export const STRINGS: Record<string, string> = {
   "Encore Cloud deploys the application into our Google Cloud project":
     "Encore Cloud развёртывает приложение в нашем проекте Google Cloud",
   "AI processing: Anthropic, through its API": "Обработка ИИ: Anthropic, через её API",
-  "Only when an academy turns AI on. Off until an owner or admin switches it on":
-    "Только когда академия включает ИИ. Выключено, пока владелец или администратор его не включит",
+  [AI_EN.onFromDayOne]: AI_RU.onFromDayOne,
   "Email addresses and ID numbers removed before sending; never medical or safeguarding records":
     "Адреса почты и номера документов удаляются перед отправкой; медицинские записи и записи о защите детей не отправляются никогда",
   "A child's data only with their family's AI consent":
     "Данные ребёнка только с согласия его семьи на ИИ",
   "Not used to train models by the provider": "Поставщик не использует их для обучения моделей",
   [`The answer comes back. Your academy's records stay stored ${DL_EN.short}. Turning the Assistant off stops all AI processing in the United States.`]: `Ответ возвращается. Записи вашей академии остаются ${DL_RU.short}. Если выключить Ассистента, вся обработка ИИ в США прекращается.`,
-  "Only when an academy turns the Assistant on": "Только когда академия включает Ассистента",
   "Contact details removed; never medical or safeguarding records":
     "Контактные данные удаляются; медицинские записи и записи о защите детей не отправляются никогда",
   Sweden: "Швеция",
@@ -425,8 +426,8 @@ export const STRINGS: Record<string, string> = {
   "For procurement and data protection officers": "Для закупок и ответственных за защиту данных",
   [`Your data is stored ${DL_EN.short}. Records, files, video and backups stay there. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`]: `Ваши данные хранятся ${DL_RU.short}. Записи, файлы, видео и резервные копии остаются там. ${DL_RU.processing} Эта страница называет всё, что покидает ${DL_RU.country}, и почему.`,
   "Read the security page": "Читать страницу о безопасности",
-  "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU only when an academy turns it on":
-    "Карта того, где живут данные: Доха (Катар) работает, Саудовская Аравия откроется {{opensOn:ksa}}, а Ассистент обрабатывает данные в США или ЕС только когда академия его включает",
+  "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU while it is on":
+    "Карта того, где живут данные: Доха (Катар) работает, Саудовская Аравия откроется {{opensOn:ksa}}, а Ассистент обрабатывает данные в США или ЕС, пока он включён",
   "Google Cloud me-central1. Records, files, video and backups.":
     "Google Cloud me-central1. Записи, файлы, видео и резервные копии.",
   "Its own cell.": "Своя отдельная ячейка.",
@@ -504,8 +505,7 @@ export const STRINGS: Record<string, string> = {
     "Семьи могут прочитать, кто просматривал данные их ребёнка",
   "The Assistant thinks elsewhere. Your records stay put.":
     "Ассистент думает в другом месте. Ваши записи остаются на месте.",
-  "AI is on from day one for every academy, and one switch turns it off. Processing runs in the US or EU, and is not used to train models.":
-    "ИИ включён с первого дня для каждой академии, и один переключатель его выключает. Обработка идёт в США или ЕС и не используется для обучения моделей.",
+  [`${AI_EN.onFromDayOne}. ${AI_EN.childConsent} ${AI_EN.where}`]: `${AI_RU.onFromDayOne}. ${AI_RU.childConsent} ${AI_RU.where}`,
   "A question": "Вопрос",
   "Someone asks the Assistant something in the app, in one of nine places.":
     "Кто-то задаёт Ассистенту вопрос в приложении, в одном из девяти мест.",
@@ -528,8 +528,7 @@ export const STRINGS: Record<string, string> = {
     "Спортсмены младше 18 лет никогда не пользуются Ассистентом",
   "Not used to train models, by us or by the provider":
     "Не используется для обучения моделей, ни нами, ни поставщиком",
-  "Switch it off and all processing by Anthropic in the United States stops":
-    "Выключите его, и вся обработка компанией Anthropic в США прекратится",
+  "Switch it off and all AI processing stops": "Выключите его, и вся обработка ИИ прекратится",
   "Your data, your tools": "Ваши данные, ваши инструменты",
   "Take it, check it, or close it": "Заберите, проверьте или закройте",
   "After an academy closes, records are kept only for the periods the law and good practice ask: money records five years, safeguarding seven years, the audit log seven years.":
@@ -544,8 +543,8 @@ export const STRINGS: Record<string, string> = {
   "The access log for the academy, and the family's view of its own child.":
     "Журнал доступа академии и вид семьи на записи её ребёнка.",
   "Close the academy": "Закрыть академию",
-  "Close it and receive an erasure certificate once the retention periods end.":
-    "Закройте её и получите сертификат об удалении данных, когда закончатся сроки хранения.",
+  "When an academy leaves, it can export in days 1 to 30; its data is archived in days 31 to 90 and deleted by day 90, apart from records the law keeps longer. An erasure certificate follows.":
+    "Когда академия уходит, она может выгрузить данные в дни с 1 по 30; затем данные архивируются в дни с 31 по 90 и удаляются к 90-му дню, кроме записей, которые закон требует хранить дольше. После этого выдаётся сертификат об удалении.",
   "Messages are kept seven years for a child and two years for an adult, then purged.":
     "Сообщения хранятся семь лет для ребёнка и два года для взрослого, затем удаляются.",
   "What procurement teams ask first": "О чём сначала спрашивают отделы закупок",
@@ -553,7 +552,7 @@ export const STRINGS: Record<string, string> = {
   "The region is chosen at sign-up by the owner. Moving later is a migration we do with you, and we tell you before any data moves.":
     "Регион выбирает владелец при регистрации. Переезд позже — это перенос, который мы делаем вместе с вами, и мы предупреждаем вас, прежде чем какие-либо данные переедут.",
   "What if we switch the Assistant off?": "Что, если мы выключим Ассистента?",
-  [`${DL_EN.long} If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.`]: `${DL_RU.long} Если ваша академия включает функции ИИ, вопросы и записи, нужные для ответа, обрабатывает Anthropic в США. Один переключатель в ваших настройках выключает его, и данные не используются для обучения моделей.`,
+  [`${DL_EN.long} Switch the Assistant off and all AI processing stops, while everything else keeps working. ${AI_EN.where}`]: `${DL_RU.long} Выключите Ассистента, и вся обработка ИИ прекратится, а всё остальное продолжит работать. ${AI_RU.where}`,
   "Do you sign a data processing agreement?": "Вы подписываете соглашение об обработке данных?",
   "Yes, on request during onboarding. We also answer residency questionnaires, and if your authority has its own rules we show how we meet them.":
     "Да, по запросу при подключении. Мы также отвечаем на опросники о размещении данных, а если у вашего регулятора свои правила, показываем, как мы их соблюдаем.",
@@ -633,8 +632,8 @@ export const STRINGS: Record<string, string> = {
   "Crash and error reports from our apps and websites, without names, email addresses or academy records":
     "Отчёты о сбоях и ошибках из наших приложений и сайтов, без имён, адресов электронной почты и записей академий",
   "Crash and error reports, no personal data": "Отчёты о сбоях и ошибках, без персональных данных",
-  "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models":
-    "Academorix AI (Claude API), только когда академия его включает. Не используется для обучения моделей ИИ",
+  "Academorix AI (the Claude API), on from day one until an academy switches it off. Not used to train AI models":
+    "Academorix AI (Claude API), включён с первого дня, пока академия его не выключит. Не используется для обучения моделей ИИ",
   "Before we add or replace a sub-processor, we update this list and give the notice our DPA sets out.":
     "Прежде чем добавить или заменить субобработчика, мы обновляем этот список и направляем уведомление, предусмотренное нашим соглашением об обработке данных.",
   "Where is your children's data? In Doha, Qatar.": "Где данные ваших детей? Они в Дохе (Катар).",
@@ -645,7 +644,6 @@ export const STRINGS: Record<string, string> = {
     "Мы письменно уведомляем академию не менее чем за 14 дней до переноса её данных в другой регион.",
   // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
   [`Data is backed up automatically ${DL_EN.short}.`]: `Резервные копии создаются автоматически ${DL_RU.short}.`,
-  [`Academy records, files and backups are stored ${DL_EN.short}. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.`]: `Записи, файлы и резервные копии академии хранятся ${DL_RU.short}. Если академия включает ИИ, вопросы и записи, нужные для ответа, обрабатывает Claude API компании Anthropic в США. Клиенты Enterprise могут обсудить с нами другие места хранения данных.`,
   "Doha, Qatar (me-central1)": "Доха, Катар (me-central1)",
   "Planned hosting, after at least 14 days' written notice":
     "Запланированное размещение, после письменного уведомления не менее чем за 14 дней",

@@ -17,7 +17,7 @@ import { SecurityRow } from "@/src/components/security/security-row";
 import { CodeField } from "@/src/components/ui/code-field";
 import { ExternalMark } from "@/src/components/ui/external-mark";
 import { Notice } from "@/src/components/ui/notice";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { PasswordField } from "@/src/components/ui/password-field";
 import { Pill } from "@/src/components/ui/pill";
 import { Screen } from "@/src/components/ui/screen";
@@ -220,18 +220,18 @@ export default function TwoFactorScreen() {
           >
             {error ? <FieldError>{error}</FieldError> : null}
           </PasswordField>
-          <Button
+          <BusyButton
+            busy={busy}
             size="lg"
             testID="twoFactor.continue"
             accessibilityLabel={t("auth.security.continue")}
             isDisabled={busy || !password}
             onPress={() => void withPassword()}
           >
-            {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("auth.security.continue")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             size="lg"
             variant="ghost"
@@ -299,18 +299,18 @@ export default function TwoFactorScreen() {
               }}
             />
           </View>
-          <Button
+          <BusyButton
+            busy={busy}
             size="lg"
             testID="twoFactor.activate"
             accessibilityLabel={t("auth.security.activate")}
             isDisabled={busy}
             onPress={() => void activate()}
           >
-            {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("auth.security.activate")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             size="lg"
             variant="ghost"

@@ -24,7 +24,7 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const C = "../../src/constants/marketing/content";
 const { LEGAL, LEGAL_CONFIRMED, LEGAL_HUB_INTRO, legalDoc, legalHubIntro } = await import(
-  `${C}/docs/legal.ts`
+  `${C}/docs/legal.constant.ts`
 );
 const { LEGAL_V1 } = await import(`${C}/docs/legal-v1.generated.ts`);
 const { isLegalDraft } = await import(`${C}/translate.constant.ts`);

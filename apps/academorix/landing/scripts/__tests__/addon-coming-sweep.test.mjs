@@ -32,13 +32,13 @@ import { test } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
-const C = "../lib/marketing/content";
+const C = "../../src/constants/marketing/content";
 const { ADD_ONS } =
   await import("../../../../../packages/academorix/domain/src/core/billing/pricing-catalogue.ts");
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
   `${C}/local.constant.ts`
 );
-const { ADDON_OF, titleFor } = await import(`${C}/docs/land/addons-prices.ts`);
+const { ADDON_OF, titleFor } = await import(`${C}/docs/land/addons-prices.constant.ts`);
 const { translate } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
@@ -51,7 +51,7 @@ const { PRICE_CURRENCIES } =
 const { DEMO_HREF, START_TRIAL_HREF } =
   await import("../../src/functions/marketing/site.function.ts");
 const { OG_FRAME_WORDS } = await import("../../src/functions/marketing/og/words.function.ts");
-const { ogAddOnFrame } = await import("../../src/functions/marketing/og/addon-frame.ts");
+const { ogAddOnFrame } = await import("../../src/functions/marketing/og/addon-frame.function.ts");
 const { INTEGRATION_DIRECTORY } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
 

@@ -6,7 +6,7 @@ import { Quote } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { OfflineBanner } from "@/src/components/ui/offline-banner";
 import { Pill } from "@/src/components/ui/pill";
@@ -258,16 +258,16 @@ export function QuoteAskBody({
       </View>
       <Text className="font-body text-sm text-muted">{t("mobile.websiteQuote.neverChild")}</Text>
       <View className="gap-2">
-        <Button
+        <BusyButton
+          busy={answer.isPending}
           size="lg"
           testID="websiteQuote.yes"
           accessibilityLabel={t("mobile.websiteQuote.yes")}
           isDisabled={busy || !online}
           onPress={() => void say(true)}
         >
-          {answer.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{t("mobile.websiteQuote.yes")}</Button.Label>
-        </Button>
+        </BusyButton>
         {ask.status === "asked" ? (
           <Button
             variant="ghost"

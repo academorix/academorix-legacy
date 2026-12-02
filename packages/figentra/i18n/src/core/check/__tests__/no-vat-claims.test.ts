@@ -124,7 +124,9 @@ const OPERATIONAL_LABELS: Readonly<Record<string, string>> = {
 };
 
 const I18N_DIR = "packages/figentra/i18n";
-const LOCALES_DIR = `${I18N_DIR}/locales`;
+/** The catalogue folder as check.config.json names it (relative to `I18N_DIR`). */
+const CATALOGUE_DIR = "assets/lang";
+const LOCALES_DIR = `${I18N_DIR}/${CATALOGUE_DIR}`;
 
 /**
  * Records kept as written, not walked (path prefix -> reason). A wording change in one of them is a
@@ -133,7 +135,7 @@ const LOCALES_DIR = `${I18N_DIR}/locales`;
 const HISTORICAL: Readonly<Record<string, string>> = {
   "apps/academorix/docs/src/internal/adr/":
     "architecture decision records: what was decided, as it was written then",
-  "apps/academorix/docs/src/internal/product/":
+  "apps/academorix/docs/src/internal/product/community-word-lists/":
     "dated translation-review sheets: the words as they were reviewed",
   "apps/academorix/docs/src/internal/policies/legal/v1.0/":
     "a published legal version: a change is a new version",
@@ -149,7 +151,7 @@ const HISTORICAL: Readonly<Record<string, string>> = {
 /** File names that are records wherever they sit: change logs and decision logs. */
 const HISTORICAL_NAMES: readonly RegExp[] = [
   /(?:^|\/)(?:CHANGES|CHANGELOG)[^/]*\.md$/i,
-  /^docs\/.*decisions?[^/]*\.md$/i,
+  /^(?:docs|apps\/academorix\/docs\/src\/internal)\/.*decisions?[^/]*\.md$/i,
 ];
 
 /**
@@ -275,7 +277,10 @@ function checkConfigList(field: "source" | "targets" | "partialTargets"): string
   if (!parsed || typeof parsed !== "object") return [];
   const value: unknown = Object.entries(parsed).find(([k]) => k === field)?.[1];
   const list: unknown[] = Array.isArray(value) ? value : [value];
-  return list.flatMap((v) => (typeof v === "string" ? [v.replace(/^locales\//, "")] : []));
+  const prefix = `${CATALOGUE_DIR}/`;
+  return list.flatMap((v) =>
+    typeof v === "string" ? [v.startsWith(prefix) ? v.slice(prefix.length) : v] : [],
+  );
 }
 
 /** The 15 language catalogues: the source, the full targets and the partial targets. */
@@ -857,7 +862,10 @@ describe("no no-VAT claim in code, content or docs (ACA-2812)", () => {
     expect(
       notWalked("apps/academorix/docs/src/internal/specs/055-academy-community/decisions.md"),
     ).toBe(true);
-    expect(notWalked("apps/web/lib/marketing/vat.ts")).toBe(true);
+    expect(notWalked("apps/academorix/landing/lib/marketing/vat.ts")).toBe(true);
+    expect(
+      notWalked("apps/academorix/docs/src/internal/product/community-word-lists/pack-ar.md"),
+    ).toBe(true);
   });
 
   it("a claim planted in a walked file's text is reported with its line", () => {

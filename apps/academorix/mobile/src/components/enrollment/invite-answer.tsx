@@ -2,7 +2,7 @@ import { Button } from "heroui-native";
 import { CalendarDays, MapPin, UserRound } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
@@ -108,16 +108,16 @@ export function InviteAnswer({
         </Card>
       </Rise>
       <Rise index={index + 2} className="gap-2">
-        <Button
+        <BusyButton
+          busy={pending}
           size="lg"
           testID={`invite.${kind}.yes`}
           accessibilityLabel={yes}
           isDisabled={pending}
           onPress={() => onAnswer(true)}
         >
-          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{yes}</Button.Label>
-        </Button>
+        </BusyButton>
         <Button
           size="lg"
           variant="secondary"

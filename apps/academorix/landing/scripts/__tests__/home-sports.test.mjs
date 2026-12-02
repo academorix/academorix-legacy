@@ -22,7 +22,7 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const C = "../../src/constants/marketing/content";
 const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { REGISTRY_SPORT_COUNT, SPORT_PAGE_COUNT, SPORTS_FAQ_ANSWER } = await import(
-  `${C}/sport-counts.ts`
+  `${C}/sport-counts.constant.ts`
 );
 const { switcherHref } = await import("../../src/functions/marketing/sport-links.function.ts");
 const { REGISTRY_SPORTS } = await import("@academorix/domain");

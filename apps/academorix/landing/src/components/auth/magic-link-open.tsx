@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { OpenInApp } from "@/src/components/land/sections/flows/open-in-app";
-import { takeFragmentToken } from "@/src/functions/fragment-token";
+import { takeFragmentToken } from "@/src/functions/fragment-token.function";
 
 /** A token's shape (Better Auth's magic-link token). */
 const TOKEN = /^[\w-]{8,256}$/;

@@ -10,10 +10,10 @@ import { test } from "node:test";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const D = "../../../../../packages/academorix/domain/src";
-const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/billing/academy-plans.ts`);
+const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/core/billing/academy-plans.ts`);
 const { priceBookVersionAt, quotableVersionAt, quotedMonthlyMinor, quotedPeriodMinor } =
-  await import(`${D}/billing/price-books.ts`);
-const { PLAN_CATALOGUE } = await import(`${D}/billing/pricing-catalogue.ts`);
+  await import(`${D}/core/billing/price-books.ts`);
+const { PLAN_CATALOGUE } = await import(`${D}/core/billing/pricing-catalogue.ts`);
 // The pricing documents of the 2026-11 redesign (/pricing and /pricing/add-ons): they replaced the
 // earlier docs/pricing.ts, so the guardrail reads them.
 const { PRICING_PAGES } =
@@ -146,7 +146,7 @@ test("Gulf yearly per month is ten months over twelve, rounded down to a whole u
 // credits and Video Analytics footage; the pricing comparison and the /ai page agree with the
 // figures `platform/ai` meters (`AI_TOKEN_CREDITS_PER_MONTH`, `VIDEO_ANALYSES_PER_MONTH`).
 const { AI_TOKEN_CREDITS_PER_MONTH, VIDEO_ANALYSES_PER_MONTH } = await import(
-  `${D}/billing/academy-plans.ts`
+  `${D}/core/billing/academy-plans.ts`
 );
 const AI_DOCS = (await import("../../src/constants/marketing/content/docs/land/ai.constant.ts"))
   .DOCS;
@@ -154,8 +154,10 @@ const { AI_PLANS_ANSWER: AI_PLANS_ANSWER_TOKENS } =
   await import("../../src/constants/marketing/content/docs/land/ai.constant.ts");
 // The documents carry plan-value tokens (`{{plan:pro.ai_credits}}`); the page prints them filled from
 // the plan tables, so the guardrail checks what a visitor reads.
-const { resolvePlanValues } = await import("../../src/constants/marketing/prices/plan-tokens.ts");
-const { codePlanValues } = await import("../../src/constants/marketing/prices/plan-values.ts");
+const { resolvePlanValues } =
+  await import("../../src/constants/marketing/prices/plan-tokens.constant.ts");
+const { codePlanValues } =
+  await import("../../src/constants/marketing/prices/plan-values.constant.ts");
 const shown = (value) => resolvePlanValues(value, { locale: "en", table: codePlanValues() });
 const AI_PLANS_ANSWER = shown(AI_PLANS_ANSWER_TOKENS);
 const compareRow = (feature) => {
@@ -213,7 +215,7 @@ test("a table without the visitor's currency shows AED, never a converted or zer
 // number typed into the dataset; a currency the book does not author is left out (AED shows).
 test("plan cards take their prices from the price book, whatever the dataset typed (ACA-2366)", async () => {
   const { planPrices, withBookPlanPrices } =
-    await import("../../src/constants/marketing/prices/plans.ts");
+    await import("../../src/constants/marketing/prices/plans.constant.ts");
   const at = new Date();
   const prices = planPrices(null, at);
   const card = (id, typed) => ({
@@ -247,7 +249,7 @@ test("plan cards take their prices from the price book, whatever the dataset typ
 // code book; a currency it leaves out keeps the book's amount.
 test("the catalogue's plan amounts lie over the price book, the book fills the rest (ACA-2366)", async () => {
   const { planPrices, withBookPlanPrices } =
-    await import("../../src/constants/marketing/prices/plans.ts");
+    await import("../../src/constants/marketing/prices/plans.constant.ts");
   const at = new Date();
   const codeBook = planPrices(null, at).pro;
   const amount = (amountMinor) => ({ amountMinor, formatted: "" });

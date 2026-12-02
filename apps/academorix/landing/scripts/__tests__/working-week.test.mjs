@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const C = "../lib/marketing/content";
+const C = "../../src/constants/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
   `${C}/local.constant.ts`
 );

@@ -33,7 +33,7 @@ import { ICONS, PICTOGRAM_NAMES, TONES, type ListOption } from "./lists.constant
  * `plans.count|currency|annual_months|tolerance_pct`, `<plan>.athletes|branches|staff_logins|…`,
  * `addon.<addon>.<plan>.included`, `pack.<pack>.units|hours|videos`, `meter.<meter>.per`,
  * `founding.<offer>.max_grants|lock_months|notice_days`; the full grammar is
- * `apps/academorix/landing/src/constants/marketing/prices/plan-tokens.ts`.
+ * `apps/academorix/landing/src/constants/marketing/prices/plan-tokens.constant.ts`.
  */
 export const PRICE_TOKEN_NOTE =
   'A price or a plan value is a token, never typed: {{price:addon.own_domain.starter}} prints "AED 29.00" in the visitor\'s currency, {{plan:trial.days}} the trial length, {{plan:pro.branches}} a plan limit. Keys and grammar: apps/academorix/landing/src/constants/marketing/prices/tokens.constant.ts and plan-tokens.ts.';

@@ -3,11 +3,11 @@
 import type { ComponentProps, ReactNode } from "react";
 
 import { useSiteCopyOptional } from "@/src/components/site/site-copy";
-import { legalLangAttrs } from "@/src/constants/marketing/content/legal-words";
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-words.constant";
 
 /*
  * Legal and consent text in a client component (CTO rulings of 29 Nov 2026, ACA-2837): in a language
- * with no native review recorded the words are the approved English (`lib/marketing/content/legal-text.ts`),
+ * with no native review recorded the words are the approved English (`src/constants/marketing/content/legal-text.constant.ts`),
  * so the element that holds them says so: `lang="en"` and `dir="ltr"`, isolated from the text
  * around it, so a right-to-left page (Persian, Urdu) reads it in order. No attribute in English or
  * in a language with a native review recorded (Arabic). Server components call `legalLangAttrs`.

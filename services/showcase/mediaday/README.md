@@ -34,6 +34,9 @@ The pure half (states, request shape, provider contract, allow-list, result chec
 | Key | Who | Reach |
 | --- | --- | --- |
 | `mediaday.manage` (L3) | owner and admin only (through `*`) | request, list and cancel portraits (`can(a, key, null)`: held anywhere in the academy) |
+| `mediaday.look` (L3) | owner, admin, head coach | the academy look (ACA-867 sets; no endpoint yet): held anywhere, the look has no personal data |
+| `mediaday.run` (L3) | owner, admin; head coach and coach on their own teams | team sets (no endpoint yet): `requireOnNode` on the team's node; another team is `not_found` |
+| `mediaday.download` (L3) | owner and admin only (through `*`) | download the portraits families chose to use (no endpoint yet); every use audited |
 
 Branch managers do not hold it: the athlete is not narrowed to a branch yet, so reach narrowing
 and the guardian and athlete permissions belong to the review flow (MD-5), where the key may be
@@ -122,6 +125,7 @@ audited.
 | --- | --- |
 | `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `support-recorder.ts`, `audit-publish.ts` | the service wiring, as every tenant-data service |
 | `entities.ts`, `migrations/1_mediaday.up.sql` | `portrait_jobs`, `portrait_events`; RLS ENABLE + FORCE; the partial unique index of one live job per athlete; the claim and the account-erasure tenant functions |
+| `migrations/4_media_day_sets.up.sql` | ACA-867 slice 1: `look_versions`, `team_sets`, `set_members`, `reference_photos`, `ai_portrait_asks`, `processing_acceptances` (RLS ENABLE + FORCE each), `portrait_jobs.set_id`; one look in use, one live set per team, one active reference photo, one ask per athlete ever; append-only acceptances (trigger); the account-erasure function reads every new `*_by` column. No endpoint uses them yet (flag `mediaday` off). Pure rules: `mediaday-set.ts` in @academorix/domain |
 | `authz.ts` | `managerCaller`, `assertModuleOn`, ids and paging |
 | `provider.ts` | the registry: the allow-list is `PORTRAIT_PROVIDER_ALLOW` in the domain package |
 | `portrait-files.ts` | every call to platform/files |

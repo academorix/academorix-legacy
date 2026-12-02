@@ -13,7 +13,7 @@ import { Button } from "heroui-native";
 import { Wallet as WalletIcon } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ExternalLink } from "@/src/components/ui/external-mark";
 import { Icon } from "@/src/components/ui/icon";
 import { MorphConfirmButton } from "@/src/components/ui/morph-confirm-button";
@@ -105,16 +105,17 @@ export function WalletPassPanel({ facts, state, os, busy, onAdd, onRemove }: Wal
 function Body({ state, facts, os, busy, onAdd, onRemove }: WalletPassPanelProps) {
   const { t } = useI18n();
   const addButton = (label: string, a11y: string) => (
-    <Button
+    <BusyButton
+      busy={busy}
       testID="walletpass.add"
       isDisabled={busy}
       onPress={onAdd}
       accessibilityLabel={a11y}
       className="min-h-11"
     >
-      {busy ? <ButtonSpinner /> : <Icon as={WalletIcon} size={18} color="accent-foreground" />}
+      <Icon as={WalletIcon} size={18} color="accent-foreground" />
       <Button.Label className="font-body-semibold">{label}</Button.Label>
-    </Button>
+    </BusyButton>
   );
 
   if (state.kind === "add") {

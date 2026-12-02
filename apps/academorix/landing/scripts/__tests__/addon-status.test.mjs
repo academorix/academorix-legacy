@@ -26,23 +26,24 @@ const {
   statusOf,
   statusSource,
   tableOf,
-} = await import(`${P}/addons-prices.ts`);
-const { DOCS } = await import(`${P}/addons.ts`);
-const { PRICING_PAGES } = await import(`${P}/pricing.ts`);
+} = await import(`${P}/addons-prices.constant.ts`);
+const { DOCS } = await import(`${P}/addons.constant.ts`);
+const { PRICING_PAGES } = await import(`${P}/pricing.constant.ts`);
 const { applyAddOnStatuses } =
   await import("../../src/constants/marketing/content/addon-status-overlay.constant.ts");
-const { DOCS: GROW_DOCS } = await import(`${P}/tours-grow.ts`);
+const { DOCS: GROW_DOCS } = await import(`${P}/tours-grow.constant.ts`);
 const { OG_FRAME_WORDS } = await import("../../src/functions/marketing/og/words.function.ts");
-const { ogAddOnFrame } = await import("../../src/functions/marketing/og/addon-frame.ts");
-const { DOCS: INTEGRATION_DOCS } = await import(`${P}/integrations.ts`);
+const { ogAddOnFrame } = await import("../../src/functions/marketing/og/addon-frame.function.ts");
+const { DOCS: INTEGRATION_DOCS } = await import(`${P}/integrations.constant.ts`);
 const { integrationBySlug } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
 const { DEMO_HREF, START_TRIAL_HREF } =
   await import("../../src/functions/marketing/site.function.ts");
-const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.ts");
+const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.function.ts");
 const { addOnStoreStatus } =
   await import("../../../../../packages/academorix/domain/src/core/site/app-install.ts");
-const { storeAddOnConfig } = await import("../../src/constants/marketing/content/apps-store.ts");
+const { storeAddOnConfig } =
+  await import("../../src/constants/marketing/content/apps-store.constant.ts");
 const STORE_CATALOGUE = JSON.parse(
   readFileSync(
     new URL("../../src/functions/apps-store/catalogue.generated.json", import.meta.url),

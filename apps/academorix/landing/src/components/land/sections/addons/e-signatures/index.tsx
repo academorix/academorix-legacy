@@ -21,7 +21,7 @@
 import { Check, File, Lock, LockOpen } from "@gravity-ui/icons";
 
 import type { AoSignHeroSection, AoSignRecordSection } from "@/src/constants/marketing/content";
-import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text";
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text.constant";
 
 import { Chip, Head } from "../../../kit/base";
 import { ExamplePicture, PicturePress } from "../../../kit/example-picture";

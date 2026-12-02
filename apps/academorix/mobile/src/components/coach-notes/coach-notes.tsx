@@ -14,7 +14,7 @@ import {
   useKeyboardBar,
   useTextFormat,
 } from "@/src/components/keyboard-format-bar/keyboard-format-bar";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ChoiceChip } from "@/src/components/ui/choice-chip";
 import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
 import { Icon } from "@/src/components/ui/icon";
@@ -106,7 +106,8 @@ export function NoteCard({
           tone={shared ? "info" : "neutral"}
         />
         {note.canShare ? (
-          <Button
+          <BusyButton
+            busy={m.isPending}
             variant="secondary"
             size="sm"
             testID={`note.share.${note.id}`}
@@ -115,11 +116,11 @@ export function NoteCard({
             onPress={toggle}
             accessibilityLabel={t(shared ? "mobile.coachNotes.unshare" : "mobile.coachNotes.share")}
           >
-            {m.isPending ? <ButtonSpinner /> : <Icon as={shared ? EyeOff : Eye} size={14} />}
+            <Icon as={shared ? EyeOff : Eye} size={14} />
             <Button.Label className="font-body-semibold">
               {t(shared ? "mobile.coachNotes.unshare" : "mobile.coachNotes.share")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
       </View>
     </>
@@ -283,7 +284,8 @@ function NoteComposer({
           {t("mobile.offline.needsConnection")}
         </Text>
       ) : null}
-      <Button
+      <BusyButton
+        busy={m.isPending}
         variant="primary"
         testID="note.add"
         isDisabled={m.isPending || !online}
@@ -291,9 +293,8 @@ function NoteComposer({
         accessibilityLabel={t("mobile.coachNotes.add")}
         className="min-h-11 self-start"
       >
-        {m.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t("mobile.coachNotes.add")}</Button.Label>
-      </Button>
+      </BusyButton>
     </View>
   );
 }

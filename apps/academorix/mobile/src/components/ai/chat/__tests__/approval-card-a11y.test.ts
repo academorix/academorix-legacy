@@ -37,7 +37,8 @@ describe("approval card labels", () => {
   }
 
   it("every button has a spoken label and grows with the text size", () => {
-    const buttons = card.split("<Button\n").slice(1);
+    // ACA-3100: the approve button is a BusyButton (spinner in place of its label while sending).
+    const buttons = card.split(/<(?:Busy)?Button\n/).slice(1);
     expect(buttons).toHaveLength(3);
     for (const b of buttons) {
       expect(b).toMatch(/accessibilityLabel=\{t\("mobile\.ai\.approval\.\w+A11y"/);

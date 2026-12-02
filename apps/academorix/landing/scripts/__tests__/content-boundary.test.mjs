@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const APPS = resolve(WEB, "..");
-const SCAN = [WEB, resolve(APPS, "studio")];
+const SCAN = [WEB, resolve(APPS, "cms")];
 const SKIP_DIRS = new Set([
   "node_modules",
   ".next",
@@ -32,8 +32,8 @@ const SKIP_DIRS = new Set([
 ]);
 const CONTENT_DIR = join(WEB, "src", "constants", "marketing", "content") + sep;
 const ALLOWED = new Set([
-  resolve(APPS, "studio", "scripts", "seed.ts"),
-  resolve(APPS, "studio", "scripts", "case-study-drafts.ts"),
+  resolve(APPS, "cms", "scripts", "seed.ts"),
+  resolve(APPS, "cms", "scripts", "case-study-drafts.ts"),
 ]);
 
 /** `content/local`, `content/docs/…`, `content/navigation`, `content/ar/…`, `content/ru/…`, `content/library/…` — by alias or relative path. */
@@ -61,7 +61,7 @@ function target(from, spec) {
   return spec;
 }
 
-test("nothing outside lib/marketing/content imports the fallback snapshot", () => {
+test("nothing outside src/constants/marketing/content imports the fallback snapshot", () => {
   const offenders = [];
   for (const root of SCAN) {
     for (const file of files(root)) {

@@ -2,8 +2,8 @@
  * Guardrail (CTO ruling, ACA-2546): a plan value is never typed into the landing's content. The trial
  * length, a plan's limits and allowances, the number of plans, the card fee, the founding offer's
  * terms and the plan currency are plan-value TOKENS (`{{plan:trial.days}}`,
- * `src/constants/marketing/prices/plan-tokens.ts`) that the content loader fills from the public catalogue,
- * with the plan tables in code as the fallback (`src/constants/marketing/prices/plan-values.ts`), the way a
+ * `src/constants/marketing/prices/plan-tokens.constant.ts`) that the content loader fills from the public catalogue,
+ * with the plan tables in code as the fallback (`src/constants/marketing/prices/plan-values.constant.ts`), the way a
  * price token is filled. So the Sanity seed carries tokens, never numbers.
  *
  * What this test holds:
@@ -45,11 +45,11 @@ const {
   planValue,
   resolvePlanText,
   resolvePlanValues,
-} = await import(`${P}/plan-tokens.ts`);
+} = await import(`${P}/plan-tokens.constant.ts`);
 const { codePlanValues, overlayPlanCatalogue, planValueTable } = await import(
-  `${P}/plan-values.ts`
+  `${P}/plan-values.constant.ts`
 );
-const facts = await import("../../src/functions/marketing/plan-facts.ts");
+const facts = await import("../../src/functions/marketing/plan-facts.function.ts");
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
   `${C}/local.constant.ts`
 );

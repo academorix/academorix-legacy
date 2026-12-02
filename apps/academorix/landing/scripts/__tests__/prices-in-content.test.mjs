@@ -37,19 +37,19 @@ const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
 );
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
-const { codePriceTable } = await import(`${P}/book.ts`);
-const { resolvePrices, resolveText, currencyFor } = await import(`${P}/resolve.ts`);
-const { PRICE_KEY, PRICE_TOKEN, tokensIn, collectTokens } = await import(`${P}/tokens.ts`);
+const { codePriceTable } = await import(`${P}/book.constant.ts`);
+const { resolvePrices, resolveText, currencyFor } = await import(`${P}/resolve.constant.ts`);
+const { PRICE_KEY, PRICE_TOKEN, tokensIn, collectTokens } = await import(`${P}/tokens.constant.ts`);
 // a region's opening date is a token of its own (ACA-2318, `scripts/__tests__/region-rollout.test.mjs`)
 const { resolveRollout, rolloutTokensIn } =
   await import("../../src/constants/marketing/regions/rollout.constant.ts");
 // a plan value (trial days, limits, fees, founding terms) is a token too (`scripts/__tests__/plan-tokens.test.mjs`)
-const { planTokensIn, resolvePlanValues } = await import(`${P}/plan-tokens.ts`);
-const { codePlanValues } = await import(`${P}/plan-values.ts`);
+const { planTokensIn, resolvePlanValues } = await import(`${P}/plan-tokens.constant.ts`);
+const { codePlanValues } = await import(`${P}/plan-values.constant.ts`);
 const PLAN_VALUES = codePlanValues();
-const { formatAmount, formatPrice } = await import(`${P}/money.ts`);
-const { PRICE_CURRENCIES } = await import(`${P}/currency.ts`);
-const { formatFeeBps } = await import(`${P}/percent.ts`);
+const { formatAmount, formatPrice } = await import(`${P}/money.constant.ts`);
+const { PRICE_CURRENCIES } = await import(`${P}/currency.constant.ts`);
+const { formatFeeBps } = await import(`${P}/percent.constant.ts`);
 
 const TABLE = codePriceTable(new Date());
 

@@ -42,7 +42,7 @@ import {
 } from "../company-name-rule.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ROOT = resolve(WEB, "..", "..");
+const ROOT = resolve(WEB, "..", "..", "..");
 const C = "../../src/constants/marketing/content";
 const { COMPANY_FACTS, LEGAL_CONTACT_EMAIL } =
   await import("../../../../../packages/academorix/domain/src/core/company-facts.ts");
@@ -57,12 +57,12 @@ const {
   legalHubIntro,
   legalTrustPage,
   legalV22VersionLine,
-} = await import(`${C}/docs/legal.ts`);
+} = await import(`${C}/docs/legal.constant.ts`);
 const { LEGAL_V1 } = await import(`${C}/docs/legal-v1.generated.ts`);
 const { LEGAL_V22 } = await import(`${C}/docs/legal-v22.generated.ts`);
 const { DEFAULT_LEGAL_SETTINGS, LEGAL_SETTINGS, isoDate, longDate, readLegalSettings } =
-  await import(`${C}/legal-version.ts`);
-const { isPinned } = await import(`${C}/legal-pin.ts`);
+  await import(`${C}/legal-version.constant.ts`);
+const { isPinned } = await import(`${C}/legal-pin.constant.ts`);
 const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { isLegalDraft } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);

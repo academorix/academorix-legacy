@@ -15,7 +15,7 @@ import { Text, View } from "react-native";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { acceptPlan, invitePreviewFailure } from "@/src/components/enrollment/invite-preview-model";
 import { GoalDateField } from "@/src/components/goals/goal-date-field";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
 import { Icon } from "@/src/components/ui/icon";
@@ -233,18 +233,18 @@ function InviteScreen({ token }: { token: string }) {
                         {plan.needsDateOfBirth ? (
                           <DateOfBirthField value={dateOfBirth} onChange={setDateOfBirth} />
                         ) : null}
-                        <Button
+                        <BusyButton
+                          busy={accept.isPending}
                           size="lg"
                           testID="join.accept"
                           accessibilityLabel={t("mobile.join.accept")}
                           isDisabled={busy || !plan.canAccept}
                           onPress={() => onAccept(inv.inviteId, plan.extra)}
                         >
-                          {accept.isPending ? <ButtonSpinner /> : null}
                           <Button.Label className="font-body-semibold">
                             {t("mobile.join.accept")}
                           </Button.Label>
-                        </Button>
+                        </BusyButton>
                         <Button
                           size="lg"
                           variant="secondary"

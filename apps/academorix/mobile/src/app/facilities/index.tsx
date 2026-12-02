@@ -25,7 +25,7 @@ import { useToast } from "@/src/functions/toast.function";
 import { useNow } from "@/src/components/coach/use-now";
 import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
@@ -256,18 +256,15 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
             {formatMoney(money(chosen.quote.totalMinor, chosen.quote.currency))}
             <Text className="text-muted">{t("mobile.facilities.vatNote")}</Text>
           </Text>
-          <Button
+          <BusyButton
+            busy={book.isPending}
             onPress={() => void confirm()}
             isDisabled={book.isPending || !online}
             className="min-h-11"
             accessibilityLabel={t("mobile.facilities.bookA11y")}
           >
-            {book.isPending ? (
-              <ButtonSpinner />
-            ) : (
-              <Button.Label>{t("mobile.facilities.book")}</Button.Label>
-            )}
-          </Button>
+            <Button.Label>{t("mobile.facilities.book")}</Button.Label>
+          </BusyButton>
           {!online ? (
             <Text testID="facilities.offline" className="font-body text-sm text-muted">
               {t("mobile.offline.needsConnection")}

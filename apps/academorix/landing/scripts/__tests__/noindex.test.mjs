@@ -32,7 +32,7 @@ const { match } = requireFromNext("next/dist/compiled/path-to-regexp");
 const { LOCALES, localePath } = await import("../../src/functions/i18n/locale.function.ts");
 const { docIndexing } = await import("../../src/functions/marketing/indexing.function.ts");
 const { TOKEN_ROUTES, isTokenPath } =
-  await import("../../src/functions/marketing/sitemap-rules.ts");
+  await import("../../src/functions/marketing/sitemap-rules.function.ts");
 const { listedPaths, pageDocs, shelfHubs } = await import("../sitemap-snapshot.mjs");
 
 const config = (await import(pathToFileURL(join(WEB, "next.config.mjs")).href)).default;
@@ -103,7 +103,7 @@ describe("token pages are noindex", () => {
       "auth/magic",
     ])
       assert.match(
-        read(`app/[locale]/${dir}/page.tsx`),
+        read(`src/app/[locale]/${dir}/page.tsx`),
         /export const generateMetadata = route\.generateMetadata;/,
         `${dir} does not export generateMetadata`,
       );
@@ -229,8 +229,14 @@ describe("marketing pages are not noindex", () => {
       ["src/components/pay/pay-route.tsx", "token page: the pay link"],
       ["src/components/share/share-route.tsx", "token page: the share link"],
       // ACA-2952 (v2 found them missing): the account deletion link and the live score link.
-      ["components/account-deletion/confirm-route.tsx", "token page: the account deletion link"],
-      ["components/scoreboard/scoreboard-route.tsx", "token page: the live score link"],
+      [
+        "src/components/account-deletion/confirm-route/confirm-route.tsx",
+        "token page: the account deletion link",
+      ],
+      [
+        "src/components/scoreboard/scoreboard-route/scoreboard-route.tsx",
+        "token page: the live score link",
+      ],
       [
         "src/components/land/routes/facts-route.tsx",
         "the facts page in a language whose headings are a draft",
@@ -246,12 +252,16 @@ describe("marketing pages are not noindex", () => {
       ["src/functions/marketing/indexing.function.ts", "the indexing rules (L2, L3)"],
     ]);
     const found = [];
-    for (const root of ["app", "components", "lib"]) {
+    for (const root of ["src", "components"]) {
       for (const entry of readdirSync(join(WEB, root), { recursive: true })) {
         const file = `${root}/${entry}`;
         if (!/\.(ts|tsx)$/.test(file)) continue;
         // Documents are data (checked above, by path); generated Sanity types are not code.
-        if (file.startsWith("lib/marketing/content/") || file.startsWith("lib/sanity/")) continue;
+        if (
+          file.startsWith("src/constants/marketing/content/") ||
+          file.startsWith("src/functions/sanity/")
+        )
+          continue;
         if (/\bindex:\s*false\b|\bnoIndex:\s*true\b/.test(read(file))) found.push(file);
       }
     }

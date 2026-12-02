@@ -66,7 +66,10 @@ const STAFF_HERO = ["staff-hero", "staff-hero-phone"];
 /** A generated live shot's file, as text. */
 const staffGenerated = (name) =>
   readFileSync(
-    new URL(`../lib/marketing/live-shots/generated/modules/${name}.ts`, import.meta.url),
+    new URL(
+      `../../src/constants/marketing/live-shots/generated/modules/${name}.constant.ts`,
+      import.meta.url,
+    ),
     "utf8",
   );
 const STAFF_PAGE = (() => {

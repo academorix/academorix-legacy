@@ -3,7 +3,8 @@ import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../../../../service-kit/authz";
 import { guard } from "../../../../../service-kit/errors";
-import { careFiles, variantKey } from "../services/bucket.service";
+import { variantKey } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow, type FileEntity } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

@@ -1,5 +1,5 @@
 -- Approvals the model can't fake, for writes an outside assistant asks for (ACA-2723, threat SA in
--- apps/academorix/docs/src/internal/security/threat-model-ai-surface.md; services/academorix/assistant/src/modules/ai_consent/functions/approvals/outside-store.ts).
+-- docs/security/threat-model-ai-surface.md; services/insights/assistant/approvals/outside-store.ts).
 --
 -- assistant_outside_approvals: one row per write an outside assistant (an MCP client) previewed and
 -- the person has to approve. The confirmation token the assistant holds is never stored here (only

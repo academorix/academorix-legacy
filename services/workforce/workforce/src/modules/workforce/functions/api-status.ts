@@ -28,7 +28,7 @@ import {
   StatusRow,
   type StatusEntity,
 } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import {
   autoStatus,
   clockState,

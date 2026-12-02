@@ -16,6 +16,7 @@ import {
 } from "./move-engine.function.mjs";
 
 import { loadTypescript } from "./services-resources.function.mjs";
+import { isFrozenRecordPath } from "./migration-record.function.mjs";
 
 const posix = (p) => p.split("\\").join("/");
 
@@ -84,6 +85,7 @@ export function rewritePathStrings(repo, table, { dryRun = false } = {}) {
     const rel = posix(relative(repo, p));
     return (
       rel === "docs" ||
+      isFrozenRecordPath(rel) || // an applied migration or a legal record is never rewritten
       (rel.startsWith("services/") && !rel.startsWith("services/scripts/")) ||
       rel.startsWith("docs/") ||
       rel.startsWith(".generated/structure/") ||

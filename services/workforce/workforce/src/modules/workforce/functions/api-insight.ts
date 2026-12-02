@@ -6,7 +6,7 @@ import type { WorkforceTaskState } from "../../../../../../platform/service-kit/
 import { guard } from "../../../../../../platform/service-kit/errors";
 import { assertModuleOn, inReach, loadVenueReach, managerCaller } from "./authz.function";
 import { LeaveRequestRow, ShiftRow, SwapRow, TaskRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import {
   hoursToPay as hoursOf,
   insightOf,

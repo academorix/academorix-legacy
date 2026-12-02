@@ -27,7 +27,7 @@ import {
 import { EVAL_MODELS, microUsd, pickModels } from "../models";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const golden = JSON.parse(readFileSync(resolve(here, "golden.json"), "utf8")) as GoldenSet;
+const golden = JSON.parse(readFileSync(resolve(here, "../golden.json"), "utf8")) as GoldenSet;
 const glm = EVAL_MODELS.find((m) => m.id === "zai.glm-4.7-flash")!;
 const haiku = EVAL_MODELS.find((m) => m.id === "eu.anthropic.claude-haiku-5-5")!;
 

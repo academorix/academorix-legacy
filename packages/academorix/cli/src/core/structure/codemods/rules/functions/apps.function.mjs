@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import { PATH_REGISTRIES } from "../../../functions/stale-paths.function.mjs";
+import { isFrozenRecordPath } from "../../../functions/migration-record.function.mjs";
 
 const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** A whole-unit move: an app or worker folder to its new folder (`apps/<old>` to `apps/<new>`, to `apps/<product>/<name>`, to `workers/<product>/<name>` or to `packages/<scope>/<name>`). */
@@ -45,6 +46,7 @@ const APPS_PRODUCTS = "packages/academorix/cli/src/config/structure/apps-product
 const INTERNAL_DOCS = ["apps/docs/src/internal/", "apps/academorix/docs/src/internal/"];
 
 export function skipFile(f) {
+  if (isFrozenRecordPath(f)) return true; // an applied migration or a legal record is never rewritten
   const home = INTERNAL_DOCS.find((h) => f.startsWith(h));
   if (home) return skipFile(`docs/${f.slice(home.length)}`);
   if (f === "pnpm-lock.yaml" || GENERATED.has(f)) return true; // the lockfile and the product map are made again

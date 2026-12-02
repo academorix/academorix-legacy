@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -20,12 +20,17 @@ describe("facilities' settings reads", () => {
   });
 
   it("pass only module prefixes to tenantValuesInternal in every facilities file", () => {
-    const files = readdirSync(__dirname).filter(
-      (f) => f.endsWith(".ts") && !f.endsWith(".test.ts"),
+    // Every folder of the service (encore.service.ts and src/), four levels above __tests__.
+    const service = join(__dirname, "../../../..");
+    const files = readdirSync(service, { recursive: true, encoding: "utf8" }).filter(
+      (f) =>
+        f.endsWith(".ts") &&
+        !f.endsWith(".test.ts") &&
+        !f.split(sep).some((d) => d === "__tests__" || d === "node_modules"),
     );
     const passed = files.flatMap((f) =>
       [
-        ...readFileSync(join(__dirname, f), "utf8").matchAll(
+        ...readFileSync(join(service, f), "utf8").matchAll(
           /tenantValuesInternal\(\{[^}]*?prefix:\s*([^,}\s]+)/g,
         ),
       ].map((m) => m[1] ?? ""),

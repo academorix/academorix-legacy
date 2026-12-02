@@ -21,7 +21,7 @@ import {
 } from "../../../database/entities/entities";
 import { purgeHandovers } from "../functions/handover-retention";
 import { onAccountErased } from "../listeners/member-erasure.listener";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 
 /*
  * ACA-1507, the shift handover at clock-out (HIGH: staff data, auth). Threat model: a colleague or a

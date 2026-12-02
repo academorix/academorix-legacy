@@ -5,7 +5,7 @@ import { files, medical, safety, scheduling } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
 import {
   setSessionTimes,

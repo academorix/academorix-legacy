@@ -98,7 +98,7 @@ vi.mock("../../../../platform/tenancy/src/infra/topics", () => ({
 }));
 vi.mock("../../../../platform/service-kit/errors", () => ({ guard: (fn: () => unknown) => fn() }));
 vi.mock("../../../../platform/service-kit/synthetic-auth", () => ({ authAs: (x: unknown) => x }));
-vi.mock("../../../../platform/files/src/modules/files/functions/audit-publish.function", () => ({
+vi.mock("../modules/safety/functions/audit-publish.function", () => ({
   recordSystemAudit: vi.fn(),
 }));
 vi.mock("../modules/read_model/services/core.service", () => ({ rememberTenant: async () => {} }));

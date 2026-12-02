@@ -1,4 +1,4 @@
-import { ageOn, isWithin } from "@academorix/domain";
+import { isWithin } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -32,6 +32,7 @@ import {
   recordsVideoConsent,
   trialVideoConsentWire,
 } from "../functions/trial-video-consent.function";
+import { trialistAgeOn } from "../functions/trialist-age.function";
 import { gate } from "../../people/functions/gate.function";
 
 /*
@@ -159,7 +160,7 @@ export function candidateView(
     teamId: t.id,
     teamName: t.name,
     startsAt: s.startsAt.toISOString(),
-    child: { ...c.child, age: ageOn(c.child.dateOfBirth, now) },
+    child: { ...c.child, age: trialistAgeOn(c.child.dateOfBirth, now) },
     guardian: run
       ? {
           name: `${c.guardian.firstName} ${c.guardian.lastName}`,

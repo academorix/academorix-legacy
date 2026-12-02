@@ -170,7 +170,28 @@ describe("the safety lines over a spec (threat SL)", () => {
         "service_never",
       ],
       [{ source: "services/platform/ocr/src/modules/ocr/actions/api.action.ts" }, "service_never"],
-      [{ key: "ocr.getJob" }, "identity_document"],
+      // ACA-2958 C5: Window B moved marketing and identity (and messaging, above) out of the folders
+      // the list named; keyed by Encore service name, their tools are refused on the new folders,
+      // and by key wherever a folder goes next.
+      [
+        {
+          source:
+            "services/academorix/marketing/src/modules/campaigns/actions/api-campaigns.action.ts",
+        },
+        "service_never",
+      ],
+      [
+        { source: "services/id/identity/src/modules/security/actions/security.action.ts" },
+        "service_never",
+      ],
+      [{ key: "messaging.threads" }, "service_never"],
+      [{ key: "marketing.siteNews" }, "service_never"],
+      [{ key: "identity.academySignIns" }, "service_never"],
+      [{ key: "support.tickets" }, "service_never"],
+      // The ocr service's own key is refused by its service name first (ACA-2958 C5); the same
+      // job under another service's key is still an identity document.
+      [{ key: "ocr.getJob" }, "service_never"],
+      [{ key: "files.ocrJob" }, "identity_document"],
       [{ path: "/ocr/jobs/:id" }, "identity_document"],
       [{ key: "finance.payrollRun" }, "payroll_or_bank"],
       [{ key: "finance.staffBankDetails" }, "payroll_or_bank"],

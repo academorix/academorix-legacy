@@ -1054,17 +1054,18 @@ terms and locations, the transfer basis, and the consent wording are on file.
 
 ## 16a. Gaps found on 2 Dec 2026, for Triage
 
-Each gap was found by reading the code at `8f4ed9f84c`. None is fixed in this change: they go to Triage, and only
-the CTO promotes one.
+Each gap was found by reading the code at `8f4ed9f84c`. None is fixed in this change except the two wording nits,
+G4 and G6, whose comments are corrected in a follow-up commit on the same branch (ACA-3153). The rest go to
+Triage, and only the CTO promotes one.
 
 | # | Row | Gap | Kind | Why it matters |
 | --- | --- | --- | --- | --- |
 | G1 | R4 to R7, R9 | `senderHash` stores a channel link's sender as plain SHA-256 over the channel and the id (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels-rule.ts:393-397`), not as a keyed hash (the 29 Nov note in R4 asked for the `PhoneHashKey` keyed hash). | Privacy (personal data of adults: phone numbers, addresses) | A phone number space is small enough to enumerate, so a stored hash can be matched back to the number. Must be fixed before a chat channel is turned on for production; the channels are off and refused today, so nothing is exposed now. |
 | G2 | R4 | Meta's place for the WhatsApp Cloud API is `unconfirmed` on the processor register (`packages/academorix/domain/src/core/platform/processors.ts:252-265`). | Launch item; fails closed | The region check refuses every WhatsApp turn until the place is confirmed (ACA-1088). |
 | G3 | R5, R6, R7 | Telegram, the Apple messaging service provider and the assistant's inbound mail provider have no row on the processor register (`services/platform/ai/src/modules/ai/functions/residency-rule.ts:194-218` names the keys). | Launch item; fails closed | The region check refuses every turn on those channels until each provider is added with its place. |
-| G4 | R9 | The header of `services/academorix/assistant/src/modules/data_lifecycle/actions/thread-retention.action.ts:22-24` says the working-copy window may go up to 365 days; `RETENTION_WINDOWS` caps it at 90. | Wording nit | The code is right; a reader of the comment could think in-app conversations may be kept a year. |
+| G4 | R9 | The header of `services/academorix/assistant/src/modules/data_lifecycle/actions/thread-retention.action.ts:22-24` says the working-copy window may go up to 365 days; `RETENTION_WINDOWS` caps it at 90. | Wording nit | The code is right; a reader of the comment could think in-app conversations may be kept a year. Comment corrected (ACA-3153). |
 | G5 | R11 | No lawful basis is recorded for the anonymous public help chat, which is on in staging and production. | Privacy (documentation) | A visitor's free text, possibly a child's, reaches a model under no basis this addendum or the 25 Nov one names. For the owner to choose a basis, and counsel to confirm after launch. |
-| G6 | R11 | The header of `services/academorix/assistant/src/modules/help/actions/public-help.action.ts:27-36` says the public help chat is off everywhere; its flag is on in staging and production. | Wording nit | Repeated by the 29 Nov draft of this addendum; corrected here. |
+| G6 | R11 | The header of `services/academorix/assistant/src/modules/help/actions/public-help.action.ts:27-36` says the public help chat is off everywhere; its flag is on in staging and production. | Wording nit | Repeated by the 29 Nov draft of this addendum; corrected here. Comment corrected (ACA-3153). |
 
 **Promotion view (for the CTO).** G1 touches personal data but no child data and no consent, and nothing is
 exposed while the channels are off and refused, so it does not meet the promotion rule today; it becomes a blocker

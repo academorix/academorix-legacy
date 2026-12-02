@@ -314,6 +314,7 @@ test("the scripts the owner runs on a Mac use nothing newer than bash 3.2", () =
     "sync.sh",
     "lib.sh",
     "sync-to-encore.sh",
+    "sync-to-selfhost-ssm.sh",
     "sync-to-worker.sh",
     "sync-to-eas.sh",
     "sync-to-github.sh",

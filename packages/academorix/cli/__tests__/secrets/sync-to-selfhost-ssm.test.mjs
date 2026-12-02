@@ -1,0 +1,353 @@
+// sync-to-selfhost-ssm.sh (ACA-3137) with fake `infisical` and `aws` on PATH and fake values only: a value reaches
+// `aws ssm put-parameter` on stdin and never in any argv, environment or output; an empty or absent value is skipped
+// and reported missing; --check calls describe-parameters only (no GetParameter, no Infisical); --dry-run calls
+// nothing; a wrong stage, a foreign AWS profile / region, xtrace and an undeclared name are refused before any read.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const SCRIPT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../src/core/scripts/secrets/sync-to-selfhost-ssm.sh",
+);
+const ROOT = spawnSync("git", ["rev-parse", "--show-toplevel"], {
+  cwd: dirname(SCRIPT),
+  encoding: "utf8",
+}).stdout.trim();
+
+// Real declared names (the script reads them from services/ at this commit); the fakes decide what each holds.
+const A = "StripeSecretKey";
+const B = "TwilioAuthToken";
+const EMPTY = "ResendApiKey";
+const ABSENT = "SesSecretAccessKey";
+const FAILS = "WhatsAppAppSecret";
+const VALUES = {
+  [A]: "fake-value-A-for-tests-only-0123456789abcdef",
+  [B]: "fake-value-B-for-tests-only-line1\nline2-0123456789",
+  [FAILS]: "fake-value-F-for-tests-only-0123456789abcdef",
+};
+const ALL_VALUES = Object.values(VALUES);
+
+const dir = mkdtempSync(join(tmpdir(), "sync-to-selfhost-ssm-test-"));
+after(() => rmSync(dir, { recursive: true, force: true }));
+const bin = join(dir, "bin");
+mkdirSync(bin);
+const fake = (name, body) => {
+  writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`);
+  chmodSync(join(bin, name), 0o755);
+};
+
+// Each fake logs its argv (one call per line, args joined by |) and its whole environment.
+// infisical: `secrets … -o json` lists FAKE_PRESENT; `secrets get NAME …` prints the value from FAKE_VALUES_DIR/NAME.
+fake(
+  "infisical",
+  `printf 'infisical|%s\\n' "$(IFS='|'; echo "$*")" >> "$FAKE_ARGV"
+env >> "$FAKE_ENV"
+if [[ "$2" == get ]]; then
+  [[ -f "$FAKE_VALUES_DIR/$3" ]] || { echo "Secret not found" >&2; exit 1; }
+  cat "$FAKE_VALUES_DIR/$3"
+  exit 0
+fi
+printf '['; sep=""; for n in $FAKE_PRESENT; do printf '%s{"secretKey":"%s"}' "$sep" "$n"; sep=","; done; printf ']'`,
+);
+// aws: put-parameter keeps what came on stdin in FAKE_STDIN_DIR/<last path part>; a name in FAKE_AWS_FAIL is refused;
+// describe-parameters prints FAKE_SSM_NAMES tab-separated (as --output text does).
+fake(
+  "aws",
+  `printf 'aws|%s\\n' "$(IFS='|'; echo "$*")" >> "$FAKE_ARGV"
+env >> "$FAKE_ENV"
+case "$2" in
+  put-parameter)
+    name=""; prev=""
+    for a in "$@"; do [[ "$prev" == --name ]] && name="$a"; prev="$a"; done
+    base="\${name##*/}"
+    if [[ " $FAKE_AWS_FAIL " == *" $base "* ]]; then
+      cat >/dev/null
+      echo "An error occurred (AccessDeniedException) when calling the PutParameter operation" >&2
+      exit 254
+    fi
+    cat > "$FAKE_STDIN_DIR/$base"
+    echo '{"Version": 1, "Tier": "Standard"}'
+    ;;
+  describe-parameters)
+    printf '%s' "$FAKE_SSM_NAMES" | tr ' ' '\\t'; echo ;;
+  *) echo "unexpected aws call" >&2; exit 99 ;;
+esac`,
+);
+
+function run(
+  args,
+  { values = {}, present = [], awsFail = [], ssm = [], env = {}, bash = [] } = {},
+) {
+  const runDir = mkdtempSync(join(dir, "run-"));
+  const valuesDir = join(runDir, "values");
+  const stdinDir = join(runDir, "stdin");
+  mkdirSync(valuesDir);
+  mkdirSync(stdinDir);
+  for (const [name, value] of Object.entries(values)) writeFileSync(join(valuesDir, name), value);
+  const argvLog = join(runDir, "argv");
+  const envLog = join(runDir, "env");
+  writeFileSync(argvLog, "");
+  writeFileSync(envLog, "");
+  const r = spawnSync("bash", [...bash, SCRIPT, ...args], {
+    cwd: ROOT,
+    encoding: "utf8",
+    env: {
+      PATH: `${bin}:${process.env.PATH}`,
+      HOME: runDir,
+      INFISICAL_PROJECT_ID: "fake-project",
+      FAKE_ARGV: argvLog,
+      FAKE_ENV: envLog,
+      FAKE_VALUES_DIR: valuesDir,
+      FAKE_STDIN_DIR: stdinDir,
+      FAKE_PRESENT: present.join(" "),
+      FAKE_AWS_FAIL: awsFail.join(" "),
+      FAKE_SSM_NAMES: ssm.join(" "),
+      ...env,
+    },
+  });
+  const out = `${r.stdout}${r.stderr}`;
+  const argv = readFileSync(argvLog, "utf8");
+  const childEnv = readFileSync(envLog, "utf8");
+  for (const v of ALL_VALUES) {
+    for (const piece of v.split("\n")) {
+      assert.equal(out.includes(piece), false, "a value was printed");
+      assert.equal(argv.includes(piece), false, "a value was on a command line");
+      assert.equal(childEnv.includes(piece), false, "a value was in a child's environment");
+    }
+  }
+  const stdin = Object.fromEntries(
+    readdirSync(stdinDir).map((f) => [f, readFileSync(join(stdinDir, f), "utf8")]),
+  );
+  return { ...r, out, argv, calls: argv.split("\n").filter(Boolean), stdin };
+}
+
+test("the script exists and parses (bash -n)", () => {
+  assert.ok(existsSync(SCRIPT));
+  const r = spawnSync("bash", ["-n", SCRIPT], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test("a missing or wrong stage is refused before anything is called", () => {
+  for (const args of [
+    [],
+    ["--stage"],
+    ["--stage", "prod"],
+    ["--stage", "dev"],
+    ["--stage", "Production"],
+    ["--stage=stage"],
+  ]) {
+    const r = run(args);
+    assert.equal(r.status, 2, `${args.join(" ")}: ${r.out}`);
+    assert.equal(r.argv, "", "no infisical or aws call");
+  }
+  assert.match(
+    run(["--stage", "prod"]).stderr,
+    /refused: stage 'prod' is not staging or production/,
+  );
+});
+
+test("a foreign AWS profile or region, xtrace, allexport, an unknown option or an undeclared name is refused", () => {
+  const values = { [A]: VALUES[A] };
+  const present = [A];
+  for (const env of [
+    { AWS_PROFILE: "default" },
+    { AWS_DEFAULT_PROFILE: "other" },
+    { AWS_REGION: "eu-central-1" },
+    { AWS_DEFAULT_REGION: "us-east-1" },
+  ]) {
+    const r = run(["--stage", "staging", A], { values, present, env });
+    assert.equal(r.status, 2, `${JSON.stringify(env)}: ${r.out}`);
+    assert.equal(r.argv, "");
+  }
+  // The right profile / region in the environment is fine.
+  const ok = run(["--stage", "staging", A], {
+    values,
+    present,
+    env: { AWS_PROFILE: "ks-admin", AWS_REGION: "me-central-1" },
+  });
+  assert.equal(ok.status, 0, ok.out);
+
+  for (const bash of [["-x"], ["-a"]]) {
+    const r = run(["--stage", "staging", A], { values, present, bash });
+    assert.equal(r.status, 2, `${bash}: ${r.out}`);
+    assert.equal(r.argv, "");
+  }
+  const so = run(["--stage", "staging", A], { values, present, env: { SHELLOPTS: "xtrace" } });
+  assert.equal(so.status, 2, so.out);
+  assert.equal(so.argv, "");
+
+  for (const args of [
+    ["--stage", "staging", "--force"],
+    ["--stage", "staging", "NotARealSecretName"],
+    ["--stage", "staging", "bad-name"],
+    ["--stage", "staging", "--check", "--dry-run"],
+  ]) {
+    const r = run(args, { values, present });
+    assert.equal(r.status, 2, `${args.join(" ")}: ${r.out}`);
+    assert.equal(r.argv, "");
+  }
+});
+
+test("staging: values reach put-parameter on stdin only; empty and absent are missing; a refused write fails the run", () => {
+  const r = run(["--stage", "staging", A, B, EMPTY, ABSENT, FAILS], {
+    values: { ...VALUES, [EMPTY]: "" },
+    present: [A, B, EMPTY, FAILS],
+    awsFail: [FAILS],
+  });
+  assert.equal(r.status, 1, r.out);
+  assert.deepEqual(
+    r.stdin,
+    { [A]: VALUES[A], [B]: VALUES[B] },
+    "exactly the value, no newline added",
+  );
+
+  const puts = r.calls.filter((c) => c.startsWith("aws|ssm|put-parameter|"));
+  assert.equal(puts.length, 3, "A, B and the refused one; never the empty or absent names");
+  for (const c of puts) {
+    const a = c.split("|");
+    const at = (flag) => a[a.indexOf(flag) + 1];
+    assert.equal(at("--profile"), "ks-admin");
+    assert.equal(at("--region"), "me-central-1");
+    assert.equal(at("--type"), "SecureString");
+    assert.equal(at("--value"), "file:///dev/stdin");
+    assert.equal(at("--tier"), "Intelligent-Tiering");
+    assert.ok(a.includes("--overwrite"));
+    assert.equal(a.includes("--key-id"), false, "staging uses the default SSM key");
+    assert.match(at("--name"), /^\/academorix\/selfhost\/staging\/secrets\/[A-Za-z0-9_]+$/);
+  }
+  assert.ok(r.calls.some((c) => c.includes(`--name|/academorix/selfhost/staging/secrets/${A}|`)));
+  assert.equal(
+    r.calls.filter((c) => c.startsWith("aws|") && !c.startsWith("aws|ssm|put-parameter|")).length,
+    0,
+  );
+  // Infisical: staging env, /services/backend, the listing then one get per present name.
+  assert.ok(
+    r.calls.some(
+      (c) =>
+        c ===
+        `infisical|secrets|get|${A}|--projectId=fake-project|--env=staging|--path=/services/backend|--plain|--silent`,
+    ),
+  );
+  assert.equal(
+    r.calls.some((c) => c.startsWith(`infisical|secrets|get|${ABSENT}|`)),
+    false,
+  );
+
+  assert.match(
+    r.stdout,
+    /done: 2 set, 2 missing in Infisical staging:\/services\/backend, 1 failed/,
+  );
+  assert.match(r.stdout, new RegExp(`^  set      ${A}$`, "m"));
+  assert.match(r.stdout, new RegExp(`^  set      ${B}$`, "m"));
+  assert.match(r.stdout, new RegExp(`^  missing  ${EMPTY}$`, "m"));
+  assert.match(r.stdout, new RegExp(`^  missing  ${ABSENT}$`, "m"));
+  assert.match(r.stdout, new RegExp(`^  failed   ${FAILS}$`, "m"));
+  assert.match(r.stdout, new RegExp(`fail ${FAILS}  \\(access denied;`));
+});
+
+test("production reads Infisical prod and encrypts with the data key; a clean run exits 0", () => {
+  const r = run(["--stage", "production", A, B, EMPTY], {
+    values: { ...VALUES, [EMPTY]: "" },
+    present: [A, B, EMPTY],
+  });
+  assert.equal(r.status, 0, "missing names alone do not fail the run");
+  assert.deepEqual(r.stdin, { [A]: VALUES[A], [B]: VALUES[B] });
+  for (const c of r.calls.filter((call) => call.startsWith("aws|"))) {
+    assert.match(c, /\|--key-id\|alias\/academorix-shp-data\|/);
+    assert.match(c, /\|--name\|\/academorix\/selfhost\/production\/secrets\//);
+  }
+  assert.ok(
+    r.calls.some((c) => c.startsWith(`infisical|secrets|get|${A}|`) && c.includes("|--env=prod|")),
+  );
+  assert.match(r.stdout, /done: 2 set, 1 missing in Infisical prod:\/services\/backend, 0 failed/);
+});
+
+test("a failed AWS sign-in stops at the first name and fails the rest", () => {
+  fake(
+    "aws-expired",
+    `cat >/dev/null; echo "Error loading SSO Token: Token for ks-admin does not exist" >&2; exit 255`,
+  );
+  const shim = join(dir, "bin-expired");
+  mkdirSync(shim, { recursive: true });
+  writeFileSync(
+    join(shim, "aws"),
+    `#!/usr/bin/env bash\nexec "${join(bin, "aws-expired")}" "$@"\n`,
+  );
+  chmodSync(join(shim, "aws"), 0o755);
+  const r = run(["--stage", "staging", A, B], {
+    values: VALUES,
+    present: [A, B],
+    env: { PATH: `${shim}:${bin}:${process.env.PATH}` },
+  });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.stdout, /done: 0 set, 0 missing .*, 2 failed/);
+  assert.match(r.stderr, /aws sso login --profile ks-admin/);
+  assert.equal(
+    r.calls.filter((c) => c.startsWith(`infisical|secrets|get|${B}|`)).length,
+    0,
+    "stopped",
+  );
+});
+
+test("--check uses describe-parameters only and lists the names not yet in SSM", () => {
+  const prefix = "/academorix/selfhost/production/secrets/";
+  const some = run(["--stage", "production", "--check", A, B, EMPTY], { ssm: [`${prefix}${A}`] });
+  assert.equal(some.status, 1, some.out);
+  assert.equal(some.calls.length, 1, some.argv);
+  assert.equal(
+    some.calls[0],
+    `aws|ssm|describe-parameters|--profile|ks-admin|--region|me-central-1|--parameter-filters|Key=Name,Option=BeginsWith,Values=${prefix}|--query|Parameters[].Name|--output|text`,
+  );
+  assert.match(some.stdout, /check: 1 present, 2 missing/);
+  assert.match(some.stdout, new RegExp(`^  missing  ${B}$`, "m"));
+  assert.match(some.stdout, new RegExp(`^  missing  ${EMPTY}$`, "m"));
+  assert.doesNotMatch(some.stdout, new RegExp(`missing  ${A}$`, "m"));
+
+  const all = run(["--check", "--stage", "staging", A], {
+    ssm: [`/academorix/selfhost/staging/secrets/${A}`],
+  });
+  assert.equal(all.status, 0, all.out);
+  assert.equal(
+    all.calls.every((c) => c.startsWith("aws|ssm|describe-parameters|")),
+    true,
+  );
+  assert.match(all.stdout, /check: 1 present, 0 missing/);
+});
+
+test("--dry-run names what would be set and calls nothing", () => {
+  const one = run(["--stage", "staging", "--dry-run", A]);
+  assert.equal(one.status, 0, one.out);
+  assert.equal(one.argv, "");
+  assert.match(
+    one.stdout,
+    new RegExp(`would set  ${A}  ->  ssm /academorix/selfhost/staging/secrets/${A}`),
+  );
+  assert.match(one.stdout, /dry run: 1 names; nothing read, nothing written/);
+
+  const every = run(["--stage", "production", "--dry-run"]);
+  assert.equal(every.status, 0, every.out);
+  assert.equal(every.argv, "");
+  const n = Number(/dry run: (\d+) names/.exec(every.stdout)?.[1]);
+  assert.ok(n > 50, `every declared secret is listed (${n})`);
+  assert.match(every.stdout, /from Infisical prod:\/services\/backend/);
+});
+
+test("writes are refused in CI", () => {
+  const r = run(["--stage", "staging", A], { values: VALUES, present: [A], env: { CI: "1" } });
+  assert.equal(r.status, 2, r.out);
+  assert.equal(r.argv, "");
+});

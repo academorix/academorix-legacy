@@ -38,6 +38,9 @@ export const COMMUNITY_ROUTE_SERVES = {
   communityFeed: fits<Serves<Wire<"communityFeed">, Out<"communityFeed">>>(true),
   communityAlbum: fits<Serves<Wire<"communityAlbum">, Out<"communityAlbum">>>(true),
   communityPost: fits<Serves<Wire<"communityPost">, Out<"communityPost">>>(true),
+  communitySpaces: fits<Serves<Wire<"communitySpaces">["spaces"], Out<"communitySpaces">>>(true),
+  communitySpace: fits<Serves<Wire<"communitySpace">, Out<"communitySpace">>>(true),
+  setPostPin: fits<Serves<Wire<"setPostPin">, Out<"setPostPin">>>(true),
   communityStories: fits<Serves<Wire<"communityStories">["groups"], Out<"communityStories">>>(true),
   communityTaggable:
     fits<Serves<Wire<"communityTaggable">["athletes"], Out<"communityTaggable">>>(true),

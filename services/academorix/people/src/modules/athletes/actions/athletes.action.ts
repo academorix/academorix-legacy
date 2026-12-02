@@ -99,6 +99,7 @@ import { markSweepDue } from "../../crm/functions/shared.function";
 import { inviteGuardians } from "../../family_invites/actions/invites.action";
 import { assertAthleteRoom } from "../functions/plan-limits.function";
 import { getOrm } from "../../../database/orm";
+import { withListExtras } from "../services/list-extras.service";
 import {
   adminRow,
   athleteEligibility,
@@ -183,7 +184,7 @@ export const listAthletes = api(
             ).refs[0]?.publicId ?? null)
           : null;
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const read = await withTenant(orm, a, async (em) => {
         const status = req.status ?? "not_archived";
         const where: Record<string, unknown> = {};
         if (status === "not_archived") where.status = { $ne: "archived" };
@@ -228,10 +229,12 @@ export const listAthletes = api(
             );
           start = i + 1;
         }
-        const items = rows.slice(start, start + limit);
-        const last = items.at(-1);
+        const page = rows.slice(start, start + limit);
+        const last = page.at(-1);
+        const scopes = new Map(athletes.map((x) => [x.id as string, x.scopePath as string]));
         return {
-          items,
+          page,
+          scopes,
           nextCursor:
             start + limit < rows.length && last
               ? encodeCursor({ k: last.athlete.lastName, id: last.athlete.id })
@@ -239,6 +242,10 @@ export const listAthletes = api(
           total: rows.length,
         };
       });
+      // Next session and the late-fee chip (ACA-2678) ride on the page only, best effort, after the
+      // database work: two service calls never hold the list's transaction open.
+      const items = await withListExtras(a, read.page, (id) => read.scopes.get(id));
+      return { items, nextCursor: read.nextCursor, total: read.total };
     }),
 );
 

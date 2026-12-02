@@ -107,6 +107,8 @@ export interface AssistantWhatsAppInboundV1 {
   reply?: AssistantWhatsAppReply | null;
   /** The Meta id of the assistant's message this answers, when Meta names one (ACA-2734). */
   contextMessageId?: string | null;
+  /** ACA-2735: Meta marked the message forwarded; the adapter offers that turn no write. */
+  forwarded?: boolean;
   /** Meta's time for the message. */
   sentAt: string;
   receivedAt: string;

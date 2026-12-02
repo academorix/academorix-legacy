@@ -1,4 +1,4 @@
-import type { ModuleKey } from "@academorix/api";
+import type { ActionAiDeclaration, ModuleKey } from "@academorix/api";
 import type { ActionRisk, AddOnId } from "@academorix/domain";
 
 import type { ExportRef } from "./declaration";
@@ -89,4 +89,21 @@ export interface ActionMeta {
   /** Its effect tags; the MCP manifest adds the ones it can derive (`irreversible` makes a tool destructive). */
   effects?: readonly ActionEffect[];
   tool?: ActionToolMeta;
+  /**
+   * Listed in the public API (ACA-2743): `pnpm academorix gen openapi`
+   * (packages/academorix/cli/src/core/scripts/deploy/openapi.mjs) writes an OpenAPI 3.1 operation
+   * for it into apps/academorix/docs/src/content/api/openapi.public.generated.json, which the Help Centre
+   * serves at /openapi.json, and `pnpm academorix api compat` then refuses its removal or a change
+   * of its method, path or authentication. The generator refuses the mark on an internal, operator
+   * or sensitive endpoint, a special-category service, a never-line of the safety lines, an L4 or
+   * unread risk, or an argument that names an academy or a scope. It writes nothing into the
+   * generated wrapper.
+   */
+  public?: true;
+  /**
+   * The AI declaration of ADR 0084 section 4.1 (`ActionMeta.tool` grown into `meta.ai`): the
+   * assistant registry is generated from it by `academorix gen contributions`. Literals only;
+   * `default` is always false, and gen refuses a block the never-tool lists refuse.
+   */
+  ai?: ActionAiDeclaration;
 }

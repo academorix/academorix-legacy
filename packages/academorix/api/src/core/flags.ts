@@ -2779,6 +2779,90 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
     note: "The Branded store app (the academy's own app in the Apple and Google stores) shows Coming in the Apps store while this is off.",
   },
+  /**
+   * ADR 0084 section 5 (ACA-2961, wave 0): the visible contribution ids in `GET /me/config`. Off =
+   * the Member Config carries no visible ids and every shell renders none of a moved kind's
+   * contributed items (it fails closed; its chrome still renders). On in staging so wave 0 can be
+   * verified there; off in production until the owner's yes after that verify. No non-HIGH wave
+   * (5, 9, 10, 12) lands in production before this is on there. Global: one answer for every
+   * academy (the per-academy switch is each wave's `contributions.<product>`).
+   */
+  "config.visibleContributions": onInStagingOnly(
+    "Module contributions: visible ids in the member config",
+    false,
+  ),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `platform` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.platform": offEverywhere("Module contributions: the platform wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `id` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.id": offEverywhere("Module contributions: the id wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `academorix` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.academorix": offEverywhere("Module contributions: the academorix wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `pay` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.pay": offEverywhere("Module contributions: the pay wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `care` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.care": offEverywhere("Module contributions: the care wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `vision` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.vision": offEverywhere("Module contributions: the vision wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `studio` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.studio": offEverywhere("Module contributions: the studio wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `competitions` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.competitions": offEverywhere("Module contributions: the competitions wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `desk` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.desk": offEverywhere("Module contributions: the desk wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `showcase` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.showcase": offEverywhere("Module contributions: the showcase wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `community` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.community": offEverywhere("Module contributions: the community wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `workforce` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.workforce": offEverywhere("Module contributions: the workforce wave", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

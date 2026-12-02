@@ -106,7 +106,7 @@ async function requireMileageOn(a: Caller): Promise<void> {
 
 /** The academy's mileage settings (defaults: rate 0, no category). */
 async function loadPolicy(tenantId: string): Promise<{ rate: number; categoryId: string | null }> {
-  const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "finance.mileage." });
+  const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "finance." });
   const v = (k: string) => entries.find((e) => e.key === k)?.value;
   const rate = checkMileageRate(v(KEYS.rate)) ?? 0;
   const cat = v(KEYS.category);

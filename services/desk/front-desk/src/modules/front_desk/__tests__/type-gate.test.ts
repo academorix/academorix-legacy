@@ -46,7 +46,8 @@ describe("front-desk type gate: which endpoints it covers", () => {
   it("every exposed front-desk endpoint, generated or by hand, calls the gate", () => {
     const files = moduleFiles("frontDesk");
     expect(endpointsGatedAs(files, "frontDesk")).toEqual(exposedEndpoints(files));
-    expect(exposedEndpoints(files)).toHaveLength(28);
+    // 29: the 28 before plus `receptionScreen` (L-C1, ACA-1452), which calls the same gate.
+    expect(exposedEndpoints(files)).toHaveLength(29);
   });
 });
 

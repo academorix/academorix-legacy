@@ -63,8 +63,11 @@ export const AI_LIMIT_SETTING = {
   perDay: "ai.limits.perDay",
 } as const;
 
-/** The settings prefix both keys share (one read per request). */
-export const AI_LIMIT_SETTING_PREFIX = "ai.limits.";
+/**
+ * The settings prefix the keys are read under (one read per request): the `ai.` module prefix,
+ * because `tenantValuesInternal` refuses a longer one; {@link academyLimitOverride} picks its keys.
+ */
+export const AI_LIMIT_SETTING_PREFIX = "ai.";
 
 /**
  * The validator of one policy number: a whole number from 1 up to the platform's default. A higher

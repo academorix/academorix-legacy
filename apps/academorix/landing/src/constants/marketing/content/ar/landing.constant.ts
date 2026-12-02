@@ -10,7 +10,7 @@ export const STRINGS: Record<string, string> = {
   "Open dashboard": "افتح لوحة التحكم",
   "Learn more": "اعرف المزيد",
   "Start a 15-day free trial with every Pro feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
-    "ابدأ تجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية ودون بطاقة دفع، أو شاهد أكاديموريكس مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
+    "ابدأ تجربة مجانية لمدة 15 يومًا بكل مزايا خطة Pro ودون بطاقة دفع، أو شاهد أكاديموريكس مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
   "Academies on Academorix": "أكاديميات تعمل على أكاديموريكس",
 
   // Solutions menu previews (real screens)

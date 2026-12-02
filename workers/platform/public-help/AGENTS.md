@@ -26,7 +26,10 @@ Read `README.md` and ADR 0083 section 6 with the S4 addendum first.
    owner's). `__tests__/config.test.ts` keeps the Worker dark (no route, no workers.dev) and
    fails on any other placeholder.
 8. **The retrieval eval runs on the CTO's login.** Agents run `eval:retrieval -- --check` or
-   `-- --fake` only (no cloud call); the eval Worker (`eval/`) is never deployed.
+   `-- --fake` only (no cloud call); the eval Worker (`eval/`) is never deployed. When
+   `eval:due` (`pnpm academorix check public-help-eval`) fails, the eval is due: hand the command it
+   prints to the CTO. Never edit `eval/last-eval.json` by hand, never write a baseline over a
+   record, and never raise the thresholds in `eval/manifest.ts` to make the check pass (ACA-2994).
 9. **The embedding model is `@cf/baai/bge-m3`** (ADR 0083 A2 outcome, 1 Dec 2026), set on the AI
    Search instances. Changing it means a new eval run and an ADR note, not a config edit.
 

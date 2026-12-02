@@ -12,7 +12,7 @@ export const STRINGS: Record<string, string> = {
   // Hero
   "Academorix for academy groups and authorities": "أكاديموريكس لمجموعات الأكاديميات والهيئات",
   [`One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record is stored ${DL_EN.short}.`]: `منظمة واحدة فوق كل أكاديمية وفرع تديره. الأرقام تُجمع عبرها، وتحتفظ كل أكاديمية بسجلاتها، وكل سجل مخزّن ${DL_AR.short}.`,
-  "Academorix for Enterprise": "أكاديموريكس للمؤسسات",
+  "Academorix for Enterprise": "أكاديموريكس لخطة Enterprise",
   "Groups, federations and authorities": "المجموعات والاتحادات والهيئات",
   "Security and residency": "الأمان وموقع البيانات",
   "Roll-up, sample data. Elite Sports Group: 616 active athletes and AED 18,682.00 collected, with SAR 7,950.00 on its own line. Under it three academies: Elite Sports Academy, UAE, 3 branches, 412 athletes, in AED; Elite Sports Riyadh, Saudi Arabia, 180 athletes, in its own currency, SAR; Elite Sports Abu Dhabi, in set-up mode, 24 athletes, not yet counted in money.":
@@ -235,7 +235,7 @@ export const STRINGS: Record<string, string> = {
     "عرض على المجموعة التجريبية، أو على هيئة خيالية للاتحادات.",
   "A set-up plan in the product's order: organization, academies, staff, imports, payments, website.":
     "خطة إعداد بترتيب المنتج: المنظمة، الأكاديميات، الفريق، الاستيراد، المدفوعات، الموقع.",
-  "The Enterprise plan in short": "خطة المؤسسات باختصار",
+  "The Enterprise plan in short": "خطة Enterprise باختصار",
   Capacity: "السعة",
   "{{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies}} academies, more as agreed":
     "{{plan:enterprise.athletes}} رياضي و{{plan:enterprise.academies}} أكاديميات، والمزيد حسب الاتفاق",

@@ -7,7 +7,7 @@ export const STRINGS: Record<string, string> = {
   // Hero and plan picker
   "A bill you can read first": "فاتورة تقرؤها قبل أن تبدأ",
   "Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start {{plan:trial.days}} days of every Pro feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.":
-    "التسعير لكل مقعد يحوّل كل مدرّب جديد وكل شهر مزدحم إلى مفاجأة. خطط أكاديموريكس تختلف بالحجم فقط: حرّك المؤشر، شاهد الفاتورة، ثم ابدأ {{plan:trial.days}} يوما بكل مزايا الخطة الاحترافية. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور، وموقعا إلكترونيا للأكاديمية.",
+    "التسعير لكل مقعد يحوّل كل مدرّب جديد وكل شهر مزدحم إلى مفاجأة. خطط أكاديموريكس تختلف بالحجم فقط: حرّك المؤشر، شاهد الفاتورة، ثم ابدأ {{plan:trial.days}} يوما بكل مزايا خطة Pro. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور، وموقعا إلكترونيا للأكاديمية.",
   "No card needed": "لا حاجة إلى بطاقة",
   "No setup fee": "بلا رسوم إعداد",
   "Prices exclude VAT": "الأسعار لا تشمل ضريبة القيمة المضافة",
@@ -22,7 +22,7 @@ export const STRINGS: Record<string, string> = {
   "Athletes, {athletes} of {included}": "الرياضيون: {athletes} من {included}",
   "Total a month": "الإجمالي في الشهر",
   "Fits {plan}": "تناسب {plan}",
-  "Enterprise, priced with you": "خطة المؤسسات، بسعر نتفق عليه معك",
+  "Enterprise, priced with you": "خطة Enterprise، بسعر نتفق عليه معك",
   "Over a limit? You are told, never blocked": "تجاوزت حدا؟ نخبرك ولا نوقفك",
   "Alerts at 80% and 100%, extra billed at a price shown in advance":
     "تنبيهات عند 80% و100%، والزيادة بسعر يُعرض مسبقا",
@@ -35,7 +35,7 @@ export const STRINGS: Record<string, string> = {
     "تضيف العلامة البيضاء ومرسل بريد خاصا ورواتب لـ{{plan:addon.payroll.business.included}} موظفا وواجهة المطوّرين البرمجية.",
   "Adds live streaming, premium support, guided onboarding and payroll for {{plan:addon.payroll.enterprise.included}}.":
     "تضيف البث المباشر والدعم المميز والإعداد بمرافقة فريقنا ورواتب لـ{{plan:addon.payroll.enterprise.included}} موظف.",
-  "{{plan:trial.days}} days free, on Pro": "{{plan:trial.days}} يوما مجانا، على الخطة الاحترافية",
+  "{{plan:trial.days}} days free, on Pro": "{{plan:trial.days}} يوما مجانا، على خطة Pro",
   "Set up with your own teams and times. After the trial the academy is read-only until you choose a plan.":
     "تُعدّ بفرقك ومواعيدك أنت. بعد التجربة تصبح الأكاديمية للقراءة فقط إلى أن تختار خطة.",
   "Card fee": "رسوم البطاقة",
@@ -51,7 +51,7 @@ export const STRINGS: Record<string, string> = {
 
   // Currencies
   "{code}, {name}": "{code}, {name}",
-  Gulf: "الخليج",
+  Gulf: "عملات محلية",
   Elsewhere: "بقية العالم",
   "UAE dirhams": "الدرهم الإماراتي",
   "the UAE": "الإمارات",
@@ -127,7 +127,7 @@ export const STRINGS: Record<string, string> = {
 
   // Enterprise
   "Enterprise starts at {{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies|word}} academies under one organization, with a named manager and terms agreed with you.":
-    "تبدأ خطة المؤسسات من {{plan:enterprise.athletes}} رياضي و{{plan:enterprise.academies|word}} أكاديميات تحت مؤسسة واحدة، مع مدير حساب مخصص وشروط نتفق عليها معك.",
+    "تبدأ خطة Enterprise من {{plan:enterprise.athletes}} رياضي و{{plan:enterprise.academies|word}} أكاديميات تحت مؤسسة واحدة، مع مدير حساب مخصص وشروط نتفق عليها معك.",
   "{{plan:enterprise.academies|Word}} academies and unlimited branches, more by contract":
     "{{plan:enterprise.academies|Word}} أكاديميات وفروع بلا حدود، والمزيد بالتعاقد",
   "A named manager and a 4-hour response": "مدير حساب مخصص واستجابة خلال 4 ساعات",
@@ -159,24 +159,24 @@ export const STRINGS: Record<string, string> = {
   "Any plan": "أي خطة",
   "{{price:addon.white_label.pro}} a month": "{{price:addon.white_label.pro}} في الشهر",
   "From Pro: no Powered by Academorix. Included on Business and Enterprise.":
-    "من الخطة الاحترافية: بلا Powered by أكاديموريكس. ومشمولة في خطتي الأعمال والمؤسسات.",
-  "Business, Enterprise": "الأعمال، المؤسسات",
-  "Pro or higher": "الاحترافية أو أعلى",
+    "من خطة Pro: بلا Powered by أكاديموريكس. ومشمولة في خطتي Business وEnterprise.",
+  "Business, Enterprise": "Business، Enterprise",
+  "Pro or higher": "خطة Pro أو أعلى",
   // An add-on off sale (the Ads connector, CTO 28 Nov): no price and nothing to buy.
   "Not on sale yet": "غير معروضة للبيع بعد",
   "{{price:addon.branded_app.business}} a month": "{{price:addon.branded_app.business}} في الشهر",
   "From Business, billed yearly, plus {{price:addon.branded_app.business.setup}} to set up.":
-    "من خطة الأعمال، بفوترة سنوية، مع {{price:addon.branded_app.business.setup}} للإعداد.",
+    "من خطة Business، بفوترة سنوية، مع {{price:addon.branded_app.business.setup}} للإعداد.",
   "{{price:addon.branded_app.business}} a month on Business, {{amount:addon.branded_app.enterprise}} on Enterprise, billed yearly":
-    "{{price:addon.branded_app.business}} في الشهر على خطة الأعمال، و{{amount:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية",
+    "{{price:addon.branded_app.business}} في الشهر على خطة Business، و{{amount:addon.branded_app.enterprise}} على Enterprise، بفوترة سنوية",
   "Set-up": "الإعداد",
   "{{price:addon.branded_app.business.setup}} once":
     "{{price:addon.branded_app.business.setup}} مرة واحدة",
-  "Business or higher": "الأعمال أو أعلى",
+  "Business or higher": "خطة Business أو أعلى",
 
   // Currencies band
   "Your currency": "عملتك",
-  "Every plan in every Gulf currency": "كل خطة بكل عملات الخليج",
+  "Every plan in every Gulf currency": "كل خطة بعملات محلية أو بالدولار الأمريكي",
   "The same plans in the UAE, Saudi Arabia, Qatar, Kuwait, Bahrain and Oman, each priced in its own currency, never converted on the day. Everywhere else pays in US dollars.":
     "الخطط نفسها في الإمارات والسعودية وقطر والكويت والبحرين وسلطنة عمان، لكل بلد سعره بعملته، دون تحويل في يوم الدفع. وفي باقي الدول يكون الدفع بالدولار الأمريكي.",
   "{price} yearly": "{price} في السنة",
@@ -218,7 +218,7 @@ export const STRINGS: Record<string, string> = {
     "الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. ما تدفعه الأسر تحدده أكاديميتك ويشمل أي ضريبة قيمة مضافة تفرضها.",
   "What happens after the free trial?": "ماذا يحدث بعد التجربة المجانية؟",
   "The trial runs for {{plan:trial.days}} days on Pro, with no card. We remind you on day {{plan:trial.reminder_1}} and day {{plan:trial.reminder_2}}. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.":
-    "تستمر التجربة {{plan:trial.days}} يوما على الخطة الاحترافية، دون بطاقة. نذكّرك في اليوم {{plan:trial.reminder_1}} واليوم {{plan:trial.reminder_2}}. وإن لم تختر خطة تتحول الأكاديمية إلى القراءة فقط: لا يُحذف شيء، وتبقى ميزات السلامة تعمل.",
+    "تستمر التجربة {{plan:trial.days}} يوما على خطة Pro، دون بطاقة. نذكّرك في اليوم {{plan:trial.reminder_1}} واليوم {{plan:trial.reminder_2}}. وإن لم تختر خطة تتحول الأكاديمية إلى القراءة فقط: لا يُحذف شيء، وتبقى ميزات السلامة تعمل.",
   "What if we pass our plan's athletes?": "ماذا لو تجاوزنا عدد رياضيي خطتنا؟",
   "The academy keeps working. Athletes are counted on the busiest day of the month, and up to {{plan:plans.tolerance_pct}}% above your plan's athletes is free. Past that, each athlete costs {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} a month, by plan. The free trial stops at {{plan:pro.athletes}} athletes, so you choose a plan to add more.":
     "تستمر الأكاديمية في العمل. يُحسب الرياضيون في أكثر أيام الشهر ازدحاما، وما يصل إلى {{plan:plans.tolerance_pct}}% فوق عدد رياضيي خطتك مجاني. وبعد ذلك يكلّف كل رياضي {{price:plan.starter.overage}} أو {{amount:plan.pro.overage}} أو {{amount:plan.business.overage}} أو {{amount:plan.enterprise.overage}} في الشهر، حسب الخطة. وتتوقف التجربة المجانية عند {{plan:pro.athletes}} رياضي، فتختار خطة لإضافة المزيد.",
@@ -245,7 +245,7 @@ export const STRINGS: Record<string, string> = {
   "{{currency}}, excluding VAT": "{{currency}}، غير شامل ضريبة القيمة المضافة",
   "How add-ons are bought": "كيف تُشترى الإضافات",
   "The Apps shelf in the console: add-on tiles with switches, own domain, payroll and video analysis on, and a price line of the add-ons on Pro a month.":
-    "رف Apps في لوحة التحكم: بطاقات الإضافات بمفاتيح تشغيل، والنطاق الخاص والرواتب وتحليل الفيديو مفعّلة، وسطر يعرض سعر الإضافات على الخطة الاحترافية في الشهر.",
+    "رف Apps في لوحة التحكم: بطاقات الإضافات بمفاتيح تشغيل، والنطاق الخاص والرواتب وتحليل الفيديو مفعّلة، وسطر يعرض سعر الإضافات على خطة Pro في الشهر.",
   "Payroll and WPS switched on": "الرواتب وWPS مفعّلة",
   "{{price:addon.payroll.pro}} a month, on your next invoice":
     "{{price:addon.payroll.pro}} في الشهر، في فاتورتك القادمة",
@@ -280,7 +280,7 @@ export const STRINGS: Record<string, string> = {
     "تُشترى الإضافات من Apps في لوحة التحكم. الأسعار بـ {{currency}}، غير شامل ضريبة القيمة المضافة.",
   "{{price:addon.email_sender.starter}} a month": "{{price:addon.email_sender.starter}} في الشهر",
   "{{price:addon.whatsapp_number.starter}} on Starter, {{amount:addon.whatsapp_number.pro}} on Pro":
-    "{{price:addon.whatsapp_number.starter}} على خطة البداية، و{{amount:addon.whatsapp_number.pro}} على الاحترافية",
+    "{{price:addon.whatsapp_number.starter}} على خطة Starter، و{{amount:addon.whatsapp_number.pro}} على Pro",
   "{{price:addon.whatsapp_number.starter.setup}} once":
     "{{price:addon.whatsapp_number.starter.setup}} مرة واحدة",
   "Free to connect": "الربط مجاني",
@@ -293,20 +293,20 @@ export const STRINGS: Record<string, string> = {
   "{{price:meter.video.footage_minutes}} an hour, or {{plan:pack.video_10h.hours}} hours for {{price:pack.video_10h}}":
     "{{price:meter.video.footage_minutes}} للساعة، أو {{plan:pack.video_10h.hours}} ساعات بـ {{price:pack.video_10h}}",
   "{{price:addon.payroll.starter}} on Starter, {{amount:addon.payroll.pro}} on Pro, with {{plan:addon.payroll.starter.included}} employees":
-    "{{price:addon.payroll.starter}} على خطة البداية، و{{amount:addon.payroll.pro}} على الاحترافية، لـ{{plan:addon.payroll.starter.included}} موظفين",
+    "{{price:addon.payroll.starter}} على خطة Starter، و{{amount:addon.payroll.pro}} على Pro، لـ{{plan:addon.payroll.starter.included}} موظفين",
   "{{price:addon.payroll.starter.unit}} an employee a month":
     "{{price:addon.payroll.starter.unit}} للموظف في الشهر",
   "Business for {{plan:addon.payroll.business.included}}, Enterprise for {{plan:addon.payroll.enterprise.included}}":
-    "الأعمال لـ{{plan:addon.payroll.business.included}} موظفا، والمؤسسات لـ{{plan:addon.payroll.enterprise.included}}",
+    "Business لـ{{plan:addon.payroll.business.included}} موظفا، وEnterprise لـ{{plan:addon.payroll.enterprise.included}}",
   "Fair use": "الاستخدام العادل",
   "{{plan:addon.developer_api.business.included}} requests on Business, {{plan:addon.developer_api.enterprise.included}} on Enterprise":
-    "{{plan:addon.developer_api.business.included}} طلب على الأعمال، و{{plan:addon.developer_api.enterprise.included}} على المؤسسات",
+    "{{plan:addon.developer_api.business.included}} طلب على Business، و{{plan:addon.developer_api.enterprise.included}} على Enterprise",
   "{{price:meter.api.requests}} per {{plan:meter.api.requests.per}}":
     "{{price:meter.api.requests}} لكل {{plan:meter.api.requests.per}}",
   "{{price:addon.live_streaming.pro}} on Pro, {{amount:addon.live_streaming.business}} on Business":
-    "{{price:addon.live_streaming.pro}} على الاحترافية، و{{amount:addon.live_streaming.business}} على الأعمال",
+    "{{price:addon.live_streaming.pro}} على Pro، و{{amount:addon.live_streaming.business}} على Business",
   "{{price:addon.ads_connector.pro}} on Pro, {{amount:addon.ads_connector.business}} on Business":
-    "{{price:addon.ads_connector.pro}} على الاحترافية، و{{amount:addon.ads_connector.business}} على الأعمال",
+    "{{price:addon.ads_connector.pro}} على Pro، و{{amount:addon.ads_connector.business}} على Business",
   "{{price:addon.background_checks.starter.unit}} a check":
     "{{price:addon.background_checks.starter.unit}} للفحص الواحد",
   Billed: "الفوترة",
@@ -317,9 +317,9 @@ export const STRINGS: Record<string, string> = {
   "Best price": "أفضل سعر",
   "Stacking never beats moving up": "تكديس الإضافات لا يكلّفك أكثر من خطة أعلى",
   "On Starter and Pro, your bill never passes what the next plan would cost for the same month. The difference comes off as a best-price adjustment.":
-    "في خطتي البداية والاحترافية، لا تتجاوز فاتورتك أبدا ما ستكلّفه الخطة التالية للشهر نفسه. ويُخصم الفرق كتسوية أفضل سعر.",
-  "An example month on Pro": "شهر نموذجي على الخطة الاحترافية",
-  "Pro plan": "الخطة الاحترافية",
+    "في خطتي Starter وPro، لا تتجاوز فاتورتك أبدا ما ستكلّفه الخطة التالية للشهر نفسه. ويُخصم الفرق كتسوية أفضل سعر.",
+  "An example month on Pro": "شهر نموذجي على خطة Pro",
+  "Pro plan": "خطة Pro",
 
   "White label, own email sender, extra branch and 2 staff logins":
     "علامة بيضاء، ومرسل بريد خاص، وفرع إضافي، وحسابا دخول للموظفين",
@@ -331,12 +331,12 @@ export const STRINGS: Record<string, string> = {
   Subtotal: "المجموع الفرعي",
 
   "Best-price adjustment: Business would bill {{price:example.next}}":
-    "تسوية أفضل سعر: ستكون فاتورة خطة الأعمال {{price:example.next}}",
+    "تسوية أفضل سعر: ستكون فاتورة خطة Business {{price:example.next}}",
 
   "You pay": "تدفع",
 
   "At 85% of the step up, the console shows what Business would include for the difference.":
-    "عند وصولك إلى 85% من كلفة الانتقال، تعرض لوحة التحكم ما ستشمله خطة الأعمال مقابل الفرق.",
+    "عند وصولك إلى 85% من كلفة الانتقال، تعرض لوحة التحكم ما ستشمله خطة Business مقابل الفرق.",
 
   // Estimator
   "Move the sliders to your size and pick your add-ons. We choose the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.":
@@ -344,7 +344,7 @@ export const STRINGS: Record<string, string> = {
   "Estimate only, before card processing fees. Your quote is confirmed on the demo call.":
     "تقدير فقط، قبل رسوم معالجة البطاقات. يُؤكَّد عرض السعر في مكالمة العرض التوضيحي.",
   "More than {{plan:business.branches}} branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
-    "أكثر من {{plan:business.branches}} فروع يعني خطة المؤسسات. نحدد سعرها معك بحسب فروعك وبرامجك وخطة الإطلاق.",
+    "أكثر من {{plan:business.branches}} فروع يعني خطة Enterprise. نحدد سعرها معك بحسب فروعك وبرامجك وخطة الإطلاق.",
   Fewer: "أقل",
   "Best fit": "الأنسب",
   "a month, excluding VAT": "في الشهر، غير شامل ضريبة القيمة المضافة",
@@ -375,8 +375,8 @@ export const STRINGS: Record<string, string> = {
     "مشمول لـ{{plan:addon.payroll.business.included}}",
   "Included for {{plan:addon.payroll.enterprise.included}}":
     "مشمول لـ{{plan:addon.payroll.enterprise.included}}",
-  "Needs Pro": "تتطلب الاحترافية",
-  "Needs Business": "تتطلب الأعمال",
+  "Needs Pro": "تتطلب Pro",
+  "Needs Business": "تتطلب Business",
   "Monthly and yearly": "شهري وسنوي",
   "Athletes, academies, branches, staff": "الرياضيون والأكاديميات والفروع والموظفون",
   "Allowances each month": "الحصص الشهرية",

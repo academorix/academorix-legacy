@@ -22,7 +22,8 @@
   }
   /* Arabic: the marker's width is a share of its own shrink-to-fit clause (rtl.css), which squeezed
      "ومن سيستلم؟" onto two lines although it fits the column at this size; the size above already
-     keeps every clause inside the column, so the marker takes its words' width. */
+     keeps every clause inside the column, so the marker takes its words' width (and stays on one
+     line at every width: rtl.css, ACA-2794). */
   [dir="rtl"] .hh-t .ld-hl {
     max-inline-size: none;
   }
@@ -45,10 +46,11 @@
   .hh-fr {
     top: 36px;
   }
-  /* The console inside the frame is a left-to-right screen in every language, so Arabic shows its
-     first panel too (title row and "who's in"), not the venue chips at its far end: the frame keeps
-     its inline-end edge (the left, in Arabic) on the column and runs out past the start. */
-  [dir="rtl"] .hh-fr {
+  /* A left-to-right screen on an Arabic page still shows its first panel (title row and "who's
+     in"), not the venue chips at its far end: the frame keeps its inline-end edge (the left, in
+     Arabic) on the column and runs out past the start. The hero's own board is drawn right to left
+     on an Arabic page (ACA-2794), its first panel on the right, so it keeps the start edge. */
+  [dir="rtl"] .hh-fr:has([dir="ltr"]) {
     inset-inline: auto 0;
   }
   .hh-lift-top {

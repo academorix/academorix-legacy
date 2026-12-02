@@ -151,7 +151,7 @@ export const STRINGS: Record<string, string> = {
     "نعم. يمكن للأكاديمية إيقاف المحرّك بالكامل، ويستمر كل جزء آخر من أكاديموريكس في العمل كما كان.",
   "How much will it cost?": "كم ستكون التكلفة؟",
   "AI assistants will be included in the Pro, Business and Enterprise plans when they launch. Waitlist members hear first.":
-    "ستكون المساعدات الذكية مشمولة في خطط الاحترافية والأعمال والمؤسسات عند إطلاقها. وأعضاء قائمة الانتظار يعلمون أولاً.",
+    "ستكون المساعدات الذكية مشمولة في خطط Pro وBusiness وEnterprise عند إطلاقها. وأعضاء قائمة الانتظار يعلمون أولاً.",
 
   // Data out
   "What comes out the other end": "ما يخرج من الطرف الآخر",
@@ -282,7 +282,7 @@ export const STRINGS: Record<string, string> = {
     "نعم. يستطيع المالك أو المدير إيقافه في أي وقت، وكل جزء آخر من أكاديموريكس يستمر في العمل كما كان.",
   "Which plans include it?": "ما الخطط التي تشمله؟",
   "Every plan includes two monthly AI allowances. Sidekick credits: Starter 500, Pro 1,000, Business 2,000 and Enterprise 6,000 or more, and 300 during the free trial; a typical answer uses 2 or 3 credits. Video Analytics: Starter 2, Pro 4, Business 8 and Enterprise 24 or more hours of match footage a month, and 2 hours during the trial. Unused allowance doesn't roll over, extra AI packs can be bought (video packs are coming soon), and an academy can set a lower monthly cap.":
-    "كل خطة تشمل رصيدين شهريين للذكاء الاصطناعي. نقاط Sidekick: المبتدئة 500، والاحترافية 1,000، والأعمال 2,000، والمؤسسات 6,000 أو أكثر، و300 خلال التجربة المجانية؛ وتستهلك الإجابة المعتادة نقطتين أو ثلاثًا. تحليل الفيديو: المبتدئة 2، والاحترافية 4، والأعمال 8، والمؤسسات 24 ساعة أو أكثر من تصوير المباريات شهريًا، وساعتان خلال التجربة. الرصيد غير المستخدم لا يُرحَّل إلى الشهر التالي، ويمكن شراء باقات ذكاء اصطناعي إضافية (باقات الفيديو قريباً)، ويمكن للأكاديمية تحديد سقف شهري أقل.",
+    "كل خطة تشمل رصيدين شهريين للذكاء الاصطناعي. نقاط Sidekick: Starter 500، وPro 1,000، وBusiness 2,000، وEnterprise 6,000 أو أكثر، و300 خلال التجربة المجانية؛ وتستهلك الإجابة المعتادة نقطتين أو ثلاثًا. تحليل الفيديو: Starter 2، وPro 4، وBusiness 8، وEnterprise 24 ساعة أو أكثر من تصوير المباريات شهريًا، وساعتان خلال التجربة. الرصيد غير المستخدم لا يُرحَّل إلى الشهر التالي، ويمكن شراء باقات ذكاء اصطناعي إضافية (باقات الفيديو قريباً)، ويمكن للأكاديمية تحديد سقف شهري أقل.",
   "Seven kinds of output, each an editable draft that shows its source and that a person checks.":
     "سبعة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل تظهر مصدرها ويراجعها شخص.",
   "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.":

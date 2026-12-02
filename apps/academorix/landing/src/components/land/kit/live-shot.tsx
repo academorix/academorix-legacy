@@ -39,9 +39,9 @@ export function hasLiveShot(name: string): boolean {
   return Object.hasOwn(LIVE_SHOTS, name) || Object.hasOwn(LIVE_SHOT_VARIANTS, name);
 }
 
-/** A screen made from a capture (./live-shot-variants, "<name>-en") fits and is styled as it. */
+/** A screen made from a capture (./live-shot-variants, "<name>-en" or "-ar") fits and is styled as it. */
 const baseOf = (name: string) =>
-  Object.hasOwn(LIVE_SHOT_VARIANTS, name) ? name.replace(/-en$/, "") : name;
+  Object.hasOwn(LIVE_SHOT_VARIANTS, name) ? name.replace(/-(?:en|ar)$/, "") : name;
 
 /** The live-shot key of a shipped picture: "/shots/<area>/<name>.webp" -> "<area>/<name>". */
 export function liveShotKey(src: string): string | null {

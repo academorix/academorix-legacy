@@ -264,10 +264,21 @@ describe("only the named hosts may sign in (F45)", () => {
     // Worker's hosts, which live outside this repo (check 081049's note).
     const apps = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../apps");
     const labels = new Set(["360", "pitch", "design", "brand", "hub"]);
-    for (const app of readdirSync(apps)) {
+    // Apps sit under their product (apps/<product>/<app>/wrangler.jsonc); a flat app is read too.
+    const dirs = readdirSync(apps).flatMap((product) => [
+      join(apps, product),
+      ...(() => {
+        try {
+          return readdirSync(join(apps, product)).map((app) => join(apps, product, app));
+        } catch {
+          return [];
+        }
+      })(),
+    ]);
+    for (const dir of dirs) {
       let text: string;
       try {
-        text = readFileSync(join(apps, app, "wrangler.jsonc"), "utf8");
+        text = readFileSync(join(dir, "wrangler.jsonc"), "utf8");
       } catch {
         continue;
       }

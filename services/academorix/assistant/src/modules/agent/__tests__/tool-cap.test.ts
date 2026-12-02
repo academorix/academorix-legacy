@@ -226,11 +226,15 @@ describe("the request tool cap (ACA-2131)", () => {
     expect(sectionOf("Studio")).toBe("studio");
     expect(sectionOf("/")).toBeNull();
     expect(sectionOf(undefined)).toBeNull();
+    // The record's own tools first, then the People section's (the owner's athlete_lookup and
+    // credentials_expiring sit on People pages since the owner desk, ACA-2722).
     expect(pageToolNames({ kind: "athlete", route: "/people/athletes/ath_1" })).toEqual([
       "athlete_summary",
       "child_progress",
       "send_guardian_note",
+      "athlete_lookup",
       "children",
+      "credentials_expiring",
     ]);
     // Keys that are not own properties never match (no prototype lookups from a client string).
     expect(pageToolNames({ kind: "constructor", route: "/__proto__" })).toEqual([]);

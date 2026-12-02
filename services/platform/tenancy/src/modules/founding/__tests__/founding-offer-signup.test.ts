@@ -303,6 +303,7 @@ describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () =
     expect(await identity.signupAvailability()).toEqual({
       open: true,
       captcha: expect.any(Boolean),
+      passwordCaptcha: expect.any(Boolean),
     });
     const f = await selfServeFounder("open1");
     billing = fakeStripeBilling();
@@ -600,6 +601,7 @@ describe("ACA-2135: invite-only on (the Ops setting)", () => {
     expect(await identity.signupAvailability()).toEqual({
       open: false,
       captcha: expect.any(Boolean),
+      passwordCaptcha: expect.any(Boolean),
     });
     await expect(
       identity.registerAccount({

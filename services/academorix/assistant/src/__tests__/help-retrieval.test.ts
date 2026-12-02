@@ -38,19 +38,19 @@ const SECTIONS = [
   section("Form fields", "guardian · isPrimary: The main contact."),
   article(
     "Invoices",
-    "/payments-and-invoices/invoices",
+    "/pay/invoices/invoices",
     "Send an invoice to a family.",
     "Invoices are paid online.",
   ),
   article(
     "Refunds",
-    "/payments-and-invoices/refunds",
+    "/pay/refunds/refunds",
     "Refund a payment from the invoice.",
     "A refund goes back to the card.",
   ),
   article(
     "Cookies and analytics choices",
-    "/privacy-and-data/cookies-and-analytics",
+    "/start/privacy/cookies-and-analytics",
     "Turn analytics cookies off in your browser settings.",
   ),
 ];
@@ -206,9 +206,9 @@ describe("retrieveHelp (budget)", () => {
 describe("the real help corpus", () => {
   /** The articles the old whole-corpus load left out (the tail of the priority order). */
   const OLD_LEFT_OUT = [
-    "/troubleshooting/support-access",
-    "/privacy-and-data/where-data-is-stored",
-    "/privacy-and-data/cookies-and-analytics",
+    "/start/contact-support/support-access",
+    "/start/privacy/where-data-is-stored",
+    "/start/privacy/cookies-and-analytics",
   ];
 
   it("the articles the old cut left out are the tail of the priority order", () => {
@@ -217,12 +217,12 @@ describe("the real help corpus", () => {
   });
 
   it.each([
-    ["How do I let support see my account?", "/troubleshooting/support-access"],
-    ["Where is my academy's data stored?", "/privacy-and-data/where-data-is-stored"],
-    ["How do I turn off analytics cookies?", "/privacy-and-data/cookies-and-analytics"],
-    ["How do I invite a family?", "/people-and-families/families"],
-    ["How do I refund a payment?", "/payments-and-invoices/refunds"],
-    ["How do I get the app?", "/mobile-app/getting-the-app"],
+    ["How do I let support see my account?", "/start/contact-support/support-access"],
+    ["Where is my academy's data stored?", "/start/privacy/where-data-is-stored"],
+    ["How do I turn off analytics cookies?", "/start/privacy/cookies-and-analytics"],
+    ["How do I invite a family?", "/academorix/people/families"],
+    ["How do I refund a payment?", "/pay/refunds/refunds"],
+    ["How do I get the app?", "/app/get-the-app/getting-the-app"],
   ])("en: %s finds %s among the sent articles", (q, path) => {
     const r = retrieveHelp(helpIndex("en"), q);
     expect(r.fallback).toBe(false);
@@ -230,8 +230,8 @@ describe("the real help corpus", () => {
   });
 
   it.each([
-    ["كيف أمنح فريق الدعم إمكانية الوصول إلى حسابي؟", "/troubleshooting/support-access"],
-    ["كيف أدعو عائلة؟", "/people-and-families/families"],
+    ["كيف أمنح فريق الدعم إمكانية الوصول إلى حسابي؟", "/start/contact-support/support-access"],
+    ["كيف أدعو عائلة؟", "/academorix/people/families"],
   ])("ar: %s finds %s among the sent articles", (q, path) => {
     expect(articlePaths(helpContext("ar", q))).toContain(path);
   });

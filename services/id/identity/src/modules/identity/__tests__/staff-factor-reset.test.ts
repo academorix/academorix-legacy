@@ -136,7 +136,7 @@ async function factorCounts(uuid: string) {
 async function eventsFor(subjectId: string, action: string) {
   return db.rawQueryAll<{ actor_id: string | null; realm_id: string | null; details: unknown }>(
     `SELECT actor_id, realm_id, details FROM security_events
-     WHERE subject_id = $1 AND action = $2 ORDER BY occurred_at`,
+     WHERE subject_id = $1 AND action = $2 ORDER BY at`,
     subjectId,
     action,
   );
@@ -313,7 +313,7 @@ describe("identity: an owner or admin resets a staff member's second step (ACA-2
     it("an operator (account-wide, the same answer)", async () => {
       const op = await member(A, "coach", "sfrop");
       await withFactors(op.uuid);
-      await support.devAddOperator({ userId: op.userId, capabilities: [] });
+      await support.devAddOperator({ userId: op.userId });
       expect(await outcomeOf(reset(fresh(await admin.auth()), op.userId))).toBe(
         "identity_staff_reset_account_wide",
       );

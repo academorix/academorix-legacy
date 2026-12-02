@@ -1,4 +1,11 @@
-import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  newPublicId,
+  pgArrayLiteral,
+  toPublicId,
+  withGlobal,
+  withTenant,
+} from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -26,7 +33,12 @@ async function insertPiece(tenantId: string, opts: { athletes?: string[]; none?:
          athlete_ids, no_athletes_confirmed, created_at, updated_at)
        VALUES (?::uuid, ?::uuid, 'collage', 'four_squares', 'U12 Girls', ARRAY['collage'],
          ARRAY['en'], ARRAY['community'], ?::text[], ?, now(), now())`,
-      [id, fromPublicId("tenant", tenantId), opts.athletes ?? [], opts.none ?? false],
+      [
+        id,
+        fromPublicId("tenant", tenantId),
+        pgArrayLiteral(opts.athletes ?? []),
+        opts.none ?? false,
+      ],
     ),
   );
   return id;

@@ -60,7 +60,8 @@ export async function generatedGateFor(
   const { on } = await config.capabilityFlag({ key: GENERATED_TOOLS_FLAG }, { authData: a });
   if (!on) return OFF(grantScopes);
   const [{ entries }, ai, minor, policyTools] = await Promise.all([
-    settings.tenantValuesInternal({ tenantId: a.tenantID, prefix: "ai.tools." }),
+    // The whole `ai.` module: the endpoint takes a module prefix, the key is picked below.
+    settings.tenantValuesInternal({ tenantId: a.tenantID, prefix: "ai." }),
     aiPermissionsFor(a),
     callerIsMinorAthlete(a),
     policyGeneratedToolsFor(a),

@@ -5,7 +5,13 @@ import {
   useBuyAddOn,
   useCancelAddOn,
 } from "@academorix/api/react";
-import { formatMoney, money } from "@academorix/domain";
+import {
+  addOnComingFeatures,
+  formatMoney,
+  money,
+  type AddOnComingFeature,
+  type AddOnId,
+} from "@academorix/domain";
 import { CircleCheck, CircleInfo, Clock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -30,6 +36,19 @@ import { SettingsRow, SettingsRows } from "../settings/kit";
  */
 
 const SHOWN = (a: BillingAddOn) => a.amountMinor !== null || a.active;
+
+/**
+ * The line an add-on on sale shows for each feature that is not ready yet (ACA-3030: Showcase sells
+ * with still pictures while its video is Coming, ACA-3162). The domain says which features; the words
+ * are the console `billing` namespace's.
+ */
+const COMING_FEATURE_KEY = {
+  video: "console.billing.addOns.comingFeature.video",
+} as const satisfies Record<AddOnComingFeature, string>;
+
+const comingFeatures = (a: BillingAddOn): readonly AddOnComingFeature[] =>
+  // The server lists catalogue ids only; an unknown id has no Coming feature.
+  addOnComingFeatures(a.id as AddOnId);
 
 export function AddOnRows() {
   const { t } = useI18n();
@@ -152,7 +171,11 @@ function AddOnList({ list, subscribed }: { list: readonly BillingAddOn[]; subscr
               <SettingsRow
                 key={a.id}
                 description={
-                  a.notSold === "included" ? t("console.billing.addOns.included") : undefined
+                  a.notSold === "included"
+                    ? t("console.billing.addOns.included")
+                    : comingFeatures(a)
+                        .map((f) => t(COMING_FEATURE_KEY[f]))
+                        .join(" ") || undefined
                 }
                 label={label}
                 trailing={

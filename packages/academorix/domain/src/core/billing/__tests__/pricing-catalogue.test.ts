@@ -707,11 +707,6 @@ describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542) unles
   const COMING_ADD_ONS: Readonly<Record<string, string>> = {
     ads_connector:
       "CTO 28 Nov: off sale until it connects something (ACA-1416 runs on local fakes until its DPIA is signed)",
-    shop: "ACA-3030: AED 99 a month on every plan, owner-approved 2 Dec; off sale (money off) until a later change makes it live",
-    showcase:
-      "ACA-3030: AED 79 a month on every plan, owner-approved 2 Dec; off sale (money off) until a later change makes it live",
-    operations:
-      "ACA-3030: Workforce at AED 149 a month from Pro, owner-approved 2 Dec; off sale (money off) until a later change makes it live",
     video_analysis:
       "ACA-3030: sold only as credit packs (billing.packs.video, off everywhere) until the video runner is real; no monthly fee",
   };
@@ -745,9 +740,11 @@ describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542) unles
       const on = ADD_ONS.video_analysis.perPlan[p];
       expect(on.kind === "price" && Object.values(on.amount).every((n) => n === 0)).toBe(true);
     }
-    // Money stays off: every one of the four is Coming (not sold).
-    for (const id of ["shop", "showcase", "operations", "video_analysis"] as const)
-      expect(ADD_ONS[id].launchState).toBe("soon");
+    // On sale (owner decision 2 Dec, FIG-88): Shop, Showcase and Workforce are Live; video analysis
+    // stays Coming (credit packs only, behind billing.packs.video).
+    for (const id of ["shop", "showcase", "operations"] as const)
+      expect(ADD_ONS[id].launchState).toBe("live");
+    expect(ADD_ONS.video_analysis.launchState).toBe("soon");
   });
 
   it("no add-on is left Coming unless the plan says so", () => {

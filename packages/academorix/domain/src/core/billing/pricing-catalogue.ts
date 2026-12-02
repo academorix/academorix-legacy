@@ -365,8 +365,10 @@ export interface AddOnDefinition {
    * so `live` is the default of `addOn()`. `soon` / `after_launch` are Coming: shown, never sold
    * (add-on-availability.ts reads them for every surface; it must be named in `COMING_ADD_ONS` in
    * the catalogue test, with the reason). The Ads connector is `soon` (CTO 28 Nov: off sale until it
-   * connects something); so are Shop, Showcase, Workforce and Video analysis (ACA-754 / ACA-3030: the
-   * owner approved their amounts on 2 Dec, and `soon` keeps them off sale until a later change). `unlisted` stays for an add-on that must never be shown; none is today (the
+   * connects something); so is Video analysis (ACA-754 / ACA-3030: credit packs only, behind
+   * `billing.packs.video`). Shop, Showcase and Workforce are `live` at the amounts the owner approved
+   * on 2 Dec (ACA-3030), on sale by the owner's decision of 2 Dec (FIG-88). `unlisted` stays for an
+   * add-on that must never be shown; none is today (the
    * SMS sender IDs are Live at "price on request", D4: no quote yet, so no invented amount).
    */
   launchState: "live" | "soon" | "after_launch" | "unlisted";
@@ -707,8 +709,9 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   }),
   // ACA-754 (P20) / ACA-3030: the four add-ons the catalogue lacked, at the amounts the owner
   // approved on 2 Dec 2026 (AED, flat, per academy per month; plans stay capacity-only, so no plan
-  // bundles them). Each is `soon` (Coming: shown, never sold) so the money stays off in production;
-  // that launch state is their off switch. Putting one on sale is a change to `live` here plus its COMING_ADD_ONS line.
+  // bundles them). Shop, Showcase and Workforce are `live`: on sale (owner decision 2 Dec, FIG-88).
+  // Showcase sells with still pictures while its video renderer is not wired (`SHOWCASE_VIDEO_AVAILABLE`,
+  // add-on-features.ts, ACA-3162). Video analysis stays `soon` (Coming): its launch state is its off switch.
   shop: addOn({
     id: "shop",
     name: "Shop",
@@ -722,7 +725,7 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
       enterprise: sold(same(9_900, 2_800)),
     },
     onDowngrade: "end_at_period_end",
-    launchState: "soon",
+    launchState: "live",
   }),
   showcase: addOn({
     id: "showcase",
@@ -737,7 +740,7 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
       enterprise: sold(same(7_900, 2_300)),
     },
     onDowngrade: "end_at_period_end",
-    launchState: "soon",
+    launchState: "live",
   }),
   // Workforce (tasks, checklists, duty rota). The id stays `operations`, the one the landing maps
   // its Workforce page to (addons-prices.constant.ts `PRICE_BOOK_ID`, owner 16 Nov, D2). From Pro.
@@ -754,7 +757,7 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
       enterprise: sold(same(14_900, 4_200)),
     },
     onDowngrade: "end_at_period_end",
-    launchState: "soon",
+    launchState: "live",
   }),
   // No monthly fee: video analysis is bought only as credit packs (`VIDEO_PACKS`, ai-top-ups.ts,
   // behind `billing.packs.video`, off everywhere until the video runner is real). The entry exists

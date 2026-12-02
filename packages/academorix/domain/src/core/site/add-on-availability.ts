@@ -234,7 +234,7 @@ export const ADD_ON_DELIVERY: Readonly<Record<AddOnId, AddOnDelivery>> = {
   planner: OWN,
   sms_sender_ae: OWN,
   sms_sender_sa: OWN,
-  // ACA-754: Coming (`soon`): the owner approved the amounts on 2 Dec (ACA-3030), sale waits for `live`; each is Academorix's own module.
+  // ACA-754 / ACA-3030: Shop, Showcase and Workforce on sale (`live`, owner 2 Dec); video analysis Coming. Each is Academorix's own module.
   shop: OWN,
   showcase: OWN,
   operations: OWN,

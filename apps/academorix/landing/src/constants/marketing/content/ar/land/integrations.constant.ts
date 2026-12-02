@@ -669,7 +669,7 @@ export const STRINGS: Record<string, string> = {
   "Not today. The Ads connector is not on sale yet, and nothing is charged before it opens.":
     "ليس اليوم. موصّل الإعلانات غير معروض للبيع بعد، ولا نحتسب أي رسوم قبل إطلاقه.",
   "About the Ads connector": "عن موصّل الإعلانات",
-  "Pro or higher, when it opens": "الاحترافية أو أعلى، عند إطلاقه",
+  "Pro or higher, when it opens": "خطة Pro أو أعلى، عند إطلاقه",
   "The Ads connector is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.":
     "موصّل الإعلانات غير معروض للبيع بعد، ولا نحتسب أي رسوم قبل إطلاقه. والروابط المتاحة اليوم موجودة في الدليل.",
   "Prices exclude VAT; VAT is added where the law requires it.":

@@ -67,8 +67,32 @@ failing account is a SEV1 warning (standard, section 6).
 - **Automatic mode:** shows the same page when the health checks fail.
 - **Production:** turning it on or off counts as a production change when it needs a deploy. Then it needs
   the owner's approval.
-- **Until ACA-2928 ships:** post a maintenance notice on the status page, and put the affected monitors in
-  a maintenance window in Better Stack.
+
+**Who turns it on and off, and how.** The switch is a value the edge reads, not a deploy: no GitHub
+Environment approval. The fixer asks the lead first (standard, section 1).
+
+| Step | Who | How |
+| --- | --- | --- |
+| Decide to turn it on | The incident lead (Idris, the CTO); for planned maintenance, the plan the lead wrote (standard, section 5). | The decision and the time go on the incident's Linear issue. |
+| Turn it on (the API answers) | The fixer named in step 3: an operator on the Ops `support` roster. | **Ops > Platform > Maintenance** (`ops.academorix.com/maintenance`; staging `staging.ops.academorix.com/maintenance`): an end time at most 8 hours away, a reason (10 to 500 characters), "Confirm it's you". The operator trail records it (`maintenance.*`). |
+| Turn it on (the API is down) | Nobody needs to: the edge turns it on by itself after 3 failed `/health` checks in a row (about 3 minutes). To turn it on sooner, the same operator, if their address is on the break-glass list. | The same Ops page: an ON refused with `maintenance_api_unreachable` is sent again through break-glass by itself (`incident.md` section 5, "Break-glass"). Break-glass only turns it ON. |
+| Turn it off | The same operator, once the lead says the monitors are green (standard, section 4, step 5). | **Ops > Platform > Maintenance > Turn off maintenance**. It needs the API. Otherwise it ends by itself at its end time. The automatic switch ends by itself at the first healthy check; turning the manual one off never ends an automatic one while the API still fails. |
+| Last resort (no Ops at all) | Lukas or the CTO, with the Academorix Cloudflare login. Agents never write it. | The hand write or delete of `maintenance:manual` in `incident.md` section 5, "Emergency without Ops". Record it on the incident's issue: a hand write never reaches the operator trail. |
+
+**What stays live while it is on:** `academorix.com` (the landing), `help.academorix.com`,
+`status.academorix.com`, the API, `assets.` and `downloads.`, and the academy websites (their own outage
+page). Pinned by `workers/platform/edge/src/__tests__/live-sites.test.ts`. The phone app shows its own full
+screen (can't-reach, or maintenance when the status page says it is under way), pinned by
+`apps/academorix/mobile/src/functions/__tests__/root-screen.test.ts`.
+
+**Where the incident runbooks live:** `apps/academorix/docs/src/internal/runbooks/`. This annex (people,
+the switch, audiences); `incident-standard.md` (roles, levels, steps, planned maintenance);
+`incident.md` (monitors, rollback, and section 5: how the switch works, break-glass, the hand write);
+`status-page-templates.md` (the words for every post).
+
+**Before the switch is live in an environment** (staging waits for AWS staging; the proof of the manual
+and the automatic switch on staging is still to run): post a maintenance notice on the status page, and
+put the affected monitors in a maintenance window in Better Stack.
 
 ## 5. Audiences and how to reach them
 

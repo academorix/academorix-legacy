@@ -118,12 +118,12 @@ export const STRINGS: Record<string, string> = {
   "Families type your name and land somewhere they do not recognise, or on a link nobody remembers.":
     "تكتب الأسر اسمك فتصل إلى مكان لا تعرفه، أو إلى رابط لا يتذكره أحد.",
   "Add your own domain: {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise. Each step says what happens next, and a stuck domain says which record is wrong and how to fix it.":
-    "أضف نطاقك الخاص: {{price:addon.own_domain.starter}} شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات. كل خطوة تقول ما سيحدث بعدها، والنطاق المتعثر يبيّن أي سجل خاطئ وكيف تصلحه.",
+    "أضف نطاقك الخاص: {{price:addon.own_domain.starter}} شهرياً في خطة Starter، ومشمول في Pro وBusiness وEnterprise. كل خطوة تقول ما سيحدث بعدها، والنطاق المتعثر يبيّن أي سجل خاطئ وكيف تصلحه.",
   "Own domain for the site and the sign-up page": "نطاق خاص للموقع وصفحة التسجيل",
   "Certificate issued and renewed for you": "شهادة الأمان تصدر وتتجدد من أجلك",
   "Both addresses keep working while DNS settles": "يعمل العنوانان معاً حتى تستقر إعدادات DNS",
   "{{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise":
-    "{{price:addon.own_domain.starter}} شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات",
+    "{{price:addon.own_domain.starter}} شهرياً في خطة Starter، ومشمول في Pro وBusiness وEnterprise",
   "Own domain in the console: added, DNS found, certificate, live, and the academy's site in Arabic on a phone":
     "النطاق الخاص في لوحة التحكم: أُضيف، وعُثر على DNS، وصدرت الشهادة، وأصبح مباشراً، وموقع الأكاديمية بالعربية على هاتف",
   "Own domain: added, DNS found, certificate, live":
@@ -174,7 +174,7 @@ export const STRINGS: Record<string, string> = {
   "Publish shows what changed. The site goes live at the free address.":
     "النشر يعرض ما تغيّر. ويصبح الموقع مباشراً على العنوان المجاني.",
   "Add the own domain elitesports.example: {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
-    "أضف النطاق الخاص elitesports.example: {{price:addon.own_domain.starter}} شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات.",
+    "أضف النطاق الخاص elitesports.example: {{price:addon.own_domain.starter}} شهرياً في خطة Starter، ومشمول في Pro وBusiness وEnterprise.",
   "Elite Sports Academy's site at elitesports.sites.academorix.com, and the same site in Arabic on a phone":
     "موقع Elite Sports Academy على elitesports.sites.academorix.com، والموقع نفسه بالعربية على هاتف",
   "See your academy online": "شاهد أكاديميتك على الإنترنت",
@@ -448,7 +448,7 @@ export const STRINGS: Record<string, string> = {
     "الملخص الأسبوعي الذي تتلقاه الأسرة، مع جلسات الأسبوع",
   "Reports you can read, export and schedule": "تقارير تقرؤها وتصدّرها وتجدولها",
   "A report is a saved question with filters, totals and the change from the period before. Full reports come with Pro and above, and export with Business and above.":
-    "التقرير سؤال محفوظ بمرشحاته ومجاميعه والتغير عن الفترة السابقة. التقارير الكاملة مع الخطة الاحترافية وما فوقها، والتصدير مع خطة الأعمال وما فوقها.",
+    "التقرير سؤال محفوظ بمرشحاته ومجاميعه والتغير عن الفترة السابقة. التقارير الكاملة مع خطة Pro وما فوقها، والتصدير مع خطة Business وما فوقها.",
   "A library of reports": "مكتبة تقارير",
   "Attendance, money, enrolment and safety counts, each with filters and a view of your own.":
     "الحضور والمبالغ والتسجيل وأعداد السلامة، لكل منها مرشحات وعرض خاص بك.",
@@ -617,7 +617,7 @@ export const STRINGS: Record<string, string> = {
   "{{plan:addon.payroll.enterprise.included}}, then {{price:addon.payroll.enterprise.unit}} each":
     "{{plan:addon.payroll.enterprise.included}}، ثم {{price:addon.payroll.enterprise.unit}} لكل إضافي",
   "Live on Business and Enterprise. Coming on Starter and Pro":
-    "مباشر في خطتي الأعمال والمؤسسات. قريباً في البداية والاحترافية",
+    "مباشر في خطتي Business وEnterprise. قريباً في Starter وPro",
   "Extra branch": "فرع إضافي",
   "Extra academy": "أكاديمية إضافية",
 
@@ -653,7 +653,7 @@ export const STRINGS: Record<string, string> = {
 
   "{{plan:enterprise.term_months}} month minimum term":
     "مدة دنيا {{plan:enterprise.term_months}} شهراً",
-  "Coming outside Enterprise": "قريباً خارج خطة المؤسسات",
+  "Coming outside Enterprise": "قريباً خارج خطة Enterprise",
   "Identity checks": "فحص الهوية",
   "Optional, for adults. Checks a safeguarding rule requires are free":
     "اختياري للبالغين. الفحوصات التي تشترطها قاعدة حماية الأطفال مجانية",
@@ -677,7 +677,7 @@ export const STRINGS: Record<string, string> = {
   Free: "مجاني",
   "Your provider bills you for its own service": "يحاسبك مزوّدك على خدمته هو",
   "Prices are a month in AED unless a row says otherwise. Prices exclude VAT; VAT is added where the law requires it. Own domain is {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
-    "الأسعار شهرية بالدرهم ما لم يذكر السطر غير ذلك. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. النطاق الخاص {{price:addon.own_domain.starter}} شهرياً في خطة البداية، ومشمول في الاحترافية والأعمال والمؤسسات.",
+    "الأسعار شهرية بالدرهم ما لم يذكر السطر غير ذلك. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. النطاق الخاص {{price:addon.own_domain.starter}} شهرياً في خطة Starter، ومشمول في Pro وBusiness وEnterprise.",
   "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.":
     "«مشمول» يعني أنه جزء من الخطة. و«قريباً» يعني أنه مصمم ومسعّر، ويُفعَّل في Apps عند صدوره.",
   "Included means it is part of the plan.": "«مشمول» يعني أنه جزء من الخطة.",
@@ -731,7 +731,7 @@ export const STRINGS: Record<string, string> = {
   "For developers": "للمطورين",
   "Your own tools can listen, and ask": "يمكن لأدواتك أن تستمع، وتسأل",
   "Webhooks are live. The developer API is included from Business, with {{plan:business.api_requests}} requests, and {{plan:enterprise.api_requests}} on Enterprise.":
-    "الـ webhooks تعمل. وواجهة المطورين مشمولة من خطة الأعمال بـ {{plan:business.api_requests}} طلب، و{{plan:enterprise.api_requests}} في خطة المؤسسات.",
+    "الـ webhooks تعمل. وواجهة المطورين مشمولة من خطة Business بـ {{plan:business.api_requests}} طلب، و{{plan:enterprise.api_requests}} في خطة Enterprise.",
   "Signed outbound webhooks": "webhooks صادرة وموقّعة",
   "Events on your academy's records go to your endpoint, signed, with retries and a delivery log you can read. Pause an endpoint any time.":
     "تصل أحداث سجلات أكاديميتك إلى نقطتك النهائية موقّعة، مع إعادة محاولة وسجل تسليم تستطيع قراءته. أوقف أي نقطة في أي وقت.",
@@ -743,7 +743,7 @@ export const STRINGS: Record<string, string> = {
     "أنشئ المفاتيح في المطورين، وراقب عدّاد الطلبات مقابل خطتك، وستصلك مهلة 14 يوماً قبل أن يتوقف أي مفتاح.",
   "Keys by name, with an expiry and who made them": "مفاتيح بأسماء، مع تاريخ انتهاء ومن أنشأها",
   "A requests meter: {{plan:business.api_requests}} on Business, {{plan:enterprise.api_requests}} on Enterprise":
-    "عدّاد طلبات: {{plan:business.api_requests}} في الأعمال، و{{plan:enterprise.api_requests}} في المؤسسات",
+    "عدّاد طلبات: {{plan:business.api_requests}} في Business، و{{plan:enterprise.api_requests}} في Enterprise",
   "Private apps your academy built, with their own approval screen":
     "تطبيقات خاصة بنتها أكاديميتك، بشاشة موافقة خاصة بها",
   "Tenant and scope come from the session, never from a request":
@@ -794,7 +794,7 @@ export const STRINGS: Record<string, string> = {
   "Leave the spreadsheet. Keep every row.": "اترك الجدول، واحتفظ بكل صف.",
   "Send the roster you already have. Academorix checks every row first, shows what needs a fix and adds nothing until it is right. Your staff set up in a quiet academy, and families hear nothing until you go live.":
     "أرسل قائمة اللاعبين التي لديك. تفحص أكاديموريكس كل صف أولاً، وتعرض ما يحتاج إلى إصلاح ولا تضيف شيئاً حتى يصبح صحيحاً. ويُعدّ فريقك الأكاديمية بهدوء، ولا تسمع الأسر شيئاً حتى تنطلق.",
-  "The trial runs on Pro and needs no card.": "التجربة تعمل على الخطة الاحترافية ولا تحتاج بطاقة.",
+  "The trial runs on Pro and needs no card.": "التجربة تعمل على خطة Pro ولا تحتاج بطاقة.",
   "A spreadsheet of 148 rows turning into the roster: columns matched to Academorix fields, each marked matched or check, and 145 athletes added with their guardians linked while one row waits for a fix":
     "جدول من 148 صفاً يتحول إلى القائمة: أعمدة مطابقة لحقول أكاديموريكس، كل منها معلَّم بمطابق أو للتحقق، وإضافة 145 لاعباً مع ربط أولياء أمورهم بينما ينتظر صف واحد إصلاحاً",
   "Columns of athletes-november.xlsx matched to Academorix fields, checked before anything is saved":
@@ -1005,15 +1005,15 @@ export const STRINGS: Record<string, string> = {
   "The import, the practice academy and the readiness check are yours from the first day. People help where the plan says so, and guided onboarding is an add-on.":
     "الاستيراد والأكاديمية التجريبية وفحص الجاهزية لك من اليوم الأول. ويساعدك الناس حيث تنص الخطة، والتأهيل الموجّه إضافة.",
   "We import your data with you and run two trainings. It arrives as an add-on, and Enterprise includes it.":
-    "نستورد بياناتك معك ونقدم تدريبين. يأتي كإضافة، وتشمله خطة المؤسسات.",
+    "نستورد بياناتك معك ونقدم تدريبين. يأتي كإضافة، وتشمله خطة Enterprise.",
   "We import your data with you and run two trainings. It is an add-on, and Enterprise includes it.":
-    "نستورد بياناتك معك ونقدم تدريبين. هو إضافة، وتشمله خطة المؤسسات.",
+    "نستورد بياناتك معك ونقدم تدريبين. هو إضافة، وتشمله خطة Enterprise.",
   "Help centre and the Assistant": "مركز المساعدة والمساعد",
   "Guides for every step in the help centre, and the Assistant in nine fixed places, answering with its sources.":
     "أدلة لكل خطوة في مركز المساعدة، والمساعد في تسعة أماكن ثابتة، يجيب مع ذكر مصادره.",
   "Support that grows with your plan": "دعم ينمو مع خطتك",
   "Email on Starter, chat on Pro, priority on Business and a named manager on Enterprise.":
-    "بريد في البداية، ودردشة في الاحترافية، وأولوية في الأعمال، ومدير مخصص في المؤسسات.",
+    "بريد في Starter، ودردشة في Pro، وأولوية في Business، ومدير مخصص في Enterprise.",
   "Before you move": "قبل أن تنتقل",
   "The questions owners ask": "الأسئلة التي يطرحها المالكون",
   "The short answers, in the product's own words.": "إجابات قصيرة، بكلمات المنتج نفسه.",
@@ -1036,7 +1036,7 @@ export const STRINGS: Record<string, string> = {
     "صدّره كجدول أو كملف CSV وأدخله بالطريقة نفسها. ويقرأ المساعد أسماء أعمدتك ويصوغ لك الإصلاحات لتؤكدها. والتاريخ المستورد للجلسات والحضور السابقين يدخل بالطريقة نفسها.",
   "What does set-up cost?": "كم يكلف الإعداد؟",
   "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: {{price:addon.guided_onboarding.starter}} on Starter (light (10 hours)) and {{price:addon.guided_onboarding.pro}} on Pro and Business. Enterprise includes it.":
-    "الاستيراد والأكاديمية التجريبية وفحص الجاهزية في كل الخطط. أما التأهيل الموجّه، حيث نستورد بياناتك معك ونقدم تدريبين، فهو إضافة تُسعَّر مرة واحدة: {{price:addon.guided_onboarding.starter}} في خطة البداية (خفيف (10 ساعات)) و{{price:addon.guided_onboarding.pro}} في الاحترافية والأعمال. وتشمله خطة المؤسسات.",
+    "الاستيراد والأكاديمية التجريبية وفحص الجاهزية في كل الخطط. أما التأهيل الموجّه، حيث نستورد بياناتك معك ونقدم تدريبين، فهو إضافة تُسعَّر مرة واحدة: {{price:addon.guided_onboarding.starter}} في خطة Starter (خفيف (10 ساعات)) و{{price:addon.guided_onboarding.pro}} في Pro وBusiness. وتشمله خطة Enterprise.",
   "Can we leave?": "هل نستطيع المغادرة؟",
   "Yes. Export any list to CSV, Excel or PDF whenever you like. If you stop paying, the academy turns read-only with all data kept, and closing the academy ends with an erasure certificate.":
     "نعم. صدّر أي قائمة إلى CSV أو Excel أو PDF متى شئت. وإن توقفت عن الدفع تصبح الأكاديمية للقراءة فقط مع حفظ كل البيانات، وينتهي إغلاق الأكاديمية بشهادة محو.",
@@ -1057,7 +1057,7 @@ export const STRINGS: Record<string, string> = {
   "See the price": "شاهد السعر",
   "An add-on after launch.": "إضافة بعد الإطلاق.",
   "Price shown at checkout on Starter and Pro, included on Business and Enterprise.":
-    "السعر يظهر عند الدفع في خطتي البداية والاحترافية، ومشمول في الأعمال والمؤسسات.",
+    "السعر يظهر عند الدفع في خطتي Starter وPro، ومشمول في Business وEnterprise.",
   "Fatima choosing size 10-11 of the U10 Boys match shirt for Zayd on the academy's product page in the family app, signed Shop by Academorix, while the stock for that size at the Downtown Sports Park desk goes from 6 to 5 and the shirt is held for order KO-0112":
     "Fatima تختار المقاس 10-11 من قميص المباراة لفريق U10 Boys لابنها Zayd في صفحة المنتج بتطبيق الأسرة، ويحمل توقيع Shop by أكاديموريكس، بينما ينخفض مخزون هذا المقاس في مكتب Downtown Sports Park من 6 إلى 5 ويُحجز القميص للطلب KO-0112",
   "A family choosing a size on the academy's product page while the stock for that size goes down by one":

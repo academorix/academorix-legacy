@@ -100,7 +100,7 @@ export const STRINGS: Record<string, string> = {
   "Write a few words so we know how to help.": "اكتب بضع كلمات لنعرف كيف نساعدك.",
   "Ways to reach us": "طرق التواصل معنا",
   "Single academies, multi-branch groups, schools and Enterprise plans. We show you the product with your own sports.":
-    "أكاديميات مستقلة ومجموعات متعددة الفروع ومدارس وخطط المؤسسات. نعرض لك المنتج بالرياضات التي تقدّمها أنت.",
+    "أكاديميات مستقلة ومجموعات متعددة الفروع ومدارس وخطط Enterprise. نعرض لك المنتج بالرياضات التي تقدّمها أنت.",
   "Already on Academorix? Search the help centre, or ask from the console's Help menu and we reply there.":
     "تستخدم أكاديموريكس بالفعل؟ ابحث في مركز المساعدة، أو اسأل من قائمة المساعدة في لوحة التحكم وسنردّ عليك هناك.",
   "Your academy is your first stop for sessions, payments and pickups. The help centre covers the app itself.":

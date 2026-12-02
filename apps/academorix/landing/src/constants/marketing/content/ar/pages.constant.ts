@@ -352,7 +352,7 @@ export const STRINGS: Record<string, string> = {
   // Home pricing teaser (owner-approved pricing, 2026-09-29).
   "Try it free, then grow into it": "جرّبه مجاناً، ثم انمُ معه",
   "Four plans, sized by athletes, branches and staff, and a 15-day free trial with every Pro feature. Guardian safety and the coach, family and athlete apps are in every plan.":
-    "أربع خطط بحسب عدد الرياضيين والفروع والموظفين، وتجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية. حماية أولياء الأمور وتطبيقات المدرّب والعائلة والرياضي في كل خطة.",
+    "أربع خطط بحسب عدد الرياضيين والفروع والموظفين، وتجربة مجانية لمدة 15 يومًا بكل مزايا خطة Pro. حماية أولياء الأمور وتطبيقات المدرّب والعائلة والرياضي في كل خطة.",
   "See pricing and compare plans": "اطّلع على الأسعار وقارِن الخطط",
   "Who we are": "من نحن",
   "Academorix is a brand of Figentra Technologies FZ-LLC, a software company in the United Arab Emirates.":

@@ -63,3 +63,60 @@
 [data-ld-frame][dir="rtl"] .axl .ic.dir {
   transform: scaleX(-1);
 }
+
+/* ── the home hero's highlighted clause ("ومن سيستلم؟") stays on ONE line (ACA-2794): the marker
+      takes its phrase's width, never the share of its shrink-to-fit clause that wrapped it inside
+      the slab; the hero's type (home.css `.hh-t`, phone/home.css) keeps the phrase inside the column
+      at every width, as English does (scripts/__tests__/ar-mockups.test.mjs measures it at 1440,
+      1024, 768 and 390 with the Changa ExtraBold metrics). The sweep's ink copy matches it. ───────── */
+[dir="rtl"] .hh-t .ld-hl,
+:root[data-motion-ready][dir="rtl"]
+  .hh-t
+  :is([data-motion~="mark"] .ld-hl, .ld-hl[data-motion~="mark"])[data-t]::after {
+  white-space: nowrap;
+  text-wrap: nowrap;
+  overflow-wrap: normal;
+  max-inline-size: none;
+}
+
+/* ── the home hero's eyebrow on an Arabic page (ACA-2794: it was cut at the top): its line box
+      holds the Arabic dots and marks above the letters, and it paints above the headline's tall
+      Changa glyphs, whose clause entrance clip reaches up toward it ─────────────────────────────── */
+[lang="ar"] .hh-eb {
+  position: relative;
+  z-index: 1;
+  padding-block: 0.2em;
+  margin-block-end: 32px;
+}
+@media (max-width: 767px) {
+  [lang="ar"] .hh-eb {
+    margin-block-end: 24px;
+  }
+}
+:root[data-motion-ready]:lang(ar) .hh-t [data-motion~="land"] {
+  clip-path: inset(-0.3em -1em -0.24em);
+}
+
+/* ── the home hero's working board drawn right to left (components/land/sections/home
+      hero-board-client.tsx, ACA-2794): its breadcrumb chevron points the way it reads, and a
+      session's meter fills from the right ────────────────────────────────────────────────────────── */
+.hhb[dir="rtl"] .axl .ic.dir {
+  transform: scaleX(-1);
+}
+.hhb[dir="rtl"] .axl .hhc-meter i::before {
+  inset: 0;
+  inset-inline-end: var(--gap, 0);
+}
+
+/* ── Arabic screens (the hero board and ./components/land/kit/live-shot-arabic.ts, ACA-2794): the
+      screen's text takes the Arabic faces, upright, no capitals, no tracking (the brand's italic and
+      capitals belong to the Latin display face); figures stay Latin digits ─────────────────────── */
+.axl[lang="ar"] {
+  --font-sans: var(--font-arabic);
+  --font-display: var(--font-arabic-display);
+}
+.axl[lang="ar"] :is(.hhc-ttl b, .hhc-big b, .hhc-amt, .hhc-q, .hhc-live, .st) {
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}

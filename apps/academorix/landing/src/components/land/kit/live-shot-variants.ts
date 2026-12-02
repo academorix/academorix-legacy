@@ -20,6 +20,8 @@ import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { ProductShot } from "@/src/constants/marketing/content";
 import type { LiveShotData } from "@/src/constants/marketing/live-shots";
 
+import { ARABIC_VARIANTS, arabicSrc } from "./live-shot-arabic";
+
 type Load = () => Promise<{ default: LiveShotData }>;
 
 /** The academy site's Arabic words → its English ones (as the desktop site in the same screens). */
@@ -81,8 +83,12 @@ const generated = {
     import("@/src/constants/marketing/live-shots/generated/tours-grow/websites-hero-phone.constant"),
 };
 
-/** Screens made from a capture, by "<area>/<name>" (looked up after the generated ones). */
+/**
+ * Screens made from a capture, by "<area>/<name>" (looked up after the generated ones): the English
+ * versions below ("-en") and the Arabic ones ("-ar", ./live-shot-arabic, ACA-2794).
+ */
 export const LIVE_SHOT_VARIANTS: Readonly<Record<string, Load>> = {
+  ...ARABIC_VARIANTS,
   "tours-grow/websites-domain-en": async () => ({
     default: inEnglish((await generated.domain()).default),
   }),
@@ -145,11 +151,17 @@ const NOT_ARABIC: Readonly<
 };
 
 /**
- * The shot in the page's language: the board's own on the Arabic page, else its English version,
- * whose description no longer says the phone is in Arabic.
+ * The shot in the page's language: on the Arabic page its Arabic version where it has one
+ * (./live-shot-arabic), else the board's own; on every other page the English version of a screen
+ * the board drew in Arabic, whose description no longer says the phone is in Arabic.
  */
 export function shotForLocale<S extends ProductShot | undefined>(shot: S, locale: Locale): S {
-  if (!shot || locale === "ar" || !Object.hasOwn(ENGLISH, shot.src)) return shot;
+  if (!shot) return shot;
+  if (locale === "ar") {
+    const src = arabicSrc(shot.src);
+    return src ? { ...shot, src } : shot;
+  }
+  if (!Object.hasOwn(ENGLISH, shot.src)) return shot;
   let alt = shot.alt;
   for (const [from, to] of NOT_ARABIC[locale] ?? []) alt = alt?.replace(from, to);
   return { ...shot, src: ENGLISH[shot.src], alt };

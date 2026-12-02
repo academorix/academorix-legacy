@@ -213,7 +213,7 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     },
   },
   ar: {
-    footer: "كتبه Academorix AI",
+    footer: "كتبه أكاديموريكس AI",
     sample: "نتيجة تجريبية",
     processedIn: {
       eu: "تم التحليل على خوادم آمنة في الاتحاد الأوروبي",
@@ -233,8 +233,8 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     minutes: (n) => `${n} دقيقة`,
     held: "لا يمكن إرسال هذه الإجابة هنا. افتح Academorix لقراءتها.",
     email: {
-      subject: "إجابتك من Academorix AI",
-      preheader: "أجاب Academorix AI عن سؤالك.",
+      subject: "إجابتك من أكاديموريكس AI",
+      preheader: "أجاب أكاديموريكس AI عن سؤالك.",
     },
   },
   hi: {

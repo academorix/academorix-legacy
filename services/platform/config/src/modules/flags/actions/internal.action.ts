@@ -9,7 +9,10 @@ import {
   attestationChange,
   attestationStatus,
   attestationWriteProblem,
+  CARVE_WRITE_REFUSAL_TEXT,
+  carveWriteRefusal,
   FLAG_CATALOGUE,
+  isFailClosedCarve,
   flagValueProblem,
   isTypeModule,
   isVersion,
@@ -42,6 +45,8 @@ import {
 } from "../../config/functions/incident-only-off";
 import { idempotencyStore } from "../../../infra/cache";
 import {
+  carveEverOn,
+  carveGuardActive,
   changeHistory,
   effectiveFlags,
   flagEnv,
@@ -231,6 +236,22 @@ export const setFlagOverride = api(
         );
       const reason = req.reason.trim();
       if (!reason) throw coded.invalidArgument("config_reason_is_required", "a reason is required");
+      // ACA-3161 (CTO 2 Dec): a carve flag with no copy-back is never turned on, at any layer, and
+      // once it was on it is never turned off (the old service would serve stale rows).
+      if (isFailClosedCarve(req.key) && carveGuardActive()) {
+        const everOn = req.value === true ? false : await carveEverOn(req.key);
+        const carve = carveWriteRefusal(req.key, req.value, everOn);
+        if (carve === "carve_on_without_copy_back")
+          throw coded.failedPrecondition(
+            "config_carve_has_no_copy_back",
+            CARVE_WRITE_REFUSAL_TEXT[carve],
+          );
+        if (carve === "carve_off_after_on")
+          throw coded.failedPrecondition(
+            "config_carve_off_after_on_refused",
+            CARVE_WRITE_REFUSAL_TEXT[carve],
+          );
+      }
       // ACA-2919: the revoked-before check goes off only through the Ops incident pause, which
       // turns it back on by itself after 60 minutes; never through a plain "off" here.
       if (incidentOnlyOffRefused(req.key, req.value))

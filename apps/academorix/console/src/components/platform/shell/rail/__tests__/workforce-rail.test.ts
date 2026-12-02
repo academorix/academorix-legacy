@@ -143,9 +143,9 @@ describe("the Workforce rail entry", () => {
     assert.equal(workforcePage(canOpenWith(holding(), academy(true))), undefined);
   });
 
-  it("starts off in production and on in staging and development until a Member Config says otherwise", () => {
+  it("starts on in every environment (CTO ruling 2 Dec 2026, FIG-88) until a Member Config says otherwise", () => {
     const envDefault = (env: AppEnv) => moduleFlags(env)("workforce");
-    assert.equal(envDefault("production"), false);
+    assert.equal(envDefault("production"), true);
     assert.equal(envDefault("staging"), true);
     assert.equal(envDefault("development"), true);
     // An operator's tenant override reaches the console through the Member Config.

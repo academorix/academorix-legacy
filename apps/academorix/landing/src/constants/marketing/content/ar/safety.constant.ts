@@ -425,7 +425,7 @@ export const STRINGS: Record<string, string> = {
   "Website usage, no academy data": "استخدام الموقع، ولا بيانات للأكاديميات",
 
   // Trust page - AI data processing
-  "Academorix AI (when an academy turns it on)": "ذكاء أكاديموريكس (عندما تفعّله الأكاديمية)",
+  "Academorix AI (when an academy turns it on)": "أكاديموريكس AI (عندما تفعّله الأكاديمية)",
   "The facts a request needs, with contact details removed":
     "الحقائق التي يحتاجها الطلب، مع إزالة تفاصيل الاتصال",
   // DPIA (2026-11-11): the Claude API replaces Bedrock (owner's native read approved).

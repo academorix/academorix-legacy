@@ -53,10 +53,11 @@ const STORE_CATALOGUE = JSON.parse(
 );
 
 /**
- * Off sale: the price book marks them Coming (the Ads connector, CTO 28 Nov; Shop, Showcase studio,
- * Workforce and video analysis, ACA-754 entries, CTO 2 Dec ACA-3144).
+ * Off sale: the price book marks them Coming (the Ads connector, CTO 28 Nov; video analysis, an ACA-754
+ * entry, CTO 2 Dec ACA-3144). Shop, Showcase studio and Workforce are on sale since ACA-3030 (owner
+ * decision 2 Dec, FIG-88).
  */
-const COMING = ["ads-connector", "video-analysis", "showcase-studio", "shop", "workforce"];
+const COMING = ["ads-connector", "video-analysis"];
 /** On sale in the price book, but production has no configuration for it yet (ACA-2971). */
 const NOT_CONFIGURED = ["whatsapp-number"];
 const ALL_LIVE = ADDON_SLUGS.filter((s) => !COMING.includes(s) && !NOT_CONFIGURED.includes(s));
@@ -135,7 +136,7 @@ test("the Ops record wins in both directions, below the price book's Coming", ()
   assert.equal(statusOf("e-signatures", "coming", null), "shipped");
   // An add-on the price book has Coming stays Coming whatever the record says (ACA-3144).
   for (const record of [null, "live", "beta_invite"])
-    assert.equal(statusOf("shop", "live", record), "coming", String(record));
+    assert.equal(statusOf("video-analysis", "live", record), "coming", String(record));
 });
 
 test("the overlay changes only add-on chips, only on /pricing documents, and only where they differ", () => {
@@ -174,21 +175,20 @@ test("the related cards and the pricing cards are Live, and follow the record to
   const cardsIn = (d) => d.sections.find((s) => s._type === "pricingAddOns").land.items;
   // Every card on sale is Live (no chip on a card means Live); the Coming ones (the price book's, and
   // Own WhatsApp number's, ACA-2971) say Coming.
-  const comingCards = [
-    "ads_connector",
-    "whatsapp_number",
-    "video-analysis",
-    "showcase",
-    "shop",
-    "operations",
-  ];
+  const comingCards = ["ads_connector", "whatsapp_number", "video-analysis"];
   for (const c of cards.land.items)
     assert.equal(c.status, comingCards.includes(c.id) ? "coming" : undefined, c.id);
-  // Shop, Showcase, Workforce and video analysis: no price and nothing included (ACA-3144). The
-  // Workforce card id is the price book's (`operations`); video analysis's is its page's.
-  for (const id of ["shop", "operations", "showcase", "video-analysis"]) {
-    assert.equal(card(id).facts.find((f) => f.label === "Price").value, "Not on sale yet", id);
-    assert.ok(!card(id).facts.some((f) => f.label === "Included on"), id);
+  // Video analysis: no price and nothing included (ACA-3144); its card id is its page's.
+  assert.equal(
+    card("video-analysis").facts.find((f) => f.label === "Price").value,
+    "Not on sale yet",
+  );
+  assert.ok(!card("video-analysis").facts.some((f) => f.label === "Included on"));
+  // Shop, Showcase and Workforce are on sale (ACA-3030): each card shows a price, never "Not on
+  // sale yet". The Workforce card id is the price book's (`operations`).
+  for (const id of ["shop", "operations", "showcase"]) {
+    const price = card(id).facts.find((f) => f.label === "Price");
+    assert.ok(price && price.value !== "Not on sale yet", id);
   }
   const back = applyAddOnStatuses(page, new Map([[addOnChipKey("white-label"), "coming"]]));
   assert.equal(cardsIn(back).find((c) => c.id === "white_label").status, "coming");

@@ -11,6 +11,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import type enAccount from "../../../assets/lang/en/account.json";
 import type enAssistant from "../../../assets/lang/en/assistant.json";
+import type enBilling from "../../../assets/lang/en/billing.json";
 import type enPeople from "../../../assets/lang/en/people.json";
 import type enVideo from "../../../assets/lang/en/video.json";
 import type enCommunity from "../../../assets/lang/en/community.json";
@@ -26,6 +27,7 @@ export type ConsoleMessageKey =
   | AcademorixMessageKey
   | NamespaceKeys<typeof enAccount, "auth.account">
   | NamespaceKeys<typeof enAssistant, "console.assistant">
+  | NamespaceKeys<typeof enBilling, "console.billing">
   | NamespaceKeys<typeof enPeople, "console.people">
   | NamespaceKeys<typeof enVideo, "console.video">
   | NamespaceKeys<typeof enCommunity, "console.community">

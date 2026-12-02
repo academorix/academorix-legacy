@@ -30,8 +30,8 @@ export const STRINGS: Record<string, string> = {
   "One app for coaches, families, athletes": "تطبيق واحد للمدرّبين والعائلات والرياضيين",
   Console: "لوحة التحكم",
   "The web console for owners and admins": "لوحة التحكم على الويب للمالكين والإداريين",
-  "Academorix AI": "ذكاء أكاديموريكس",
-  "Academorix Intelligence": "ذكاء أكاديموريكس",
+  "Academorix AI": "أكاديموريكس AI",
+  "Academorix Intelligence": "أكاديموريكس AI",
   "Explainable insights from the records you already keep. Humans decide.":
     "رؤى قابلة للتفسير من السجلات التي تحتفظ بها أصلاً. والقرار للبشر.",
   "See what's coming": "اطّلع على ما هو قادم",
@@ -96,7 +96,7 @@ export const STRINGS: Record<string, string> = {
   "Athlete assistant": "مساعد الرياضي",
   "Goals and home drills, age-appropriate": "أهداف وتمارين منزلية تناسب العمر",
   "A weekly digest per child, EN ⇄ AR": "ملخّص أسبوعي لكل طفل، EN ⇄ AR",
-  "Academorix AI overview": "نظرة عامة على ذكاء أكاديموريكس",
+  "Academorix AI overview": "نظرة عامة على أكاديموريكس AI",
   "The engine": "المحرّك",
   "Your records": "سجلاتك",
   "Explainable analysis": "تحليل قابل للتفسير",
@@ -128,7 +128,7 @@ export const STRINGS: Record<string, string> = {
   "Status page coming soon": "صفحة الحالة قريباً",
   Soon: "قريباً",
   "What's new": "ما الجديد",
-  "Academorix AI waitlist is open": "قائمة انتظار ذكاء أكاديموريكس مفتوحة",
+  "Academorix AI waitlist is open": "قائمة انتظار أكاديموريكس AI مفتوحة",
   "Four assistants, explainable by design. Join to hear first.":
     "أربعة مساعدين، قابلون للتفسير بطبيعتهم. انضم لتسمع عنهم أولاً.",
   "From the blog": "من المدوّنة",
@@ -164,11 +164,11 @@ export const STRINGS: Record<string, string> = {
 
   // AI navigation entries
   "See what it does": "شاهد ما يفعله",
-  "Academorix AI is live": "ذكاء أكاديموريكس متاح الآن",
+  "Academorix AI is live": "أكاديموريكس AI متاح الآن",
   "Briefs, summaries and suggestions in the console and apps, on every plan.":
     "موجزات وملخّصات واقتراحات في لوحة التحكم والتطبيقات، على كل خطة.",
   // Academorix AI beta (row 5.11)
-  "Academorix AI is in beta": "ذكاء أكاديموريكس في مرحلة تجريبية",
+  "Academorix AI is in beta": "أكاديموريكس AI في مرحلة تجريبية",
   "Briefs, summaries and suggestions in the console and apps, with monthly AI credits on every plan.":
     "موجزات وملخّصات واقتراحات في لوحة التحكم والتطبيقات، مع رصيد شهري من نقاط الذكاء الاصطناعي على كل خطة.",
   Apps: "التطبيقات",

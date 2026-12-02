@@ -185,7 +185,7 @@ export const STRINGS: Record<string, string> = {
     "أوافق على أن تراسلني أكاديموريكس بخصوص محرّك أكاديموريكس. ويمكنني مغادرة قائمة الانتظار في أي وقت.",
 
   // Home page teaser (AI_HOME_SECTION)
-  "Academorix Intelligence": "ذكاء أكاديموريكس",
+  "Academorix Intelligence": "أكاديموريكس AI",
   "An assistant for everyone at the academy": "مساعد للجميع في الأكاديمية",
   "Your records in, explainable suggestions out, and a person makes every call.":
     "سجلاتك دخلاً، واقتراحات مُفسَّرة خروجاً، والقرار للشخص دائماً.",
@@ -197,20 +197,20 @@ export const STRINGS: Record<string, string> = {
   "One thing to work on next": "أمر واحد للعمل عليه لاحقاً",
   Families: "العائلات",
   "A weekly digest, EN or AR": "ملخّص أسبوعي، بالعربية أو الإنجليزية",
-  "Explore Academorix AI": "استكشف ذكاء أكاديموريكس",
+  "Explore Academorix AI": "استكشف أكاديموريكس AI",
 
   // Live AI page content
-  "Academorix AI: assistants for sports academies": "ذكاء أكاديموريكس: مساعدات للأكاديميات الرياضية",
+  "Academorix AI: assistants for sports academies": "أكاديموريكس AI: مساعدات للأكاديميات الرياضية",
   "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts, sources shown, people decide.":
     "ذكاء اصطناعي في لوحة التحكم وتطبيقات أكاديموريكس يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل، المصادر ظاهرة، والقرار للبشر.",
   // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, labelled as AI-generated, and a person decides what happens next.":
-    "يقرأ ذكاء أكاديموريكس ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل وموسومة بأنها من إنتاج الذكاء الاصطناعي، ويقرّر شخصٌ ما يحدث بعد ذلك.",
-  "Academorix AI · Beta · On every plan": "ذكاء أكاديموريكس · نسخة تجريبية · على كل خطة",
+    "يقرأ أكاديموريكس AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل وموسومة بأنها من إنتاج الذكاء الاصطناعي، ويقرّر شخصٌ ما يحدث بعد ذلك.",
+  "Academorix AI · Beta · On every plan": "أكاديموريكس AI · نسخة تجريبية · على كل خطة",
   "Follow one request through the engine: what it may read, what is removed before anything leaves Academorix, and the checks that run before a draft reaches a person.":
     "تابع طلباً واحداً عبر المحرّك: ما يحق له قراءته، وما يُزال قبل أن يغادر أكاديموريكس، والفحوص التي تجري قبل أن تصل مسوّدة إلى شخص.",
   "Diagram of the Academorix AI engine: a stack of layers, from the records it reads at the top to the checked draft at the bottom. The layer for the current phase is highlighted.":
-    "مخطط لمحرّك ذكاء أكاديموريكس: طبقات متراصّة، من السجلات التي يقرؤها في الأعلى إلى المسوّدة المُراجَعة في الأسفل. الطبقة الخاصة بالمرحلة الحالية مُبرَزة.",
+    "مخطط لمحرّك أكاديموريكس AI: طبقات متراصّة، من السجلات التي يقرؤها في الأعلى إلى المسوّدة المُراجَعة في الأسفل. الطبقة الخاصة بالمرحلة الحالية مُبرَزة.",
   "Collect the records": "جمع السجلات",
   "The engine has no data of its own. Every answer starts from what coaches and staff have already entered in Academorix, and only from a short, fixed list of facts for each kind of request.":
     "ليس للمحرّك بيانات خاصة به. كل إجابة تبدأ مما أدخله المدرّبون والطاقم في أكاديموريكس أصلاً، وفقط من قائمة حقائق قصيرة وثابتة لكل نوع من الطلبات.",
@@ -254,7 +254,7 @@ export const STRINGS: Record<string, string> = {
   "Your academy's controls": "ضوابط أكاديميتك",
   "Your academy decides when it runs": "أكاديميتك تقرر متى يعمل",
   "Academorix AI stays off until an owner or admin turns it on, and they can set a monthly allowance. Limits per person and per academy keep usage predictable.":
-    "يبقى ذكاء أكاديموريكس متوقفاً حتى يفعّله المالك أو المدير، ويمكنهم تحديد بدل شهري. الحدود لكل شخص ولكل أكاديمية تجعل الاستخدام متوقعاً.",
+    "يبقى أكاديموريكس AI متوقفاً حتى يفعّله المالك أو المدير، ويمكنهم تحديد بدل شهري. الحدود لكل شخص ولكل أكاديمية تجعل الاستخدام متوقعاً.",
   "Off until an owner or admin switches it on": "متوقف حتى يفعّله مالك أو مدير",
   "Monthly AI credits by plan, and an optional lower cap per academy":
     "رصيد شهري من نقاط الذكاء الاصطناعي حسب الخطة، وحدّ أدنى اختياري لكل أكاديمية",
@@ -265,8 +265,8 @@ export const STRINGS: Record<string, string> = {
   "Every use recorded in the audit log, with counts and never the text":
     "كل استخدام يُسجَّل في سجل التدقيق، بعدد واستخدامات وليس بالنص أبداً",
   "What owners, coaches and families ask us most about Academorix AI.":
-    "أكثر ما يسألنا عنه المالكون والمدرّبون والعائلات بشأن ذكاء أكاديموريكس.",
-  "Is Academorix AI available now?": "هل ذكاء أكاديموريكس متاح الآن؟",
+    "أكثر ما يسألنا عنه المالكون والمدرّبون والعائلات بشأن أكاديموريكس AI.",
+  "Is Academorix AI available now?": "هل أكاديموريكس AI متاح الآن؟",
   "Yes, as a beta. It is in the console and the apps today, and we are still improving it. An owner or admin turns it on in the academy's settings, and it stays off until they do.":
     "نعم، كنسخة تجريبية. موجود في لوحة التحكم والتطبيقات اليوم، وما زلنا نطوّره. المالك أو المدير يفعّله في إعدادات الأكاديمية، ويبقى متوقفاً حتى يفعلوه.",
   "No. It never selects, rates or grades a child on its own. It drafts and suggests, shows its source, and a coach or owner decides.":

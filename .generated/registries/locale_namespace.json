@@ -40,6 +40,24 @@
       }
     },
     {
+      "key": "billing",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "billing",
+      "source": "apps/academorix/console/src/modules/billing/billing.locale.ts",
+      "declaration": {
+        "id": "billing",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.billing"
+      }
+    },
+    {
       "key": "common",
       "kind": "locale_namespace",
       "product": "platform",

@@ -45,6 +45,26 @@
           }
         },
         {
+          "id": "academorix.billing",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/billing.json",
+            "bn": "apps/academorix/console/assets/lang/bn/billing.json",
+            "de": "apps/academorix/console/assets/lang/de/billing.json",
+            "en": "apps/academorix/console/assets/lang/en/billing.json",
+            "es": "apps/academorix/console/assets/lang/es/billing.json",
+            "fa": "apps/academorix/console/assets/lang/fa/billing.json",
+            "fil": "apps/academorix/console/assets/lang/fil/billing.json",
+            "fr": "apps/academorix/console/assets/lang/fr/billing.json",
+            "hi": "apps/academorix/console/assets/lang/hi/billing.json",
+            "ml": "apps/academorix/console/assets/lang/ml/billing.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/billing.json",
+            "ru": "apps/academorix/console/assets/lang/ru/billing.json",
+            "tr": "apps/academorix/console/assets/lang/tr/billing.json",
+            "ur": "apps/academorix/console/assets/lang/ur/billing.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/billing.json"
+          }
+        },
+        {
           "id": "academorix.community",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/community.json",
@@ -417,6 +437,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/assistant.json",
             "ur": "apps/academorix/console/assets/lang/ur/assistant.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/assistant.json"
+          }
+        },
+        {
+          "id": "academorix.billing",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/billing.json",
+            "bn": "apps/academorix/console/assets/lang/bn/billing.json",
+            "de": "apps/academorix/console/assets/lang/de/billing.json",
+            "en": "apps/academorix/console/assets/lang/en/billing.json",
+            "es": "apps/academorix/console/assets/lang/es/billing.json",
+            "fa": "apps/academorix/console/assets/lang/fa/billing.json",
+            "fil": "apps/academorix/console/assets/lang/fil/billing.json",
+            "fr": "apps/academorix/console/assets/lang/fr/billing.json",
+            "hi": "apps/academorix/console/assets/lang/hi/billing.json",
+            "ml": "apps/academorix/console/assets/lang/ml/billing.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/billing.json",
+            "ru": "apps/academorix/console/assets/lang/ru/billing.json",
+            "tr": "apps/academorix/console/assets/lang/tr/billing.json",
+            "ur": "apps/academorix/console/assets/lang/ur/billing.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/billing.json"
           }
         },
         {

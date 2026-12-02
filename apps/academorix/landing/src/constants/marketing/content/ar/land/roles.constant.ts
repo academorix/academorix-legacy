@@ -504,7 +504,7 @@ export const STRINGS: Record<string, string> = {
     "يرى أولياء الأمور الإصابة ومرحلة العودة إلى اللعب والقيد، ويوافقون على كل عودة في تطبيق العائلة. وتبقى الملاحظات السريرية لدى الطاقم الطبي.",
   "Where is the data stored?": "أين تُخزَّن البيانات؟",
   "Personal data, health records included, is hosted on Google Cloud in Doha, Qatar. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.":
-    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، على Google Cloud في الدوحة، قطر. ولا تُرسَل السجلات الصحية إلى ذكاء أكاديموريكس أبداً، فلا ينطبق عليها استثناؤه الوحيد، وهو المعالجة في الاتحاد الأوروبي أو الولايات المتحدة.",
+    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، على Google Cloud في الدوحة، قطر. ولا تُرسَل السجلات الصحية إلى أكاديموريكس AI أبداً، فلا ينطبق عليها استثناؤه الوحيد، وهو المعالجة في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Show your medical team": "اعرض على فريقك الطبي",
   "We walk your medical staff through a profile, a clearance and a return to play on a practice academy.":
     "نأخذ طاقمك الطبي في جولة على ملف طبي وتصريح وعودة إلى اللعب في أكاديمية تدريبية.",
@@ -583,7 +583,7 @@ export const STRINGS: Record<string, string> = {
   "Consent centre": "مركز الموافقات",
   "Your yes and no, in one place": "موافقتك ورفضك، في مكان واحد",
   "Photos, marketing, medical sharing and Academorix AI each have their own switch. Change one and the academy's system follows at once, with a record of who answered and when.":
-    "للصور والتسويق والمشاركة الطبية وذكاء أكاديموريكس مفتاح لكل منها. غيّر أحدها فيتبعك نظام الأكاديمية فوراً، مع سجل بمن أجاب ومتى.",
+    "للصور والتسويق والمشاركة الطبية وأكاديموريكس AI مفتاح لكل منها. غيّر أحدها فيتبعك نظام الأكاديمية فوراً، مع سجل بمن أجاب ومتى.",
   "No photo consent: your child is blurred in team photos":
     "دون موافقة على الصور: يظهر طفلك مموّهاً في صور الفريق",
   "No marketing to children, ever; offers go only to adults who said yes":
@@ -593,7 +593,7 @@ export const STRINGS: Record<string, string> = {
   "Every yes and no in one place, with who answered and when.":
     "كل موافقة ورفض في مكان واحد، مع من أجاب ومتى.",
   "The family app's consent centre for one child: photos off, marketing off, medical sharing on, Academorix AI not given, and registration consents with who answered and when.":
-    "مركز الموافقات في تطبيق العائلة لطفل واحد: الصور متوقفة، والتسويق متوقف، والمشاركة الطبية مفعّلة، وذكاء أكاديموريكس لم تُمنح، وموافقات التسجيل مع من أجاب ومتى.",
+    "مركز الموافقات في تطبيق العائلة لطفل واحد: الصور متوقفة، والتسويق متوقف، والمشاركة الطبية مفعّلة، وأكاديموريكس AI لم تُمنح، وموافقات التسجيل مع من أجاب ومتى.",
   "Photos of Zayd: off until you say yes": "صور زيد: متوقفة حتى توافق",
   "Also in the family app": "في تطبيق العائلة أيضاً",
   "Everything else the week needs": "كل ما يحتاجه الأسبوع",

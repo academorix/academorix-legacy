@@ -98,9 +98,10 @@ const HOURS = ACADEMY_PLAN_IDS.map((p) =>
   ((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60).toLocaleString("en-US"),
 );
 
-test("the four add-ons of the ruling are Coming in the price book (ACA-3144)", () => {
-  for (const id of ["video_analysis", "showcase", "shop", "operations"])
-    assert.ok(COMING.includes(id), `${id} is Coming`);
+test("of the ruling's four, video analysis stays Coming; Shop, Showcase and Workforce are on sale (ACA-3144, ACA-3030)", () => {
+  assert.ok(COMING.includes("video_analysis"), "video_analysis is Coming");
+  for (const id of ["showcase", "shop", "operations"])
+    assert.ok(!COMING.includes(id), `${id} is on sale`);
 });
 
 test("every checklist and capability list marks a Coming add-on Coming (coaching, marketing, staff, sports, /product)", () => {
@@ -122,10 +123,11 @@ test("every checklist and capability list marks a Coming add-on Coming (coaching
     return found;
   };
   assert.ok(isComing(item("/product/coaching", "Video analysis and highlight reels")));
-  assert.ok(isComing(item("/product/marketing", "Showcase studio for match clips")));
-  assert.ok(isComing(item("/product/staff", "Workforce tasks with evidence and sign-off")));
   assert.ok(isComing(item("/product", "Video analysis")));
-  assert.ok(isComing(item("/product", "Shop")));
+  // On sale since ACA-3030: their entries drop the Coming chip with the price book.
+  assert.ok(!isComing(item("/product/marketing", "Showcase studio for match clips")));
+  assert.ok(!isComing(item("/product/staff", "Workforce tasks with evidence and sign-off")));
+  assert.ok(!isComing(item("/product", "Shop")));
 });
 
 test("the plan tables keep the footage hours, with the Coming chip (AI page, pricing comparison, plan cards)", () => {

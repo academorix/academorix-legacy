@@ -23,13 +23,16 @@
  * (2026-11-28, FIG-88) switched the seventeen D2 modules back on: messages, payments, financeOps,
  * expenses, payroll, bookings, privateSessions, goals, performance, pathways, awards, studio,
  * competition, trials, enrollment, marketing and identityDocuments (config migration 3 also
- * stores them as global overrides, so the decision is in the override history). Still off in
- * production: community (waits for the owner's signature), globalIds (the person registry is
- * not set up) and wearables (Footbar is configured, off until an operator turns it on),
- * workforce (server only) and mediaday (AI portraits of children: waits for its privacy
- * assessment). Staging stays on for all but globalIds, wearables and mediaday so testers still
- * see them. What still protects each module is code, not this default: restrictive RLS and the
- * DSL rota for safeguarding cases, the medical read rules, the community's moderation-contact and
+ * stores them as global overrides, so the decision is in the override history). The CTO's ruling
+ * of 2026-12-02 (FIG-88, the owner's "all features ON" for 14 Dec) switched workforce on in
+ * production too (its service, the console's /workforce pages and the staff app's clock and work
+ * phone are built). Still off in production: community (waits for the owner's signature),
+ * globalIds (the person registry is not set up), wearables (Footbar is configured, off until an
+ * operator turns it on), mediaday (AI portraits of children: waits for its privacy assessment)
+ * and showcase (new pictures of children: waits for its video renderer and DPIA addendum). Staging
+ * stays on for all but globalIds, wearables and mediaday so testers still see them. What still
+ * protects each module is code, not this default: restrictive RLS and the DSL rota for
+ * safeguarding cases, the medical read rules, the community's moderation-contact and
  * safeguarding-lead readiness gate, marketing's consent ledger, the AI academy switch (off until
  * the academy turns it on, `services/platform/ai`).
  *
@@ -284,8 +287,8 @@ export const MODULE_FLAGS = {
   },
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
-    pilot: false,
-    note: "services/workforce/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
+    pilot: true,
+    note: "services/workforce/workforce, the console's /workforce pages (People on the rail, for workforce.view / workforce.manage) and the staff app's clock and work phone: on in production (CTO ruling 2 Dec 2026, FIG-88, the owner's all features ON for 14 Dec; off for the pilot before). An operator can still turn it off for one academy with a tenant override; the endpoints then answer failed_precondition workforce_module_off and the console lists no Workforce page.",
   },
   mediaday: {
     label: "Media day (AI studio portraits)",
@@ -307,18 +310,19 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
  * the 2026-11-14 launch-scope decision switched those on; decision D2 (2026-11-21, ACA-2011) cut the
  * Oryx pilot back to a smaller set; the owner's "all on now" (2026-11-28, FIG-88) switched the
  * seventeen D2 modules on again (messaging and the money, booking, development, competition,
- * enrolment, marketing and identity document modules). Left off: `community` (waits for the
- * owner's signature on its DPIA), `globalIds` (the person registry is not set up) and `wearables`
- * (Footbar is configured, off until an operator turns it on), `workforce` (server only for now)
- * and `mediaday` (AI portraits of children: waits for its privacy assessment). Staging keeps them
- * on (bar `globalIds` / `wearables` / `mediaday`) so testers still see them. Each entry here must
- * be `pilot: false` above, so a change to either is a test failure until both agree.
+ * enrolment, marketing and identity document modules); the CTO's ruling of 2026-12-02 (FIG-88,
+ * all features ON for 14 Dec) took `workforce` off this list. Left off: `community` (waits for the
+ * owner's signature on its DPIA), `globalIds` (the person registry is not set up), `wearables`
+ * (Footbar is configured, off until an operator turns it on), `mediaday` (AI portraits of
+ * children: waits for its privacy assessment) and `showcase` (new pictures of children: waits for
+ * its video renderer, SC-1, and its DPIA addendum, SC-9). Staging keeps them on (bar `globalIds` /
+ * `wearables` / `mediaday`) so testers still see them. Each entry here must be `pilot: false`
+ * above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
   "wearables",
   "community",
   "globalIds",
-  "workforce",
   "mediaday",
   "showcase",
 ] as const satisfies readonly ModuleKey[];
@@ -2257,7 +2261,9 @@ export const CAPABILITY_FLAGS = {
    * tenancy serves them from its own tables, as before. Global only (where an academy's data
    * lives is not the academy's switch); read by tenancy, ai and video-allowance through
    * `config.platformCapabilityFlag` (`VIDEO_ALLOWANCE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
-   * Off everywhere until the copy is checked on staging.
+   * Off everywhere until the copy is checked on staging. FAILS CLOSED (ACA-3161,
+   * `CARVE_FLAGS_FAIL_CLOSED` in ./flags.carves.ts): no copy-back yet, so config refuses to turn it
+   * on and reads it off whatever a default or override says; once on, an OFF write is refused.
    */
   "carve.video_allowance.enabled": offEverywhere(
     "Carve: Video Analytics packs served by video-allowance",
@@ -2271,7 +2277,9 @@ export const CAPABILITY_FLAGS = {
    * serves them from its own tables, as before. Global only (where an academy's payroll lives is
    * not the academy's switch); read by finance and payroll through `config.platformCapabilityFlag`
    * (`PAYROLL_CARVE_FLAG`, platform/service-kit/carve-flags.ts). Off in every environment,
-   * production included, until the copy is checked on staging.
+   * production included, until the copy is checked on staging. FAILS CLOSED (ACA-3161,
+   * `CARVE_FLAGS_FAIL_CLOSED` in ./flags.carves.ts): no copy-back yet, so config refuses to turn it
+   * on and reads it off whatever a default or override says; once on, an OFF write is refused.
    */
   "carve.payroll.enabled": offEverywhere("Carve: payroll served by the payroll service", false),
   /**
@@ -2282,7 +2290,9 @@ export const CAPABILITY_FLAGS = {
    * its own table, as before. Global only; read by ai and video-allowance through
    * `config.platformCapabilityFlag` (`VIDEO_USAGE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
    * Off everywhere until the copy is checked on staging; best switched after
-   * `carve.video_allowance.enabled`, so a pack spend stays in one service.
+   * `carve.video_allowance.enabled`, so a pack spend stays in one service. FAILS CLOSED (ACA-3161,
+   * `CARVE_FLAGS_FAIL_CLOSED` in ./flags.carves.ts): no copy-back yet, so config refuses to turn it
+   * on and reads it off whatever a default or override says; once on, an OFF write is refused.
    */
   "carve.ai_video_usage.enabled": offEverywhere(
     "Carve: Video Analytics usage ledger served by video-allowance",
@@ -2385,11 +2395,19 @@ export const CAPABILITY_FLAGS = {
   /**
    * F2 (ACA-1507): the shift handover note a staff member leaves at clock-out for the next person
    * (four checks and a short note, no child's health), read in the staff app and on the console's
-   * Handover notes widget, kept 90 days. Needs the `workforce` module. Off everywhere until an
-   * operator turns it on for one academy: every handover endpoint answers
+   * Handover notes widget, kept 90 days. Needs the `workforce` module. On in every environment
+   * (CTO ruling 2 Dec 2026, FIG-88, the owner's all features ON for 14 Dec; off everywhere before).
+   * An operator can still turn it off for one academy: every handover endpoint then answers
    * `workforce_handover_off` and nothing is stored.
    */
-  "workforce.handover": offEverywhere("Workforce: shift handover note at clock-out", true),
+  "workforce.handover": {
+    label: "Workforce: shift handover note at clock-out",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
   /**
    * F2 (ACA-1507): training hours logged against a staff credential (counting toward the hours its
    * renewal needs), by the staff member for their own credential or by `safety.manage`. Off
@@ -2868,10 +2886,10 @@ export const CAPABILITY_FLAGS = {
     label: "Apps store: Payroll and WPS is live",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
-    note: "Payroll and WPS (pay runs and WPS salary files) shows Coming in the Apps store while this is off.",
+    note: "Payroll and WPS (pay runs and WPS salary files) is live in the Apps store in production (CTO ruling 2 Dec 2026, FIG-88, the owner's all features ON for 14 Dec); it shows Coming while this is off.",
   },
   "apps.brandedStoreApp.live": {
     label: "Apps store: The Branded store app is live",

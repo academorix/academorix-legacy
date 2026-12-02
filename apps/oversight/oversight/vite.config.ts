@@ -8,7 +8,8 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 
 import { isDemoPublicFile } from "./scripts/dist-rules.mjs";
-import { catalogueForMode } from "./scripts/mode-catalogue.mjs";
+import { reachedFiles } from "./scripts/chunk-reach.mjs";
+import { catalogueForMode, isCatalogueFile } from "./scripts/mode-catalogue.mjs";
 
 /*
  * Academorix Oversight: a static SPA. `VITE_OVERSIGHT_MODE=demo` (the default for now) is the beta: it reads
@@ -44,7 +45,7 @@ function modeCatalogue(mode: "demo" | "production"): Plugin {
     name: "academorix:mode-catalogue",
     enforce: "pre",
     transform(code, id) {
-      if (!/[\\/]locales[\\/][^\\/]+[\\/]oversight\.json(\?|$)/.test(id)) return null;
+      if (!isCatalogueFile(id)) return null;
       return {
         code: JSON.stringify(catalogueForMode(JSON.parse(code) as Record<string, string>, mode)),
         map: null,
@@ -79,6 +80,44 @@ function pruneDemoPublicFiles(): Plugin {
       } catch {
         /* no output folder (a build that failed earlier): nothing to prune */
       }
+    },
+  };
+}
+
+/**
+ * Leaves out the chunks and stylesheets nothing in the build refers to. A branch the mode proves dead (the demo's
+ * fixture adapter and the academy-side sample pages in a production build) can leave its dynamic-import target
+ * behind as a chunk no file loads: it is never downloaded, but it counts in the build's total, and the demo's words
+ * and sample data stay in the output folder (`check-no-fixtures --dist` reads the folder). A file is kept when the
+ * page, an entry chunk or a kept chunk holds its file name (an import, the preload list, a worker URL), so a chunk
+ * that any route loads stays, whatever the way it is named.
+ */
+function pruneUnreachableChunks(): Plugin {
+  return {
+    name: "academorix:prune-unreachable-chunks",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const html = bundle["index.html"];
+      // Without the page the roots are unknown: leave everything in rather than guess.
+      if (!html || html.type !== "asset") return;
+      const texts = new Map<string, string>();
+      for (const [key, file] of Object.entries(bundle)) {
+        if (!/\.(?:js|css)$/.test(key)) continue;
+        texts.set(
+          key,
+          file.type === "chunk"
+            ? file.code
+            : typeof file.source === "string"
+              ? file.source
+              : Buffer.from(file.source).toString(),
+        );
+      }
+      const entries = Object.entries(bundle).flatMap(([key, file]) =>
+        file.type === "chunk" && file.isEntry ? [key] : [],
+      );
+      const reached = reachedFiles(texts, entries, [String(html.source)]);
+      for (const key of texts.keys()) if (!reached.has(key)) delete bundle[key];
     },
   };
 }
@@ -144,6 +183,7 @@ export default defineConfig(({ mode: viteMode }) => {
       tailwindcss(),
       maplibreWorker(),
       buildInfo(buildId, appMode),
+      pruneUnreachableChunks(),
       ...(appMode === "production" ? [pruneDemoPublicFiles()] : []),
     ],
     resolve: {

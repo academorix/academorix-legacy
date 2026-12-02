@@ -144,3 +144,15 @@ notes:
   - The Worker holds no secret (wrangler.jsonc). Not in previews.yml.
   - packages/academorix/cli/src/core/scripts/deploy/rollback-frontends.sh does not support operator.
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  # Internal only (behind Cloudflare Access): no customer sees it, so at most SEV3.
+  health:
+    - key: ops
+      name: Academorix ops console (internal)
+      severity: SEV3
+      urls:
+        # free plan limit 10; staging twins return if the plan is upgraded
+        production: https://ops.academorix.com

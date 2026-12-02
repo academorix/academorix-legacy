@@ -402,8 +402,10 @@ describe("the denylist over the whole catalogue (apps/academorix/docs/src/intern
     ["people.verifyDocument", "document"],
     ["people.rejectDocument", "document"],
     ["people.archiveDocument", "document"],
-    ["tenancy.entityDocumentUrl", "document"],
-    ["tenancy.requirementDocumentUrl", "document"],
+    // ACA-3002 marked both endpoints sensitive (short-lived bearer links stay out of traces), and the
+    // sensitive check runs before the document word: still refused, now under that reason.
+    ["tenancy.entityDocumentUrl", "sensitive"],
+    ["tenancy.requirementDocumentUrl", "sensitive"],
     ["people.setConsents", "consent"],
     ["people.recordTrialVideoConsent", "consent"],
     ["people.messageLeads", "message_send"],

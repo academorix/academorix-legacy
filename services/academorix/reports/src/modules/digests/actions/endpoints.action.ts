@@ -79,6 +79,7 @@ import type {
   SavedReportViewWire,
 } from "../../reports/functions/wire.function";
 import type { ActionContext } from "#lib/kit/action";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import { gate } from "../../reports/functions/gate.function";
 import { callerName } from "./caller-name";
 
@@ -419,7 +420,7 @@ export const runReportsJob = api(
 
 export const _jobWorker = new Subscription(reportsJobRequested, "reports-jobs", {
   handler: async (msg) => {
-    await reports.runReportsJob({ jobId: msg.jobId }, { authData: msg.actor });
+    await reports.runReportsJob({ jobId: msg.jobId }, { authData: readStoredAuthData(msg.actor) });
   },
   // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
   // worker is resumed below (V2).

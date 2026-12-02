@@ -1,0 +1,19 @@
+// The retrieval eval's Worker (ACA-2942 S4, ADR 0083 addendum A2). Run ONLY under `wrangler dev`
+// by scripts/eval-retrieval.ts, on the machine of whoever runs the eval, with their own
+// `wrangler login` to the Academorix account. NEVER deployed: no route, no workers.dev, no preview
+// URL, and no CI job deploys it. The AI binding is remote in local dev, so each run is billed to
+// the account (Workers AI neurons); the runner prints what it embedded for the cost line on ACA-2942.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "academorix-public-help-eval",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "main": "worker.ts",
+  // At most 2026-09-15: the wrangler dev the eval runs under on the CTO Mac (4.130) boots only up
+  // to there (ACA-2942). The eval uses only the AI binding, so no later flag is needed.
+  "compatibility_date": "2026-09-15",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [],
+  "observability": { "enabled": false },
+  "ai": { "binding": "AI", "remote": true },
+}

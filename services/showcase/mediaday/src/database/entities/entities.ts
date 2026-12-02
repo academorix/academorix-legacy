@@ -20,8 +20,8 @@ export const PortraitJobRow = defineEntity({
     athleteId: publicIdRef("athlete"),
     requestedBy: publicIdRef("user").nullable(),
     /** queued | running | succeeded | failed | cancelled (`PortraitStatus` in @academorix/domain) */
-    status: p.text(),
-    provider: p.text(),
+    status: p.text().default("queued"),
+    provider: p.text().default("fake"),
     /** The product's method id, e.g. `studio-v1`. */
     method: p.text(),
     referenceFileId: publicIdRef("file"),
@@ -31,7 +31,7 @@ export const PortraitJobRow = defineEntity({
     providerRef: p.text().nullable(),
     /** A closed word (see `failure.ts`), never the provider's own error text. */
     failureCode: p.text().nullable(),
-    attempts: p.integer(),
+    attempts: p.integer().default(0),
     /**
      * The AI credits the succeeded portrait was charged (MD-8, migration 2); null until it was
      * metered, and for a job that never succeeded (a failed attempt is never charged).
@@ -47,7 +47,7 @@ export const PortraitJobRow = defineEntity({
     startedAt: ts().nullable(),
     finishedAt: ts().nullable(),
     updatedAt: ts(),
-    version: p.integer(),
+    version: p.integer().default(1),
   },
 });
 

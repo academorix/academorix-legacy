@@ -6,6 +6,7 @@ import { tenantCaller } from "#lib/authz";
 import { guard } from "#lib/errors";
 import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { resumeQueuedJob, runQueuedJob } from "#lib/queued-jobs";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import { jobs } from "../functions/job-ports.function";
 import { runAthleteImportJob } from "./athletes.action";
 import { jobInputs } from "./job-inputs.action";
@@ -43,7 +44,7 @@ export const runPeopleJob = api(
 
 export const _jobWorker = new Subscription(peopleJobRequested, "people-jobs", {
   handler: async (msg) => {
-    await people.runPeopleJob({ jobId: msg.jobId }, { authData: msg.actor });
+    await people.runPeopleJob({ jobId: msg.jobId }, { authData: readStoredAuthData(msg.actor) });
   },
   // A long import outlives any deadline; it is never retried blindly. A redelivery finds the
   // attempt already leased and returns; a lost worker is resumed below (V2).

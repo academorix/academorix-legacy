@@ -388,6 +388,7 @@ monitoring:
         - people-enrollment-sweep
         - people-facts-sweep
         - people-job-inputs-sweep
+        - people-return-hold-address-key-purge
         - people-website-leads-purge
         - person-registry-link-expiry
         - reports-job-inputs-sweep

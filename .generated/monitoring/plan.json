@@ -2,8 +2,8 @@
   "crons": {
     "backend": {
       "heartbeat": 10,
-      "optedOut": 157,
-      "total": 167
+      "optedOut": 158,
+      "total": 168
     },
     "edge": {
       "heartbeat": 0,
@@ -444,6 +444,7 @@
           "people-enrollment-sweep",
           "people-facts-sweep",
           "people-job-inputs-sweep",
+          "people-return-hold-address-key-purge",
           "people-website-leads-purge",
           "person-registry-link-expiry",
           "reports-job-inputs-sweep",

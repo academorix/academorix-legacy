@@ -21,10 +21,10 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const C = "../../src/constants/marketing/content";
 const { CHANGELOG } = await import(`${C}/library/changelog/index.ts`);
-const { VERSION_FORMAT, newestFirst } = await import(`${C}/library/changelog/change.ts`);
+const { VERSION_FORMAT, newestFirst } = await import(`${C}/library/changelog/change.constant.ts`);
 const { LOCAL_LIBRARY } = await import(`${C}/library/index.ts`);
-const { sortLibrary } = await import(`${C}/collections.ts`);
-const { DOCS } = await import(`${C}/docs/land/library.ts`);
+const { sortLibrary } = await import(`${C}/collections.constant.ts`);
+const { DOCS } = await import(`${C}/docs/land/library.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 

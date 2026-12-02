@@ -153,7 +153,10 @@ describe("the support service's two doors", () => {
 
   it("the route sends edgeForwardHeaders() on the member call and never reads a client X-Forwarded-For", () => {
     const route = read("src/app/api/apps-store/request/route.ts");
-    assert.match(route, /import \{ edgeForwardHeaders \} from "@\/lib\/edge-headers";/);
+    assert.match(
+      route,
+      /import \{ edgeForwardHeaders \} from "@\/src\/functions\/edge-headers\.function";/,
+    );
     assert.match(route, /memberCall\(origin, parsed, cookie, await edgeForwardHeaders\(\)\)/);
     assert.doesNotMatch(route, /headers\.get\("x-forwarded-for"\)/i);
   });

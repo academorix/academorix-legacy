@@ -846,8 +846,8 @@ export const STRINGS: Record<string, string> = {
   "From the first request to a paid place.": "От первой заявки до оплаченного места.",
   "Safe pickup, consent, medical cards and safeguarding cases are in every plan, and guardians can see who opened their child's record.":
     "Безопасная передача ребёнка, согласия, медицинские карты и случаи защиты детей в каждом тарифе, а родители видят, кто открывал запись их ребёнка.",
-  "Plans differ by size only: athletes, branches and staff logins. No VAT charged.":
-    "Тарифы различаются только размером: спортсмены, филиалы и аккаунты сотрудников. НДС не взимается.",
+  "Plans differ by size only: athletes, branches and staff logins. Prices exclude VAT.":
+    "Тарифы различаются только размером: спортсмены, филиалы и аккаунты сотрудников. Цены указаны без НДС.",
   "From first call to every branch": "От первого звонка до каждого филиала",
   "Start with a walk-through on your own branches. We set up the academy once, with its branches, venues and prices, and each branch's staff and families join from there.":
     "Начните с тура по вашим филиалам. Мы один раз настроим академию с филиалами, площадками и ценами, а сотрудники и семьи каждого филиала присоединятся дальше.",
@@ -953,8 +953,8 @@ export const STRINGS: Record<string, string> = {
   "Pay monthly, or once a year and pay for {{plan:plans.annual_months}} months. Enterprise is a {{plan:enterprise.term_months}}-month contract that can start with your school year.":
     "Платите помесячно или раз в год и платите за {{plan:plans.annual_months}} месяцев. Enterprise это {{plan:enterprise.term_months}}-месячный договор, который может начаться с вашего учебного года.",
   "One invoice from us": "Один счёт от нас",
-  "The organisation that subscribes gets one invoice from us for all its sites, in {{plan:plans.currency}}. No VAT is charged on Academorix prices.":
-    "Организация, которая оформляет подписку, получает от нас один счёт на все площадки, в валюте {{plan:plans.currency}}. НДС на цены Academorix не начисляется.",
+  "The organisation that subscribes gets one invoice from us for all its sites, in {{plan:plans.currency}}. Prices exclude VAT; VAT is added where the law requires it.":
+    "Организация, которая оформляет подписку, получает от нас один счёт на все площадки, в валюте {{plan:plans.currency}}. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "Unlimited staff logins on Business and Enterprise. Each coach sees only the schools and classes they deliver.":
     "Неограниченное число аккаунтов сотрудников в Business и Enterprise. Каждый тренер видит только школы и классы, которые он ведёт.",
   "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted on Google Cloud in Doha, Qatar.":
@@ -973,8 +973,8 @@ export const STRINGS: Record<string, string> = {
   "From {{price:plan.enterprise.month}}": "От {{price:plan.enterprise.month}}",
   "a month, {{plan:enterprise.term_months}} months":
     "в месяц, {{plan:enterprise.term_months}} месяцев",
-  "No VAT charged. Starter and Pro suit a single school club.":
-    "НДС не взимается. Starter и Pro подходят для одного школьного кружка.",
+  "Prices exclude VAT. Starter and Pro suit a single school club.":
+    "Цены указаны без НДС. Starter и Pro подходят для одного школьного кружка.",
   "From first call to first club": "От первого звонка до первого кружка",
   "Start with a walk-through on your own term dates. We set up the school once, with its terms, breaks and venues, and your coaches and families join from there.":
     "Начните с тура по датам вашего учебного периода. Мы один раз настроим школу с периодами, каникулами и площадками, а тренеры и семьи присоединятся дальше.",

@@ -387,7 +387,7 @@ export const isEmirateOnly = (path) => typeof path === "string" && under(EMIRATE
 /** Whether a dictionary entry of the legal text in this file is exempt (by path). */
 export const holdsLegalText = (path) => typeof path === "string" && under(LEGAL_TEXT_PATHS, path);
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const GENERATED = [
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
   "apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts",

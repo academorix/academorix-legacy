@@ -15,6 +15,7 @@ import {
   mergeDue,
   mergeEligibility,
   mergeStatusNow,
+  OPERATOR_SEAT_NOT_CARRIED,
   type AssistedDecision,
   type AssistedRefusal,
   type KeepEmail,
@@ -89,6 +90,11 @@ export interface AccountMergeRequestWire {
   /** It runs at this time once approved. */
   dueAt: string | null;
   endedAt: string | null;
+  /**
+   * ACA-3117: shown to the operators asking and deciding: an operator seat is never carried over
+   * (`OPERATOR_SEAT_NOT_CARRIED`).
+   */
+  notice: string;
 }
 
 interface ListRow extends MergeRow {
@@ -118,6 +124,7 @@ function wireOf(r: ListRow): AccountMergeRequestWire {
     approvedById: r.approved_by,
     dueAt: iso(r.due_at),
     endedAt: iso(r.ended_at ?? r.done_at),
+    notice: OPERATOR_SEAT_NOT_CARRIED,
   };
 }
 

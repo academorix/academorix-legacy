@@ -19,8 +19,8 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { hostingFlagLabel, showsHostingFlag, withHostingFlag, HOSTING_FLAG_FALLBACK } =
   await import("../../src/functions/marketing/hosting-flag.function.ts");
 const C = "../../src/constants/marketing/content";
-const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.constant.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 /** The snapshot's `land`, drafted into a language as the loader does. */

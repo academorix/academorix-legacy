@@ -42,8 +42,8 @@ globalThis.fetch = async () => {
 
 const C = "../src/constants/marketing/content";
 const { getAll, getPage } = await import(`${C}/index.ts`);
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
-const { LEGAL_SETTINGS } = await import(`${C}/legal-version.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
+const { LEGAL_SETTINGS } = await import(`${C}/legal-version.constant.ts`);
 
 /** Every read the loader sent to Sanity, answered from the snapshot. */
 const calls = [];

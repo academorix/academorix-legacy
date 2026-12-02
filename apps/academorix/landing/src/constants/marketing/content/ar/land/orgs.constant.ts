@@ -239,8 +239,8 @@ export const STRINGS: Record<string, string> = {
   "{{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies}} academies, more as agreed":
     "{{plan:enterprise.athletes}} رياضي و{{plan:enterprise.academies}} أكاديميات، والمزيد حسب الاتفاق",
   Price: "السعر",
-  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. No VAT charged":
-    "من {{price:plan.enterprise.month}} شهرياً، لمدة {{plan:enterprise.term_months}} شهراً. دون ضريبة قيمة مضافة",
+  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. Prices exclude VAT":
+    "من {{price:plan.enterprise.month}} شهرياً، لمدة {{plan:enterprise.term_months}} شهراً. الأسعار لا تشمل ضريبة القيمة المضافة",
   "Own domain": "نطاق خاص",
   "Add-on, {{price:addon.own_domain.starter}} a month, on every plan":
     "إضافة بـ {{price:addon.own_domain.starter}} شهرياً، على كل خطة",

@@ -21,7 +21,7 @@ export const STRINGS: Record<string, string> = {
     "Не больше {places} академий: первые, кто зарегистрируется",
   "Compare the plans": "Сравнить тарифы",
   "months free on {plan}": "месяцев бесплатно на {plan}",
-  "Then {list} a month, no VAT charged": "Затем {list} в месяц, НДС не взимается",
+  "Then {list} a month, excluding VAT": "Затем {list} в месяц, без НДС",
   "Free for": "Бесплатно",
   "{months} months from the day you create your academy":
     "{months} месяцев со дня создания академии",
@@ -67,8 +67,8 @@ export const STRINGS: Record<string, string> = {
   "Only what we can promise today. Nothing here depends on features still to come.":
     "Только то, что мы можем обещать сегодня. Ничто здесь не зависит от функций, которых ещё нет.",
   "{months} months of {plan} free": "{plan} бесплатно {months} месяцев",
-  "Nothing is charged during the free months. Then {plan} is at its list price of {list} a month. No VAT charged.":
-    "В бесплатные месяцы ничего не списывается. Затем {plan} стоит по прайсу: {list} в месяц. НДС не взимается.",
+  "Nothing is charged during the free months. Then {plan} is at its list price of {list} a month. Prices exclude VAT.":
+    "В бесплатные месяцы ничего не списывается. Затем {plan} стоит по прайсу: {list} в месяц. Цены указаны без НДС.",
   "The whole {plan} plan": "Весь тариф {plan}",
   "{athletes} athletes, {branches} branches, {staff} staff logins, {credits} AI credits a month, {storage} GB of storage and chat support.":
     "{athletes} спортсменов, {branches} филиалов, {staff} учётных записей сотрудников, {credits} ИИ-кредитов в месяц, {storage} ГБ хранилища и поддержка в чате.",
@@ -102,8 +102,8 @@ export const STRINGS: Record<string, string> = {
   "from the day you create your academy.": "со дня создания академии.",
   "After {months} months": "Через {months} месяцев",
   "{plan} moves to its list price of {list} a month.": "{plan} переходит на прайс: {list} в месяц.",
-  "No VAT charged. We ask for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only.":
-    "НДС не взимается. Мы попросим карту за {noticeDays} дней до первого списания. Без неё ничего не списывается, и академия переходит в режим только для чтения.",
+  "Prices exclude VAT. We ask for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only.":
+    "Цены указаны без НДС. Мы попросим карту за {noticeDays} дней до первого списания. Без неё ничего не списывается, и академия переходит в режим только для чтения.",
   "Monthly or yearly.": "Помесячно или за год.",
   "You choose after the free months. Yearly billing keeps its {freeMonths} months free.":
     "Вы выбираете после бесплатных месяцев. Годовая оплата по-прежнему даёт {freeMonths} мес. бесплатно.",

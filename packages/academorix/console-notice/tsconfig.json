@@ -1,5 +1,5 @@
 {
-  "extends": "../../../tsconfig.base.json",
+  "extends": "../typescript-config/base.json",
   "compilerOptions": {
     "types": ["node"],
     // The generator (generator/*.ts) runs under Node's type stripping, which needs the .ts extension

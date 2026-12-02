@@ -15,6 +15,17 @@ compact and dense on every list, and at **reduced motion**.
 Run order that saves time: dev server with the sample official; the Demo menu for the states (offline, rate limit, wall
 connection lost, governed actions wait for approval); then the hybrid build for the sign-in (`tests/e2e-auth`).
 
+## Record of the code-side final pass (2 Dec 2026, ACA-824, branch `chore/aca-824-oversight-final-pass-2026-12-01`)
+
+Under the owner rule (no browser, no screenshots) only the code-side pieces were run, on box 1:
+
+| Piece | Result |
+| --- | --- |
+| Production build (`VITE_OVERSIGHT_MODE=production vite build`) | **Not completed on the box.** It first failed on a dangling `tsconfig.base.json` (fixed here: four packages still extended the file that moved to `packages/academorix/typescript-config/base.json`); it then stops at `Can't resolve '@heroui-pro/react/css'`: the box holds only the licence stub of HeroUI Pro (its `postinstall` needs the owner's licence, which a lane never uses). CI, which has the licence, is the place to run the build |
+| `check-no-fixtures --dist`, `check oversight-bundle-budget` | **Not run**: both read `dist/`, which the build above makes. Source mode `check-no-fixtures` passes in demo and in production mode |
+| Two-tab test, code side | the transport sends no tenant or scope header on any verb (`http.transport.test.ts`), the mock server answers a request carrying `X-Tenant-Hint` / `X-Scope-Path` exactly as one without (`http.mock-server.test.ts`); the outbox leader and engine two-tab cases pass (`outbox-leader.test.ts` 5, `outbox-engine.test.ts` 31) |
+| Browser looks, a real two-tab look | left to the owner's own hand test (the matrix below) |
+
 ## A. The whole shell (every signed-in screen)
 
 | Look at | Detail |
@@ -84,7 +95,7 @@ Never seen in a browser: the inspector app on its own outbox (the whole of it), 
 | Inspections, a day's route, plan-visit sheet | revision and conflict notice; the route list with a map beside it |
 | Visit checklist (tablet) and the inspector's app (`/inspector/*`) | answers with notes and photos written on the device ("On this device, not sent yet"); the Outbox tab: queued, sending, sent, failed, blocked, the reason words, Retry and Discard behind a question, the items behind a failed one on hold; the lock and "Confirm now"; sign-out held while anything waits; airplane mode at the first screen, mid-visit and at the close; the pack kept on the device and its expiry; the photo through the camera first on a **real phone and a real tablet**; the quick note (`/inspector/note`, a visit picker, 500 characters, one photo of a place); the four-tab capsule (the board's other tab set is a design question); install to the home screen; the app in Arabic right to left |
 | Corrective actions | intent keys; row menus |
-| Two tabs open | both run an outbox engine (the known gap: no leader election) |
+| Two tabs open | one tab (the Web Locks leader) sends, the other only shows and refreshes from the store (`outbox-leader.function.ts`, engine `refresh()`; code-side proof in `outbox-leader.test.ts` and the two-tab cases of `outbox-engine.test.ts`); look once with two real tabs: close the leader tab and the other takes over and sends what waited |
 
 ## H. Cases, appeals, safeguarding, participation
 
@@ -162,7 +173,7 @@ backend.
 - `OBJECT_STORE_ORIGIN` is unset; `public/_headers` carries the placeholder `OBJECT_STORE_HOST`; signed file bytes cannot
   load in a browser until the deploy sets it.
 - `/manifest.webmanifest` is the default for every host (the accent shows on the browser bar only).
-- Two tabs of the inspector app each run an outbox engine (no leader). Analysed 18 Nov, NOT built, on purpose: every item carries its idempotency key (`outbox-engine.ts` `init`: "its key makes a second send harmless"), so two tabs cost redundant sends and last-write-wins on the stored states, never a duplicate on the server and never lost data. A lock that lets one tab send would be WORSE on its own: the other tab's new items sit in IndexedDB but the leader's in-memory queue never sees them, so they would wait until the leader reloads. A safe leader needs an engine `refresh()` (re-read the store, keep in-flight and sent states, add unseen items) triggered by a `BroadcastChannel` message on every enqueue and every state change, with engine tests on a fake store; it changes the inspector's offline queue, so it is HIGH RISK and goes to the lead with the Web Locks election (`navigator.locks`, fixed name, wait-and-take-over, fallback to today's behaviour). Recommendation: after the final pass, with the browser look at two tabs.
+- Two tabs of the inspector app: built since the 18 Nov analysis (Web Locks election in `outbox-leader.function.ts`, `engine.refresh()` on a channel message, engine tests on a fake store). What is left is the look with two real tabs (section G).
 - No `Idempotency-Replayed` header on the fixture: "Already done" is exercised against the mock server or a real server only.
 - No per-figure partial read for the overview and the wall. Analysed 18 Nov, NOT built, on purpose: `getOverview` returns seven blocks (kpis, brief, bands, expiring, scoresByOffice and more) and `getWall` five; a per-figure read means a new call, route, fixture, hook, screen state and spec row for each (and the pinned call counts), to protect against one block failing while the others work, which only a real backend can do and only it knows what each figure costs. Recommendation: build it with `services/oversight` (it chooses the split, and the screens already show each block in its own `ChartFigure` or tile, so a per-block `QueryState` is a small step then); until then one failing figure fails the call and the page says so with Retry.
 - The authority invitation page on the sign-in host does not exist; a passkey step-up endpoint does not exist; no

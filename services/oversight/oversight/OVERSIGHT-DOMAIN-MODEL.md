@@ -1,6 +1,6 @@
 # Oversight domain model (OV-P3)
 
-Status: the agreed model for `services/oversight`, written 2 Dec 2026 on the owner's go ("yes all", 2 Dec, relayed by
+Status: Accepted (owner go 2 Dec; CTO ruling ACA-1536). The agreed model for `services/oversight`, written 2 Dec 2026 on the owner's go ("yes all", 2 Dec, relayed by
 the CTO; ACA-1536). ACA-1538 (OV-P5) and ACA-1539 (OV-P6) build on it. Work left over from those two (both Done in
 Linear) is filed as new issues, never by reopening them.
 

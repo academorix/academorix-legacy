@@ -1099,7 +1099,7 @@ Approve that run's issue too.
   verified for CloudFront (Gaps, G26). Open or update the support case from step 1 with that error text, wait
   for AWS's answer, then run block B's `gh workflow run` line again and approve.
 - The rollout ends with an infra error about a secret: a declared secret has no value in `production-aws`. Sync it.
-- `PROD_ENCORE_ENV=…: production is production-aws or production-gcp only`: a typo in the variable (production-gcp is the interim Doha environment, ACA-2101).
+- `PROD_ENCORE_ENV=…: production is production-aws only`: a typo in the variable (production-gcp is no longer an option: owner, 1 Dec, no GCP rolls; ACA-3073).
 - `approve-production` fails: `/deny`, timeout or `PRODUCTION_APPROVERS` (step 3). Start the run again.
 - The rollout ends in another Encore infrastructure error (quota, instance class not offered in me-central-1):
   open the deploy link, copy the error and send it.

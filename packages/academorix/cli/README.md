@@ -27,7 +27,7 @@ __tests__/                         mirrors src/
 
 ```bash
 academorix db seed local [--fresh] [--no-snapshot] [--yes]
-academorix db seed <staging-gcp|staging-aws> [--fresh] [--world demo|review|testers] [--remove]
+academorix db seed <staging-aws> [--fresh] [--world demo|review|testers] [--remove]
 ```
 
 - **Local.** A snapshot of every local service database (one `pg_dump` per database, kept in

@@ -108,7 +108,7 @@ export const STRINGS: Record<string, string> = {
     "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على Google Cloud في الدوحة، قطر، كما يوضّح إشعار الخصوصية.",
   "We run more than one academy.": "نحن ندير أكثر من أكاديمية.",
   "Say so in the form. The Enterprise page explains how groups and federations work in one organization.":
-    "اذكر ذلك في النموذج. وتشرح صفحة المؤسسات كيف تعمل المجموعات والاتحادات ضمن مؤسسة واحدة.",
+    "اذكر ذلك في النموذج. وتشرح صفحة Enterprise كيف تعمل المجموعات والاتحادات ضمن مؤسسة واحدة.",
   "What stays true after the call": "ما يبقى ثابتاً بعد المكالمة",
   "Stored in Doha, Qatar": "مخزّنة في الدوحة، قطر",
   "Your demo details, on Google Cloud. Read the privacy notice.":

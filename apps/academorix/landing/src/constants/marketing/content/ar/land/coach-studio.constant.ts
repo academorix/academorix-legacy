@@ -343,7 +343,7 @@ export const STRINGS: Record<string, string> = {
     "تسلسل تقني: Heian Shodan، النصف الأول، لأصحاب الحزام البرتقالي، أربع خطوات مرقمة مع الوقفة والجانب والتكرارات وإشارة تدريبية، الخطوة 2 قيد التشغيل، مرور واحد نحو 12 ثانية بمعدل ثانيتين للتكرار",
   "Plan Thursday's session in layers": "خطط حصة الخميس بالطبقات",
   "Coach Studio is in every plan, from Starter up. Book a demo and we'll draw one of your drills with you, on your sport's own surface.":
-    "Coach Studio موجود في كل باقة، من باقة البداية فصاعدا. احجز عرضا توضيحيا ونرسم معك أحد تمارينك على سطح رياضتك.",
+    "Coach Studio موجود في كل باقة، من باقة Starter فصاعدا. احجز عرضا توضيحيا ونرسم معك أحد تمارينك على سطح رياضتك.",
   "The trial needs no card. No VAT charged on Academorix prices.":
     "التجربة لا تحتاج بطاقة. لا تحتسب ضريبة قيمة مضافة على أسعار Academorix.",
 };

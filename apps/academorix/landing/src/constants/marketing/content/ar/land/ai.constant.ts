@@ -447,7 +447,7 @@ export const STRINGS: Record<string, string> = {
     "يقرّر المالك أو المدير مقدار ما تستخدمه الأكاديمية من الذكاء الاصطناعي، وأي أجزائه مفعّلة، ومن يستطيع استخدام ماذا. وتستطيع العائلات أن ترى كل مرة قرأ فيها الذكاء الاصطناعي سجلات طفلها.",
   "Credits on every plan, and a cap you choose": "نقاط في كل خطة، وسقف تختاره أنت",
   "Every plan includes Sidekick credits each month: {credits.starter} on Starter, {credits.pro} on Pro, {credits.business} on Business and {credits.enterprise} on Enterprise. Match video has its own allowance, in hours.":
-    "تشمل كل خطة نقاط Sidekick كل شهر: {credits.starter} في خطة البداية، و{credits.pro} في الاحترافية، و{credits.business} في الأعمال، و{credits.enterprise} في المؤسسات. ولفيديو المباريات رصيد مستقل، بالساعات.",
+    "تشمل كل خطة نقاط Sidekick كل شهر: {credits.starter} في خطة Starter، و{credits.pro} في Pro، و{credits.business} في Business، و{credits.enterprise} في Enterprise. ولفيديو المباريات رصيد مستقل، بالساعات.",
   "{credits.trial} credits during the free trial": "{credits.trial} نقطة خلال التجربة المجانية",
   "Match video: {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan":
     "فيديو المباريات: {video.starter} أو {video.pro} أو {video.business} أو {video.enterprise} ساعة من التصوير شهرياً، حسب الخطة",
@@ -607,11 +607,11 @@ export const STRINGS: Record<string, string> = {
 
   // Stage: controls
   "Sidekick credits a month": "نقاط Sidekick شهرياً",
-  "Starter · {credits.starter}": "البداية · {credits.starter}",
-  "Pro · {credits.pro}": "الاحترافية · {credits.pro}",
-  "Business · {credits.business}": "الأعمال · {credits.business}",
-  "Enterprise · {credits.enterprise}": "المؤسسات · {credits.enterprise}",
-  "This month on Pro: 612 used": "هذا الشهر في خطة الاحترافية: استُخدمت 612",
+  "Starter · {credits.starter}": "Starter · {credits.starter}",
+  "Pro · {credits.pro}": "Pro · {credits.pro}",
+  "Business · {credits.business}": "Business · {credits.business}",
+  "Enterprise · {credits.enterprise}": "Enterprise · {credits.enterprise}",
+  "This month on Pro: 612 used": "هذا الشهر في خطة Pro: استُخدمت 612",
   "Alert at 80%": "تنبيه عند 80%",
   Chat: "المحادثة",
   "Billing answers for families": "إجابات الفوترة للعائلات",

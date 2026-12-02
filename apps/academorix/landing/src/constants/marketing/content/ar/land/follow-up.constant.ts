@@ -6,11 +6,11 @@
  */
 export const STRINGS: Record<string, string> = {
   "Add your own domain: {{price:addon.own_domain.starter}} a month on Starter and Pro, included on Business and Enterprise. Each step says what happens next, and a stuck domain says which record is wrong and how to fix it.":
-    "أضف نطاقك الخاص: {{price:addon.own_domain.starter}} شهرياً على البداية والاحترافية، ومشمول في الأعمال والمؤسسات. كل خطوة تقول ما سيحدث بعدها، والنطاق المتعثر يبيّن أي سجل خاطئ وكيف تصلحه.",
+    "أضف نطاقك الخاص: {{price:addon.own_domain.starter}} شهرياً على Starter وPro، ومشمول في Business وEnterprise. كل خطوة تقول ما سيحدث بعدها، والنطاق المتعثر يبيّن أي سجل خاطئ وكيف تصلحه.",
   "{{price:addon.own_domain.starter}} a month on Starter and Pro, included on Business and Enterprise":
-    "{{price:addon.own_domain.starter}} شهرياً على البداية والاحترافية، ومشمول في الأعمال والمؤسسات",
+    "{{price:addon.own_domain.starter}} شهرياً على Starter وPro، ومشمول في Business وEnterprise",
   "Add the own domain elitesports.example: {{price:addon.own_domain.starter}} a month on Starter and Pro, included on Business and Enterprise.":
-    "أضف النطاق الخاص elitesports.example: {{price:addon.own_domain.starter}} شهرياً على البداية والاحترافية، ومشمول في الأعمال والمؤسسات.",
+    "أضف النطاق الخاص elitesports.example: {{price:addon.own_domain.starter}} شهرياً على Starter وPro، ومشمول في Business وEnterprise.",
   "The audience builder: five saved audiences with their rules and how many people each one matches":
     "منشئ الجماهير: خمسة جماهير محفوظة بقواعدها وعدد الأشخاص الذين يطابقهم كل جمهور",
   "The text part of a campaign: the allowance left this month, the English text with its opt-out line, and the cost in message parts for each language":
@@ -57,9 +57,9 @@ export const STRINGS: Record<string, string> = {
   "When XbotGo ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
     "عند إطلاق XbotGo يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
   "{{price:addon.own_domain.starter}} a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":
-    "{{price:addon.own_domain.starter}} شهرياً على البداية والاحترافية. مشمولة في الأعمال والمؤسسات. تناسب أي خطة.",
+    "{{price:addon.own_domain.starter}} شهرياً على Starter وPro. مشمولة في Business وEnterprise. تناسب أي خطة.",
   "{{price:addon.own_domain.starter}} a month on Starter and Pro":
-    "{{price:addon.own_domain.starter}} شهرياً على البداية والاحترافية",
+    "{{price:addon.own_domain.starter}} شهرياً على Starter وPro",
   Locked: "مقفل",
 };
 

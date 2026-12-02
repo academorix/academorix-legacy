@@ -1392,6 +1392,11 @@
   flex-direction: column;
   gap: 40px;
 }
+/* the panes are swapped on purpose (a sport is picked) and the pin holds its own place: the browser's
+   scroll anchoring must not move the page when they swap (ACA-2986; sport-switch.tsx holds the rest) */
+.csl-switch {
+  overflow-anchor: none;
+}
 @media (max-width: 899px) {
   .csl-switch,
   .csl-scrub-pin {

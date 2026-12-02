@@ -13,7 +13,7 @@ import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-c
 import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";
 
 /*
- * Main hotfix #4 (R6, ACA-2584; development twin of main 2a494e4a73 and 476fdba620):
+ * Main hotfix #4 (R6, ACA-2584; development twin of main 2a494e4a73, 476fdba620 and 66d5600053):
  * the "Share Footbar data" consent from 18, with the flag `wearables.footbarConsentFromEighteen`
  * OFF (as production runs it). The athlete records it themself only from 18 by a readable birth
  * date; a guardian or staff only for a child; nobody while the age can't be read (fails closed). A
@@ -36,6 +36,9 @@ const reads = { ...consentGiverReads };
 let w: WearablesWorld;
 let guardian: AuthData;
 let athlete: AuthData;
+/** The athlete's own login that also holds `wearables.connect` through a staff grant. */
+let athleteStaff: AuthData;
+let relationsDown = false;
 
 const ADULT = true;
 const CHILD = false;
@@ -75,15 +78,24 @@ beforeAll(async () => {
   const root = w.teamPath.split(".")[0]!;
   guardian = authAs({ tenantID: w.tenantId, grants: [grant("guardian", root)], name: "Gina" });
   athlete = authAs({ tenantID: w.tenantId, grants: [grant("athlete", root)], name: "Adam" });
-  setRelationsForTests((a) =>
-    a.userID === guardian.userID
+  athleteStaff = authAs({
+    tenantID: w.tenantId,
+    grants: [grant("athlete", root), grant("admin", root)],
+    name: "Asma",
+  });
+  setRelationsForTests((a) => {
+    if (relationsDown) throw new Error("people unreachable");
+    return a.userID === guardian.userID
       ? { childIds: [w.athleteId], athleteId: null }
-      : a.userID === athlete.userID
+      : a.userID === athlete.userID || a.userID === athleteStaff.userID
         ? { childIds: [], athleteId: w.athleteId }
-        : {},
-  );
+        : {};
+  });
 });
-afterEach(() => Object.assign(consentGiverReads, reads));
+afterEach(() => {
+  Object.assign(consentGiverReads, reads);
+  relationsDown = false;
+});
 afterAll(() => {
   setRelationsForTests(null);
   setFootbarFetchForTests(null);
@@ -150,6 +162,38 @@ describe("Footbar consent from 18, flag off (main hotfix #4, R6)", () => {
     age(CHILD);
     expect(await refusal(connect(w.owner))).toEqual(["ok", null]);
     expect(await grantedBy()).toContain(w.owner.userID);
+  });
+
+  it("h5: a minor holding a staff grant can't record their own consent, and no row is written", async () => {
+    age(CHILD);
+    const before = (await grantedBy()).length;
+    expect(await refusal(connect(athleteStaff))).toEqual([
+      "permission_denied",
+      "wearables_guardian_decides",
+    ]);
+    expect((await grantedBy()).length).toBe(before);
+  });
+
+  it("h5: a minor without a grant can't record their own consent, and no row is written", async () => {
+    age(CHILD);
+    const before = (await grantedBy()).length;
+    expect((await refusal(connect(athlete)))[0]).toBe("permission_denied");
+    expect((await grantedBy()).length).toBe(before);
+  });
+
+  it("h5: the adult athlete holding a staff grant records their own consent", async () => {
+    age(ADULT);
+    expect(await refusal(connect(athleteStaff))).toEqual(["ok", null]);
+    expect(await grantedBy()).toContain(athleteStaff.userID);
+  });
+
+  it("h5: relationships unreadable: refused (fails closed, never read as staff), no row", async () => {
+    age(CHILD);
+    relationsDown = true;
+    const before = (await grantedBy()).length;
+    expect(await refusal(connect(athleteStaff))).toEqual(AGE_UNREADABLE);
+    expect(await refusal(connect(w.owner))).toEqual(AGE_UNREADABLE);
+    expect((await grantedBy()).length).toBe(before);
   });
 
   it("an outsider still learns nothing (not_found before any age read)", async () => {

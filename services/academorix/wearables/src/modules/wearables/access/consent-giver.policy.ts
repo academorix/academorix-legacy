@@ -19,6 +19,7 @@ import type { Relations } from "#lib/relations";
 import {
   allowedForAthlete,
   relationsOf,
+  relationsOrThrow,
   requireForAthlete,
   type AthleteAccess,
 } from "./athlete-access.policy";
@@ -46,8 +47,8 @@ import {
  * from people's `consentDecider` (two booleans on UTC calendar days, the shared rule in
  * services/platform/service-kit/adult-consent.ts). Neither is ever taken from the request.
  *
- * Flag off: the production rule of main hotfix #4 (R6, ACA-2584; twins of main 2a494e4a73 and
- * 476fdba620), which development must keep whatever the flag says:
+ * Flag off: the production rule of main hotfix #4 (R6, ACA-2584; twins of main 2a494e4a73,
+ * 476fdba620 and 66d5600053), which development must keep whatever the flag says:
  *
  *   the athlete          from their own login, records it ONLY from 18 by a readable birth date
  *                        (their own decision; they need `wearables.view`, not `wearables.connect`).
@@ -57,8 +58,9 @@ import {
  *                        unconditionally) record it only while the athlete is under 18 by a
  *                        readable birth date; from the 18th birthday refused with
  *                        `wearables_adult_athlete_decides`. No consent row is written.
- *   age unreadable       no readable birth date, or people not answering about the age: refused
- *                        with `wearables_consent_age_unreadable` (fails closed).
+ *   age unreadable       no readable birth date, people not answering about the age, or the
+ *                        caller's relationships unreadable (the athlete can't be told apart from
+ *                        staff): refused with `wearables_consent_age_unreadable` (fails closed).
  *
  * Hotfix #6 (ACA-2584), flag on or off: the athlete's own login that `relationships` no longer
  * reads as the athlete (one who has left, or under 13) is still theirs, as people says from the
@@ -250,6 +252,22 @@ function ownDecisionReason(adult: boolean | null): BlockedReason | null {
   return deniedBy(footbarConsentGiverRefusal({ adult, giver: "athlete" }));
 }
 
+/**
+ * The caller's relationships, read strictly (main hotfix #4 h5): when people does not answer, the
+ * caller can't be told apart from the athlete themself, so the consent is refused rather than read
+ * as staff's. Null when unreadable.
+ */
+async function callerRelations(a: AuthData): Promise<Relations | null> {
+  try {
+    return await relationsOrThrow(a);
+  } catch (e) {
+    warn("footbar consent: relationships unreadable; the consent is refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    return null;
+  }
+}
+
 /** Whether `relationships` reads the caller as the athlete themself. */
 const isSelf = (rel: Relations, access: AthleteAccess) =>
   rel.athleteId != null && rel.athleteId === access.athleteId;
@@ -308,7 +326,9 @@ export async function requireConsentGiver(
   fromEighteen: boolean,
 ): Promise<void> {
   if (!fromEighteen) {
-    const self = isSelf(await relationsOf(a), access);
+    const rel = await callerRelations(a);
+    if (rel === null) return throwBlocked(AGE_UNREADABLE);
+    const self = isSelf(rel, access);
     // The athlete themself needs to see their own record; anyone else needs the permission (an
     // outsider still gets not_found, a coach `wearables_missing_permission`).
     if (self) {
@@ -331,7 +351,9 @@ export async function connectBlockedReason(
   fromEighteen: boolean,
 ): Promise<string | null> {
   if (!fromEighteen) {
-    const self = isSelf(await relationsOf(a), access);
+    const rel = await callerRelations(a);
+    if (rel === null) return AGE_UNREADABLE.message;
+    const self = isSelf(rel, access);
     if (!self && !(await allowedForAthlete(a, "wearables.connect", access)))
       return "Ask a parent or guardian to connect Footbar";
     return (await hotfixBlockedReason(a, access, self))?.message ?? null;

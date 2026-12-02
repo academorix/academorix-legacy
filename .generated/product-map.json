@@ -92,7 +92,7 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 1249,
+   "files": 1250,
    "source": 139,
    "tests": 28,
    "lines": 27737,
@@ -108,10 +108,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3049,
-   "source": 1108,
+   "files": 3057,
+   "source": 1116,
    "tests": 166,
-   "lines": 308297,
+   "lines": 308411,
    "database": null,
    "tables": []
   },
@@ -124,10 +124,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 1741,
-   "source": 1141,
-   "tests": 355,
-   "lines": 172014,
+   "files": 1744,
+   "source": 1143,
+   "tests": 356,
+   "lines": 172304,
    "database": null,
    "tables": []
   },
@@ -418,10 +418,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 708,
-   "source": 403,
-   "tests": 291,
-   "lines": 164476,
+   "files": 710,
+   "source": 404,
+   "tests": 292,
+   "lines": 165166,
    "database": null,
    "tables": []
   },
@@ -468,7 +468,7 @@
    "files": 38,
    "source": 17,
    "tests": 14,
-   "lines": 4892,
+   "lines": 4919,
    "database": null,
    "tables": []
   },
@@ -514,7 +514,7 @@
    "files": 27,
    "source": 16,
    "tests": 4,
-   "lines": 5787,
+   "lines": 5795,
    "database": null,
    "tables": []
   },
@@ -610,7 +610,7 @@
    "files": 125,
    "source": 46,
    "tests": 32,
-   "lines": 12910,
+   "lines": 13011,
    "database": null,
    "tables": []
   },
@@ -719,10 +719,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 117,
+   "files": 118,
    "source": 37,
-   "tests": 34,
-   "lines": 9620,
+   "tests": 35,
+   "lines": 9733,
    "database": null,
    "tables": []
   },
@@ -2293,14 +2293,20 @@
    "product": "showcase",
    "labels": [],
    "shell": false,
-   "files": 36,
+   "files": 38,
    "source": 23,
-   "tests": 7,
-   "lines": 2216,
+   "tests": 8,
+   "lines": 2725,
    "database": null,
    "tables": [
+    "ai_portrait_asks",
+    "look_versions",
     "portrait_events",
-    "portrait_jobs"
+    "portrait_jobs",
+    "processing_acceptances",
+    "reference_photos",
+    "set_members",
+    "team_sets"
    ]
   },
   {
@@ -2622,10 +2628,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 10663,
-    "source": 5196,
-    "tests": 1935,
-    "lines": 1403607
+    "files": 10677,
+    "source": 5207,
+    "tests": 1937,
+    "lines": 1404701
    },
    "care": {
     "files": 321,
@@ -2676,10 +2682,10 @@
     "lines": 2748
    },
    "platform": {
-    "files": 3988,
+    "files": 3989,
     "source": 1963,
-    "tests": 1182,
-    "lines": 592708
+    "tests": 1183,
+    "lines": 592930
    },
    "shop": {
     "files": 42,
@@ -2688,10 +2694,10 @@
     "lines": 1774
    },
    "showcase": {
-    "files": 101,
+    "files": 103,
     "source": 65,
-    "tests": 13,
-    "lines": 11366
+    "tests": 14,
+    "lines": 11875
    },
    "sites": {
     "files": 742,
@@ -2709,7 +2715,7 @@
     "files": 944,
     "source": 479,
     "tests": 193,
-    "lines": 73883
+    "lines": 73910
    },
    "venue": {
     "files": 267,
@@ -2759,7 +2765,7 @@
     "files": 69,
     "source": 40,
     "tests": 17,
-    "lines": 11307
+    "lines": 11315
    },
    "os:collaboration": {
     "files": 53,
@@ -2852,10 +2858,10 @@
     "lines": 83592
    },
    "os:unknown": {
-    "files": 16227,
-    "source": 8076,
-    "tests": 3134,
-    "lines": 2253993
+    "files": 16242,
+    "source": 8087,
+    "tests": 3137,
+    "lines": 2255301
    },
    "os:verification": {
     "files": 61,

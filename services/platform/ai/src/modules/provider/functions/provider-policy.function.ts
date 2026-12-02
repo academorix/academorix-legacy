@@ -12,7 +12,8 @@
  * under Anthropic's standard API retention, while on Amazon Bedrock (eu-north-1) the model maker
  * does not receive inputs or outputs. So the platform default is Bedrock wherever Bedrock is
  * allowed, and a call that carries athlete data never runs on the Claude API just because Bedrock
- * is off: it is refused, unless the academy itself chose the Claude API in Settings → AI.
+ * is off: it is refused, unless the academy itself chose the Claude API in Settings → AI (and,
+ * since the ACA-2554 gate below, only while `ai.provider.anthropicAthleteData` is on).
  *
  * The inputs, all read per call (no deploy to switch):
  *   bedrockAllowed   `ai.provider.bedrock` (global, off) AND the current AI notice names Bedrock
@@ -20,7 +21,7 @@
  *   platformDefault  `ai.provider.default`: "anthropic" | "bedrock" (global, "anthropic" since
  *                    ACA-2554)
  *   anthropicAthleteData  `ai.provider.anthropicAthleteData` (global, store only, off in
- *                    production): an operator's Claude API route may carry athlete data
+ *                    production): the master gate for athlete data on the Claude API (ACA-2554)
  *   byCapability     `ai.provider.byCapability`: a JSON object of product capability → provider,
  *                    e.g. {"assistant.web":"anthropic"} (global, empty = none)
  *   stored           the academy's Settings → AI choice: "default" (follow the platform),
@@ -29,7 +30,8 @@
  *                    "none", or absent = not known, read as "athlete" (fails closed)
  *
  * Order: Bedrock off → the Claude API for a call without athlete data, and for one with athlete
- * data only when the academy chose the Claude API itself; any other call is refused
+ * data only while the gate is on and the academy chose the Claude API itself; any other call is
+ * refused
  * (`athlete_data_refused`). Else an operator's per-capability override — except that an override
  * to Bedrock never replaces an academy's explicit choice of the Claude API (data never goes to a
  * provider or country the academy turned down). Else the academy's explicit choice. Else the
@@ -48,11 +50,18 @@
  * so production AI runs on the Claude API (United States, which the AI notice and the family
  * consent already name): the platform default is "anthropic" (`PLATFORM_DEFAULT_PROVIDER`) and
  * Bedrock is a mapped fallback route (fallback.ts; the tier map applies to both providers,
- * routing.ts). The ACA-2892 athlete-data rule above stays until the operator gate
- * `ai.provider.anthropicAthleteData` (`anthropicAthleteData`, read from the store only) is on:
- * then an operator's Claude API route also carries athlete data for an academy that follows the
- * platform default. An academy that chose Amazon Bedrock itself never has athlete data sent to
- * the Claude API, gate or no gate. HIGH: the gate is off in production until the CTO switches it on.
+ * routing.ts).
+ *
+ * ACA-2554 gate (CTO ruling, 2 Dec 2026, FIG-88): the operator gate
+ * `ai.provider.anthropicAthleteData` (`anthropicAthleteData`, read from the store only) is the
+ * master over the academy's provider choice for athlete data. While it is off, a call with athlete
+ * data never goes to the Claude API, whatever the academy picked in Settings → AI: it runs on the
+ * Bedrock (non-Claude) models of the model map, or is refused while Bedrock is off. There is no
+ * retry and no fallback to the Claude API (fallback.ts). The academy's setting is kept: it still
+ * steers calls without athlete data, and once the gate is on it steers athlete data too, so then
+ * athlete data goes to the Claude API only for an academy that chose the Claude API itself
+ * (`athleteDataMayUseAnthropic`: gate on AND the academy's choice). HIGH: the gate is off in
+ * production until the CTO switches it on.
  */
 
 export type AiProviderId = "bedrock" | "anthropic";
@@ -173,10 +182,13 @@ export const ATHLETE_DATA_REFUSED_CODE = "ai_athlete_data_needs_bedrock";
 
 /**
  * What staff read when a call with athlete data is refused (`resolveProvider`): AI is not available
- * for this request right now. It names no provider's retention and promises nothing.
+ * for this request right now. It names no provider's retention and promises nothing. Since the
+ * ACA-2554 gate (CTO, 2 Dec 2026) it no longer points at Settings → AI: the academy's Claude API
+ * choice does not carry athlete data while the gate is off. The catalogue holds the same sentence
+ * for every locale (`error.code.ai_athlete_data_needs_bedrock`, packages/figentra/i18n).
  */
 export const ATHLETE_DATA_REFUSED =
-  "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock unless your academy chooses the Claude API in Settings → AI.";
+  "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock.";
 
 /** A product capability name in `ai.provider.byCapability` ("assistant.web"). */
 export const CAPABILITY_KEY = /^[a-z][a-z0-9.-]{1,59}$/;
@@ -220,18 +232,20 @@ export interface ProviderInputs {
    */
   dataClass?: AiDataClass | null;
   /**
-   * The operator gate `ai.provider.anthropicAthleteData`, read from the store only (ACA-2554):
-   * an operator's Claude API route may carry athlete data for an academy that follows the
-   * platform default. Absent = off (the ACA-2892 rule holds).
+   * The operator gate `ai.provider.anthropicAthleteData`, read from the store only (ACA-2554): the
+   * master over the academy's choice for athlete data. Absent = off (athlete data never goes to the
+   * Claude API).
    */
   anthropicAthleteData?: boolean;
 }
 
 /**
- * Whether a call's athlete data may go to the Claude API for this academy (ACA-2892, ACA-2554):
- * always when the academy chose the Claude API itself; for an academy that follows the platform
- * default (no explicit choice) only while the operator gate is on; never for an academy that
- * chose Amazon Bedrock. A call without athlete data may always go there.
+ * Whether a call's athlete data may go to the Claude API for this academy (ACA-2554 gate, CTO
+ * 2 Dec 2026): only while the operator gate `ai.provider.anthropicAthleteData` is on AND the
+ * academy chose the Claude API itself in Settings → AI. The gate is the master: while it is off,
+ * no academy's choice, no operator route and no fallback sends athlete data there. An academy on
+ * the platform default or on Amazon Bedrock never has athlete data sent there either way. A call
+ * without athlete data may always go there.
  */
 export function athleteDataMayUseAnthropic(i: {
   stored: string | null | undefined;
@@ -239,9 +253,7 @@ export function athleteDataMayUseAnthropic(i: {
   anthropicAthleteData?: boolean;
 }): boolean {
   if (!carriesAthleteData(i.dataClass)) return true;
-  const chosen = providerOf(i.stored);
-  if (chosen === "anthropic") return true;
-  return chosen === null && i.anthropicAthleteData === true;
+  return i.anthropicAthleteData === true && providerOf(i.stored) === "anthropic";
 }
 
 /**
@@ -269,8 +281,8 @@ export function resolveProvider(i: ProviderInputs): ProviderDecision {
   const chosen = providerOf(i.stored);
   if (!i.bedrockAllowed) {
     // ACA-2892: Bedrock off never moves athlete data to the Claude API on its own; only the
-    // academy's own Claude API choice (Settings → AI) sends it there, or (ACA-2554) the operator
-    // gate for an academy that follows the platform default.
+    // academy's own Claude API choice (Settings → AI) sends it there, and (ACA-2554 gate) only
+    // while the operator gate is on: else the call is refused.
     if (!athleteDataMayUseAnthropic(i)) return { provider: null, source: "athlete_data_refused" };
     return { provider: "anthropic", source: "bedrock_off" };
   }
@@ -283,10 +295,10 @@ export function resolveProvider(i: ProviderInputs): ProviderDecision {
       : chosen
         ? { provider: chosen, source: "academy" }
         : { provider: i.platformDefault, source: "platform" };
-  // ACA-2892 fix round: an operator's route (the platform default or an override) never sends
-  // athlete data to the Claude API; only the academy's own choice does, or (ACA-2554) the
-  // operator gate for an academy that follows the platform default. Bedrock is allowed here, so
-  // the call runs there otherwise.
+  // ACA-2892 fix round + ACA-2554 gate: an operator's route (the platform default or an override)
+  // never sends athlete data to the Claude API; only the academy's own choice does, and only while
+  // the operator gate is on. Bedrock is allowed here, so the call runs there otherwise, on the
+  // model map's Bedrock (non-Claude) model for its tier.
   if (decided.provider === "anthropic" && !athleteDataMayUseAnthropic(i))
     return { provider: "bedrock", source: "athlete_data_bedrock" };
   return decided;

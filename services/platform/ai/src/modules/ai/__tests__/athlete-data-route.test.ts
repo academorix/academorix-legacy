@@ -20,8 +20,11 @@ import { ATHLETE_DATA_REFUSED } from "../../provider/functions/provider-policy.f
  * Bedrock allowed and `ai.provider.default` unset, an academy on "Platform default" runs on
  * Bedrock. Fix round (CTO, 30 Nov): with Bedrock allowed, neither the Ops platform default nor a
  * per-capability override set to the Claude API sends an athlete-data call there; it runs on
- * Bedrock, unless the academy chose the Claude API itself. The pure rules are in
- * provider-policy.test.ts and fallback.test.ts.
+ * Bedrock, unless the academy chose the Claude API itself. ACA-2554 gate (CTO, 2 Dec 2026): the
+ * operator gate `ai.provider.anthropicAthleteData` is the master over that choice: while it is off
+ * (production), the academy that chose the Claude API has its athlete data run on Bedrock or
+ * refused too (on in development and here by default, so the cases above keep the choice; the last
+ * block switches it off). The pure rules are in provider-policy.test.ts and fallback.test.ts.
  */
 
 // Bedrock is used only under a notice that names it (as in bedrock.test.ts).
@@ -128,7 +131,12 @@ beforeEach(() => {
 });
 afterEach(() => llm.restore());
 afterAll(async () => {
-  for (const k of ["ai.provider.bedrock", "ai.provider.default", "ai.provider.byCapability"])
+  for (const k of [
+    "ai.provider.bedrock",
+    "ai.provider.default",
+    "ai.provider.byCapability",
+    "ai.provider.anthropicAthleteData",
+  ])
     await globalFlag(k, null);
 });
 
@@ -274,5 +282,64 @@ describe("Bedrock allowed: an operator's Claude API route never takes athlete da
     expect(r.provider).not.toBe("bedrock");
     llm.assertSentCount(1);
     expect(llm.bedrockCalls()).toHaveLength(0);
+  });
+});
+
+describe("the athlete-data gate is the master over the academy's Claude API choice (ACA-2554, CTO 2 Dec 2026)", () => {
+  beforeAll(async () => {
+    await globalFlag("ai.provider.anthropicAthleteData", false);
+  });
+  afterAll(async () => {
+    for (const k of ["ai.provider.anthropicAthleteData", "ai.provider.default"])
+      await globalFlag(k, null);
+    await globalFlag("ai.provider.bedrock", false);
+  });
+
+  it("gate off, Bedrock off: the academy that chose the Claude API is refused, nothing spent or sent", async () => {
+    await globalFlag("ai.provider.bedrock", false);
+    llm.scriptBedrock([{ text: "should not run" }]);
+    const before = await usageCount(A.tenantId);
+    await expect(gen(A.coach)).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: ATHLETE_DATA_REFUSED,
+    });
+    llm.assertSentCount(0);
+    expect(llm.bedrockCalls()).toHaveLength(0);
+    expect(await usageCount(A.tenantId)).toBe(before);
+  });
+
+  it("gate off, Bedrock allowed: the academy that chose the Claude API runs athlete data on Bedrock", async () => {
+    await globalFlag("ai.provider.bedrock", true);
+    await globalFlag("ai.provider.default", "anthropic");
+    llm.scriptBedrock([{ text: "Start with rondos." }]);
+    const r = await gen(A.coach);
+    expect(r.provider).toBe("bedrock");
+    expect(llm.bedrockCalls()).toHaveLength(1);
+    // Nothing reached the Claude API.
+    llm.assertSentCount(0);
+  });
+
+  it("gate off: the academy's Claude API choice still steers a call without athlete data", async () => {
+    await globalFlag("ai.provider.bedrock", true);
+    await globalFlag("ai.provider.default", "bedrock");
+    llm.scriptBedrock([{ text: "should not run" }]);
+    const r = await gen(A.coach, "onboarding.structure");
+    expect(r.provider).not.toBe("bedrock");
+    llm.assertSentCount(1);
+    expect(llm.bedrockCalls()).toHaveLength(0);
+  });
+
+  it("gate on: the academy that chose the Claude API runs athlete data there", async () => {
+    await globalFlag("ai.provider.anthropicAthleteData", true);
+    try {
+      await globalFlag("ai.provider.bedrock", true);
+      llm.scriptBedrock([{ text: "should not run" }]);
+      const r = await gen(A.coach);
+      expect(r.provider).not.toBe("bedrock");
+      llm.assertSentCount(1);
+      expect(llm.bedrockCalls()).toHaveLength(0);
+    } finally {
+      await globalFlag("ai.provider.anthropicAthleteData", false);
+    }
   });
 });

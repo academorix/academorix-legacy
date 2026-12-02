@@ -431,9 +431,9 @@ describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging 
       );
   });
 
-  it("keeps athlete data off the Claude API default route in production until the CTO switches it on (ACA-2554, HIGH)", () => {
+  it("the athlete-data gate (the master over the academy's choice) is off in production until the CTO switches it on (ACA-2554, HIGH)", () => {
     const G = "ai.provider.anthropicAthleteData";
-    expect(defaultFlags("development")[G]).toBe(false);
+    expect(defaultFlags("development")[G]).toBe(true);
     expect(defaultFlags("staging")[G]).toBe(true);
     expect(defaultFlags("production")[G]).toBe(false);
     expect(overrideRefusal(FLAG_CATALOGUE, G, "tenant", true)).toBe("not_overridable");

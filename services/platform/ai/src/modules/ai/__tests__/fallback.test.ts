@@ -1,7 +1,8 @@
 /*
  * The engine's provider fallback, the pure rules (fallback.ts): which failures move a call, which
  * provider it may move to, and that a call with athlete data never moves to the Claude API the
- * academy did not choose (ACA-2892). The real endpoint's flow is in fallback-flow.test.ts.
+ * academy did not choose (ACA-2892), and never while the ACA-2554 gate is off, whatever the academy
+ * chose (CTO 2 Dec 2026). The real endpoint's flow is in fallback-flow.test.ts.
  */
 import { describe, expect, it } from "vitest";
 
@@ -152,7 +153,7 @@ describe("a call with athlete data never falls back to the Claude API (ACA-2892)
     ).toBe("anthropic");
   });
 
-  it("the academy's own Claude API choice lets athlete data move there", () => {
+  it("the academy's own Claude API choice lets athlete data move there only while the gate is on", () => {
     expect(
       fallbackProvider({
         ...OPEN,
@@ -160,8 +161,21 @@ describe("a call with athlete data never falls back to the Claude API (ACA-2892)
         stored: "anthropic",
         bedrockAllowed: true,
         dataClass: "athlete",
+        anthropicAthleteData: true,
       }),
     ).toBe("anthropic");
+    for (const anthropicAthleteData of [false, undefined])
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          primary: "bedrock",
+          stored: "anthropic",
+          bedrockAllowed: true,
+          dataClass: "athlete",
+          anthropicAthleteData,
+        }),
+        String(anthropicAthleteData),
+      ).toBeNull();
   });
 
   it("athlete data still moves the other way, to Bedrock (the provider that keeps it from the model maker)", () => {
@@ -357,7 +371,7 @@ describe("modelFallbackTrigger: a Bedrock model moves on a throttle too (ACA-261
   });
 });
 
-describe("Bedrock is the Claude API's mapped fallback; the athlete-data gate (ACA-2554, owner 2 Dec 2026)", () => {
+describe("Bedrock is the Claude API's mapped fallback; the athlete-data gate is the master (ACA-2554, CTO 2 Dec 2026)", () => {
   it("a Claude API call on the platform default falls back to Bedrock, athlete data or not", () => {
     for (const dataClass of ["athlete", "none", null, undefined] as const)
       expect(
@@ -372,7 +386,7 @@ describe("Bedrock is the Claude API's mapped fallback; the athlete-data gate (AC
       ).toBe("bedrock");
   });
 
-  it("gate on: a Bedrock call with athlete data may fall back to the Claude API for a platform-default academy", () => {
+  it("gate on: a platform-default academy's athlete-data call still never falls back to the Claude API", () => {
     for (const stored of ["default", null, undefined, "garbled"])
       expect(
         fallbackProvider({
@@ -384,20 +398,33 @@ describe("Bedrock is the Claude API's mapped fallback; the athlete-data gate (AC
           anthropicAthleteData: true,
         }),
         String(stored),
-      ).toBe("anthropic");
+      ).toBeNull();
   });
 
-  it("gate off (production today): no athlete-data move to the Claude API, as under ACA-2892", () => {
+  it("gate off: no athlete-data move to the Claude API, the academy's Claude API choice included", () => {
+    for (const stored of ["default", "anthropic", null])
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          primary: "bedrock",
+          stored,
+          bedrockAllowed: true,
+          dataClass: "athlete",
+          anthropicAthleteData: false,
+        }),
+        String(stored),
+      ).toBeNull();
+    // A call without athlete data keeps its fallback to the Claude API.
     expect(
       fallbackProvider({
         ...OPEN,
         primary: "bedrock",
         stored: "default",
         bedrockAllowed: true,
-        dataClass: "athlete",
+        dataClass: "none",
         anthropicAthleteData: false,
       }),
-    ).toBeNull();
+    ).toBe("anthropic");
   });
 
   it("gate on: an academy that chose Bedrock never moves to the Claude API", () => {
@@ -411,5 +438,37 @@ describe("Bedrock is the Claude API's mapped fallback; the athlete-data gate (AC
         anthropicAthleteData: true,
       }),
     ).toBeNull();
+  });
+
+  it("gate off: no input moves an athlete-data call to the Claude API (exhaustive)", () => {
+    const leaks: string[] = [];
+    let decisions = 0;
+    for (const primary of ["anthropic", "bedrock"] as const)
+      for (const stored of ["default", "anthropic", "bedrock", null, undefined, "garbled"])
+        for (const dataClass of ["athlete", null, undefined] as const)
+          for (const anthropicAthleteData of [false, undefined])
+            for (const crossProvider of [true, false])
+              for (const academyConsent of [true, false])
+                for (const bedrockAllowed of [true, false])
+                  for (const legalVersion of ["1.0", "1.0.2", null])
+                    for (const inferenceGeo of ["us", "global"] as const) {
+                      decisions++;
+                      const to = fallbackProvider({
+                        primary,
+                        stored,
+                        bedrockAllowed,
+                        crossProvider,
+                        academyConsent,
+                        legalVersion,
+                        bedrockRegion: "",
+                        inferenceGeo,
+                        dataClass,
+                        anthropicAthleteData,
+                      });
+                      if (to === "anthropic")
+                        leaks.push(JSON.stringify({ primary, stored, dataClass, bedrockAllowed }));
+                    }
+    expect(decisions).toBe(2 * 6 * 3 * 2 * 2 * 2 * 2 * 3 * 2);
+    expect(leaks).toEqual([]);
   });
 });

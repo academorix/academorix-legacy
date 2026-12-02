@@ -1417,11 +1417,12 @@ export const CAPABILITY_FLAGS = {
    * Bedrock stays a mapped fallback route (the tier map applies to both providers, routing.ts;
    * the cross-provider fallback, `ai.fallback.crossProvider`). Before it, Bedrock was the default
    * (ACA-2892, 30 Nov 2026). Used by academies whose Settings → AI says "Platform default", and
-   * only while `ai.provider.bedrock` is on. A call with athlete data follows this route to the
-   * Claude API only while `ai.provider.anthropicAthleteData` is on; while it is off, such a call
-   * runs on Bedrock (or is refused while Bedrock is off) unless the academy chose the Claude API
-   * itself (services/platform/ai/src/modules/provider/functions/provider-policy.function.ts). Read
-   * per call, so switching needs no deploy. Global only.
+   * only while `ai.provider.bedrock` is on. A call with athlete data never follows this route to
+   * the Claude API: it runs on Bedrock (or is refused while Bedrock is off), and only an academy
+   * that chose the Claude API itself has it run there, and only while
+   * `ai.provider.anthropicAthleteData` is on
+   * (services/platform/ai/src/modules/provider/functions/provider-policy.function.ts). Read per
+   * call, so switching needs no deploy. Global only.
    */
   "ai.provider.default": {
     label: "Academorix AI: platform provider (anthropic | bedrock)",
@@ -1455,23 +1456,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Whether an OPERATOR's route to the Claude API (the platform default `ai.provider.default`, or an
-   * `ai.provider.byCapability` override) may carry athlete data, for academies that follow the
-   * platform default (ACA-2554, owner decision 2 Dec 2026: production AI runs on the Claude API in
-   * the United States, which the AI notice and the family consent already name). Off: the
-   * ACA-2892 rule holds (such a call runs on Bedrock, or is refused while Bedrock is off, unless
-   * the academy chose the Claude API itself). On: it runs on the Claude API, and Bedrock is its
-   * fallback. An academy that chose Amazon Bedrock itself never has athlete data sent to the Claude
-   * API either way. HIGH (athlete data, children): off in production until the CTO switches it on
-   * (the owner's signed Anthropic no-training / zero-retention settings filed, ACA-2554); on in
-   * staging; off in development (no key in CI). Read from the flag store only (an unreadable store
-   * reads as off, provider-policy.ts `flagOnFromStore`). Global only.
+   * The master gate for athlete data on the Claude API (ACA-2554; CTO ruling 2 Dec 2026, FIG-88).
+   * Off: a call with athlete data never goes to the Claude API, whatever the academy picked in
+   * Settings → AI and whatever an operator route says: it runs on the Bedrock (non-Claude) models
+   * of the model map, or is refused while Bedrock is off, with no retry and no fallback to the
+   * Claude API. On: an academy that chose the Claude API itself has its athlete-data calls run
+   * there (and Bedrock is their fallback); an academy on the platform default or on Amazon Bedrock
+   * still never has athlete data sent there. The academy's choice always steers calls without
+   * athlete data. HIGH (athlete data, children): off in production until the CTO switches it on
+   * (counsel's written approval of Anthropic's standard retention and no-training terms for athlete
+   * data, ACA-2554); on in staging; on in development and `encore test`, where it keeps the
+   * academy's own Claude API choice working as before the gate (fake providers in tests). Read
+   * from the flag store only (an unreadable store reads as off, provider-policy.ts
+   * `flagOnFromStore`). Console Settings → AI reads it to say athlete data stays on the in-region
+   * models while it is off. Global only.
    */
   "ai.provider.anthropicAthleteData": {
-    label: "Academorix AI: Claude API route may carry athlete data (platform default)",
+    label: "Academorix AI: athlete data may use the Claude API (academy's own choice)",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: true, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

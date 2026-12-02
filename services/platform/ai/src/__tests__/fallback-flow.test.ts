@@ -29,7 +29,9 @@ import { ATHLETE_DATA_REFUSED } from "../modules/provider/functions/provider-pol
  * API (fallback.ts). So the cross-provider cases use capabilities without athlete data
  * (`NO_ATHLETE_DATA_CAPABILITIES`, same Bedrock tier as before: deep for the one-shot call, main
  * for the agent step), which still follow the operator's Claude API route and fail there first.
- * The rules asserted are unchanged.
+ * The rules asserted are unchanged. ACA-2554 gate (CTO, 2 Dec 2026): while
+ * `ai.provider.anthropicAthleteData` is off, an athlete-data call never reaches the Claude API, not
+ * even for the academy that chose it and not as a fallback (last block).
  */
 
 // Bedrock is used only under a notice that names it (as in bedrock.test.ts).
@@ -308,5 +310,36 @@ describe("provider fallback in the agent step (AI-D9, ai.step)", () => {
     );
     expect(frames.at(-1)).toMatchObject({ t: "error", code: "unavailable" });
     expect(llm.bedrockCalls()).toHaveLength(0);
+  });
+});
+
+describe("no athlete-data call reaches the Claude API while the gate is off (ACA-2554, CTO 2 Dec 2026)", () => {
+  beforeAll(async () => {
+    await globalFlag("ai.provider.anthropicAthleteData", false);
+  });
+  afterAll(async () => {
+    await globalFlag("ai.provider.anthropicAthleteData", null);
+  });
+
+  it("the academy that chose the Claude API: its athlete-data call runs on Bedrock and a Bedrock failure is final", async () => {
+    llm.scriptBedrock([{ fail: 503 }, { fail: 503 }, { fail: 503 }, { text: "should not run" }]);
+    llm.scriptSteps([{ text: "should not run" }]);
+    const before = (await usage(A.tenantId)).length;
+    const err = await gen(A.coach).catch((e: unknown) => e);
+    expect(err).toMatchObject({ code: "unavailable" });
+    // It ran on Bedrock, and nothing reached the Anthropic client: no retry, no fallback there.
+    expect(llm.bedrockCalls().length).toBeGreaterThan(0);
+    llm.assertSentCount(0);
+    expect(llm.stepCalls()).toHaveLength(0);
+    const rows = (await usage(A.tenantId)).slice(before);
+    expect(rows.map((x) => x.outcome)).not.toContain("ok");
+    expect(rows.every((x) => x.provider === "bedrock")).toBe(true);
+  });
+
+  it("the academy on the platform default: the same, an overloaded Bedrock never moves to the Claude API", async () => {
+    llm.scriptBedrock([{ fail: 529 }, { fail: 529 }, { fail: 529 }]);
+    const err = await gen(D.coach).catch((e: unknown) => e);
+    expect(err).toMatchObject({ code: "unavailable" });
+    llm.assertSentCount(0);
   });
 });

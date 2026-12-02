@@ -180,6 +180,11 @@ import {
  * and every call with an image or a file) never runs on the Claude API because Bedrock is off,
  * and never falls back to it, unless the academy chose the Claude API itself in Settings → AI:
  * it is refused with `ai_athlete_data_needs_bedrock` before anything is spent or sent.
+ *
+ * ACA-2554 gate (CTO ruling, 2 Dec 2026): `ai.provider.anthropicAthleteData` is the master over
+ * that choice. While it is off, athlete data never reaches the Claude API whatever the academy
+ * picked: it runs on the model map's Bedrock (non-Claude) models, or is refused, with no retry and
+ * no fallback to the Claude API. The academy's choice still steers calls without athlete data.
  */
 
 export const AI_OFF = "Academorix AI is turned off for this academy";
@@ -243,10 +248,11 @@ async function bedrockFlagOn(): Promise<boolean> {
 }
 
 /**
- * The operator gate `ai.provider.anthropicAthleteData` (ACA-2554): an operator's Claude API route
- * may carry athlete data for an academy that follows the platform default. It widens where athlete
- * data may go, so it counts as on only when read from the flag store (`flagOnFromStore`): an
- * unreadable store reads as off and the ACA-2892 rule holds.
+ * The operator gate `ai.provider.anthropicAthleteData` (ACA-2554, CTO ruling 2 Dec 2026): the
+ * master for athlete data on the Claude API. On, an academy that chose the Claude API itself has
+ * its athlete-data calls run there; off, no academy's does. It widens where athlete data may go,
+ * so it counts as on only when read from the flag store (`flagOnFromStore`): an unreadable store
+ * reads as off.
  */
 async function anthropicAthleteDataOn(): Promise<boolean> {
   return flagOnFromStore(await flags.capabilityFlag({ key: "ai.provider.anthropicAthleteData" }));
@@ -379,8 +385,9 @@ export interface ProviderPick {
  * The provider decision for one call (provider-policy.ts `resolveProvider`), then the checks that
  * hold whichever provider it is, before anything is spent or sent: what the product needs
  * (web search, vision) is there, the model and Region are allowed, the secret is set. A call that
- * carries athlete data while Bedrock is off, for an academy that did not choose the Claude API,
- * is refused here (`ai_athlete_data_needs_bedrock`, ACA-2892): nothing is spent or sent. With
+ * carries athlete data while Bedrock is off, unless the academy chose the Claude API and the
+ * ACA-2554 gate is on, is refused here (`ai_athlete_data_needs_bedrock`, ACA-2892): nothing is
+ * spent or sent. With
  * Bedrock allowed, an operator's Claude API route (platform default or override) moves such a call
  * to Bedrock, and it is refused the same way when Bedrock can't do what it needs (fix round).
  */
@@ -1390,8 +1397,9 @@ export async function fallbackFor(
       legalVersion: liveLegalVersion(),
       bedrockRegion: regionFlag.value,
       inferenceGeo: geo,
-      // ACA-2892: athlete data never falls back to the Claude API the academy did not choose,
-      // unless (ACA-2554) the operator gate is on and the academy follows the platform default.
+      // ACA-2892 + ACA-2554 gate: athlete data never falls back to the Claude API while the
+      // operator gate is off, whatever the academy chose; while it is on, only to the Claude API
+      // the academy chose itself.
       dataClass: callDataClass(x.route),
       anthropicAthleteData: picked.anthropicAthleteData,
     });

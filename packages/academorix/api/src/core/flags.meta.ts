@@ -643,7 +643,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2026-12-31",
     reason:
-      "ACA-2554: athlete data on the Claude API default route; off in production until the CTO switches it on (Anthropic no-training / zero-retention settings filed)",
+      "ACA-2554: master gate for athlete data on the Claude API (academy's own choice only); off in production until the CTO switches it on (counsel approves Anthropic standard retention + no-training for athlete data)",
     removal: "apps/academorix/docs/src/internal/policies/ai-route-lineage.md section 1",
   },
   "ai.anthropic.inferenceGeo": {

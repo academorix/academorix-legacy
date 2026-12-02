@@ -632,6 +632,18 @@ export const ID_PREFIX = {
   mediadayPortrait: "mdp",
   /** Media day: one status change of a portrait job (append-only trail). */
   mediadayPortraitEvent: "mde",
+  /** Media day: one version of the academy look (studio look, pose, minimum age, kit photos). */
+  mediadayLook: "mdl",
+  /** Media day: one team set (one run of portraits for one team). */
+  mediadaySet: "mds",
+  /** Media day: one athlete in one team set. */
+  mediadaySetMember: "mdm",
+  /** Media day: an athlete's reference photo (a platform/files id; never a URL). */
+  mediadayReferencePhoto: "mdr",
+  /** Media day: the one AI portrait ask sent to an athlete's family (never a reminder). */
+  mediadayAsk: "mda",
+  /** Media day: one acceptance of where photos are processed (append-only). */
+  mediadayProcessingAcceptance: "mdc",
   /** Workforce: one duty task (a checklist item on a shift or for one staff member on a day). */
   workforceTask: "wtk",
   /** Workforce: one staff phone bound (or asked to be bound) to a staff account. */

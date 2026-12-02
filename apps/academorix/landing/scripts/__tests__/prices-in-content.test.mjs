@@ -44,8 +44,8 @@ const { PRICE_KEY, PRICE_TOKEN, tokensIn, collectTokens } = await import(`${P}/t
 const { resolveRollout, rolloutTokensIn } =
   await import("../../src/constants/marketing/regions/rollout.constant.ts");
 // a plan value (trial days, limits, fees, founding terms) is a token too (`scripts/__tests__/plan-tokens.test.mjs`)
-const { planTokensIn, resolvePlanValues } = await import(`${P}/plan-tokens.ts`);
-const { codePlanValues } = await import(`${P}/plan-values.ts`);
+const { planTokensIn, resolvePlanValues } = await import(`${P}/plan-tokens.constant.ts`);
+const { codePlanValues } = await import(`${P}/plan-values.constant.ts`);
 const PLAN_VALUES = codePlanValues();
 const { formatAmount, formatPrice } = await import(`${P}/money.constant.ts`);
 const { PRICE_CURRENCIES } = await import(`${P}/currency.constant.ts`);

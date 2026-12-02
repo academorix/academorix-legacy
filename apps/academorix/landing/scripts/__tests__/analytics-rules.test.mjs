@@ -21,7 +21,7 @@
  * No network, no browser. Run: `pnpm --filter @academorix/landing test`.
  */
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -889,7 +889,11 @@ describe("every private route is noindex, nofollow", () => {
       // `@/*` is the app root: a route module is under `src/components/` or `components/`.
       const imp = /from "@\/((?:src\/)?components\/[^"]+)"/.exec(src);
       assert.ok(imp, `${page} imports its route module from components/`);
-      const route = readFileSync(join(WEB, `${imp[1]}.tsx`), "utf8");
+      // A route module is a file, or a folder of the same name that holds `<name>.tsx` and an index.
+      const file = existsSync(join(WEB, `${imp[1]}.tsx`))
+        ? `${imp[1]}.tsx`
+        : `${imp[1]}/${imp[1].split("/").pop()}.tsx`;
+      const route = readFileSync(join(WEB, file), "utf8");
       assert.match(route, NOINDEX, `${imp[1]} sets noindex, nofollow`);
       assert.equal(/robots:\s*\{[^}]*index:\s*true/.test(route), false, "never index true");
     });

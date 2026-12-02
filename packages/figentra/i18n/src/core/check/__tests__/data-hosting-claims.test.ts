@@ -37,10 +37,25 @@ const LOCALES_DIR = join(ROOT, "packages/figentra/i18n/assets/lang");
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
-const catalogue = (code: string): Record<string, unknown> => {
-  const v: unknown = JSON.parse(readFileSync(join(LOCALES_DIR, `${code}.json`), "utf8"));
-  if (!isRecord(v)) throw new Error(`${code}.json is not a catalogue`);
+const readCatalogue = (file: string): Record<string, unknown> => {
+  const v: unknown = JSON.parse(readFileSync(join(LOCALES_DIR, file), "utf8"));
+  if (!isRecord(v)) throw new Error(`${file} is not a catalogue`);
   return v;
+};
+/**
+ * What ships for one language: the flat catalogue `assets/lang/<code>.json` plus every module
+ * namespace moved out of it (ACA-3070: `assets/lang/<code>/<namespace>.json`, keys fully dotted),
+ * so a hosting text that moved into a namespace is still read (ACA-3124).
+ */
+const catalogue = (code: string): Record<string, unknown> => {
+  const merged: Record<string, unknown> = { ...readCatalogue(`${code}.json`) };
+  const dir = join(LOCALES_DIR, code);
+  if (existsSync(dir))
+    for (const file of readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .sort())
+      Object.assign(merged, readCatalogue(join(code, file)));
+  return merged;
 };
 const en = catalogue("en");
 
@@ -100,6 +115,44 @@ const KEEPS_OWN_WORDS = CLAIMS_LANGUAGES.filter(
 
 /** Prose as a reader sees it: one line, no Markdown emphasis. */
 const prose = (s: string) => s.replace(/\*\*|__/g, "").replace(/\s+/g, " ");
+
+/**
+ * The residency switch (ACA-3074; ACA-3104): `residency.hostingAwsUae` in the flags registry. Off,
+ * or not declared yet, members read today's place, Doha, Qatar (ACA-2125). On in production, the
+ * place is the UAE (the provider and its region, AWS me-central-1, stay on the operators' providers
+ * page, never in a member label: ACA-2872 r4 below). The state is read from the registry's text
+ * (this package does not depend on `@academorix/api`), never assumed here.
+ */
+const RESIDENCY_FLAG = "residency.hostingAwsUae";
+const FLAGS_FILE = "packages/academorix/api/src/core/flags.ts";
+type ResidencyState = "absent" | "off" | "on";
+
+/**
+ * The flag's production default in a flags registry source: "absent" when the key is not declared,
+ * else "on" or "off". A declared key without a production default is an error, never a guess.
+ */
+const residencyState = (source: string): ResidencyState => {
+  const start = source.indexOf(`"${RESIDENCY_FLAG}": {`);
+  if (start < 0) return "absent";
+  const rest = source.slice(start + RESIDENCY_FLAG.length + 2);
+  const end = rest.search(/\n {2}(?:"[^"]+"|[A-Za-z]\w*): \{|\n\};/);
+  const entry = end < 0 ? rest : rest.slice(0, end);
+  const value = /\bdefault:\s*(?:\{[^}]*\bproduction:\s*)?(true|false)\b/.exec(entry)?.[1];
+  if (!value) throw new Error(`${RESIDENCY_FLAG}: no production default in ${FLAGS_FILE}`);
+  return value === "true" ? "on" : "off";
+};
+
+const RESIDENCY = residencyState(readFileSync(join(ROOT, FLAGS_FILE), "utf8"));
+
+/** Today's member place (flag off or absent), as the registry's member words give it (ACA-2125). */
+const TODAY_PLACE = { en: "Doha, Qatar", ar: "الدوحة، قطر", ru: "Доха, Катар" } as const;
+
+/** The English place a member reads, per flag state: Doha while off or absent, the UAE once on. */
+const MEMBER_PLACE: Readonly<Record<ResidencyState, RegExp>> = {
+  absent: /^Doha, Qatar$/,
+  off: /^Doha, Qatar$/,
+  on: /^(?!.*\bDoha\b).*\b(?:United Arab Emirates|UAE)\b/,
+};
 
 describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)", () => {
   for (const lang of CLAIMS_LANGUAGES)
@@ -219,7 +272,7 @@ describe("member-facing hosting labels name the place only, never the provider (
   });
 
   it("the registry's member words are the place alone, in every catalogue language", () => {
-    const PLACE = { en: "Doha, Qatar", ar: "الدوحة، قطر", ru: "Доха, Катар" } as const;
+    const PLACE = TODAY_PLACE;
     const hosted = DATA_REGION_REGISTRY.filter((r) => r.hosting);
     expect(hosted.length).toBeGreaterThanOrEqual(1);
     for (const region of hosted)
@@ -457,7 +510,7 @@ describe("lifting the English fallback for one reviewed language (ACA-2624)", ()
     ) as { fallbackToEnglish: { targets: string[] } };
     const falling: readonly string[] = hostingFallbackLocales();
     const stale = config.fallbackToEnglish.targets.filter(
-      (t) => !falling.includes(t.replace(/^locales\//, "").replace(/\.json$/, "")),
+      (t) => !falling.includes(t.replace(/^assets\/lang\//, "").replace(/\.json$/, "")),
     );
     expect(stale).toEqual([]);
   });
@@ -612,7 +665,63 @@ describe("the support privacy line names Zoho Desk in the United States (ACA-287
       join(ROOT, "apps/academorix/console/src/components/help/help-panel.tsx"),
       "utf8",
     );
-    expect(panel).toContain(`t("${KEY}")`);
+    // Drawn through tn: marked lang="en" where the language shows the approved English (ACA-3020).
+    expect(panel).toContain(`tn("${KEY}")`);
     expect(panel).not.toContain(OLD_KEY);
+  });
+});
+
+describe("the hosting wording follows residency.hostingAwsUae (ACA-3074, ACA-3104)", () => {
+  /** A registry source with the flag's production default, or without the flag. */
+  const registry = (production?: boolean): string =>
+    [
+      "export const FLAGS = {",
+      "  structure: {",
+      "    default: { development: true, staging: true, production: true },",
+      "  },",
+      ...(production === undefined
+        ? []
+        : [
+            `  "${RESIDENCY_FLAG}": {`,
+            '    label: "Personal data hosted in the UAE",',
+            "    default: { development: true, staging: true, production: " +
+              String(production) +
+              " },",
+            "  },",
+          ]),
+      '  "identity.trustedDevices": {',
+      "    default: { development: true, staging: true, production: " +
+        String(production !== true) +
+        " },",
+      "  },",
+      "};",
+    ].join("\n");
+
+  it("reads the flag's production default in both states, and its absence, from a registry", () => {
+    expect(residencyState(registry(true))).toBe("on");
+    expect(residencyState(registry(false))).toBe("off");
+    expect(residencyState(registry())).toBe("absent");
+    expect(() => residencyState(`  "${RESIDENCY_FLAG}": {\n    label: "x",\n  },\n};`)).toThrow(
+      RESIDENCY_FLAG,
+    );
+  });
+
+  it("each state rules its own place: Doha, Qatar while off or absent, the UAE once on", () => {
+    for (const state of ["absent", "off"] as const) {
+      expect(TODAY_PLACE.en).toMatch(MEMBER_PLACE[state]);
+      expect("United Arab Emirates").not.toMatch(MEMBER_PLACE[state]);
+    }
+    expect("Abu Dhabi, United Arab Emirates").toMatch(MEMBER_PLACE.on);
+    expect(TODAY_PLACE.en).not.toMatch(MEMBER_PLACE.on);
+    expect("UAE (moving from Doha)").not.toMatch(MEMBER_PLACE.on);
+  });
+
+  it(`members read the place the registry's state rules (${RESIDENCY_FLAG} ${RESIDENCY} today)`, () => {
+    const uae = DATA_REGION_REGISTRY.find((r) => r.id === "uae");
+    const place = uae ? dataRegionHosting(uae, "en")?.name : undefined;
+    expect(place).toMatch(MEMBER_PLACE[RESIDENCY]);
+    const helper = String(en["console.settings.privacy.regionHelper"]);
+    const said = /\bis hosted in ([^.]+)\./.exec(helper)?.[1];
+    expect(said, helper).toMatch(MEMBER_PLACE[RESIDENCY]);
   });
 });

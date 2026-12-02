@@ -1085,6 +1085,24 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Long-lived sockets re-check their credential (ACA-2769, CTO 1 Dec): `/website/sync`,
+   * `/studio/sync/:boardId` and `/assistant/chat` ask identity (`identity.connectionLive`) before
+   * each write batch and at most every 60 s whether the session or API key, the account and the
+   * membership still stand, and close with `signed_out` when they don't. Off: identity answers
+   * "live" without reading anything (the 30-minute lifetime cap applies either way). On in
+   * development and staging; OFF in production until the test track's adversarial verify (owner
+   * law, FIG-88 30 Nov: HIGH items ship with their flag off), then a Platform Operator turns it on.
+   * Global only.
+   */
+  "identity.socketRevocationCheck": {
+    label: "Open sync sockets stop when access ends",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Owner rank (ACA-2894, `services/platform/iam/src/modules/grants/actions/owner-rank.ts`): only an owner gives owner rank (the
    * owner role, an owner-only permission, or a custom role holding one), at any node and in their own
    * session, never an admin; and an owner made in the last 90 days by someone in a safeguarding lead
@@ -1363,7 +1381,7 @@ export const CAPABILITY_FLAGS = {
    * every academy, whatever its own Settings → AI switch says. On by default in development and
    * staging (which covers `staging-aws` and previews), and ON in production from day 1 (owner
    * decision 2026-11-25, "enable all ai day 1", relayed by the CTO). The server picks the catalogue environment by Encore environment type and by name
-   * (`flagEnvFor`, `selectEnvName`: `prod`, `prod-aws`, `production` read production). It fails
+   * (`flagEnvFor`, `selectEnvName`: `prod`, `production-aws`, `production` read production). It fails
    * closed: the engine trusts it only when read from the flag store (`flagOnFromStore`), so an
    * unreadable store never switches AI on from this default. A Platform Operator flips it with a
    * global override (operator app → Flags,

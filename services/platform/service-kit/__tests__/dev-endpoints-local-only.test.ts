@@ -205,7 +205,7 @@ describe("every /dev/ endpoint is guarded (ACA-2189)", () => {
   it("the test-environment guard never answers in production, and wants Access outside local", async () => {
     for (const env of [
       { name: "production", type: "production", cloud: "aws" },
-      { name: "prod-aws", type: "production", cloud: "aws" },
+      { name: "production-aws", type: "production", cloud: "aws" },
       { name: "prod", type: "production", cloud: "encore" },
       { name: "production-gcp", type: "development", cloud: "gcp" },
       { name: "staging", type: "development", cloud: "encore" },

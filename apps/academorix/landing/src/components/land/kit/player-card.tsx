@@ -11,10 +11,13 @@
  * the sentence a screen reader hears); the client shell (`player-card-client.tsx`) only moves the
  * light, tilts the card and turns it over.
  *
- * The athlete stands in the sport's colour as a cut-out: a photo with the guardian's consent, or
- * the athlete's own drawn character in the same pose (`/cast/photo-*`, `/cast/char-*`; the cast is
- * fictional). Never a round avatar tile. The kit in those pictures carries the demo academy's
- * shield-and-star crest; the card's corner carries the Academorix A on its shield.
+ * The athlete stands in the sport's colour as a cut-out of their drawn 3D character (`/cast/char-*`;
+ * the cast is fictional). A public page never shows a realistic generated child face (ACA-2814,
+ * apps/academorix/docs/src/internal/standards/ui.md "Imagery"): the card ignores any `photo` in the
+ * content, and an athlete with no character of their own shows the sport's pictogram instead of
+ * borrowing someone else's face. One face per card, drawn once (no echo copy behind it). Never a
+ * round avatar tile. The kit in those pictures carries the demo academy's shield-and-star crest; the
+ * card's corner carries the Academorix A on its shield.
  */
 import {
   CARD_CONFIGS,
@@ -58,6 +61,17 @@ const TIER_NOTCH: Record<CardTier, number> = { none: 0, bronze: 1, silver: 2, go
 const CAST_W = 640;
 const CAST_H = 960;
 
+/**
+ * The cut-out a card draws: the athlete's drawn character, never a photo (ACA-2814). Anything that is
+ * not a `char-<name>` file of the cast gives no picture, so a stored photo id cannot reach the page.
+ *
+ * @param character - the content's `character` ("char-zayd"), if any
+ * @returns the public path of the character, or undefined (the card shows the sport's pictogram)
+ */
+export function castPortrait(character: string | undefined): string | undefined {
+  return character && /^char-[a-z]+$/.test(character) ? `/cast/${character}.webp` : undefined;
+}
+
 /** One stat on the face: the value as printed, its abbreviation, and its name for a screen reader. */
 export interface PlayerCardStat {
   value: string;
@@ -88,7 +102,8 @@ export interface PlayerCardView {
   stats: PlayerCardStat[];
   line: PlayerCardStat[];
   belt?: string;
-  portrait: string;
+  /** The athlete's drawn character (`/cast/char-*.webp`); none: the sport's pictogram stands in. */
+  portrait?: string;
   group: string;
   academy: string;
   back: {
@@ -224,7 +239,7 @@ export function playerCardView(card: PlayerCardData, labels: PlayerCardLabels): 
     stats,
     line,
     belt: card.belt ? BELT_ORDER.find((b) => b.name === card.belt)?.color : undefined,
-    portrait: `/cast/${card.photo ?? card.character ?? ""}.webp`,
+    portrait: castPortrait(card.character),
     group: card.group,
     academy: card.academy,
     back: {
@@ -276,9 +291,6 @@ function Front({ v, eager }: { v: PlayerCardView; eager?: boolean }) {
         <div className="pc-low" />
         <div className="pc-pat" />
         <div className="pc-foil" />
-        <div className="pc-echo">
-          <Cut eager={eager} src={v.portrait} />
-        </div>
         <div className="pc-fig">
           <b>{v.figure}</b>
           <small>{v.sub}</small>
@@ -287,9 +299,15 @@ function Front({ v, eager }: { v: PlayerCardView; eager?: boolean }) {
             {v.chip.text}
           </span>
         </div>
-        <div className="pc-port">
-          <Cut eager={eager} src={v.portrait} />
-        </div>
+        {v.portrait ? (
+          <div className="pc-port">
+            <Cut eager={eager} src={v.portrait} />
+          </div>
+        ) : (
+          <div className="pc-port" data-mark="">
+            <Pictogram className="pc-port-ic" name={v.pictogram} size={96} />
+          </div>
+        )}
         <div className="pc-head">
           <Pictogram className="pc-ic" name={v.pictogram} size={24} />
           <span className="pc-sport">{v.sportName}</span>

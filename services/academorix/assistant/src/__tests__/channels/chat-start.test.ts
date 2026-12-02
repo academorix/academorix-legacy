@@ -1,4 +1,3 @@
-import { newPublicId } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { assistant, config } from "~encore/clients";
 
@@ -21,6 +20,7 @@ import {
   startReply,
 } from "../../modules/ai_consent/functions/channels/link";
 import { forgetPendingLink } from "../../modules/ai_consent/functions/channels/link-pending";
+import { openSupportSession } from "../testing";
 
 /*
  * ACA-2748 — the WhatsApp and Telegram connect buttons (app → chat → app), the Encore side (Encore
@@ -295,24 +295,19 @@ describe("gates: the start is refused and the button hidden", () => {
 
   it("an operator acting for a member never starts, reads or confirms", async () => {
     open();
-    const acting: AuthData = {
-      ...A.guardian,
-      actingFor: {
-        operatorUserID: newPublicId("user"),
-        operatorName: "Ops",
-        grantID: newPublicId("grant"),
-        grantScope: "academy",
-        sessionID: "imp-1",
-        special: false,
-        expiresAt: new Date(Date.now() + 30 * MIN).toISOString(),
-      },
-    };
-    for (const call of [
-      startFor(acting, "telegram"),
-      statusOf(acting, "telegram"),
-      confirmFor(acting, "telegram"),
-    ])
-      expect(await outcomeOf(call)).toBe("assistant_channel_link_not_while_acting");
+    // A real support session (support grant + roster operator), so the guard records the request and the
+    // endpoint's own refusal answers; a made-up grant never gets past the guard (ACA-3085).
+    const session = await openSupportSession(A, A.guardian);
+    try {
+      for (const call of [
+        startFor(session.acting, "telegram"),
+        statusOf(session.acting, "telegram"),
+        confirmFor(session.acting, "telegram"),
+      ])
+        expect(await outcomeOf(call)).toBe("assistant_channel_link_not_while_acting");
+    } finally {
+      await session.end();
+    }
   });
 });
 

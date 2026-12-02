@@ -384,7 +384,7 @@ async function visibleTeam(em: Em, a: Caller, teamId: string): Promise<CompTeam>
 
 /** `GET /competition/site/teams` — the active teams the caller sees, with their switches. */
 export const siteResultTeams = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/site/teams" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/competition/site/teams" },
   async (): Promise<{ teams: TeamSiteWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -412,7 +412,13 @@ export const siteResultTeams = api(
 
 /** `GET /competition/teams/:teamId/site` — one team's website switches. */
 export const teamSite = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/teams/:teamId/site" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/competition/teams/:teamId/site",
+  },
   async ({ teamId }: { teamId: string }): Promise<TeamSiteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -442,7 +448,13 @@ interface SaveTeamSiteRequest {
  * team's scores stay hidden: asking to show them is refused, never stored.
  */
 export const saveTeamSite = api(
-  { expose: true, auth: true, method: "PUT", path: "/competition/teams/:teamId/site" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/competition/teams/:teamId/site",
+  },
   async (req: SaveTeamSiteRequest): Promise<TeamSiteWire> =>
     guard(async () => {
       const a = tenantCaller();

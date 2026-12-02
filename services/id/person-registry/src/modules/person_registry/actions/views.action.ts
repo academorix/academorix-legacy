@@ -226,7 +226,7 @@ function linkView(
 
 /** The academy's links (sent + received), its own lookup log and the caller's allowance. */
 export const linksOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/person-registry/overview" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/person-registry/overview" },
   async (): Promise<PersonLinksOverviewWire> =>
     guard(async () => {
       registryGate();
@@ -344,7 +344,13 @@ export const linksOverview = api(
 
 /** What the family shared on one of the caller's academy's approved links. Audited. */
 export const sharedRecord = api(
-  { expose: true, auth: true, method: "GET", path: "/person-registry/link-requests/:id/shared" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/person-registry/link-requests/:id/shared",
+  },
   async ({ id }: { id: string }): Promise<SharedRecordWire> =>
     guard(async () => {
       registryGate();
@@ -405,7 +411,7 @@ export const sharedRecord = api(
 
 /** The caller's children (or themselves) with their Academorix IDs, and the requests they decide. */
 export const myAcademorixIds = api(
-  { expose: true, auth: true, method: "GET", path: "/person-registry/my-ids" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/person-registry/my-ids" },
   async (): Promise<FamilyAcademorixIdsWire> =>
     guard(async () => {
       registryGate();

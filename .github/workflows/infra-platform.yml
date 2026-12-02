@@ -120,7 +120,7 @@ jobs:
           pnpm --filter "$PKG" exec cdk synth --quiet
           -c alertEmail=alerts@example.invalid
           -c uploadBuckets.staging=encore-staging-aws-care-files-example
-          -c uploadBuckets.production=encore-prod-aws-care-files-example
+          -c uploadBuckets.production=encore-production-aws-care-files-example
 
   diff:
     name: diff (posted on the PR)

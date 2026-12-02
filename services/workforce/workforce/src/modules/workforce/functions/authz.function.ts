@@ -13,6 +13,7 @@ import {
   type VenueReach,
 } from "./rules-reach.function";
 import { workforceSettings, type WorkforceSettings } from "../listeners/settings-read.listener";
+import { _resetStatusFlagCache } from "./status-flag";
 import { readAcademy } from "./venues.function";
 
 /*
@@ -293,7 +294,7 @@ const gate = makeModuleGate((_kind, _key, authData) =>
 /** Clears the gate's cached and last-known answers (tests). */
 export function _resetModuleCache(): void {
   gate.reset();
-  statusFlagCache.clear();
+  _resetStatusFlagCache();
 }
 
 /**
@@ -332,40 +333,8 @@ export async function assertHandoverOn(a: Caller): Promise<void> {
 
 // --- staff status (ACA-1837) --------------------------------------------------------------------
 
-const STATUS_FLAG = "workforce.staffStatus";
-/** How long a staff status flag answer is kept (the module gate keeps its own 30 seconds). */
-const STATUS_TTL_MS = 30_000;
-const statusFlagCache = new Map<string, { on: boolean; at: number }>();
-
-/**
- * The `workforce.staffStatus` capability for the caller's own academy and user: off everywhere
- * until an operator turns it on for an academy, so every staff status endpoint refuses with `workforce_status_off`
- * (failed_precondition) while it is off. Read with the request's AuthData, kept 30 seconds; a
- * failed read is "off" (fails closed). Call it right after `assertModuleOn`: both must be on.
- */
-export async function assertStatusOn(a: Caller): Promise<void> {
-  const key = `${a.tenantID}\u0000${a.userID}`;
-  const hit = statusFlagCache.get(key);
-  let on: boolean;
-  if (hit && Date.now() - hit.at < STATUS_TTL_MS) on = hit.on;
-  else {
-    try {
-      on = (await config.capabilityFlag({ key: STATUS_FLAG }, { authData: a })).on;
-    } catch {
-      on = false;
-    }
-    statusFlagCache.set(key, { on, at: Date.now() });
-    if (statusFlagCache.size > 5000) {
-      const oldest = statusFlagCache.keys().next();
-      if (!oldest.done) statusFlagCache.delete(oldest.value);
-    }
-  }
-  if (!on)
-    throw coded.failedPrecondition(
-      "workforce_status_off",
-      "Staff status isn't switched on for this academy",
-    );
-}
+// `assertStatusOn` (the `workforce.staffStatus` capability) lives in ./status-flag.ts: it keeps a short
+// answer cache of its own, which this module gate's file must not (own-module-gates.test.ts).
 
 /** `workforce.status.view`: who is reachable (the status word only). */
 export function statusViewerCaller(): Caller {

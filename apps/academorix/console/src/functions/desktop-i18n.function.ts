@@ -1,6 +1,8 @@
 import { createI18n } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
-import { useEffect, useMemo, useState } from "react";
+import { markFallback } from "@academorix/i18n/react";
+import { markFallbackWeb } from "@academorix/i18n/web/fallback";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import en from "@/constants/desktop-strings/en.json";
 import { useI18n } from "@/components/i18n/i18n";
@@ -11,7 +13,10 @@ import { useI18n } from "@/components/i18n/i18n";
  * not in the console's catalogue: only code that runs inside the app imports this module, so a
  * browser's first load never carries them. English ships with the desktop chunk; Arabic and
  * Russian load on demand, like the console's own. `scripts/__tests__/desktop-strings.test.mjs` keeps the
- * three files in step (same keys, same placeholders).
+ * three files in step (same keys, same placeholders), except the legal and consent keys
+ * `packages/figentra/i18n/legal-fallback.keys` lists as `desktop:<key>` (ACA-2987): a catalogue
+ * that is not approved (Russian) leaves them out, so the translator falls back to the approved
+ * English, never a raw key, and `dt.langOf` reports it for the "translation pending review" line.
  */
 export type DesktopKey = keyof typeof en;
 type Catalog = Readonly<Record<string, string>>;
@@ -21,7 +26,19 @@ const LOADERS: Readonly<Record<string, () => Promise<Catalog>>> = {
   ru: () => import("@/constants/desktop-strings/ru.json").then((m) => m.default),
 };
 
-export type DesktopT = (key: DesktopKey, values?: Record<string, string | number>) => string;
+export type DesktopT = ((key: DesktopKey, values?: Record<string, string | number>) => string) & {
+  /**
+   * The fallback language a key shows in (`"en"`) when the active catalogue leaves it out, else
+   * null; null too while that catalogue is still loading, so no pending line flashes in Arabic.
+   */
+  langOf: (key: DesktopKey) => string | null;
+  /**
+   * The text as a node: marked `<bdi lang="en" dir="ltr">` when it shows the approved English the
+   * active catalogue leaves out (`legal-fallback.keys` `desktop:` keys, ACA-3020), plain otherwise.
+   * For text the page draws; attributes keep `dt()`.
+   */
+  node: (key: DesktopKey, values?: Record<string, string | number>) => ReactNode;
+};
 
 /** `dt(key, values)` in the console's active language (English until the others have loaded). */
 export function useDesktopT(): DesktopT {
@@ -46,8 +63,18 @@ export function useDesktopT(): DesktopT {
       catalogs,
       locale,
     });
-    return (key, values) => i18n.t(key, values);
-  }, [catalogs, locale]);
+    // A language with no desktop catalogue (French …) reads English throughout: nothing to wait for.
+    const loaded = Object.hasOwn(catalogs, needed) || !LOADERS[needed];
+    const langOf = (key: DesktopKey) => (loaded ? i18n.t.langOf(key) : null);
+    return Object.assign(
+      (key: DesktopKey, values?: Record<string, string | number>) => i18n.t(key, values),
+      {
+        langOf,
+        node: (key: DesktopKey, values?: Record<string, string | number>) =>
+          markFallback({ langOf }, markFallbackWeb, key, i18n.t(key, values)),
+      },
+    );
+  }, [catalogs, locale, needed]);
 }
 
 /**

@@ -41,17 +41,17 @@ const page = (path: string, title: string, text: string): DocsHelpArticle => ({
 });
 
 const REGISTERS = page(
-  "/schedule-and-attendance/registers",
+  "/academorix/attendance/registers",
   "Registers",
   "Take a register for a session. Mark each athlete present, late, absent or excused, then submit the register.",
 );
 const INVOICES = page(
-  "/payments-and-invoices/invoices",
+  "/pay/invoices/invoices",
   "Invoices",
   "Send an invoice to a family. A paid invoice shows the payment and its receipt.",
 );
 const ROLES = page(
-  "/getting-started/roles",
+  "/academorix/settings-and-roles/roles",
   "Roles and permissions",
   "Each role decides what a person can see and do. A coach can correct a register when the role allows it.",
 );
@@ -117,9 +117,9 @@ describe("pickDocsSources", () => {
 
   it("reaches the right real article for a plain question", () => {
     const en = pickDocsSources(DOCS_HELP_CORPUS.en, "How do I take a register?");
-    expect(en[0]?.path).toBe("/schedule-and-attendance/registers");
+    expect(en[0]?.path).toBe("/academorix/attendance/registers");
     const refunds = pickDocsSources(DOCS_HELP_CORPUS.en, "How do I refund a payment?");
-    expect(refunds.map((a) => a.path)).toContain("/payments-and-invoices/refunds");
+    expect(refunds.map((a) => a.path)).toContain("/pay/refunds/refunds");
   });
 });
 
@@ -285,6 +285,6 @@ describe("English search words for a question the local match missed", () => {
     const ru = docsCandidates(DOCS_HELP_CORPUS, "ru");
     expect(pickDocsSources(ru, "Как вернуть платёж?")).toEqual([]);
     const picked = pickDocsSources(ru, docsKeywords("refund payment"));
-    expect(picked.map((a) => a.path)).toContain("/payments-and-invoices/refunds");
+    expect(picked.map((a) => a.path)).toContain("/pay/refunds/refunds");
   });
 });

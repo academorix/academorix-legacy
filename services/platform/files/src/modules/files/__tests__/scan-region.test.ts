@@ -7,7 +7,7 @@ describe("scan bucket per Encore environment", () => {
     ["staging", "academorix-scan-staging", "eu-west-1"],
     ["prod", "academorix-scan-prod", "eu-west-1"],
     ["staging-aws", "academorix-scan-staging-aws", "me-central-1"],
-    ["prod-aws", "academorix-scan-prod-aws", "me-central-1"],
+    ["production-aws", "academorix-scan-prod-aws", "me-central-1"],
   ] as const)("%s", (name, bucket, region) => {
     expect(scanBucketFor(name)).toEqual({ bucket, region });
   });
@@ -15,7 +15,7 @@ describe("scan bucket per Encore environment", () => {
   it.each([
     "prod_aws",
     "Prod-AWS",
-    "prod-aws-2",
+    "production-aws-2",
     "staging-aws2",
     "pr42",
     "live",
@@ -62,7 +62,7 @@ describe("S3 request region", () => {
     expect(calls[0]!.auth).toContain("/me-central-1/s3/aws4_request");
   });
 
-  it("prod-aws goes to the me-central-1 host and signs for me-central-1", async () => {
+  it("production-aws goes to the me-central-1 host and signs for me-central-1", async () => {
     const calls: { url: string; auth: string }[] = [];
     vi.stubGlobal(
       "fetch",
@@ -72,7 +72,7 @@ describe("S3 request region", () => {
       }),
     );
     const t = {
-      ...scanBucketFor("prod-aws")!,
+      ...scanBucketFor("production-aws")!,
       accessKeyId: "AKIAEXAMPLE",
       secretAccessKey: "sentinel-scan-cd34-never-printed",
     };

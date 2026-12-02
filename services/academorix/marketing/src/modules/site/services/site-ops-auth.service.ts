@@ -8,6 +8,7 @@ import { caller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { requireOperatorStepUp } from "#lib/operator-authority";
 import { operatorFactorSatisfied } from "#lib/support-access";
+import { callerName } from "../actions/caller-name";
 
 /*
  * Who may edit the platform's website content in Ops (sites revamp wave 3g: the word catalogue, the
@@ -42,7 +43,7 @@ export async function websiteOperator(opts: { stepUp?: boolean } = {}): Promise<
   if (!capabilities.includes(WEBSITE_CONTENT_CAPABILITY))
     throw coded.notFound("marketing_site_not_found", "not found");
   if (opts.stepUp) requireOperatorStepUp(a);
-  return { auth: a, userId: a.userID, name: a.displayName };
+  return { auth: a, userId: a.userID, name: await callerName(a) };
 }
 
 /** Any operator on the roster with a proved second factor, whatever their capabilities (nobody else: `not_found`). */
@@ -53,7 +54,7 @@ export async function anyOperator(): Promise<WebsiteOperator> {
   const { operators } = await support.listOperators();
   if (!operators.some((o) => o.userId === a.userID))
     throw coded.notFound("marketing_site_not_found", "not found");
-  return { auth: a, userId: a.userID, name: a.displayName };
+  return { auth: a, userId: a.userID, name: await callerName(a) };
 }
 
 /**

@@ -8,7 +8,7 @@ import { buildApp, type PlatformStacks } from "../app.ts";
 export const BASE_CTX: Record<string, string> = {
   alertEmail: "alerts@example.test",
   "uploadBuckets.staging": "encore-staging-aws-care-files-1a2b",
-  "uploadBuckets.production": "encore-prod-aws-care-files-9z8y",
+  "uploadBuckets.production": "encore-production-aws-care-files-9z8y",
 };
 
 /** The feature flags from cdk.json, so tests synthesise exactly what `cdk synth` does. */

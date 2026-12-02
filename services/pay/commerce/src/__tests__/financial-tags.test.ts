@@ -43,7 +43,7 @@ const MONEY_ENDPOINTS: Record<string, string[]> = {
   "../modules/pricing/actions/policies.action.ts": ["/commerce/admin/pricing/policies"],
   "../modules/commerce/actions/api-family.action.ts": ["/commerce/pay"],
   "../modules/commerce/actions/desk-card.action.ts": ["/commerce/admin/orders/:id/card-on-file"],
-  "terminal.ts": [
+  "../modules/commerce/actions/terminal.ts": [
     "/commerce/admin/terminal/location",
     "/commerce/terminal/connection-token",
     "/commerce/admin/orders/:id/terminal-payment",

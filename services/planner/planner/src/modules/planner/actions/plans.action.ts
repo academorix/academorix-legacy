@@ -14,6 +14,7 @@ import { tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotencyActor, idempotent } from "#lib/idempotency";
 import { canPlan, planner, viewer } from "../functions/access.function";
+import { planAdvice as adviceFor } from "../functions/advice.function";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -195,7 +196,7 @@ export interface CanPlanWire {
  * false (a probe tells nothing about any plan); every other endpoint answers `not_found` to them.
  */
 export const canPlanNow = api(
-  { expose: true, auth: true, method: "GET", path: "/planner/can-plan" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/planner/can-plan" },
   async (): Promise<CanPlanWire> =>
     guard(async () => {
       return canPlan(tenantCaller());
@@ -205,7 +206,7 @@ export const canPlanNow = api(
 // --- reads -------------------------------------------------------------------------------------------
 
 export const plans = api(
-  { expose: true, auth: true, method: "GET", path: "/planner/plans" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/planner/plans" },
   async (req: { includeArchived?: Query<boolean> }): Promise<{ plans: PlanSummaryWire[] }> =>
     guard(async () => {
       const a = viewer();
@@ -245,7 +246,7 @@ export const plans = api(
 );
 
 export const plan = api(
-  { expose: true, auth: true, method: "GET", path: "/planner/plans/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/planner/plans/:id" },
   async (req: { id: string }): Promise<PlanWire> =>
     guard(async () => {
       const a = viewer();
@@ -254,6 +255,111 @@ export const plan = api(
         const row = await em.findOne(PlanRow, { id: req.id as never });
         if (!row) throw notFound();
         return wire(row, await optionsOf(em, row.id), canPlan(a).canPlan);
+      });
+    }),
+);
+
+// --- advice (P6, ACA-1310) ----------------------------------------------------------------------------
+
+export interface PlanAdviceSourceWire {
+  /** The rule set or run-off a finding names. */
+  source: string;
+  /** ISO date its figures were read; null when no rule set holds it. */
+  readOn: string | null;
+}
+
+export interface PlanAdviceNotRecommendedWire {
+  /** "A", "B" or "C". */
+  key: string;
+  /** Why, with the figure that decides and its source. */
+  why: string;
+}
+
+export interface PlanAdviceWire {
+  planId: string;
+  /** The plan version the advice was worked out on. */
+  planVersion: number;
+  /** The recommended option's key, or null when none is (no evidence, missing figures, or nothing fits). */
+  recommended: string | null;
+  /** The recommended option's label, or null. */
+  recommendedLabel: string | null;
+  recommendedWhy: string;
+  notRecommended: PlanAdviceNotRecommendedWire[];
+  /** Fit-check refusals of every option; `about` starts with the option. Never says approved, certified or safe. */
+  refusals: PlanFindingWire[];
+  warnings: PlanFindingWire[];
+  /** Plain sentences, each with its figure and source; the concept line is last. */
+  lines: string[];
+  /** The rule of recommendation in words (there is no hidden score). */
+  rule: string;
+  /** Each source a finding names, with the date its figures were read. */
+  sources: PlanAdviceSourceWire[];
+  /** Where the plan's own figures come from, as the academy labelled them; null when not set. */
+  figuresSource: string | null;
+  /** When the plan's figures were last changed (ISO). */
+  figuresAsOf: string;
+  /** Figures the plan lacks; advice recommends nothing until they are added. Never filled from a sample. */
+  missingFigures: string[];
+  /** Always true: advice changes nothing, the person approves any change in the Planner. */
+  requiresApproval: boolean;
+  /** Whether the caller may change this plan (the server's answer). */
+  canPlan: boolean;
+  conceptLine: string;
+}
+
+/** A finding as the wire carries it (a fresh object: nothing else of the engine's leaves). */
+const findingWire = (f: PlanFindingWire): PlanFindingWire => ({
+  level: f.level,
+  message: f.message,
+  source: f.source,
+  about: f.about,
+});
+
+/**
+ * The advice for one plan (row P6): the plan is loaded here and `adviseOptions` runs on its stored figures only; nothing is
+ * taken from the request but the plan id. Read-only, for whoever may read plans (`viewer`: `planning.view` or
+ * `planning.plan`); anyone else gets `not_found`. The Assistant's `planner_advise_options` tool calls this as the caller.
+ */
+export const planAdvice = api(
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/planner/plans/:id/advice" },
+  async (req: { id: string }): Promise<PlanAdviceWire> =>
+    guard(async () => {
+      const a = viewer();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const row = await em.findOne(PlanRow, { id: req.id as never });
+        if (!row) throw notFound();
+        const options = await optionsOf(em, row.id);
+        const advice = adviceFor({
+          plot: row.plot as PlanPlot,
+          options: options.map((o) => ({
+            key: o.key,
+            label: o.label,
+            spaces: o.spaces as PlannedSpace[],
+          })),
+          assumptions: row.assumptions,
+          evidence: (row.evidence as DemandEvidence | null) ?? null,
+        });
+        const picked = options.find((o) => o.key === advice.recommended);
+        return {
+          planId: row.id,
+          planVersion: row.version,
+          recommended: advice.recommended,
+          recommendedLabel: picked ? picked.label : null,
+          recommendedWhy: advice.recommendedWhy,
+          notRecommended: advice.notRecommended.map((n) => ({ key: n.key, why: n.why })),
+          refusals: advice.refusals.map(findingWire),
+          warnings: advice.warnings.map(findingWire),
+          lines: advice.lines,
+          rule: advice.rule,
+          sources: advice.sources.map((s) => ({ source: s.source, readOn: s.readOn })),
+          figuresSource: advice.figuresSource,
+          figuresAsOf: row.updatedAt.toISOString(),
+          missingFigures: advice.missingFigures,
+          requiresApproval: true,
+          canPlan: canPlan(a).canPlan,
+          conceptLine: CONCEPT_LINE,
+        };
       });
     }),
 );
@@ -277,7 +383,7 @@ export interface CreatePlanRequest {
 }
 
 export const createPlan = api(
-  { expose: true, auth: true, method: "POST", path: "/planner/plans" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/planner/plans" },
   async (req: CreatePlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = planner();
@@ -355,7 +461,7 @@ export interface UpdatePlanRequest {
 const FIELDS = ["name", "venueId", "plot", "assumptions", "evidence", "options"] as const;
 
 export const updatePlan = api(
-  { expose: true, auth: true, method: "PUT", path: "/planner/plans/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/planner/plans/:id" },
   async (req: UpdatePlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = planner();
@@ -439,7 +545,7 @@ export interface ArchivePlanRequest {
 }
 
 export const archivePlan = api(
-  { expose: true, auth: true, method: "POST", path: "/planner/plans/:id/archive" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/planner/plans/:id/archive" },
   async (req: ArchivePlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = planner();

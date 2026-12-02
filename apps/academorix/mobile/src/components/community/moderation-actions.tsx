@@ -1,11 +1,11 @@
 import { useDecideModeration } from "@academorix/api/react";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { ReasonPrompt } from "@/src/components/coach/reason-prompt";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
@@ -79,7 +79,8 @@ export function ModerationActions({
     <View className="gap-2">
       <View className="flex-row gap-2">
         {can("approve") ? (
-          <Button
+          <BusyButton
+            busy={doing("approve")}
             className="min-h-11 flex-1"
             size="sm"
             isDisabled={off}
@@ -87,12 +88,12 @@ export function ModerationActions({
             accessibilityLabel={approveLabel}
             onPress={approve}
           >
-            {doing("approve") ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{approveLabel}</Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
         {can("close") ? (
-          <Button
+          <BusyButton
+            busy={doing("close")}
             className="min-h-11 flex-1"
             size="sm"
             variant="secondary"
@@ -101,14 +102,14 @@ export function ModerationActions({
             accessibilityLabel={t("mobile.community.moderation.close")}
             onPress={() => void run("close")}
           >
-            {doing("close") ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.community.moderation.close")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
         {can("remove") ? (
-          <Button
+          <BusyButton
+            busy={doing("remove")}
             className="min-h-11 flex-1"
             size="sm"
             variant="danger-soft"
@@ -117,15 +118,15 @@ export function ModerationActions({
             accessibilityLabel={t("mobile.community.moderation.remove")}
             onPress={() => setAsking("remove")}
           >
-            {doing("remove") ? <Spinner size="sm" /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.community.moderation.remove")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
       </View>
       {can("escalate") ? (
-        <Button
+        <BusyButton
+          busy={doing("escalate")}
           className="min-h-11"
           size="sm"
           variant="secondary"
@@ -134,11 +135,10 @@ export function ModerationActions({
           accessibilityLabel={t("mobile.community.moderation.escalate")}
           onPress={() => setAsking("escalate")}
         >
-          {doing("escalate") ? <Spinner size="sm" /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.community.moderation.escalate")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : null}
       {!online ? (
         <Text testID={`${id}.offline`} className="px-1 font-body text-sm text-muted">

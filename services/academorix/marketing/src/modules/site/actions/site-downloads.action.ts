@@ -310,7 +310,13 @@ async function requireBuilder(): Promise<void> {
  * is attached to the site for good. `name` is what the visitor saves (ends `.pdf`).
  */
 export const registerSiteDownload = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/downloads" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/downloads",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     fileId: string;
@@ -378,7 +384,13 @@ export const registerSiteDownload = api(
 
 /** The site's PDFs, newest first (removed ones too, so the editor can say why). */
 export const listSiteDownloads = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/downloads" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/downloads",
+  },
   async (): Promise<{ downloads: SiteDownloadWire[] }> =>
     guard(async () => {
       const a = editor();

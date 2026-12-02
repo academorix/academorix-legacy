@@ -163,7 +163,13 @@ interface ChallengeRequest {
 }
 
 export const requestPresenceChallenge = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/presence/challenge" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/presence/challenge",
+  },
   async (req: ChallengeRequest): Promise<PresenceChallengeWire> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -360,7 +366,7 @@ interface ManualRequest {
 }
 
 export const recordManualPresence = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/presence/manual" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/presence/manual" },
   async (req: ManualRequest): Promise<PresenceProofWire> =>
     guard(async () => {
       const a = managerCaller(true);

@@ -71,7 +71,7 @@ const ALLOWED: Record<string, string[]> = {
   // coach's tag and note or a playlist title, never of an image, a frame or a face. Argued in the ADR;
   // migrations.test.ts checks it is the one vector column and search-embed.test.ts that only text is
   // ever embedded. No entity or wire shape carries it (search.ts writes and reads it by SQL).
-  "migrations/14_data_platform.up.sql": ["text_embedding"],
+  "../database/migrations/14_data_platform.up.sql": ["text_embedding"],
 };
 
 const stripSqlComments = (s: string) => s.replace(/--[^\n]*/g, "");
@@ -120,8 +120,8 @@ describe("no face, crop, embedding, image or frame is stored or sent", () => {
     "../modules/video_analysis/functions/trial-wire.function.ts",
     "../modules/match_analysis/functions/operator-runs-wire.function.ts",
     // the Vision data platform (ADR 0080)
-    "platform-entities.ts",
-    "platform-wire.ts",
+    "../modules/video_analysis/functions/platform-entities.ts",
+    "../modules/video_analysis/functions/platform-wire.ts",
   ];
 
   it("reads every migration (so a new one is covered)", () => {
@@ -156,7 +156,7 @@ describe("no face, crop, embedding, image or frame is stored or sent", () => {
   });
 
   it("the data platform's one text vector is the only exception, and an image vector would be caught", () => {
-    const sql = read("migrations/14_data_platform.up.sql");
+    const sql = read("../database/migrations/14_data_platform.up.sql");
     const named = sqlColumnNames(sql).filter((n) => FORBIDDEN.test(n));
     expect(named).toEqual(["text_embedding"]);
     expect(

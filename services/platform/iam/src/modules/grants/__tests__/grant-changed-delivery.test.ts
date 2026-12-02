@@ -105,14 +105,17 @@ describe("grant-changed reaches its subscribers (ACA-2929)", () => {
     await loadGrantChangedSubscribers();
   });
 
-  it("registration: all four subscriptions load, in the list's order (fails loudly otherwise)", async () => {
+  it("registration: all seven subscriptions load, in the list's order (fails loudly otherwise)", async () => {
     expect(await loadGrantChangedSubscribers()).toEqual([
       "safety-dsl-rota",
       "community-leavers",
       "marketing-site-coach-role",
       "tenancy-staff-photo-leavers",
+      "assistant-channel-leavers",
+      "identity-oauth-leavers",
+      "identity-session-rotate-on-grant",
     ]);
-    expect(GRANT_CHANGED_SUBSCRIBERS).toHaveLength(4);
+    expect(GRANT_CHANGED_SUBSCRIBERS).toHaveLength(7);
   });
 
   it("accept: the new lead is on the rota within the wait", async () => {
@@ -143,16 +146,20 @@ describe("grant-changed reaches its subscribers (ACA-2929)", () => {
   });
 
   it("durable publish: an event staged with its grant but never published reaches the rota once the relay runs", async () => {
-    const tenantId = newPublicId("tenant");
+    // A provisioned academy: the rota check reads its holders on the academy root, which iam takes
+    // from tenancy (ACA-2910); an id with no academy behind it has no root to read.
+    const A = await provision("gcdo");
+    const tenantId = A.tenantId;
+    const root = { id: A.rootScopeId, path: A.rootPath };
     const userId = newPublicId("user");
     // The grant and its staged event commit together; nothing publishes it (a crash after commit).
-    const grantId = await writeDslGrantRow(tenantId, userId);
+    const grantId = await writeDslGrantRow(tenantId, userId, { root });
     await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       stageGrantChange(em, tenantId, "given", {
         id: grantId,
         subjectUserId: userId,
         role: "dsl",
-        scopePath: "root",
+        scopePath: root.path,
       }),
     );
     expect(await rotaRows(tenantId)).toEqual([]);
@@ -177,11 +184,12 @@ describe("grant-changed reaches its subscribers (ACA-2929)", () => {
   });
 
   it("consistency check: repairs a missing lead and a stray member from iam; leaves a right rota alone", async () => {
-    const tenantId = newPublicId("tenant");
+    const A = await provision("gcdc");
+    const tenantId = A.tenantId;
     const lead = newPublicId("user");
     const stray = newPublicId("user");
     // iam: the lead holds dsl (no event); safety: a stray member with no dsl grant, the lead missing.
-    await writeDslGrantRow(tenantId, lead);
+    await writeDslGrantRow(tenantId, lead, { root: { id: A.rootScopeId, path: A.rootPath } });
     await withTenant(await safetyOrm(), { tenantID: tenantId }, async (em) => {
       em.create(DslRow, {
         tenantId: tenantId as never,

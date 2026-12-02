@@ -112,7 +112,7 @@ function providerOf(v: unknown): AcademyKeyProvider {
 
 /** `GET /ai/academy-key` — which of the academy's keys are set (never a value). */
 export const academyKey = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/academy-key" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/academy-key" },
   async (): Promise<AcademyKeyViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -177,7 +177,13 @@ export const setAcademyKey = api(
 
 /** `DELETE /ai/academy-key/:provider` — remove the key; calls go back to Academorix credits. */
 export const removeAcademyKey = api(
-  { expose: true, auth: true, method: "DELETE", path: "/ai/academy-key/:provider" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/ai/academy-key/:provider",
+  },
   async (req: Idem & { provider: string }): Promise<AcademyKeyViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -221,7 +227,13 @@ const KEY_TEST_RULE = { bucket: "ai-academy-key-test", max: 1, windowMs: 60_000 
  * off: testing comes before turning on.
  */
 export const testAcademyKey = api(
-  { expose: true, auth: true, method: "POST", path: "/ai/academy-key/:provider/test" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/ai/academy-key/:provider/test",
+  },
   async (req: Idem & { provider: string }): Promise<AcademyKeyTestWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -14,9 +14,10 @@ import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/t
 /*
  * The from-18 rule for the Footbar data-sharing consent (ACA-2674, flag
  * `wearables.footbarConsentFromEighteen`, consent-giver.policy.ts): from 18 only the athlete records
- * it, under 18 only a guardian, staff never; an unreadable age refuses. With the flag off, whoever
- * holds `wearables.connect` records it, as before. The flag and the age are switched in this
- * process (`consentGiverReads`); the caller's relationships come from `setRelationsForTests`.
+ * it, under 18 only a guardian, staff never; an unreadable age refuses. With the flag off, main
+ * hotfix #4's rule (R6): from 18 only the athlete, under 18 whoever holds `wearables.connect`. The
+ * flag and the age are switched in this process (`consentGiverReads`); the caller's relationships
+ * come from `setRelationsForTests`.
  */
 
 const refusal = async (p: Promise<unknown>) => {
@@ -72,12 +73,20 @@ afterAll(() => {
   setFootbarFetchForTests(null);
 });
 
-describe("flag off: whoever holds wearables.connect records it (as before)", () => {
-  it("the owner and a guardian record it; the athlete themself can't", async () => {
-    rule(false, true);
+describe("flag off: main hotfix #4 (adult-consent.test.ts has every case)", () => {
+  it("under 18: the owner and a guardian record it; the child themself can't", async () => {
+    rule(false, false);
     expect(await refusal(connect(w.owner))).toEqual(["ok", null]);
     expect(await refusal(connect(guardian))).toEqual(["ok", null]);
     expect((await refusal(connect(self)))[0]).toBe("permission_denied");
+  });
+
+  it("18 or over: the guardian and staff are refused; the athlete records it themself", async () => {
+    rule(false, true);
+    const refused = ["permission_denied", "wearables_adult_athlete_decides"];
+    expect(await refusal(connect(guardian))).toEqual(refused);
+    expect(await refusal(connect(w.owner))).toEqual(refused);
+    expect(await refusal(connect(self))).toEqual(["ok", null]);
   });
 });
 

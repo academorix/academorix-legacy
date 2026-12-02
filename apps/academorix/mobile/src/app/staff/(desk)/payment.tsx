@@ -45,7 +45,7 @@ import {
   type PayerChoice,
 } from "@/src/components/front-desk/desk-payer-resolve";
 import { splitName } from "@/src/components/safety/labels";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CheckField } from "@/src/components/ui/check-field";
 import { Empty } from "@/src/components/ui/empty";
 import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
@@ -65,7 +65,7 @@ import { confirmWithBiometrics } from "@/src/components/biometrics/biometrics";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { buildDeskReceipt, recordedAmount } from "@/src/functions/desk-receipt.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
 import { useStaffTaskDone } from "@/src/functions/staff-task.function";
 import { useDeskPeripherals } from "@/src/hooks/use-desk-peripherals";
@@ -440,18 +440,18 @@ function TillStrip({ online }: { online: boolean }) {
         inputClassName="font-body"
         inputProps={{ keyboardType: "decimal-pad", style: { minHeight: 48 } }}
       />
-      <Button
+      <BusyButton
+        busy={open.isPending}
         variant="secondary"
         isDisabled={floatMinor == null || open.isPending || !online}
         accessibilityLabel={t("mobile.desk.payment.till.openAction")}
         testID="desk.payment.till.openAction"
         onPress={submit}
       >
-        {open.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t("mobile.desk.payment.till.openAction")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </View>
   );
 }
@@ -922,21 +922,21 @@ function PayForm({
           >
             <Button.Label className="font-body-semibold">{t("common.cancel")}</Button.Label>
           </Button>
-          <Button
+          <BusyButton
+            busy={pending}
             className="flex-1"
             isDisabled={!ready || pending || !online}
             accessibilityLabel={confirmLabel}
             testID="desk.payment.confirm"
             onPress={submit}
           >
-            {pending ? <ButtonSpinner /> : null}
             <Icon
               as={method === "cash" ? Banknote : CreditCard}
               size={16}
               color="accent-foreground"
             />
             <Button.Label className="font-body-semibold">{confirmLabel}</Button.Label>
-          </Button>
+          </BusyButton>
         </View>
       )}
     </View>
@@ -962,6 +962,7 @@ function CardOnFilePicker({
   onConsent: (v: boolean) => void;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const list = cards.data?.cards ?? [];
   const blockedKey = (b: NonNullable<DeskSavedCard["blocked"]>) =>
     b === "expired"
@@ -1022,7 +1023,7 @@ function CardOnFilePicker({
             className="flex-row items-center gap-3 py-1"
           >
             <Text className="flex-1 font-body text-sm text-foreground">
-              {t("mobile.desk.payment.cardOnFile.consent", {
+              {tn("mobile.desk.payment.cardOnFile.consent", {
                 payer: payerName,
                 amount: formatMoney(due),
               })}
@@ -1143,7 +1144,8 @@ function ProductOrder({ payerUserId, online }: { payerUserId: Id<"user">; online
           </StripeRow>
         ))}
       </View>
-      <Button
+      <BusyButton
+        busy={create.isPending}
         size="lg"
         variant={hasOpenInvoice ? "secondary" : "primary"}
         isDisabled={!chosen.length || needsVariant || create.isPending || !online}
@@ -1151,13 +1153,12 @@ function ProductOrder({ payerUserId, online }: { payerUserId: Id<"user">; online
         testID="desk.payment.createOrder"
         onPress={submit}
       >
-        {create.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {needsVariant
             ? t("mobile.desk.payment.pickVariant")
             : t("mobile.desk.payment.createOrder")}
         </Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? (
         <Text className="font-body text-sm text-muted" testID="desk.payment.createOrder.offline">
           {t("mobile.offline.needsConnection")}

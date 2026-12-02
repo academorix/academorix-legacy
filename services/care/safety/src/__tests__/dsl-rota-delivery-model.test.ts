@@ -508,6 +508,7 @@ describe("wiring (source)", () => {
     join(here, "../modules/dsl_rota/actions/dsl-rota-delivery.ts"),
     "utf8",
   );
+  const cron = readFileSync(join(here, "../infra/cron.ts"), "utf8");
 
   it("the subscription runs through the monitor with the pinned retry policy", () => {
     const decl = /new Subscription\(grantChanged, "safety-dsl-rota", \{([\s\S]*?)\n\}\);/.exec(
@@ -525,7 +526,8 @@ describe("wiring (source)", () => {
   it("the check logs the diagnosis line with the incident fields only", () => {
     expect(binding).toContain(`error(DSL_ROTA_DELAYED_LOG, { ...incident })`);
     expect(DSL_ROTA_DELAYED_LOG).toBe("safety.dsl_rota_routing_delayed");
-    expect(binding).toContain(`new CronJob("safety-dsl-rota-delivery-check"`);
+    // The service's crons are declared together in infra/cron.ts.
+    expect(cron).toContain(`new CronJob("safety-dsl-rota-delivery-check"`);
   });
 
   it("the health read and the dead-letter clear are internal only", () => {

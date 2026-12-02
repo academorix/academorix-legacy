@@ -18,6 +18,7 @@ import {
   type PolicyKind,
 } from "../functions/policy-templates.function";
 import { approvedTemplate } from "./starter-policies.action";
+import { callerName } from "./caller-name";
 
 /*
  * The academy's policy texts (row E10): terms, refund and privacy, each with a working Draft
@@ -148,7 +149,7 @@ async function academyFacts(tenantId: string): Promise<AcademyFacts> {
 
 /** `GET /policies` — settings.tenant.view. */
 export const policies = api(
-  { expose: true, auth: true, method: "GET", path: "/policies" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/policies" },
   async (): Promise<PoliciesWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -179,7 +180,7 @@ export const policies = api(
 
 /** `GET /policies/:kind/versions` — settings.tenant.view. */
 export const policyVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/policies/:kind/versions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/policies/:kind/versions" },
   async ({ kind }: { kind: string }): Promise<{ versions: PolicyVersionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -198,7 +199,7 @@ export const policyVersions = api(
 
 /** `PUT /policies/:kind/draft` — settings.tenant.edit. An empty text is a valid (empty) draft. */
 export const savePolicyDraft = api(
-  { expose: true, auth: true, method: "PUT", path: "/policies/:kind/draft" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/policies/:kind/draft" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -233,7 +234,7 @@ export const savePolicyDraft = api(
                  SET body = EXCLUDED.body, updated_by = EXCLUDED.updated_by,
                      updated_by_name = EXCLUDED.updated_by_name, updated_at = now()
                RETURNING kind, body, origin, updated_at, updated_by_name`,
-              [kind, req.body, origin, a.userID, a.displayName ?? ""],
+              [kind, req.body, origin, a.userID, (await callerName(a)) ?? ""],
             );
           });
           return draftWire(row!);
@@ -244,7 +245,7 @@ export const savePolicyDraft = api(
 
 /** `DELETE /policies/:kind/draft` — settings.tenant.edit. */
 export const discardPolicyDraft = api(
-  { expose: true, auth: true, method: "DELETE", path: "/policies/:kind/draft" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/policies/:kind/draft" },
   async (req: { kind: string }): Promise<{ ok: true }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -259,7 +260,7 @@ export const discardPolicyDraft = api(
 
 /** `POST /policies/:kind/starter` — settings.tenant.edit; only while the platform flag is on. */
 export const startPolicyFromStarter = api(
-  { expose: true, auth: true, method: "POST", path: "/policies/:kind/starter" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/policies/:kind/starter" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -288,6 +289,7 @@ export const startPolicyFromStarter = api(
             await academyFacts(a.tenantID),
             await approvedTemplate(kind),
           );
+          const updatedByName = await callerName(a);
           const [row] = await withTenant(await getOrm(), a, (em) =>
             em.execute<DraftRow[]>(
               `INSERT INTO policy_drafts (tenant_id, kind, body, origin, updated_by, updated_by_name, updated_at)
@@ -296,7 +298,7 @@ export const startPolicyFromStarter = api(
                  SET body = EXCLUDED.body, origin = 'starter', updated_by = EXCLUDED.updated_by,
                      updated_by_name = EXCLUDED.updated_by_name, updated_at = now()
                RETURNING kind, body, origin, updated_at, updated_by_name`,
-              [kind, body, a.userID, a.displayName ?? ""],
+              [kind, body, a.userID, updatedByName],
             ),
           );
           return draftWire(row!);
@@ -311,7 +313,7 @@ export const startPolicyFromStarter = api(
  * published as written: the academy decides, and the notice line stays in the text until removed.
  */
 export const publishPolicy = api(
-  { expose: true, auth: true, method: "POST", path: "/policies/:kind/publish" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/policies/:kind/publish" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -350,7 +352,7 @@ export const publishPolicy = api(
                  (tenant_id, kind, version, body, origin, published_by, published_by_name, published_at)
                VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, now())
                RETURNING kind, version, body, origin, published_at, published_by_name`,
-              [kind, Number(next), draft.body, draft.origin, a.userID, a.displayName ?? ""],
+              [kind, Number(next), draft.body, draft.origin, a.userID, (await callerName(a)) ?? ""],
             );
             await em.execute(`DELETE FROM policy_drafts WHERE kind = ?`, [kind]);
             return { row: row!, previous: Number(next) - 1 };

@@ -8,16 +8,20 @@ import {
   familyConsentStepMode,
   type FamilyConsentDocumentKind,
 } from "@academorix/domain";
+import { pendingReviewLine } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CirclePause, MapPin, Persons } from "@gravity-ui/icons";
 import { Button, Card, Checkbox } from "@heroui/react";
 import { useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate } from "react-router";
 
+import { formatDateIn } from "@/components/dashboard/format";
 import { notify, Notice } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { T, useI18n } from "@/components/i18n/i18n";
+import { T, useI18n, useTn } from "@/components/i18n/i18n";
+
+import { familyConsentStepWordKeys } from "./family-consent-model";
 
 /*
  * First-use family consent in the console (owner decision of 27 Nov 2026, FIG-88; HIGH). A member
@@ -33,6 +37,9 @@ import { T, useI18n } from "@/components/i18n/i18n";
  * this screen.
  * Until the guardian agrees, video analysis, Academorix AI and wearables stay off for their
  * children (enforced by the server). The step carries no child's name and sends no analytics.
+ * Where nobody has signed off the step's translation (legal-fallback.keys), it reads in the approved
+ * English with the "translation pending review" line under the header, in the reader's own
+ * language (ACA-3029, as every legal-fallback screen, ACA-2987).
  */
 
 const POINTS: readonly {
@@ -80,6 +87,7 @@ export function FamilyConsentStep({
   onContinue: () => void;
 }) {
   const { t, locale, format } = useI18n();
+  const tn = useTn();
   const navigate = useNavigate();
   const { signOut } = useConsoleSession();
   const give = useGiveFamilyConsent();
@@ -90,12 +98,19 @@ export function FamilyConsentStep({
   const readOnly = mode === "read_only";
   // The words on screen are this bundle's; a yes to another version would record unseen words.
   const outdated = !readOnly && familyConsentAnswerMode(status.version) === "update";
+  // ACA-3029: any of the step's words in the approved English instead of the reader's language.
+  const pending = pendingReviewLine(t, [
+    ...familyConsentStepWordKeys({ again, readOnly, outdated }),
+    ...POINTS.flatMap((p) => [p.title, p.body]),
+    ...status.documents.map((d) => DOCUMENT_LABEL[d.kind]),
+  ]);
 
   const submit = () => {
     give.mutate(
       { version: FAMILY_CONSENT_VERSION, channel: "console" },
       {
-        onSuccess: () => notify.success(t("familyConsent.agree.saved")),
+        // The toast takes a node: the saved line is drawn marked when it falls back (ACA-3020).
+        onSuccess: () => notify.success(tn("familyConsent.agree.saved")),
         onError: (e) => {
           notify.apiError(e);
           // The words moved on while the step was open: nothing was recorded; the fresh answer
@@ -117,18 +132,23 @@ export function FamilyConsentStep({
     >
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <header className="space-y-2">
-          <p className="type-caption text-muted">{t("familyConsent.step.eyebrow")}</p>
+          <p className="type-caption text-muted">{tn("familyConsent.step.eyebrow")}</p>
           <h1 className="type-h2" id="family-consent-title">
-            {again ? t("familyConsent.step.titleAgain") : t("familyConsent.step.title")}
+            {again ? tn("familyConsent.step.titleAgain") : tn("familyConsent.step.title")}
           </h1>
           <p className="type-body text-muted">
-            {again ? t("familyConsent.step.introAgain") : t("familyConsent.step.intro")}
+            {again ? tn("familyConsent.step.introAgain") : tn("familyConsent.step.intro")}
           </p>
+          {pending ? (
+            <p className="type-caption text-muted" data-testid="family-consent-pending-review">
+              {pending}
+            </p>
+          ) : null}
         </header>
 
         {readOnly ? (
           <Notice kind="warning" data-testid="family-consent-read-only">
-            {t("familyConsent.readOnly.body")}
+            {tn("familyConsent.readOnly.body")}
           </Notice>
         ) : null}
 
@@ -160,7 +180,7 @@ export function FamilyConsentStep({
 
         <section aria-labelledby="family-consent-docs" className="space-y-2">
           <h2 className="type-small font-semibold" id="family-consent-docs">
-            {t("familyConsent.documents")}
+            {tn("familyConsent.documents")}
           </h2>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             {status.documents.map((d) => (
@@ -170,20 +190,20 @@ export function FamilyConsentStep({
                   data-testid={`family-consent-doc-${d.kind}`}
                   href={familyConsentDocumentUrl(d.path, locale)}
                 >
-                  {t(DOCUMENT_LABEL[d.kind])}
+                  {tn(DOCUMENT_LABEL[d.kind])}
                 </ExternalLink>
               </li>
             ))}
           </ul>
           <p className="type-caption text-muted">
-            {t("familyConsent.step.version", { version: FAMILY_CONSENT_VERSION })}
+            {tn("familyConsent.step.version", { version: FAMILY_CONSENT_VERSION })}
           </p>
         </section>
 
         {readOnly ? (
           <div className="flex flex-wrap gap-2">
             <Button data-testid="family-consent-continue" onPress={onContinue}>
-              {t("familyConsent.readOnly.continue")}
+              {tn("familyConsent.readOnly.continue")}
             </Button>
             <SignOut onPress={() => void signOut().then(() => navigate("/signed-out"))} />
           </div>
@@ -191,10 +211,10 @@ export function FamilyConsentStep({
           <div className="space-y-4">
             <Notice
               kind="warning"
-              title={t("familyConsent.outdated.webTitle")}
+              title={tn("familyConsent.outdated.webTitle")}
               data-testid="family-consent-outdated"
             >
-              {t("familyConsent.outdated.webBody")}
+              {tn("familyConsent.outdated.webBody")}
             </Notice>
             <div className="flex flex-wrap gap-2">
               <Button data-testid="family-consent-reload" onPress={() => window.location.reload()}>
@@ -210,7 +230,7 @@ export function FamilyConsentStep({
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <span className="type-small">{t("familyConsent.agree.label")}</span>
+                <span className="type-small">{tn("familyConsent.agree.label")}</span>
               </Checkbox.Content>
             </Checkbox>
             <div className="flex flex-wrap items-center gap-2">
@@ -222,22 +242,25 @@ export function FamilyConsentStep({
                 onPress={submit}
               >
                 {give.isPending
-                  ? t("familyConsent.agree.saving")
-                  : t("familyConsent.agree.continue")}
+                  ? tn("familyConsent.agree.saving")
+                  : tn("familyConsent.agree.continue")}
               </Button>
               <SignOut onPress={() => void signOut().then(() => navigate("/signed-out"))} />
             </div>
             {agreed ? null : (
               <p className="sr-only" id="family-consent-needed">
-                {t("familyConsent.agree.needed")}
+                {tn("familyConsent.agree.needed")}
               </p>
             )}
           </div>
         )}
         {status.given ? (
           <p className="type-caption text-muted">
-            {t("familyConsent.given.on", {
-              date: format.date(status.given.at, "long"),
+            {tn("familyConsent.given.on", {
+              // In the approved English, an English date (ACA-3020): an Urdu one reorders the line.
+              date: t.langOf("familyConsent.given.on")
+                ? formatDateIn(status.given.at, t.langOf("familyConsent.given.on"))
+                : format.date(status.given.at, "long"),
               version: status.given.version,
             })}
           </p>

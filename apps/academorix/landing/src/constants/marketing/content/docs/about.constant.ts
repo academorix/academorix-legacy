@@ -13,7 +13,7 @@ import {
   START_TRIAL_HREF,
 } from "../../../../functions/marketing/site.function";
 import type { PageDoc } from "../schema";
-import { TRIAL_DAYS_TOKEN } from "../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../prices/plan-tokens.constant";
 
 export const ABOUT: PageDoc = {
   _type: "page",
@@ -87,8 +87,8 @@ export const ABOUT: PageDoc = {
       },
       regions: {
         heading: "Where we operate",
-        body: "We're building with our first academies in the Gulf, in English and Arabic from day one, with prices in UAE dirhams, Saudi riyals or US dollars.",
-        places: ["United Arab Emirates", "Saudi Arabia", "Across the Gulf"],
+        body: "Built in the UAE, for academies everywhere, in English and Arabic from day one, with prices in UAE dirhams, Saudi riyals or US dollars.",
+        places: ["Built in the UAE", "For academies everywhere"],
         languages: ["English", "Arabic"],
       },
       contact: {

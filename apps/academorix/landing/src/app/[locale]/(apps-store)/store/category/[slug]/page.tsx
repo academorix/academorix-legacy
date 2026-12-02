@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AppsStoreCategory } from "@/src/components/land/sections/apps-store/category";
-import { storeOpen, storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.mjs";
+import { storeOpen, storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.function.mjs";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   getPage,
@@ -15,7 +15,7 @@ import { pathMetadata } from "@/src/functions/marketing/seo.function";
 
 /**
  * A category page of the Apps store (ACA-2604): `/category/<slug>` on the store host
- * (apps.academorix.com, rewritten here by `lib/apps-store/hosts.mjs`), `/store/category/<slug>`
+ * (apps.academorix.com, rewritten here by `src/functions/apps-store/hosts.function.mjs`), `/store/category/<slug>`
  * elsewhere. The slug is the shared list's (`APP_STORE_CATEGORIES` in `@academorix/domain`); any
  * other answers 404. The words are the store's page document (`appsStoreHome`: the store's words and
  * this category's), so the store has one document. Public and read only: no session, no tenant,

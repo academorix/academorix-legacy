@@ -40,7 +40,7 @@ import type {
 } from "../../schema";
 import { LEGAL, legalCardSummary, legalHubIntro } from "../legal.constant";
 import { RESOURCES } from "../resources.constant";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 
 /** How many items a collection has in the snapshot (the seed), in English. */
 const countOf = (collection: LibraryCollection): number =>

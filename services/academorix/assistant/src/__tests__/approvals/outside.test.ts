@@ -20,6 +20,7 @@ import {
   type McpTransport,
 } from "../../modules/ai_consent/functions/mcp/legacy";
 import { getOrm } from "../../database/orm";
+import { openSupportSession } from "../testing";
 import { ARGUMENT_REFUSED } from "../../modules/ai_consent/functions/security/deputy-rules";
 import {
   OUTSIDE_APPROVAL_CLOSED,
@@ -100,12 +101,15 @@ const setMode = (value: string) =>
   );
 
 /** The outside assistant's connection: the guardian's own session. */
-const asking = (w: CareWorld, sessionID = "sess-mcp"): AuthData => ({ ...w.guardian, sessionID });
+const asking = (w: CareWorld, sessionID = "sess-mcp"): AuthData => ({
+  ...w.guardian,
+  sessionRef: sessionID,
+});
 /** The same person in the console: another first-party session. */
 const consoleOf = (w: CareWorld, sessionID = "sess-console"): AuthData => ({
   ...w.guardian,
   method: "session_cookie",
-  sessionID,
+  sessionRef: sessionID,
 });
 
 const msg = (method: string, params?: Record<string, unknown>) => ({
@@ -431,25 +435,19 @@ describe("self-approval (threat SA)", () => {
     ).rejects.toMatchObject({ code: "permission_denied" });
     // A credential that carries no session (an OAuth or connector token).
     await expect(
-      press({ ...consoleOf(A), method: "bearer", sessionID: null }),
+      press({ ...consoleOf(A), method: "bearer", sessionRef: null }),
     ).rejects.toMatchObject({ code: "permission_denied" });
-    // A support session acting for the person.
+    // A support session acting for the person: a real one (support grant + roster operator), so the guard
+    // records the request and the endpoint's own refusal answers; a made-up grant never gets past the
+    // guard (ACA-3085).
+    const session = await openSupportSession(A, consoleOf(A));
+    try {
+      await expect(press(session.acting)).rejects.toMatchObject({ code: "permission_denied" });
+    } finally {
+      await session.end();
+    }
     await expect(
-      press({
-        ...consoleOf(A),
-        actingFor: {
-          operatorUserID: "usr_operator",
-          operatorName: "Support",
-          grantID: "sag_test",
-          grantScope: "academy",
-          sessionID: "ims_test",
-          special: false,
-          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-        },
-      }),
-    ).rejects.toMatchObject({ code: "permission_denied" });
-    await expect(
-      assistant.outsideApprovals({ authData: { ...consoleOf(A), sessionID: null } }),
+      assistant.outsideApprovals({ authData: { ...consoleOf(A), sessionRef: null } }),
     ).rejects.toMatchObject({ code: "permission_denied" });
     expect((await rowById(A, row.id)).state).toBe("pending");
   });
@@ -479,7 +477,7 @@ describe("another person or academy", () => {
     const other: AuthData = {
       ...A.otherGuardian,
       method: "session_cookie",
-      sessionID: "sess-other",
+      sessionRef: "sess-other",
     };
     await expect(
       assistant.outsideApproval({ id: row.id }, { authData: other }),
@@ -502,7 +500,7 @@ describe("another person or academy", () => {
       ...B.guardian,
       userID: A.guardian.userID,
       method: "session_cookie",
-      sessionID: "sess-b",
+      sessionRef: "sess-b",
     };
     expect(
       (await assistant.outsideApprovals({ authData: inB })).approvals.map((x) => x.id),
@@ -699,7 +697,7 @@ describe("the host's elicitation form", () => {
 
 describe("an OAuth grant asks (D2, ACA-2715's write step-up)", () => {
   /** An OAuth access token carries no session (identity's introspection AuthData). */
-  const oauthCaller = (w: CareWorld): AuthData => ({ ...w.guardian, sessionID: null });
+  const oauthCaller = (w: CareWorld): AuthData => ({ ...w.guardian, sessionRef: null });
   const standing = (writeStepUp: McpOAuthStanding["writeStepUp"]): McpTransport => ({
     oauth: { grantId: `oag_${"0".repeat(32)}`, clientName: "Claude", writeStepUp },
   });

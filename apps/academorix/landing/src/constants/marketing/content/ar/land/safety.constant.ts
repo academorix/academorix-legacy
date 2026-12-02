@@ -38,12 +38,12 @@ export const STRINGS: Record<string, string> = {
     "المالية ترى الفوترة لا الملاحظات الطبية. والمدربون يرون رياضييهم لا الأكاديمية كلها.",
   "AI drafts are listed too": "مسودات الذكاء الاصطناعي تُسجل أيضاً",
   "If Academorix AI drafted something from your child's records, that use appears here as well.":
-    "إذا أعد Academorix AI مسودة من سجلات طفلك، يظهر هذا الاستخدام هنا أيضاً.",
+    "إذا أعد ذكاء أكاديموريكس مسودة من سجلات طفلك، يظهر هذا الاستخدام هنا أيضاً.",
   "No consent, no photo shared": "لا موافقة، لا صورة تُشارك",
   "Photos, video, medical sharing, marketing and Academorix AI are separate switches, each with its history. No answer means no.":
-    "الصور والفيديو ومشاركة المعلومات الطبية والتسويق وAcademorix AI مفاتيح منفصلة، ولكل منها سجله. غياب الرد يعني لا.",
+    "الصور والفيديو ومشاركة المعلومات الطبية والتسويق وذكاء أكاديموريكس مفاتيح منفصلة، ولكل منها سجله. غياب الرد يعني لا.",
   "The consents page in the console: for four athletes, whether photos, video, medical sharing, marketing and Academorix AI are granted, withdrawn or not given.":
-    "صفحة الموافقات في لوحة التحكم: لأربعة رياضيين، هل الصور والفيديو ومشاركة المعلومات الطبية والتسويق وAcademorix AI ممنوحة أو مسحوبة أو لم تُعط.",
+    "صفحة الموافقات في لوحة التحكم: لأربعة رياضيين، هل الصور والفيديو ومشاركة المعلومات الطبية والتسويق وذكاء أكاديموريكس ممنوحة أو مسحوبة أو لم تُعط.",
   "Consent is a switch per purpose, opt-in, with its history.":
     "الموافقة مفتاح لكل غرض، بالاختيار الحر، مع سجلها.",
   "Checked before anything is shared": "تُفحص قبل مشاركة أي شيء",
@@ -148,7 +148,7 @@ export const STRINGS: Record<string, string> = {
   "Own replies and reminders": "ردود وتذكيرات خاصة به",
   "A guardian copied on staff messages until 18": "ولي أمر مضاف إلى رسائل الموظفين حتى سن 18",
   "Age bands are defaults. Each academy can adjust them to match local law. Academorix AI is never used for an athlete under 18.":
-    "الفئات العمرية قيم افتراضية. تستطيع كل أكاديمية تعديلها بما يوافق القانون المحلي. ولا يُستخدم Academorix AI أبداً مع رياضي دون 18 عاماً.",
+    "الفئات العمرية قيم افتراضية. تستطيع كل أكاديمية تعديلها بما يوافق القانون المحلي. ولا يُستخدم ذكاء أكاديموريكس أبداً مع رياضي دون 18 عاماً.",
   "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Google Cloud in Doha, Qatar, it never feeds analytics, and families can take it or erase it.":
     "سجل الطفل يحمل ما تحتاجه الأكاديمية لإدارة الحصة بأمان، ولا شيء غيره. البيانات الشخصية مستضافة على Google Cloud في الدوحة، قطر، ولا تغذي التحليلات أبداً، ويمكن للعائلات أخذها أو محوها.",
   Kept: "محفوظ",
@@ -158,7 +158,7 @@ export const STRINGS: Record<string, string> = {
   "Data sold to anyone": "بيانات تُباع لأي جهة",
   "First name, age group, guardians, consents and medical notes. No home address unless billing needs it.":
     "الاسم الأول والفئة العمرية وأولياء الأمور والموافقات والملاحظات الطبية. ولا عنوان منزل إلا إذا احتاجته الفوترة.",
-  [`Records, files and backups are stored ${DL_EN.short}. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.`]: `تُخزَّن السجلات والملفات والنسخ الاحتياطية ${DL_AR.short}. وإذا فعّلت أكاديمية Academorix AI، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج.`,
+  [`Records, files and backups are stored ${DL_EN.short}. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.`]: `تُخزَّن السجلات والملفات والنسخ الاحتياطية ${DL_AR.short}. وإذا فعّلت أكاديميةٌ ذكاءَ أكاديموريكس، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج.`,
   "No child data in analytics": "لا بيانات أطفال في التحليلات",
   "Product analytics never receive a child's name, face or medical details.":
     "تحليلات المنتج لا تستلم اسم الطفل ولا وجهه ولا تفاصيله الطبية.",
@@ -176,7 +176,7 @@ export const STRINGS: Record<string, string> = {
     "هل سيظهر طفلي في صور مشتركة إن لم أعط موافقتي؟",
   "No. Sharing a photo or player card checks photo consent first, and you can withdraw it at any time.":
     "لا. مشاركة الصورة أو بطاقة اللاعب تفحص موافقة الصور أولاً، ويمكنك سحبها في أي وقت.",
-  [`${DL_EN.long} If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.`]: `${DL_AR.long} وإذا فعّلت أكاديميتك Academorix AI، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج. ولا تُرسل بيانات الأطفال إلى أدوات التحليلات أبداً.`,
+  [`${DL_EN.long} If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.`]: `${DL_AR.long} وإذا فعّلت أكاديميتك ذكاءَ أكاديموريكس، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج. ولا تُرسل بيانات الأطفال إلى أدوات التحليلات أبداً.`,
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

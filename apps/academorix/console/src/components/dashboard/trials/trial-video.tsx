@@ -3,6 +3,7 @@ import {
   anySampleResult,
   processedAbroadOf,
   isApiError,
+  isUploadsUnavailable,
   type TrialCandidateId,
   type TrialCandidateView,
   type TrialClipView,
@@ -45,7 +46,7 @@ import { Link, useParams } from "react-router";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { DrawerSection, ResourceDrawer, RouteDrawer, useStackedOverlay } from "../drawer";
 import { formatDate, formatNumber } from "../format";
@@ -457,6 +458,7 @@ export function TrialVideoRoute() {
 
 function SessionDrawer({ slot: s }: { slot: TrialVideoSlot }) {
   const t = useT();
+  const tn = useTn();
   const create = useCreateTrialVideo();
   const assess = useAssessTrialVideo();
   const remove = useDeleteTrialVideo();
@@ -558,7 +560,7 @@ function SessionDrawer({ slot: s }: { slot: TrialVideoSlot }) {
         />
         <p className="type-small flex items-start gap-1.5 text-muted">
           <ShieldCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          {t("console.trialVideo.privacyNote", { days: s.retentionDays })}
+          {tn("console.trialVideo.privacyNote", { days: s.retentionDays })}
         </p>
         {s.withoutConsent ? (
           <p className="type-small flex items-start gap-1.5 text-muted">
@@ -607,7 +609,14 @@ function UploadSection({ sessionId }: { sessionId: NonNullable<TrialVideoSlot["s
       await upload.mutateAsync({ id: sessionId, file, onProgress: setProgress });
       notify.success(t("console.trialVideo.uploaded"));
     } catch (e) {
-      notify.danger(isApiError(e) ? e.message : t("console.trialVideo.uploadFailed"));
+      // No scanner here (ACA-2192, ACA-2224): the catalogue's sentence, not the server's English.
+      notify.danger(
+        isUploadsUnavailable(e)
+          ? t("console.video.upload.unavailable")
+          : isApiError(e)
+            ? e.message
+            : t("console.trialVideo.uploadFailed"),
+      );
     } finally {
       setProgress(null);
     }

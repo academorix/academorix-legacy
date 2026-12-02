@@ -21,12 +21,12 @@ import { useRef } from "react";
 import { Alert, Linking, Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Section } from "@/src/components/ui/section";
 import { shortDate } from "@/src/functions/format.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useToast } from "@/src/functions/toast.function";
 
 type Standing = "valid" | "paper" | "askAgain" | "refused" | "none";
@@ -79,6 +79,7 @@ function TrialVideoConsentCard({
   textVersion: string;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const set = useSetMyTrialVideoConsent();
   const asking = useRef(false);
@@ -162,11 +163,16 @@ function TrialVideoConsentCard({
       </View>
       {paper ? (
         <Text className="font-body text-sm text-muted">
-          {x.consent?.pending === true
-            ? t("mobile.trialVideo.pendingBody", { first, date: shortDate(paper.attestedAt) })
-            : paper.legacy || paper.formVersion === null
-              ? t("mobile.safety.consents.paper.bodyLegacy", { date: shortDate(paper.attestedAt) })
-              : `${t("mobile.trialVideo.paperBody", { first, date: shortDate(paper.attestedAt) })} ${t("mobile.safety.consents.paper.version", { version: paper.formVersion })}`}
+          {x.consent?.pending === true ? (
+            tn("mobile.trialVideo.pendingBody", { first, date: shortDate(paper.attestedAt) })
+          ) : paper.legacy || paper.formVersion === null ? (
+            tn("mobile.safety.consents.paper.bodyLegacy", { date: shortDate(paper.attestedAt) })
+          ) : (
+            <>
+              {tn("mobile.trialVideo.paperBody", { first, date: shortDate(paper.attestedAt) })}{" "}
+              {tn("mobile.safety.consents.paper.version", { version: paper.formVersion })}
+            </>
+          )}
         </Text>
       ) : null}
       {scanUrl ? (
@@ -191,7 +197,8 @@ function TrialVideoConsentCard({
       )}
       <View className="flex-row gap-2">
         {x.canDecide && s !== "valid" ? (
-          <Button
+          <BusyButton
+            busy={set.isPending}
             className="flex-1"
             accessibilityLabel={
               s === "paper"
@@ -201,13 +208,12 @@ function TrialVideoConsentCard({
             isDisabled={set.isPending}
             onPress={() => answer(true)}
           >
-            {set.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {s === "paper"
                 ? t("mobile.safety.consents.paper.confirm")
                 : t("mobile.trialVideo.agree")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
         {x.canDecide && (s === "valid" || s === "paper" || s === "askAgain") ? (
           <Button

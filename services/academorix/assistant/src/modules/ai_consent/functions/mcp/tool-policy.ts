@@ -13,7 +13,7 @@ import { parseAcademyToolPolicy, type AcademyToolPolicy } from "./catalogue";
  */
 export async function academyToolPolicy(tenantId: string): Promise<AcademyToolPolicy | null> {
   try {
-    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "ai.academy." });
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "ai." });
     return parseAcademyToolPolicy(entries.find((e) => e.key === ACADEMY_TOOLS_KEY)?.value);
   } catch {
     return null;

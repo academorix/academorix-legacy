@@ -684,7 +684,13 @@ describe("an academy's override reaches the gate as a store answer (22d round 4b
         storeAnswer(key, { ...NO_LAYERS, tenant: { [key]: false } }, env),
       );
       // An academy's OFF is not the platform's: the kill switch stays clear.
-      expect(read).toEqual({ ok: true, on: false, source: "store", killSwitch: "clear" });
+      expect(read).toEqual({
+        ok: true,
+        on: false,
+        source: "store",
+        killSwitch: "clear",
+        academyOff: true,
+      });
       expect({ env, on: moduleVerdict(key, TENANT, read, c) }).toEqual({ env, on: false });
       expect(c.log).not.toHaveBeenCalled();
     }
@@ -695,7 +701,13 @@ describe("an academy's override reaches the gate as a store answer (22d round 4b
     const c = ctx();
     const read = await readFlag(storeAnswer(key, { ...NO_LAYERS, global: { [key]: false } }));
     // The platform's stored OFF is the module's kill switch (rule 4).
-    expect(read).toEqual({ ok: true, on: false, source: "store", killSwitch: "engaged" });
+    expect(read).toEqual({
+      ok: true,
+      on: false,
+      source: "store",
+      killSwitch: "engaged",
+      academyOff: false,
+    });
     expect(moduleVerdict(key, TENANT, read, c)).toBe(false);
     expect(c.log).not.toHaveBeenCalled();
     // Learned from the store answer: it holds through an outage for an academy with nothing known.

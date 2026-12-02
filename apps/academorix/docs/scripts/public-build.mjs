@@ -10,8 +10,9 @@
 //   scanOutput    every text file of the build output, made comparable the same way, searched for each fingerprint
 //   importGraph   every source file reachable by import from the public entries (src/app, source.config.ts)
 //   graphLeaks    the reachable files that are, import or name an internal document: the guard that needs no build
+//   cssLeaks      every style sheet of the build output (and of the bundled packages) that names an internal document by file name
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { extname, join, relative, sep } from "node:path";
+import { basename, extname, join, relative, sep } from "node:path";
 
 /** The internal collection, relative to apps/academorix/docs. */
 export const INTERNAL_DIR = "src/internal";
@@ -231,7 +232,7 @@ export function graphLeaks(appDir, entries = PUBLIC_ENTRIES) {
 }
 
 /** The workspace packages whose sources the docs build bundles into its server chunks (and so into their source maps). */
-export const BUNDLED_PACKAGES = ["@academorix/brand"];
+export const BUNDLED_PACKAGES = ["@academorix/brand", "@academorix/theming"];
 
 /**
  * The bundled workspace packages whose sources name the internal collection: a comment in a shared package travels in
@@ -264,6 +265,105 @@ export function packageLeaks(appDir, repoDir, names = BUNDLED_PACKAGES) {
     }
   }
   return leaks;
+}
+
+// ── Style sheets (built output and the sheets of the bundled packages) ──────────────────────────────────────────────
+//
+//   A comment in a style sheet is text like any other: the theme layer is generated from TypeScript whose comments used
+//   to name the standards by file name, and the generated sheets carried them into the docs build. The guard names the
+//   documents by file name (`ui.md`, `theming.md`, `actions.json`, ...), which the fingerprints (paths and sentences) do not.
+
+/** Internal documents and catalogues that are named whatever the folder listing says (the floor of internalDocNames). */
+export const INTERNAL_DOC_NAMES = [
+  "ui.md",
+  "theming.md",
+  "emails.md",
+  "docs-frontmatter.md",
+  "actions.json",
+  "events.json",
+  "endpoints.json",
+];
+
+/** The folders of src/internal whose file names are the standards and catalogues a style sheet might name. */
+const NAMED_FOLDERS = ["standards", "api"];
+
+/**
+ * File names an internal document goes by: the fixed floor plus every file directly in src/internal/standards and
+ * src/internal/api.
+ * @param {string} appDir - apps/academorix/docs (absolute).
+ * @returns {string[]} sorted, without duplicates.
+ */
+export function internalDocNames(appDir) {
+  const names = new Set(INTERNAL_DOC_NAMES);
+  for (const folder of NAMED_FOLDERS) {
+    let entries = [];
+    try {
+      entries = readdirSync(join(appDir, INTERNAL_DIR, folder), { withFileTypes: true });
+    } catch {
+      // a checkout without the collection: the floor still applies
+    }
+    for (const e of entries)
+      if (e.isFile() && /\.(?:md|mdx|json)$/.test(e.name)) names.add(basename(e.name));
+  }
+  return [...names].sort();
+}
+
+/** A matcher for `names` as file names: not the tail of a longer word, class or path segment (`.input.md` is a class). */
+function nameMatcher(names) {
+  const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`(?<![\\w.-])(?:${escaped.join("|")})(?![\\w-])`);
+}
+
+/**
+ * The style sheets that name an internal document: by file name (see internalDocNames) or by a marker of the collection
+ * (INTERNAL_MARKERS: a path inside src/internal, a catalogue).
+ * @param {string[]} files - style sheet files (absolute paths).
+ * @param {string[]} names - from internalDocNames.
+ * @returns {{ file: string, name: string }[]} file as given, `name` the text that matched.
+ */
+export function cssTextLeaks(files, names) {
+  const byName = nameMatcher(names);
+  const leaks = [];
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    const hit =
+      text.match(byName)?.[0] ?? INTERNAL_MARKERS.map((re) => text.match(re)?.[0]).find(Boolean);
+    if (hit) leaks.push({ file, name: hit });
+  }
+  return leaks;
+}
+
+/**
+ * Every style sheet of the build output (.css and .css.map) that names an internal document.
+ * @param {string[]} outDirs - build output folders (absolute); missing ones are skipped.
+ * @param {string[]} names - from internalDocNames.
+ */
+export function builtCssLeaks(outDirs, names) {
+  const files = outDirs.flatMap((dir) => walk(dir)).filter((f) => /\.css(?:\.map)?$/.test(f));
+  return cssTextLeaks(files, names);
+}
+
+/**
+ * The style sheets of the bundled workspace packages (assets/**) that name an internal document: the committed
+ * sources of what the build ships, checked without a build.
+ * @param {string} appDir - apps/academorix/docs (absolute).
+ * @param {string} repoDir - the repository root (absolute).
+ * @param {string[]} [packages] - package names; each must be a `workspace:` dependency of the app.
+ * @returns {{ file: string, name: string }[]} file relative to repoDir, POSIX separators.
+ */
+export function packageCssLeaks(appDir, repoDir, packages = BUNDLED_PACKAGES) {
+  const pkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const wanted = packages.filter((name) => String(deps[name] ?? "").startsWith("workspace:"));
+  const files = [];
+  for (const path of walkPackageJson(join(repoDir, "packages"))) {
+    if (!wanted.includes(JSON.parse(readFileSync(path, "utf8")).name)) continue;
+    files.push(...walk(join(path, "..", "assets")).filter((f) => f.endsWith(".css")));
+  }
+  return cssTextLeaks(files, internalDocNames(appDir)).map((l) => ({
+    ...l,
+    file: relative(repoDir, l.file).split(sep).join("/"),
+  }));
 }
 
 /** Every package.json of a workspace folder, two levels deep at most (packages/<group>/<name>/package.json). */

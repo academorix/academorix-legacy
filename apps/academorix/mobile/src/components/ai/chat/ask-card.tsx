@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 
 import { AiPanel } from "@/src/components/ai/ai-panel";
 import { AiMark } from "@/src/components/ui/ai-mark";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { FormField } from "@/src/components/ui/form-field";
@@ -142,6 +142,7 @@ export function AskCard({
           rows={3}
           error={ask.error}
           description={t("mobile.ai.freeTextGuard")}
+          descriptionKey="mobile.ai.freeTextGuard"
           descriptionClassName="font-body-medium text-foreground"
           value={text}
           onChangeText={setText}
@@ -162,7 +163,8 @@ export function AskCard({
 
       <View className="flex-row flex-wrap items-center gap-2">
         {ask.mode === "yes_no" ? null : (
-          <Button
+          <BusyButton
+            busy={sending}
             size="sm"
             className="min-h-11"
             isDisabled={!canSend}
@@ -170,9 +172,8 @@ export function AskCard({
             testID="ai-ask-send"
             onPress={send}
           >
-            {sending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{t("mobile.ai.ask.send")}</Button.Label>
-          </Button>
+          </BusyButton>
         )}
         <Button
           size="sm"

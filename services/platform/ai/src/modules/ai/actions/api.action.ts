@@ -120,6 +120,7 @@ import { AiSettingsRow, AiUsageRow } from "../../../database/entities/entities";
 import { flags, withFlagReads } from "../functions/flag-reads.function";
 import { getOrm } from "../../../database/orm";
 import { redactPii } from "../functions/redact.function";
+import { serveStreamSocket } from "../functions/socket-lifetime.function";
 import { academyResidency, assertAcademyResidency } from "../functions/residency-gate";
 import { qualityModeFor } from "../functions/quality-modes";
 import {
@@ -166,7 +167,8 @@ import {
  * The engine's surface:
  *
  *   ai.generate      internal (expose: false) — one model call for a product capability
- *   ai.stream        internal streamInOut — the same, streamed as text deltas
+ *   ai.stream        internal streamInOut — the same, streamed as text deltas (closes 30 min
+ *                    after it opens, ACA-3065)
  *   GET  /ai/settings   whether AI is on here, and (staff with settings.tenant.view) the
  *                       provider, which secrets are set, the cap and this month's usage
  *   PUT  /ai/settings   turn AI on/off, pick the provider, set the monthly cap
@@ -1771,11 +1773,16 @@ export interface StreamFrame {
   notices?: AiNotice[];
 }
 
+/**
+ * ACA-3065: the socket closes 30 minutes after it opened (`serveStreamSocket`, the same cap and
+ * close as presence, assistant chat and the sync sockets), so the caller is read again from
+ * AuthData on reconnect. A request frame still awaited at the cap ends the socket without a
+ * generation; a generation still running sends nothing more and is metered as usual.
+ */
 export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
   { expose: false, auth: true, path: "/ai/stream", sensitive: true },
-  async (s) => {
-    for await (const req of s) {
-      if (req.t !== "generate") continue;
+  async (s) =>
+    serveStreamSocket(s, "generate", async (req, reply) => {
       try {
         if (req.tools?.length)
           throw coded.invalidArgument(
@@ -1788,6 +1795,12 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             "turnId is for ai.generate only",
           );
         const first = await withFlagReads(() => guard(() => prepare(req)));
+        if (!reply.open) {
+          // ACA-3065: the cap fired while the call was being admitted. Nothing is generated or
+          // sent; an aborted row with no usage gives the credit hold back at once.
+          await meterRow(first, req, first, NO_USAGE, "aborted");
+          return;
+        }
         let x = first;
         let engine = engineFor(
           x.provider,
@@ -1801,7 +1814,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
         const pump = async () => {
           for await (const d of out.deltas) {
             sent++;
-            await s.send({ t: "delta", text: d });
+            await reply.send({ t: "delta", text: d });
           }
           await out.done; // a refusal surfaces here, after any partial text (chat holds it unseen)
         };
@@ -1815,8 +1828,8 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           const fb = sent === 0 ? await fallbackFor(x, e, req.capability) : null;
           if (!fb) {
             await meter(x, req, engine, NO_USAGE, "error");
-            await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
-            break;
+            await trySend(() => reply.send({ t: "error", code: err.code, message: err.message }));
+            return;
           }
           await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, { keepHold: true });
           moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
@@ -1830,15 +1843,15 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             // A fallback's own failure is final.
             const err2 = logFailure(e2, engine, req.capability);
             await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, moved);
-            await trySend(() => s.send({ t: "error", code: err2.code, message: err2.message }));
-            break;
+            await trySend(() => reply.send({ t: "error", code: err2.code, message: err2.message }));
+            return;
           }
         }
         if (x.keySource !== "academy")
           void rememberModel(engine.provider, engine.model, "callable", 200);
         const id = (await meterRow(x, req, engine, await out.usage, "ok", undefined, null, moved))
           .id;
-        await s.send({
+        await reply.send({
           t: "done",
           id,
           provider: engine.provider,
@@ -1848,12 +1861,9 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
         });
       } catch (e) {
         const err = e instanceof APIError ? e : APIError.internal("generation failed");
-        await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
+        await trySend(() => reply.send({ t: "error", code: err.code, message: err.message }));
       }
-      break; // one generation per stream
-    }
-    await s.close();
-  },
+    }),
 );
 
 // --- settings -------------------------------------------------------------------------------
@@ -2033,7 +2043,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
 }
 
 export const aiSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/settings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/settings" },
   async (): Promise<AiSettingsWire> => guard(async () => settingsWire(tenantCaller())),
 );
 
@@ -2064,7 +2074,7 @@ export const AI_VIDEO_WORDING_REQUIRED =
   "Read and accept the words about match video AI outside the US before turning it on";
 
 export const updateAiSettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/ai/settings" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/ai/settings" },
   async (req: UpdateAiSettingsRequest): Promise<AiSettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2310,7 +2320,7 @@ export interface AiProviderCheckWire {
  * metered or charged. The academy's own AI switch may be off: checking comes before turning on.
  */
 export const checkAiProvider = api(
-  { expose: true, auth: true, method: "POST", path: "/ai/settings/check" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/ai/settings/check" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<AiProviderCheckWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2363,6 +2373,7 @@ export const checkAiProvider = api(
 export const checkModels = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/ai/operator/check-models",
@@ -2427,6 +2438,7 @@ export interface ProviderHealthWire {
 export const providerHealthLines = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/ai/operator/providers",

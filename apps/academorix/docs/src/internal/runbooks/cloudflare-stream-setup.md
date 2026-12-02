@@ -4,7 +4,7 @@ Spec 055 (PR 874), ADR 0034. Community clips, live streams and replays run on Cl
 Everything else in the community (feed, stories with photos, comments, reactions) works without it.
 
 **Data residency.** The owner wants all data kept in the UAE (Encore environments `staging-aws`
-and `prod-aws`, AWS me-central-1). Cloudflare Stream stores and serves video from Cloudflare's own
+and `production-aws`, AWS me-central-1). Cloudflare Stream stores and serves video from Cloudflare's own
 global network, not in the UAE. So for an academy whose data must stay in the UAE, video stays off
 (`CloudflareStream` = `off`) unless Cloudflare confirms in writing that Stream video can be kept
 in-region. Posts, photos and comments stay in the UAE backend either way
@@ -31,7 +31,7 @@ a declared secret is undefined, so **every environment needs a value before the 
 deploys**. Where video should stay off, the value is the single word `off`.
 
 1. Open Infisical → project Academorix → each environment (`dev`, `staging`, `prod`) → path
-   `/services/backend`. The Encore environments `staging-aws` and `prod-aws` are assumed to read
+   `/services/backend`. The Encore environments `staging-aws` and `production-aws` are assumed to read
    Infisical `staging` and `prod` (no separate Infisical environment for them); if they get their
    own, add `CloudflareStream` there too.
 2. If `CloudflareStream` is missing, add it with the value `off`. Save.
@@ -113,30 +113,30 @@ Run it once per environment. Each run creates a new signing key at Cloudflare.
    # UAE staging (AWS me-central-1; assumes it reads Infisical staging)
    pnpm academorix secrets sync-to-encore staging env=staging-aws CloudflareStream
    # UAE production (AWS me-central-1; assumes it reads Infisical prod)
-   pnpm academorix secrets sync-to-encore prod env=prod-aws CloudflareStream
+   pnpm academorix secrets sync-to-encore prod env=production-aws CloudflareStream
    ```
 
-   For `staging-aws` and `prod-aws`, keep the value `off` unless Cloudflare has confirmed in
+   For `staging-aws` and `production-aws`, keep the value `off` unless Cloudflare has confirmed in
    writing that Stream video can be kept in the UAE (data residency, above). Two things to watch:
-   - `staging-aws` is a development-type environment and `prod-aws` a production-type one
+   - `staging-aws` is a development-type environment and `production-aws` a production-type one
      (`services/platform/service-kit/env-config.ts`). `dev dev` sets the value for every development-type
      environment and `prod prod` for every production-type one, so without its own value
-     `staging-aws` takes the development value and `prod-aws` the production value. A
+     `staging-aws` takes the development value and `production-aws` the production value. A
      per-environment value (`env=`) outranks the per-type one, so always run the `env=staging-aws`
-     and `env=prod-aws` lines too.
+     and `env=production-aws` lines too.
    - Those lines copy what Infisical `staging` and `prod` hold. Run them while that value is `off`.
      If Infisical already holds a full value there, the UAE environment would get it: stop and set
      `off` for that one environment instead (a separate Infisical value, or by hand in Encore).
 
 5. Check the name is set (names only, never values):
    `pnpm academorix secrets doctor --type development --env staging`, and the same with
-   `--env staging-aws`, and `--type production --env prod-aws`.
+   `--env staging-aws`, and `--type production --env production-aws`.
 6. A new value reaches running code after the next deploy (CI `backend.yml`).
 
 **Order:** development first, then the smoke test, then staging and production only after the
 DPIA condition for video is met (`apps/academorix/docs/src/internal/policies/dpia-academy-community.md`, risk 6: Cloudflare's
 terms cover Stream and the privacy notice names Cloudflare for video). `staging-aws` and
-`prod-aws` also need risk 11's condition: Cloudflare's written confirmation that Stream video can
+`production-aws` also need risk 11's condition: Cloudflare's written confirmation that Stream video can
 be kept in the UAE.
 
 ## 6. Real-account smoke test
@@ -214,7 +214,7 @@ Cloudflare account") and the DPIA can be updated.
 ## Turning video off again
 
 Set `CloudflareStream` to `off` in Infisical for that environment, sync it (section 5, with
-`env=staging-aws` or `env=prod-aws` for the UAE environments) and deploy. The clients hide clip upload and Go live.
+`env=staging-aws` or `env=production-aws` for the UAE environments) and deploy. The clients hide clip upload and Go live.
 
 With the secret `off` the service can no longer reach Cloudflare. The purges and academy erasure
 then skip the video they would have deleted, and it stays in the account. So turning video off for

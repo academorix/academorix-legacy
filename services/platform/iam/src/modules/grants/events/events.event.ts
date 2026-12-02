@@ -4,8 +4,9 @@ import type { JobRequestedV1 } from "#lib/queued-jobs";
 
 /*
  * `iam.grant-changed` v1 — a grant was given or revoked. Role holders other services list
- * follow it: safety keeps the DSL rota (holders of `dsl`) from it, replacing the interim
- * `safety.syncDslRota` feed. Ids + the role only; names come from the subscriber's directory.
+ * follow it: safety keeps the DSL rota (holders of `dsl`) from it, the rota's only source (the
+ * interim `safety.syncDslRota` feed was removed, ACA-3090). Ids + the role only; names come from
+ * the subscriber's directory.
  * Published only through iam's outbox (grant-outbox.ts, ACA-2929): staged in the grant's own
  * transaction, so a committed grant always reaches its four subscribers
  * (grant-changed-subscribers.ts). The message is built by `grantChangedMessage` (grant-message.ts).

@@ -27,6 +27,34 @@
       "types": "./dist/core/web/index.d.mts",
       "default": "./dist/core/web/index.mjs"
     },
+    "./strings": {
+      "academorix-source": "./src/core/strings/index.ts",
+      "types": "./dist/core/strings/index.d.mts",
+      "default": "./dist/core/strings/index.mjs"
+    },
+    "./strings/split": {
+      "academorix-source": "./src/core/strings/split.ts",
+      "types": "./dist/core/strings/split.d.mts",
+      "default": "./dist/core/strings/split.mjs"
+    },
+    "./strings/scan": {
+      "academorix-source": "./src/core/strings/scan.ts",
+      "types": "./dist/core/strings/scan.d.mts",
+      "node": "./src/core/strings/scan.ts",
+      "default": "./dist/core/strings/scan.mjs"
+    },
+    "./strings/trie": {
+      "academorix-source": "./src/core/strings/trie.ts",
+      "types": "./dist/core/strings/trie.d.mts",
+      "node": "./src/core/strings/trie.ts",
+      "default": "./dist/core/strings/trie.mjs"
+    },
+    "./strings/indexed": {
+      "academorix-source": "./src/core/strings/indexed.ts",
+      "types": "./dist/core/strings/indexed.d.mts",
+      "node": "./src/core/strings/indexed.ts",
+      "default": "./dist/core/strings/indexed.mjs"
+    },
     "./check": {
       "academorix-source": "./src/core/check/check.ts",
       "types": "./dist/core/check/check.d.mts",
@@ -41,6 +69,11 @@
       "academorix-source": "./src/core/definitions/locales.ts",
       "types": "./dist/core/definitions/locales.d.mts",
       "default": "./dist/core/definitions/locales.mjs"
+    },
+    "./definitions/public": {
+      "academorix-source": "./src/core/definitions/public.ts",
+      "types": "./dist/core/definitions/public.d.mts",
+      "default": "./dist/core/definitions/public.mjs"
     },
     "./locales/en.json": "./assets/lang/en.json",
     "./locales/ar.json": "./assets/lang/ar.json",
@@ -66,8 +99,14 @@
       "types": "./dist/core/web/fallback.d.mts",
       "default": "./dist/core/web/fallback.mjs"
     },
+    "./check/fallback-isolation": {
+      "academorix-source": "./src/core/check/fallback-isolation.ts",
+      "types": "./dist/core/check/fallback-isolation.d.mts",
+      "default": "./dist/core/check/fallback-isolation.mjs"
+    },
     "./locales/parts.json": "./assets/lang/parts.json",
-    "./locales/*/venue.json": "./assets/lang/*/venue.json"
+    "./locales/*/venue.json": "./assets/lang/*/venue.json",
+    "./locales/*/common.json": "./assets/lang/*/common.json"
   },
   "scripts": {
     "build": "tsdown",

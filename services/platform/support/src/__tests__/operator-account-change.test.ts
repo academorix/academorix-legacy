@@ -20,7 +20,7 @@ const rows = async (userId: string) =>
 describe("operator trail: the operator's own account changes", () => {
   it("a roster operator's change is one row, platform-wide, in words", async () => {
     const userId = newPublicId("user");
-    await support.devAddOperator({ userId, capabilities: [] });
+    await support.devAddOperator({ userId });
     const r = await support.recordOperatorAccountChange({
       operatorUserId: userId,
       event: "passkey.removed",
@@ -45,7 +45,7 @@ describe("operator trail: the operator's own account changes", () => {
       }),
     ).toEqual({ recorded: false });
     const operator = newPublicId("user");
-    await support.devAddOperator({ userId: operator, capabilities: [] });
+    await support.devAddOperator({ userId: operator });
     for (const event of ["grant.given", "password.changed; drop table", ""])
       expect(
         await support.recordOperatorAccountChange({ operatorUserId: operator, event }),

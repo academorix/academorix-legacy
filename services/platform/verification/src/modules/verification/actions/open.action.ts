@@ -39,7 +39,7 @@ interface OpenCaseRequest {
 }
 
 export const openCase = api(
-  { expose: true, auth: true, method: "POST", path: "/verification/cases" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/verification/cases" },
   async (req: OpenCaseRequest): Promise<VerificationCaseWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -188,7 +188,7 @@ function subjectScopes(
  * branch admin asks only for the people of their branch.
  */
 export const requestCheck = api(
-  { expose: true, auth: true, method: "POST", path: "/verification/requests" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/verification/requests" },
   async (req: RequestCheckRequest): Promise<VerificationCaseWire> =>
     guard(async () => {
       const a = tenantCaller();

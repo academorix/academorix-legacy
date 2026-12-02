@@ -71,21 +71,21 @@ These hold for every surface. The rows name only what is specific to them.
 
 | Control | Where (built today unless marked) |
 | --- | --- |
-| **Safety lines.** `toolRowRefusal` refuses, for every catalogue row, any L3 or L4 risk, any `sensitive` row, the services `care/medical`, `care/safety`, `care/documents`, `comms/messaging`, `comms/marketing`, `platform/audit`, `platform/identity`, `platform/support`, and payroll, bank, identity documents, signatures, consents, message sends, exports, video frames, secrets, deletes and pickup wherever they live. A test runs it over all 2,480 rows on every CI run. | `services/academorix/assistant/src/modules/ai_consent/functions/security/safety-lines.ts`, `security/safety-lines.test.ts`, `apps/academorix/docs/src/internal/privacy/field-classes.json` |
-| **No free text written by others reaches a model.** `guardModelFacts` is the last gate on every tool result: it drops note, comment, body, message, transcript and similar fields at any depth, strips hidden characters, and cuts a list to one page of 50 rows. | `security/tool-output.ts`; applied in `agent/turn.ts`, `mcp/billing-tools.ts` and `mcp/agent-tools.ts` |
-| **Untrusted content gets no write.** A turn that holds an attachment, a web page, a forwarded message or an email body is offered no write tool (`toolsForSources`). | `security/turn-sources.ts` |
-| **The model never approves.** `approvalSourceAccepted` accepts only an in-app press, an MCP elicitation, a channel button or an out-of-band push. Tool input, chat text and typed channel text never approve. `consumeConfirmation` runs a write only with a recorded press, once, within 15 minutes, for the same person and the same arguments. | `security/approval-source.ts`, `confirm-rule.ts`, `confirmations.ts` |
-| **Tenant and scope come from the session, grant or channel link, never from input.** A tool argument that names a tenant, academy, organisation or scope is refused. An undeclared argument is refused. | `security/deputy-rules.ts` (`tenantArgumentPaths`, `undeclaredArguments`, `grantAcademyMatches`); `mcp/server.ts`, `mcp/endpoint.ts` |
-| **Children.** A child without a current per-child AI "yes" is only counted. With a yes, the first name only: no date of birth, no contact details. An athlete under 18 gets no AI of their own. Medical and safeguarding staff get no AI when those are their only roles. | `security/exfiltration-rules.ts` (`minimiseChildren`), `ai-consent-rule.ts`, `minors-rule.ts`, `role-rule.ts` |
-| **No contact details in a channel.** `contactDetailsIn` finds an email address or phone number in text bound for a channel. | `security/exfiltration-rules.ts` |
-| **Audit holds ids and counts, never text.** Every grant, tool call, refusal and revoke is audited (`assistant.connector_used`, `assistant.tool_executed`, `assistant.connector_revoked`). | `audit-publish.ts`, `connectors.ts`, `confirmations.ts` |
+| **Safety lines.** `toolRowRefusal` refuses, for every catalogue row, any L3 or L4 risk, any `sensitive` row, the services `care/medical`, `care/safety`, `care/documents`, `comms/messaging`, `comms/marketing`, `platform/audit`, `platform/identity`, `platform/support`, and payroll, bank, identity documents, signatures, consents, message sends, exports, video frames, secrets, deletes and pickup wherever they live. A test runs it over all 2,480 rows on every CI run. | `services/academorix/assistant/src/modules/ai_consent/functions/security/safety-lines.ts`, `__tests__/security/safety-lines.test.ts`, `apps/academorix/docs/src/internal/privacy/field-classes.json` |
+| **No free text written by others reaches a model.** `guardModelFacts` is the last gate on every tool result: it drops note, comment, body, message, transcript and similar fields at any depth, strips hidden characters, and cuts a list to one page of 50 rows. | `modules/ai_consent/functions/security/tool-output.ts`; applied in `modules/chat/functions/turn.function.ts`, `modules/ai_consent/functions/mcp/billing-tools.ts` and `modules/ai_consent/functions/mcp/agent-tools.ts` |
+| **Untrusted content gets no write.** A turn that holds an attachment, a web page, a forwarded message or an email body is offered no write tool (`toolsForSources`). | `modules/ai_consent/functions/security/turn-sources.ts` |
+| **The model never approves.** `approvalSourceAccepted` accepts only an in-app press, an MCP elicitation, a channel button or an out-of-band push. Tool input, chat text and typed channel text never approve. `consumeConfirmation` runs a write only with a recorded press, once, within 15 minutes, for the same person and the same arguments. | `modules/ai_consent/functions/security/approval-source.ts`, `modules/chat/functions/confirm-rule.function.ts`, `modules/chat/services/confirmations.service.ts` |
+| **Tenant and scope come from the session, grant or channel link, never from input.** A tool argument that names a tenant, academy, organisation or scope is refused. An undeclared argument is refused. | `modules/ai_consent/functions/security/deputy-rules.ts` (`tenantArgumentPaths`, `undeclaredArguments`, `grantAcademyMatches`); `modules/ai_consent/functions/mcp/server.ts`, `modules/ai_consent/functions/mcp/endpoint.ts` |
+| **Children.** A child without a current per-child AI "yes" is only counted. With a yes, the first name only: no date of birth, no contact details. An athlete under 18 gets no AI of their own. Medical and safeguarding staff get no AI when those are their only roles. | `modules/ai_consent/functions/security/exfiltration-rules.ts` (`minimiseChildren`), `modules/ai_consent/functions/ai-consent-rule.function.ts`, `modules/ai_consent/functions/minors-rule.function.ts`, `modules/ai_consent/functions/role-rule.function.ts` |
+| **No contact details in a channel.** `contactDetailsIn` finds an email address or phone number in text bound for a channel. | `modules/ai_consent/functions/security/exfiltration-rules.ts` |
+| **Audit holds ids and counts, never text.** Every grant, tool call, refusal and revoke is audited (`assistant.connector_used`, `assistant.tool_executed`, `assistant.connector_revoked`). | `modules/assistant/functions/audit-publish.function.ts`, `modules/connectors/actions/connectors.action.ts`, `modules/chat/services/confirmations.service.ts` |
 | **Owners and admins see the AI activity; members see their own.** The admin activity view and its CSV export (ACA-2745, `audit.view`, behind `ai.policies`) and the member's own view under Connected apps project the audit facts above into ids, words and counts, never message text or tool output; special-category words need `audit.reveal_special`; every export is itself audited. | `services/platform/audit/src/modules/audit/actions/ai-activity.ts`, `services/platform/audit/src/modules/audit/services/ai-activity-rules.ts` |
 | **Metering holds counts, never content.** A question on a chat app or in the morning brief is metered in credits as in the app (the channel is a word on the usage row); an outside assistant's MCP calls are counted per member and app, never charged; what a send cost the platform is recorded per academy with the provider's message id and a price, never a number, address or body (ACA-2751). The member sees their own; owners and admins the academy's, with member counts and no names. | `services/platform/ai/src/modules/ai/functions/channel-metering.ts`, `services/platform/ai/src/modules/ai/functions/channel-metering-rule.ts` |
 | **Kill switches, top to bottom.** (1) the per-grant revoke; (2) `ai.connectors.consent` or `ai.connectors.staff`; (3) the academy AI switch (`ai.availability`); (4) the platform `ai.engine`. | `apps/academorix/docs/src/internal/security/threat-model-ai-surface.md` R-6 |
 | **Redaction before a model call.** Email addresses, IBANs and number runs of 9 or more digits are replaced. **Names are not redacted.** | `services/platform/ai/src/modules/ai/functions/redact.function.ts` |
-| **Limits.** At most 50 rows a page; 60 calls a minute and 2,000 a day per grant or link, as policy defaults the academy can tighten and never loosen. Rule built; the counting is ACA-2746. | `security/exfiltration-rules.ts` (`rateVerdict`, `effectiveRateLimits`) |
+| **Limits.** At most 50 rows a page; 60 calls a minute and 2,000 a day per grant or link, as policy defaults the academy can tighten and never loosen. Rule built; the counting is ACA-2746. | `modules/ai_consent/functions/security/exfiltration-rules.ts` (`rateVerdict`, `effectiveRateLimits`) |
 | **One region check.** Each channel and tool call asks the academy's data region through one pure function; an unknown region is refused; channel providers are recorded per academy; the admin page shows where AI data goes. Not built: ACA-2747. | ACA-2747 |
-| **Attack tests.** A red-team corpus (injections in English, Arabic and Russian, redirect and audience attacks, tenant arguments, self-approval, forged signatures, replays, spoofed senders, forbidden rows) runs in CI. | `security/red-team.test.ts`, `security/red-team-corpus.ts`, `evals/cases/red-team.json` |
+| **Attack tests.** A red-team corpus (injections in English, Arabic and Russian, redirect and audience attacks, tenant arguments, self-approval, forged signatures, replays, spoofed senders, forbidden rows) runs in CI. | `__tests__/security/red-team.test.ts`, `modules/ai_consent/functions/security/red-team-corpus.ts`, `modules/assistant/evals/cases/red-team.json` |
 
 ## 4. How to read a row, and what is built
 
@@ -148,15 +148,15 @@ Today only a guardian can connect, for five billing tools. The build adds staff 
   (`retention.connectors.purgeDays`, bounds 1 to 90). The connector token is stored only as its SHA-256 and shown
   once. Audit rows keep ids and counts, for the academy's audit retention. No tool result is stored by us. The
   outside assistant keeps what it keeps under its own terms. Runbook note R-1 of the threat model.
-- **Control in code, built today:** `connectors.ts` (grants, scopes, hashed token, 90 days, revoke, audit; the
+- **Control in code, built today:** `modules/connectors/actions/connectors.action.ts` (grants, scopes, hashed token, 90 days, revoke, audit; the
   session MCP endpoint refuses a call without a live grant covering the tool); the MCP server, `mcp/` (ACA-2725:
   OAuth bearer tokens for its own resource only, checked by identity's introspection on every request; RFC 9728
   metadata; the academy from the grant, never from input; refuses undeclared and tenant arguments; `guardModelFacts`
-  on every result; record ids stay on our side behind sealed handles kept one hour per grant, `mcp/handles.ts`; a
+  on every result; record ids stay on our side behind sealed handles kept one hour per grant, `modules/ai_consent/functions/mcp/handles.ts`; a
   write needs a recorded press, ACA-2754 F-AI-01; every call audited with the tool and grant only);
-  `security/deputy-rules.ts`; `security/approval-source.ts`; `security/exfiltration-rules.ts`;
-  `security/safety-lines.ts`; the pasted connector token retired where OAuth is on (ACA-2726,
-  `connectors/retirement.ts`: no new token, one minted before only through its live grant until it expires or is
+  `modules/ai_consent/functions/security/deputy-rules.ts`; `modules/ai_consent/functions/security/approval-source.ts`; `modules/ai_consent/functions/security/exfiltration-rules.ts`;
+  `modules/ai_consent/functions/security/safety-lines.ts`; the pasted connector token retired where OAuth is on (ACA-2726,
+  `modules/ai_consent/functions/connectors/retirement.ts`: no new token, one minted before only through its live grant until it expires or is
   revoked, never the session alone; the phone app's "Connect an outside assistant" sheet is the OAuth consent
   screen, and only the person's own browser or phone app session may press Allow, identity `consentDecider`;
   Connected apps lists OAuth grants, pasted-token grants and the linked chat channels together, each with Revoke or
@@ -195,10 +195,10 @@ without a pasted token (ACA-2714).
   Codes and tokens are **proposed limits, TO CONFIRM against the build** (ACA-2714 sets the numbers; Layla records
   them here). Client records: kept while the client is registered; an unused dynamically registered client is
   removed after a set period, **TO SET by the build**. Consent records: as the grant, then the purge above.
-- **Control in code, built today:** `security/deputy-rules.ts`: `audienceMatches` (exactly one audience, our
+- **Control in code, built today:** `modules/ai_consent/functions/security/deputy-rules.ts`: `audienceMatches` (exactly one audience, our
   canonical https resource), `noTokenPassthrough` (the inbound token never appears in an outbound URL, header or
   body), `redirectUriAllowed` (byte-for-byte match; no wildcard, fragment, user info, or script, data or file
-  scheme), `grantAcademyMatches`. Tests: `security/deputy-rules.test.ts`, `security/red-team.test.ts`.
+  scheme), `grantAcademyMatches`. Tests: `__tests__/security/deputy-rules.test.ts`, `__tests__/security/red-team.test.ts`.
 - **Control in code, built by the issue named:** ACA-2714: PKCE with S256 only; exact redirect allow-lists; client
   registration by Client ID Metadata Document and Dynamic Client Registration; audience-bound (RFC 8707) short-lived
   access tokens; rotating refresh tokens; the consent screen is the grant screen and names the client, its domain,
@@ -226,8 +226,8 @@ Each stays opt-in per academy, by role. The hand-written tools stay for the priv
 - **For how long:** A tool result is not stored by the tool. A saved conversation keeps tool names only, never
   arguments or results (90 days, R9). The audit keeps the tool name, the channel and record ids, never the arguments
   or results.
-- **Control in code, built today:** the closed tool list (`agent/tools.test.ts`); `toolRowRefusal` and the denylist
-  test over all 2,480 catalogue rows (`security/safety-lines.ts`, `security/safety-lines.test.ts`);
+- **Control in code, built today:** the closed tool list (`modules/agent/__tests__/tools.test.ts`); `toolRowRefusal` and the denylist
+  test over all 2,480 catalogue rows (`modules/ai_consent/functions/security/safety-lines.ts`, `__tests__/security/safety-lines.test.ts`);
   `apps/academorix/docs/src/internal/privacy/field-classes.json`; `guardModelFacts`; `toolsForSources`; the ADR 0054 rule that every row starts
   with `tool.default: false`.
 - **Control in code, built by the issue named:** ACA-2719 (the manifest generator writes only rows the owner
@@ -265,17 +265,17 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
   (15 minutes at most), the set's hashes 30 days after expiry. Meta's: **TO CONFIRM**; Meta keeps message content under
   its own terms, which go in the notice (R-2 of the threat model). Our purge does not reach Meta's copy.
   Existing: a STOP is kept as a keyed hash on `text_suppressions` and honoured on every send.
-- **Control in code, built today:** `security/channel-rules.ts`: `verifyHmacSha256` (HMAC-SHA256 over the raw body,
+- **Control in code, built today:** `modules/ai_consent/functions/security/channel-rules.ts`: `verifyHmacSha256` (HMAC-SHA256 over the raw body,
   constant-time; a missing or malformed signature fails), `linkedSender` (one live, verified, unexpired, unrevoked
   link for exactly this channel and sender id; two live links are ambiguous and refused), `replayVerdict` (a message
-  is processed once, within five minutes). `security/approval-source.ts` (`channel_button` is the only way a
+  is processed once, within five minutes). `modules/ai_consent/functions/security/approval-source.ts` (`channel_button` is the only way a
   channel approves; typed "yes" never does). `services/platform/notifications/src/modules/whatsapp/actions/whatsapp.action.ts` and
   `services/platform/notifications/src/modules/notifications/services/text-suppressions.service.ts` (the sender, the 24-hour window, STOP). The old inbound relay
   (`services/academorix/messaging/src/modules/messaging/listeners/whatsapp-inbound.listener.ts`) routes a reply to the person last messaged on a number; the
   assistant never uses it (threat model F-AI-08). The assistant sender, kept apart from academy messaging threads
   (ACA-2733): its own Phone Number ID per environment (`services/platform/service-kit/env-config.ts`, set by the owner; production is
   owner step ACA-2758), its own token (`WhatsAppAssistantAccessToken`, a name only), and `whatsappSenderFor`
-  (`security/channel-rules.ts`) routing each event of the shared signed webhook by the number it was sent to, so a
+  (`modules/ai_consent/functions/security/channel-rules.ts`) routing each event of the shared signed webhook by the number it was sent to, so a
   message to the assistant reaches only the assistant channel adapter and a reply to the academy never reaches the
   assistant (`services/platform/notifications/src/modules/notifications/actions/whatsapp-interactive.ts`). The assistant number's STOP list and
   24-hour window keep only the keyed HMAC of the number, with no person or academy. Approval controls (ACA-2724,
@@ -315,15 +315,15 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
   This row is that listing, as ACA-2737 requires before production.
 - **For how long:** Ours: as R4 (transcript 90 days, link 90 days). Telegram's: **TO CONFIRM**; under its own
   terms; our purge does not reach it.
-- **Control in code, built today:** `security/channel-rules.ts` (`secretTokenMatches` for Telegram's
-  secret-token header, `linkedSender`, `replayVerdict`); `security/approval-source.ts`; the inline-keyboard approval
+- **Control in code, built today:** `modules/ai_consent/functions/security/channel-rules.ts` (`secretTokenMatches` for Telegram's
+  secret-token header, `linkedSender`, `replayVerdict`); `modules/ai_consent/functions/security/approval-source.ts`; the inline-keyboard approval
   controls of ACA-2724 (`services/academorix/assistant/src/modules/ai_consent/functions/approvals/render.ts`; a key's callback data is the server's
   single-use id, as in R4).
 - **Control in code, built by the issue named:** ACA-2737 (a webhook with the secret-token header check; inline
   keyboards for approvals; the shared linking flow of ACA-2718; the bot token is a `secret()` set by the owner and
   read only through `readAppSecret()`; a fake provider for tests). ACA-2755, ACA-2747 as in R4.
 - **Built (ACA-2737, 30 Nov 2026, behind the flag):** `services/academorix/assistant/src/modules/ai_consent/functions/channels/telegram.ts` and
-  `channels/telegram-rule.ts`: the webhook refuses any request without the secret-token header (unset secret = every
+  `modules/ai_consent/functions/channels/telegram-rule.ts`: the webhook refuses any request without the secret-token header (unset secret = every
   request refused); private chats with the person only, text and key presses only (no file is downloaded), a message
   processed once and only while fresh; the sender is the Telegram user id, matched to a live link through the shared
   ACA-2718 flow; approvals are the ACA-2724 inline-keyboard controls, redeemed once as the linked person, Approve after a
@@ -348,14 +348,14 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
   chosen**, so its name, location and terms are **TO CONFIRM**. The MSP is listed as a sub-processor before
   production (ACA-2739). Unofficial iMessage relays are never used: they break Apple's terms.
 - **For how long:** Ours: as R4. The MSP's and Apple's: **TO CONFIRM** against the chosen MSP's terms.
-- **Control in code, built today:** `security/channel-rules.ts` (`linkedSender`, `replayVerdict`);
-  `security/approval-source.ts`; the list-picker approval controls of ACA-2724
+- **Control in code, built today:** `modules/ai_consent/functions/security/channel-rules.ts` (`linkedSender`, `replayVerdict`);
+  `modules/ai_consent/functions/security/approval-source.ts`; the list-picker approval controls of ACA-2724
   (`services/academorix/assistant/src/modules/ai_consent/functions/approvals/render.ts`; an item's identifier is the server's single-use id, as in R4).
 - **Control in code, built by the issue named:** ACA-2739 (user-initiated conversations only; list pickers for
   approvals; the shared linking flow; built against the MSP's sandbox behind a flag; the MSP's request signature
   verified, **TO CONFIRM** which scheme it uses). ACA-2755, ACA-2747 as in R4.
 - **Built (ACA-2739, 30 Nov 2026, behind the flag):** `services/academorix/assistant/src/modules/ai_consent/functions/channels/apple.ts` and
-  `channels/apple-rule.ts`: the webhook refuses any request whose MSP signature (HMAC-SHA256 of the raw body, scheme
+  `modules/ai_consent/functions/channels/apple-rule.ts`: the webhook refuses any request whose MSP signature (HMAC-SHA256 of the raw body, scheme
   **TO CONFIRM** with the chosen MSP) does not verify (unset secret = every request refused); text messages and
   list-picker replies only (an attachment is counted, never fetched), a message processed once and only while fresh;
   the sender is Apple's opaque id, matched to a live link through the shared ACA-2718 flow (Apple's `intent` and
@@ -389,9 +389,9 @@ People email the assistant and get answers by email (ACA-2738).
   the reply-by-email note: engineering shows the provider's API deletes a received email, what the provider still
   keeps afterwards, and a daily sweep that retries failed deletes and alerts on anything older than 24 hours. The
   person's mailbox keeps it as long as the person does.
-- **Control in code, built today:** `security/turn-sources.ts` (an email body is an untrusted source: that turn
-  is offered no write tool); `security/exfiltration-rules.ts` (`contactDetailsIn`); `security/channel-rules.ts`
-  (`linkedSender`, `replayVerdict`); `security/approval-source.ts` (typed text and a reply never approve). Email is
+- **Control in code, built today:** `modules/ai_consent/functions/security/turn-sources.ts` (an email body is an untrusted source: that turn
+  is offered no write tool); `modules/ai_consent/functions/security/exfiltration-rules.ts` (`contactDetailsIn`); `modules/ai_consent/functions/security/channel-rules.ts`
+  (`linkedSender`, `replayVerdict`); `modules/ai_consent/functions/security/approval-source.ts` (typed text and a reply never approve). Email is
   strict (ACA-2738): every email turn is read-only whatever DMARC says (`READ_ONLY_CHANNELS`), no email carries
   approval controls, and the page an old ACA-2724 link opens only says to approve in the app; its press is refused
   on the server.
@@ -399,7 +399,7 @@ People email the assistant and get answers by email (ACA-2738).
   DKIM and SPF must pass; the brand email kit; no write by email, approvals in the app only; attachments ignored).
   ACA-2755, ACA-2747 as in R4.
 - **Built (ACA-2738, 30 Nov 2026, behind the flag):** `services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts` and
-  `channels/email-rule.ts`. Inbound is Amazon SES (the existing SES path, `email.ses.region`): a receipt rule for the
+  `modules/ai_consent/functions/channels/email-rule.ts`. Inbound is Amazon SES (the existing SES path, `email.ses.region`): a receipt rule for the
   assistant's address publishes each email to an SNS topic, the one SES webhook verifies SNS's signature, certificate
   host and topic and hands it to the assistant; with an SNS-only rule SES stores no copy (nothing to delete at the
   provider). An email is answered only when SPF, DKIM **and DMARC** pass (DMARC is where a spoof of a linked address
@@ -438,8 +438,8 @@ An opt-in, proactive daily brief per person, at a time they choose, by role (ACA
   inbox entry (90 days). The schedule: until the person opts out or leaves (a run that finds them gone deletes it).
   Run rows: 90 days. Usage rows (who, capability, tokens, never text): 13 months by default (`retention.ai.usageMonths`).
   Providers: as in their rows.
-- **Control in code, built today:** `security/exfiltration-rules.ts` (`minimiseChildren`, `contactDetailsIn`);
-  `security/safety-lines.ts`; `security/tool-output.ts`. The brief itself, ACA-2736
+- **Control in code, built today:** `modules/ai_consent/functions/security/exfiltration-rules.ts` (`minimiseChildren`, `contactDetailsIn`);
+  `modules/ai_consent/functions/security/safety-lines.ts`; `modules/ai_consent/functions/security/tool-output.ts`. The brief itself, ACA-2736
   (`services/academorix/assistant/src/modules/ai_consent/functions/brief/`): opt-in per person at a quarter hour they choose in their own time zone;
   by role from their own grants, each fact read as the person; counts and first names only (`briefFacts`,
   `briefChildren`); the text held with a contact detail (`briefTextProblems`) or special-category words
@@ -474,19 +474,19 @@ An opt-in, proactive daily brief per person, at a time they choose, by role (ACA
 - **To whom:** The person (their own transcript only). No one else in the academy, administrators included: a
   transcript is theirs. The channel providers hold their own copies (R4 to R7). No sub-processor stores ours.
 - **For how long:** The transcript follows the saved conversations: **90 days** after the last message, and each
-  message 90 days after it was written (`retention.ai.workingCopyDays`, default 90, bounds 7 to 365: an operator can
-  change it only after the owner and legal approve). A link: **90 days** (`AI_CONNECTOR_GRANT_DAYS`), revocable,
+  message 90 days after it was written (`retention.ai.workingCopyDays`, default 90, bounds 7 to 90: an operator can
+  only shorten it, never raise it past 90, since 8f6c23bb16). A link: **90 days** (`AI_CONNECTOR_GRANT_DAYS`), revocable,
   then the purge above. A consent record: as the consent ledger (append-only; it is the proof). Deleted at once
   with the member (`identity.account-erased`) and the academy (tenant erasure). **Not deleted by us:** the channel
   providers' copies and the person's own device and chat history. A withdrawn child AI yes deletes the messages
   that read that child before the conversation is used again.
-- **Control in code, built today:** `thread-retention.ts` (daily purge, 90 days); `threads.ts` and
-  `thread-turns.ts` (tool names only; never an approval token; `forgetWithdrawn`); `member-erasure.ts` and
-  `erasure.ts` (erase with the member and the academy); `ai-access-log.ts` (the family sees each AI read of a child
-  by someone else); `ai-consent-rule.ts`; `security/channel-rules.ts` (`linkedSender`, `replayVerdict`);
+- **Control in code, built today:** `modules/data_lifecycle/actions/thread-retention.action.ts` (daily purge, 90 days); `modules/threads/actions/threads.action.ts` and
+  `modules/threads/functions/thread-turns.function.ts` (tool names only; never an approval token; `forgetWithdrawn`); `modules/data_lifecycle/listeners/member-erasure.listener.ts` and
+  `modules/assistant/listeners/erasure.listener.ts` (erase with the member and the academy); `modules/assistant/services/ai-access-log.service.ts` (the family sees each AI read of a child
+  by someone else); `modules/ai_consent/functions/ai-consent-rule.function.ts`; `modules/ai_consent/functions/security/channel-rules.ts` (`linkedSender`, `replayVerdict`);
   `services/platform/notifications/src/modules/notifications/services/text-suppressions.service.ts` (STOP kept as a keyed hash). ACA-2755, on the W2 branch:
-  `consent-channels-rule.ts` (`channelGate`, `mayGrant`, `channelControl`, `childrenForChannel`,
-  `channelTranscriptCutoff`) and `consent-channels.ts` (the switch per channel as `assistant_channel_consents`
+  `modules/ai_consent/functions/consent-channels-rule.ts` (`channelGate`, `mayGrant`, `channelControl`, `childrenForChannel`,
+  `channelTranscriptCutoff`) and `modules/ai_consent/functions/consent-channels.ts` (the switch per channel as `assistant_channel_consents`
   records, append-only, a yes only from the person's own switch; STOP and UNLINK in every channel; the links table
   `assistant_channel_links`, sender as SHA-256; erasure with the member, the leaver and the academy, OAuth grants
   included in identity). The build states where channel transcripts live: the saved-conversation tables
@@ -567,7 +567,7 @@ terms and locations, the transfer basis, and the consent wording are on file.
 5. May a child's first name appear in a channel message or a template variable, given the guardian's AI yes? Does
    the guardian's consent text (it names Anthropic and Amazon Bedrock only) cover delivery through Meta, Telegram,
    Apple and email, or must it be re-asked?
-6. Are channel transcripts kept 90 days correct, given the setting's bounds of 7 to 365 days? Is the person's own
+6. Are channel transcripts kept 90 days correct, given the setting's bounds of 7 to 90 days? Is the person's own
    copy at the provider an acceptable limit on erasure if the notice says so?
 7. Is a work morning brief a Utility message under Meta's rules and the proactive-message rules that apply in the
    Gulf, or does it need opt-in wording of its own?

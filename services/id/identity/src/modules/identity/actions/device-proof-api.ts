@@ -138,6 +138,7 @@ export interface DeviceKeyOptionsResponse {
 export const deviceKeyOptions = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/device-keys/options",
@@ -181,6 +182,7 @@ export interface AddDeviceKeyRequest {
 export const addDeviceKey = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/device-keys",
@@ -244,6 +246,7 @@ export const addDeviceKey = api(
 export const listDeviceKeys = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/me/device-keys",
@@ -262,6 +265,7 @@ export const listDeviceKeys = api(
 export const removeDeviceKey = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "DELETE",
     path: "/identity/me/device-keys/:credentialId",

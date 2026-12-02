@@ -20,7 +20,7 @@
 
 import { START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, PageDoc } from "../../schema";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 
 /** The three steps, word for word as in the acknowledgement email (`lead-acknowledged`, demo). */
 const NEXT = [

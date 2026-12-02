@@ -86,7 +86,7 @@ ADR 0073 superseded it, and children's video is stored in Qatar (Doha) in the GC
 
 Names are global in AWS; use for example `academorix-video-staging` and `academorix-video-prod`
 (whatever you choose goes into step 4). Use the AWS account of the Encore environment (`staging-aws`,
-`prod-aws`).
+`production-aws`).
 
 1. AWS console → region **Middle East (UAE) me-central-1** → **S3** → **Create bucket**.
 2. **Bucket name**: your name. **Object Ownership**: ACLs disabled. **Block Public Access**: leave
@@ -200,11 +200,11 @@ Names are global in AWS; use for example `academorix-video-staging` and `academo
    pnpm academorix secrets sync-to-encore staging env=staging
    pnpm academorix secrets sync-to-encore staging env=staging-aws
    pnpm academorix secrets sync-to-encore prod prod
-   pnpm academorix secrets sync-to-encore prod env=prod-aws
+   pnpm academorix secrets sync-to-encore prod env=production-aws
    ```
 
    The bucket map in step 4 and the AWS accounts in step 1 are keyed by the name the backend runs
-   as (`staging-aws`, `prod-aws`), so the `-aws` lines must run too once an environment runs under
+   as (`staging-aws`, `production-aws`), so the `-aws` lines must run too once an environment runs under
    that name (as `apps/academorix/docs/src/internal/runbooks/video-worker.md` step 7 does for its own secret): a mapped bucket
    whose keys are missing makes every video deletion fail and retry. Confirm the environment names
    in the Encore dashboard before step 4. Before the move to `-aws`, skip the `-aws` lines.
@@ -232,7 +232,7 @@ environment **name** exactly as `SCAN_BUCKET_BY_ENV_NAME` is in `scan.ts`:
 ```ts
 export const VIDEO_BUCKET_BY_ENV_NAME = {
   "staging-aws": "academorix-video-staging",
-  "prod-aws": "academorix-video-prod",
+  "production-aws": "academorix-video-prod",
 };
 ```
 

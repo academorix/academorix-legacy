@@ -11,7 +11,7 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormField } from "@/src/components/ui/form-field";
 import { AiAction } from "@/src/components/ui/ai-action";
 import { AiDraftLabel } from "@/src/components/ui/ai-draft-label";
@@ -214,7 +214,8 @@ function ReportCard({ report, canApprove }: { report: MatchReport; canApprove: b
       <AiDraftLabel />
       {editable ? (
         <View className="flex-row gap-2">
-          <Button
+          <BusyButton
+            busy={approve.isPending}
             className="min-h-11 flex-1"
             testID={`match.report.approve.${report.id}`}
             isDisabled={approve.isPending || !body.trim() || !online}
@@ -226,11 +227,10 @@ function ReportCard({ report, canApprove }: { report: MatchReport; canApprove: b
               )
             }
           >
-            {approve.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.match.report.approve")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             variant="secondary"
             className="min-h-11"

@@ -13,6 +13,7 @@ import type { MaxLen } from "encore.dev/validate";
 import { notifications } from "~encore/clients";
 
 import type { AuthData } from "../../../../../service-kit/auth-data";
+import { alertOnLastAttempt } from "../../../../../service-kit/account-erased-retry";
 import { caller } from "../../../../../service-kit/authz";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
@@ -327,7 +328,13 @@ async function receive(owner: AppRequestOwner, request: AppRequest): Promise<App
 
 /** A signed-out visitor's request: never tied to a session, even when the call carries one. */
 export const requestAppPublic = api(
-  { expose: true, auth: false, method: "POST", path: "/public/support/app-requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/public/support/app-requests",
+  },
   async (req: PublicAppRequestBody): Promise<AppRequestReceipt> =>
     guard(async () => {
       assertAppRequestsOpen();
@@ -342,7 +349,7 @@ export const requestAppPublic = api(
 
 /** A signed-in member's request: their user and (unless removed) their session's academy. */
 export const requestApp = api(
-  { expose: true, auth: true, method: "POST", path: "/support/app-requests" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/support/app-requests" },
   async (req: MemberAppRequestBody): Promise<AppRequestReceipt> =>
     guard(async () => {
       const a = caller();
@@ -436,5 +443,13 @@ export async function onAccountErasedAppRequests(
 export const _appRequestsAccountErased = new Subscription(
   accountErased,
   "support-app-requests-account-erased",
-  { handler: onAccountErasedAppRequests },
+  {
+    handler: async (msg) => {
+      await alertOnLastAttempt("support-app-requests-account-erased", msg.userId, () =>
+        onAccountErasedAppRequests(msg),
+      );
+    },
+    // ACCOUNT_ERASED_RETRY (service-kit/account-erased-policy.ts): done well inside the 2-day erase margin.
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
+  },
 );

@@ -115,7 +115,13 @@ export interface TicketTriageWire {
 }
 
 export const operatorTicketAiTriage = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tickets/:id/ai-triage" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tickets/:id/ai-triage",
+  },
   async (req: { id: string }): Promise<TicketTriageWire> =>
     guard(async () => {
       const a = await requireSupportOperator();
@@ -187,7 +193,13 @@ export interface AcademyAiHealthWire {
 }
 
 export const operatorAcademyAiHealth = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id/ai-health" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/tenants/:id/ai-health",
+  },
   async (req: { id: string }): Promise<AcademyAiHealthWire> =>
     guard(async () => {
       const a = await operatorFor(false);

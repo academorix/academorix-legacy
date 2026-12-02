@@ -61,7 +61,7 @@ import {
 } from "@/functions/attestations";
 import { canDo } from "@/functions/capabilities.function";
 import { flagFormatHint, userOverridableKeys } from "@/functions/flag-values.function";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 import { hasOverride } from "@/functions/platform.function";
 import { AiMark } from "@/components/ai-mark/ai-mark";
 import {
@@ -493,6 +493,7 @@ function AttestationConfirm({
   onChange: (on: boolean) => void;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   return (
     <div className="space-y-3 rounded-surface border border-separator bg-surface-secondary p-3">
       <p className="type-small font-medium">
@@ -510,7 +511,7 @@ function AttestationConfirm({
           <Checkbox.Control className="mt-0.5">
             <Checkbox.Indicator />
           </Checkbox.Control>
-          <span className="text-sm">{t("ops.flags.attest.confirm")}</span>
+          <span className="text-sm">{tn("ops.flags.attest.confirm")}</span>
         </Checkbox.Content>
       </Checkbox>
       {isInvalid ? (

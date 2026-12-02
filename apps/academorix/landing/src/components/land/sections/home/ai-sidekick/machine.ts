@@ -12,6 +12,8 @@
  * - **Pick / Replay / Skip:** a role card or a tab starts that role (the person chose it, so it plays
  *   even while the pointer or focus is on the section); Replay starts the current role again; Skip
  *   tells the demo to jump to its finished answer.
+ * - **Resting frame (ACA-2815):** the intro's tip and role cards are always shown (the stage's first
+ *   frame is the readable intro, never an empty box); only the mark's wake is motion.
  * - **Reduced motion:** the intro shows the tip at once and nothing advances on its own; picks,
  *   tabs and Replay still work (`timerFor` gives no timer, so no hold ever ends by itself).
  */
@@ -60,7 +62,7 @@ export type SidekickEvent =
   | { type: "skip" }
   | { type: "replay" };
 
-/** How long the mark takes to wake before the tip shows (ms). */
+/** How long the mark takes to wake before the intro's hold starts (ms). */
 export const WAKE_MS = 760;
 /** How long the intro holds on "Pick who you are" before Owner starts (ms). */
 export const INTRO_HOLD_MS = 3400;
@@ -170,12 +172,6 @@ export function canSkip(s: SidekickState, reduced: boolean): boolean {
 /** Replay can be pressed: a role is showing. */
 export function canReplay(s: SidekickState): boolean {
   return s.view !== "intro";
-}
-
-/** The intro's tip is shown (it waits for the mark to wake; the server and reduced motion show it). */
-export function tipShown(s: SidekickState, reduced: boolean): boolean {
-  if (reduced) return true;
-  return s.phase !== "idle" && s.phase !== "wake";
 }
 
 /**

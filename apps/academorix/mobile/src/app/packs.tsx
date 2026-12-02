@@ -2,12 +2,12 @@ import type { PackOffer } from "@academorix/api";
 import { useBuyPack, useFamily, usePackCatalogue } from "@academorix/api/react";
 import { formatMoney, money } from "@academorix/domain";
 import { router, Stack } from "expo-router";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
 import { Ticket } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Empty } from "@/src/components/ui/empty";
@@ -194,7 +194,8 @@ function PackCard({
         {t("mobile.packs.credits", { count: pack.credits, days: pack.validityDays })}
       </Text>
       <Text className="font-body text-xs text-muted">{eligibilityLine(t, pack)}</Text>
-      <Button
+      <BusyButton
+        busy={buy.isPending}
         testID={`packs.buy.${pack.id}`}
         size="md"
         className="min-h-11"
@@ -219,9 +220,8 @@ function PackCard({
           )
         }
       >
-        {buy.isPending ? only ? <ButtonSpinner /> : <Spinner size="sm" /> : null}
         <Button.Label>{t("mobile.packs.buy", { price })}</Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? (
         <Text testID={`packs.offline.${pack.id}`} className="font-body text-sm text-muted">
           {t("mobile.offline.payNeedsConnection")}

@@ -21,7 +21,7 @@ import { PoweredBy } from "@/src/components/appearance/branding";
 import { Wordmark } from "@/src/components/brand/wordmark";
 import { SpeedBar } from "@/src/components/brand/speed-bar";
 import { Avatar } from "@/src/components/ui/avatar";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { NavRow } from "@/src/components/ui/nav-row";
 import { PasswordField } from "@/src/components/ui/password-field";
@@ -251,31 +251,27 @@ export default function SignIn() {
             }}
           />
           {noticeLine}
-          <Button
+          <BusyButton
+            busy={pending === "lookup"}
             testID="signIn.continue"
             size="lg"
             isDisabled={!email.trim() || !!pending}
             onPress={() => void toMethods()}
           >
-            {pending === "lookup" ? (
-              <ButtonSpinner />
-            ) : (
-              <Button.Label className="font-body-semibold">
-                {t("mobile.auth.continue")}
-              </Button.Label>
-            )}
-          </Button>
+            <Button.Label className="font-body-semibold">{t("mobile.auth.continue")}</Button.Label>
+          </BusyButton>
           {passkeys ? (
-            <Button
+            <BusyButton
+              busy={pending === "passkey"}
               testID="signIn.passkey"
               size="lg"
               variant="secondary"
               isDisabled={!!pending}
               onPress={() => void passkey()}
             >
-              {pending === "passkey" ? <ButtonSpinner /> : <Icon as={KeyRound} size={18} />}
+              <Icon as={KeyRound} size={18} />
               <Button.Label className="font-body-semibold">{t("mobile.auth.passkey")}</Button.Label>
-            </Button>
+            </BusyButton>
           ) : null}
           <Button
             testID="signIn.phone"
@@ -337,20 +333,17 @@ export default function SignIn() {
                   {t("mobile.forgotPassword.link")}
                 </LinkButton.Label>
               </LinkButton>
-              <Button
+              <BusyButton
+                busy={pending === "password"}
                 testID="signIn.submit"
                 size="lg"
                 isDisabled={!password || !!pending}
                 onPress={() => void attempt("password", "password", () => signIn(email, password))}
               >
-                {pending === "password" ? (
-                  <ButtonSpinner />
-                ) : (
-                  <Button.Label className="font-body-semibold">
-                    {t("mobile.auth.signIn")}
-                  </Button.Label>
-                )}
-              </Button>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.auth.signIn")}
+                </Button.Label>
+              </BusyButton>
             </>
           ) : error ? (
             <Text className="font-body text-sm text-danger" accessibilityLiveRegion="polite">
@@ -358,30 +351,32 @@ export default function SignIn() {
             </Text>
           ) : null}
           {methods.includes("magic_link") ? (
-            <Button
+            <BusyButton
+              busy={pending === "magic"}
               testID="signIn.magicLink"
               size="lg"
               variant="secondary"
               isDisabled={!!pending}
               onPress={() => void sendLink()}
             >
-              {pending === "magic" ? <ButtonSpinner /> : <Icon as={Mail} size={18} />}
+              <Icon as={Mail} size={18} />
               <Button.Label className="font-body-semibold">
                 {t("mobile.auth.magicLink")}
               </Button.Label>
-            </Button>
+            </BusyButton>
           ) : null}
           {methods.includes("passkey") && passkeys ? (
-            <Button
+            <BusyButton
+              busy={pending === "passkey"}
               testID="signIn.methods.passkey"
               size="lg"
               variant="secondary"
               isDisabled={!!pending}
               onPress={() => void passkey()}
             >
-              {pending === "passkey" ? <ButtonSpinner /> : <Icon as={KeyRound} size={18} />}
+              <Icon as={KeyRound} size={18} />
               <Button.Label className="font-body-semibold">{t("mobile.auth.passkey")}</Button.Label>
-            </Button>
+            </BusyButton>
           ) : null}
         </Rise>
       ) : (
@@ -556,7 +551,8 @@ function MagicLinkSent({
           {error}
         </Text>
       ) : null}
-      <Button
+      <BusyButton
+        busy={resending}
         testID="signIn.magicResend"
         size="lg"
         variant="secondary"
@@ -566,13 +562,12 @@ function MagicLinkSent({
           onResend();
         }}
       >
-        {resending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {wait > 0
             ? t("mobile.auth.magicSent.resendIn", { seconds: wait })
             : t("mobile.auth.magicSent.resend")}
         </Button.Label>
-      </Button>
+      </BusyButton>
       <Button testID="signIn.magicBack" size="lg" variant="ghost" onPress={onBack}>
         <Button.Label className="font-body-semibold">{t("mobile.auth.otherWay")}</Button.Label>
       </Button>

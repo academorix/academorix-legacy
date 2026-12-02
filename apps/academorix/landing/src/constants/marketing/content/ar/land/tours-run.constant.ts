@@ -79,7 +79,7 @@ export const STRINGS: Record<string, string> = {
   Fees: "الرسوم",
   "What a card payment costs you": "كم تكلّفك دفعة البطاقة",
   "A small fee on each family card payment, lower on larger plans. It appears on your payout statement line by line, next to Stripe's own processing fee. No VAT is charged on Academorix prices.":
-    "رسم صغير على كل دفعة بطاقة من العائلات، ويقل في الخطط الأكبر. يظهر في كشف التحويلات بنداً بنداً، إلى جانب رسوم المعالجة من Stripe. لا تُفرض ضريبة قيمة مضافة على أسعار Academorix.",
+    "رسم صغير على كل دفعة بطاقة من العائلات، ويقل في الخطط الأكبر. يظهر في كشف التحويلات بنداً بنداً، إلى جانب رسوم المعالجة من Stripe. لا تُفرض ضريبة قيمة مضافة على أسعار أكاديموريكس.",
   "of each family card payment": "من كل دفعة بطاقة من العائلات",
   "Balance and payouts": "الرصيد والتحويلات",
   "See what reaches your bank, and why": "اعرف ما يصل إلى بنكك، ولماذا",
@@ -146,7 +146,7 @@ export const STRINGS: Record<string, string> = {
   "Academorix Pay is on every plan, with card payments switched on for your academy once Stripe approves it. Book a demo and we will walk through one month of fees with you.":
     "Academorix Pay متاح في كل الخطط، ويُفعَّل الدفع بالبطاقة لأكاديميتك بعد موافقة Stripe. احجز عرضاً توضيحياً ونمرّ معك على رسوم شهر كامل.",
   "The trial needs no card. No VAT on Academorix prices.":
-    "التجربة لا تحتاج إلى بطاقة. لا ضريبة قيمة مضافة على أسعار Academorix.",
+    "التجربة لا تحتاج إلى بطاقة. لا ضريبة قيمة مضافة على أسعار أكاديموريكس.",
   "The ledger, expenses, pay runs and exports in one place, worked out from the same invoices and registers you run the academy on, with a WPS salary file for the UAE.":
     "دفتر الأستاذ والمصروفات وكشوف الرواتب والتصدير في مكان واحد، تُحسب من الفواتير وسجلات الحضور نفسها التي تدير بها الأكاديمية، مع ملف رواتب WPS للإمارات.",
   "The books, without the spreadsheet": "الحسابات، دون جدول بيانات",
@@ -266,12 +266,12 @@ export const STRINGS: Record<string, string> = {
     "سجل التصدير لشهر أكتوبر مع دفتر اليومية وملف WPS، ومن أنشأ كلاً منهما ومتى",
   "Run payroll, not spreadsheets": "شغّل الرواتب، لا جداول البيانات",
   "Finance comes with Academorix, and payroll with WPS is included from Business. Book a demo and we will close a sample month with you.":
-    "Finance يأتي مع Academorix، والرواتب مع WPS مشمولة من Business. احجز عرضاً توضيحياً ونقفل معك شهراً تجريبياً.",
+    "Finance يأتي مع أكاديموريكس، والرواتب مع WPS مشمولة من Business. احجز عرضاً توضيحياً ونقفل معك شهراً تجريبياً.",
   "Assessments read against the child's age, goals, gradings and awards, and a player card the family opens on their phone once the coach approves it.":
     "تقييمات تُقرأ وفق عمر الطفل وأهدافه واختباراته وجوائزه، وبطاقة لاعب تفتحها العائلة على هاتفها بعد أن يعتمدها المدرّب.",
   "Show parents progress, not a feeling": "أرِ أولياء الأمور تقدّماً، لا انطباعاً",
   "Parents ask how their child is doing, and the honest answer is often a feeling. Academorix gives coaches assessments read against the child's age, goals, gradings and awards, and turns what they approve into a player card the family can open on their phone.":
-    "يسأل أولياء الأمور كيف حال طفلهم، والجواب الصادق كثيراً ما يكون انطباعاً. يمنح Academorix المدرّبين تقييمات تُقرأ وفق عمر الطفل وأهدافه واختباراته وجوائزه، ويحوّل ما يعتمدونه إلى بطاقة لاعب تفتحها العائلة على هاتفها.",
+    "يسأل أولياء الأمور كيف حال طفلهم، والجواب الصادق كثيراً ما يكون انطباعاً. يمنح أكاديموريكس المدرّبين تقييمات تُقرأ وفق عمر الطفل وأهدافه واختباراته وجوائزه، ويحوّل ما يعتمدونه إلى بطاقة لاعب تفتحها العائلة على هاتفها.",
   "Hana's karate belt ladder with her orange belt passed, a Gold swimming card with personal bests, Layla's Gold volleyball card approved by Omar Haddad and a certificate of achievement for Maya":
     "مراتب أحزمة الكاراتيه لهناء مع اجتيازها الحزام البرتقالي، وبطاقة سباحة ذهبية بأفضل أرقام شخصية، وبطاقة ليلى الذهبية للكرة الطائرة معتمدة من عمر حداد، وشهادة إنجاز لمايا",
   "Layla's Gold volleyball card, approved by the coach":
@@ -373,13 +373,13 @@ export const STRINGS: Record<string, string> = {
   "Keep exploring Coaching and the app": "واصل استكشاف التدريب والتطبيق",
   "Give every family an answer": "امنح كل عائلة جواباً",
   "Assessments, gradings, awards and player cards are part of Academorix. Book a demo and we will set up your first test round with you.":
-    "التقييمات والاختبارات والجوائز وبطاقات اللاعبين جزء من Academorix. احجز عرضاً توضيحياً ونجهّز معك أول جولة اختبار.",
+    "التقييمات والاختبارات والجوائز وبطاقات اللاعبين جزء من أكاديموريكس. احجز عرضاً توضيحياً ونجهّز معك أول جولة اختبار.",
   "One app for families, coaches and staff: the week, the register, the pass and the pay sheet in one place, in Arabic, English and Russian.":
     "تطبيق واحد للعائلات والمدرّبين والموظفين: الأسبوع وسجل الحضور والبطاقة وكشف الدفع في مكان واحد، بالعربية والإنجليزية والروسية.",
   "One app instead of five and a clipboard": "تطبيق واحد بدل خمسة ولوح كتابة",
   "Families juggle a group chat, a payments page, a calendar and a form for every child, and coaches type attendance on a clipboard. The Academorix app puts the week, the register, the pass and the pay sheet in one place, and opens on your academy.":
-    "تتنقل العائلات بين مجموعة محادثة وصفحة مدفوعات وتقويم ونموذج لكل طفل، ويكتب المدرّبون الحضور على لوح. يجمع تطبيق Academorix الأسبوع وسجل الحضور والبطاقة وكشف الدفع في مكان واحد، ويفتح على أكاديميتك.",
-  "Get the Academorix app for iPhone": "احصل على تطبيق Academorix لـ iPhone",
+    "تتنقل العائلات بين مجموعة محادثة وصفحة مدفوعات وتقويم ونموذج لكل طفل، ويكتب المدرّبون الحضور على لوح. يجمع تطبيق أكاديموريكس الأسبوع وسجل الحضور والبطاقة وكشف الدفع في مكان واحد، ويفتح على أكاديميتك.",
+  "Get the Academorix app for iPhone": "احصل على تطبيق أكاديموريكس لـ iPhone",
   "The family week in the app for Zayd and Layla with a fee waiting, tonight's training with a Going button and Saturday's away match, between the coach register and an athlete's card":
     "أسبوع العائلة في التطبيق لزيد وليلى مع رسوم بانتظار الدفع وتدريب الليلة بزر «قادم» ومباراة السبت خارج الملعب، بين سجل حضور المدرّب وبطاقة لاعب",
   "The family week in the app: Zayd and Layla, a fee waiting and tonight's training with a Going button":
@@ -486,7 +486,7 @@ export const STRINGS: Record<string, string> = {
     "قائمة الإشعارات على هاتف عائلة، مع بطاقة ليلى جاهزة عند البوابة وإيصال الفصل 2 بجانبها",
   "Get the app on your phone": "احصل على التطبيق على هاتفك",
   "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is in review.":
-    "تنزّل العائلات والمدرّبون تطبيق Academorix ويسجّلون الدخول إلى أكاديميتهم. وهو على App Store الآن، وتطبيق Android على Google Play قيد المراجعة.",
+    "تنزّل العائلات والمدرّبون تطبيق أكاديموريكس ويسجّلون الدخول إلى أكاديميتهم. وهو على App Store الآن، وتطبيق Android على Google Play قيد المراجعة.",
   "Arabic and English, laid out right to left where it should be":
     "العربية والإنجليزية، والتصميم من اليمين إلى اليسار حيث ينبغي",
   "A membership pass for Apple Wallet, scanned at the gate":
@@ -499,7 +499,7 @@ export const STRINGS: Record<string, string> = {
     "صندوق وارد واحد للأكاديمية للمحادثات والإعلانات ومجتمع للأعضاء فقط، مع ولي أمر في نسخة من كل محادثة مع طفل دون 18.",
   "Stop texting children from personal phones": "توقّف عن مراسلة الأطفال من الهواتف الشخصية",
   "Coaches text from their own numbers, families sit in five WhatsApp groups, and nobody can show what was said. Academorix gives the academy one inbox for threads, announcements and a members-only community, and a guardian is copied on every thread with a child under 18.":
-    "يراسل المدرّبون من أرقامهم الخاصة، وتجلس العائلات في خمس مجموعات واتساب، ولا أحد يستطيع إثبات ما قيل. يمنح Academorix الأكاديمية صندوق وارد واحداً للمحادثات والإعلانات ومجتمعاً للأعضاء فقط، ويكون ولي الأمر في نسخة من كل محادثة مع طفل دون 18.",
+    "يراسل المدرّبون من أرقامهم الخاصة، وتجلس العائلات في خمس مجموعات واتساب، ولا أحد يستطيع إثبات ما قيل. يمنح أكاديموريكس الأكاديمية صندوق وارد واحداً للمحادثات والإعلانات ومجتمعاً للأعضاء فقط، ويكون ولي الأمر في نسخة من كل محادثة مع طفل دون 18.",
   "One inbox for threads, announcements and a members-only community. A guardian is copied on every thread with a child under 18.":
     "صندوق وارد واحد للمحادثات والإعلانات ومجتمع للأعضاء فقط. ولي الأمر في نسخة من كل محادثة مع طفل دون 18.",
   "Threads and announcements are live. The community follows launch.":
@@ -524,7 +524,7 @@ export const STRINGS: Record<string, string> = {
     "إشراف الحماية على محادثة: القراءة مسجّلة باسم ووقت",
   "The same thread on the phone": "المحادثة نفسها على الهاتف",
   "Coaches and families answer from the Academorix app, with a push when something new arrives.":
-    "يرد المدرّبون والعائلات من تطبيق Academorix، مع إشعار حين يصل جديد.",
+    "يرد المدرّبون والعائلات من تطبيق أكاديموريكس، مع إشعار حين يصل جديد.",
   "A staff thread with an athlete under 18 on a phone: the guardian is copied and a notice says so":
     "محادثة موظف مع لاعب دون 18 على هاتف: ولي الأمر في النسخة وإشعار يذكر ذلك",
   "Announcements and notices that arrive": "إعلانات وتنبيهات تصل",
@@ -601,7 +601,7 @@ export const STRINGS: Record<string, string> = {
   "Your own Unifonic account, free to connect": "حسابك الخاص على Unifonic، والربط مجاني",
   "Your own Twilio account, free to connect": "حسابك الخاص على Twilio، والربط مجاني",
   "Your own WhatsApp account, free to connect": "حسابك الخاص على واتساب، والربط مجاني",
-  "An own WhatsApp number on Academorix's account": "رقم واتساب خاص على حساب Academorix",
+  "An own WhatsApp number on Academorix's account": "رقم واتساب خاص على حساب أكاديموريكس",
   "Delivery log with the provider's error": "سجل التسليم مع خطأ المزوّد",
   "Texts to people who said yes only": "رسائل نصية لمن وافق فقط",
   "Spaces, posts, polls and events": "مساحات ومنشورات واستطلاعات وفعاليات",

@@ -116,7 +116,7 @@ function setFamily(t: TokenMap, prefix: "accent" | "academy-accent", f: AccentFa
  * before the gate:
  * 1. dark mode: some presets (Cobalt) ship a dark accent no brighter than their light one, a 2.4:1
  *    smudge on the dark ground (switches, buttons, rings); under 3:1 it is lifted like an academy
- *    colour (`accentFamily`). In light the accent is a fill like Volt (ui.md 4 "Readable accent"):
+ *    colour (`accentFamily`). In light the accent is a fill like Volt (the UI standard 4 "Readable accent"):
  *    text and edges use `mark` and `link`.
  * 2. both modes: the text on the accent holds 4.5:1. When the preset's own text colour falls just
  *    short (Indigo's white, 4.49:1), the accent moves the few steps needed, rather than the gate
@@ -225,7 +225,7 @@ export function computeTheme(
   // The neutral band: whatever an academy's tint or a preset put on the grounds, surfaces, edges and
   // fields, none is red to pink and none is more than a whisper of chroma (derive.ts `keepNeutral`).
   // Three tokens in those groups are not neutrals and keep their colour: the focus edge (the accent's
-  // ring) and the selected segment pair (ui.md "Selected / current", C2/C3: the accent-soft fill).
+  // ring) and the selected segment pair (the UI standard "Selected / current", C2/C3: the accent-soft fill).
   for (const mode of MODES)
     for (const g of ["surfaces", "default", "fields"] as const)
       for (const n of TOKEN_GROUPS[g])

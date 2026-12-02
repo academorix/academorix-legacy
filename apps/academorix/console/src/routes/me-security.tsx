@@ -102,7 +102,7 @@ import {
 } from "@/components/console-session/console-session";
 import { isDesktop } from "@/functions/desktop-env.function";
 import { formatDate, formatDateTime } from "@/components/dashboard/format";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 import { identity } from "@/functions/identity.function";
 import { reportPasskeyFailure } from "@/functions/passkey-failure";
 import { Notice } from "@/components/platform";
@@ -147,6 +147,9 @@ const KEYS = {
   uaePassOffered: ["identity", "uaePassOffered"] as const,
 };
 
+/** The accounts query key: the linked sign-ins on this page and on `/account` share it, so a change shows on both. */
+export const LINKED_ACCOUNTS_KEY = KEYS.accounts;
+
 /** The cards alone: the account drawer shows them; the page wraps them in its shell. */
 export function MySecurityPanel() {
   return (
@@ -157,7 +160,7 @@ export function MySecurityPanel() {
       <TwoFactorCard />
       <BackupCodesCard />
       <PasswordCard />
-      <UaePassCard />
+      <UaePassCard returnPath="/me/security" />
       <MyVerificationChecks />
       <SessionsCard />
       <TrustedDevicesCard />
@@ -215,7 +218,11 @@ function RequirementBanner() {
   );
 }
 
-function Section({
+/**
+ * One card of the page: an icon tile, a title and a line, an optional action beside them, then the
+ * body. The account page (`/account`) draws its cards with the same one.
+ */
+export function Section({
   icon,
   title,
   body,
@@ -1181,12 +1188,13 @@ function TrustedDevicesCard() {
 /**
  * UAE PASS link / unlink. Shown where the server offers UAE PASS (the identifier lookup says so)
  * or the account already has it linked. Linking runs from this signed-in session only and comes
- * back here with `?uaepass=linked|error`; the server refuses unlinking the last sign-in method.
+ * back to `returnPath` (this page, or `/account`) with `?uaepass=linked|error`; the server refuses unlinking the last sign-in method.
  * An unverified (SOP1) UAE PASS account is never linked: it comes back with
  * `error=uaepass_sop1` and the card asks the person to upgrade it (row 16.4, ADR 0011 §4).
  */
-function UaePassCard() {
+export function UaePassCard({ returnPath = "/me/security" }: { returnPath?: string }) {
   const { t, locale } = useI18n();
+  const tn = useTn();
   const qc = useQueryClient();
   const user = useConsoleSession().me?.user;
   const email = user?.email ?? null;
@@ -1229,7 +1237,7 @@ function UaePassCard() {
   async function link() {
     setBusy(true);
     setUpgrade(false);
-    const here = `${window.location.origin}/me/security`;
+    const here = `${window.location.origin}${returnPath}`;
     try {
       const { url } = await identity.linkSocial({
         provider: UAE_PASS,
@@ -1322,7 +1330,7 @@ function UaePassCard() {
             </Notice>
           ) : null}
           <p className="type-small text-muted">{t("auth.uaePass.notLinked")}</p>
-          <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
+          <p className="type-caption text-muted">{tn("identity.uaePass.consent")}</p>
           <UaePassButton isPending={busy} label="auth.uaePass.link" onPress={() => void link()} />
         </div>
       )}
@@ -1338,7 +1346,7 @@ function UaePassCard() {
  * An academy owner is sent to Users and roles to transfer ownership, an Ops operator to sign in again
  * with a second factor; on success this device signs out and goes to sign-in.
  */
-function DeleteAccountCard() {
+export function DeleteAccountCard() {
   const { t } = useI18n();
   const period = t("retention.period.days", {
     count: RETENTION_WINDOWS["retention.account.deletionGraceDays"].default,

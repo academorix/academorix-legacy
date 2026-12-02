@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { indexCatalog, indexedModule } from "../../src/build/catalog-index.plugin.ts";
+import {
+  indexCatalog,
+  indexedModule,
+} from "../../../../../packages/figentra/i18n/src/core/strings/indexed.ts";
 
 const asModule = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
 

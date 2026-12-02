@@ -139,7 +139,13 @@ export function applyStoredDirection(): void {
 }
 
 const i18nHooks = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
-export const { useT, T } = i18nHooks;
+/**
+ * `useTn` / `<T>`: a key's text as a node, drawn as a nested `<Text>` with `accessibilityLanguage`
+ * "en" and `writingDirection` "ltr" when it shows the approved English a catalogue leaves out (legal
+ * and consent texts, `legal-fallback.keys`; ACA-3020). Use them inside a `<Text>` for every legal or
+ * consent text a screen draws; `t()` stays for accessibility labels, alerts and toasts.
+ */
+export const { useT, useTn, T } = i18nHooks;
 
 /**
  * The member's number and date choice as a key (F2). Every `useI18n` caller reads it, so a changed

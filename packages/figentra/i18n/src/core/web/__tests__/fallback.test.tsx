@@ -54,12 +54,14 @@ describe("an English fallback inside a Persian page (web)", () => {
     expect(english).toContain("Qatar");
     expect(html).toContain(`<p><bdi lang="en" dir="ltr">${english}</bdi></p>`);
     // The element isolates it: no plain-text isolate inside.
-    expect(html).not.toContain("⁦");
+    expect(html).not.toMatch(/[\u2066-\u2069]/);
     expect(html).toContain(`<p>${faWords[translated]}</p>`);
     expect(html.match(/<bdi/g)?.length).toBe(1);
   });
 
-  it("without a renderer, the text still comes back isolated left-to-right in plain text", () => {
-    expect(page(false)).toContain(`<p>⁦${enWords[CONSENT]}⁩</p>`);
+  it("without a renderer, the text comes back plain: no bidi control character in the string", () => {
+    const html = page(false);
+    expect(html).toContain(`<p>${enWords[CONSENT]}</p>`);
+    expect(html).not.toMatch(/[\u2066-\u2069]/);
   });
 });

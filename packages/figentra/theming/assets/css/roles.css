@@ -1063,7 +1063,7 @@
     margin-top: 0;
   }
   /* The current page is lit: the accent tint with its 1 px inset ring in the tint (--lit-edge), its own
-     foreground, weight 600 (above). No bar beside it (ui.md "Selected / current"). The ring would hide
+     foreground, weight 600 (above). No bar beside it (the UI standard "Selected / current"). The ring would hide
      Pro's keyboard ring (a box-shadow too), so a focused current item draws both (K1). */
   .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
     background-color: var(--accent-soft);
@@ -1238,14 +1238,22 @@
     color: var(--foreground);
   }
 
-  /* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon),
-     unless it already holds a spinner of its own (@stackra/ui's Button with isLoading): one loader, never two. */
+  /* Loading (ACA-3100): the spinner takes the label's place and the button keeps its size, in every variant.
+     The label stays in the layout and the accessible name but is not painted; the spinner is centred over it.
+     A button that already holds a spinner of its own (@stackra/ui's Button with isLoading, a <Spinner> child)
+     shows that one, centred the same way: one loader, never two. */
   .button[data-pending] {
     cursor: progress;
+    -webkit-text-fill-color: transparent;
   }
-  .button[data-pending]:not(:has(.spinner))::before {
+  .button[data-pending] > :not(.spinner) {
+    opacity: 0;
+  }
+  .button[data-pending]:not(:has(> .spinner))::before {
     content: "";
-    flex: none;
+    position: absolute;
+    inset: 0;
+    margin: auto;
     width: 1em;
     height: 1em;
     border: 2px solid currentColor;
@@ -1253,11 +1261,13 @@
     border-radius: var(--radius-pill);
     animation: button-pending-spin 0.7s linear infinite;
   }
-  .button--icon-only[data-pending] > :not(.spinner) {
-    display: none;
+  .button[data-pending] > .spinner {
+    position: absolute;
+    inset: 0;
+    margin: auto;
   }
   @media (prefers-reduced-motion: reduce) {
-    .button[data-pending]:not(:has(.spinner))::before {
+    .button[data-pending]:not(:has(> .spinner))::before {
       animation-duration: 2s;
     }
   }
@@ -1365,7 +1375,7 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  /* Cursors (apps/academorix/docs/src/internal/standards/ui.md section 4): the hand on real controls, the stop sign when disabled. */
+  /* Cursors (the UI standard section 4): the hand on real controls, the stop sign when disabled. */
   :where(
       button,
       summary,
@@ -1442,7 +1452,7 @@
   }
 }
 
-/* The floating tier's glass (apps/academorix/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only"). */
+/* The floating tier's glass (the UI standard 5e "Glass, on the floating tier only"). */
 @utility glass {
   --muted: var(--glass-muted);
   --danger: var(--glass-danger);
@@ -1520,7 +1530,7 @@
   --font-display: "IBM Plex Sans Arabic", "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
 }
 
-/* The other scripts of LANGUAGES-15.md: their own faces, after the academy fonts. */
+/* The other scripts of the fifteen-language list: their own faces, after the academy fonts. */
 
 :root:lang(ur) {
   --font-sans: "Noto Sans Arabic Variable", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;

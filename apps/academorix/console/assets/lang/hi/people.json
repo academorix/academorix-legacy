@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "अकादमी से हटाया गया",
+      "left": "अकादमी छोड़ दी",
+      "deprovisioned": "संगठन ने पहुँच हटा दी",
+      "account_deleted": "खाता हटाया गया"
+    },
+    "tier": {
+      "safeguardingLead": "इस वापसी के लिए आपके बाल सुरक्षा प्रमुख की ज़रूरत है",
+      "noSafeguardingLead": "पहले सेटिंग्स → बाल सुरक्षा में एक बाल सुरक्षा प्रमुख तय करें",
+      "noSafeguardingLead.action": "बाल सुरक्षा सेटिंग्स खोलें"
+    }
+  }
+}

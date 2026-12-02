@@ -291,6 +291,7 @@ export const createScoreboardLink = api(
 export const scoreboardLinks = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/competition/fixtures/:fixtureId/scoreboard-links",
@@ -314,7 +315,13 @@ export const scoreboardLinks = api(
 
 /** Stops a link at once: its maker, or a coach or scorer of the team. Idempotent. */
 export const revokeScoreboardLink = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/scoreboard-links/:id/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/competition/scoreboard-links/:id/revoke",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

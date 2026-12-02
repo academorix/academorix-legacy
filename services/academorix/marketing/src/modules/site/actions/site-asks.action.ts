@@ -140,7 +140,13 @@ export interface SiteCoachAskWire {
  * still waiting from an earlier ask.
  */
 export const askSiteCoaches = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/coaches/ask" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/coaches/ask",
+  },
   async (req: Idem & { refs?: string[] }): Promise<{ asked: number; waiting: number }> =>
     guard(async () => {
       const a = editor();
@@ -225,7 +231,13 @@ export const askSiteCoaches = api(
 
 /** `GET /marketing/site/v2/coaches/asks` — when each staff member was last asked. */
 export const siteCoachAsks = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/coaches/asks" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/coaches/asks",
+  },
   async (): Promise<{ asks: SiteCoachAskWire[] }> =>
     guard(async () => {
       const a = editor();
@@ -318,7 +330,13 @@ async function profileOf(a: Caller): Promise<WebsiteProfileWire> {
 
 /** `GET /marketing/me/website-profile` — the caller's own Website profile (staff only). */
 export const myWebsiteProfile = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/me/website-profile" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/me/website-profile",
+  },
   async (): Promise<WebsiteProfileWire> => guard(async () => profileOf(me())),
 );
 
@@ -329,7 +347,13 @@ export const myWebsiteProfile = api(
  * bio's words.
  */
 export const saveMyWebsiteProfile = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/me/website-profile" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/me/website-profile",
+  },
   async (
     req: Idem & { shows: boolean; showSurname?: boolean; bio?: string },
   ): Promise<WebsiteProfileWire> =>
@@ -585,7 +609,13 @@ const editorView = async (r: QuoteRow): Promise<SiteQuoteAskWire> => ({
 
 /** `GET /marketing/site/v2/quotes/asks` — the academy's asks, newest first. */
 export const siteQuoteAsks = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/quotes/asks" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/quotes/asks",
+  },
   async (): Promise<{ asks: SiteQuoteAskWire[] }> =>
     guard(async () => {
       const a = editor();
@@ -609,7 +639,13 @@ export const siteQuoteAsks = api(
  * attribution; the child is never named. A guardian is asked at most once a day.
  */
 export const askSiteQuote = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/quotes/asks" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/quotes/asks",
+  },
   async (
     req: Idem & { guardianId: string; quote: string; source?: string; athleteId?: string },
   ): Promise<SiteQuoteAskWire> =>
@@ -750,7 +786,7 @@ async function myView(a: Caller, r: QuoteRow, host?: string | null): Promise<MyQ
 
 /** `GET /marketing/me/quote-asks` — the caller's own asks in this academy, newest first. */
 export const myQuoteAsks = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/me/quote-asks" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/me/quote-asks" },
   async (): Promise<{ asks: MyQuoteAskWire[] }> =>
     guard(async () => {
       const a = me();
@@ -773,7 +809,13 @@ export const myQuoteAsks = api(
 
 /** `GET /marketing/me/quote-asks/:id` — one of the caller's own asks. */
 export const myQuoteAsk = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/me/quote-asks/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/me/quote-asks/:id",
+  },
   async ({ id }: { id: string }): Promise<MyQuoteAskWire> =>
     guard(async () => {
       const a = me();
@@ -808,7 +850,13 @@ const changedMeanwhile = () =>
  * copies the new attribution and permission onto it.
  */
 export const answerQuoteAsk = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/me/quote-asks/:id/answer" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/me/quote-asks/:id/answer",
+  },
   async (
     req: Idem & { id: string; answer: "yes" | "no"; nameAs?: QuoteNameAs },
   ): Promise<MyQuoteAskWire> =>
@@ -906,7 +954,13 @@ export const answerQuoteAsk = api(
  * who asked is told; nobody is asked why.
  */
 export const withdrawQuoteAsk = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/me/quote-asks/:id/withdraw" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/me/quote-asks/:id/withdraw",
+  },
   async (req: Idem & { id: string }): Promise<MyQuoteAskWire> =>
     guard(async () => {
       const a = personal();

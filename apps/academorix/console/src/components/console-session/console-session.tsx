@@ -1,12 +1,11 @@
 import { isApiError } from "@academorix/api";
 import { endSitePreviewIfOpen, queryKeys, useApi, useMe } from "@academorix/api/react";
-import type { Me } from "@academorix/domain";
+import { PRODUCT_LOCAL_STORES, type Me } from "@academorix/domain";
 import {
   isIdentityError,
   isPasskeyCancel,
   passkeyErrorName,
   type PasskeyErrorName,
-  refuseOnConsole,
   type SignInMethod,
   type SignInOutcome,
 } from "@academorix/identity";
@@ -24,10 +23,10 @@ import {
 } from "react";
 
 import { DESKTOP_AUTHORIZE_PATH } from "../../functions/desktop-browser-sign-in.function";
-import { AI_APPROVE_PATH, aiApprovePending } from "../../functions/ai-approve";
-import { AI_BRIEF_STOP_PATH, aiBriefStopPending } from "../../functions/ai-brief-stop";
-import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "../../functions/oauth-authorize";
-import { CHAT_LINK_PATH, chatLinkPending } from "../../functions/chat-link";
+import { AI_APPROVE_PATH } from "../../functions/ai-approve";
+import { AI_BRIEF_STOP_PATH } from "../../functions/ai-brief-stop";
+import { OAUTH_AUTHORIZE_PATH } from "../../functions/oauth-authorize";
+import { CHAT_LINK_PATH } from "../../functions/chat-link";
 import {
   AUTHORITY_INVITATION_PATH,
   AUTHORITY_INVITE_PATH,
@@ -43,6 +42,11 @@ import {
 } from "../../functions/electron-session";
 import { electronShell } from "../../functions/electron-shell";
 import { reportPasskeyFailure } from "../../functions/passkey-failure";
+import {
+  noAcademyRedirect,
+  signInContinues,
+  signInLanding,
+} from "../../functions/sign-in-landing.function";
 import { useI18n } from "../i18n/i18n";
 import {
   endDesktopSession,
@@ -109,6 +113,8 @@ const SIGN_IN_PAGES = new Set([
   // An Oversight invitation (ACA-2998 F22): the invited official signs in and accepts on this host.
   AUTHORITY_INVITE_PATH,
   AUTHORITY_INVITATION_PATH,
+  // The person's own account (ACA-2852): it stays put for someone in no academy yet.
+  "/account",
 ]);
 
 /**
@@ -275,25 +281,26 @@ export async function desktopSessionSettled(): Promise<boolean> {
  * sign-out and with a different person signing in, like the academy's brand. When a session merely EXPIRES only the
  * tracing picture goes (the sensitive item); the mirrored draft stays: it is the only copy of the person's unsaved
  * work and the same person comes back to it. A signed-out cold start clears nothing (it cannot tell an expiry from a
- * sign-out made in another tab). Loaded only now, so the editor's code is not part of the first load.
+ * sign-out made in another tab). Venue is its own app (ADR 0079): the console deletes by the NAMES of
+ * `PRODUCT_LOCAL_STORES` through the shared purge and imports no Venue code. With no person the purge removes
+ * everything of the product. Loaded only now, so it is not part of the first load.
  */
 const forgetVenueLocalData = (): Promise<void> =>
-  import("@/components/dashboard/venue/editor/local-data-core")
-    .then((m) => m.clearVenueLocalData())
-    .then(() => undefined)
+  import("@academorix/web-ui/local-stores")
+    .then((m) => m.purgeOthersLocalStores(PRODUCT_LOCAL_STORES.venue, null))
     .catch(() => undefined);
 
 /** A session expired: the tracing picture goes, the unsaved drafts stay (they are the person's only copy). */
 const forgetVenueUnderlays = (): void => {
-  void import("@/components/dashboard/venue/editor/local-data-core")
-    .then((m) => m.clearVenueUnderlays())
+  void import("@academorix/web-ui/local-stores")
+    .then((m) => m.purgeOthersUnderlays(PRODUCT_LOCAL_STORES.venue, null))
     .catch(() => undefined);
 };
 
 /** A person signed in: whatever the editor kept for anybody else goes; this person's own (any academy) stays. */
 const forgetOthersVenueLocalData = (userId: string): void => {
-  void import("@/components/dashboard/venue/editor/local-data-core")
-    .then((m) => m.purgeOthersLocalData(userId))
+  void import("@academorix/web-ui/local-stores")
+    .then((m) => m.purgeOthersLocalStores(PRODUCT_LOCAL_STORES.venue, userId))
     .catch(() => undefined);
 };
 
@@ -429,10 +436,18 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // `next`, a reset link must stay on its page), and not for a staff invitee, whose academy
   // arrives when they accept the invite.
   const ownRouting = SIGN_IN_PAGES.has(path);
+  // ACA-3091: a tab on its way to the Oversight invitation goes back to it, never to sign-up.
   useEffect(() => {
-    if (!signedIn || onSignup || ownRouting || !noAcademy) return;
-    if (readSupportToken() || pendingInvite()) return;
-    void navigate("/sign-up?step=academy", { replace: true });
+    const to = noAcademyRedirect({
+      signedIn: signedIn === true,
+      onSignup,
+      ownRouting,
+      noAcademy,
+      supportSession: Boolean(readSupportToken()),
+      staffInvite: pendingInvite(),
+      authorityInvite: authorityInvitePending(),
+    });
+    if (to) void navigate(to, { replace: true });
   }, [signedIn, onSignup, ownRouting, noAcademy, navigate]);
 
   /** A sign-in step finished: either the session exists now, or a second factor is due. */
@@ -442,28 +457,19 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return { ok: false, reason: "two_factor", rememberDays: outcome.rememberDays ?? 0 };
       if (outcome.status !== "signed_in")
         return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
-      const who = await api.me();
-      try {
-        // An invitee accepting a staff invite has no academy yet: keep the session for the
-        // invite page (lib/invite-flow.ts), which accepts and enters the academy.
-        // Nor a family member on their way to an outside assistant's consent screen (ACA-2714).
-        // Nor a family member on their way to an email approval link (ACA-2724).
-        // Nor one on their way to a morning brief's opt-out link (ACA-2736).
-        // Nor one on their way to linking their own chat to the Assistant (ACA-2718).
-        // Nor an invited official on their way to accepting an Oversight invitation (ACA-2998).
-        if (
-          !pendingInvite() &&
-          !oauthConnectPending() &&
-          !aiApprovePending() &&
-          !aiBriefStopPending() &&
-          !chatLinkPending() &&
-          !authorityInvitePending()
-        )
-          refuseOnConsole(holdsConsoleSession(who));
-      } catch {
+      // ACA-3091: the `me` read is guarded. A page that runs without an academy or a console role
+      // (`signInContinues`: a staff invite, an Oversight invitation, …) keeps the session, also when
+      // `me` answers "no academy": an invited official goes on to the invitation, never "Sign-in
+      // failed". Any other failure of `me` (offline, a 5xx, an ended session) throws as before.
+      const landing = await signInLanding({
+        readMe: () => api.me(),
+        continuing: signInContinues(),
+        holdsConsole: holdsConsoleSession,
+      });
+      if (landing.kind === "no_console") {
         await endSession();
         await api.signOut();
-        return { ok: false, reason: "no_console", name: who.user.firstName };
+        return { ok: false, reason: "no_console", name: landing.me.user.firstName };
       }
       setEnded(null);
       sessionHeld.current = true;
@@ -473,10 +479,13 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       // Storage only: the page's own (workspace) brand stays as the person sees it now.
       clearAcademyBrand({ keepLive: true });
       // The editor's local data of anybody else on this browser goes; this person's own stays (V4).
-      forgetOthersVenueLocalData(who.user.id);
+      forgetOthersVenueLocalData(
+        landing.kind === "enter" ? landing.me.user.id : outcome.session.userId,
+      );
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
-      qc.setQueryData(queryKeys.me, who);
+      // No academy, no `me` to seed: the waiting page reads the session itself (ACA-3091).
+      if (landing.kind === "enter") qc.setQueryData(queryKeys.me, landing.me);
       setSignedIn(true);
       return { ok: true };
     },

@@ -179,7 +179,13 @@ export async function askFactorReset(
 
 /** `GET /support/operator/factor-resets` — pending and recent reset requests, newest first. */
 export const operatorFactorResets = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/factor-resets" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/factor-resets",
+  },
   async (): Promise<{ requests: OperatorFactorResetView[] }> =>
     guard(async () => {
       const a = await operatorWithAny(APPROVERS);
@@ -223,6 +229,7 @@ const TRAIL = {
 export const decideOperatorFactorReset = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/factor-resets/:id/decision",

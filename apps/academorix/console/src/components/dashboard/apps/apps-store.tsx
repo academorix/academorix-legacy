@@ -38,7 +38,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { Notice } from "@/components/platform/notice";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { APP_ENV } from "@/functions/config.function";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { formatWhen } from "../audit/kit";
 import { SettingsCard, SettingsPage } from "../settings/kit";
@@ -629,6 +629,7 @@ function ConsentReview({
   onClose: () => void;
 }) {
   const t = useT();
+  const tn = useTn();
   const consent = useConnectorConsent(client, name);
   const create = useCreateConnectorGrant();
   const runner = useActionRunner();
@@ -683,9 +684,9 @@ function ConsentReview({
         title: t(k("consent.confirmTitle"), { name: who }),
         body: (
           <div className="space-y-2">
-            <p>{t(k("consent.confirmBody"), { name: who })}</p>
+            <p>{tn(k("consent.confirmBody"), { name: who })}</p>
             {scopeList(t, scopes)}
-            <p>{t(k("consent.neverPay"))}</p>
+            <p>{tn(k("consent.neverPay"))}</p>
           </div>
         ),
         confirmLabel: t(k("consent.allow")),
@@ -705,7 +706,7 @@ function ConsentReview({
 
   return (
     <SettingsCard
-      helper={t(k("consent.intro"), { name: who })}
+      helper={tn(k("consent.intro"), { name: who })}
       title={t(k("consent.title"), { name: who })}
     >
       <div className="space-y-4">
@@ -737,8 +738,10 @@ function ConsentReview({
             </Switch>
           ))}
         </fieldset>
-        <p className="type-small font-semibold">{t(k("consent.neverPay"))}</p>
-        <p className="type-small text-muted">{t(k("consent.expiry"), { days: c.expiresInDays })}</p>
+        <p className="type-small font-semibold">{tn(k("consent.neverPay"))}</p>
+        <p className="type-small text-muted">
+          {tn(k("consent.expiry"), { days: c.expiresInDays })}
+        </p>
         {c.connected ? (
           <p className="type-small text-muted" role="status">
             {t(k("consent.replaces"), { name: who })}

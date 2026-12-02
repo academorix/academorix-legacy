@@ -21,16 +21,23 @@ function amountTexts(): Record<number, string> {
 export const HERO_BOARD_SHOT = "home/hero-today";
 
 /**
- * The home hero's screen as a working example (./hero-board-client): the captured screen's size, root
- * class and language, so the board is drawn by the generated `.axl` rules at the same box as the
- * `LiveShot` it replaces (no layout shift, the same crop by the hero's foot).
+ * The home hero's screen as a working example (./hero-board-client): the captured screen's size and
+ * root class, so the board is drawn by the generated `.axl` rules at the same box as the `LiveShot`
+ * it replaces (no layout shift, the same crop by the hero's foot), in the page's language (ACA-2794).
  */
-export async function HeroBoardShot({ theme }: { theme?: "light" | "dark" }) {
+export async function HeroBoardShot({
+  theme,
+  locale,
+}: {
+  theme?: "light" | "dark";
+  /** The page's locale: the board's words and direction follow it (`boardCopy`). */
+  locale: string;
+}) {
   const shot = (await LIVE_SHOTS[HERO_BOARD_SHOT]!()).default;
   return (
     <HeroBoard
       amounts={amountTexts()}
-      lang={shot.lang}
+      locale={locale}
       rootClass={shot.rootClass}
       theme={theme ?? shot.theme}
       viewH={shot.viewH}

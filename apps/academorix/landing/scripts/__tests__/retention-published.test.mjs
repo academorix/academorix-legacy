@@ -17,7 +17,7 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const { RETENTION_WINDOW_KEYS, RETENTION_WINDOWS } = await import("@academorix/domain");
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
 
 const PUBLISHED = {

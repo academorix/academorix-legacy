@@ -22,10 +22,10 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const C = "../../src/constants/marketing/content";
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { LAND_DOCS } = await import(`${C}/docs/land/index.ts`);
 const { RENDERABLE_SECTION_TYPES, isRenderableDoc, unknownSectionTypes, warnOldShape } =
-  await import(`${C}/shape.ts`);
+  await import(`${C}/shape.constant.ts`);
 const { registryTypes } = await import("../section-registry.mjs");
 const { render, OUT } = await import("../gen-section-types.mjs");
 

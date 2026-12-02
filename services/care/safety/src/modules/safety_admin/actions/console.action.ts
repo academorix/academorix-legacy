@@ -62,12 +62,14 @@ import {
   sessionRef,
   sessionsBetween,
   userNames,
+  today,
   DAY,
   type Caller,
   type Em,
   type Session,
 } from "../../read_model/services/core.service";
 import { caseUpdateNotices } from "../../safeguarding/functions/case-notices.function";
+import { isLimitedUser, limitedUsers } from "../../safety/services/staff-standing.service";
 import { routeCase } from "../../safeguarding/actions/case-routing.action";
 import { runCancelIfDue } from "../../emergency/services/emergency-cancel.service";
 import {
@@ -183,6 +185,8 @@ function canRead(
 }
 
 async function readableCases(em: Em, a: Caller): Promise<Case[]> {
+  // ACA-1372: staff under 18 and volunteers never see a safeguarding case, whoever named them.
+  if (await isLimitedUser(em, a.userID, today())) return [];
   // Non-leads only see the cases they were assigned or added to.
   if (!holdsDsl(a))
     return em.find(
@@ -266,6 +270,9 @@ async function caseNode(em: Em, a: Caller, c: Pick<Case, "athleteId">): Promise<
 
 async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
   fromPublicId("safeguardingCase", id);
+  // ACA-1372: staff under 18 and volunteers never read a case (answered as not found).
+  if (await isLimitedUser(em, a.userID, today()))
+    throw coded.notFound("safety_case_not_found", "case not found");
   const c = await withCases(em, () => em.findOne(CaseRow, { id: id as never }));
   if (!c || !canRead(a, c, await caseNode(em, a, c)))
     throw coded.notFound("safety_case_not_found", "case not found");
@@ -442,6 +449,13 @@ export const updateSafeguardingCase = api(
           throw coded.permissionDenied(
             "safety_only_dsl_rota_can_share",
             "Only the DSL rota can share a case",
+          );
+        // ACA-1372: never to a member of staff under 18 or a volunteer.
+        const sharedWith = [req.assignTo, req.addReader].filter((u): u is string => !!u);
+        if (sharedWith.length && (await limitedUsers(em, sharedWith, today())).size)
+          throw coded.failedPrecondition(
+            "safety_case_reader_limited",
+            "Staff under 18 and volunteers can't be given a safeguarding case",
           );
         if (req.assignTo !== undefined) {
           if (req.assignTo) {

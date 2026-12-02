@@ -7,6 +7,7 @@ import {
   assignmentBlockedMessage,
   authorisationState,
   caseReference,
+  checkAdultInCharge,
   checkStaffAssignment,
   checkStageAdvance,
   concernRaisedIntents,
@@ -129,6 +130,7 @@ import type {
 } from "../../safety/functions/wire.function";
 import { gate } from "../../safety/functions/gate";
 import { callerName } from "../../safety/functions/caller-name";
+import { standingsOf } from "../../safety/services/staff-standing.service";
 
 /*
  * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at
@@ -652,6 +654,12 @@ export const advanceSession = api(
           const { ratio } = await ratioFor(em, s, undefined, a.tenantID);
           if (ratio.blocksStart)
             throw coded.failedPrecondition("safety_failed_precondition", ratio.message);
+          // ACA-1372: staff under 18 and volunteers are never the only adult in charge. A session
+          // saved before the rule (or whose adult left it) doesn't start until one is on it.
+          const standing = await standingsOf(em, s.coachStaffIds);
+          const lead = checkAdultInCharge(s.coachStaffIds, (id) => standing.get(id), today());
+          if (!lead.ok)
+            throw coded.failedPrecondition("safety_session_needs_adult_in_charge", lead.message!);
           if (!(await em.findOne(StartRow, { eventId: s.event.id as never })))
             em.create(StartRow, {
               eventId: s.event.id as never,

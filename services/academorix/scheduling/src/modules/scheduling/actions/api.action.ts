@@ -24,7 +24,12 @@ import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { staffReadScope, type StaffReadScope } from "#lib/coach-scope";
 import { allowedOn } from "#lib/relations";
-import { blockedAudit, requireStaffCleared } from "#lib/staff-clearance";
+import {
+  blockedAudit,
+  noAdultAudit,
+  requireAdultInCharge,
+  requireStaffCleared,
+} from "#lib/staff-clearance";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { signEventPicture } from "./event-picture.action";
@@ -397,6 +402,24 @@ async function requireSessionCoachesCleared(
   );
 }
 
+/**
+ * ACA-1372 (CTO ruling 27 Nov, final 2 Dec): staff under 18 and volunteers are never the only
+ * adult in charge of a session. `coachStaffIds` is the session's whole staff after the change
+ * (team coaches included); safety answers who may be in charge. Refused with
+ * `staff_no_adult_in_charge` and audited as `staff.assignment_blocked` (rule adult_in_charge).
+ */
+async function requireSessionAdultInCharge(
+  a: AuthData & { tenantID: string },
+  scopePath: string,
+  coachStaffIds: readonly string[],
+): Promise<void> {
+  await requireAdultInCharge(
+    coachStaffIds,
+    (r) => safety.staffClearance(r),
+    (ids) => recordAudit(a, a.tenantID, noAdultAudit(scopePath, "session", ids)),
+  );
+}
+
 /** What a move / resize would do (no writes). Blocking conflicts refuse; warnings need a yes. */
 export const previewSessionMove = api(
   { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/move/preview" },
@@ -453,6 +476,7 @@ export const moveSession = api(
             requireACoach(req.coachStaffIds ?? e.coachStaffIds);
             if (req.coachStaffIds)
               await requireSessionCoachesCleared(a, team, req.coachStaffIds, e.coachStaffIds);
+            await requireSessionAdultInCharge(a, e.scopePath, req.coachStaffIds ?? e.coachStaffIds);
             if (req.expectedVersion !== undefined && req.expectedVersion !== e.version)
               throw coded.aborted(
                 "scheduling_someone_else_changed_this_session_reload",
@@ -684,6 +708,7 @@ export const createSessions = api(
             requirePermission(a, "events.manage", team.scopePath);
             requireACoach(req.coachStaffIds);
             await requireSessionCoachesCleared(a, team, req.coachStaffIds ?? [], []);
+            await requireSessionAdultInCharge(a, team.scopePath, req.coachStaffIds ?? []);
             const p = draftPreview(req, team, eng, now);
             if (p.invalid) throw coded.invalidArgument("scheduling_invalid_argument", p.invalid);
             const scheduled = p.occurrences.filter((o) => o.status === "scheduled");
@@ -836,6 +861,7 @@ export const assignSessionCoach = api(
               );
             if (e.coachStaffIds.includes(req.staffId)) return { e, added: false };
             await requireSessionCoachesCleared(a, team, [req.staffId], e.coachStaffIds);
+            await requireSessionAdultInCharge(a, e.scopePath, [...e.coachStaffIds, req.staffId]);
             e.coachStaffIds = [...e.coachStaffIds, req.staffId];
             e.version += 1;
             e.updatedAt = new Date();

@@ -18,6 +18,8 @@ export const PLATFORM_ERROR_CODES = [
   "operator_not_in_session",
   "support_session_financial_refused",
   "staff_not_cleared",
+  // staff under 18 and volunteers are never the only adult in charge (ACA-1372)
+  "staff_no_adult_in_charge",
   "seed_not_available",
   "seed_review_purge_only",
   "second_factor_enrolment_required",
@@ -210,6 +212,9 @@ export const PLATFORM_ERROR_CODES = [
   // Academorix Ops confirms a dsl change in a one-owner academy (ACA-2885 s2)
   "iam_dsl_ops_confirm_not_single_owner",
   "iam_dsl_ops_confirmer_in_grant",
+  // staff under 18 and volunteers: never given medical, safeguarding or payroll (ACA-1372)
+  "iam_grant_refused_staff_limits",
+  "iam_staff_limits_invalid",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",

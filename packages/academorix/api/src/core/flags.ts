@@ -2347,6 +2347,15 @@ export const CAPABILITY_FLAGS = {
    */
   "safety.trainingHours": offEverywhere("Safety: training hours against staff credentials", true),
   /**
+   * ACA-1372 (CTO ruling 27 Nov, final 2 Dec): recording a staff member as under 18 or a volunteer
+   * (`PUT /safety/staff/:staffId/standing`, `safety.manage`). Safeguarding, so off in production
+   * until the staging run. It gates the WRITE only: a standing already recorded keeps limiting
+   * after the flag is turned off (fails closed): the same credential gate as staff, never the only
+   * adult in charge of a session, never medical, safeguarding or payroll data. While it is off the
+   * endpoint answers `safety_staff_standing_off` and nothing is stored.
+   */
+  "safety.staffStanding": onInStagingOnly("Safety: staff under 18 and volunteers", true),
+  /**
    * F2 (ACA-1507): mileage claims from the staff app: venue to venue (or a named place) and back,
    * at the academy's rate a km, worked out by the server in integer minor units; a claim is an
    * ordinary reimbursement after that (approval, payment, ledger). Needs the `expenses` module

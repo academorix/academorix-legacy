@@ -62,3 +62,6 @@ export const STRINGS: Record<string, string> = {
     "{{price:addon.own_domain.starter}} в месяц на Starter и Pro",
   Locked: "Заблокировано",
 };
+
+/** English title → the translated word painted on the lime slab (a substring of the translated title). */
+export const MARKS: Record<string, string> = {};

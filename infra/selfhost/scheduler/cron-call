@@ -1,0 +1,15 @@
+#!/bin/sh
+# Academorix file contract:
+# Purpose: runs one Encore cron on production-selfhost by calling the cron gateway, POST /internal/cron/<name> (CRONS-PROD.md §4; gateway built by lane k2-crongw in services/platform/cron-gateway).
+# Boundary: the key header comes from the read-only curl config /run/cron/gateway.curlrc, so it is never on a command line or in the environment; the response body is discarded, never logged.
+# Runtime: sh (alpine, inside the scheduler container)
+# Governing contract: infra/selfhost/CRONS-PROD.md
+set -eu
+name="${1:-}"
+case "$name" in
+  "" | *[!a-z0-9-]*) echo "cron-call: refused cron name" >&2; exit 2 ;;
+esac
+# flock -n: skip this run while the previous run of the same cron is still going.
+exec flock -n "/tmp/cron-$name.lock" \
+  curl --config /run/cron/gateway.curlrc -fsS -o /dev/null -m 900 -X POST --data '' \
+  "http://academorix-app:8080/internal/cron/$name"

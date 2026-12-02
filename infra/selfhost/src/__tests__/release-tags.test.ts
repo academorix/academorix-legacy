@@ -1,0 +1,75 @@
+// Academorix file contract:
+// Purpose: one release = three images in ONE ECR repository (ACA-3137, CTO/Lukas 2 Dec): `<sha>` (backend), `scheduler-<sha>`, `migrate-<sha>`; build-image.sh prints exactly those tags, and RUNBOOK-PROD.md §4 pushes all three and runs the migration image by its tag.
+// Boundary: no docker, no AWS: build-image.sh runs only its `--ecr-tags` mode; the runbook is read as text.
+// Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
+// Governing contract: infra/selfhost/RUNBOOK-PROD.md §4
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { migrateTag, schedulerTag } from "../app-stack.ts";
+import { ECR_REPOSITORY } from "../config.ts";
+
+const ROOT = new URL("../../", import.meta.url);
+const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
+const SHA = "0123456789abcdef0123456789abcdef01234567";
+const REPO = `000000000000.dkr.ecr.me-central-1.amazonaws.com/${ECR_REPOSITORY}`;
+
+describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repository", () => {
+  it("names the tags in code", () => {
+    assert.equal(schedulerTag(SHA), `scheduler-${SHA}`);
+    assert.equal(migrateTag(SHA), `migrate-${SHA}`);
+  });
+
+  it("build-image.sh prints the three ECR tags of the sha", () => {
+    const r = spawnSync(
+      "bash",
+      [fileURLToPath(new URL("build-image.sh", ROOT)), "--ecr-tags", SHA],
+      {
+        encoding: "utf8",
+        env: { PATH: process.env.PATH ?? "/usr/bin:/bin", ECR_REPO: REPO },
+      },
+    );
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(
+      r.stdout,
+      [
+        `ECR-TAG academorix-backend:${SHA} ${REPO}:${SHA}`,
+        `ECR-TAG infra/selfhost/scheduler ${REPO}:${schedulerTag(SHA)}`,
+        `ECR-TAG academorix-migrate:${SHA} ${REPO}:${migrateTag(SHA)}`,
+        "",
+      ].join("\n"),
+    );
+    const bad = spawnSync(
+      "bash",
+      [fileURLToPath(new URL("build-image.sh", ROOT)), "--ecr-tags", "main"],
+      {
+        encoding: "utf8",
+      },
+    );
+    assert.equal(bad.status, 2);
+  });
+
+  it("build-image.sh prints them after every build", () => {
+    const script = read("build-image.sh");
+    assert.match(script, /^ecr_tags "\$SHA"$/m);
+    assert.match(script, /^MIG_IMG="academorix-migrate:\$SHA"$/m);
+  });
+
+  it("RUNBOOK-PROD §4 pushes all three to the one repository and migrates with migrate-<sha>", () => {
+    const doc = read("RUNBOOK-PROD.md");
+    const s4 = doc.slice(doc.indexOf("## 4. Deploy a new release"), doc.indexOf("## 5. Roll back"));
+    assert.ok(s4.includes(`REPO=<account>.dkr.ecr.me-central-1.amazonaws.com/${ECR_REPOSITORY}`));
+    assert.ok(
+      s4.includes(
+        'docker push "$REPO:<sha>" && docker push "$REPO:scheduler-<sha>" && docker push "$REPO:migrate-<sha>"',
+      ),
+    );
+    assert.ok(s4.includes('docker tag academorix-migrate:<sha> "$REPO:migrate-<sha>"'));
+    assert.match(s4, /docker run --rm [^\n]*\\\n[^\n]*"\$REPO:migrate-<sha>"/);
+    const s2 = doc.slice(doc.indexOf("## 2. Before the first apply"), doc.indexOf("## 3. Secrets"));
+    assert.ok(s2.includes('docker pull "$REPO:migrate-<sha>"'), "first-apply check pulls it too");
+  });
+});

@@ -1,0 +1,52 @@
+# infra/selfhost: Plan B self-hosted backend (ACA-3137)
+
+The Academorix Encore backend run outside Encore Cloud, as a fallback. Two environments share this
+folder and its tools. **Nothing here is applied from the repository**: staging is brought up by the CTO
+on its host, and production needs the owner's own word (`RUNBOOK-PROD.md` §10).
+
+| Environment | Shape | Runbook | Crons |
+| --- | --- | --- | --- |
+| **staging-selfhost** (Part A) | docker compose on one KS host, test data only | [`RUNBOOK.md`](RUNBOOK.md) | [`CRONS.md`](CRONS.md) |
+| **production-selfhost** (Part B) | AWS CDK app in me-central-1 (KS account): VPC, RDS, ElastiCache, SNS/SQS, S3, one EC2 host behind a Cloudflare Tunnel | [`RUNBOOK-PROD.md`](RUNBOOK-PROD.md) | [`CRONS-PROD.md`](CRONS-PROD.md) |
+
+## Crons: one design for both
+
+Encore's self-host image runs no cron job and every cron endpoint is private, so a scheduler (supercronic)
+calls ONE key-guarded endpoint, `POST /internal/cron/:name` in `services/platform/cron-gateway` (CTO yes,
+2 Dec). The gateway dispatches only when the app runs with `ACADEMORIX_SELFHOST=1` **and** the
+`X-Academorix-Cron-Key` header matches the Encore secret `CronGatewayKey`; on Encore Cloud the marker is
+never set, so the path answers `not_found`. The Tunnel refuses `/internal/cron/*` in both environments.
+
+| | staging-selfhost | production-selfhost |
+| --- | --- | --- |
+| Marker | compose `app.environment.ACADEMORIX_SELFHOST: "1"` | `academorix-up`: `docker run … -e ACADEMORIX_SELFHOST=1` (`SELFHOST_MARKER`, `src/config.ts`) |
+| Key (SSM SecureString, by NAME) | `/academorix/selfhost/staging/secrets/CronGatewayKey`, read by `up.sh` with every secret into `SECRET_JSON` (tmpfs) and the scheduler's tmpfs env file | `/academorix/selfhost/production/secrets/CronGatewayKey`, read by `academorix-up` into `SECRET_JSON` and a tmpfs curl config |
+| Scheduler | `staging-scheduler/` (the D7 minimum set) | `scheduler/` (all crons, `scheduler/crontab`) |
+
+## Tools (one of each)
+
+| Tool | What it does | Used by |
+| --- | --- | --- |
+| `scripts/encore-resources.mjs` | The one Encore resource inventory (databases, topics, subscriptions, buckets, caches, secret NAMES, crons) scanned from `services/` into `src/generated/encore-resources.json`; `--check` fails when stale | production CDK app, `scheduler/crontab`, `CRONS-PROD.md` |
+| `gen-infra-config.mjs` (+ `lib/encore-meta.mjs`) | The Encore runtime infra config, migration plan, bucket list and staging crontab, from `encore debug meta` | `build-image.sh`, staging compose |
+| `build-image.sh` | `encore build docker` in a `git archive` export, plus the migration image | both |
+| `scripts/prod-node-modules.mjs` | Makes `services/node_modules` self-contained (production dependency closure under it) before `encore build docker` | `build-image.sh` |
+| `scripts/strip-tests.mjs` | Keeps test code and test fixtures out of the image: strips the build copy of `services/`, checks the image's file list | `build-image.sh`, `src/__tests__/image-contents.test.ts` |
+| `migrate.sh`, `Dockerfile.migrate` | The one-shot migration runner (order rule, ledger) | both |
+| `scripts/scheduler-crontab.mjs` | `scheduler/crontab` from the inventory; `--check` | production |
+| `up.sh` | Staging bring-up: every Encore secret from SSM by path into `SECRET_JSON` (tmpfs, like production's `academorix-up`), tunnel token and cron key on tmpfs, then `docker compose up -d` | staging |
+
+## Checks
+
+```bash
+node infra/selfhost/scripts/encore-resources.mjs --check     # inventory current
+node infra/selfhost/scripts/scheduler-crontab.mjs --check    # production crontab current
+pnpm --filter @academorix/infra-selfhost typecheck           # CDK app
+pnpm --filter @academorix/infra-selfhost synth               # offline synth, placeholder account
+pnpm --filter @academorix/infra-selfhost test                # IAM assertions at synth (boundary, no wildcard Allow, per-stage SSM, kms:ViaService, exact parameter read list, optional sentry-dsn); image contents (no tests or test fixtures)
+```
+
+No value is ever written into this folder: `.env` (infra values) and `app.env` (non-secret config) stay on the
+host (git-ignored); the Encore secrets are read by NAME from SSM into `SECRET_JSON` on tmpfs on both hosts; the tunnel
+token is read by NAME from SSM into a tmpfs file on both hosts (token mode, `--token-file`); production values
+live in SSM / Secrets Manager and are read by NAME.

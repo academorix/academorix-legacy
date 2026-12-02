@@ -1,0 +1,284 @@
+// Academorix file contract:
+// Purpose: parameters, names and fixed facts of the production-selfhost CDK app (ACA-3137 part B), read from CDK context; every name another file, script or runbook relies on is defined here once.
+// Boundary: no secret value and no account id lives here; the account comes from context (`-c account=`) or CDK_DEFAULT_ACCOUNT.
+// Runtime: node
+// Governing contract: infra/selfhost/RUNBOOK-PROD.md
+import { createHash } from "node:crypto";
+
+/** The only stage this app builds (part A, staging-selfhost, is docker compose, not CDK). */
+export type SelfhostStage = "production";
+
+/** me-central-1 (UAE): the only region that may hold personal data (owner decision, ADR 0044 §1). */
+export const REGION = "me-central-1";
+
+/** Stack ids. Each starts with `Academorix` so the bootstrap's PassRole / role-name rules admit its roles. */
+export const stackIds = {
+  data: "AcademorixSelfhostData-production",
+  pubsub: (n: number) => `AcademorixSelfhostPubsub-production-${n}`,
+  app: "AcademorixSelfhostApp-production",
+  monitor: "AcademorixSelfhostMonitor-production",
+} as const;
+
+/** Prefix of every physical name (topics, queues, buckets, parameters, log groups). */
+export const NAME_PREFIX = "academorix-shp";
+
+/** The stage this CDK app builds; every SSM name and the host role's parameter grants sit under its root. */
+export const STAGE: SelfhostStage = "production";
+
+/**
+ * SSM Parameter Store root of one stage: `/academorix/selfhost/<stage>`. The host role reads only
+ * names under `<root>/` (IAM ruling, CTO 2 Dec: per-stage parameter reads, never `*`).
+ */
+export const ssmRoot = (stage: SelfhostStage) => `/academorix/selfhost/${stage}` as const;
+
+const ROOT = ssmRoot(STAGE);
+
+/** SSM Parameter Store paths. SecureString values are set by a person by NAME (runbook §3); CDK only grants access. */
+export const ssmPaths = {
+  /** One SecureString per Encore `secret("Name")`: `<root>/secrets/<Name>`. */
+  root: ROOT,
+  secrets: `${ROOT}/secrets`,
+  /**
+   * The Cloudflare Tunnel token (token mode, remotely managed tunnel): the owner places it. It sits
+   * under `secrets/` by the CTO's naming, but it is NOT an Encore secret: academorix-up leaves it
+   * out of SECRET_JSON ({@link TUNNEL_TOKEN_NAME}) and hands it to cloudflared only as a tmpfs file
+   * (`--token-file`), never on a command line or in an environment.
+   */
+  tunnelToken: `${ROOT}/secrets/CloudflareTunnelToken`,
+  /**
+   * Optional SecureString, the backend's Sentry DSN: the owner places the value. Unset = Sentry
+   * off (app-stack.ts `sentryUp`). The staging host reads `/academorix/selfhost/staging/sentry-dsn` (up.sh).
+   */
+  sentryDsn: `${ROOT}/sentry-dsn`,
+  betterstackHeartbeatUrl: `${ROOT}/betterstack-heartbeat-url`,
+  /**
+   * The cron gateway key (lane k2-crongw's `CronGatewayKey` Encore secret, option (a) of
+   * CRONS-PROD.md §4). The same SecureString feeds the app (inside SECRET_JSON) and the scheduler
+   * (its header file); it is read by NAME only.
+   */
+  cronGatewayKey: `${ROOT}/secrets/CronGatewayKey`,
+  /** Plain String: the Better Stack logs ingest URL (no token in it), used only when `betterStackLogs` is on. */
+  betterstackLogsEndpoint: `${ROOT}/betterstack/logs-endpoint`,
+  /** Plain String (not secret), written by the deploy step: the image tag the host runs. */
+  imageTag: `${ROOT}/image-tag`,
+  /** Plain String parameters CDK writes with the endpoints the infra-config generator needs. */
+  endpoints: `${ROOT}/endpoints`,
+} as const;
+
+/**
+ * The permissions boundary of production-selfhost (IAM ruling, CTO 2 Dec): its own policy
+ * `academorix-selfhost-boundary` (document `bootstrap/selfhost-boundary.json`, created by
+ * `bootstrap/bootstrap.sh`). It bounds the CloudFormation execution role
+ * (`--custom-permissions-boundary`) and every role the stacks create (`app.ts` applies it to each
+ * stack). infra/platform's `academorix-cdk-boundary` is a different policy and is not used here.
+ */
+export const SELFHOST_BOUNDARY = "academorix-selfhost-boundary";
+
+/** Last segment of {@link ssmPaths.tunnelToken}: the one name under `secrets/` kept out of SECRET_JSON. */
+export const TUNNEL_TOKEN_NAME = "CloudflareTunnelToken";
+
+/** Secrets Manager names of the values CloudFormation generates (never output, never in a file). */
+export const generatedSecretNames = {
+  rdsMaster: "academorix/selfhost/production/rds-master",
+  dbApp: "academorix/selfhost/production/db-app",
+  cacheAuth: (cache: string) => `academorix/selfhost/production/cache-auth/${cache}`,
+} as const;
+
+/**
+ * Secrets Manager entries filled by a person, referenced by NAME only (CloudFormation resolves a
+ * `{{resolve:secretsmanager:…}}` reference at deploy; the value is never in the template).
+ */
+export const ownerSecretNames = {
+  /**
+   * The SNS endpoint URL of the Better Stack Amazon CloudWatch integration. It carries the
+   * integration token, so it is a secret. It already exists in the KS account: infra/platform's
+   * security stack declares it (`secretNames.alerts.betterStackCloudWatchUrl`), so selfhost reuses
+   * the same entry and asks the owner for no new value.
+   */
+  betterStackAlarmUrl: "academorix/alerts/betterstack-cloudwatch-url",
+  /** Default name of the Better Stack logs source token (only with `betterStackLogs`; needs the owner). */
+  betterStackLogsToken: "academorix/selfhost/production/betterstack-logs-token",
+} as const;
+
+/** RDS instance identifier (fixed: the alarms and the runbook name it). */
+export const DB_INSTANCE_ID = `${NAME_PREFIX}-db`;
+
+/**
+ * CloudWatch Logs groups encrypted with the data key, by fixed name: the data key's CloudWatch Logs
+ * statement admits exactly these (IAM rule, CTO 2 Dec).
+ */
+export const LOG_GROUPS = {
+  /** The containers' log group (awslogs driver). */
+  app: "/academorix/selfhost/production/app",
+  /** VPC flow logs. */
+  vpcFlow: "/academorix/selfhost/production/vpc-flow",
+  /** RDS PostgreSQL log export (RDS fixes this name). */
+  db: `/aws/rds/instance/${DB_INSTANCE_ID}/postgresql`,
+} as const;
+
+/**
+ * Fixed function name of the VPC's restrict-default-security-group custom resource (a CDK
+ * deploy-time Lambda), so its role can be limited to its own log group.
+ */
+export const RESTRICT_DEFAULT_SG_FUNCTION = `${NAME_PREFIX}-restrict-default-sg`;
+
+/** The SNS topic every production-selfhost alarm and RDS event goes to. */
+export const ALARM_TOPIC = `${NAME_PREFIX}-alarms`;
+
+/**
+ * The cron gateway (CRONS-PROD.md §4; the endpoint itself is built by lane k2-crongw in
+ * `services/platform/cron-gateway`). The scheduler container calls
+ * `POST <path>/<name>` on the private Docker network with `header: <key>`; the tunnel answers 404
+ * for every path that matches `tunnelBlock` (cloudflared ingress `path` is an RE2 regex).
+ */
+export const CRON_GATEWAY = {
+  path: "/internal/cron",
+  header: "X-Academorix-Cron-Key",
+  appOrigin: "http://academorix-app:8080",
+  tunnelBlock: "(?i)^/+internal/+cron(/|$)",
+} as const;
+
+/**
+ * The self-host marker the cron gateway requires (services/platform/cron-gateway, CTO ruling 2 Dec,
+ * option 1): exactly `ACADEMORIX_SELFHOST=1` in the app container's environment. Without it the
+ * gateway answers `not_found` to every scheduler call, whatever the key (as on Encore Cloud).
+ */
+export const SELFHOST_MARKER = { name: "ACADEMORIX_SELFHOST", value: "1" } as const;
+
+/**
+ * The care-files bring-up guard (ACA-3142, flag-off-fails-closed; RUNBOOK-PROD.md §8.6).
+ * Production-selfhost has no upload scanner yet, so `academorix-up` starts the app only while the
+ * global override `flag` reads exactly `true` in `table` of the Encore database `database`, read by
+ * NAME as `dbUser`. OFF, a missing row or an unreadable database refuses the bring-up (exit 1).
+ * `systemActor` is the nil user, the codebase's system actor for writes no person made (config
+ * migration 3, website migration 8): the first-boot step writes the row with it.
+ * `stagingOverride` is the staging-only env var of ACA-3142; production never passes it.
+ */
+export const CARE_FILES_GUARD = {
+  flag: "files.careFiles.requireScanner",
+  database: "config",
+  table: "flag_overrides_global",
+  dbUser: "academorix_app",
+  systemActor: "00000000-0000-0000-0000-000000000000",
+  stagingOverride: "ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER",
+} as const;
+
+/** ElastiCache replication group id of an Encore cache cluster (fixed, so alarms need no lookup; ≤ 40 chars). */
+export const cacheGroupId = (cache: string) => `${NAME_PREFIX}-${cache}`.slice(0, 40);
+/** The first (only) node of a one-node replication group: the CloudWatch `CacheClusterId` dimension. */
+export const cacheNodeId = (cache: string) => `${cacheGroupId(cache)}-001`;
+
+/**
+ * IAM user the brand-assets edge reader Worker signs with. The boundary denies iam:CreateUser, so
+ * `bootstrap/bootstrap.sh` creates it (with the boundary, no policy, no key) and the Data stack only
+ * attaches its read policy by name.
+ */
+export const edgeReaderUserName = (bucket: string) => `${NAME_PREFIX}-${bucket}-reader`;
+
+/** The ECR repository the production image is pushed to (immutable tags). */
+export const ECR_REPOSITORY = "academorix/backend-selfhost";
+
+/** Fixed AZ names: synth never looks them up. */
+export const AZS = [`${REGION}a`, `${REGION}b`] as const;
+
+/** Everything the CDK app takes from context. */
+export interface SelfhostConfig {
+  account: string;
+  vpcCidr: string;
+  /** EC2 host size: m7i.xlarge = 4 vCPU (the region's quota is 5). */
+  instanceType: string;
+  /** Optional pinned AMI id; without it CloudFormation resolves the current Amazon Linux 2023 at deploy. */
+  amiId: string | undefined;
+  rdsInstanceType: string;
+  rdsAllocatedGb: number;
+  cacheNodeType: string;
+  /** RDS automated backup retention (point-in-time recovery window), days. */
+  backupDays: number;
+  logRetentionDays: number;
+  /** Most resources one pub/sub stack may hold (CloudFormation's hard limit is 500). */
+  pubsubStackBudget: number;
+  /**
+   * Subscribe the alarm topic to Better Stack (`-c betterStackAlarms=true`). Off until the owner has
+   * filled `ownerSecretNames.betterStackAlarmUrl`; until then the alarms still fire into the topic
+   * and show in the CloudWatch console, and the runbook's apply gate requires it on for production.
+   */
+  betterStackAlarms: boolean;
+  /**
+   * Forward warn/error app log lines to Better Stack through Firehose (`-c betterStackLogs=true`).
+   * OFF by default: Better Stack is outside the UAE, so it needs the sub-processor entry first
+   * (RUNBOOK-PROD.md §7).
+   */
+  betterStackLogs: boolean;
+  /** Secrets Manager NAME of the Better Stack logs source token (`-c betterStackLogsTokenSecret=`). */
+  betterStackLogsTokenSecret: string;
+  /** DatabaseConnections alarm threshold (t4g.large allows about 900). */
+  rdsConnectionsAlarm: number;
+}
+
+const str = (ctx: (k: string) => unknown, k: string): string | undefined => {
+  const v = ctx(k);
+  return typeof v === "string" && v.length > 0 ? v : undefined;
+};
+const bool = (ctx: (k: string) => unknown, k: string): boolean => {
+  const v = ctx(k);
+  return v === true || v === "true";
+};
+const num = (ctx: (k: string) => unknown, k: string, d: number): number => {
+  const v = ctx(k);
+  return v === undefined ? d : Number(v);
+};
+
+/**
+ * Reads and checks the context.
+ * @param ctx - CDK context reader.
+ * @throws when the account is missing or a value is out of range.
+ */
+export function configFromContext(ctx: (k: string) => unknown): SelfhostConfig {
+  const account = str(ctx, "account") ?? process.env.CDK_DEFAULT_ACCOUNT;
+  if (!account || !/^\d{12}$/.test(account))
+    throw new Error(
+      "context `account` (12 digits) is required: cdk synth -c account=<KS account id> (or CDK_DEFAULT_ACCOUNT)",
+    );
+  const c: SelfhostConfig = {
+    account,
+    vpcCidr: str(ctx, "vpcCidr") ?? "10.60.0.0/16",
+    instanceType: str(ctx, "instanceType") ?? "m7i.xlarge",
+    amiId: str(ctx, "amiId"),
+    rdsInstanceType: str(ctx, "rdsInstanceType") ?? "t4g.large",
+    rdsAllocatedGb: num(ctx, "rdsAllocatedGb", 100),
+    cacheNodeType: str(ctx, "cacheNodeType") ?? "cache.t4g.small",
+    backupDays: num(ctx, "backupDays", 7),
+    logRetentionDays: num(ctx, "logRetentionDays", 90),
+    pubsubStackBudget: num(ctx, "pubsubStackBudget", 450),
+    betterStackAlarms: bool(ctx, "betterStackAlarms"),
+    betterStackLogs: bool(ctx, "betterStackLogs"),
+    betterStackLogsTokenSecret:
+      str(ctx, "betterStackLogsTokenSecret") ?? ownerSecretNames.betterStackLogsToken,
+    rdsConnectionsAlarm: num(ctx, "rdsConnectionsAlarm", 700),
+  };
+  if (c.backupDays < 7 || c.backupDays > 35) throw new Error("backupDays must be 7–35");
+  if (c.pubsubStackBudget < 50 || c.pubsubStackBudget > 480)
+    throw new Error("pubsubStackBudget must be 50–480 (CloudFormation allows 500 resources)");
+  return c;
+}
+
+/**
+ * A physical name `<prefix>-<parts>` cut to `max` characters with a stable hash suffix when too long.
+ * @param max - the service's name limit (SQS 80, SNS 256, S3 63).
+ */
+export function physicalName(parts: string[], max: number): string {
+  const full = [NAME_PREFIX, ...parts].join("-");
+  if (full.length <= max) return full;
+  const hash = createHash("sha256").update(full).digest("hex").slice(0, 8);
+  return `${full.slice(0, max - 9)}-${hash}`;
+}
+
+/** SNS topic name of an Encore topic. */
+export const topicName = (topic: string) => physicalName([topic], 256);
+/** SQS queue name of an Encore subscription (`--` separates topic and subscription). */
+export const queueName = (topic: string, sub: string) => physicalName([`${topic}--${sub}`], 80);
+/** SQS dead-letter queue name of an Encore subscription. */
+export const dlqName = (topic: string, sub: string) =>
+  physicalName([`${topic}--${sub}`], 76) + "-dlq";
+/** S3 bucket name of an Encore bucket (account-scoped so it is globally unique). */
+export const bucketName = (bucket: string, account: string) => physicalName([bucket, account], 63);

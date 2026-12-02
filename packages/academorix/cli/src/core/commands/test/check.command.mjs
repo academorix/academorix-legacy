@@ -27,6 +27,7 @@ export const DEVELOPMENT_CHECK_TESTS = [
   "packages/academorix/cli/__tests__/gen/addon-manifest.test.mjs",
   "packages/academorix/cli/__tests__/gen/ai-tool-table.test.mjs",
   "packages/academorix/cli/__tests__/gen/breach-clock.test.mjs",
+  "packages/academorix/cli/__tests__/gen/cron-dispatch.test.mjs",
   "packages/academorix/cli/__tests__/gen/field-classes.test.mjs",
   "packages/academorix/cli/__tests__/gen/id-types.test.mjs",
   "packages/academorix/cli/__tests__/gen/locale-coverage-baseline.test.mjs",

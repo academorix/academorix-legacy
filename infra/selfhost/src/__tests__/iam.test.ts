@@ -1,0 +1,541 @@
+// Academorix file contract:
+// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off).
+// Boundary: synth only, dummy account 000000000000, no AWS call; reads the committed bootstrap documents.
+// Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
+// Governing contract: infra/selfhost/RUNBOOK-PROD.md
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+
+import { App } from "aws-cdk-lib";
+
+import { buildSelfhostApp } from "../app.ts";
+import {
+  HOST_ENV,
+  hostBootstrap,
+  SENTRY_ENVIRONMENT,
+  sentryUp,
+  TUNNEL_TOKEN_FILE,
+  TUNNEL_UID,
+  tunnelUp,
+} from "../app-stack.ts";
+import {
+  edgeReaderUserName,
+  REGION,
+  SELFHOST_BOUNDARY,
+  ssmPaths,
+  ssmRoot,
+  STAGE,
+  TUNNEL_TOKEN_NAME,
+} from "../config.ts";
+import { loadEncoreResources } from "../resources.ts";
+
+const ACCOUNT = "000000000000";
+const ROOT = new URL("../../", import.meta.url);
+const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
+
+type Json = Record<string, unknown>;
+interface Statement {
+  Sid?: string;
+  Effect: "Allow" | "Deny";
+  Action?: string | string[];
+  NotAction?: string | string[];
+  Resource?: unknown;
+  NotResource?: unknown;
+  Condition?: Record<string, Record<string, unknown>>;
+}
+interface Principal {
+  stack: string;
+  id: string;
+  type: string;
+  props: Json;
+}
+interface Grant {
+  stack: string;
+  /** Logical id of the IAM resource that holds the statement. */
+  holder: string;
+  /** Logical ids of the roles / users the statement applies to (Ref targets). */
+  principals: string[];
+  statement: Statement;
+}
+
+const list = <T>(v: T | T[] | undefined): T[] =>
+  v === undefined ? [] : Array.isArray(v) ? v : [v];
+const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A CloudFormation value as a string: `Fn::Join` joined, `AWS::Partition` as `aws`, any other reference as `<ref>`. */
+function flat(v: unknown): string {
+  if (typeof v === "string") return v;
+  if (Array.isArray(v)) return v.map(flat).join(",");
+  if (isObj(v) && "Fn::Join" in v) {
+    const [sep, parts] = v["Fn::Join"] as [string, unknown[]];
+    return parts.map(flat).join(sep);
+  }
+  if (isObj(v) && v.Ref === "AWS::Partition") return "aws";
+  return "<ref>";
+}
+const resources = (s: Statement) => list(s.Resource).map(flat);
+const actions = (s: Statement) => list(s.Action);
+
+/** Synthesises the whole app (cdk.json context, as the CLI does) and returns the IAM principals and grants. */
+function synth(extra: Json = {}) {
+  const cdkJson = JSON.parse(read("cdk.json")) as { context: Json };
+  const app = new App({
+    context: { ...cdkJson.context, account: ACCOUNT, ...extra },
+    outdir: mkdtempSync(join(tmpdir(), "selfhost-iam-")),
+  });
+  buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);
+  const principals: Principal[] = [];
+  const grants: Grant[] = [];
+  for (const stack of app.synth().stacks) {
+    const template = stack.template as {
+      Resources?: Record<string, { Type: string; Properties?: Json }>;
+    };
+    for (const [id, r] of Object.entries(template.Resources ?? {})) {
+      if (!r.Type.startsWith("AWS::IAM::")) continue;
+      const props = r.Properties ?? {};
+      if (r.Type === "AWS::IAM::Role" || r.Type === "AWS::IAM::User")
+        principals.push({ stack: stack.stackName, id, type: r.Type, props });
+      const docs: { doc: Json; principals: string[] }[] = [];
+      if (r.Type === "AWS::IAM::Role" || r.Type === "AWS::IAM::User")
+        for (const p of list(props.Policies as Json[] | undefined))
+          docs.push({ doc: p.PolicyDocument as Json, principals: [id] });
+      if (r.Type === "AWS::IAM::Policy" || r.Type === "AWS::IAM::ManagedPolicy")
+        docs.push({
+          doc: props.PolicyDocument as Json,
+          principals: [...list(props.Roles), ...list(props.Users)].map((x) =>
+            isObj(x) && typeof x.Ref === "string" ? x.Ref : flat(x),
+          ),
+        });
+      for (const d of docs)
+        for (const statement of list(d.doc.Statement as Statement[]))
+          grants.push({ stack: stack.stackName, holder: id, principals: d.principals, statement });
+    }
+  }
+  return { principals, grants };
+}
+
+/**
+ * The documented must-stay list (RUNBOOK-PROD.md §2, "Runtime IAM"): the only Allow statements that
+ * may name a `*` in a resource, by Sid, and the exact wildcard resources each may name. No Allow may
+ * ever carry a `*` in an action.
+ */
+const arn = (service: string, resource: string) =>
+  `arn:aws:${service}:${REGION}:${ACCOUNT}:${resource}`;
+const MUST_STAY: Record<string, { why: string; resources: (string | RegExp)[] }> = {
+  EcrToken: { why: "ecr:GetAuthorizationToken has no resource-level permission", resources: ["*"] },
+  SsmAgentChannels: { why: "ssmmessages / ec2messages have no resource types", resources: ["*"] },
+  ReadSecretParametersPath: {
+    why: "the per-secret SecureString path GetParametersByPath reads",
+    resources: [arn("ssm", `parameter${ssmRoot(STAGE)}/secrets/*`)],
+  },
+  Publish: {
+    why: "138 exact topic ARNs exceed IAM quotas; names asserted at synth",
+    resources: [arn("sns", "academorix-shp-*")],
+  },
+  Consume: {
+    why: "337 exact queue ARNs exceed IAM quotas; names asserted at synth; DLQs denied",
+    resources: [arn("sqs", "academorix-shp-*--*")],
+  },
+  Objects: { why: "object ARN form of the three exact buckets", resources: [/^<ref>\/\*$/] },
+  ReadObjects: { why: "object ARN form of the one public bucket", resources: [/^<ref>\/\*$/] },
+  CreateOwnLogGroup: {
+    why: "log-group ARN form (`:*`) of the custom resource's own log group",
+    resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
+  },
+  WriteOwnLogGroup: {
+    why: "log-group ARN form (`:*`) of the custom resource's own log group",
+    resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
+  },
+  OsMetricsLogGroup: {
+    why: "log-group ARN form of RDSOSMetrics",
+    resources: [arn("logs", "log-group:RDSOSMetrics:*")],
+  },
+  OsMetricsLogStreams: {
+    why: "streams are named by the DB resource id, which exists only after the instance",
+    resources: [arn("logs", "log-group:RDSOSMetrics:log-stream:*")],
+  },
+  FailedBatchesObjects: {
+    why: "object ARN form of the one Firehose backup bucket",
+    resources: [/^<ref>\/\*$/],
+  },
+};
+
+/**
+ * KMS grants that may go without a `kms:ViaService` condition, by Sid, each with its reason
+ * (IAM ruling, CTO 2 Dec). Empty: every KMS grant of every role is used through one named AWS
+ * service in me-central-1. Key policies (AWS::KMS::Key) are not identity grants and are not read here.
+ */
+const KMS_WITHOUT_VIA_SERVICE: Record<string, string> = {};
+/** A `kms:ViaService` value: one AWS service endpoint in me-central-1. */
+const VIA_SERVICE = new RegExp(`^[a-z0-9-]+\\.${REGION}\\.amazonaws\\.com$`);
+
+const boundary = JSON.parse(read("bootstrap/selfhost-boundary.json")) as { Statement: Statement[] };
+const execPolicy = JSON.parse(read("bootstrap/cdk-execution-policy.json")) as {
+  Statement: Statement[];
+};
+const BOUNDARY_ARN = `arn:aws:iam::${ACCOUNT}:policy/${SELFHOST_BOUNDARY}`;
+const BOUNDARY_ARN_DOC = `arn:aws:iam::ACCOUNT_ID:policy/${SELFHOST_BOUNDARY}`;
+const glob = (pattern: string) =>
+  new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
+const matches = (patterns: string[], action: string) => patterns.some((p) => glob(p).test(action));
+
+const configs: [string, Json][] = [
+  ["default context", {}],
+  ["betterStackLogs + betterStackAlarms", { betterStackLogs: "true", betterStackAlarms: "true" }],
+];
+
+for (const [name, extra] of configs) {
+  describe(`selfhost IAM at synth (${name})`, () => {
+    const { principals, grants } = synth(extra);
+    const allows = grants.filter((g) => g.statement.Effect === "Allow");
+
+    it("creates roles, and every role and user carries academorix-selfhost-boundary", () => {
+      assert.ok(principals.some((p) => p.type === "AWS::IAM::Role"));
+      for (const p of principals)
+        assert.equal(
+          flat(p.props.PermissionsBoundary),
+          BOUNDARY_ARN,
+          `${p.stack}/${p.id} (${p.type}) lacks the selfhost boundary`,
+        );
+    });
+
+    it("creates no IAM user (the boundary denies iam:CreateUser) and attaches no managed policy", () => {
+      for (const p of principals) {
+        assert.notEqual(p.type, "AWS::IAM::User", `${p.stack}/${p.id} is a user`);
+        assert.equal(
+          p.props.ManagedPolicyArns,
+          undefined,
+          `${p.stack}/${p.id} has a managed policy`,
+        );
+      }
+    });
+
+    it("has no wildcard Allow outside the documented must-stay list", () => {
+      for (const g of allows) {
+        const where = `${g.stack}/${g.holder} ${g.statement.Sid ?? "(no sid)"}`;
+        assert.equal(g.statement.NotAction, undefined, `${where}: Allow with NotAction`);
+        assert.equal(g.statement.NotResource, undefined, `${where}: Allow with NotResource`);
+        for (const a of actions(g.statement)) assert.ok(!a.includes("*"), `${where}: action ${a}`);
+        const wild = resources(g.statement).filter((r) => r.includes("*"));
+        if (wild.length === 0) continue;
+        const entry = MUST_STAY[g.statement.Sid ?? ""];
+        assert.ok(entry, `${where}: wildcard resource ${wild.join(" ")} not on the must-stay list`);
+        for (const r of wild)
+          assert.ok(
+            entry.resources.some((x) => (typeof x === "string" ? x === r : x.test(r))),
+            `${where}: ${r} is not the must-stay resource (${entry.why})`,
+          );
+      }
+    });
+
+    it("grants nothing the boundary does not allow, and nothing it denies", () => {
+      const boundaryAllows = boundary.Statement.filter((s) => s.Effect === "Allow").flatMap(
+        actions,
+      );
+      const boundaryDenies = boundary.Statement.filter(
+        (s) => s.Effect === "Deny" && s.Condition === undefined && list(s.Resource).includes("*"),
+      ).flatMap(actions);
+      for (const g of allows)
+        for (const a of actions(g.statement)) {
+          assert.ok(
+            matches(boundaryAllows, a),
+            `${g.stack}/${g.holder}: ${a} is outside the boundary`,
+          );
+          assert.ok(
+            !matches(boundaryDenies, a),
+            `${g.stack}/${g.holder}: ${a} is denied by the boundary`,
+          );
+        }
+    });
+
+    it("reads SSM parameters only under its stage root, never on *", () => {
+      const host = allows.filter((g) => g.principals.some((p) => p.startsWith("HostRole")));
+      assert.ok(host.length > 0, "no HostRole grants found");
+      const prefix = arn("ssm", `parameter${ssmRoot(STAGE)}/`);
+      const ssmReads = host.filter((g) =>
+        actions(g.statement).some((a) => a.startsWith("ssm:GetParameter")),
+      );
+      assert.ok(ssmReads.length > 0);
+      for (const g of ssmReads)
+        for (const r of resources(g.statement)) {
+          assert.notEqual(r, "*", `${g.statement.Sid}: ssm:GetParameter* on *`);
+          assert.ok(
+            r.startsWith(prefix) || r === prefix.slice(0, -1),
+            `${g.statement.Sid}: ${r} is outside ${prefix}`,
+          );
+        }
+    });
+
+    it("decrypts SecureStrings with kms:Decrypt only, via SSM in me-central-1 only", () => {
+      const host = allows.filter((g) => g.principals.some((p) => p.startsWith("HostRole")));
+      const viaSsm = host.filter((g) =>
+        JSON.stringify(g.statement.Condition ?? {}).includes(`ssm.${REGION}.amazonaws.com`),
+      );
+      assert.equal(viaSsm.length, 1, "exactly one statement may decrypt via SSM");
+      const [g] = viaSsm;
+      assert.deepEqual(actions(g!.statement), ["kms:Decrypt"]);
+      assert.deepEqual(g!.statement.Condition, {
+        StringEquals: { "kms:ViaService": `ssm.${REGION}.amazonaws.com` },
+      });
+    });
+
+    it("conditions every KMS grant on kms:ViaService in me-central-1 (no documented exception)", () => {
+      const kms = allows.filter((g) => actions(g.statement).some((a) => a.startsWith("kms:")));
+      assert.ok(kms.length > 0, "no KMS grants found");
+      for (const g of kms) {
+        const sid = g.statement.Sid ?? "";
+        const where = `${g.stack}/${g.holder} ${sid || "(no sid)"}`;
+        if (KMS_WITHOUT_VIA_SERVICE[sid]) continue;
+        const via = g.statement.Condition?.StringEquals?.["kms:ViaService"];
+        assert.ok(via !== undefined, `${where}: KMS grant without a StringEquals kms:ViaService`);
+        for (const v of list(via as string | string[]))
+          assert.match(
+            v,
+            VIA_SERVICE,
+            `${where}: kms:ViaService ${v} is not a me-central-1 service`,
+          );
+      }
+    });
+
+    it("reads exactly the named parameters one by one, sentry-dsn and the tunnel token included", () => {
+      const host = allows.filter((g) => g.principals.some((p) => p.startsWith("HostRole")));
+      const own = host.find((g) => g.statement.Sid === "ReadOwnParameters");
+      assert.ok(own, "no ReadOwnParameters statement");
+      const root = ssmRoot(STAGE);
+      assert.deepEqual(
+        resources(own.statement).sort(),
+        [
+          `${root}/image-tag`,
+          `${root}/secrets/CloudflareTunnelToken`,
+          `${root}/secrets/CronGatewayKey`,
+          `${root}/betterstack-heartbeat-url`,
+          `${root}/sentry-dsn`,
+          `${root}/endpoints/db-host`,
+        ]
+          .map((n) => arn("ssm", `parameter${n}`))
+          .sort(),
+      );
+    });
+
+    it("uses the messaging key only via SNS (publish) and SQS (receive)", () => {
+      const host = allows.filter((g) => g.principals.some((p) => p.startsWith("HostRole")));
+      const messaging = host.filter((g) => g.statement.Sid?.startsWith("Messaging"));
+      assert.deepEqual(
+        messaging.map((g) => [g.statement.Sid, actions(g.statement), g.statement.Condition]),
+        [
+          [
+            "MessagingPublish",
+            ["kms:Decrypt", "kms:GenerateDataKey"],
+            { StringEquals: { "kms:ViaService": `sns.${REGION}.amazonaws.com` } },
+          ],
+          [
+            "MessagingConsume",
+            ["kms:Decrypt"],
+            { StringEquals: { "kms:ViaService": `sqs.${REGION}.amazonaws.com` } },
+          ],
+        ],
+      );
+    });
+  });
+}
+
+describe("academorix-selfhost-boundary (bootstrap/selfhost-boundary.json)", () => {
+  const byDeny = (action: string) =>
+    boundary.Statement.filter((s) => s.Effect === "Deny" && matches(list(s.Action), action));
+
+  it("allows the services only in me-central-1", () => {
+    for (const s of boundary.Statement.filter((x) => x.Effect === "Allow")) {
+      if (!actions(s).some((a) => a.endsWith(":*") || list(s.Resource).includes("*"))) continue;
+      if (actions(s).every((a) => a.startsWith("iam:"))) continue;
+      assert.deepEqual(s.Condition, { StringEquals: { "aws:RequestedRegion": REGION } }, s.Sid);
+    }
+  });
+
+  it("denies every other region, exempting only global services", () => {
+    const lock = boundary.Statement.find((s) => s.Effect === "Deny" && s.NotAction !== undefined);
+    assert.ok(lock, "no region lock");
+    assert.deepEqual(lock.Condition, { StringNotEquals: { "aws:RequestedRegion": REGION } });
+    for (const a of list(lock.NotAction))
+      assert.ok(["iam:*", "sts:*", "cloudfront:*", "route53:*"].includes(a), `exempt ${a}`);
+  });
+
+  it("denies account, billing and organization changes, budget writes, users and keys", () => {
+    for (const a of [
+      "organizations:*",
+      "account:*",
+      "billing:*",
+      "aws-portal:*",
+      "ce:*",
+      "budgets:ModifyBudget",
+      "budgets:CreateBudgetAction",
+      "budgets:UpdateBudgetAction",
+      "budgets:DeleteBudgetAction",
+      "budgets:ExecuteBudgetAction",
+      "iam:CreateUser",
+      "iam:CreateAccessKey",
+      "iam:CreateLoginProfile",
+      "iam:DeleteRolePermissionsBoundary",
+    ]) {
+      const deny = byDeny(a).filter(
+        (s) => s.Condition === undefined && list(s.Resource).includes("*"),
+      );
+      assert.ok(deny.length > 0, `no unconditional deny of ${a}`);
+    }
+  });
+
+  it("denies any change to itself", () => {
+    for (const a of [
+      "iam:CreatePolicyVersion",
+      "iam:DeletePolicy",
+      "iam:SetDefaultPolicyVersion",
+      "iam:DeletePolicyVersion",
+    ])
+      assert.ok(
+        byDeny(a).some(
+          (s) => list(s.Resource).includes(BOUNDARY_ARN_DOC) && s.Condition === undefined,
+        ),
+        `no deny of ${a} on ${BOUNDARY_ARN_DOC}`,
+      );
+  });
+
+  it("requires itself on iam:CreateRole and iam:PutRolePermissionsBoundary", () => {
+    for (const a of ["iam:CreateRole", "iam:PutRolePermissionsBoundary"])
+      assert.ok(
+        byDeny(a).some(
+          (s) =>
+            JSON.stringify(s.Condition) ===
+            JSON.stringify({ StringNotEquals: { "iam:PermissionsBoundary": BOUNDARY_ARN_DOC } }),
+        ),
+        `${a} not bound to the boundary`,
+      );
+  });
+
+  it("fits a managed policy (6,144 characters without whitespace)", () => {
+    assert.ok(JSON.stringify(boundary).length <= 6144);
+  });
+});
+
+describe("academorix-up on the host (Sentry by NAME, optional)", () => {
+  const userData = hostBootstrap(loadEncoreResources(), "123.dkr.ecr.me-central-1.amazonaws.com/x");
+  const up = /<<'ACADEMORIX_UP'\n([\s\S]*?)\nACADEMORIX_UP/.exec(userData.join("\n"))?.[1] ?? "";
+
+  it("is valid bash", () => {
+    assert.ok(up.startsWith("#!/bin/bash"));
+    const r = spawnSync("bash", ["-n"], { input: up, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+  });
+
+  it("reads sentry-dsn by NAME, quietly, and never stops on it", () => {
+    const { read: sentryRead } = sentryUp();
+    assert.ok(up.includes(sentryRead));
+    assert.ok(sentryRead.includes(`--name ${ssmRoot(STAGE)}/sentry-dsn `));
+    assert.ok(sentryRead.endsWith('2>/dev/null) || SD=""'), "an unset DSN must not stop the start");
+  });
+
+  it("writes the Sentry variables only while the DSN is set, with value-free tags", () => {
+    const run = (sd: string) => {
+      const script = [
+        "set -euo pipefail",
+        `SD=${JSON.stringify(sd)}`,
+        "TAG=abc123",
+        "{",
+        ...sentryUp().print,
+        "}",
+      ].join("\n");
+      const r = spawnSync("bash", ["-c", script], { encoding: "utf8" });
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(r.stderr, "", "no warning when unset");
+      return r.stdout;
+    };
+    assert.equal(run(""), "");
+    assert.equal(run("None"), "");
+    assert.equal(
+      run("https://k@o1.ingest.sentry.io/1"),
+      `${HOST_ENV.sentryDsn}=https://k@o1.ingest.sentry.io/1\n${HOST_ENV.sentryEnvironment}=${SENTRY_ENVIRONMENT}\n${HOST_ENV.sentryRelease}=abc123\n`,
+    );
+  });
+});
+
+describe("academorix-up: Cloudflare Tunnel in token mode (token file, never argv or env)", () => {
+  const userData = hostBootstrap(loadEncoreResources(), "123.dkr.ecr.me-central-1.amazonaws.com/x");
+  const up = /<<'ACADEMORIX_UP'\n([\s\S]*?)\nACADEMORIX_UP/.exec(userData.join("\n"))?.[1] ?? "";
+  const lines = up.split("\n");
+  const tunnelRun = lines.find((l) => l.includes("--name academorix-tunnel")) ?? "";
+
+  it("reads the token by NAME from <root>/secrets/CloudflareTunnelToken", () => {
+    assert.equal(ssmPaths.tunnelToken, `${ssmRoot(STAGE)}/secrets/${TUNNEL_TOKEN_NAME}`);
+    assert.ok(up.includes(`--name ${ssmPaths.tunnelToken} --with-decryption`));
+  });
+
+  it("writes it only to a tmpfs file, mode 0400, owned by the container user", () => {
+    const { write } = tunnelUp();
+    for (const l of write) assert.ok(up.includes(l), l);
+    const dir = TUNNEL_TOKEN_FILE.hostDir;
+    assert.match(dir, /^\/run\//, "under /run (tmpfs)");
+    assert.ok(write.some((l) => l === `printf '%s' "$TT" > ${dir}/token.new`));
+    assert.ok(write.includes("unset TT"));
+    assert.ok(
+      write.some((l) =>
+        l.includes(`chown ${TUNNEL_UID} ${dir}/token.new && chmod 0400 ${dir}/token.new`),
+      ),
+    );
+  });
+
+  it("runs cloudflared with --token-file, no env file and no token variable", () => {
+    assert.ok(tunnelRun.endsWith(`run --token-file ${TUNNEL_TOKEN_FILE.containerDir}/token`));
+    assert.ok(
+      tunnelRun.includes(`-v ${TUNNEL_TOKEN_FILE.hostDir}:${TUNNEL_TOKEN_FILE.containerDir}:ro`),
+    );
+    assert.ok(!tunnelRun.includes("--env-file"), "the tunnel never gets the app's env file");
+    assert.ok(!tunnelRun.includes("$TT") && !tunnelRun.includes("--token "));
+    assert.ok(!up.includes("TUNNEL_TOKEN"), "no TUNNEL_TOKEN variable anywhere");
+    assert.ok(!up.includes("credentials.json") && !up.includes("--config"));
+  });
+
+  it("keeps the tunnel token out of SECRET_JSON", () => {
+    const sj = lines.find((l) => l.startsWith("SJ=")) ?? "";
+    assert.ok(sj.includes(`select(.key != "${TUNNEL_TOKEN_NAME}")`), sj);
+  });
+
+  it("stops before touching any container when the token is unset", () => {
+    const tokenRead = lines.findIndex((l) => l.startsWith("TT=$("));
+    const firstDocker = lines.findIndex((l) => /^docker (pull|rm|run)/.test(l));
+    assert.ok(tokenRead > 0 && firstDocker > tokenRead, "the token is read before any docker step");
+    assert.ok(lines[tokenRead + 1]?.includes("exit 1"));
+  });
+});
+
+describe("bootstrap wiring", () => {
+  const script = read("bootstrap/bootstrap.sh");
+
+  it("bounds the CloudFormation execution role with academorix-selfhost-boundary", () => {
+    assert.match(script, new RegExp(`^BOUNDARY_NAME=${SELFHOST_BOUNDARY}$`, "m"));
+    assert.match(script, /--custom-permissions-boundary "\$BOUNDARY_NAME"/);
+    assert.match(script, /bootstrap\/selfhost-boundary\.json/);
+  });
+
+  it("refuses without the owner's yes", () => {
+    assert.match(script, /^: "\$\{OWNER_YES_FIG88:\?/m);
+  });
+
+  it("creates every edge reader user the Data stack attaches a policy to", () => {
+    const users = /^READER_USERS=\(([^)]*)\)$/m.exec(script)?.[1]?.split(/\s+/) ?? [];
+    for (const b of loadEncoreResources().buckets.filter((x) => x.public))
+      assert.ok(
+        users.includes(edgeReaderUserName(b.name)),
+        `${edgeReaderUserName(b.name)} missing`,
+      );
+  });
+
+  it("makes the execution policy require the selfhost boundary on new roles", () => {
+    const s = execPolicy.Statement.find((x) => x.Sid === "NewRolesAndUsersCarryTheBoundary");
+    assert.deepEqual(s?.Condition, {
+      StringNotEquals: { "iam:PermissionsBoundary": BOUNDARY_ARN_DOC },
+    });
+    assert.ok(!JSON.stringify(execPolicy).includes("academorix-cdk-boundary"));
+  });
+});

@@ -42,6 +42,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "CloudflareStream",
   "CloudflareWorkersReadToken",
   "ContextDevApiKey",
+  "CronGatewayKey",
   "DemoAccountPassword",
   "DeployGuardToken",
   "DiditApiKey",

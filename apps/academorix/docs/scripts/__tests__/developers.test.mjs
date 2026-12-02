@@ -283,7 +283,7 @@ test("the developer pages, facts and OpenAPI file are what the generator writes"
       "--no-warnings",
       "--experimental-transform-types",
       "--import",
-      "../../tools/scripts/ts-resolve.mjs",
+      "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs",
       "scripts/developers-gen.mjs",
       "--check",
     ],
@@ -291,6 +291,22 @@ test("the developer pages, facts and OpenAPI file are what the generator writes"
   );
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   assert.equal(pages.length, DEV_PAGES.length * LANGS.length);
+});
+
+test("no public developer page or generated file names the internal collection (ACA-3040)", async () => {
+  // check-public-build finds a path of src/internal in the build output; the frontmatter `sources` and the
+  // facts' $comment are published, so they list public files only (the catalogues have no public copy).
+  const { INTERNAL_PATH, publicSources } = await import("../public-sources.mjs");
+  for (const page of pages) {
+    const front = readFileSync(join(root, page), "utf8").split("\n---\n")[0];
+    assert.ok(front.includes("\nsources:\n  - "), `${page}: sources lists at least one file`);
+    assert.ok(!front.includes("src/internal"), `${page}: frontmatter names src/internal`);
+  }
+  const facts = readFileSync(join(app, "src", "functions", "developers.generated.json"), "utf8");
+  assert.ok(!facts.includes("src/internal"), "developers.generated.json names src/internal");
+  assert.deepEqual(publicSources("p", ["a.ts", "a.ts", "b.ts"]), ["a.ts", "b.ts"]);
+  assert.throws(() => publicSources("p", [`${INTERNAL_PATH}api/actions.json`, "a.ts"]), /internal/);
+  assert.throws(() => publicSources("p", []), /no public source/);
 });
 
 test("every endpoint, event, object and example a developer page renders is in the catalogue", () => {

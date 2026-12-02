@@ -38863,5 +38863,11 @@
   "console.settings.modules.requirements.item.person_registry": "Реестр людей Academorix",
   "console.settings.modules.requirements.item.mediaday_dpia": "Оценка конфиденциальности медиадня, подписанная Academorix",
   "console.settings.modules.requirements.item.showcase_renderer": "Видеодвижок Showcase",
-  "console.settings.modules.requirements.item.showcase_dpia": "Оценка конфиденциальности Showcase, подписанная Academorix"
+  "console.settings.modules.requirements.item.showcase_dpia": "Оценка конфиденциальности Showcase, подписанная Academorix",
+  "edge.page.notFound.title": "Страница не найдена",
+  "edge.page.notFound.body": "По этому адресу нет страницы Academorix. Проверьте адрес и попробуйте ещё раз.",
+  "edge.page.notFound.link": "Перейти в Academorix",
+  "edge.page.outage.title": "Сайт ненадолго недоступен",
+  "edge.page.outage.body": "Сейчас не удаётся загрузить эту страницу. Ничего не потеряно. Попробуйте ещё раз через минуту.",
+  "edge.page.outage.retry": "Повторить"
 }

@@ -39193,5 +39193,11 @@
   "console.settings.modules.requirements.item.person_registry": "Academorix person registry",
   "console.settings.modules.requirements.item.mediaday_dpia": "Media day privacy assessment, signed by Academorix",
   "console.settings.modules.requirements.item.showcase_renderer": "Showcase video engine",
-  "console.settings.modules.requirements.item.showcase_dpia": "Showcase privacy assessment, signed by Academorix"
+  "console.settings.modules.requirements.item.showcase_dpia": "Showcase privacy assessment, signed by Academorix",
+  "edge.page.notFound.title": "Page not found",
+  "edge.page.notFound.body": "There is no Academorix page at this address. Check the address and try again.",
+  "edge.page.notFound.link": "Go to Academorix",
+  "edge.page.outage.title": "This site is taking a short break",
+  "edge.page.outage.body": "We can't load this page right now. Nothing was lost. Please try again in a minute.",
+  "edge.page.outage.retry": "Try again"
 }

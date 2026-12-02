@@ -38556,5 +38556,11 @@
   "console.settings.modules.requirements.item.person_registry": "Academorix پرسن رجسٹری",
   "console.settings.modules.requirements.item.mediaday_dpia": "میڈیا ڈے کی پرائیویسی جانچ، Academorix کی دستخط شدہ",
   "console.settings.modules.requirements.item.showcase_renderer": "Showcase ویڈیو انجن",
-  "console.settings.modules.requirements.item.showcase_dpia": "Showcase کی پرائیویسی جانچ، Academorix کی دستخط شدہ"
+  "console.settings.modules.requirements.item.showcase_dpia": "Showcase کی پرائیویسی جانچ، Academorix کی دستخط شدہ",
+  "edge.page.notFound.title": "صفحہ نہیں ملا",
+  "edge.page.notFound.body": "اس پتے پر Academorix کا کوئی صفحہ نہیں ہے۔ پتہ چیک کریں اور دوبارہ کوشش کریں۔",
+  "edge.page.notFound.link": "Academorix پر جائیں",
+  "edge.page.outage.title": "یہ سائٹ تھوڑی دیر کے لیے رکی ہوئی ہے",
+  "edge.page.outage.body": "ہم ابھی یہ صفحہ لوڈ نہیں کر پا رہے۔ کچھ بھی ضائع نہیں ہوا۔ براہِ کرم ایک منٹ بعد دوبارہ کوشش کریں۔",
+  "edge.page.outage.retry": "دوبارہ کوشش کریں"
 }

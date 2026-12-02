@@ -39193,5 +39193,11 @@
   "console.settings.modules.requirements.item.person_registry": "سجل الأشخاص في Academorix",
   "console.settings.modules.requirements.item.mediaday_dpia": "تقييم خصوصية يوم التصوير، توقّعه Academorix",
   "console.settings.modules.requirements.item.showcase_renderer": "محرك الفيديو في Showcase",
-  "console.settings.modules.requirements.item.showcase_dpia": "تقييم خصوصية Showcase، توقّعه Academorix"
+  "console.settings.modules.requirements.item.showcase_dpia": "تقييم خصوصية Showcase، توقّعه Academorix",
+  "edge.page.notFound.title": "الصفحة غير موجودة",
+  "edge.page.notFound.body": "لا توجد صفحة على هذا العنوان. تحقق من العنوان وحاول مرة أخرى.",
+  "edge.page.notFound.link": "الانتقال إلى أكاديموريكس",
+  "edge.page.outage.title": "الموقع متوقف لحظات",
+  "edge.page.outage.body": "تعذّر تحميل هذه الصفحة الآن. لم يضع شيء. يُرجى المحاولة بعد دقيقة.",
+  "edge.page.outage.retry": "حاول مرة أخرى"
 }

@@ -3,6 +3,7 @@ import { ageOn } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
+import { consentDeciderAge } from "#lib/adult-consent";
 import { requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
@@ -44,7 +45,9 @@ import {
  *   unlinkAthleteLogin            take it away again (`athletes.edit`, audited)
  *   consentDecider                whether the caller is the athlete's own login, from the stored
  *                                 login (any status, any age): safety's Consent Centre and
- *                                 wearables' Footbar consent (hotfix #6, ACA-2584)
+ *                                 wearables' Footbar consent (hotfix #6, ACA-2584); and who decides
+ *                                 a consent for the athlete today (wearables' Footbar consent, R6,
+ *                                 main hotfix #4 h3): two booleans, never the birth date
  */
 
 export interface TeamSyncWire {
@@ -550,6 +553,13 @@ export interface ConsentDeciderWire {
    * known as theirs. Such a login never decides a consent as a guardian or as staff.
    */
   ownLogin: boolean;
+  /**
+   * R6 (ACA-2584; twin of main hotfix #4 h3, 2a494e4a73): a guardian's (or staff's) decision is
+   * taken: the athlete is under 18 by a readable birth date (`consentDeciderAge` "child").
+   */
+  guardianDecides: boolean;
+  /** R6: the athlete's own decision is taken: 18 or over by a readable birth date ("adult"). */
+  selfDecides: boolean;
 }
 
 /**
@@ -557,9 +567,14 @@ export interface ConsentDeciderWire {
  * (`requireConsentDecider`) and wearables' Footbar consent (`requireConsentGiver`). The caller is
  * the propagated AuthData, never a request field; tenant from it, run under RLS with the scope
  * filter off (only the tenant policy applies, no status filter). An athlete this academy doesn't
- * have (unknown, or another academy's: RLS hides it) answers false. On main the same endpoint also
- * carries two age booleans; development reads the age through its own rules (`anyAthleteUnder18`,
- * safety's copy of the birth date), so only `ownLogin` is answered here.
+ * have (unknown, or another academy's: RLS hides it) answers false.
+ *
+ * R6 (main hotfix #4 h3, 2a494e4a73): also who decides a consent for the athlete today, as main's
+ * endpoint does: the guardian while the athlete is under 18, the athlete themself from the 18th
+ * birthday, on UTC calendar days (`consentDeciderAge` in services/platform/service-kit, the rule
+ * safety's Consent Centre uses). FAILS CLOSED: an athlete this academy doesn't have, or a missing /
+ * unreadable birth date, answers false for both, so nobody's decision is taken. Two booleans; the
+ * birth date never leaves people. For wearables' Footbar connect.
  */
 export const consentDecider = api(
   { expose: false, auth: true, method: "POST", path: "/internal/people/consent-decider" },
@@ -572,7 +587,12 @@ export const consentDecider = api(
           { id: req.athleteId as never },
           { filters: { scope: false } },
         );
-        return { ownLogin: row?.userId != null && row.userId === a.userID };
+        const age = row ? consentDeciderAge(row.dateOfBirth) : "unknown";
+        return {
+          ownLogin: row?.userId != null && row.userId === a.userID,
+          guardianDecides: age === "child",
+          selfDecides: age === "adult",
+        };
       });
     }),
 );

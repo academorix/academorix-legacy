@@ -39,7 +39,7 @@ import {
   trialistConsentValid,
   trialVideoConsentWire,
 } from "../functions/trial-video-consent.function";
-import { trialistAgeOn } from "../functions/trialist-age.function";
+import { trialistAgeOn, trialistConsentAgeOn } from "../functions/trialist-age.function";
 import { auditTarget, candidateOr404, candidateView, trialReach } from "./trials.action";
 import { gate } from "../../people/functions/gate.function";
 
@@ -85,6 +85,21 @@ function refuseGuardianDecisionForAdultTrialist(dateOfBirth: string, now: Date):
       "people_trial_video_adult_trialist_decides",
       ADULT_TRIALIST_DECIDES,
     );
+}
+
+/**
+ * R6 (ACA-2584; twin of main hotfix #4, 2a494e4a73): a yes is never taken for a trialist whose birth
+ * date can't be read: who gives it (the guardian or the trialist) can't be told, so neither fits
+ * (`trialVideoConsentGiverError` on `trialistConsentAgeOn`, fails closed). Refused before anything
+ * is written or published. A refusal still goes through (it only protects the trialist).
+ */
+function refuseYesForUnreadableTrialistAge(granted: boolean, dateOfBirth: string, now: Date): void {
+  if (!granted) return;
+  const age = trialistConsentAgeOn(dateOfBirth, now);
+  if (Number.isFinite(age)) return;
+  // The giver rule's own words for an unreadable age ("... date of birth can't be read ...").
+  const why = trialVideoConsentGiverError("guardian", age);
+  if (why) throw coded.invalidArgument("people_consent_giver_invalid_input", why);
 }
 
 async function requireTrialDayOn(a: Caller): Promise<void> {
@@ -179,6 +194,8 @@ export const recordTrialVideoConsent = api(
                 "your role can't record the trial's video consent",
               );
             const now = new Date();
+            // R6 (main hotfix #4): no yes for a trialist whose age can't be read (fails closed).
+            refuseYesForUnreadableTrialistAge(req.granted, c.child.dateOfBirth, now);
             // R6: from 18 nothing at the desk is credited to the guardian: a refusal (or a paper
             // form) said to be the guardian's is refused before anything is written or published,
             // so the adult's clips are never purged on it. The trialist's own refusal, and their
@@ -471,6 +488,8 @@ export const setMyTrialVideoConsent = api(
             // guardian's yes AND no are refused before anything is written or published, so a
             // guardian's no never purges an adult trialist's clips.
             refuseGuardianDecisionForAdultTrialist(c.child.dateOfBirth, now);
+            // R6 (main hotfix #4): no yes for a trialist whose age can't be read (fails closed).
+            refuseYesForUnreadableTrialistAge(req.granted, c.child.dateOfBirth, now);
             const before = c.videoConsent ?? null;
             // R1: the guardian's own no is kept on the record over any later staff write; their
             // own yes (confirming a paper form, a pending one included, R2) clears it.

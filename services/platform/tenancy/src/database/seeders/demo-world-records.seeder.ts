@@ -158,8 +158,8 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
   const guardian = (email: string) => ctx.as(email, [["guardian", root]]);
   const day = (d: number) => new Date(ctx.now.getTime() + d * DAY).toISOString().slice(0, 10);
   const world = ctx.world;
-  // ACA-2222: where no scanner is configured (staging-gcp until its scanner is deployed) uploads
-  // are refused up front, so the file steps are skipped and counted instead of failing the area.
+  // ACA-2222: where no scanner is configured (a staging-aws whose scan bucket and secrets are not set
+  // yet) uploads are refused up front, so the file steps are skipped and counted instead of failing the area.
   const uploads = (await files.uploadsAvailable()).available;
   let filesSkipped = 0;
 

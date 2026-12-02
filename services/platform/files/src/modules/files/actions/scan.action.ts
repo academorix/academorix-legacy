@@ -28,13 +28,6 @@ import { getOrm } from "../../../database/orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "../functions/s3.function";
 import { assertFakesAllowed, fakeProviders } from "#lib/provider-mode";
 import {
-  GCP_OVERDUE_CHECK,
-  GCP_SCANNER_BY_ENV_NAME,
-  gcpScannerFor,
-  gcpScanProvider,
-  metadataIdToken,
-} from "../services/scan-gcp.service";
-import {
   scanAwsAccessKeyId as scanKeyId,
   scanAwsSecretAccessKey as scanKeySecret,
 } from "../../../infra/secrets";
@@ -44,7 +37,8 @@ import {
  *
  * A completed upload is `scanning` and sits in `scan_queue` until a verdict lands; it is never
  * downloadable before (`downloadUrl` answers failed_precondition). Two providers behind
- * `ScanProvider`:
+ * `ScanProvider` (the Google Cloud clamd provider, `scan-gcp`, was removed with Google Cloud: owner,
+ * 1 Dec, no GCP rolls; ACA-3083):
  *
  *   local     (encore run / encore test) — reads the object and answers at once, deterministically:
  *             the EICAR test string anywhere in the bytes ⇒ infected, else clean.
@@ -54,9 +48,6 @@ import {
  *             environments; 1-day expiry) that GuardDuty
  *             protects; its `GuardDutyMalwareScanStatus` tag is the verdict, read by the sweeper,
  *             then the copy is deleted. Credentials: `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey`.
- *   clamav    (production-gcp / staging-gcp, ACA-2103, `scan-gcp.ts`) — clamd on Cloud Run in the
- *             environment's own project and region reads the object itself; the backend sends only
- *             which object. Never an AWS path on Google Cloud.
  *
  * Verdicts: clean ⇒ downloadable. infected / unscannable ⇒ quarantined: the object is removed,
  * the file is never downloadable, the uploader and the academy's `audit.view` holders are
@@ -68,7 +59,7 @@ import {
 export type Verdict = "clean" | "infected" | "unscannable";
 
 export interface ScanProvider {
-  readonly name: "local" | "guardduty" | "clamav" | "fake";
+  readonly name: "local" | "guardduty" | "fake";
   /** A verdict now, or null while it is pending (GuardDuty: submitted, tag not written yet). */
   scan(objectKey: string): Promise<Verdict | null>;
 }
@@ -212,34 +203,24 @@ export function scanProvider(): ScanProvider {
   if (scanOverride) return scanOverride;
   const env = envConfig().name;
   if (env === "local" || env === "test" || fakeProviders()) return localProvider;
-  const { name, cloud } = appMeta().environment;
-  return scanProviderFor(name, cloud);
+  return scanProviderFor(appMeta().environment.name);
 }
 
 /**
- * A deployed environment's provider. Google Cloud (any GCP environment, and the GCP environment
- * names on any cloud) scans with clamd in its own region and never takes the AWS path: the
- * GuardDuty provider and the ScanAws* secrets are not used there. Other environments keep
- * GuardDuty, whose bucket and region come from the exact environment name.
+ * A deployed environment's provider: GuardDuty, whose bucket and region come from the exact
+ * environment name (SCAN_BUCKET_BY_ENV_NAME). AWS only (ACA-3083): an environment without a bucket
+ * there, the retired Google Cloud names included, has no target, so its files stay `scanning`.
  */
-export function scanProviderFor(envName: string, cloud: string): ScanProvider {
-  if (cloud === "gcp" || Object.hasOwn(GCP_SCANNER_BY_ENV_NAME, envName))
-    return gcpScanProvider(() => gcpScannerFor(envName), {
-      fetch: (input, init) => fetch(input, init),
-      idToken: (audience) => metadataIdToken(audience),
-      generation: async (key) => (await careFiles.attrs(key)).version ?? null,
-    });
+export function scanProviderFor(envName: string): ScanProvider {
   return guardDutyProvider(() => scanTarget(envName));
 }
 
 /**
- * Whether a deployed environment has a scanner at all (ACA-2192). Google Cloud: a clamd URL for
- * the exact environment name, in its own region. Elsewhere: the GuardDuty scan-staging bucket and
- * both ScanAws* secrets. Fail-closed: an unknown name has none.
+ * Whether a deployed environment has a scanner at all (ACA-2192): the GuardDuty scan-staging bucket
+ * for the exact environment name and both ScanAws* secrets. Fail-closed: an unknown name, or a
+ * retired Google Cloud one (ACA-3083), has none.
  */
-export function scannerConfiguredFor(envName: string, cloud: string): boolean {
-  if (cloud === "gcp" || Object.hasOwn(GCP_SCANNER_BY_ENV_NAME, envName))
-    return gcpScannerFor(envName) !== null;
+export function scannerConfiguredFor(envName: string): boolean {
   return scanTarget(envName) !== null;
 }
 
@@ -264,8 +245,7 @@ export function scanAvailable(): boolean {
   if (scanOverride) return true;
   const env = envConfig().name;
   if (env === "local" || env === "test" || fakeProviders()) return true;
-  const { name, cloud } = appMeta().environment;
-  return scannerConfiguredFor(name, cloud);
+  return scannerConfiguredFor(appMeta().environment.name);
 }
 
 /** The refusal's English words; the clients show `error.code.files_scanning_unavailable`. */
@@ -281,7 +261,6 @@ export const GUARDDUTY_OVERDUE_CHECK =
 
 /** What the overdue alert tells the on-call to check, in the words of the provider that scans (ACA-2150). */
 export function overdueCheck(provider: ScanProvider["name"]): string {
-  if (provider === "clamav") return GCP_OVERDUE_CHECK;
   if (provider === "guardduty") return GUARDDUTY_OVERDUE_CHECK;
   return "the in-process scan (local / test / preview) did not settle the file: check the files service logs";
 }
@@ -840,7 +819,7 @@ export const refuseStuckScanFiles = api(
 /**
  * Whether this environment accepts uploads at all (`scanAvailable`, ACA-2222). The demo-world
  * seed asks before its file steps and skips them, with a logged count, where it answers false
- * (staging-gcp until its scanner is deployed), so staging can be reseeded. Internal only.
+ * (an environment whose scanner is not configured yet), so staging can be reseeded. Internal only.
  */
 export const uploadsAvailable = api(
   { expose: false, method: "GET", path: "/internal/files/uploads-available" },

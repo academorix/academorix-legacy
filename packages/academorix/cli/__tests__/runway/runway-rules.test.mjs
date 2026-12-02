@@ -477,10 +477,9 @@ test("A4: an account of the wrong provider for the kind", () => {
   assert.deepEqual(r.errors, [], "the right provider passes");
 });
 
-test("A4: an Encore environment may name a gcp account only when the root lists it for that environment", () => {
-  const onGcp = (listed) => (m) => {
+test("A4: AWS only, an Encore environment never names a gcp account (owner 1 Dec: no GCP rolls; ACA-3083)", () => {
+  const onGcp = (m) => {
     m.root.accounts["gcp-prod"] = { provider: "gcp", purpose: "production in Doha" };
-    if (listed) m.root.environments.production.gcp = ["gcp-prod"];
     m.root.regions.data.special.push("me-central1");
     m.api.environments.production = {
       trigger: "dispatch",
@@ -490,16 +489,14 @@ test("A4: an Encore environment may name a gcp account only when the root lists 
       approval: "approve-production",
     };
   };
-  let r = check(onGcp(true));
-  assert.deepEqual(r.errors, [], "Encore Cloud deploying into a listed gcp project passes");
-  assert.deepEqual(only(r.warnings, "A5"), [], "a gcp-hosted production is not the legacy path");
-  r = check(onGcp(false));
+  let r = check(onGcp);
   assert.ok(
     has(
       r.errors,
       "A4",
-      /environments\.production\.account "gcp-prod" is a gcp account, but the root's environments\.production\.gcp does not list it/,
+      /environments\.production\.account "gcp-prod" belongs to gcp, but a encore-service-group environment here runs on encore/,
     ),
+    "Encore Cloud deploying into a gcp project is refused",
   );
   r = check((m) => {
     m.root.accounts["gcp-prod"] = { provider: "gcp", purpose: "production in Doha" };
@@ -507,16 +504,11 @@ test("A4: an Encore environment may name a gcp account only when the root lists 
   });
   assert.ok(
     has(r.errors, "A4", /staging\.account "gcp-prod" belongs to gcp, but .* runs on cloudflare/),
-    "only an Encore environment may name a gcp account",
+    "no other environment may name a gcp account either",
   );
-  r = check((m) => (m.root.environments.production.gcp = ["ks"]));
-  assert.ok(
-    has(
-      r.errors,
-      "A3",
-      /environments\.production\.gcp names account "ks", which accounts does not define as a gcp account/,
-    ),
-  );
+  // The root can no longer list Google Cloud projects per environment: the schema refuses the key.
+  r = check((m) => (m.root.environments.production.gcp = ["gcp-prod"]));
+  assert.ok(has(r.errors, "R0", /runway\.yaml: .*gcp/), JSON.stringify(r.errors));
 });
 
 test("A5: Encore Cloud staging and production warn, and turn into errors after errorAfter", () => {

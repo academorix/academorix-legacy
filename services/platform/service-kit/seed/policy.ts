@@ -6,10 +6,10 @@
  *   local (`encore run`, `encore test`)      yes          yes                 yes
  *   Encore "development" environment         yes          yes                 no
  *   preview (Encore "ephemeral", per PR)     yes          yes                 no
- *   staging (exactly "staging-gcp" or        yes          yes                 no
- *     "staging-aws", whatever its type;
- *     plain "staging" and every other
- *     "staging-*" are refused)
+ *   staging (exactly "staging-aws",          yes          yes                 no
+ *     whatever its type; plain "staging",
+ *     the retired "staging-gcp" and every
+ *     other "staging-*" are refused)
  *   production, and anything else            NEVER        NEVER               no
  *
  * OWNER DECISIONS (2026-10-04):
@@ -58,25 +58,21 @@ export type SeedKind = "demo" | "test-academy";
 export const STAGING_ENVIRONMENT = "staging";
 
 /**
- * The ONLY staging environments that may be seeded and wiped, by EXACT name (ACA-2016, CTO ruling
- * 24 Nov): `staging-gcp` (Google Cloud) and `staging-aws` (for later). Plain `staging` (Encore
- * Cloud's old environment, awaiting deletion) is NOT on the list. Never a prefix match: a look-alike
- * (`staging-gcp-2`, `staging-eu`, `staging-prod`) is refused, so a mistyped or new environment
- * cannot become seedable by resembling staging. Fictional data only.
+ * The ONLY staging environment that may be seeded and wiped, by EXACT name (ACA-2016, CTO ruling
+ * 24 Nov; AWS only since the owner's 1 Dec ruling, no GCP rolls, ACA-3083): `staging-aws`. Plain
+ * `staging` (Encore Cloud's old environment) and the retired `staging-gcp` are NOT on the list. Never
+ * a prefix match: a look-alike (`staging-aws-2`, `staging-eu`, `staging-prod`) is refused, so a
+ * mistyped or new environment cannot become seedable by resembling staging. Fictional data only.
  */
-export const STAGING_SEED_ENVIRONMENTS: readonly string[] = ["staging-gcp", "staging-aws"];
+export const STAGING_SEED_ENVIRONMENTS: readonly string[] = ["staging-aws"];
 
 /**
- * The production names, spelled out (CTO ruling 24 Nov): `isProduction` also catches any `prod-*` /
- * `production-*` name and any production-typed environment outside the staging family, but these
- * four are named so a test can prove each is refused.
+ * The production names, spelled out (CTO ruling 24 Nov; AWS only since 1 Dec, ACA-3083):
+ * `isProduction` also catches any other `prod-*` / `production-*` name (the retired
+ * `production-gcp` included) and any production-typed environment outside the staging family, but
+ * these three are named so a test can prove each is refused.
  */
-export const PRODUCTION_ENVIRONMENTS: readonly string[] = [
-  "prod",
-  "production-aws",
-  "production",
-  "production-gcp",
-];
+export const PRODUCTION_ENVIRONMENTS: readonly string[] = ["prod", "production-aws", "production"];
 
 const norm = (s: string) => s.trim().toLowerCase();
 
@@ -85,7 +81,7 @@ export const isStaging = (env: SeedEnvironment): boolean =>
   STAGING_SEED_ENVIRONMENTS.includes(norm(env.name));
 
 /**
- * `staging` or any `staging-*` (staging-gcp, staging-aws, the old `staging`, a re-created
+ * `staging` or any `staging-*` (staging-aws, the retired staging-gcp, the old `staging`, a re-created
  * staging-eu …): the staging family. Used to keep such an environment out of production when Encore
  * types it "production", and out of the development and preview rules below. Membership of the
  * family grants nothing: seeding keys on the exact names in STAGING_SEED_ENVIRONMENTS (isStaging).
@@ -143,7 +139,7 @@ export function openDevSeedAllowed(env: SeedEnvironment): boolean {
   return localCloud && localType && !isStagingFamily(env) && !isProduction(env);
 }
 
-/** A reset's typed confirmation must name the environment it wipes (`{ "confirm": "staging-gcp" }`). */
+/** A reset's typed confirmation must name the environment it wipes (`{ "confirm": "staging-aws" }`). */
 export function resetConfirmed(env: SeedEnvironment, confirm: string | undefined): boolean {
   return !!confirm && norm(confirm) === norm(env.name) && norm(env.name) !== "";
 }

@@ -2533,9 +2533,9 @@ test("staging EAS Update with a passing gate: published to the staging channel, 
       `UPDATE published sha=${SHA} platform=android profile=staging channel=staging group=${UPDATE_GROUP} version=1.1.0`,
     ),
   );
-  const list = JSON.parse(readFileSync(callList(r, "staging-gcp"), "utf8"));
+  const list = JSON.parse(readFileSync(callList(r, "staging-aws"), "utf8"));
   assert.deepEqual([list.client, list.version, list.sha], ["mobile", "1.1.0", SHA]);
-  assert.match(r.log, /CLIENT CALLS recorded .* env=staging-gcp version=1\.1\.0/);
+  assert.match(r.log, /CLIENT CALLS recorded .* env=staging-aws version=1\.1\.0/);
   assert.deepEqual(sentinelHits(r), []);
   assert.deepEqual(readdirSync(r.work), [".academorix-mobile-build.lock"]);
   // The gate refuses: nothing published.
@@ -2585,7 +2585,7 @@ test("production EAS Update with a valid approval: published to production, the 
     r.log,
     new RegExp(`EAS-UPDATE APPROVAL consumed issue=#5151 approver=Owner-Login .* sha=${SHA}`),
   );
-  assert.ok(existsSync(callList(r, "production-gcp")));
+  assert.ok(existsSync(callList(r, "production-aws")));
   logText = r.log;
   // The same /approve again (its use is in the tool's log, or in the deploy tool's): refused.
   for (const where of ["mobile", "deploy"]) {
@@ -2619,7 +2619,7 @@ test("--update: only the release profiles, never with --check or version expecta
   }
   const build = run([SHA, "android", "production"]);
   assert.equal(build.status, 0, build.stderr);
-  assert.ok(existsSync(callList(build, "production-gcp")), build.log);
+  assert.ok(existsSync(callList(build, "production-aws")), build.log);
   assert.match(
     calls(build, "api-calls")[0],
     new RegExp(

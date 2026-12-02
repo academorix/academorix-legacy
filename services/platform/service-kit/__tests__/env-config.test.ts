@@ -620,38 +620,18 @@ describe("WhatsApp public ids and template sync", () => {
   });
 });
 
-describe("vision GPU jobs (ACA-2506): public ids from the Terraform config, staging-gcp only", () => {
-  const vision = (p: string) =>
-    readFileSync(new URL(`../../../../infra/gcp-vision/${p}`, import.meta.url), "utf8");
-
-  it("staging-gcp names academorix-staging's GPU job; production and every other name stay empty", () => {
-    expect(Object.keys(VIDEO_GPU_JOBS_BY_ENV_NAME)).toEqual(["staging-gcp"]);
-    expect(VIDEO_GPU_JOBS_BY_ENV_NAME["staging-gcp"]).toEqual({
-      project: "academorix-staging",
-      projectNumber: "689451457252",
-      job: "academorix-vision-gpu",
-    });
+describe("vision GPU jobs (ACA-2506): none, Google Cloud is retired (owner 1 Dec: no GCP rolls; ACA-3083)", () => {
+  it("no environment names a Cloud Run GPU job: the retired staging-gcp entry is gone, AWS has none", () => {
+    expect(VIDEO_GPU_JOBS_BY_ENV_NAME).toEqual({});
     for (const name of [
+      "staging-gcp",
+      "production-gcp",
+      "staging-aws",
+      "production-aws",
       "production",
       "prod",
-      "production-aws",
-      "production-gcp",
       "staging",
-      "staging-aws",
     ])
       expect(Object.hasOwn(VIDEO_GPU_JOBS_BY_ENV_NAME, name)).toBe(false);
-  });
-
-  it("the ids are the Terraform config's: the staging tfvars project and gpu.tf's job name", () => {
-    const ids = VIDEO_GPU_JOBS_BY_ENV_NAME["staging-gcp"]!;
-    expect(vision("envs/staging.tfvars")).toMatch(
-      new RegExp(`^project\\s+= "${ids.project}"$`, "m"),
-    );
-    expect(vision("gpu.tf")).toMatch(new RegExp(`^\\s+gpu_job_name\\s+= "${ids.job}"$`, "m"));
-    // the project number is academorix-staging's (confirmed in GCP 28 Nov, CTO); it is also the prefix of
-    // the staging OAuth clients (same project)
-    const c = configFor("staging", "https://staging.api.academorix.com");
-    expect(c.signIn.google.startsWith(`${ids.projectNumber}-`)).toBe(true);
-    expect(c.calendar.google.startsWith(`${ids.projectNumber}-`)).toBe(true);
   });
 });

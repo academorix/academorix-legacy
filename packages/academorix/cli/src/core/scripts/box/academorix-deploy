@@ -8,11 +8,11 @@
 #
 # staging-launch mode (owner yes in the Operator session, 25 Nov 2026): the SHA must be the tip of a hub branch launch/*
 # and have /work/state/quickcheck-ok/<sha> (written by the Operator after typecheck/lint/gitleaks/migrations/api-inventory
-# passed, box-only payload exemptions noted inside). No box-green, no verified file. Logged "UNTESTED LAUNCH". staging-gcp only.
+# passed, box-only payload exemptions noted inside). No box-green, no verified file. Logged "UNTESTED LAUNCH". staging-aws only.
 #
 # Gates (all must hold; any failure deploys nothing):
-#   1. environment is "staging" (Encore env staging-gcp); the *-launch modes below follow their own rules, and
-#      production-launch / frontends-production-launch target production-gcp (owner 25 Nov, see "Production" below);
+#   1. environment is "staging" (Encore env staging-aws); the *-launch modes below follow their own rules, and
+#      production-launch / frontends-production-launch target production-aws (owner 1 Dec: no GCP rolls; ACA-3083);
 #   2. <sha> is the full 40-hex SHA of the hub's main tip (/work/git/academorix.git refs/heads/main);
 #   3. <sha> is a 2-parent "Merge pull request #n" whose 2nd parent H has /work/state/train/verified/H
 #      (written by the HoE) and the merge tree equals line 1 of that file (the main-watch rule);
@@ -25,14 +25,14 @@
 # this tool, /usr/local/lib/academorix-deploy/encore-login) logs in with the box deploy identity
 # (/etc/academorix-deploy/infisical.env, 0400 academorix-deploy) and hands ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET from
 # Infisical <staging|prod>:/box/deploy in the project academorix-box-deploy (not academorix-legacy) to the rollout
-# subshell only: staging-gcp reads `staging`, production-gcp reads `prod`, so production has its own Encore login.
+# subshell only: staging-aws reads `staging`, production-aws reads `prod`, so production has its own Encore login.
 # The same folder holds DEPLOY_GUARD_TOKEN, which only packages/academorix/cli/src/core/scripts/box/deploy-guard-env reads.
 # Never printed, logged, written or passed on a command line.
 #
 # Deploy split (owner yes "split", FIG-88, 30 Nov 2026; Refs ACA-2928): two front-end targets that do NOT wait for
 # the backend-match guard below, each behind its own gate. Every other front-end target keeps that guard unchanged.
 #   frontends-staging-launch <sha> frontends-only     STAGING: every Cloudflare front end + the edge Worker
-#       (the wrapper's all, sites, then edge) without a backend deploy (e.g. Google Cloud down). Still needs
+#       (the wrapper's all, sites, then edge) without a backend deploy (e.g. the backend's cloud down). Still needs
 #       /work/state/quickcheck-ok/<sha> and the tip of a hub branch launch/*, AND the API-compatibility gate (w2,
 #       below) against the staging backend currently deployed. Manual or staging-autodeploy (its launch/staging-auto-*
 #       branches count since w2: the autodeploy may use it when, and only when, the gate passes). Logs a WARNING when
@@ -44,7 +44,7 @@
 #       API gate against the production backend, and the owner's approval marker for frontends-only (used once).
 #   frontends-production-launch <sha> edge-maintenance   PRODUCTION only: the edge Worker alone (academorix-edge,
 #       deploy only, no route step), the one production piece that may deploy without its backend version: it
-#       carries ACA-2928's maintenance switch. Needs every production gate (launch tip, quick check, Doha region)
+#       carries ACA-2928's maintenance switch. Needs every production gate (launch tip, quick check, UAE region)
 #       AND the owner's GitHub Environment approval marker (see check_approval below), used once.
 # API-compatibility gate (deploy split w2, CTO ~20:45Z 30 Nov 2026, FIG-88; Refs ACA-2928). After every successful
 # backend rollout this tool stores that release's API inventory (apps/e2e/src/__tests__/api/inventory.json at the sha: every
@@ -56,7 +56,7 @@
 # Anything missing or changed: refused, each call named (method + path + service.endpoint + what differs). No
 # recorded backend, no stored inventory or no installed gate: refused (fail closed). A backend rolled before this
 # tool stored inventories gets one with
-#   academorix-deploy store-api-inventory <sha> <staging-gcp|production-gcp>
+#   academorix-deploy store-api-inventory <sha> <staging-aws|production-aws>
 # which stores it only when <sha> IS that environment's last successful rollout in the deploy log.
 # The gate in the other direction (deploy split w3, owner "sort all cases", CTO ~20:55Z 30 Nov 2026, FIG-88; Refs
 # ACA-2928; the case matrix is apps/academorix/docs/src/internal/standards/deploy-cases.md). Before every BACKEND roll (staging, staging-launch,
@@ -102,13 +102,13 @@ GATE=$LIB/api-compat-gate.mjs; INV_DIR=$STATE/deploy/api-inventory; PROD_FO_FLAG
 CLIENT_FILE=packages/academorix/api/src/core/generated/academorix-client.ts; INVENTORY_FILE=apps/e2e/src/__tests__/api/inventory.json
 # Deploy split w3: the deployed clients' call lists, the production switch of the backend gates, the migrations.
 CALLS_DIR=$STATE/deploy/client-calls; PROD_BG_FLAG=$ETC/production-backend-gate; MIGRATIONS=':(glob)services/**/migrations/**'
-APP=academorix-xt52; ENCORE_ENV=staging-gcp; API=https://api.encore.dev
+APP=academorix-xt52; ENCORE_ENV=staging-aws; API=https://api.encore.dev
 DRY="${DRY_RUN:-0}"
 mkdir -p "$STATE/deploy"
 log(){ echo "$(date -u +%FT%TZ) $(id -un) $*" | tee -a "$LOG"; }
 die(){ log "REFUSED $*"; exit 1; }
 case "$ENV_NAME" in staging|staging-launch|frontends-staging-launch|production-launch|frontends-production-launch|store-api-inventory) ;; *) die "unknown mode '${ENV_NAME}'";; esac
-PROD=0; case "$ENV_NAME" in production-launch|frontends-production-launch) PROD=1; ENCORE_ENV=production-gcp;; esac
+PROD=0; case "$ENV_NAME" in production-launch|frontends-production-launch) PROD=1; ENCORE_ENV=production-aws;; esac
 INF_ENV=$([ $PROD = 1 ] && echo prod || echo staging)  # the Infisical environment of this Encore environment's login
 # read-11 follow-up (25 Nov): a frontends mode with no target must never fall through to a backend rollout.
 case "$ENV_NAME" in frontends-*) [ -n "$FE_TARGET" ] && [ "$FE_TARGET" != --dry-run ] || die "$ENV_NAME needs a target (all|sites|edge|everything|seed|seed-review|frontends-only|edge-maintenance)";; esac
@@ -120,7 +120,8 @@ case "$ENV_NAME:$FE_TARGET" in
   frontends-staging-launch:edge-maintenance) die "edge-maintenance is production only (on staging, frontends-only or edge deploys the edge)";;
 esac
 # Production (owner 25 Nov 2026 ~02:00Z, Operator session: "yes, deploy the launch branch to production now: backend,
-# frontends and workers, untested, rollback to fc4ede79 if needed"). Region must be the owner's choice: me-central1 (Doha).
+# frontends and workers, untested, rollback to fc4ede79 if needed"). Region must be the owner's choice: AWS me-central-1 (UAE); Google Cloud is
+# retired (owner 1 Dec: no GCP rolls; ACA-3083), so production is production-aws only.
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "need the full 40-hex SHA (got '${SHA}')"
 exec 9>"$LOCK"; flock -n 9 || die "another deploy is running"
 G="git -c safe.directory=$H -C $H"
@@ -134,7 +135,7 @@ last_ok() { [ -r "$LOG" ] || return 0; awk -v e="$1" '$3=="ROLLOUT" && $4=="star
 store_inventory() {
   local s="$1" e="$2" d f part n sum
   d="$INV_DIR/$e"; f="$d/$s.json"; part="$d/.$s.json.part"
-  [[ "$s" =~ ^[0-9a-f]{40}$ ]] && [[ "$e" =~ ^(staging|production)-gcp$ ]] || { log "API INVENTORY WARNING not stored: bad sha or environment"; return 1; }
+  [[ "$s" =~ ^[0-9a-f]{40}$ ]] && [[ "$e" =~ ^(staging|production)-aws$ ]] || { log "API INVENTORY WARNING not stored: bad sha or environment"; return 1; }
   mkdir -p "$d" || { log "API INVENTORY WARNING $e $s: cannot create $d"; return 1; }
   if ! $G show "$s:$INVENTORY_FILE" >"$part" 2>/dev/null; then
     rm -f -- "$part"; log "API INVENTORY WARNING $e $s: $INVENTORY_FILE is not in $s; front-end-only deploys against this backend are refused"; return 1
@@ -149,7 +150,7 @@ store_inventory() {
 }
 if [ "$ENV_NAME" = store-api-inventory ]; then
   ENCORE_ENV="${3:-}"
-  [[ "$ENCORE_ENV" =~ ^(staging|production)-gcp$ ]] || die "store-api-inventory <sha> <staging-gcp|production-gcp> (got '${ENCORE_ENV}')"
+  [[ "$ENCORE_ENV" =~ ^(staging|production)-aws$ ]] || die "store-api-inventory <sha> <staging-aws|production-aws> (got '${ENCORE_ENV}')"
   last=$(last_ok "$ENCORE_ENV")
   [ "$last" = "$SHA" ] || die "store-api-inventory: $SHA is not the last successful $ENCORE_ENV backend rollout in $LOG (that is ${last:-none}); only the deployed backend's inventory is stored"
   [ "$DRY" = 1 ] && { log "DRY-RUN: would store the API inventory of $SHA for $ENCORE_ENV"; exit 0; }
@@ -174,8 +175,11 @@ grep -q "accepted ${SHA:0:10} " "$MW" || die "main-watch has not accepted ${SHA:
 grep -q " $head2 DONE" "$BG" || die "no box-green DONE for PR head $head2 in $BG"
 log "GATES OK staging $SHA (PR head ${head2:0:10}, tree ${tree:0:10}, '$msg')"
 fi
-scan_gcp=scan-gcp # the file sits at three places over the commits a deploy can name: its own folder, the module layout, the kind suffix
-if [ $PROD = 1 ]; then reg=$( ($G show "$SHA:services/platform/files/src/modules/files/services/$scan_gcp.service.ts" 2>/dev/null || $G show "$SHA:services/platform/files/src/modules/files/services/$scan_gcp.ts" 2>/dev/null || $G show "$SHA:services/platform/files/$scan_gcp.ts" 2>/dev/null) | grep -oE '"production-gcp": "[a-z0-9-]+"' | grep -oE '[a-z0-9-]+"$' | tr -d '"'); [ "$reg" = me-central1 ] || die "production-gcp region at $SHA is '$reg', not me-central1 (Doha)"; log "PRODUCTION region check: production-gcp = $reg (Doha) OK"; fi
+# Production region check (ACA-3083): production-aws's scan-staging bucket region, read from the release itself, must be
+# AWS me-central-1 (UAE). The table sits in the files service's scan action (SCAN_BUCKET_BY_ENV_NAME); a release
+# without the production-aws entry, or with another region, is refused.
+scan_file=services/platform/files/src/modules/files/actions/scan.action.ts
+if [ $PROD = 1 ]; then reg=$($G show "$SHA:$scan_file" 2>/dev/null | grep -oE '"production-aws": \{ bucket: "[a-z0-9-]+", region: "[a-z0-9-]+" \}' | grep -oE 'region: "[a-z0-9-]+"' | grep -oE '"[a-z0-9-]+"' | tr -d '"'); [ "$reg" = me-central-1 ] || die "production-aws region at $SHA is '$reg', not me-central-1 (UAE)"; log "PRODUCTION region check: production-aws = $reg (UAE) OK"; fi
 # The owner's GitHub Environment approval marker for a production split target, edge-maintenance (ACA-2928) or, once
 # its switch is on, frontends-only (w2). approve-production.yml opens the issue
 # "Approve production: <workflow> <sha> <what>"; once an approver's /approve closed it, the person relaying it (Lukas

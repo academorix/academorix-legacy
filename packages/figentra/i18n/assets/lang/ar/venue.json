@@ -99,7 +99,7 @@
   "console.venueEditor.clearSelection": "إلغاء التحديد",
   "console.venueEditor.describe.tab": "صف المكان",
   "console.venueEditor.describe.title": "صِف منشأتك",
-  "console.venueEditor.describe.hint": "اكتب ما هو موجود وحجمه التقريبي. يرسم Academorix AI خطة أولى لتراجعها. لا يتغيّر شيء حتى تضغط «استخدم هذه المسوّدة».",
+  "console.venueEditor.describe.hint": "اكتب ما هو موجود وحجمه التقريبي. يرسم أكاديموريكس AI خطة أولى لتراجعها. لا يتغيّر شيء حتى تضغط «استخدم هذه المسوّدة».",
   "console.venueEditor.describe.label": "وصف المنشأة",
   "console.venueEditor.describe.placeholder": "قطعة أرض بمساحة 80 × 50 مترًا فيها ملعب كرة قدم وملعبا بادل ونادٍ…",
   "console.venueEditor.describe.example": "قطعة أرض بمساحة 80 × 50 مترًا. ملعب كرة قدم كامل بقياس 60 × 40 مترًا، وبجانبه ملعبا بادل، ونادٍ من طابقين: في الطابق الأرضي الاستقبال وغرف تبديل الملابس، وفوقه شرفة للمشاهدة. البوابة في الجهة الجنوبية.",

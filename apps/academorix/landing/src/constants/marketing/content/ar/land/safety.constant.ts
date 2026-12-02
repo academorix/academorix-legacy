@@ -38,12 +38,12 @@ export const STRINGS: Record<string, string> = {
     "المالية ترى الفوترة لا الملاحظات الطبية. والمدربون يرون رياضييهم لا الأكاديمية كلها.",
   "AI drafts are listed too": "مسودات الذكاء الاصطناعي تُسجل أيضاً",
   "If Academorix AI drafted something from your child's records, that use appears here as well.":
-    "إذا أعد ذكاء أكاديموريكس مسودة من سجلات طفلك، يظهر هذا الاستخدام هنا أيضاً.",
+    "إذا أعد أكاديموريكس AI مسودة من سجلات طفلك، يظهر هذا الاستخدام هنا أيضاً.",
   "No consent, no photo shared": "لا موافقة، لا صورة تُشارك",
   "Photos, video, medical sharing, marketing and Academorix AI are separate switches, each with its history. No answer means no.":
-    "الصور والفيديو ومشاركة المعلومات الطبية والتسويق وذكاء أكاديموريكس مفاتيح منفصلة، ولكل منها سجله. غياب الرد يعني لا.",
+    "الصور والفيديو ومشاركة المعلومات الطبية والتسويق وأكاديموريكس AI مفاتيح منفصلة، ولكل منها سجله. غياب الرد يعني لا.",
   "The consents page in the console: for four athletes, whether photos, video, medical sharing, marketing and Academorix AI are granted, withdrawn or not given.":
-    "صفحة الموافقات في لوحة التحكم: لأربعة رياضيين، هل الصور والفيديو ومشاركة المعلومات الطبية والتسويق وذكاء أكاديموريكس ممنوحة أو مسحوبة أو لم تُعط.",
+    "صفحة الموافقات في لوحة التحكم: لأربعة رياضيين، هل الصور والفيديو ومشاركة المعلومات الطبية والتسويق وأكاديموريكس AI ممنوحة أو مسحوبة أو لم تُعط.",
   "Consent is a switch per purpose, opt-in, with its history.":
     "الموافقة مفتاح لكل غرض، بالاختيار الحر، مع سجلها.",
   "Checked before anything is shared": "تُفحص قبل مشاركة أي شيء",
@@ -148,7 +148,7 @@ export const STRINGS: Record<string, string> = {
   "Own replies and reminders": "ردود وتذكيرات خاصة به",
   "A guardian copied on staff messages until 18": "ولي أمر مضاف إلى رسائل الموظفين حتى سن 18",
   "Age bands are defaults. Each academy can adjust them to match local law. Academorix AI is never used for an athlete under 18.":
-    "الفئات العمرية قيم افتراضية. تستطيع كل أكاديمية تعديلها بما يوافق القانون المحلي. ولا يُستخدم ذكاء أكاديموريكس أبداً مع رياضي دون 18 عاماً.",
+    "الفئات العمرية قيم افتراضية. تستطيع كل أكاديمية تعديلها بما يوافق القانون المحلي. ولا يُستخدم أكاديموريكس AI أبداً مع رياضي دون 18 عاماً.",
   "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Google Cloud in Doha, Qatar, it never feeds analytics, and families can take it or erase it.":
     "سجل الطفل يحمل ما تحتاجه الأكاديمية لإدارة الحصة بأمان، ولا شيء غيره. البيانات الشخصية مستضافة على Google Cloud في الدوحة، قطر، ولا تغذي التحليلات أبداً، ويمكن للعائلات أخذها أو محوها.",
   Kept: "محفوظ",

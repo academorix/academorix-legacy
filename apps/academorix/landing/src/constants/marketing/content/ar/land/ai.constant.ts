@@ -40,10 +40,10 @@ const enPacks = SIDEKICK_PACK_IDS.map((id, i) =>
 
 export const STRINGS: Record<string, string> = {
   "Academorix AI: built for the people who coach kids":
-    "ذكاء أكاديموريكس: ذكاء اصطناعي لمن يدرّبون الأطفال",
+    "أكاديموريكس AI: ذكاء اصطناعي لمن يدرّبون الأطفال",
   "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, and a person decides what happens next.":
-    "يقرأ ذكاء أكاديموريكس ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخصات واقتراحات. كل إجابة مسودة قابلة للتعديل، ويقرر شخص ما يحدث بعدها.",
-  "Academorix AI · On every plan": "ذكاء أكاديموريكس · في كل الخطط",
+    "يقرأ أكاديموريكس AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخصات واقتراحات. كل إجابة مسودة قابلة للتعديل، ويقرر شخص ما يحدث بعدها.",
+  "Academorix AI · On every plan": "أكاديموريكس AI · في كل الخطط",
   "What comes out": "ما الذي يخرج منه",
   "The Assistant answering which U12 Girls families have not paid for November: three families, AED 1,125.00 in total, with the records it read listed as sources and a draft reminder that waits for approval":
     "المساعد يجيب عن العائلات في فريق بنات تحت 12 سنة التي لم تدفع رسوم نوفمبر: ثلاث عائلات بإجمالي AED 1,125.00، مع السجلات التي قرأها مدرجة كمصادر ومسودة تذكير تنتظر الموافقة",
@@ -63,7 +63,7 @@ export const STRINGS: Record<string, string> = {
   "Before a draft reaches a screen it is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.":
     "قبل أن تصل المسودة إلى الشاشة تُفحص بحثاً عن مصطلحات صحية أو متعلقة بحماية الأطفال لم ترد في الطلب، وعن أي تقييم لطفل أو ترتيب له بين غيره، وللتأكد من سلامة اللغة. والمسودة التي لا تجتاز الفحص تُحجب.",
   "Academorix AI stays off until an owner or admin turns it on, and they can set a monthly allowance. Limits per person and per academy keep use predictable.":
-    "يبقى ذكاء أكاديموريكس متوقفاً حتى يفعّله مالك أو مدير، ويمكنهما تحديد رصيد شهري. وتُبقي الحدود لكل شخص ولكل أكاديمية الاستخدام تحت السيطرة.",
+    "يبقى أكاديموريكس AI متوقفاً حتى يفعّله مالك أو مدير، ويمكنهما تحديد رصيد شهري. وتُبقي الحدود لكل شخص ولكل أكاديمية الاستخدام تحت السيطرة.",
   "Monthly AI credits by plan, and an optional lower cap":
     "نقاط ذكاء اصطناعي شهرية حسب الخطة، وسقف أقل اختياري",
   "Each output is an editable draft, labelled as AI-generated, that a person checks. Here they are by the people who use them.":
@@ -113,10 +113,10 @@ export const STRINGS: Record<string, string> = {
   "Consent and data use": "الموافقة واستخدام البيانات",
   "A yes for every child it reads": "موافقة لكل طفل يقرأ سجلاته",
   "Academorix AI only works with a child's records when their guardian has said yes, or the athlete has from 18. An athlete under 18 never gets an Assistant of their own.":
-    "لا يعمل ذكاء أكاديموريكس مع سجلات طفل إلا إذا وافق ولي أمره، أو وافق الرياضي نفسه من سن 18. ولا يحصل الرياضي دون 18 سنة على مساعد خاص به أبداً.",
+    "لا يعمل أكاديموريكس AI مع سجلات طفل إلا إذا وافق ولي أمره، أو وافق الرياضي نفسه من سن 18. ولا يحصل الرياضي دون 18 سنة على مساعد خاص به أبداً.",
   "Consent per child": "موافقة لكل طفل",
   "A child's data reaches Academorix AI only with a current yes in the Consent Centre. No decision means no.":
-    "لا تصل بيانات الطفل إلى ذكاء أكاديموريكس إلا بموافقة سارية في مركز الموافقات. وغياب القرار يعني الرفض.",
+    "لا تصل بيانات الطفل إلى أكاديموريكس AI إلا بموافقة سارية في مركز الموافقات. وغياب القرار يعني الرفض.",
   "Not for athletes under 18": "ليس للرياضيين دون 18 سنة",
   "An athlete under 18 gets no Assistant of their own. Coaches and guardians may still use it, with the family's yes.":
     "لا يحصل الرياضي دون 18 سنة على مساعد خاص به. ويمكن للمدرّبين وأولياء الأمور استخدامه مع موافقة الأسرة.",
@@ -166,15 +166,15 @@ export const STRINGS: Record<string, string> = {
   Chapters: "الفصول",
   // Page
   "Academorix AI: assistant, agents and video for academies":
-    "ذكاء أكاديموريكس: المساعد والوكلاء والفيديو للأكاديميات",
+    "أكاديموريكس AI: المساعد والوكلاء والفيديو للأكاديميات",
   "How Academorix AI works at a sports academy: what it reads, what it removes, what it prepares and what it never does. A person approves what is saved or sent.":
-    "كيف يعمل ذكاء أكاديموريكس في أكاديمية رياضية: ما يقرؤه، وما يزيله، وما يجهّزه، وما لا يفعله أبداً. ويعتمد شخصٌ ما يُحفظ أو يُرسل.",
+    "كيف يعمل أكاديموريكس AI في أكاديمية رياضية: ما يقرؤه، وما يزيله، وما يجهّزه، وما لا يفعله أبداً. ويعتمد شخصٌ ما يُحفظ أو يُرسل.",
 
   // Hero
   "From the final whistle to the morning brief": "من صافرة النهاية إلى موجز الصباح",
   "Follow one training session through Academorix AI: what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do. A person approves anything that is saved or sent.":
-    "تابع حصة تدريبية واحدة عبر ذكاء أكاديموريكس: ما يقرؤه، وما يزيله قبل أن يغادر أي شيء، وما يجهّزه بحلول الصباح، وما لن يفعله أبداً. ويعتمد شخصٌ كل ما يُحفظ أو يُرسل.",
-  "Academorix AI in each sport": "ذكاء أكاديموريكس في كل رياضة",
+    "تابع حصة تدريبية واحدة عبر أكاديموريكس AI: ما يقرؤه، وما يزيله قبل أن يغادر أي شيء، وما يجهّزه بحلول الصباح، وما لن يفعله أبداً. ويعتمد شخصٌ كل ما يُحفظ أو يُرسل.",
+  "Academorix AI in each sport": "أكاديموريكس AI في كل رياضة",
   "Pause the slides": "إيقاف الشرائح مؤقتاً",
   "Play the slides": "تشغيل الشرائح",
   "Tuesday, 18:40. The under-11s finish training.": "الثلاثاء، 18:40. فريق تحت 11 سنة يُنهي تدريبه.",
@@ -187,7 +187,7 @@ export const STRINGS: Record<string, string> = {
   "Lina's week, for her family": "أسبوع لينا، لعائلتها",
   "3 of 3 sessions this week. Next: Saturday at 09:00, pool 1.":
     "3 من 3 حصص هذا الأسبوع. الحصة التالية: السبت الساعة 09:00، المسبح 1.",
-  "Weekly summary · written by Academorix AI": "ملخّص أسبوعي · كتبه ذكاء أكاديموريكس",
+  "Weekly summary · written by Academorix AI": "ملخّص أسبوعي · كتبه أكاديموريكس AI",
   "Monday, 17:30. Kata practice in the dojo.": "الاثنين، 17:30. تمرين الكاتا في الدوجو.",
   "Assessment wording for Hana": "صياغة تقييم هناء",
   "Suggested from Coach Yusuf's notes, on the karate scale. He decides what is saved.":
@@ -210,9 +210,9 @@ export const STRINGS: Record<string, string> = {
   "See it at work": "شاهده أثناء العمل",
 
   // The journey
-  "Academorix AI at work": "ذكاء أكاديموريكس أثناء العمل",
+  "Academorix AI at work": "أكاديموريكس AI أثناء العمل",
   "Scroll through one academy week with Academorix AI: what it reads, what it prepares, what it sees and what it never does.":
-    "مرِّر عبر أسبوع واحد في أكاديمية مع ذكاء أكاديموريكس: ما يقرؤه، وما يجهّزه، وما يراه، وما لا يفعله أبداً.",
+    "مرِّر عبر أسبوع واحد في أكاديمية مع أكاديموريكس AI: ما يقرؤه، وما يجهّزه، وما يراه، وما لا يفعله أبداً.",
   Cases: "الحالات",
   "Pause the cases": "إيقاف الحالات مؤقتاً",
   "Play the cases": "تشغيل الحالات",
@@ -247,7 +247,7 @@ export const STRINGS: Record<string, string> = {
   "Three layers that can only narrow: the academy's limits, the person's role, their own choices":
     "ثلاث طبقات لا يمكنها إلا التضييق: حدود الأكاديمية، ودور الشخص، واختياراته هو",
   "Athletes under 18 do not use Academorix AI themselves":
-    "الرياضيون دون 18 عاماً لا يستخدمون ذكاء أكاديموريكس بأنفسهم",
+    "الرياضيون دون 18 عاماً لا يستخدمون أكاديموريكس AI بأنفسهم",
   "Staff whose only roles are medical or safeguarding get no AI":
     "الموظفون الذين تقتصر أدوارهم على الشؤون الطبية أو الحماية لا يحصلون على أي ذكاء اصطناعي",
   "Removed before it leaves": "يُزال قبل أن يغادر",
@@ -458,7 +458,7 @@ export const STRINGS: Record<string, string> = {
   Switches: "المفاتيح",
   "On and off, part by part": "تشغيل وإيقاف، جزءاً جزءاً",
   "One switch turns Academorix AI off for the whole academy. Smaller switches turn off one part, such as scheduled briefs or billing answers for families. Everything else keeps working.":
-    "مفتاح واحد يوقف ذكاء أكاديموريكس للأكاديمية كلها. ومفاتيح أصغر توقف جزءاً واحداً، مثل الموجزات المجدولة أو إجابات الفوترة للعائلات. ويستمر كل شيء آخر في العمل.",
+    "مفتاح واحد يوقف أكاديموريكس AI للأكاديمية كلها. ومفاتيح أصغر توقف جزءاً واحداً، مثل الموجزات المجدولة أو إجابات الفوترة للعائلات. ويستمر كل شيء آخر في العمل.",
   "An owner or admin reads a short notice before switching AI on":
     "يقرأ المالك أو المدير إشعاراً قصيراً قبل تفعيل الذكاء الاصطناعي",
   "Separate switches for chat, billing answers, Coach Studio, scheduled briefs, on-screen help and guides":
@@ -487,7 +487,7 @@ export const STRINGS: Record<string, string> = {
     "طلبات الذكاء الاصطناعي تعالجها Anthropic في الولايات المتحدة، وهي الاستثناء الوحيد",
   "Match video analysed on our own servers": "يُحلَّل فيديو المباريات على خوادمنا",
   Never: "أبداً",
-  "What Academorix AI never does": "ما لا يفعله ذكاء أكاديموريكس أبداً",
+  "What Academorix AI never does": "ما لا يفعله أكاديموريكس AI أبداً",
   "It never reads safeguarding or medical records or the text of messages. It never decides anything about a child. It never looks at faces. It never acts without a press.":
     "لا يقرأ سجلات الحماية أو السجلات الطبية أو نص الرسائل أبداً. ولا يقرّر أي شيء بشأن طفل أبداً. ولا ينظر إلى الوجوه أبداً. ولا يتصرّف أبداً دون ضغطة.",
   "No safeguarding, medical, injury or incident records":
@@ -576,7 +576,7 @@ export const STRINGS: Record<string, string> = {
   "08:02 Sidekick read the fixture and the replies (ids only)":
     "08:02 قرأ Sidekick بيانات المباراة والردود (المعرّفات فقط)",
   "Family access log: Academorix AI read attendance for Coach Omar":
-    "سجل وصول العائلة: قرأ ذكاء أكاديموريكس الحضور للمدرّب عمر",
+    "سجل وصول العائلة: قرأ أكاديموريكس AI الحضور للمدرّب عمر",
 
   // Stage: vision
   "Bibs 7": "الصدريات 7",
@@ -650,7 +650,7 @@ export const STRINGS: Record<string, string> = {
   "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.":
     "نعم. كل ميزة ذكاء اصطناعي في هذه الصفحة جزء من كل خطة منذ اليوم الأول. يقرأ المالك أو المدير إشعاراً قصيراً ويفعّلها للأكاديمية، ويستطيع إيقافها في أي وقت.",
   "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.":
-    "ذكاء أكاديموريكس هو المساعد في قلب لوحة التحكم: اسأله عن أكاديميتك، أو أخبره بما يجب فعله. هو يقترح وأنت توافق. تابع حصة تدريبية واحدة لترى ما يقرؤه، وما يزيله قبل أن يغادر أي شيء، وما يجهّزه بحلول الصباح، وما لن يفعله أبداً.",
+    "أكاديموريكس AI هو المساعد في قلب لوحة التحكم: اسأله عن أكاديميتك، أو أخبره بما يجب فعله. هو يقترح وأنت توافق. تابع حصة تدريبية واحدة لترى ما يقرؤه، وما يزيله قبل أن يغادر أي شيء، وما يجهّزه بحلول الصباح، وما لن يفعله أبداً.",
   "At the heart of the console": "في قلب لوحة التحكم",
   "Ask it, or tell it what to do": "اسأله، أو أخبره بما يجب فعله",
   "The Assistant sits at the heart of the console. Ask it about your academy, or tell it what to do: it proposes, you approve.":

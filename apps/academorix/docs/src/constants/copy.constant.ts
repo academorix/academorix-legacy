@@ -237,7 +237,7 @@ export const COPY: Record<Lang, HelpCopy> = {
       open: "اسأل المساعد",
       askRow: "اسأل المساعد، من صفحات المساعدة فقط",
       asking: "تسأل عن",
-      byline: "كتبه Academorix AI من مركز المساعدة",
+      byline: "كتبه أكاديموريكس AI من مركز المساعدة",
       thinking: "نبحث في صفحات المساعدة…",
       fromPages: "من هذه الصفحات",
       source: (n, title) => `المصدر ${n}: صفحة في مركز المساعدة، ${title}`,

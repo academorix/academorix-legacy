@@ -498,7 +498,7 @@ export const STRINGS: Record<string, string> = {
     "يرى أولياء الأمور الإصابة ومرحلة العودة إلى اللعب والقيد، ويوافقون على كل عودة في تطبيق العائلة. وتبقى الملاحظات السريرية لدى الطاقم الطبي.",
   "Where is the data stored?": "أين تُخزَّن البيانات؟",
   "Personal data, health records included, is hosted on Google Cloud in Doha, Qatar. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.":
-    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، على Google Cloud في الدوحة، قطر. ولا تُرسَل السجلات الصحية إلى ذكاء أكاديموريكس أبداً، فلا ينطبق عليها استثناؤه الوحيد، وهو المعالجة في الاتحاد الأوروبي أو الولايات المتحدة.",
+    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، على Google Cloud في الدوحة، قطر. ولا تُرسَل السجلات الصحية إلى أكاديموريكس AI أبداً، فلا ينطبق عليها استثناؤه الوحيد، وهو المعالجة في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Show your medical team": "اعرض على فريقك الطبي",
   "We walk your medical staff through a profile, a clearance and a return to play on a practice academy.":
     "نأخذ طاقمك الطبي في جولة على ملف طبي وتصريح وعودة إلى اللعب في أكاديمية تدريبية.",
@@ -577,7 +577,7 @@ export const STRINGS: Record<string, string> = {
   "Consent centre": "مركز الموافقات",
   "Your yes and no, in one place": "موافقتك ورفضك، في مكان واحد",
   "Photos, marketing, medical sharing and Academorix AI each have their own switch. Change one and the academy's system follows at once, with a record of who answered and when.":
-    "للصور والتسويق والمشاركة الطبية وذكاء أكاديموريكس مفتاح لكل منها. غيّر أحدها فيتبعك نظام الأكاديمية فوراً، مع سجل بمن أجاب ومتى.",
+    "للصور والتسويق والمشاركة الطبية وأكاديموريكس AI مفتاح لكل منها. غيّر أحدها فيتبعك نظام الأكاديمية فوراً، مع سجل بمن أجاب ومتى.",
   "No photo consent: your child is blurred in team photos":
     "دون موافقة على الصور: يظهر طفلك مموّهاً في صور الفريق",
   "No marketing to children, ever; offers go only to adults who said yes":
@@ -587,7 +587,7 @@ export const STRINGS: Record<string, string> = {
   "Every yes and no in one place, with who answered and when.":
     "كل موافقة ورفض في مكان واحد، مع من أجاب ومتى.",
   "The family app's consent centre for one child: photos off, marketing off, medical sharing on, Academorix AI not given, and registration consents with who answered and when.":
-    "مركز الموافقات في تطبيق العائلة لطفل واحد: الصور متوقفة، والتسويق متوقف، والمشاركة الطبية مفعّلة، وذكاء أكاديموريكس لم تُمنح، وموافقات التسجيل مع من أجاب ومتى.",
+    "مركز الموافقات في تطبيق العائلة لطفل واحد: الصور متوقفة، والتسويق متوقف، والمشاركة الطبية مفعّلة، وأكاديموريكس AI لم تُمنح، وموافقات التسجيل مع من أجاب ومتى.",
   "Photos of Zayd: off until you say yes": "صور زيد: متوقفة حتى توافق",
   "Also in the family app": "في تطبيق العائلة أيضاً",
   "Everything else the week needs": "كل ما يحتاجه الأسبوع",
@@ -623,7 +623,7 @@ export const STRINGS: Record<string, string> = {
     "أنت، والطاقم الطبي في الأكاديمية، ومدرّب طفلك أثناء مناوبته في حصة مع طفلك، من 30 دقيقة قبلها إلى 30 دقيقة بعدها. كل فتح يُسجَّل ويُعرض لك في التطبيق. ولا ترى العائلات تفاصيل أطفال آخرين أبداً.",
   "Where is our data kept?": "أين تُحفظ بياناتنا؟",
   "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو ذكاء أكاديموريكس: إذا فعّلته أكاديميتك ومنحت موافقتك لطفلك، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو أكاديموريكس AI: إذا فعّلته أكاديميتك ومنحت موافقتك لطفلك، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Athletes follow their own card, rated from real assessments, set goals with their coach and see their week, with accounts their academy turns on and a guardian in the loop for younger athletes.":
     "يتابع الرياضيون بطاقتهم الخاصة المقيَّمة من اختبارات حقيقية، ويضعون الأهداف مع مدرّبهم ويرون أسبوعهم، بحسابات تفعّلها أكاديميتهم، ومعهم وليّ أمر للأصغر سناً.",
   "Feedback you can finally see: your own card, rated from real assessments. Goals you set with your coach. Your week in one calendar. Your academy turns athlete accounts on, and a guardian stays in the loop for younger athletes.":
@@ -967,7 +967,7 @@ export const STRINGS: Record<string, string> = {
     "تحتفظ كل مدرسة بفصولها وإجازاتها، ويرى كل مدرّب المدارس والفصول التي يقدّمها فقط.",
   "Where is pupil data stored?": "أين تُخزَّن بيانات التلاميذ؟",
   "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو ذكاء أكاديموريكس: عندما تفعّله الأكاديمية، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو أكاديموريكس AI: عندما تفعّله الأكاديمية، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Run a swim school: lanes and sets by level, personal best times from every gala and level badges families can follow.":
     "أدِر مدرسة سباحة: مسارات ومجموعات حسب المستوى، وأفضل الأوقات الشخصية من كل بطولة، وشارات مستويات تتابعها العائلات.",
   "A laminated lane plan that's wrong by week three. Plan the pool by lane and level, record times from every gala, and sign off skills so families see the next badge coming.":

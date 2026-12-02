@@ -108,7 +108,7 @@ export const STRINGS: Record<string, string> = {
   "Answers in plain language": "إجابات بلغة بسيطة",
   "One thing to work on next": "أمر واحد للعمل عليه لاحقاً",
   "A weekly digest, EN or AR": "ملخّص أسبوعي، بالعربية أو الإنجليزية",
-  "Explore Academorix AI": "استكشف ذكاء أكاديموريكس",
+  "Explore Academorix AI": "استكشف أكاديموريكس AI",
   AED: "AED",
   "Why switch": "لماذا الانتقال",
   "Academorix vs the usual toolkit": "أكاديموريكس مقابل الأدوات المعتادة",

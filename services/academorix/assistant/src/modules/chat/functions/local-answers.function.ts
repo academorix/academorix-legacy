@@ -12,7 +12,7 @@ import type { AssistantLocale } from "../../capabilities/functions/capabilities.
 export const CANT_HELP: Record<AssistantLocale, string> = {
   en: "Academorix AI can't help with health, injury or safeguarding questions. Please contact the academy directly.",
   // DRAFT for native read
-  ar: "لا يستطيع ذكاء Academorix الاصطناعي المساعدة في الأسئلة المتعلقة بالصحة أو الإصابات أو حماية الأطفال. يُرجى التواصل مع الأكاديمية مباشرة.",
+  ar: "لا يستطيع أكاديموريكس AI المساعدة في الأسئلة المتعلقة بالصحة أو الإصابات أو حماية الأطفال. يُرجى التواصل مع الأكاديمية مباشرة.",
   // DRAFT for native read
   ru: "ИИ Academorix не может помочь с вопросами о здоровье, травмах или защите детей. Пожалуйста, обратитесь в академию напрямую.",
 };

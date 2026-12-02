@@ -1,7 +1,7 @@
 /** The site assistant "Ask Academorix AI" (siteSettings.helpChat, board LandHelpChat). See `../index.ts`. */
 export const STRINGS: Record<string, string> = {
-  "Ask Academorix AI": "اسأل ذكاء أكاديموريكس",
-  "Opening Ask Academorix AI": "جارٍ فتح اسأل ذكاء أكاديموريكس",
+  "Ask Academorix AI": "اسأل أكاديموريكس AI",
+  "Opening Ask Academorix AI": "جارٍ فتح اسأل أكاديموريكس AI",
   "Questions about Academorix": "أسئلة عن أكاديموريكس",
   "Close the help chat": "إغلاق محادثة المساعدة",
   "Ask about the product, pricing, AI or safety. Answers come from our public pages only, never from any academy's records.":
@@ -15,8 +15,8 @@ export const STRINGS: Record<string, string> = {
   "Ask another question": "اطرح سؤالًا آخر",
   Ask: "اسأل",
   "You asked": "سألت",
-  "Academorix AI is answering": "يُجيب ذكاء أكاديموريكس",
-  "Written by Academorix AI from our public pages": "كتبه ذكاء أكاديموريكس من صفحاتنا العامة",
+  "Academorix AI is answering": "يُجيب أكاديموريكس AI",
+  "Written by Academorix AI from our public pages": "كتبه أكاديموريكس AI من صفحاتنا العامة",
   "Answered here, without AI": "أُجيب هنا، دون ذكاء اصطناعي",
   "Answer drawn from our English pages": "مصدر الإجابة صفحاتنا باللغة الإنجليزية",
   "Something went wrong. Please try again in a moment.": "حدث خطأ. يُرجى المحاولة بعد قليل.",
@@ -24,7 +24,7 @@ export const STRINGS: Record<string, string> = {
     "طرحت أسئلة كثيرة. يُرجى المحاولة بعد ساعة أو التواصل معنا.",
   "Try again in an hour": "حاول مرة أخرى بعد ساعة",
   "Ask Academorix AI is switched off for now. Our team will answer you instead.":
-    "خدمة اسأل ذكاء أكاديموريكس متوقفة حاليًا. سيجيبك فريقنا بدلًا منها.",
+    "خدمة اسأل أكاديموريكس AI متوقفة حاليًا. سيجيبك فريقنا بدلًا منها.",
   "Switched off for now": "متوقفة حاليًا",
   "Contact us": "تواصل معنا",
   "Don't share personal details. For anything about a child, contact the academy.":

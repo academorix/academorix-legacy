@@ -18,6 +18,15 @@ Runbook: `apps/academorix/docs/src/internal/runbooks/edge.md`.
 5. **Deploys go through CI** (`.github/workflows/frontends.yml`, job `edge`): staging on push to main,
    production by the owner's approval.
 
+6. **The edge's own pages are generated, never written by hand** (ACA-3025). The words are the `edge.page.*` keys of
+   `@academorix/i18n` (all fifteen languages; add a key to every catalogue, then run `pnpm --filter @academorix/edge gen:pages`),
+   the look is the brand tokens (`tokens.css`: light and dark, the surface ladder, one lime action, system font fallbacks, no
+   web-font fetch), the drawing is the brand illustration set. All of it is bundled at build time into
+   `src/functions/edge-pages.generated.ts` (`scripts/gen-edge-pages.mjs`; `lint` runs it with `--check`); the Worker reads no
+   database and fetches nothing at runtime. The language pick is one helper, `src/functions/language.function.ts`. No colour
+   literal in a hand-written source (`src/__tests__/edge-pages.test.ts`). The sites Worker's cold-cache outage words
+   (`apps/sites/sites/src/content/outage/words.json`) are generated from the same keys (`scripts/gen-outage-words.mjs`).
+
 ## PII
 
 | Data | Where | Notes |

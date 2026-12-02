@@ -10,6 +10,14 @@
 - Never import from `services/` or `apps/`.
 - Per-module catalogs (backlog 11.10, in progress): `defineMessages(ns, …)` + `createMessageRegistry()` lazy-load `assets/lang/<lang>/<namespace>.json`; `scripts/split-catalogs.mjs --write` does the split. Until consumers move, the flat `assets/lang/<lang>.json` stays the source of truth.
 
+## Edge page keys (`edge.page.*`, ACA-3025)
+
+The Cloudflare edge Worker's own pages (unknown-host 404, outage) read the `edge.page.*` keys, in all fifteen languages. They
+are not looked up at runtime: `workers/platform/edge/scripts/gen-edge-pages.mjs` bundles ONLY those keys into the Worker at
+build time (a drift check runs in the edge's `lint` and tests), and `apps/sites/sites/scripts/gen-outage-words.mjs` generates the
+sites Worker's cold-cache outage words from `edge.page.outage.*`. Change one of these texts here, then run `gen:pages` in the edge
+and `node scripts/gen-outage-words.mjs` in the sites app. A new `edge.page.*` key needs all fifteen catalogues.
+
 ## Hosting texts in the newer languages (ACA-2125, ACA-2624)
 
 A text whose English says where academy data is hosted or processed (it names Doha, or it is one of

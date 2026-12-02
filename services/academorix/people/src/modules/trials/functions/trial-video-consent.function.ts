@@ -1,5 +1,4 @@
 import {
-  ageOn,
   trialVideoConsentState,
   trialVideoConsentValid,
   trialVideoPaperPending,
@@ -10,6 +9,7 @@ import { can } from "#lib/authz";
 import type { Caller } from "../../athletes/services/access.service";
 import type { TeamRef, TrialCandidateEntity } from "../../../database/entities/entities";
 import type { TrialVideoConsentWire } from "../../people/functions/wire.function";
+import { trialistAgeOn } from "./trialist-age.function";
 
 /*
  * Trial-day video consent on the trial registration (video.trialDay; DPIA video §15). Pure helpers
@@ -28,7 +28,7 @@ export function recordsVideoConsent(a: Caller, t: Pick<TeamRef, "scopePath">): b
 
 /** Whether this trialist's footage may be used today (their age on `now`). */
 export function trialistConsentValid(c: TrialCandidateEntity, now: Date): boolean {
-  return trialVideoConsentValid(c.videoConsent ?? null, ageOn(c.child.dateOfBirth, now));
+  return trialVideoConsentValid(c.videoConsent ?? null, trialistAgeOn(c.child.dateOfBirth, now));
 }
 
 /**
@@ -37,7 +37,7 @@ export function trialistConsentValid(c: TrialCandidateEntity, now: Date): boolea
  * state that deletes) or missing.
  */
 export function trialistConsentState(c: TrialCandidateEntity, now: Date): TrialVideoConsentState {
-  return trialVideoConsentState(c.videoConsent ?? null, ageOn(c.child.dateOfBirth, now));
+  return trialVideoConsentState(c.videoConsent ?? null, trialistAgeOn(c.child.dateOfBirth, now));
 }
 
 export function trialVideoConsentWire(

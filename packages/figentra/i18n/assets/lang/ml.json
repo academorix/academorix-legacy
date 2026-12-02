@@ -7549,5 +7549,11 @@
   "console.settings.webhooks.api.helper": "പബ്ലിക് API ഉപയോഗിച്ച് നിർമ്മിക്കുക. ഓരോ കോളിനും പകർത്താൻ തയ്യാറായ അഭ്യർഥന റഫറൻസിലുണ്ട്; ഒരു API കീ ഉപയോഗിക്കുക.",
   "console.settings.webhooks.api.open": "API റഫറൻസ് തുറക്കുക",
   "console.settings.webhooks.api.events": "വെബ്ഹുക്ക് ഇവന്റുകൾ",
-  "console.settings.webhooks.api.base": "API അടിസ്ഥാന വിലാസം"
+  "console.settings.webhooks.api.base": "API അടിസ്ഥാന വിലാസം",
+  "edge.page.notFound.title": "പേജ് കണ്ടെത്തിയില്ല",
+  "edge.page.notFound.body": "ഈ വിലാസത്തിൽ Academorix പേജ് ഒന്നുമില്ല. വിലാസം പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
+  "edge.page.notFound.link": "Academorix-ലേക്ക് പോകുക",
+  "edge.page.outage.title": "ഈ സൈറ്റ് അല്പനേരത്തേക്ക് ഇടവേളയിലാണ്",
+  "edge.page.outage.body": "ഈ പേജ് ഇപ്പോൾ ലോഡ് ചെയ്യാൻ കഴിയുന്നില്ല. ഒന്നും നഷ്ടപ്പെട്ടിട്ടില്ല. ദയവായി ഒരു മിനിറ്റിനു ശേഷം വീണ്ടും ശ്രമിക്കുക.",
+  "edge.page.outage.retry": "വീണ്ടും ശ്രമിക്കുക"
 }

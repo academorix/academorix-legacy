@@ -67,6 +67,7 @@ import {
   lockAcademy,
   type ConfirmationRow,
 } from "./dsl-store";
+import { dslRefusalReplayOn } from "./dsl-refusal-flag";
 import { opsConfirmersOf, opsNamesOf } from "./dsl-ops-roster";
 import { getOrm } from "../../../database/orm";
 import { ownerRankOn } from "./owner-rank-flag";
@@ -131,6 +132,8 @@ export type GuardResult =
       confirmationId: string;
       /** Academy-wide owners who may confirm it (the people in it left out). */
       confirmers: string[];
+      /** ACA-2911: the request was already waiting (reused), so the owners were told before. */
+      reused: boolean;
     };
 
 /**
@@ -172,7 +175,8 @@ export async function guardDslGrant(
   if (check.kind === "confirmed") return check;
   const excluded = excludedConfirmers({ ...input, nominations: facts.nominations, ownerGrants });
   const confirmers = [...facts.owners].filter((id) => !excluded.has(id));
-  if (check.waitingId) return { kind: "refused", confirmationId: check.waitingId, confirmers };
+  if (check.waitingId)
+    return { kind: "refused", confirmationId: check.waitingId, confirmers, reused: true };
   const id = newPublicId("dslConfirmation");
   await em.execute(
     `INSERT INTO dsl_grant_confirmations
@@ -191,7 +195,7 @@ export async function guardDslGrant(
       confirmationExpiresAt(input.now),
     ],
   );
-  return { kind: "refused", confirmationId: id, confirmers };
+  return { kind: "refused", confirmationId: id, confirmers, reused: false };
 }
 
 /**
@@ -244,6 +248,10 @@ export async function refuseForConfirmation(
     ],
     idempotencyKey,
   });
+  // ACA-2911 (`iam.dslRefusalReplay`): a retry of a refusal (same key or not) that finds its request
+  // still waiting does not tell the owners a second time. `idempotent()` never stores a refusal
+  // (the callback throws), so the retry runs again; only the notice is held back.
+  if (r.reused && (await dslRefusalReplayOn())) throw confirmRequired();
   const names = await namesOf([input.subject]);
   await sendIntents(
     (req, o) => notifications.emitIntents(req, o),

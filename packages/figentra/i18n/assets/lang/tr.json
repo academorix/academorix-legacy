@@ -35037,5 +35037,11 @@
   "console.settings.modules.requirements.item.person_registry": "Academorix kişi kaydı",
   "console.settings.modules.requirements.item.mediaday_dpia": "Medya günü gizlilik değerlendirmesi, Academorix tarafından imzalı",
   "console.settings.modules.requirements.item.showcase_renderer": "Showcase video motoru",
-  "console.settings.modules.requirements.item.showcase_dpia": "Showcase gizlilik değerlendirmesi, Academorix tarafından imzalı"
+  "console.settings.modules.requirements.item.showcase_dpia": "Showcase gizlilik değerlendirmesi, Academorix tarafından imzalı",
+  "edge.page.notFound.title": "Sayfa bulunamadı",
+  "edge.page.notFound.body": "Bu adreste bir Academorix sayfası yok. Adresi kontrol edip tekrar deneyin.",
+  "edge.page.notFound.link": "Academorix'e git",
+  "edge.page.outage.title": "Bu site kısa bir ara veriyor",
+  "edge.page.outage.body": "Bu sayfayı şu anda yükleyemiyoruz. Hiçbir şey kaybolmadı. Lütfen bir dakika sonra tekrar deneyin.",
+  "edge.page.outage.retry": "Tekrar dene"
 }

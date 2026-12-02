@@ -7,7 +7,7 @@ export const STRINGS: Record<string, string> = {
   // Hero and plan picker
   "A bill you can read first": "فاتورة تقرؤها قبل أن تبدأ",
   "Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start {{plan:trial.days}} days of every Pro feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.":
-    "التسعير لكل مقعد يحوّل كل مدرّب جديد وكل شهر مزدحم إلى مفاجأة. خطط Academorix تختلف بالحجم فقط: حرّك المؤشر، شاهد الفاتورة، ثم ابدأ {{plan:trial.days}} يوما بكل مزايا خطة Pro. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور، وموقعا إلكترونيا للأكاديمية.",
+    "التسعير لكل مقعد يحوّل كل مدرّب جديد وكل شهر مزدحم إلى مفاجأة. خطط أكاديموريكس تختلف بالحجم فقط: حرّك المؤشر، شاهد الفاتورة، ثم ابدأ {{plan:trial.days}} يوما بكل مزايا خطة Pro. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور، وموقعا إلكترونيا للأكاديمية.",
   "No card needed": "لا حاجة إلى بطاقة",
   "No setup fee": "بلا رسوم إعداد",
   "No VAT charged": "دون ضريبة القيمة المضافة",
@@ -85,7 +85,7 @@ export const STRINGS: Record<string, string> = {
     "بطاقة تتشكّل بحسب كل رياضة، ولوحات للحصص والتكتيك.",
   "Your academy website": "موقع أكاديميتك",
   "Built from your teams and times, with Powered by Academorix in the footer.":
-    "يُبنى من فرقك ومواعيدك، مع عبارة Powered by Academorix في التذييل.",
+    "يُبنى من فرقك ومواعيدك، مع عبارة Powered by أكاديموريكس في التذييل.",
   "Messages and notices": "الرسائل والإشعارات",
   "A guardian is copied on every thread between staff and an athlete under 18.":
     "يُضاف ولي الأمر في نسخة من كل محادثة بين الموظفين ورياضي دون 18 سنة.",
@@ -147,7 +147,7 @@ export const STRINGS: Record<string, string> = {
   "Your console and family sign-up page at an address you own.":
     "لوحة التحكم وصفحة تسجيل العائلات على عنوان تملكه.",
   "No Powered by Academorix on your site, widgets, sign-in page and emails. Your own fonts.":
-    "بلا عبارة Powered by Academorix في موقعك وأدواتك وصفحة الدخول والرسائل. وبخطوطك أنت.",
+    "بلا عبارة Powered by أكاديموريكس في موقعك وأدواتك وصفحة الدخول والرسائل. وبخطوطك أنت.",
   "Your own app in the App Store and Google Play, with your name and icon.":
     "تطبيقك الخاص في App Store وGoogle Play، باسمك وأيقونتك.",
   "See every add-on and compare plans": "شاهد كل الإضافات وقارن الخطط",
@@ -159,7 +159,7 @@ export const STRINGS: Record<string, string> = {
   "Any plan": "أي خطة",
   "{{price:addon.white_label.pro}} a month": "{{price:addon.white_label.pro}} في الشهر",
   "From Pro: no Powered by Academorix. Included on Business and Enterprise.":
-    "من خطة Pro: بلا Powered by Academorix. ومشمولة في خطتي Business وEnterprise.",
+    "من خطة Pro: بلا Powered by أكاديموريكس. ومشمولة في خطتي Business وEnterprise.",
   "Business, Enterprise": "Business، Enterprise",
   "Pro or higher": "خطة Pro أو أعلى",
   // An add-on off sale (the Ads connector, CTO 28 Nov): no price and nothing to buy.
@@ -187,7 +187,7 @@ export const STRINGS: Record<string, string> = {
   "yearly price agreed": "السعر السنوي بالاتفاق",
   "Monthly prices; yearly billing charges {{plan:plans.annual_months|word}} months for twelve":
     "الأسعار شهرية؛ والفوترة السنوية تحتسب {{plan:plans.annual_months|word}} أشهر عن اثني عشر",
-  "No VAT charged on Academorix plans": "لا نحتسب ضريبة القيمة المضافة على خطط Academorix",
+  "No VAT charged on Academorix plans": "لا نحتسب ضريبة القيمة المضافة على خطط أكاديموريكس",
   "Dinar and rial prices show three decimals, as they are charged":
     "أسعار الدينار والريال تظهر بثلاث خانات عشرية كما تُحاسَب",
 
@@ -214,7 +214,7 @@ export const STRINGS: Record<string, string> = {
   // Questions
   "Before you choose": "قبل أن تختار",
   "No VAT is charged on Academorix plans. What families pay you shows VAT where it applies, in the app and on every invoice.":
-    "لا تُحتسب ضريبة القيمة المضافة على خطط Academorix. أما ما تدفعه العائلات لك فتظهر فيه الضريبة حيث تنطبق، في التطبيق وعلى كل فاتورة.",
+    "لا تُحتسب ضريبة القيمة المضافة على خطط أكاديموريكس. أما ما تدفعه العائلات لك فتظهر فيه الضريبة حيث تنطبق، في التطبيق وعلى كل فاتورة.",
   "What happens after the free trial?": "ماذا يحدث بعد التجربة المجانية؟",
   "The trial runs for {{plan:trial.days}} days on Pro, with no card. We remind you on day {{plan:trial.reminder_1}} and day {{plan:trial.reminder_2}}. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.":
     "تستمر التجربة {{plan:trial.days}} يوما على خطة Pro، دون بطاقة. نذكّرك في اليوم {{plan:trial.reminder_1}} واليوم {{plan:trial.reminder_2}}. وإن لم تختر خطة تتحول الأكاديمية إلى القراءة فقط: لا يُحذف شيء، وتبقى ميزات السلامة تعمل.",
@@ -223,7 +223,7 @@ export const STRINGS: Record<string, string> = {
     "تستمر الأكاديمية في العمل. يُحسب الرياضيون في أكثر أيام الشهر ازدحاما، وما يصل إلى {{plan:plans.tolerance_pct}}% فوق عدد رياضيي خطتك مجاني. وبعد ذلك يكلّف كل رياضي {{price:plan.starter.overage}} أو {{amount:plan.pro.overage}} أو {{amount:plan.business.overage}} أو {{amount:plan.enterprise.overage}} في الشهر، حسب الخطة. وتتوقف التجربة المجانية عند {{plan:pro.athletes}} رياضي، فتختار خطة لإضافة المزيد.",
   "Is VAT included?": "هل ضريبة القيمة المضافة مشمولة؟",
   "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT. What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.":
-    "لا نحتسب الضريبة: شركة Figentra Technologies FZ-LLC غير مسجّلة في ضريبة القيمة المضافة، ولذلك لا يتضمن أي سعر أو خطة أو إضافة من Academorix ضريبة. وما تدفعه العائلات لأكاديميتك يتبع وضع أكاديميتك الضريبي، ويظهر في التطبيق وعلى كل فاتورة.",
+    "لا نحتسب الضريبة: شركة Figentra Technologies FZ-LLC غير مسجّلة في ضريبة القيمة المضافة، ولذلك لا يتضمن أي سعر أو خطة أو إضافة من أكاديموريكس ضريبة. وما تدفعه العائلات لأكاديميتك يتبع وضع أكاديميتك الضريبي، ويظهر في التطبيق وعلى كل فاتورة.",
   "Can we change plan later?": "هل يمكننا تغيير الخطة لاحقا؟",
   "What is the card fee on family payments?": "ما رسوم البطاقة على مدفوعات العائلات؟",
   "Which currencies can we pay in?": "بأي عملات يمكننا الدفع؟",
@@ -232,12 +232,12 @@ export const STRINGS: Record<string, string> = {
   "Tell us your sports, branches and size. We set up a practice academy with them and show you what you would pay.":
     "أخبرنا برياضاتك وفروعك وحجمك. نجهّز لك أكاديمية تجريبية بها ونريك ما ستدفعه.",
   "Own domain {{price:addon.own_domain.starter}} a month, on every plan. No VAT on Academorix prices.":
-    "النطاق الخاص {{price:addon.own_domain.starter}} في الشهر، في كل خطة. ولا ضريبة قيمة مضافة على أسعار Academorix.",
+    "النطاق الخاص {{price:addon.own_domain.starter}} في الشهر، في كل خطة. ولا ضريبة قيمة مضافة على أسعار أكاديموريكس.",
 
   // Add-ons and plans compared
   "Add-ons and plans compared": "مقارنة الإضافات والخطط",
   "Every Academorix add-on with one price, the same on this page, in the console and on your invoice. Estimate your month and compare every plan. No VAT charged.":
-    "كل إضافة من Academorix بسعر واحد، هو نفسه في هذه الصفحة وفي لوحة التحكم وعلى فاتورتك. قدّر شهرك وقارن بين كل الخطط. دون ضريبة القيمة المضافة.",
+    "كل إضافة من أكاديموريكس بسعر واحد، هو نفسه في هذه الصفحة وفي لوحة التحكم وعلى فاتورتك. قدّر شهرك وقارن بين كل الخطط. دون ضريبة القيمة المضافة.",
   Breadcrumb: "مسار التنقل",
   "Every extra, one honest price": "كل إضافة، بسعر واحد صريح",
   "Hidden extras are how a cheap plan gets expensive. Plans differ by size. Everything else is an add-on with a single price, the same on this page, in the console and on your invoice, and higher plans include more of them.":
@@ -251,7 +251,7 @@ export const STRINGS: Record<string, string> = {
   "{{price:addon.payroll.pro}} a month, on your next invoice":
     "{{price:addon.payroll.pro}} في الشهر، في فاتورتك القادمة",
   "Emails come from an address at your domain instead of via Academorix.":
-    "تصل الرسائل من عنوان على نطاقك بدل أن تمرّ عبر Academorix.",
+    "تصل الرسائل من عنوان على نطاقك بدل أن تمرّ عبر أكاديموريكس.",
   "Messages to families from your academy's own number.":
     "رسائل إلى العائلات من رقم أكاديميتك نفسه.",
   "SMS sender name": "اسم مرسل الرسائل النصية",
@@ -425,7 +425,7 @@ export const STRINGS: Record<string, string> = {
   "Chat, 1 working day": "محادثة، خلال يوم عمل",
   "Priority, same day": "أولوية، في اليوم نفسه",
   "No VAT is charged on Academorix prices. Usage above an allowance is billed monthly at the price shown in the console. The card fee is on top of the card provider's own fee.":
-    "لا تُحتسب ضريبة القيمة المضافة على أسعار Academorix. ويُحاسَب الاستخدام الذي يتجاوز الحصة شهريا بالسعر المعروض في لوحة التحكم. ورسوم البطاقة فوق رسوم مزوّد البطاقة نفسه.",
+    "لا تُحتسب ضريبة القيمة المضافة على أسعار أكاديموريكس. ويُحاسَب الاستخدام الذي يتجاوز الحصة شهريا بالسعر المعروض في لوحة التحكم. ورسوم البطاقة فوق رسوم مزوّد البطاقة نفسه.",
   "Not sure which plan fits?": "لست متأكدا أي خطة تناسبك؟",
   "Tell us your sports, branches and size. We set up a practice academy and show you the plan and add-ons you would pay for.":
     "أخبرنا برياضاتك وفروعك وحجمك. نجهّز أكاديمية تجريبية ونريك الخطة والإضافات التي ستدفع مقابلها.",

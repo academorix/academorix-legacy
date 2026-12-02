@@ -11,7 +11,7 @@ export const STRINGS: Record<string, string> = {
   // Hero
   "Be one of our first {places} academies": "كن واحدة من أول {places} أكاديميات",
   "Run your academy on Academorix from the start, with {months} months of the {plan} plan free.":
-    "أدِر أكاديميتك على Academorix من البداية، مع {months} شهرا مجانا على خطة {plan}.",
+    "أدِر أكاديميتك على أكاديموريكس من البداية، مع {months} شهرا مجانا على خطة {plan}.",
   "{places} places": "{places} مقاعد",
   "{months} months of {plan} free, with nothing charged until then":
     "{months} شهرا مجانا على {plan}، دون أي رسوم حتى انتهائها",
@@ -146,7 +146,7 @@ export const STRINGS: Record<string, string> = {
   "Up to {max} characters.": "حتى {max} حرف.",
   "(optional)": "(اختياري)",
   "Academorix may contact me about the founding offer. No newsletters unless I ask.":
-    "يجوز لـ Academorix التواصل معي بشأن العرض التأسيسي. لا نشرات بريدية ما لم أطلبها.",
+    "يجوز لأكاديموريكس التواصل معي بشأن العرض التأسيسي. لا نشرات بريدية ما لم أطلبها.",
   "We need your permission to contact you about the founding offer.":
     "نحتاج إلى إذنك للتواصل معك بشأن العرض التأسيسي.",
   "Send application": "أرسل الطلب",

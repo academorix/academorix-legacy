@@ -9,11 +9,11 @@ const DL_AR = DATA_LOCATION.ar;
  * every English string has one. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
-  Academorix: "Academorix",
+  Academorix: "أكاديموريكس",
   "Schedules, squads, attendance, progress and payments for every sport — one platform for academy owners, coaches, families and athletes.":
     "الجداول والفرق والحضور والتقدّم والمدفوعات لكل رياضة — منصة واحدة لمالكي الأكاديميات والمدرّبين والعائلات والرياضيين.",
   "Academorix — the operating system for sports academies":
-    "Academorix — نظام التشغيل للأكاديميات الرياضية",
+    "أكاديموريكس — نظام التشغيل للأكاديميات الرياضية",
   "The operating system for sports academies.": "نظام التشغيل للأكاديميات الرياضية.",
   "Schedules, squads, attendance, progress, safeguarding and payments for sports academies — one app for coaches, families and athletes and a console for owners.":
     "الجداول والفرق والحضور والتقدّم والحماية والمدفوعات للأكاديميات الرياضية — تطبيق واحد للمدرّبين والعائلات والرياضيين، ولوحة تحكم للمالكين.",
@@ -22,7 +22,7 @@ export const STRINGS: Record<string, string> = {
     "نظام التشغيل للأكاديميات الرياضية. الجداول والفرق والحضور والتقدّم والحماية والمدفوعات، لكل رياضة وفي كل فرع.",
   "Train · Learn · Compete · Belong": "تدرّب · تعلّم · نافِس · انتمِ",
   "Skip to content": "انتقل إلى المحتوى",
-  "Academorix home": "الصفحة الرئيسية لـ Academorix",
+  "Academorix home": "الصفحة الرئيسية لأكاديموريكس",
   Main: "القائمة الرئيسية",
   Mobile: "قائمة الجوال",
   Footer: "تذييل الصفحة",
@@ -130,7 +130,7 @@ export const STRINGS: Record<string, string> = {
   "For example: three branches, football and swimming, invoices in a spreadsheet.":
     "مثلاً: ثلاثة فروع، كرة قدم وسباحة، والفواتير في جدول بيانات.",
   "Academorix may contact me about this demo. No newsletters unless I ask.":
-    "أوافق على أن تتواصل معي Academorix بخصوص هذا العرض. لا نشرات بريدية إلا إذا طلبتُ ذلك.",
+    "أوافق على أن تتواصل معي أكاديموريكس بخصوص هذا العرض. لا نشرات بريدية إلا إذا طلبتُ ذلك.",
   "Book my demo": "احجز عرضي التوضيحي",
   "You're asking about the {plan} plan.": "أنت تسأل عن خطة {plan}.",
   "Thanks, {name}": "شكراً، {name}",
@@ -156,7 +156,7 @@ export const STRINGS: Record<string, string> = {
   Organisation: "الجهة",
   "Your academy or club": "أكاديميتك أو ناديك",
   "Academorix may email me the DPA and follow up about it.":
-    "أوافق على أن ترسل لي Academorix اتفاقية معالجة البيانات وتتابع معي بشأنها.",
+    "أوافق على أن ترسل لي أكاديموريكس اتفاقية معالجة البيانات وتتابع معي بشأنها.",
   "Request the DPA": "اطلب اتفاقية معالجة البيانات",
   "Request received": "تم استلام الطلب",
   "We'll send the DPA for {organisation} to {email}.":
@@ -175,13 +175,13 @@ export const STRINGS: Record<string, string> = {
   Explore: "استكشف",
   "At a glance": "في لمحة",
   Capability: "الميزة",
-  "The Academorix app, illustrative screen": "تطبيق Academorix، شاشة توضيحية",
+  "The Academorix app, illustrative screen": "تطبيق أكاديموريكس، شاشة توضيحية",
   "App screens": "شاشات التطبيق",
-  "The Academorix app: {screen}": "تطبيق Academorix: {screen}",
+  "The Academorix app: {screen}": "تطبيق أكاديموريكس: {screen}",
   Guardrails: "الضوابط",
   "The Academorix console: {label} view (illustrative)":
-    "لوحة تحكم Academorix: عرض {label} (توضيحي)",
-  "The Academorix app: {label} screen (illustrative)": "تطبيق Academorix: شاشة {label} (توضيحية)",
+    "لوحة تحكم أكاديموريكس: عرض {label} (توضيحي)",
+  "The Academorix app: {label} screen (illustrative)": "تطبيق أكاديموريكس: شاشة {label} (توضيحية)",
   "Example insight": "مثال على رؤية",
   "Based on:": "بناءً على:",
   Yes: "نعم",
@@ -197,7 +197,7 @@ export const STRINGS: Record<string, string> = {
   "iPhone (TestFlight)": "iPhone (عبر TestFlight)",
   "Android (Google Play testing)": "Android (عبر اختبار Google Play)",
   "Academorix may email me the beta invitation and ask for feedback on the app.":
-    "تستطيع Academorix مراسلتي بالبريد الإلكتروني لإرسال دعوة النسخة التجريبية وطلب ملاحظاتي على التطبيق.",
+    "تستطيع أكاديموريكس مراسلتي بالبريد الإلكتروني لإرسال دعوة النسخة التجريبية وطلب ملاحظاتي على التطبيق.",
   "Join the beta": "انضم إلى النسخة التجريبية",
   "You're on the beta list, {name}": "أصبحت على قائمة النسخة التجريبية يا {name}",
   "We'll send the invitation to {email} for {picked}. Open it on your phone to install the app.":
@@ -311,7 +311,7 @@ export const STRINGS: Record<string, string> = {
   "Planned card": "بطاقة مخطَّطة",
   "Planned card · preview": "بطاقة مخطَّطة · معاينة",
   "In the sport registry": "ضمن سجل الرياضات",
-  "How Academorix runs {sport}": "كيف يدير Academorix رياضة {sport}",
+  "How Academorix runs {sport}": "كيف يدير أكاديموريكس رياضة {sport}",
   "A {event} on the {venue}, a {squad} to pick, progress scored in {score} — in {sport}'s own words.":
     "{event} في {venue}، و{squad} للاختيار، والتقدّم يُقاس عبر {score} — بمصطلحات {sport} نفسها.",
   "A {event} on the {venue}, a {squad} to pick, progress scored in {score} — the universal profile, for any sport not coded yet.":
@@ -348,7 +348,7 @@ export const STRINGS: Record<string, string> = {
   Coach: "المدرّب",
   "Mobile app": "تطبيق الجوال",
   Athlete: "الرياضي",
-  "Academorix for {plural}": "Academorix من أجل {plural}",
+  "Academorix for {plural}": "أكاديموريكس من أجل {plural}",
   Fixtures: "المباريات",
   "Training session": "حصة تدريبية",
   Venue: "المكان",
@@ -432,13 +432,13 @@ export const STRINGS: Record<string, string> = {
   "© {year} Figentra Technologies FZ-LLC. All rights reserved.":
     "© {year} Figentra Technologies FZ-LLC. جميع الحقوق محفوظة.",
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
-    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
+    "أكاديموريكس علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
   "Your devices": "أجهزتك",
   "iPhone or iPad (TestFlight)": "iPhone أو iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (راسلوني عند جاهزيته)",
   "Windows (email me when it's ready)": "Windows (راسلوني عند جاهزيته)",
   "Academorix may email me the invitation or the download link, and ask for feedback on the app.":
-    "يجوز لـ Academorix أن يرسل لي الدعوة أو رابط التنزيل بالبريد الإلكتروني وأن يطلب رأيي في التطبيق.",
+    "يجوز لأكاديموريكس أن يرسل لي الدعوة أو رابط التنزيل بالبريد الإلكتروني وأن يطلب رأيي في التطبيق.",
   "We'll email {email} about {picked}. Open the email on that device to install the app.":
     "سنراسل {email} بخصوص {picked}. افتح الرسالة على ذلك الجهاز لتثبيت التطبيق.",
   "Choose at least one device.": "اختر جهازاً واحداً على الأقل.",

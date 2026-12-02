@@ -37,9 +37,9 @@ export const STRINGS: Record<string, string> = {
   "Share, then Add to Home Screen": "«مشاركة»، ثم «إضافة إلى الشاشة الرئيسية»",
   "Open the console": "افتح لوحة التحكم",
   "The Academorix console on a Mac: today's sessions with the registers taken":
-    "لوحة تحكم Academorix على Mac: حصص اليوم وقد سُجّل حضورها",
+    "لوحة تحكم أكاديموريكس على Mac: حصص اليوم وقد سُجّل حضورها",
   "The Academorix app on an iPhone: a family's home with the next session and the pickup code ready":
-    "تطبيق Academorix على iPhone: الصفحة الرئيسية لعائلة، فيها الحصة القادمة ورمز الاستلام جاهز",
+    "تطبيق أكاديموريكس على iPhone: الصفحة الرئيسية لعائلة، فيها الحصة القادمة ورمز الاستلام جاهز",
 
   // Desktop files
   "The same console as the web, in its own window, with automatic updates. Check a download against its SHA-256 checksum before you install it.":
@@ -71,7 +71,7 @@ export const STRINGS: Record<string, string> = {
   "Installed in a minute": "تثبيت في دقيقة",
   "Mac:": "Mac:",
   "open the download and drag Academorix to Applications. It opens like any other app.":
-    "افتح الملف الذي نزّلته واسحب Academorix إلى مجلد التطبيقات. يفتح مثل أي تطبيق آخر.",
+    "افتح الملف الذي نزّلته واسحب أكاديموريكس إلى مجلد التطبيقات. يفتح مثل أي تطبيق آخر.",
   "Windows:": "Windows:",
   "run the installer. It is not code signed yet, so Windows may warn about an unknown publisher: choose More info, then Run anyway.":
     "شغّل برنامج التثبيت. وهو غير موقّع رقمياً بعد، فقد يحذّرك Windows من ناشر غير معروف: اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».",
@@ -87,11 +87,11 @@ export const STRINGS: Record<string, string> = {
   "What staff see on a Mac and on the first day with the app.":
     "ما يراه الفريق على Mac وفي أول يوم مع التطبيق.",
   "The Mac disk image: drag Academorix to Applications":
-    "صورة القرص على Mac: اسحب Academorix إلى مجلد التطبيقات",
+    "صورة القرص على Mac: اسحب أكاديموريكس إلى مجلد التطبيقات",
   "On a Mac, drag the app to Applications. It is notarised, so it opens straight away.":
     "على Mac، اسحب التطبيق إلى مجلد التطبيقات. وهو موثّق، فيفتح فوراً.",
   "First launch: Welcome to Academorix, with Sign in in your browser and Skip":
-    "التشغيل الأول: «أهلاً بك في Academorix»، مع «سجّل الدخول في متصفحك» و«تخطّي»",
+    "التشغيل الأول: «أهلاً بك في أكاديموريكس»، مع «سجّل الدخول في متصفحك» و«تخطّي»",
   "The first launch says hello in under five seconds, and you can skip it.":
     "التشغيل الأول يرحّب بك في أقل من خمس ثوانٍ، ويمكنك تخطّيه.",
   "Waiting for the browser to confirm the sign-in, with Open the browser again and Cancel":

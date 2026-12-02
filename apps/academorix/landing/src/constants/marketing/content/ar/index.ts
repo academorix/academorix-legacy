@@ -7,9 +7,11 @@
  * dataset has no Arabic document for a page, so `/ar` reads the same before and after the import.
  *
  * Voice: Modern Standard Arabic for a Gulf audience, confident and warm, sentence case; not
- * word-for-word. Product names (Academorix, Footbar), plan names (Starter, Pro, Business, Enterprise:
- * SKUs on invoices and receipts, Latin script inside Arabic text, ACA-3138), numbers (Western digits),
- * prices, currency codes, URLs and slugs stay as they are. Owner decision (2026-09-29): accepted without a native
+ * word-for-word. The brand is written أكاديموريكس in running Arabic text, as the logo writes it, with
+ * "Academorix AI" as ذكاء أكاديموريكس and "Academorix Assistant" as مساعد أكاديموريكس (ACA-2822); other
+ * product names (Academorix Pay, Academorix Oversight, Footbar), plan names (Starter, Pro, Business,
+ * Enterprise: SKUs on invoices and receipts, Latin script inside Arabic text, ACA-3138), header names,
+ * numbers (Western digits), prices, currency codes, URLs and slugs stay as they are. Owner decision (2026-09-29): accepted without a native
  * review; a legal document whose translation is not final carries the "Translation pending" notice.
  */
 import type { AnyDoc, NavigationDoc, SiteSettingsDoc } from "../schema";

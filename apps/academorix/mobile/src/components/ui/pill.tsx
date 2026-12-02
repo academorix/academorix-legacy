@@ -1,6 +1,7 @@
 import { Chip } from "heroui-native";
 import { Check, CircleAlert, Clock, Info, type LucideIcon } from "lucide-react-native";
 
+import { FallbackText } from "./fallback-text";
 import { Icon } from "./icon";
 
 export type Tone = "neutral" | "accent" | "success" | "warning" | "danger" | "info";
@@ -93,12 +94,15 @@ const TONE: Record<
  */
 export function Pill({
   label,
+  labelKey,
   tone = "neutral",
   icon,
   rowHeight = false,
   className = "",
 }: {
   label: string;
+  /** The catalogue key `label` came from: drawn marked when it shows the approved English (ACA-3020). */
+  labelKey?: string;
   tone?: Tone;
   /** Override the tone's icon; `null` hides it (ignored for warning/danger, which always show one). */
   icon?: LucideIcon | null;
@@ -124,7 +128,9 @@ export function Pill({
       className={`gap-1 rounded-full px-2.5 ${rowHeight ? "h-7 py-0" : "py-1"} ${t.box} ${className}`}
     >
       {glyph ? <Icon as={glyph} size={12} color={t.iconColor} strokeWidth={2.25} /> : null}
-      <Chip.Label className={`font-body-semibold text-xs ${t.fg}`}>{label}</Chip.Label>
+      <Chip.Label className={`font-body-semibold text-xs ${t.fg}`}>
+        {labelKey ? <FallbackText k={labelKey} text={label} /> : label}
+      </Chip.Label>
     </Chip>
   );
 }

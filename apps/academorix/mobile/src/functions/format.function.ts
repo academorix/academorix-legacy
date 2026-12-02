@@ -147,6 +147,30 @@ export function weekdayDayMonth(d: Date): string {
   return d.toLocaleDateString(env.intl, { weekday: "short", day: "numeric", month: "short" });
 }
 
+/**
+ * A date inside a sentence shown in another language than the page's (ACA-3020; the phone's twin of
+ * the console's `formatDateIn`): a legal or consent line in the approved English on an Urdu or
+ * Persian page gets an English date ("1 October 2026", Western digits). The page language's date
+ * would put a right-to-left month name inside the left-to-right sentence and reorder its numbers.
+ * `lang` is the sentence's `t.langOf(key)`; null (the sentence is in the page's language) returns
+ * `own(value)`, the screen's own date. The phone's zone is the person's, as for every other date here.
+ */
+export function formatDateIn(
+  value: Date | number | string,
+  lang: string | null,
+  own: (value: Date | number | string) => string,
+): string {
+  if (!lang) return own(value);
+  const parts = new Intl.DateTimeFormat(lang, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    numberingSystem: "latn",
+  }).formatToParts(value instanceof Date ? value : new Date(value));
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.year}`;
+}
+
 /** Any date / time in the app language (en keeps en-GB ordering). */
 export function formatDate(d: Date | number, o: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(env.intl, o).format(d);

@@ -20,7 +20,8 @@ import { createServer, defaultServerConditions } from "vite";
 
 import { withoutParts } from "../../src/build/catalog-parts.plugin.ts";
 import { withoutDeferred } from "../../src/build/catalog-prune.plugin.ts";
-import { referencedKeys, shellReach } from "../../src/build/shell-keys.plugin.ts";
+import { referencedKeys } from "../../../../../packages/figentra/i18n/src/core/strings/scan.ts";
+import { shellReach } from "../../src/build/shell-keys.plugin.ts";
 import { inShellFamilies } from "../../src/build/shell-strings.plugin.ts";
 import { proStub, REPO_ROOT, testStrings } from "../strings-plugin.mjs";
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { processedAbroad, processedAbroadOf } from "@academorix/api";
-import { createI18n, isolateAs, unwrapIsolate } from "@academorix/i18n";
+import { createI18n } from "@academorix/i18n";
 import {
   ACADEMORIX_LOCALES,
   type AcademorixLocale,
@@ -156,10 +156,11 @@ describe("the disclosure's words", () => {
       locale: lang,
     }).t(key);
   /**
-   * The words the reader sees. An English fallback inside a right-to-left page comes back isolated
-   * left-to-right (LRI … PDI); the words are the text inside.
+   * The words the reader sees. An English fallback comes back as plain text in every language: the
+   * screen marks it `lang="en" dir="ltr"` where it draws it (`<T>` / `useTn`), and the translator
+   * never adds a bidi control character (CTO, ACA-3020).
    */
-  const shown = (lang: AcademorixLocale, key: string) => unwrapIsolate(translate(lang, key));
+  const shown = (lang: AcademorixLocale, key: string) => translate(lang, key);
 
   it("are in English, and translated in ar (titles and body)", () => {
     const en = catalogue("en");
@@ -200,10 +201,8 @@ describe("the disclosure's words", () => {
     for (const lang of NEWER) {
       expect(BODY in catalogue(lang), `${lang}: ${BODY} falls back to English`).toBe(false);
       expect(shown(lang, BODY), `${lang}: reads the English body`).toBe(en[BODY]);
-      // Inside a right-to-left page the English is isolated left-to-right.
-      const english = en[BODY] ?? "";
-      const rtl = ACADEMORIX_LOCALES.get(lang).dir === "rtl";
-      expect(translate(lang, BODY), lang).toBe(rtl ? isolateAs(english, "ltr") : english);
+      // Plain text in every direction: the screen marks it (ACA-3020), never an isolate character.
+      expect(translate(lang, BODY), lang).not.toMatch(/[\u2066-\u2069]/);
     }
   });
 

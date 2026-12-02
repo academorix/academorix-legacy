@@ -1,0 +1,53 @@
+{
+  "portraits": {
+    "title": "Portraits de la journée média",
+    "intro": "Portraits de studio par IA de vos athlètes, créés à partir d'une photo de référence et de photos de la vraie tenue.",
+    "request": "Demander un portrait",
+    "notice": {
+      "title": "Les portraits ne sont pas encore affichés",
+      "body": "Cette page suit chaque demande de portrait. Un portrait terminé reste masqué tant que le consentement de l'athlète et l'approbation de la famille ne sont pas en place."
+    },
+    "col": {
+      "athlete": "Athlète",
+      "status": "Statut",
+      "kit": "Photos de la tenue",
+      "requested": "Demandé",
+      "actions": "Actions"
+    },
+    "status": {
+      "queued": "En attente",
+      "running": "En cours de création",
+      "succeeded": "Créé",
+      "failed": "Échec",
+      "cancelled": "Annulé"
+    },
+    "failure": {
+      "files": "Une photo est manquante ou inutilisable.",
+      "provider": "Le portrait n'a pas pu être créé.",
+      "credits": "L'IA est désactivée ou n'a plus de crédits pour cette académie."
+    },
+    "cancel": {
+      "action": "Annuler",
+      "named": "Annuler le portrait de {athlete}",
+      "title": "Annuler ce portrait ?",
+      "body": "Le portrait de {athlete} est retiré de la file d'attente et ses photos sont libérées. Vous pouvez en demander un nouveau.",
+      "confirm": "Annuler le portrait",
+      "done": "Portrait annulé"
+    },
+    "empty": {
+      "title": "Aucun portrait pour l'instant",
+      "body": "Demandez un portrait pour commencer. Seuls les athlètes actifs peuvent en avoir un."
+    },
+    "more": "Afficher plus de portraits",
+    "unknownAthlete": "Athlète absent de votre liste",
+    "sheet": {
+      "reference": "Photo de référence",
+      "referenceHint": "Une photo nette du visage de l'athlète.",
+      "kitHint": "Une à six photos de la vraie tenue.",
+      "submit": "Demander le portrait",
+      "note": "Le visage est conservé. Seuls la tenue, la lumière et l'arrière-plan changent. Rien de ce que vous saisissez ne change la méthode.",
+      "done": "Portrait demandé",
+      "checking": "Attendez que toutes les photos soient vérifiées."
+    }
+  }
+}

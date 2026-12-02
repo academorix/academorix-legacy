@@ -1,0 +1,53 @@
+{
+  "portraits": {
+    "title": "Medya günü portreleri",
+    "intro": "Sporcularınızın yapay zekâ stüdyo portreleri; bir referans fotoğraf ve gerçek forma fotoğraflarından yapılır.",
+    "request": "Portre iste",
+    "notice": {
+      "title": "Portreler henüz gösterilmiyor",
+      "body": "Bu sayfa her portre işini izler. Tamamlanan portre, sporcunun onayı ve ailenin onayı olana kadar gizli kalır."
+    },
+    "col": {
+      "athlete": "Sporcu",
+      "status": "Durum",
+      "kit": "Forma fotoğrafları",
+      "requested": "İstendi",
+      "actions": "İşlemler"
+    },
+    "status": {
+      "queued": "Bekliyor",
+      "running": "Hazırlanıyor",
+      "succeeded": "Hazır",
+      "failed": "Başarısız",
+      "cancelled": "İptal edildi"
+    },
+    "failure": {
+      "files": "Bir fotoğraf eksik veya kullanılamıyor.",
+      "provider": "Portre oluşturulamadı.",
+      "credits": "Bu akademi için yapay zekâ kapalı veya kredisi bitti."
+    },
+    "cancel": {
+      "action": "İptal et",
+      "named": "{athlete} portresini iptal et",
+      "title": "Bu portre iptal edilsin mi?",
+      "body": "{athlete} portresi kuyruktan çıkarılır ve fotoğrafları serbest bırakılır. Yeni bir portre isteyebilirsiniz.",
+      "confirm": "Portreyi iptal et",
+      "done": "Portre iptal edildi"
+    },
+    "empty": {
+      "title": "Henüz portre yok",
+      "body": "Başlamak için bir portre isteyin. Yalnızca aktif sporcuların portresi olabilir."
+    },
+    "more": "Daha fazla portre yükle",
+    "unknownAthlete": "Sporcu listenizde yok",
+    "sheet": {
+      "reference": "Referans fotoğraf",
+      "referenceHint": "Sporcunun yüzünün net bir fotoğrafı.",
+      "kitHint": "Gerçek formanın bir ila altı fotoğrafı.",
+      "submit": "Portre iste",
+      "note": "Yüz korunur. Yalnızca forma, ışık ve arka plan değişir. Yazdığınız hiçbir şey yöntemi değiştirmez.",
+      "done": "Portre istendi",
+      "checking": "Tüm fotoğraflar kontrol edilene kadar bekleyin."
+    }
+  }
+}

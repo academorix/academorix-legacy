@@ -9800,5 +9800,37 @@
     "path": "/messages/threads/:threadId",
     "resource": "messages",
     "specialCategory": true
+  },
+  "mediaday.listPortraits": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/mediaday/portraits",
+    "resource": "mediaday"
+  },
+  "mediaday.getPortrait": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/mediaday/portraits/:id",
+    "resource": "mediaday"
+  },
+  "mediaday.requestPortrait": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/mediaday/portraits",
+    "resource": "mediaday",
+    "invalidates": ["mediaday"],
+    "idempotent": true
+  },
+  "mediaday.cancelPortrait": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/mediaday/portraits/:id/cancel",
+    "resource": "mediaday",
+    "invalidates": ["mediaday"],
+    "idempotent": true
   }
 }

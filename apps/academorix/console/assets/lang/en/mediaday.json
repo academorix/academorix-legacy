@@ -1,0 +1,53 @@
+{
+  "portraits": {
+    "title": "Media day portraits",
+    "intro": "AI studio portraits of your athletes, made from one reference photo and photos of the real kit.",
+    "request": "Request a portrait",
+    "notice": {
+      "title": "Portraits are not shown yet",
+      "body": "This page follows each portrait job. A finished portrait stays hidden until the athlete's consent and the family's approval are in place."
+    },
+    "col": {
+      "athlete": "Athlete",
+      "status": "Status",
+      "kit": "Kit photos",
+      "requested": "Requested",
+      "actions": "Actions"
+    },
+    "status": {
+      "queued": "Waiting",
+      "running": "Being made",
+      "succeeded": "Made",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "failure": {
+      "files": "A photo is missing or can't be used.",
+      "provider": "The portrait couldn't be made.",
+      "credits": "AI is off or out of credits for this academy."
+    },
+    "cancel": {
+      "action": "Cancel",
+      "named": "Cancel the portrait of {athlete}",
+      "title": "Cancel this portrait?",
+      "body": "The portrait of {athlete} is taken out of the queue and its photos are released. You can request a new one.",
+      "confirm": "Cancel portrait",
+      "done": "Portrait cancelled"
+    },
+    "empty": {
+      "title": "No portraits yet",
+      "body": "Request a portrait to start. Only active athletes can have one."
+    },
+    "more": "Load more portraits",
+    "unknownAthlete": "Athlete not in your list",
+    "sheet": {
+      "reference": "Reference photo",
+      "referenceHint": "One clear photo of the athlete's face.",
+      "kitHint": "One to six photos of the real kit.",
+      "submit": "Request portrait",
+      "note": "The face is kept. Only the kit, light and background change. Nothing you type changes the method.",
+      "done": "Portrait requested",
+      "checking": "Wait until every photo has been checked."
+    }
+  }
+}

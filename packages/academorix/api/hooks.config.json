@@ -9977,6 +9977,23 @@
           ]
         }
       }
+    },
+    "mediaday": {
+      "resources": ["mediaday"],
+      "endpoints": {
+        "mediaday.listPortraits": {
+          "hooks": [{ "name": "usePortraits", "call": "portraits", "keepPrevious": true }]
+        },
+        "mediaday.getPortrait": {
+          "hooks": [{ "name": "usePortrait", "call": "portrait" }]
+        },
+        "mediaday.requestPortrait": {
+          "hooks": [{ "name": "useRequestPortraitMutation" }]
+        },
+        "mediaday.cancelPortrait": {
+          "hooks": [{ "name": "useCancelPortraitMutation" }]
+        }
+      }
     }
   }
 }

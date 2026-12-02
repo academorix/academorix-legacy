@@ -220,6 +220,24 @@
       }
     },
     {
+      "key": "mediaday",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "mediaday",
+      "source": "apps/academorix/console/src/modules/mediaday/mediaday.locale.ts",
+      "declaration": {
+        "id": "mediaday",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.mediaday"
+      }
+    },
+    {
       "key": "organization.sso",
       "kind": "locale_namespace",
       "product": "academorix",

@@ -172,6 +172,23 @@
           }
         },
         {
+          "id": "academorix.mediaday",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/mediaday.json",
+            "de": "apps/academorix/console/assets/lang/de/mediaday.json",
+            "en": "apps/academorix/console/assets/lang/en/mediaday.json",
+            "es": "apps/academorix/console/assets/lang/es/mediaday.json",
+            "fa": "apps/academorix/console/assets/lang/fa/mediaday.json",
+            "fil": "apps/academorix/console/assets/lang/fil/mediaday.json",
+            "fr": "apps/academorix/console/assets/lang/fr/mediaday.json",
+            "hi": "apps/academorix/console/assets/lang/hi/mediaday.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/mediaday.json",
+            "ru": "apps/academorix/console/assets/lang/ru/mediaday.json",
+            "tr": "apps/academorix/console/assets/lang/tr/mediaday.json",
+            "ur": "apps/academorix/console/assets/lang/ur/mediaday.json"
+          }
+        },
+        {
           "id": "academorix.organization.sso",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/organization.sso.json",
@@ -671,6 +688,23 @@
             "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
             "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
             "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "academorix.mediaday",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/mediaday.json",
+            "de": "apps/academorix/console/assets/lang/de/mediaday.json",
+            "en": "apps/academorix/console/assets/lang/en/mediaday.json",
+            "es": "apps/academorix/console/assets/lang/es/mediaday.json",
+            "fa": "apps/academorix/console/assets/lang/fa/mediaday.json",
+            "fil": "apps/academorix/console/assets/lang/fil/mediaday.json",
+            "fr": "apps/academorix/console/assets/lang/fr/mediaday.json",
+            "hi": "apps/academorix/console/assets/lang/hi/mediaday.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/mediaday.json",
+            "ru": "apps/academorix/console/assets/lang/ru/mediaday.json",
+            "tr": "apps/academorix/console/assets/lang/tr/mediaday.json",
+            "ur": "apps/academorix/console/assets/lang/ur/mediaday.json"
           }
         },
         {

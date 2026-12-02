@@ -5341,6 +5341,41 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  mediaday: {
+    /** `POST /mediaday/portraits/:id/cancel` (mediaday.cancelPortrait) */
+    cancelPortrait: {
+      resource: "mediaday",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["mediaday"],
+      idempotent: true,
+    },
+    /** `GET /mediaday/portraits/:id` (mediaday.getPortrait) */
+    portrait: {
+      resource: "mediaday",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+    },
+    /** `GET /mediaday/portraits` (mediaday.listPortraits) */
+    portraits: {
+      resource: "mediaday",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "cursor", "limit", "status"],
+      paginated: "cursor",
+    },
+    /** `POST /mediaday/portraits` (mediaday.requestPortrait) */
+    requestPortrait: {
+      resource: "mediaday",
+      op: "create",
+      method: "POST",
+      params: ["athleteId", "kitFileIds", "referenceFileId"],
+      invalidates: ["mediaday"],
+      idempotent: true,
+    },
+  },
   medical: {
     /** `POST /medical/injuries/:injuryId/entries` (medical.addInjuryEntry) */
     addInjuryEntry: {
@@ -11521,6 +11556,11 @@ export const endpointKeys = {
     matchEventLog: (fixtureId: unknown) => endpointKey(endpointSpecs.match.matchEventLog, { fixtureId }),
     matchLive: (fixtureId: unknown) => endpointKey(endpointSpecs.match.matchLive, { fixtureId }),
   },
+  mediaday: {
+    portrait: (id: unknown) => endpointKey(endpointSpecs.mediaday.portrait, { id }),
+    portraits: (params: object = {}) => endpointKey(endpointSpecs.mediaday.portraits, params),
+    infinitePortraits: (params: object = {}) => infiniteKey(endpointSpecs.mediaday.portraits, params),
+  },
   medical: {
     medicalRoster: (params: object = {}) => endpointKey(endpointSpecs.medical.medicalRoster, params),
     teamMedicalStatus: (teamId: unknown) => endpointKey(endpointSpecs.medical.teamMedicalStatus, { teamId }),
@@ -11965,6 +12005,7 @@ export const resourceRoots = {
   matchLog: ["matchLog"],
   matchReports: ["matchReports"],
   me: ["me"],
+  mediaday: ["mediaday"],
   medical: ["medical"],
   memberships: ["memberships"],
   messages: ["messages"],

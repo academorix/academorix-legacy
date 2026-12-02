@@ -85,6 +85,13 @@ export const commands = [
   },
   {
     group: "check",
+    name: "public-help-eval",
+    summary:
+      "fail with the one eval command when the public help corpus moved too far from what the last retrieval eval measured (ACA-2994)",
+    load: () => import("./check/public-help-eval.command.mjs"),
+  },
+  {
+    group: "check",
     name: "url-credentials",
     summary: "fail on a credential carried in a URL, outside the reviewed allow-list",
     load: () => import("./check/url-credentials.command.mjs"),

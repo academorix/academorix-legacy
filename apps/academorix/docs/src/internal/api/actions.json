@@ -3,7 +3,7 @@
  "version": 1,
  "total": 3148,
  "summary": {
-  "exposed": 2131,
+  "exposed": 2132,
   "exposedWrites": 1234,
   "exposedWritesByPermissionSource": {
    "declared": 38,
@@ -4261,7 +4261,7 @@
    },
    "output": {
     "type": "AiDraftWire",
-    "hash": "34af1034fe18"
+    "hash": "d27b3b83077e"
    },
    "source": "services/academorix/assistant/src/modules/drafts/actions/drafts.action.ts"
   },
@@ -86023,7 +86023,7 @@
    },
    "output": {
     "type": "ConsentDeciderWire",
-    "hash": "839dc59dfc34"
+    "hash": "e25b31ef4caa"
    },
    "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts"
   },
@@ -93448,6 +93448,53 @@
    "source": "services/planner/planner/src/modules/planner/actions/plans.action.ts"
   },
   {
+   "key": "planner.planAdvice",
+   "service": "planner",
+   "name": "planAdvice",
+   "endpoint": {
+    "method": "GET",
+    "path": "/planner/plans/:id/advice",
+    "kind": "typed",
+    "expose": true,
+    "auth": true
+   },
+   "write": false,
+   "actors": [
+    "user"
+   ],
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
+    "planning.plan",
+    "planning.view"
+   ],
+   "guards": [],
+   "roleGates": [],
+   "risk": "L4",
+   "riskSource": "unknown",
+   "idempotency": "none",
+   "audit": [],
+   "resource": null,
+   "invalidates": [],
+   "app": null,
+   "live": false,
+   "sensitive": false,
+   "tool": {
+    "name": "planner_plan_advice",
+    "default": false
+   },
+   "input": {
+    "type": "{ id: string }",
+    "fields": 1,
+    "hash": "d1b956e9bd21"
+   },
+   "output": {
+    "type": "PlanAdviceWire",
+    "hash": "3a4a73b7659c"
+   },
+   "source": "services/planner/planner/src/modules/planner/actions/plans.action.ts"
+  },
+  {
    "key": "planner.plans",
    "service": "planner",
    "name": "plans",
@@ -95761,9 +95808,7 @@
     "console.access"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [
-    "safeguarding.cases.read"
-   ],
+   "permissionChecks": [],
    "guards": [
     "requireConsole"
    ],
@@ -96284,10 +96329,8 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "flag",
-   "permissionChecks": [
-    "safeguarding.cases.read"
-   ],
+   "permissionSource": "none",
+   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L4",
@@ -96861,9 +96904,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [],
-   "roleGates": [
-    "role ==="
-   ],
+   "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
    "idempotency": "none",
@@ -96907,9 +96948,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [],
-   "roleGates": [
-    "role ==="
-   ],
+   "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
    "idempotency": "none",
@@ -98196,7 +98235,9 @@
    "risk": "L4",
    "riskSource": "unknown",
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "safeguarding_case.left_without_lead"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,
@@ -98606,7 +98647,8 @@
    "riskSource": "unknown",
    "idempotency": "none",
    "audit": [
-    "safeguarding_case.raised"
+    "safeguarding_case.raised",
+    "safeguarding_case.routed_to_root"
    ],
    "resource": null,
    "invalidates": [],
@@ -98649,7 +98691,6 @@
    "permissionSource": "helper",
    "permissionChecks": [
     "console.access",
-    "safeguarding.cases.read",
     "safeguarding.concern.raise"
    ],
    "guards": [],
@@ -98658,7 +98699,8 @@
    "riskSource": "permission",
    "idempotency": "required",
    "audit": [
-    "safeguarding_case.raised"
+    "safeguarding_case.raised",
+    "safeguarding_case.routed_to_root"
    ],
    "resource": "safety",
    "invalidates": [
@@ -99444,10 +99486,8 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "flag",
-   "permissionChecks": [
-    "safeguarding.cases.read"
-   ],
+   "permissionSource": "none",
+   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L4",
@@ -99492,10 +99532,8 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "flag",
-   "permissionChecks": [
-    "safeguarding.cases.read"
-   ],
+   "permissionSource": "none",
+   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L4",
@@ -99585,9 +99623,7 @@
     "attendance.take"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [
-    "safeguarding.cases.read"
-   ],
+   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -100527,50 +100563,6 @@
    "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts"
   },
   {
-   "key": "safety.syncDslRota",
-   "service": "safety",
-   "name": "syncDslRota",
-   "endpoint": {
-    "method": "POST",
-    "path": "/internal/safety/dsl-rota",
-    "kind": "typed",
-    "expose": false,
-    "auth": true
-   },
-   "write": true,
-   "actors": [
-    "service"
-   ],
-   "permission": [],
-   "permissionSource": "none",
-   "permissionChecks": [],
-   "guards": [],
-   "roleGates": [],
-   "risk": "L4",
-   "riskSource": "unknown",
-   "idempotency": "none",
-   "audit": [],
-   "resource": null,
-   "invalidates": [],
-   "app": null,
-   "live": false,
-   "sensitive": false,
-   "tool": {
-    "name": "safety_sync_dsl_rota",
-    "default": false
-   },
-   "input": {
-    "type": "{ members: { userId: string; name: string }[] }",
-    "fields": 1,
-    "hash": "486f928ab559"
-   },
-   "output": {
-    "type": null,
-    "hash": "12d40005e442"
-   },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts"
-  },
-  {
    "key": "safety.syncPerson",
    "service": "safety",
    "name": "syncPerson",
@@ -100722,8 +100714,7 @@
     "user"
    ],
    "permission": [
-    "safeguarding.cases.manage",
-    "safeguarding.cases.read"
+    "safeguarding.cases.manage"
    ],
    "permissionSource": "literal",
    "permissionChecks": [],

@@ -336558,7 +336558,7 @@
     ],
     "name": "TrialVideoContextWire"
    },
-   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:751"
+   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:770"
   },
   {
    "service": "people",
@@ -336649,7 +336649,7 @@
      "missing"
     ]
    },
-   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:794"
+   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:813"
   },
   {
    "service": "people",
@@ -359822,7 +359822,7 @@
     ],
     "name": "TrialVideoConsentWire"
    },
-   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:422"
+   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:439"
   },
   {
    "service": "people",
@@ -359867,7 +359867,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:590"
+   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:609"
   },
   {
    "service": "people",
@@ -360164,7 +360164,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:137"
+   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:152"
   },
   {
    "service": "people",
@@ -360699,7 +360699,7 @@
      "textVersion"
     ]
    },
-   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:544"
+   "source": "services/academorix/people/src/modules/trials/actions/trial-video.action.ts:563"
   },
   {
    "service": "people",

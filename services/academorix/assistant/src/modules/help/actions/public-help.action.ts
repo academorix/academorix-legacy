@@ -26,10 +26,14 @@ import {
 
 /*
  * `POST /assistant/public/help` — the public website's help chat (plan ai-full-scope §11; pure
- * rules in public-help-rule.ts). No sign-in. Off unless the global `ai.publicHelp` flag is on
- * (off everywhere: `not_found`). The public marketing corpus only, no tools, no academy, nothing
- * stored but a metering row (counts) in the platform public bucket; rate limited per visitor by a
- * salted, day-scoped hash of their address; a health or safeguarding question is answered
+ * rules in public-help-rule.ts). No sign-in. Answers only while the global `ai.publicHelp` flag is
+ * on: on in staging and production, off in development (`onFromLaunch`, flags.ts); off, it answers
+ * `not_found` (ACA-2752 gap G6). Lawful basis: legitimate interest, answering visitors' questions
+ * about the product (owner decision 2 Dec 2026, ACA-3153; counsel confirms after launch); every
+ * surface shows the notice line before the first question (no personal details, answered by
+ * Academorix AI, processed in the US or EU, not used to train models). The public marketing
+ * corpus only, no tools, no academy, nothing stored but a metering row (counts) in the platform
+ * public bucket; rate limited per visitor by a salted, day-scoped hash of their address; a health or safeguarding question is answered
  * locally with no model call, and an answer that brings such a word in is replaced by that line.
  * While `ai.publicHelp.turnstile` is on, every question carries a Cloudflare Turnstile token
  * (action `public-help`, public-turnstile.ts), checked before the per-visitor limit; fail closed.

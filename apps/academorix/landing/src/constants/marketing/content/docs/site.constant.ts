@@ -589,6 +589,9 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     offPlaceholder: "Switched off for now",
     contact: { label: "Contact us", href: "/contact" },
     note: "Don't share personal details. For anything about a child, contact the academy.",
+    // ACA-3153 (owner decision 2 Dec 2026): above the field, before the first question.
+    notice:
+      "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models.",
   },
   // The states of the 2026-11 design (boards LandErrorPages, LandConsent, LandPreviewBanner).
   states: {

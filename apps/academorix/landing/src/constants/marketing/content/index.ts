@@ -67,6 +67,7 @@ import {
   toSiteSettings,
 } from "@/src/functions/sanity/normalize.function";
 import { withHostingFlag } from "@/src/functions/marketing/hosting-flag.function";
+import { withHelpChatNotice } from "@/src/functions/marketing/help-chat-notice.function";
 import { withLegalFooter } from "@/src/functions/marketing/legal-footer.function";
 import {
   DOC_BY_SLUG_QUERY,
@@ -534,7 +535,11 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
   // `footer.legalNotice`, are the snapshot's, built from COMPANY_FACTS and drafted into this language,
   // never the dataset's. A stale document can still hold another form of the name or the former
   // licence, its authority and address.
-  return localizeHrefs(withLegalFooter(settings, await draft(LOCAL_SITE_SETTINGS, locale)), locale);
+  const drafted = await draft(LOCAL_SITE_SETTINGS, locale);
+  // ACA-3153, always (not a default): the help chat's notice line is the snapshot's, with the
+  // approved English where no native review is recorded (a hosting claim), never the dataset's.
+  const repo = withLegalEnglish(drafted, LOCAL_SITE_SETTINGS, SITE_SETTINGS_ROOT, locale);
+  return localizeHrefs(withHelpChatNotice(withLegalFooter(settings, drafted), repo), locale);
 }
 
 /** Public path of a document. */

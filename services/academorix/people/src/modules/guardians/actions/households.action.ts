@@ -43,7 +43,7 @@ interface HouseholdsRequest {
 }
 
 export const households = api(
-  { expose: true, auth: true, method: "GET", path: "/people/households" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/households" },
   async (req: HouseholdsRequest): Promise<AdminHouseholdPageWire> =>
     guard(async () => {
       const a = tenantCaller();

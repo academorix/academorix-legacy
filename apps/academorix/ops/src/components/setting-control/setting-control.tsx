@@ -1,4 +1,5 @@
 import type { SettingFormMeta } from "@academorix/api";
+import { pendingReviewLine } from "@academorix/i18n";
 import { Xmark } from "@gravity-ui/icons";
 import {
   Button,
@@ -14,7 +15,7 @@ import { useState } from "react";
 
 import { Picker } from "@/components/picker/picker";
 import { useI18n } from "@/components/i18n/i18n";
-import { controlOf, type DraftProblem } from "@/functions/platform-settings.function";
+import { controlOf, legalTextsOf, type DraftProblem } from "@/functions/platform-settings.function";
 import { Choice, MultiChoice } from "@/components/ui";
 
 /*
@@ -39,7 +40,13 @@ export function SettingControl({
 }) {
   const { t } = useI18n();
   const label = t.dynamic(meta.label, meta.key);
-  const hint = meta.description ? t.dynamic(meta.description, "") : "";
+  // ACA-2987: a legal text reads in the approved English, with the "translation pending review" line.
+  const hint = [
+    meta.description ? t.dynamic(meta.description, "") : "",
+    pendingReviewLine(t, legalTextsOf(meta)) ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const options = meta.options.map((o) => ({ id: o.id, label: t.dynamic(o.i18n, o.id) }));
   const invalid = tried && problem !== null;
   const said = problem ? t(problem.key, problem.values) : null;

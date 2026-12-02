@@ -178,7 +178,7 @@ const audit = (a: Caller, action: string, m: VideoMatch, count: number, key: str
 
 /** The match's tags, marks and playlists, and the sport's suggested tags. */
 export const videoLibrary = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/library" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/matches/:id/library" },
   async ({ id }: { id: string }): Promise<VideoLibraryWire> =>
     guard(async () => {
       const a = await caller();
@@ -199,7 +199,7 @@ export const videoLibrary = api(
  * is already there.
  */
 export const createVideoTag = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/tags" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches/:id/tags" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -270,7 +270,13 @@ export const createVideoTag = api(
  * an event of the match and on one of our tracks, with a short note.
  */
 export const addVideoTagMark = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/tag-marks" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/matches/:id/tag-marks",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -339,7 +345,13 @@ export const addVideoTagMark = api(
 
 /** Take a tag off a moment (it leaves every playlist it was in). */
 export const removeVideoTagMark = api(
-  { expose: true, auth: true, method: "DELETE", path: "/video/matches/:id/tag-marks/:markId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/video/matches/:id/tag-marks/:markId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -386,7 +398,13 @@ async function marksOf(em: Em, m: VideoMatch, ids: readonly string[]): Promise<s
  * in time order. A title of at most 60 characters and an optional note.
  */
 export const createVideoPlaylist = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/playlists" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/matches/:id/playlists",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -470,7 +488,13 @@ export const createVideoPlaylist = api(
  * order, each with its own note).
  */
 export const updateVideoPlaylist = api(
-  { expose: true, auth: true, method: "PATCH", path: "/video/matches/:id/playlists/:playlistId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/video/matches/:id/playlists/:playlistId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -549,7 +573,13 @@ export const updateVideoPlaylist = api(
 
 /** Delete a playlist (its tagged moments stay). */
 export const deleteVideoPlaylist = api(
-  { expose: true, auth: true, method: "DELETE", path: "/video/matches/:id/playlists/:playlistId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/video/matches/:id/playlists/:playlistId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

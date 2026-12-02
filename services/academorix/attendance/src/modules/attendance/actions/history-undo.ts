@@ -161,7 +161,13 @@ const previewOf = (batchId: string, plan: UndoPlan): UndoPreviewWire =>
 
 /** What an undo of this import would remove and what would stay: read it before confirming. Changes nothing. */
 export const undoImportPreview = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/imports/:batchId/undo-preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/attendance/imports/:batchId/undo-preview",
+  },
   async (req: { batchId: string }): Promise<UndoPreviewWire> =>
     guard(async () => {
       const a = owner();
@@ -178,7 +184,13 @@ export interface UndoImportRequest {
 }
 
 export const undoImport = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/imports/:batchId/undo" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/imports/:batchId/undo",
+  },
   async (req: UndoImportRequest): Promise<{ removed: number; kept: number }> =>
     guard(async () => {
       const a = owner();
@@ -325,7 +337,13 @@ export interface MarksUndoPreviewWire {
 }
 
 export const undoMarksPreview = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/history/:batchId/undo-preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/attendance/history/:batchId/undo-preview",
+  },
   async (req: { batchId: string }): Promise<MarksUndoPreviewWire> =>
     guard(async () => {
       const a = owner();
@@ -356,7 +374,13 @@ export const undoMarksPreview = api(
 );
 
 export const undoMarks = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/history/:batchId/undo" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/history/:batchId/undo",
+  },
   async (req: UndoImportRequest): Promise<{ removed: number; kept: number }> =>
     guard(async () => {
       const a = owner();

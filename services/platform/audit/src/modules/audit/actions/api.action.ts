@@ -44,6 +44,7 @@ import type {
   AuditSummaryWire,
   RecordHistoryWire,
 } from "../functions/wire.function";
+import { actorNames } from "./caller-name";
 
 function revealGrant(a: AuthData): RevealGrant {
   return { pii: can(a, "audit.reveal_pii", null), special: can(a, "audit.reveal_special", null) };
@@ -77,7 +78,7 @@ interface AuditLogRequest {
 
 /** The tenant's audit log, newest first, limited to the caller's granted scopes and redacted for them. */
 export const auditLog = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/log" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/audit/log" },
   async (req: AuditLogRequest): Promise<AuditLogPageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -182,7 +183,13 @@ interface HistoryRequest {
 
 /** Every event on one record; an athlete's also includes records that belong to them. */
 export const recordHistory = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/history/:targetType/:targetId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/audit/history/:targetType/:targetId",
+  },
   async (req: HistoryRequest): Promise<RecordHistoryWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -247,7 +254,7 @@ interface RevealRequest {
 
 /** One event with the values the caller may reveal. The reveal is itself audited (`record.viewed`). */
 export const revealAuditEvent = api(
-  { expose: true, auth: true, method: "POST", path: "/audit/reveal" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/audit/reveal" },
   async (req: RevealRequest): Promise<AuditEventViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -277,7 +284,7 @@ export const revealAuditEvent = api(
             dedupeKey: `reveal:${req.idempotencyKey}`,
             tenantId: a.tenantID,
             scopePath: e.scopePath,
-            actor: actorOf(a),
+            actor: actorOf(a, await actorNames(a)),
             action: "record.viewed",
             target: {
               // A case event shows the case's id and reference only: an old case read carries the
@@ -312,7 +319,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * granted scopes (the log is cursor-paginated, so loaded rows can't give these figures).
  */
 export const auditSummary = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/summary" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/audit/summary" },
   async (): Promise<AuditSummaryWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -353,7 +360,7 @@ export const auditSummary = api(
 
 /** Re-verify the whole chain now. */
 export const verifyAuditChain = api(
-  { expose: true, auth: true, method: "POST", path: "/audit/verify" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/audit/verify" },
   async (): Promise<AuditChainStatusWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -64,7 +64,7 @@ const wire = (r: {
 });
 
 export const websiteStatuses = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/status" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/website/operator/status" },
   async (): Promise<{ statuses: StatusWire[]; canEdit: boolean }> =>
     guard(async () => {
       const o = await operatorToRead();
@@ -76,7 +76,7 @@ export const websiteStatuses = api(
 );
 
 export const setWebsiteStatus = api(
-  { expose: true, auth: true, method: "PUT", path: "/website/operator/status" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/website/operator/status" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     key: string;
@@ -145,7 +145,13 @@ export const setWebsiteStatus = api(
 );
 
 export const websiteStatusHistory = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/status/history" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/status/history",
+  },
   async (req: { key?: Query<string> }): Promise<{ changes: (ChangeWire & { key: string })[] }> =>
     guard(async () => {
       await operatorToRead();

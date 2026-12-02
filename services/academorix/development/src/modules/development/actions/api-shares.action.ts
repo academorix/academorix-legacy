@@ -62,6 +62,7 @@ import {
 } from "../functions/model.function";
 import { getOrm } from "../../../database/orm";
 import type { PublicShareWire, ShareLinkWire, ShareSnapshotWire } from "../functions/wire.function";
+import { legacyOpen, movedHint } from "../../../../../../platform/service-kit/legacy-window";
 
 /*
  * Share links: a public, expiring, revocable link to a SNAPSHOT of one achievement. The
@@ -347,7 +348,97 @@ export const createShareLink = api(
     }),
 );
 
-/** The creator, or staff with `awards.manage` over the athlete. Idempotent. */
+/** The revoke (both forms share it): the creator, or staff with `awards.manage` over the athlete. */
+function revokeShare(req: {
+  idempotencyKey: Header<"Idempotency-Key">;
+  token: string;
+}): Promise<{ revoked: true }> {
+  return guard(async () => {
+    const a = tenantCaller();
+    return idempotent(
+      idempotencyStore,
+      {
+        tenant: a.tenantID,
+        actor: idempotencyActor(a),
+        op: "revokeShareLink",
+        key: req.idempotencyKey,
+      },
+      async () => {
+        if (!TOKEN_RE.test(req.token))
+          throw coded.notFound("development_share_link_not_found", "share link not found");
+        const tokenHash = hashToken(req.token);
+        const orm = await getOrm();
+        const now = new Date();
+        const out = await withTenant(orm, a, async (em) => {
+          const s = await em.findOne(ShareRow, { tokenHash });
+          if (!s) throw coded.notFound("development_share_link_not_found", "share link not found");
+          if ((s.createdBy as string) !== a.userID) {
+            const v = await loadViewer(em, a);
+            const sees =
+              v.staff &&
+              (!s.athleteId ||
+                canSeeAthlete(v, s.athleteId, await activeEnrollments(em, [s.athleteId])));
+            if (!sees)
+              throw coded.notFound("development_share_link_not_found", "share link not found");
+            if (!canModerateShares(a))
+              throw coded.permissionDenied(
+                "development_only_person_who_shared_it",
+                "Only the person who shared it or academy managers can revoke this link",
+              );
+          }
+          if (s.revokedAt) return null;
+          s.revokedAt = now;
+          s.revokedBy = a.userID as never;
+          await em.flush();
+          return { id: s.id as string, kind: s.kind, athleteId: s.athleteId ?? null };
+        });
+        if (!out) return { revoked: true as const };
+        await withGlobal(orm, (em) =>
+          em.nativeUpdate(ShareTokenRow, { tokenHash, revokedAt: null }, { revokedAt: now }),
+        );
+        await recordAudit(a, a.tenantID, {
+          action: "share_link.revoked",
+          scopePath: rootOf(a),
+          target: {
+            type: "share_link",
+            id: out.id,
+            label: out.kind,
+            athleteId: out.athleteId,
+          },
+          idempotencyKey: req.idempotencyKey,
+        });
+        return { revoked: true as const };
+      },
+    );
+  });
+}
+
+/**
+ * `POST /development/shares/revoke` — the creator, or staff with `awards.manage` over the athlete.
+ * Idempotent. The token travels in the BODY, never the path (ACA-2952 trace leak f2: Encore records
+ * the URL path of every request).
+ */
+export const revokeShareLinkByBody = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/development/shares/revoke",
+    sensitive: true,
+  },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    token: string;
+  }): Promise<{ revoked: true }> => revokeShare(req),
+);
+
+/**
+ * `PUT /development/shares/:token/revoke` — LEGACY (trace leak f2): the same revoke for console and
+ * app builds from before the body form, through 2026-12-15 (lib/legacy-window.ts `shareRevoke`,
+ * policy `tokenPaths.legacy`; the answer is `{ revoked: true }`, never data); after it only the
+ * hint, and the route is deleted. The path it is called on is recorded by Encore: its trace
+ * sampling is 0% for the window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
+ */
 export const revokeShareLink = api(
   {
     expose: true,
@@ -359,66 +450,14 @@ export const revokeShareLink = api(
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     token: string;
-  }): Promise<{ revoked: true }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "revokeShareLink",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          if (!TOKEN_RE.test(req.token))
-            throw coded.notFound("development_share_link_not_found", "share link not found");
-          const tokenHash = hashToken(req.token);
-          const orm = await getOrm();
-          const now = new Date();
-          const out = await withTenant(orm, a, async (em) => {
-            const s = await em.findOne(ShareRow, { tokenHash });
-            if (!s)
-              throw coded.notFound("development_share_link_not_found", "share link not found");
-            if ((s.createdBy as string) !== a.userID) {
-              const v = await loadViewer(em, a);
-              const sees =
-                v.staff &&
-                (!s.athleteId ||
-                  canSeeAthlete(v, s.athleteId, await activeEnrollments(em, [s.athleteId])));
-              if (!sees)
-                throw coded.notFound("development_share_link_not_found", "share link not found");
-              if (!canModerateShares(a))
-                throw coded.permissionDenied(
-                  "development_only_person_who_shared_it",
-                  "Only the person who shared it or academy managers can revoke this link",
-                );
-            }
-            if (s.revokedAt) return null;
-            s.revokedAt = now;
-            s.revokedBy = a.userID as never;
-            await em.flush();
-            return { id: s.id as string, kind: s.kind, athleteId: s.athleteId ?? null };
-          });
-          if (!out) return { revoked: true as const };
-          await withGlobal(orm, (em) =>
-            em.nativeUpdate(ShareTokenRow, { tokenHash, revokedAt: null }, { revokedAt: now }),
-          );
-          await recordAudit(a, a.tenantID, {
-            action: "share_link.revoked",
-            scopePath: rootOf(a),
-            target: {
-              type: "share_link",
-              id: out.id,
-              label: out.kind,
-              athleteId: out.athleteId,
-            },
-            idempotencyKey: req.idempotencyKey,
-          });
-          return { revoked: true as const };
-        },
+  }): Promise<{ revoked: true }> => {
+    if (!legacyOpen("shareRevoke"))
+      throw coded.notFound(
+        "development_share_link_not_found",
+        movedHint("POST /development/shares/revoke (token in the body)"),
       );
-    }),
+    return revokeShare(req);
+  },
 );
 
 /**
@@ -442,14 +481,29 @@ export async function resolveShare(token: string): Promise<ShareSnapshotWire | n
 }
 
 /**
- * PUBLIC BY DESIGN — the landing's `/s/<token>` page (and link unfurlers) read it without
- * credentials. The token in the path is the credential (256 bits, hashed at rest, expiring,
- * revocable); the answer is the snapshot or `null`, never a reason.
+ * `POST /public/shares/view` — PUBLIC BY DESIGN: the website's `/s/<token>` page (its server, and so
+ * link unfurlers) reads it without credentials. The token is the credential (256 bits, hashed at
+ * rest, expiring, revocable) and travels in the BODY, never the API path (ACA-2952 trace leak f2:
+ * Encore records the URL path of every request). The answer is the snapshot or `null`, never a
+ * reason. The website's own page address stays `/s/<token>` (the CTO's capability-URL ruling,
+ * packages/academorix/cli/src/core/scripts/check/capability-urls.mjs): it is not an Encore path.
+ */
+export const publicShareView = api(
+  { expose: true, auth: false, method: "POST", path: "/public/shares/view", sensitive: true },
+  async ({ token }: { token: string }): Promise<PublicShareWire> =>
+    guard(async () => ({ snapshot: await limitedShare(token, clientIp()) })),
+);
+
+/**
+ * `GET /public/shares/:token` — LEGACY (trace leak f2). The website's server is the only caller and
+ * is deployed with this release, so the row answers ONLY `null` (never the snapshot) until it is
+ * deleted after 2026-12-15 (lib/legacy-window.ts `publicShare`, policy `tokenPaths.legacy`). The
+ * path it is called on is recorded by Encore: its trace sampling is 0% for the window
+ * (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
  */
 export const publicShare = api(
   { expose: true, auth: false, method: "GET", path: "/public/shares/:token", sensitive: true },
-  async ({ token }: { token: string }): Promise<PublicShareWire> =>
-    guard(async () => ({ snapshot: await limitedShare(token, clientIp()) })),
+  async (_req: { token: string }): Promise<PublicShareWire> => ({ snapshot: null }),
 );
 
 /**

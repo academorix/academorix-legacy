@@ -24,7 +24,7 @@ import { recordAudit } from "../functions/audit-publish.function";
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 export const listGadgets = api(
-  { expose: true, auth: true, method: "GET", path: "/gadgets" },
+  { expose: true, auth: true, method: "GET", path: "/gadgets", sensitive: true },
   async (req: ListGadgetsRequest): Promise<{ items: GadgetWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -37,7 +37,7 @@ export const listGadgets = api(
 );
 
 export const renameGadget = api(
-  { expose: true, auth: true, method: "PUT", path: "/gadgets/:id/name" },
+  { expose: true, auth: true, method: "PUT", path: "/gadgets/:id/name", sensitive: true },
   async (req: RenameGadgetRequest): Promise<GadgetWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -69,7 +69,7 @@ export const renameGadget = api(
 
 /** `DELETE /gadgets/:id` — remove a gadget. */
 export const removeGadget = api(
-  { expose: true, auth: true, method: "DELETE", path: "/gadgets/:id" },
+  { expose: true, auth: true, method: "DELETE", path: "/gadgets/:id", sensitive: true },
   async (req: Idem & { id: string }): Promise<{ removed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();

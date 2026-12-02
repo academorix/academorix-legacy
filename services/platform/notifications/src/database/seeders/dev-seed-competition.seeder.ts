@@ -98,7 +98,7 @@ async function seedCompetitionFor(tenants: readonly string[]): Promise<{ seeded:
 }
 
 export const seedCompetition = api(
-  { expose: true, auth: false, method: "POST", path: "/dev/seed-competition" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/dev/seed-competition" },
   async (req: { tenantIds?: string[] }): Promise<{ seeded: number }> => {
     // Open seed: local / development only (services/platform/service-kit/seed/policy.ts); a 404 elsewhere.
     if (!openDevSeedAllowed(appMeta().environment))

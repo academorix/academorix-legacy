@@ -361,7 +361,7 @@ async function viewFor(a: Caller): Promise<SiteWordsView> {
 }
 
 export const siteWordsView = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/words" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/v2/words" },
   async (): Promise<SiteWordsView> =>
     guard(async () => {
       return viewFor(editor());
@@ -391,7 +391,7 @@ const PROBLEM_CODE: Record<OverrideProblem, ErrorCode> = {
 };
 
 export const saveSiteWord = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/words" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/v2/words" },
   async (req: SaveSiteWordRequest): Promise<SiteWordPhraseView> =>
     guard(async () => {
       const a = editor();

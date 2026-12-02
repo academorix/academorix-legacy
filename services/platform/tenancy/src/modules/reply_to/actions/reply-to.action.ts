@@ -165,7 +165,7 @@ export const _replyToOnSettingsChanged = new Subscription(settingsChanged, "repl
 
 /** `GET /tenancy/branding/reply-to` — any member reads the status; only managers the address. */
 export const replyToVerification = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/branding/reply-to" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/branding/reply-to" },
   async (): Promise<ReplyToVerificationView> =>
     guard(async () => {
       const a = tenantCaller();
@@ -187,7 +187,13 @@ const target = (a: AuthData) => ({
 
 /** `POST /tenancy/branding/reply-to/code` — mail a new code to the saved address. */
 export const sendReplyToCode = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/branding/reply-to/code" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/branding/reply-to/code",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<ReplyToVerificationView> =>
     guard(async () => {
       const a = manager();

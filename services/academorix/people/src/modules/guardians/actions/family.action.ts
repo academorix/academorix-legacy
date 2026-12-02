@@ -26,7 +26,7 @@ import { gate } from "../../people/functions/gate.function";
 
 /** `GET /people/family` — the people half of the family overview. */
 export const family = api(
-  { expose: true, auth: true, method: "GET", path: "/people/family" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/family" },
   async (): Promise<FamilyPeopleWire> =>
     guard(async () => {
       const a = tenantCaller();

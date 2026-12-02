@@ -145,7 +145,7 @@ function editorView(r: SiteRow | null, fallback: SiteDocument, a: Caller): SiteE
 
 /** `GET /marketing/site` */
 export const siteEditor = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site" },
   async (): Promise<SiteEditorWire> =>
     guard(async () => {
       const a = editor();
@@ -162,7 +162,7 @@ interface SaveSiteRequest extends Idem {
 
 /** `PUT /marketing/site` — replace the draft. Nothing changes for visitors until publish. */
 export const saveSite = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site" },
   async (req: SaveSiteRequest): Promise<SiteEditorWire> =>
     guard(async () => {
       const a = editor();
@@ -220,7 +220,7 @@ export const saveSite = api(
 
 /** `PUT /marketing/site/publish` — the saved draft goes live (a repeat is a no-op). */
 export const publishSite = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/publish" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/publish" },
   async (req: Idem & { version: number }): Promise<SiteEditorWire> =>
     guard(async () => {
       const a = editor();
@@ -314,7 +314,13 @@ export interface SiteShareImageWire {
  * visitors until the site is published.
  */
 export const attachSiteShareImage = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/share-image" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/share-image",
+  },
   async (req: Idem & { fileId: string }): Promise<SiteShareImageWire> =>
     guard(async () => {
       const a = editor();

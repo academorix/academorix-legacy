@@ -122,7 +122,7 @@ function spacesOf(c: Ctx, nodes: readonly Node[], follows: ReadonlySet<string>):
  * and the nodes above them; a family its own athletes' nodes and the nodes above.
  */
 export const communitySpaces = api(
-  { expose: true, auth: true, method: "GET", path: "/community/spaces" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/spaces" },
   async (): Promise<{ spaces: SpaceWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -143,7 +143,7 @@ export const communitySpaces = api(
  * follows, posts to or moderates it. A space outside the caller's reach is `not_found`.
  */
 export const communitySpace = api(
-  { expose: true, auth: true, method: "GET", path: "/community/space" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/space" },
   async (q: { scopePath: Query<string> }): Promise<SpaceDetailWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -200,7 +200,13 @@ async function lockPins(em: Em, tenantId: string, scopePath: string): Promise<vo
  * Pinning again moves the post to the top of the pins and replaces its end date.
  */
 export const setPostPin = api(
-  { expose: true, auth: true, method: "PUT", path: "/community/posts/:postId/pin" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/community/posts/:postId/pin",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     postId: string;

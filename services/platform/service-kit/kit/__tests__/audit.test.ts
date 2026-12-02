@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuditRecordedV1 } from "../../../audit/src/infra/topics";
 import { auditMessage, type AuditInput } from "../../audit";
 import type { AuthData } from "../../auth-data";
-import { authAs, grant } from "../../synthetic-auth";
+import { authAs, grant, syntheticName } from "../../synthetic-auth";
 import { makeAuditRecorders } from "../audit";
 
 /*
@@ -19,7 +19,7 @@ async function legacyRecordAudit(
   tenantId: string,
   input: AuditInput,
 ): Promise<void> {
-  await publish(auditMessage(a, tenantId, input));
+  await publish(auditMessage(a, tenantId, input, { name: syntheticName(a), operatorName: null }));
 }
 
 async function legacyRecordSystemAudit(
@@ -55,6 +55,9 @@ async function legacyRecordSystemAudit(
 
 const blank = (m: AuditRecordedV1): AuditRecordedV1 => ({ ...m, requestId: "request" });
 
+/** identity's `callerNames` in these tests: no real member, so it knows nobody. */
+const noIdentity = async () => ({ names: [] });
+
 const input: AuditInput = {
   action: "custom_attribute.created",
   scopePath: "academy",
@@ -77,7 +80,7 @@ describe("makeAuditRecorders", () => {
   it("recordAudit publishes once, the same message as the hand-written recorder", async () => {
     const kit: AuditRecordedV1[] = [];
     const old: AuditRecordedV1[] = [];
-    const { recordAudit } = makeAuditRecorders(async (m) => void kit.push(m));
+    const { recordAudit } = makeAuditRecorders(async (m) => void kit.push(m), noIdentity);
     await recordAudit(owner, "ten_a", input);
     await legacyRecordAudit(async (m) => void old.push(m), owner, "ten_a", input);
     expect(kit).toHaveLength(1);
@@ -95,7 +98,7 @@ describe("makeAuditRecorders", () => {
   it("recordSystemAudit is the system variant: no user, no key unless the caller gives one", async () => {
     const kit: AuditRecordedV1[] = [];
     const old: AuditRecordedV1[] = [];
-    const { recordSystemAudit } = makeAuditRecorders(async (m) => void kit.push(m));
+    const { recordSystemAudit } = makeAuditRecorders(async (m) => void kit.push(m), noIdentity);
     // a caller of today passes no idempotency key: the published message equals the old copy's
     const { idempotencyKey: _key, ...noKey } = input;
     await recordSystemAudit("ten_a", "Link expiry", noKey);
@@ -114,14 +117,14 @@ describe("makeAuditRecorders", () => {
 
   it("recordSystemAudit keeps an idempotency key a future caller passes (as platform/service-kit/system-audit.ts does)", async () => {
     const kit: AuditRecordedV1[] = [];
-    const { recordSystemAudit } = makeAuditRecorders(async (m) => void kit.push(m));
+    const { recordSystemAudit } = makeAuditRecorders(async (m) => void kit.push(m), noIdentity);
     await recordSystemAudit("ten_a", "Link expiry", input);
     expect(kit[0]?.idempotencyKey).toBe("key-0001");
   });
 
   it("fills the optional fields with null / [] and makes a dedupe key when none is given", async () => {
     const kit: AuditRecordedV1[] = [];
-    const { recordSystemAudit } = makeAuditRecorders(async (m) => void kit.push(m));
+    const { recordSystemAudit } = makeAuditRecorders(async (m) => void kit.push(m), noIdentity);
     await recordSystemAudit("ten_a", "Job", {
       action: "x.done",
       scopePath: "academy",
@@ -139,8 +142,25 @@ describe("makeAuditRecorders", () => {
     const boom = new Error("topic down");
     const { recordAudit, recordSystemAudit } = makeAuditRecorders(async () => {
       throw boom;
-    });
+    }, noIdentity);
     await expect(recordAudit(owner, "ten_a", input)).rejects.toBe(boom);
     await expect(recordSystemAudit("ten_a", "Job", input)).rejects.toBe(boom);
+  });
+
+  it("the actor's name is fetched per write: identity for a member, never from AuthData (ACA-2952)", async () => {
+    const kit: AuditRecordedV1[] = [];
+    const asked: string[][] = [];
+    const member = authAs({ tenantID: "ten_a", userID: "usr_real_member" });
+    expect(Object.keys(member)).not.toContain("displayName");
+    const { recordAudit } = makeAuditRecorders(
+      async (m) => void kit.push(m),
+      async ({ userIds }) => {
+        asked.push(userIds);
+        return { names: [{ userId: "usr_real_member", name: "Sara Haddad" }] };
+      },
+    );
+    await recordAudit(member, "ten_a", input);
+    expect(asked).toEqual([["usr_real_member"]]);
+    expect(kit[0]?.actor).toMatchObject({ userId: "usr_real_member", name: "Sara Haddad" });
   });
 });

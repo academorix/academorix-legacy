@@ -4,6 +4,8 @@ import {
   consentAnswerFrom,
   consentQuestions,
   deliveryOutcome,
+  moduleAnswerFrom,
+  moduleQuestions,
   planFanout,
   type FanoutDelivery,
   type FanoutTarget,
@@ -174,5 +176,48 @@ describe("the delivery's outcome never hides a consent skip", () => {
 
   it("no academy holds the Footbar user: unknown_user", () => {
     expect(deliveryOutcome(0, [])).toBe("unknown_user");
+  });
+});
+
+describe("an academy with wearables off: accepted and dropped (ACA-3064)", () => {
+  const everyone = answers({ t1: ["a1"], t2: ["a2"] });
+  const onlyT2 = moduleAnswerFrom(new Set(["t2"]));
+
+  it("imports nothing where the module is off; the other academy imports as before", () => {
+    expect(planFanout(create, [live("t1", "a1"), live("t2", "a2")], everyone, onlyT2)).toEqual([
+      "skipped_module_off",
+      "import",
+    ]);
+    expect(planFanout(update, [live("t1", "a1")], everyone, moduleAnswerFrom(new Set()))).toEqual([
+      "skipped_module_off",
+    ]);
+  });
+
+  it("asks no family consent where the module is off", () => {
+    const asked = consentQuestions(create, [live("t1", "a1"), live("t2", "a2")], onlyT2);
+    expect([...asked.keys()]).toEqual(["t2"]);
+  });
+
+  it("asks the module only for academies an import could reach", () => {
+    expect(moduleQuestions(create, [live("t1", "a1"), gone("t2"), live("t1", "a3")])).toEqual([
+      "t1",
+    ]);
+    expect(moduleQuestions(deauthorized, [live("t1", "a1")])).toEqual([]);
+    expect(moduleQuestions(destroy, [live("t1", "a1")])).toEqual([]);
+  });
+
+  it("a removal still runs with the module off: it only takes away", () => {
+    const off = moduleAnswerFrom(new Set());
+    expect(planFanout(deauthorized, [live("t1", "a1")], everyone, off)).toEqual(["revoke"]);
+    expect(planFanout(destroy, [live("t1", "a1")], everyone, off)).toEqual(["destroy"]);
+  });
+
+  it("without a module answer every academy is on (the plan before ACA-3064)", () => {
+    expect(planFanout(create, [live("t1", "a1")], everyone)).toEqual(["import"]);
+  });
+
+  it("a dropped academy never hides another academy's consent skip", () => {
+    expect(deliveryOutcome(2, ["none", "skipped_family_consent"])).toBe("skipped_family_consent");
+    expect(deliveryOutcome(1, ["none"])).toBe("processed");
   });
 });

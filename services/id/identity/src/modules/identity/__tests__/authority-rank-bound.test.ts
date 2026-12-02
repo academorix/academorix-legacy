@@ -56,10 +56,9 @@ describe("authority roles: rank-bounded self-change (ACA-878)", () => {
   /** The AuthData the authHandler builds for an official of this authority (tests only). */
   const officialAuth = (userId: string, role: string, admin: boolean): AuthData => ({
     userID: userId,
-    displayName: "Test Official",
     personID: null,
     method: "bearer",
-    sessionID: null,
+    sessionRef: null,
     tenantID: null,
     activeScopePath: null,
     grants: [],

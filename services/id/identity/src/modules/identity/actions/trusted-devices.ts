@@ -28,6 +28,7 @@ import {
   forgetDevice,
   trustDevice,
 } from "./trusted-device-store";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * The person's trusted devices (ACA-2770; rules and threat model in trusted-device-rule.ts). The
@@ -124,7 +125,7 @@ const notOffered = () =>
   );
 
 /** Which kind of client the caller is, from how it authenticated (a cookie is a browser). */
-function clientOfCaller(a: Pick<AuthData, "method" | "sessionID" | "actingFor">): DeviceClient {
+function clientOfCaller(a: Pick<AuthData, "method" | "sessionRef" | "actingFor">): DeviceClient {
   const carrier = rotationCarrier(a);
   if (carrier === "cookie") return "web";
   if (carrier === "token") return "app";
@@ -161,7 +162,7 @@ export const trustThisDevice = api(
       // An operator's session never trusts a device (T4), whatever the roster read below says.
       if (a.operator) throw notOffered();
       const client = clientOfCaller(a);
-      const sessionId = a.sessionID;
+      const sessionId = sessionIdOf(a);
       if (!sessionId)
         throw coded.failedPrecondition(
           "identity_sign_in_again_to_confirm",

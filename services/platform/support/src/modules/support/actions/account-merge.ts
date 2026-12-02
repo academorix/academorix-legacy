@@ -123,7 +123,13 @@ export interface AskAccountMergeOpsRequest extends Idem {
 
 /** `POST /support/operator/account-merges` — ask (see the header). */
 export const askOperatorAccountMerge = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/account-merges" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/account-merges",
+  },
   async (req: AskAccountMergeOpsRequest): Promise<OperatorAccountMergeView> =>
     guard(async () => {
       const a = await operatorWith(CAPABILITY, { stepUp: true });
@@ -180,7 +186,13 @@ export const askOperatorAccountMerge = api(
 
 /** `GET /support/operator/account-merges` — unfinished and recent requests, newest first. */
 export const operatorAccountMerges = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/account-merges" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/account-merges",
+  },
   async (): Promise<{ requests: OperatorAccountMergeView[] }> =>
     guard(async () => {
       const a = await operatorWith(CAPABILITY);
@@ -203,6 +215,7 @@ const TRAIL = {
 export const decideOperatorAccountMerge = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/account-merges/:id/decision",

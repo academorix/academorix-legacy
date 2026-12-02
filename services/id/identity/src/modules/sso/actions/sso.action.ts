@@ -879,7 +879,7 @@ const view = async (realm: SsoRealm) => {
  */
 
 export const getOrganizationSso = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/sso" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/organizations/:id/sso" },
   async (req: { id: string }): Promise<{ connection: SsoConnectionWire | null }> =>
     guard(async () => {
       const org = await requireOrgPermission(req.id, "manage_sso");
@@ -902,7 +902,13 @@ export const saveOrganizationSso = api(
 );
 
 export const organizationSsoDomain = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/sso/domains" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/sso/domains",
+  },
   async (req: {
     id: string;
     action: "add" | "verify" | "remove";
@@ -925,7 +931,14 @@ export const organizationSsoDomain = api(
 );
 
 export const getAuthoritySso = api(
-  { expose: true, auth: true, method: "GET", path: "/authority/sso", tags: ["authority"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/authority/sso",
+    tags: ["authority"],
+  },
   async (): Promise<{ connection: SsoConnectionWire | null }> =>
     guard(() => manage(authorityAdmin, "", undefined, view)),
 );
@@ -948,7 +961,14 @@ export const saveAuthoritySso = api(
 );
 
 export const authoritySsoDomain = api(
-  { expose: true, auth: true, method: "POST", path: "/authority/sso/domains", tags: ["authority"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/authority/sso/domains",
+    tags: ["authority"],
+  },
   async (req: {
     action: "add" | "verify" | "remove";
     domain: string;
@@ -1003,7 +1023,7 @@ export const testAuthoritySso = api(
 );
 
 export const getAcademySso = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/academy/sso" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/academy/sso" },
   async (): Promise<{ connection: SsoConnectionWire | null }> =>
     guard(() => manage(() => academyAdmin(), "", undefined, view)),
 );
@@ -1022,7 +1042,13 @@ export const saveAcademySso = api(
 );
 
 export const academySsoDomain = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/academy/sso/domains" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/academy/sso/domains",
+  },
   async (req: {
     action: "add" | "verify" | "remove";
     domain: string;

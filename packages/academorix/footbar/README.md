@@ -109,7 +109,7 @@ or a log. This package only ever receives it as the `clientSecret` argument to `
 - [x] `GET /integrations/footbar/callback`: check `state`, `exchangeCode`, store the tokens encrypted, then
       redirect to `academorix://integrations/footbar/connected`.
 - [x] Encrypted token store (`TokenStore`) plus an advisory-lock `ConnectionLock`.
-- [x] `POST /integrations/footbar/webhook/:pathToken` (raw endpoint): ack, dedupe on the idempotency key,
+- [x] `POST /integrations/footbar/webhook?token=…` (raw endpoint; the token in the query, never the path, trace leak f2): ack, dedupe on the idempotency key,
       enqueue.
 - [x] Re-fetch worker (suggestions are computed by development from `wearable-session-imported`): `session/detail` → `toWearableMetrics` → `matchWearableSession` → suggestions.
 - [x] EPTS job: quote → confirmation token → stream tracking and events → aggregates. Record the fee

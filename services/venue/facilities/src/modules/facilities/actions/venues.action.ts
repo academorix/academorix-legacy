@@ -155,7 +155,7 @@ const scheduleWire = (r: Resource): ScheduleSpaceWire => ({
 // --- reads ------------------------------------------------------------------------------------
 
 export const venues = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/facilities/venues" },
   async (): Promise<{ venues: VenueSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -206,7 +206,13 @@ export const venues = api(
 );
 
 export const venueModel = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/model" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/venues/:venueId/model",
+  },
   async (req: { venueId: string; draft?: Query<boolean> }): Promise<VenueModelWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -333,7 +339,13 @@ function modelWire(
 }
 
 export const venueVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/versions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/venues/:venueId/versions",
+  },
   async (req: { venueId: string }): Promise<{ items: VenueVersionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -388,7 +400,13 @@ export interface SaveVenueDraftRequest {
 }
 
 export const saveVenueDraft = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/venues/:venueId/draft" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/venues/:venueId/draft",
+  },
   async (req: SaveVenueDraftRequest): Promise<VenueModelWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -497,7 +515,13 @@ export interface PublishVenueRequest {
 }
 
 export const publishVenue = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/venues/:venueId/publish" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/venues/:venueId/publish",
+  },
   async (req: PublishVenueRequest): Promise<VenueModelWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -595,6 +619,7 @@ export interface RestoreVenueVersionRequest {
 export const restoreVenueVersion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/facilities/venues/:venueId/versions/:version/restore",

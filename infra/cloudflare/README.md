@@ -155,7 +155,7 @@ Turning a switch off again is the rollback; nothing else changes.
 Cloudflare counts and refuses floods on the auth and public AI paths before they reach a Worker or the API.
 It is a coarse per-address backstop in front of the server's own limits, which stay the real control
 (`services/id/identity/src/modules/identity/services/auth-rate-limit.service.ts` per address, Better Auth's per network,
-`services/insights/assistant` per visitor, Turnstile from f1). Nothing personal is stored: a rule holds
+`services/academorix/assistant` per visitor, Turnstile from f1). Nothing personal is stored: a rule holds
 hosts, paths and numbers; Cloudflare counts addresses in transit, as its proxy and firewall already do.
 
 **Why a script, not Terraform.** A zone has one entry point per rule phase. `academorix.com` carries staging

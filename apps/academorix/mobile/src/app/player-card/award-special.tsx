@@ -18,7 +18,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 
 import { useToast } from "@/src/functions/toast.function";
 import { SPECIAL_DESIGNS } from "@/src/components/player-card/special-designs";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { QueryPending } from "@/src/components/ui/screen";
@@ -252,17 +252,17 @@ function Form({
           {t("mobile.offline.needsConnection")}
         </Text>
       ) : null}
-      <Button
+      <BusyButton
+        busy={award.isPending}
         onPress={save}
         isDisabled={award.isPending || !online}
         testID="award-special-save"
         accessibilityLabel={t("mobile.ui.award.submit", { card: t(SPECIAL_CARD_KEY[kind]) })}
       >
-        {award.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t("mobile.ui.award.submit", { card: t(SPECIAL_CARD_KEY[kind]) })}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </View>
   );
 }

@@ -3,7 +3,8 @@ import { useAdvanceSession, useSessionSafety } from "@academorix/api/react";
 import type { Id, SessionStage } from "@academorix/domain";
 import * as Haptics from "@/src/functions/haptics.function";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import {
   CircleAlert,
   ClipboardPlus,
@@ -309,7 +310,8 @@ function Body({
           />
         </View>
         {!d.started ? (
-          <Button
+          <BusyButton
+            busy={pendingStage === "running"}
             testID="sessionSafety.start"
             size="lg"
             variant={d.canStart ? "primary" : "secondary"}
@@ -321,30 +323,26 @@ function Body({
                 : t("mobile.safety.session.startBlockedA11y", { message: d.ratio.message })
             }
           >
-            {pendingStage === "running" ? (
-              <Spinner size="sm" />
-            ) : !d.canStart ? (
-              <Icon as={CircleAlert} size={16} color="danger" />
-            ) : null}
+            {!d.canStart ? <Icon as={CircleAlert} size={16} color="danger" /> : null}
             <Button.Label className="font-body-semibold">
               {d.canStart
                 ? t("mobile.safety.session.startSession")
                 : t("mobile.safety.session.startBelowRatio")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : (
-          <Button
+          <BusyButton
+            busy={pendingStage === "ended"}
             testID="sessionSafety.end"
             variant="secondary"
             isDisabled={busy}
             onPress={() => run("ended", false)}
             accessibilityLabel={t("mobile.safety.session.endSession")}
           >
-            {pendingStage === "ended" ? <Spinner size="sm" /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.session.endSession")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         )}
         {!online ? (
           <Text testID="sessionSafety.offline" className="px-1 font-body text-sm text-muted">
@@ -416,7 +414,8 @@ function StageButton({
 }) {
   const { t } = useI18n();
   return (
-    <Button
+    <BusyButton
+      busy={pending === stage}
       testID={testID}
       className="flex-1"
       variant="secondary"
@@ -427,9 +426,9 @@ function StageButton({
         label: label.toLowerCase(),
       })}
     >
-      {pending === stage ? <Spinner size="sm" /> : <Icon as={UserCheck} size={16} />}
+      <Icon as={UserCheck} size={16} />
       <Button.Label className="font-body-semibold">{label}</Button.Label>
-    </Button>
+    </BusyButton>
   );
 }
 

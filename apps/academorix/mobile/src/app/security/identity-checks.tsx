@@ -5,7 +5,8 @@ import {
   useStartVerificationCheck,
 } from "@academorix/api/react";
 import * as WebBrowser from "expo-web-browser";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -153,7 +154,8 @@ function CheckRow({ c, onDone }: { c: VerificationCaseSummary; onDone: () => voi
       {canStart || c.status === "rejected" ? (
         <View className="flex-row flex-wrap items-center gap-2">
           {canStart ? (
-            <Button
+            <BusyButton
+              busy={busy}
               size="sm"
               variant="secondary"
               testID={`identityChecks.start.${c.id}`}
@@ -161,10 +163,9 @@ function CheckRow({ c, onDone }: { c: VerificationCaseSummary; onDone: () => voi
               accessibilityLabel={t("mobile.kit.external.opens", { label: `${label}: ${purpose}` })}
               onPress={() => void run()}
             >
-              {busy ? <Spinner size="sm" /> : null}
               <Button.Label className="font-body-semibold">{label}</Button.Label>
               <ExternalMark />
-            </Button>
+            </BusyButton>
           ) : null}
           {c.status === "rejected" ? (
             <Button

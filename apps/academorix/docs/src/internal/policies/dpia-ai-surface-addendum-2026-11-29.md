@@ -1122,7 +1122,7 @@ workflow.
 | Role | Name | Result (approved / approved with changes / not approved) | Changes required | Date | Signature |
 | --- | --- | --- | --- | --- | --- |
 | Privacy (Layla), facts checked | | | | | |
-| Owner (signs before launch) | | | | | |
+| Owner (signs before launch) | | Approved | | 2 Dec 2026 | Signed by the owner, 2 Dec 2026 (FIG-88). |
 | Outside counsel (after launch, phase 2) | | | | | |
 | DPO (FIG-84) | | | | | |
 

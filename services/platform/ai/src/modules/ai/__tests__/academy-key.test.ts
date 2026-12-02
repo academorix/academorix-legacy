@@ -13,6 +13,11 @@ import {
 } from "../functions/academy-keys.function";
 import { AiUsageRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
+import { athleteDataGateForFile } from "../../../__tests__/test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: on, so the academy's own Claude API choice carries athlete data as these cases expect.
+athleteDataGateForFile(true);
 
 /*
  * The academy's own AI key (AI-D11, ACA-1390), through the real engine with the fake provider:

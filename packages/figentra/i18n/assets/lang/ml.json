@@ -7525,6 +7525,7 @@
   "ops.sales.problem.count": "ഒരു പൂർണ്ണസംഖ്യ നൽകുക.",
   "ops.sales.problem.demoAt": "സാധുവായ തീയതിയും സമയവും നൽകുക.",
   "ops.sales.privacy": "ബന്ധപ്പെടാനുള്ള വിവരങ്ങൾ വ്യക്തിഗത ഡാറ്റയാണ്. പിന്തുണ ആക്സസുള്ള ഓപ്പറേറ്റർമാർക്ക് മാത്രമേ അവ കാണാനാകൂ; ലീഡിനൊപ്പമോ രണ്ട് വർഷം മാറ്റമില്ലാതെ കഴിഞ്ഞാലോ അവ ഇല്ലാതാകും.",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "support.help.systemStatus": "സിസ്റ്റം നില",
   "status.banner.impact.degraded": "വേഗം കുറഞ്ഞ സേവനം",
   "status.banner.impact.partialOutage": "ഭാഗിക തടസ്സം",

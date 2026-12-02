@@ -22948,6 +22948,7 @@
   "ops.detail.dialog.reinstate.body": "सदस्य फिर से साइन इन करके काम कर सकते हैं।",
   "ops.detail.dialog.reinstate.confirm": "बहाल करें",
   "ops.flags.allPlans": "सभी प्लान",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "ops.flags.bedrockAlwaysOn": "स्टेजिंग और प्रोडक्शन में हमेशा चालू; ग्लोबल बंद सिर्फ़ इंसिडेंट के लिए है।",
   "ops.flags.col.default": "डिफ़ॉल्ट",
   "ops.flags.col.flag": "फ़्लैग",

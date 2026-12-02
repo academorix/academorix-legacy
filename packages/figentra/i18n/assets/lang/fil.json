@@ -28017,6 +28017,7 @@
   "ops.detail.dialog.reinstate.body": "Makakapag-sign in at makakapagtrabaho ulit ang mga miyembro.",
   "ops.detail.dialog.reinstate.confirm": "Ibalik",
   "ops.flags.allPlans": "Lahat ng plan",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "ops.flags.bedrockAlwaysOn": "Laging naka-on sa staging at production; ang global na pag-off ay para lang sa mga insidente.",
   "ops.flags.col.default": "Default",
   "ops.flags.col.flag": "Flag",

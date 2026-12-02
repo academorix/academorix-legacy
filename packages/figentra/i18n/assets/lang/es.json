@@ -26492,6 +26492,7 @@
   "ops.detail.dialog.reinstate.body": "Los miembros pueden iniciar sesión y trabajar de nuevo.",
   "ops.detail.dialog.reinstate.confirm": "Reactivar",
   "ops.flags.allPlans": "Todos los planes",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "ops.flags.bedrockAlwaysOn": "Siempre activo en staging y producción; el apagado global es solo para incidentes.",
   "ops.flags.col.default": "Predeterminado",
   "ops.flags.col.flag": "Marca",

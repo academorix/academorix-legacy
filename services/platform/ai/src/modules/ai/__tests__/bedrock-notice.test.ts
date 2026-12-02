@@ -6,6 +6,7 @@ import { ai, config, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { BEDROCK_NOTICE_FIRST } from "../actions/api.action";
+import { athleteDataGateForFile, setAthleteDataGate } from "../../../__tests__/test-fixtures";
 import { fakeAi } from "../../../__tests__/fake-ai";
 import { ATHLETE_DATA_REFUSED } from "../../provider/functions/provider-policy.function";
 import { saveAiConfig } from "../actions/settings-read.action";
@@ -18,12 +19,16 @@ import { saveAiConfig } from "../actions/settings-read.action";
  * academy's stored choice. Nothing may reach Bedrock, Settings → AI must not offer it and a save
  * of "bedrock" is refused. bedrock.test.ts pins the two-provider notice and covers Bedrock itself.
  * Since ACA-2892 a call with athlete data is refused here (Bedrock is not allowed and neither
- * academy chose the Claude API); a call without athlete data runs on the Claude API.
+ * academy chose the Claude API); a call without athlete data runs on the Claude API. The ACA-2554
+ * athlete-data gate is set explicitly (CTO 2 Dec 2026, g2): off for the file, and the routing case
+ * runs in both states (neither academy chose the Claude API, so the gate changes nothing here).
  */
 vi.mock("@academorix/domain", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   AI_NOTICE_VERSION: "2026-11-11.3",
 }));
+
+athleteDataGateForFile(false);
 
 const llm = fakeAi();
 const operator: AuthData = {
@@ -102,20 +107,27 @@ describe("Bedrock while the AI notice names only the Claude API (2026-11-11.3)",
     expect(AI_NOTICE_VERSION).toBe("2026-11-11.3");
   });
 
-  it("no call reaches Bedrock, whatever the flag, default, override or academy say", async () => {
-    llm.scriptBedrock([{ text: "should not run" }]);
-    // A coach brief carries athlete data: refused, never moved to the Claude API (ACA-2892).
-    for (const who of [B.coach, D.coach])
-      await expect(gen(who)).rejects.toMatchObject({
-        code: "failed_precondition",
-        message: ATHLETE_DATA_REFUSED,
-      });
-    // A call without athlete data runs on the Claude API path (the fake engine), never Bedrock.
-    expect((await gen(B.coach, "onboarding.structure")).provider).not.toBe("bedrock");
-    expect((await gen(D.coach, "onboarding.structure")).provider).not.toBe("bedrock");
-    expect(llm.bedrockCalls()).toHaveLength(0);
-    const f = await ai.providerFeatures({ capability: "coach.brief" }, { authData: B.coach });
-    expect(f.provider).toBe("anthropic");
+  it("no call reaches Bedrock, whatever the flag, default, override or academy say (gate off and on)", async () => {
+    try {
+      for (const on of [false, true] as const) {
+        await setAthleteDataGate(on);
+        llm.scriptBedrock([{ text: "should not run" }]);
+        // A coach brief carries athlete data: refused, never moved to the Claude API (ACA-2892).
+        for (const who of [B.coach, D.coach])
+          await expect(gen(who)).rejects.toMatchObject({
+            code: "failed_precondition",
+            message: ATHLETE_DATA_REFUSED,
+          });
+        // A call without athlete data runs on the Claude API path (the fake engine), never Bedrock.
+        expect((await gen(B.coach, "onboarding.structure")).provider).not.toBe("bedrock");
+        expect((await gen(D.coach, "onboarding.structure")).provider).not.toBe("bedrock");
+        expect(llm.bedrockCalls()).toHaveLength(0);
+        const f = await ai.providerFeatures({ capability: "coach.brief" }, { authData: B.coach });
+        expect(f.provider).toBe("anthropic");
+      }
+    } finally {
+      await setAthleteDataGate(false); // back to the file's explicit state
+    }
   });
 
   it("Settings → AI does not offer Bedrock and a save of 'bedrock' is refused on the server", async () => {

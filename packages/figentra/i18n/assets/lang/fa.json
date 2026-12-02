@@ -28017,6 +28017,7 @@
   "ops.detail.dialog.reinstate.body": "اعضا دوباره می‌توانند وارد شوند و کار کنند.",
   "ops.detail.dialog.reinstate.confirm": "بازگرداندن",
   "ops.flags.allPlans": "همه طرح‌ها",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "ops.flags.bedrockAlwaysOn": "در staging و production همیشه روشن است؛ خاموش‌کردن سراسری فقط برای رخدادهاست.",
   "ops.flags.col.default": "پیش‌فرض",
   "ops.flags.col.flag": "پرچم",

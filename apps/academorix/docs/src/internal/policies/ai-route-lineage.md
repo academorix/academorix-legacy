@@ -26,6 +26,19 @@ and no-training terms for athlete data in writing; there is no zero-retention co
 Anthropic declined it. A non-athlete request that fails on Bedrock may retry once on the Claude API; an
 athlete request never retries to Anthropic.
 
+**Defaults and operator overrides (CTO rulings, 2 December 2026).** The gate's production default is off
+in code: the flag catalogue (`@academorix/api`, `ai.provider.anthropicAthleteData`) says false for
+production and true for development and staging, which hold test data only. The engine reads the gate
+from the flag store only (`athleteDataGateOn`), so an unreachable flag store, a read that fails and a key
+the store does not answer all mean off, and athlete data then goes to Bedrock or is refused. An
+operator's per-capability provider override (`ai.provider.byCapability`) never carries athlete data to
+the Claude API: an override to the Claude API on a capability that carries athlete data resolves to
+Bedrock or to the typed refusal `ai_athlete_data_needs_bedrock`, gate on or off. Only the gate plus the
+academy's own explicit Claude API choice sends athlete data there. Ops shows the line "Athlete data never
+follows this override." under the override in Ops, Flags (`ops.flags.athleteDataNeverFollows`, all 15
+languages). Every AI test that routes athlete data sets the gate explicitly, and the cases the gate must
+not change run in both states; no test relies on an environment's default.
+
 ## 1. How a call picks its route
 
 Every model call goes through the AI engine (`services/platform/ai`). No product calls a provider itself.
@@ -44,15 +57,21 @@ The engine decides in this order, per call, with no deploy needed to change any 
    2 December). Bedrock runs only while `ai.provider.bedrock` is on (on in staging and production) and
    the academy accepted an AI notice that names Bedrock. A call that carries athlete data, or whose data
    class is unknown, runs on the Claude API only when both hold: the operator gate
-   `ai.provider.anthropicAthleteData` is on (read from the flag store only, an unreadable store reads as
-   off; off in production until the CTO switches it on) AND the academy itself chose the Claude API in
-   Settings, AI (`athleteDataMayUseAnthropic`). The gate is the master (CTO ruling, 2 December 2026):
+   `ai.provider.anthropicAthleteData` is on (read from the flag store only through `athleteDataGateOn`:
+   an unreadable store, a failed read or a key the store does not answer reads as off; the catalogue
+   default is off in production, so it stays off until the CTO switches it on) AND the academy itself
+   chose the Claude API in Settings, AI (`athleteDataMayUseAnthropic`). The gate is the master (CTO ruling, 2 December 2026):
    while it is off, such a call runs on the Bedrock non-Claude models of the model map whatever the
    academy picked, or is refused (`ai_athlete_data_needs_bedrock`) while Bedrock is off or can't serve
    the call, with no retry and no fallback to the Claude API (`fallback.function.ts`). The academy's
    setting is kept: it still steers calls without athlete data, and once the gate is on it steers
    athlete data too. An academy on the platform default or on Bedrock never has athlete data sent to
-   the Claude API, gate or no gate; an operator setting never does either. Console Settings, AI shows
+   the Claude API, gate or no gate; an operator setting never does either: neither the platform default
+   nor a per-capability override (`ai.provider.byCapability`) to the Claude API moves a call with
+   athlete data there, gate on or off. Such a call runs on Bedrock (`athlete_data_bedrock`), or is
+   refused (`ai_athlete_data_needs_bedrock`) while Bedrock is off or lacks what the call needs (web
+   search); an override on a capability without athlete data still moves it to the Claude API. Ops,
+   Flags shows "Athlete data never follows this override." under `ai.provider.byCapability`. Console Settings, AI shows
    a line under the Claude API choice while the gate is off: athlete data stays on the in-region
    models.
 4. **Consent and minors.** The academy's AI switch must be on with the current notice accepted. Each child

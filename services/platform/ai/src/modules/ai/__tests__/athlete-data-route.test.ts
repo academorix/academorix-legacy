@@ -10,7 +10,13 @@ import { authAs, grant, idem, testSlug } from "../../../../../service-kit/testin
 import { AiUsageRow } from "../../../database/entities/entities";
 import { fakeAi } from "../../../__tests__/fake-ai";
 import { getOrm } from "../../../database/orm";
+import { setAthleteDataGate } from "../../../__tests__/test-fixtures";
+import {
+  flagEnvForTest,
+  flagStoreUnreachableForTest,
+} from "../../../../../config/src/modules/flags/services/store.service";
 import { ATHLETE_DATA_REFUSED } from "../../provider/functions/provider-policy.function";
+import { AI_PLATFORM_OFF } from "../actions/api.action";
 
 /*
  * ACA-2892 through the real endpoints (CTO, 30 Nov 2026; Anthropic declined zero data retention):
@@ -23,8 +29,11 @@ import { ATHLETE_DATA_REFUSED } from "../../provider/functions/provider-policy.f
  * Bedrock, unless the academy chose the Claude API itself. ACA-2554 gate (CTO, 2 Dec 2026): the
  * operator gate `ai.provider.anthropicAthleteData` is the master over that choice: while it is off
  * (production), the academy that chose the Claude API has its athlete data run on Bedrock or
- * refused too (on in development and here by default, so the cases above keep the choice; the last
- * block switches it off). The pure rules are in provider-policy.test.ts and fallback.test.ts.
+ * refused too. ACA-2554 g2 (CTO, 2 Dec 2026): every case here sets the gate explicitly (never the
+ * environment's default), the cases the gate must not change run in both states, the gate's
+ * production default (off) and an unreachable flag store are proven end to end, and so is an
+ * operator's per-capability override on an athlete-data capability (Bedrock or refusal, gate on
+ * or off). The pure rules are in provider-policy.test.ts and fallback.test.ts.
  */
 
 // Bedrock is used only under a notice that names it (as in bedrock.test.ts).
@@ -117,6 +126,10 @@ const usageCount = (tenantId: string) =>
 let D: Academy; // follows the platform default
 let A: Academy; // chose the Claude API itself
 
+/** Both gate states, for the cases the gate must not change (`it.each`). */
+const GATE_STATES = [false, true] as const;
+const gate = setAthleteDataGate;
+
 beforeAll(async () => {
   orm = await getOrm();
   // Bedrock off (its default): the case ACA-2892 is about.
@@ -141,38 +154,52 @@ afterAll(async () => {
 });
 
 describe("Bedrock off: athlete data never goes to the Claude API on its own (ACA-2892)", () => {
-  it("refuses an athlete-data call of an academy on the platform default: nothing spent or sent", async () => {
-    llm.scriptBedrock([{ text: "should not run" }]);
-    const before = await usageCount(D.tenantId);
-    await expect(gen(D.coach)).rejects.toMatchObject({
-      code: "failed_precondition",
-      message: ATHLETE_DATA_REFUSED,
-    });
-    llm.assertSentCount(0);
-    expect(llm.bedrockCalls()).toHaveLength(0);
-    expect(await usageCount(D.tenantId)).toBe(before);
-  });
+  it.each(GATE_STATES)(
+    "refuses an athlete-data call of an academy on the platform default: nothing spent or sent (gate %s)",
+    async (on) => {
+      await gate(on);
+      llm.scriptBedrock([{ text: "should not run" }]);
+      const before = await usageCount(D.tenantId);
+      await expect(gen(D.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: ATHLETE_DATA_REFUSED,
+      });
+      llm.assertSentCount(0);
+      expect(llm.bedrockCalls()).toHaveLength(0);
+      expect(await usageCount(D.tenantId)).toBe(before);
+    },
+  );
 
-  it("refuses the agent step too, with the same sentence", async () => {
-    llm.scriptSteps([{ text: "should not run" }]);
-    const { frames } = await stepOf(D.coach);
-    expect(frames.at(-1)).toMatchObject({
-      t: "error",
-      code: "failed_precondition",
-      message: ATHLETE_DATA_REFUSED,
-    });
-    expect(llm.stepCalls()).toHaveLength(0);
-  });
+  it.each(GATE_STATES)(
+    "refuses the agent step too, with the same sentence (gate %s)",
+    async (on) => {
+      await gate(on);
+      llm.scriptSteps([{ text: "should not run" }]);
+      const { frames } = await stepOf(D.coach);
+      expect(frames.at(-1)).toMatchObject({
+        t: "error",
+        code: "failed_precondition",
+        message: ATHLETE_DATA_REFUSED,
+      });
+      expect(llm.stepCalls()).toHaveLength(0);
+    },
+  );
 
-  it("refuses a capability the engine does not know as athlete data (fails closed)", async () => {
-    await expect(gen(D.coach, "zz.not-listed")).rejects.toMatchObject({
-      code: "failed_precondition",
-      message: ATHLETE_DATA_REFUSED,
-    });
-    llm.assertSentCount(0);
-  });
+  it.each(GATE_STATES)(
+    "refuses a capability the engine does not know as athlete data (fails closed, gate %s)",
+    async (on) => {
+      await gate(on);
+      await expect(gen(D.coach, "zz.not-listed")).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: ATHLETE_DATA_REFUSED,
+      });
+      llm.assertSentCount(0);
+    },
+  );
 
-  it("runs the call of an academy that chose the Claude API itself (Settings → AI)", async () => {
+  it("runs the call of an academy that chose the Claude API itself (Settings → AI) while the gate is on", async () => {
+    // Gate set on explicitly; gate off, the same call is refused (the last block).
+    await gate(true);
     // The Claude API path: the fake engine under test answers (as "test"), never Bedrock.
     llm.scriptBedrock([{ text: "should not run" }]);
     const r = await gen(A.coach);
@@ -181,34 +208,49 @@ describe("Bedrock off: athlete data never goes to the Claude API on its own (ACA
     expect(llm.bedrockCalls()).toHaveLength(0);
   });
 
-  it("keeps a call without athlete data on the Claude API, as before", async () => {
-    llm.scriptBedrock([{ text: "should not run" }]);
-    const r = await gen(D.coach, "onboarding.structure");
-    expect(r.provider).not.toBe("bedrock");
-    llm.assertSentCount(1);
-    expect(llm.bedrockCalls()).toHaveLength(0);
-  });
+  it.each(GATE_STATES)(
+    "keeps a call without athlete data on the Claude API, as before (gate %s)",
+    async (on) => {
+      await gate(on);
+      llm.scriptBedrock([{ text: "should not run" }]);
+      const r = await gen(D.coach, "onboarding.structure");
+      expect(r.provider).not.toBe("bedrock");
+      llm.assertSentCount(1);
+      expect(llm.bedrockCalls()).toHaveLength(0);
+    },
+  );
 
-  it("Settings → AI still shows the provider a call without athlete data runs on", async () => {
-    const s = await ai.aiSettings({ authData: D.owner });
-    expect(s.provider).toBe("anthropic");
-  });
+  it.each(GATE_STATES)(
+    "Settings → AI still shows the provider a call without athlete data runs on (gate %s)",
+    async (on) => {
+      await gate(on);
+      const s = await ai.aiSettings({ authData: D.owner });
+      expect(s.provider).toBe("anthropic");
+    },
+  );
 });
 
-describe("Bedrock allowed: the platform default is Bedrock (ACA-2892)", () => {
-  it("an academy on 'Platform default' runs its athlete-data call on Bedrock with no flag set", async () => {
-    await globalFlag("ai.provider.bedrock", true);
-    await globalFlag("ai.provider.default", null);
-    try {
-      llm.scriptBedrock([{ text: "Start with rondos." }]);
-      const r = await gen(D.coach);
-      expect(r.provider).toBe("bedrock");
-      expect(llm.bedrockCalls()).toHaveLength(1);
-      expect((await ai.aiSettings({ authData: D.owner })).defaultProvider).toBe("bedrock");
-    } finally {
-      await globalFlag("ai.provider.bedrock", false);
-    }
-  });
+describe("Bedrock allowed: the platform default (the Claude API since ACA-2554) never takes athlete data", () => {
+  it.each(GATE_STATES)(
+    "an academy on 'Platform default' runs its athlete-data call on Bedrock with no provider flag set (gate %s)",
+    async (on) => {
+      await gate(on);
+      await globalFlag("ai.provider.bedrock", true);
+      await globalFlag("ai.provider.default", null);
+      try {
+        llm.scriptBedrock([{ text: "Start with rondos." }]);
+        const r = await gen(D.coach);
+        expect(r.provider).toBe("bedrock");
+        expect(llm.bedrockCalls()).toHaveLength(1);
+        llm.assertSentCount(0);
+        // The platform default is the Claude API (owner decision, 2 Dec 2026), for calls without
+        // athlete data only (ACA-2892 fix round).
+        expect((await ai.aiSettings({ authData: D.owner })).defaultProvider).toBe("anthropic");
+      } finally {
+        await globalFlag("ai.provider.bedrock", false);
+      }
+    },
+  );
 });
 
 describe("Bedrock allowed: an operator's Claude API route never takes athlete data (ACA-2892 fix round)", () => {
@@ -220,61 +262,79 @@ describe("Bedrock allowed: an operator's Claude API route never takes athlete da
     await globalFlag("ai.provider.bedrock", false);
   });
 
-  it("the Ops platform default on the Claude API: the athlete-data call runs on Bedrock", async () => {
-    await globalFlag("ai.provider.default", "anthropic");
-    llm.scriptBedrock([{ text: "Start with rondos." }]);
-    const r = await gen(D.coach);
-    expect(r.provider).toBe("bedrock");
-    expect(llm.bedrockCalls()).toHaveLength(1);
-    // Nothing reached the Claude API.
-    llm.assertSentCount(0);
-    // Settings shows where the academy's calls run, and lists what follows the Claude API.
-    const s = await ai.aiSettings({ authData: D.owner });
-    expect(s.provider).toBe("bedrock");
-    expect(s.defaultProvider).toBe("anthropic");
-    expect(s.capabilityProviders).toContainEqual({
-      capability: "onboarding.structure",
-      provider: "anthropic",
-    });
-    expect(s.capabilityProviders).not.toContainEqual({
-      capability: "coach.brief",
-      provider: "anthropic",
-    });
-  });
+  it.each(GATE_STATES)(
+    "the Ops platform default on the Claude API: the athlete-data call runs on Bedrock (gate %s)",
+    async (on) => {
+      await gate(on);
+      await globalFlag("ai.provider.default", "anthropic");
+      llm.scriptBedrock([{ text: "Start with rondos." }]);
+      const r = await gen(D.coach);
+      expect(r.provider).toBe("bedrock");
+      expect(llm.bedrockCalls()).toHaveLength(1);
+      // Nothing reached the Claude API.
+      llm.assertSentCount(0);
+      // Settings shows where the academy's calls run, and lists what follows the Claude API.
+      const s = await ai.aiSettings({ authData: D.owner });
+      expect(s.provider).toBe("bedrock");
+      expect(s.defaultProvider).toBe("anthropic");
+      expect(s.capabilityProviders).toContainEqual({
+        capability: "onboarding.structure",
+        provider: "anthropic",
+      });
+      expect(s.capabilityProviders).not.toContainEqual({
+        capability: "coach.brief",
+        provider: "anthropic",
+      });
+    },
+  );
 
-  it("the Ops platform default on the Claude API still takes a call without athlete data", async () => {
-    await globalFlag("ai.provider.default", "anthropic");
-    llm.scriptBedrock([{ text: "should not run" }]);
-    const r = await gen(D.coach, "onboarding.structure");
-    expect(r.provider).not.toBe("bedrock");
-    llm.assertSentCount(1);
-    expect(llm.bedrockCalls()).toHaveLength(0);
-  });
+  it.each(GATE_STATES)(
+    "the Ops platform default on the Claude API still takes a call without athlete data (gate %s)",
+    async (on) => {
+      await gate(on);
+      await globalFlag("ai.provider.default", "anthropic");
+      llm.scriptBedrock([{ text: "should not run" }]);
+      const r = await gen(D.coach, "onboarding.structure");
+      expect(r.provider).not.toBe("bedrock");
+      llm.assertSentCount(1);
+      expect(llm.bedrockCalls()).toHaveLength(0);
+    },
+  );
 
-  it("a per-capability override to the Claude API: the athlete-data call runs on Bedrock", async () => {
-    await globalFlag("ai.provider.default", "bedrock");
-    await globalFlag("ai.provider.byCapability", '{"coach.brief":"anthropic"}');
-    llm.scriptBedrock([{ text: "Start with rondos." }]);
-    const r = await gen(D.coach);
-    expect(r.provider).toBe("bedrock");
-    expect(llm.bedrockCalls()).toHaveLength(1);
-    llm.assertSentCount(0);
-    expect(
-      (await ai.providerFeatures({ capability: "coach.brief" }, { authData: D.coach })).provider,
-    ).toBe("bedrock");
-  });
+  it.each(GATE_STATES)(
+    "a per-capability override to the Claude API: the athlete-data call runs on Bedrock (gate %s)",
+    async (on) => {
+      await gate(on);
+      await globalFlag("ai.provider.default", "bedrock");
+      await globalFlag("ai.provider.byCapability", '{"coach.brief":"anthropic"}');
+      llm.scriptBedrock([{ text: "Start with rondos." }]);
+      const r = await gen(D.coach);
+      expect(r.provider).toBe("bedrock");
+      expect(llm.bedrockCalls()).toHaveLength(1);
+      llm.assertSentCount(0);
+      expect(
+        (await ai.providerFeatures({ capability: "coach.brief" }, { authData: D.coach })).provider,
+      ).toBe("bedrock");
+    },
+  );
 
-  it("the agent step follows the same rule under an override", async () => {
-    await globalFlag("ai.provider.byCapability", '{"assistant.chat":"anthropic"}');
-    llm.scriptBedrock([{ text: "Sami trained twice." }]);
-    llm.scriptSteps([{ text: "should not run" }]);
-    const { frames } = await stepOf(D.coach);
-    expect(frames.at(-1)).not.toMatchObject({ t: "error" });
-    expect(llm.stepCalls()).toHaveLength(0);
-    expect(llm.bedrockCalls()).toHaveLength(1);
-  });
+  it.each(GATE_STATES)(
+    "the agent step follows the same rule under an override (gate %s)",
+    async (on) => {
+      await gate(on);
+      await globalFlag("ai.provider.byCapability", '{"assistant.chat":"anthropic"}');
+      llm.scriptBedrock([{ text: "Sami trained twice." }]);
+      llm.scriptSteps([{ text: "should not run" }]);
+      const { frames } = await stepOf(D.coach);
+      expect(frames.at(-1)).not.toMatchObject({ t: "error" });
+      expect(llm.stepCalls()).toHaveLength(0);
+      expect(llm.bedrockCalls()).toHaveLength(1);
+    },
+  );
 
-  it("the academy that chose the Claude API keeps it, whatever Ops says", async () => {
+  it("the academy that chose the Claude API keeps it, whatever Ops says, while the gate is on", async () => {
+    // Gate set on explicitly; gate off, the same call runs on Bedrock (the gate block below).
+    await gate(true);
     await globalFlag("ai.provider.default", "anthropic");
     await globalFlag("ai.provider.byCapability", '{"coach.brief":"anthropic"}');
     llm.scriptBedrock([{ text: "should not run" }]);
@@ -341,5 +401,112 @@ describe("the athlete-data gate is the master over the academy's Claude API choi
     } finally {
       await globalFlag("ai.provider.anthropicAthleteData", false);
     }
+  });
+});
+
+describe("an operator's per-capability override never carries athlete data to the Claude API (ACA-2554 g2, CTO 2 Dec 2026)", () => {
+  afterAll(async () => {
+    for (const k of ["ai.provider.byCapability", "ai.provider.default"]) await globalFlag(k, null);
+    await globalFlag("ai.provider.bedrock", false);
+  });
+
+  it.each(GATE_STATES)(
+    "an override to the Claude API on an athlete-data capability, Bedrock off, no academy choice: refused (gate %s)",
+    async (on) => {
+      await gate(on);
+      await globalFlag("ai.provider.bedrock", false);
+      await globalFlag("ai.provider.byCapability", '{"coach.brief":"anthropic"}');
+      llm.scriptBedrock([{ text: "should not run" }]);
+      const before = await usageCount(D.tenantId);
+      await expect(gen(D.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: ATHLETE_DATA_REFUSED,
+      });
+      llm.assertSentCount(0);
+      expect(llm.bedrockCalls()).toHaveLength(0);
+      expect(await usageCount(D.tenantId)).toBe(before);
+    },
+  );
+
+  it.each(GATE_STATES)(
+    "an override to the Claude API on a capability without athlete data: the Claude API (gate %s)",
+    async (on) => {
+      await gate(on);
+      await globalFlag("ai.provider.bedrock", true);
+      await globalFlag("ai.provider.default", "bedrock");
+      await globalFlag("ai.provider.byCapability", '{"onboarding.structure":"anthropic"}');
+      llm.scriptBedrock([{ text: "should not run" }]);
+      const r = await gen(D.coach, "onboarding.structure");
+      expect(r.provider).not.toBe("bedrock");
+      llm.assertSentCount(1);
+      expect(llm.bedrockCalls()).toHaveLength(0);
+    },
+  );
+});
+
+describe("the gate's production default is off: a missing key or an unreachable store means off (ACA-2554 g2, CTO 2 Dec 2026)", () => {
+  const G = "ai.provider.anthropicAthleteData";
+  afterAll(async () => {
+    flagEnvForTest(null);
+    flagStoreUnreachableForTest(false);
+    for (const k of [G, "ai.provider.default", "ai.provider.byCapability"])
+      await globalFlag(k, null);
+    await globalFlag("ai.provider.bedrock", false);
+  });
+
+  it("production with no stored gate: off, so the academy that chose the Claude API runs athlete data on Bedrock or is refused", async () => {
+    // The key absent from the store (no override); Bedrock and the provider default at their
+    // production defaults too.
+    for (const k of [G, "ai.provider.bedrock", "ai.provider.default", "ai.provider.byCapability"])
+      await globalFlag(k, null);
+    flagEnvForTest("production");
+    try {
+      expect(await config.capabilityFlag({ key: G }, { authData: A.coach })).toEqual({
+        on: false,
+        source: "store",
+      });
+      llm.scriptBedrock([{ text: "Start with rondos." }]);
+      const out = await gen(A.coach).then(
+        (r) => r.provider,
+        (e: unknown) => (e as { message?: string }).message,
+      );
+      expect(["bedrock", ATHLETE_DATA_REFUSED]).toContain(out);
+      // Nothing reached the Claude API.
+      llm.assertSentCount(0);
+      // Bedrock switched off (the kill switch): refused, never the Claude API.
+      await globalFlag("ai.provider.bedrock", false);
+      await expect(gen(A.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: ATHLETE_DATA_REFUSED,
+      });
+      llm.assertSentCount(0);
+    } finally {
+      flagEnvForTest(null);
+    }
+  });
+
+  it("the flag store unreachable: a stored ON is not trusted and nothing reaches the Claude API", async () => {
+    await gate(true);
+    await globalFlag("ai.provider.bedrock", false);
+    llm.scriptBedrock([{ text: "should not run" }]);
+    const before = await usageCount(A.tenantId);
+    flagStoreUnreachableForTest(true);
+    try {
+      // Config answers the catalogue default, marked "defaults": the engine never trusts it.
+      expect(await config.capabilityFlag({ key: G }, { authData: A.coach })).toMatchObject({
+        source: "defaults",
+      });
+      // The engine's kill switch fails closed first (`ai.engine`, store only): refused before
+      // any provider, so athlete data goes nowhere.
+      await expect(gen(A.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: AI_PLATFORM_OFF,
+      });
+    } finally {
+      flagStoreUnreachableForTest(false);
+    }
+    llm.assertSentCount(0);
+    expect(llm.bedrockCalls()).toHaveLength(0);
+    expect(await usageCount(A.tenantId)).toBe(before);
   });
 });

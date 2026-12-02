@@ -26446,6 +26446,7 @@
   "ops.detail.dialog.reinstate.body": "يمكن للأعضاء تسجيل الدخول والعمل مجددًا.",
   "ops.detail.dialog.reinstate.confirm": "إعادة التفعيل",
   "ops.flags.allPlans": "كل الخطط",
+  "ops.flags.athleteDataNeverFollows": "لا تتبع بيانات الرياضيين هذا التخصيص أبدًا.",
   "ops.flags.bedrockAlwaysOn": "يعمل دائمًا في بيئتَي الاختبار والإنتاج؛ والإيقاف على مستوى المنصة للحوادث فقط.",
   "ops.flags.col.default": "الافتراضي",
   "ops.flags.col.flag": "الميزة",

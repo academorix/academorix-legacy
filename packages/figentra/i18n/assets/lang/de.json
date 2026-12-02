@@ -28015,6 +28015,7 @@
   "ops.detail.dialog.reinstate.body": "Mitglieder können sich wieder anmelden und arbeiten.",
   "ops.detail.dialog.reinstate.confirm": "Freischalten",
   "ops.flags.allPlans": "Alle Tarife",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "ops.flags.bedrockAlwaysOn": "In Staging und Produktion immer an; globales Ausschalten nur bei Störungen.",
   "ops.flags.col.default": "Standard",
   "ops.flags.col.flag": "Flag",

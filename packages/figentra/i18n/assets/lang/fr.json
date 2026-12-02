@@ -25740,6 +25740,7 @@
   "ops.enrol.totp": "Utiliser une application d’authentification",
   "ops.enrol.totpHint": "Un code à six chiffres fourni par une application sur votre téléphone ou dans votre gestionnaire de mots de passe.",
   "ops.flags.allPlans": "Toutes les offres",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "ops.flags.bedrockAlwaysOn": "Toujours actif en préproduction et en production ; la désactivation globale est réservée aux incidents.",
   "ops.flags.col.default": "Par défaut",
   "ops.flags.col.flag": "Indicateur",

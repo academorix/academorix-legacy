@@ -62,6 +62,20 @@
  * athlete data goes to the Claude API only for an academy that chose the Claude API itself
  * (`athleteDataMayUseAnthropic`: gate on AND the academy's choice). HIGH: the gate is off in
  * production until the CTO switches it on.
+ *
+ * ACA-2554 defaults (CTO rulings, 2 Dec 2026, g2):
+ *   - The gate's production default is off in code (the flag catalogue, @academorix/api
+ *     `ai.provider.anthropicAthleteData`: production false; development and staging true, test
+ *     data only). The engine reads it through `athleteDataGateOn`: an unreachable flag store
+ *     (`source: "defaults"`), a read that fails and a key the store does not answer all read as
+ *     off, so athlete data goes to Bedrock or is refused.
+ *   - An operator's per-capability override (`ai.provider.byCapability`) never carries athlete
+ *     data to the Claude API. Only the gate plus the academy's own explicit Claude API choice can
+ *     (`athleteDataMayUseAnthropic`): an override to the Claude API on a capability that carries
+ *     athlete data resolves to Bedrock (`athlete_data_bedrock`) or, while Bedrock is off or can't
+ *     serve the call, to the typed refusal `ai_athlete_data_needs_bedrock`. An override on a
+ *     capability without athlete data still moves it to the Claude API. Ops shows this under the
+ *     override: "Athlete data never follows this override." (`ops.flags.athleteDataNeverFollows`).
  */
 
 export type AiProviderId = "bedrock" | "anthropic";
@@ -374,4 +388,18 @@ export function selectableProviders<P extends string>(
  */
 export function flagOnFromStore(f: { on: boolean; source?: string }): boolean {
   return f.on && f.source === "store";
+}
+
+/**
+ * The ACA-2554 athlete-data gate (`ai.provider.anthropicAthleteData`) as the engine reads it (CTO
+ * 2 Dec 2026, g2): on only when the flag store answered on (`flagOnFromStore`). `read` is the
+ * config answer, or null when the read itself failed (the config call threw, the key is unknown
+ * to it): off. With the store reachable and no stored value, the answer is the catalogue default
+ * for the environment, which is off in production. Off means athlete data never goes to the
+ * Claude API: it runs on Bedrock or is refused (`resolveProvider`).
+ */
+export function athleteDataGateOn(
+  read: { on: boolean; source?: string } | null | undefined,
+): boolean {
+  return read != null && read.on === true && flagOnFromStore(read);
 }

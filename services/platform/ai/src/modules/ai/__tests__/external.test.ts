@@ -14,6 +14,11 @@ import { AiExternalUsageRow, AiUsageRow } from "../../../database/entities/entit
 import { gpuCredits } from "../actions/external.action";
 import { getOrm } from "../../../database/orm";
 import { GPU_SECOND_MICROS_L4 } from "../functions/prices.function";
+import { athleteDataGateForFile } from "../../../__tests__/test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: on, so the academy's own Claude API choice carries athlete data as these cases expect.
+athleteDataGateForFile(true);
 
 /*
  * ai.meterExternal (video analysis, slice 10): GPU seconds of the credit-metered GPU work (skills,

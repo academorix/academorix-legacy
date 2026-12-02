@@ -9,6 +9,7 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm as configOrm } from "../../../config/src/database/orm";
 import { AI_PLATFORM_OFF, BEDROCK_OFF } from "../modules/ai/actions/api.action";
 import { AiUsageRow } from "../database/entities/entities";
+import { athleteDataGateForFile, setAthleteDataGate } from "./test-fixtures";
 import { fakeAi } from "./fake-ai";
 import { getOrm } from "../database/orm";
 import { NOT_WITH_PROVIDER } from "../modules/provider/functions/provider-features.function";
@@ -32,6 +33,14 @@ vi.mock("@academorix/domain", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   AI_NOTICE_VERSION: "2026-11-13.1",
 }));
+
+/*
+ * The ACA-2554 athlete-data gate, set explicitly (CTO 2 Dec 2026, g2; never the environment's
+ * default): on for the file, so the academy that chose the Claude API keeps it; the operator
+ * override cases run in both states.
+ */
+athleteDataGateForFile(true);
+const GATE_STATES = [false, true] as const;
 
 const llm = fakeAi();
 const operator: AuthData = {
@@ -413,27 +422,31 @@ describe("Bedrock: the capability matrix is enforced before any call", () => {
     await globalFlag("ai.provider.byCapability", null);
   });
 
-  it("an operator's Claude API override never takes the web assistant's athlete data: refused (ACA-2892)", async () => {
+  it("an operator's Claude API override never takes the web assistant's athlete data: refused (ACA-2892), gate on or off", async () => {
     await tenantFlag(D.tenantId, "ai.webSearch", true);
     await globalFlag("ai.webSearch.allowedDomains", "theifab.com");
     await globalFlag("ai.provider.default", "bedrock");
     await globalFlag("ai.provider.byCapability", '{"assistant.web":"anthropic"}');
     try {
-      llm.scriptBedrock([{ text: "should not run" }]);
-      llm.scriptSteps([{ text: "should not run" }]);
-      const before = await rows(D.tenantId);
-      const r = await step(D.coach, {
-        mode: "web",
-        prompt: [
-          { role: "system", content: "Answer from the public web only." },
-          { role: "user", content: [{ type: "text", text: "What is offside?" }] },
-        ],
-      });
-      expect(r.error).toBe(ATHLETE_DATA_REFUSED);
-      expect(llm.bedrockCalls()).toHaveLength(0);
-      expect(llm.stepCalls()).toHaveLength(0);
-      expect(await rows(D.tenantId)).toBe(before);
+      for (const on of GATE_STATES) {
+        await setAthleteDataGate(on);
+        llm.scriptBedrock([{ text: "should not run" }]);
+        llm.scriptSteps([{ text: "should not run" }]);
+        const before = await rows(D.tenantId);
+        const r = await step(D.coach, {
+          mode: "web",
+          prompt: [
+            { role: "system", content: "Answer from the public web only." },
+            { role: "user", content: [{ type: "text", text: "What is offside?" }] },
+          ],
+        });
+        expect(r.error, `gate ${String(on)}`).toBe(ATHLETE_DATA_REFUSED);
+        expect(llm.bedrockCalls()).toHaveLength(0);
+        expect(llm.stepCalls()).toHaveLength(0);
+        expect(await rows(D.tenantId)).toBe(before);
+      }
     } finally {
+      await setAthleteDataGate(true);
       await globalFlag("ai.provider.byCapability", null);
       await tenantFlag(D.tenantId, "ai.webSearch", null);
     }
@@ -460,19 +473,26 @@ describe("the provider switch (ai.provider.default, ai.provider.byCapability)", 
       '{"coach.brief":"anthropic","onboarding.structure":"anthropic"}',
     );
     try {
-      llm.scriptBedrock([{ text: "stays on Bedrock" }]);
-      expect((await gen(B.coach)).provider).toBe("bedrock");
-      expect(llm.bedrockCalls()).toHaveLength(1);
-      expect(
-        (await gen(B.coach, "Plan the setup", { capability: "onboarding.structure" })).provider,
-      ).not.toBe("bedrock");
-      expect(llm.bedrockCalls()).toHaveLength(1);
+      for (const on of GATE_STATES) {
+        await setAthleteDataGate(on);
+        const n = llm.bedrockCalls().length;
+        llm.scriptBedrock([{ text: "stays on Bedrock" }]);
+        expect((await gen(B.coach)).provider, `gate ${String(on)}`).toBe("bedrock");
+        expect(llm.bedrockCalls()).toHaveLength(n + 1);
+        expect(
+          (await gen(B.coach, "Plan the setup", { capability: "onboarding.structure" })).provider,
+          `gate ${String(on)}`,
+        ).not.toBe("bedrock");
+        expect(llm.bedrockCalls()).toHaveLength(n + 1);
+      }
     } finally {
+      await setAthleteDataGate(true);
       await globalFlag("ai.provider.byCapability", null);
     }
   });
 
-  it("an override to Bedrock never moves an academy that chose the Claude API; Settings → AI lists what moves", async () => {
+  it("an override to Bedrock never moves an academy that chose the Claude API (gate on); Settings → AI lists what moves", async () => {
+    await setAthleteDataGate(true); // explicit: the academy's own Claude API choice carries athlete data
     const A = await academy("aiba", "anthropic");
     await globalFlag("ai.provider.default", "anthropic");
     await globalFlag(

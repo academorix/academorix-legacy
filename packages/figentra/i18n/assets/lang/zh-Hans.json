@@ -7512,6 +7512,7 @@
   "ops.sales.problem.count": "请输入整数。",
   "ops.sales.problem.demoAt": "请输入有效的日期和时间。",
   "ops.sales.privacy": "联系信息属于个人数据。只有具有支持权限的运营人员可以查看；删除线索时或两年未更改后将被删除。",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "support.help.systemStatus": "系统状态",
   "status.banner.impact.degraded": "服务降级",
   "status.banner.impact.partialOutage": "部分中断",

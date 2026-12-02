@@ -22948,6 +22948,7 @@
   "ops.detail.dialog.reinstate.body": "اراکین دوبارہ سائن اِن کر کے کام کر سکتے ہیں۔",
   "ops.detail.dialog.reinstate.confirm": "بحال کریں",
   "ops.flags.allPlans": "تمام پلانز",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "ops.flags.bedrockAlwaysOn": "اسٹیجنگ اور پروڈکشن میں ہمیشہ آن؛ عالمی سطح پر بند کرنا صرف انسیڈنٹ کے لیے ہے۔",
   "ops.flags.col.default": "ڈیفالٹ",
   "ops.flags.col.flag": "فلیگ",

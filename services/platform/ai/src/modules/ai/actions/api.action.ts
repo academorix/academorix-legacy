@@ -13,6 +13,7 @@ import { safety, tenancy } from "~encore/clients";
 import {
   ATHLETE_DATA_REFUSED,
   ATHLETE_DATA_REFUSED_CODE,
+  athleteDataGateOn,
   athleteDataRefused,
   byCapabilityFrom,
   capabilityExceptions,
@@ -251,11 +252,15 @@ async function bedrockFlagOn(): Promise<boolean> {
  * The operator gate `ai.provider.anthropicAthleteData` (ACA-2554, CTO ruling 2 Dec 2026): the
  * master for athlete data on the Claude API. On, an academy that chose the Claude API itself has
  * its athlete-data calls run there; off, no academy's does. It widens where athlete data may go,
- * so it counts as on only when read from the flag store (`flagOnFromStore`): an unreadable store
- * reads as off.
+ * so it counts as on only when read from the flag store (`athleteDataGateOn`): an unreadable
+ * store, a read that fails and a key the store does not answer all read as off (CTO 2 Dec, g2;
+ * the production default is off in the catalogue), and the call then runs on Bedrock or is
+ * refused.
  */
 async function anthropicAthleteDataOn(): Promise<boolean> {
-  return flagOnFromStore(await flags.capabilityFlag({ key: "ai.provider.anthropicAthleteData" }));
+  // One line, so the engine's flag-key list test (flag-reads.test.ts) sees the literal key.
+  const read = flags.capabilityFlag({ key: "ai.provider.anthropicAthleteData" });
+  return athleteDataGateOn(await read.catch((): null => null));
 }
 
 /**

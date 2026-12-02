@@ -26248,6 +26248,7 @@
   "ops.detail.dialog.reinstate.body": "Участники снова смогут входить и работать.",
   "ops.detail.dialog.reinstate.confirm": "Восстановить",
   "ops.flags.allPlans": "Все тарифы",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "ops.flags.bedrockAlwaysOn": "Всегда включён в тестовой и рабочей среде; глобальное отключение — только для инцидентов.",
   "ops.flags.col.default": "По умолчанию",
   "ops.flags.col.flag": "Флаг",

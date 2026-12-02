@@ -10,6 +10,7 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { AI_REFUSED } from "../modules/provider/functions/provider-status.function";
 import { PROVIDER_FAILED } from "../modules/ai/actions/api.action";
 import { AiUsageRow } from "../database/entities/entities";
+import { athleteDataGateForFile, setAthleteDataGate } from "./test-fixtures";
 import { fakeAi } from "./fake-ai";
 import { getOrm } from "../database/orm";
 import { ATHLETE_DATA_REFUSED } from "../modules/provider/functions/provider-policy.function";
@@ -31,7 +32,9 @@ import { ATHLETE_DATA_REFUSED } from "../modules/provider/functions/provider-pol
  * for the agent step), which still follow the operator's Claude API route and fail there first.
  * The rules asserted are unchanged. ACA-2554 gate (CTO, 2 Dec 2026): while
  * `ai.provider.anthropicAthleteData` is off, an athlete-data call never reaches the Claude API, not
- * even for the academy that chose it and not as a fallback (last block).
+ * even for the academy that chose it and not as a fallback (last block). ACA-2554 g2 (CTO, 2 Dec
+ * 2026): the gate is set explicitly, never the environment's default: on for the file (the
+ * academy that chose the Claude API keeps it, the cases above), off in the last block.
  */
 
 // Bedrock is used only under a notice that names it (as in bedrock.test.ts).
@@ -109,6 +112,9 @@ const usage = (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, (em) =>
     em.find(AiUsageRow, {}, { orderBy: { createdAt: "asc" } }),
   );
+
+// The ACA-2554 gate, explicitly on for this file (the last block switches it off).
+athleteDataGateForFile(true);
 
 let D: { tenantId: string; coach: AuthData }; // follows the platform default (the Claude API)
 let A: { tenantId: string; coach: AuthData }; // chose the Claude API itself
@@ -315,10 +321,10 @@ describe("provider fallback in the agent step (AI-D9, ai.step)", () => {
 
 describe("no athlete-data call reaches the Claude API while the gate is off (ACA-2554, CTO 2 Dec 2026)", () => {
   beforeAll(async () => {
-    await globalFlag("ai.provider.anthropicAthleteData", false);
+    await setAthleteDataGate(false);
   });
   afterAll(async () => {
-    await globalFlag("ai.provider.anthropicAthleteData", null);
+    await setAthleteDataGate(true); // back to the file's explicit state
   });
 
   it("the academy that chose the Claude API: its athlete-data call runs on Bedrock and a Bedrock failure is final", async () => {

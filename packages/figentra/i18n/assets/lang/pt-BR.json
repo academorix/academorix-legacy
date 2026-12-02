@@ -26313,6 +26313,7 @@
   "ops.detail.dialog.reinstate.body": "Os membros podem entrar e trabalhar novamente.",
   "ops.detail.dialog.reinstate.confirm": "Reativar",
   "ops.flags.allPlans": "Todos os planos",
+  "ops.flags.athleteDataNeverFollows": "Athlete data never follows this override.",
   "ops.flags.bedrockAlwaysOn": "Sempre ativo em staging e produção; o desligamento global é só para incidentes.",
   "ops.flags.col.default": "Padrão",
   "ops.flags.col.flag": "Flag",

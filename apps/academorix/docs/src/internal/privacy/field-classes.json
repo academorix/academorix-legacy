@@ -11,14 +11,14 @@
  "summary": {
   "services": 46,
   "servicesWithClasses": 10,
-  "entities": 446,
-  "fields": 5303,
-  "classed": 1246,
+  "entities": 448,
+  "fields": 5337,
+  "classed": 1280,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 15,
-   "internal": 1139,
+   "internal": 1173,
    "personal": 57,
    "special": 29,
    "secret": 6
@@ -767,6 +767,54 @@
       "retainUntil": "internal",
       "toldPresent": "internal",
       "visitRef": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AuthorityApprovalRow": {
+     "table": "authority_approvals",
+     "fields": {
+      "actionKind": "internal",
+      "actionStep": "internal",
+      "applicationAt": "internal",
+      "applicationReason": "internal",
+      "applicationState": "internal",
+      "authorityId": "internal",
+      "closedAt": "internal",
+      "expiresAt": "internal",
+      "governs": "internal",
+      "id": "internal",
+      "method": "internal",
+      "payload": "internal",
+      "requestedAt": "internal",
+      "requestedBy": "internal",
+      "requestedByRole": "internal",
+      "requesterNote": "internal",
+      "revision": "internal",
+      "ruleId": "internal",
+      "seq": "internal",
+      "state": "internal",
+      "subjectAcademyRef": "internal",
+      "subjectId": "internal",
+      "subjectKind": "internal",
+      "withdrawnKey": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AuthorityApprovalStepRow": {
+     "table": "authority_approval_steps",
+     "fields": {
+      "approvalId": "internal",
+      "approverRole": "internal",
+      "authorityId": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "decidedKey": "internal",
+      "decidedRole": "internal",
+      "idx": "internal",
+      "reason": "internal",
+      "state": "internal"
      },
      "missing": [],
      "unknown": []

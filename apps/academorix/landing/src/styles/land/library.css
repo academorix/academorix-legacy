@@ -1908,6 +1908,11 @@
       border-top: 1px solid;
       @apply glass;
     }
+    /* parked until the reader has begun the article (article-client.tsx, ACA-2816): at the top of the
+       page the bar would ride the window's foot, across the cover image */
+    .rs-sharebar[data-parked] {
+      visibility: hidden;
+    }
     .rs-sharebar .rs-sl {
       flex: 1 1 auto;
       font: 600 13px/1.3 var(--font-sans);

@@ -331,8 +331,8 @@ describe("a provider fallback passes the route gate and the academy's consent li
           }),
           `${String(legalVersion)} ${primary}`,
         ).toBeNull();
-    // v1.0.1 and v1.0.2 name the same as v1.0.
-    for (const legalVersion of ["1.0.1", "1.0.2"])
+    // v1.0.1, v1.0.2 and v1.0.3 name the same as v1.0.
+    for (const legalVersion of ["1.0.1", "1.0.2", "1.0.3"])
       expect(
         fallbackProvider({
           ...OPEN,

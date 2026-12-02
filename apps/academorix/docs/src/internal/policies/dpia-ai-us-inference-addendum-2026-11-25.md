@@ -36,6 +36,15 @@ section 1, the table in section 2, the provider tables in section 6) or quotes t
 dates. The new versions re-ask academies (decision D3) and guardians through the existing mechanism;
 whether earlier yes answers stay valid is still the question for counsel in section 11.
 
+**Amendment, 2 Dec 2026 (ACA-2554, ACA-3058).** From the AWS cutover the Claude API in the United States is the
+default provider for requests without athlete data. Read sections 2, 6, 8, 9 and 10 with that in mind; the lines that
+say Bedrock is the default describe 26 Nov to the cutover. Academorix AI requests are processed in the United States or the European Union, and are not used to train models. Athlete data, children's
+included, stays on Amazon Bedrock in Sweden, whatever the academy chose, while the operator gate
+`ai.provider.anthropicAthleteData` is off (off in production). It would go to the United States only if counsel
+approves Anthropic's standard retention and no-training terms for it in writing, and then only for an academy that has
+explicitly chosen the Claude API, never under the platform default. Signed by the owner on 2 Dec 2026 (FIG-88, "I sign
+the AI texts"); counsel reviews after launch.
+
 ## 1. The decisions this addendum records
 
 | Date | Who | Decision | Source |
@@ -46,8 +55,11 @@ whether earlier yes answers stay valid is still the question for counsel in sect
 | 25 Nov 2026 | Owner, via the CTO | "Enable all AI day 1", including AI used directly by athletes under 18. The CTO recommended keeping minors off until this addendum is signed. The owner chose "No, enable all". | ACA-2253 description |
 | 25 Nov 2026 | CTO | Production runs the Claude API first. Bedrock is the fallback, off in production. No automatic fallback. | ACA-2253 comment, 25 Nov; `apps/academorix/docs/src/internal/runbooks/ai-provider-per-environment.md` |
 | 26 Nov 2026 | Owner ("set it to Bedrock GLM-5 for now") | Production flag store overrides written by the CTO: `ai.engine` = on, `ai.provider.bedrock` = on, `ai.provider.default` = "bedrock". So **Bedrock GLM-5 in eu-north-1 (Sweden) is the production default provider**, and the Claude API (US) is the second. | ACA-2391 |
+| 2 Dec 2026 | Owner, and CTO rulings the same day | Claude models are not available to us on Amazon Bedrock. The platform default becomes the Claude API (Anthropic), inference in the United States; Amazon Bedrock (eu-north-1, Sweden) stays as the mapped fallback; one per-task model map for both. The production switch happens at the AWS cutover. A request without athlete data follows the academy's choice, and if it fails on Bedrock it may be retried once on the Claude API. The operator gate `ai.provider.anthropicAthleteData` is the master for athlete data: while it is off, athlete data runs only on the Bedrock non-Claude models in eu-north-1, whatever the academy chose, with no retry or fallback to the Claude API. Anthropic declined zero retention, so the gate stays off in production unless counsel approves in writing Anthropic's standard retention and no-training terms for athlete data. Even with the gate on, athlete data goes to the Claude API only for an academy that has explicitly chosen it; the platform default never sends athlete data there, and default academies keep it on Bedrock in eu-north-1. | ACA-2554, ACA-3058 |
 
 The 26 Nov change replaces the 25 Nov CTO ruling on the provider order. The other rulings stand.
+The 2 Dec change replaces the 26 Nov provider order from the AWS cutover, and the athlete-data exception for an
+academy's own Claude API choice from the release that carries ACA-2554 (on development 2 Dec 2026).
 
 ## 2. What runs in production today
 
@@ -176,9 +188,13 @@ Three movements of data are involved. Counsel should look at all three.
 
 1. **Hosting: UAE (and any KSA) data subjects to Qatar.** Production data, backups included, is on
    Google Cloud in Doha (`me-central1`). The planned home is AWS UAE (`me-central-1`). (DPA v1.0 §8.)
-2. **Inference, default: Qatar to Sweden.** Bedrock GLM-5 in eu-north-1 (since 26 Nov).
-3. **Inference, second: Qatar to the United States.** Claude API, when an academy chooses it, and
-   for web search.
+2. **Inference, default: [hosting region] to the United States.** The Claude API, from the AWS cutover
+   (ACA-2554), for requests without athlete data: by default, where the academy chose it, and as the fallback when
+   Amazon Bedrock fails. No athlete data while the operator gate is off. (Until the cutover: Qatar to Sweden,
+   Bedrock in eu-north-1, the default since 26 Nov.)
+3. **Inference, fallback: [hosting region] to Sweden.** Amazon Bedrock in eu-north-1: the fallback, an academy's
+   own choice, and the only route for athlete data while the gate is off. (Default from 26 Nov 2026 to the cutover.)
+   "[hosting region]" is Qatar (Google Cloud `me-central1`) until the hosting move, which has its own issue (ACA-3060).
 
 Storage does not move. Only the request a model needs leaves the hosting region, for the length of
 the call. AI drafts, saved conversations, usage rows and the audit stay in the hosting region.
@@ -205,7 +221,7 @@ asserted):
 | Question | Anthropic (Claude API) | AWS (Bedrock, GLM-5, Mantle endpoint) |
 | --- | --- | --- |
 | Inputs and outputs used for training? | TO CONFIRM (our DPA and privacy policy already say "not used to train AI models") | TO CONFIRM |
-| How long are inputs and outputs kept? | TO CONFIRM. Zero data retention requested (`dpia-ai-agent-addendum.md` §1); not known to be granted | TO CONFIRM. Whether Bedrock keeps prompts or outputs at all on the Mantle endpoint |
+| How long are inputs and outputs kept? | Zero data retention declined by Anthropic, 30 Nov 2026; standard API retention applies (period TO CONFIRM in writing). For that reason no athlete data goes to the Claude API, whatever the academy chose: the operator gate `ai.provider.anthropicAthleteData` stays off unless counsel approves Anthropic's standard retention and no-training terms for athlete data in writing (ACA-2554) | TO CONFIRM. Whether Bedrock keeps prompts or outputs at all on the Mantle endpoint |
 | Does the model developer see requests? | Anthropic is the developer | TO CONFIRM that Z.ai has no access to prompts or outputs |
 | Sub-processors of the provider? | TO CONFIRM. Web search may pass the search query to a search partner (Brave is named in the AI sign pack; TO CONFIRM) | TO CONFIRM |
 | DPA in place for our account? | TO CONFIRM (commercial terms with DPA incorporated) | TO CONFIRM (AWS DPA in the AWS service terms) |
@@ -242,7 +258,9 @@ be revoked. **For counsel:** whether this is a transfer by Figentra or a disclos
 **The wording people accepted no longer matches the default provider.** The live notice
 (`console.assistant.notice.to`) and the guardian consent (`mobile.safety.consentKind.ai.description`)
 say: Anthropic in the United States, "or Amazon Bedrock ... in the EU (Sweden), if Academorix
-switches to it". Since 26 Nov Bedrock is the default. **For counsel:** whether the existing yes
+switches to it". Since 26 Nov Bedrock is the default. From the AWS cutover the Claude API in the United States is the
+default again for requests without athlete data (ACA-2554). The notice and consent in force since 30 Nov (r6, r7) name
+both providers and both places, with Anthropic first. **For counsel:** whether the existing yes
 answers stay valid, or whether the notice and consent need a new version (which re-asks academies
 under decision D3, and re-shows the text to guardians). Proposed wording is in
 `docs/reviews/ai-privacy-notice-2026-11-26/privacy-policy-ai-text.md` section E.
@@ -254,7 +272,7 @@ under decision D3, and re-shows the text to guardians). Proposed wording is in
 | 1 | A child's data reaches Sweden or the US without a lawful transfer basis | Per-child opt-in; allow-listed fields; storage does not move; basis open (section 6) | **High until a basis is confirmed**, then Low to Medium |
 | 2 | Special-category data reaches a model | Denied kinds, sensitive-word patterns, local refusal, role exclusion, output checks (section 4) | Low. A paraphrase can slip past a word list. |
 | 3 | A name typed in free text leaves the hosting region | Redaction covers contact details and long numbers only. Names of children without consent are replaced. Other names are not. | Medium |
-| 4 | People were told "Anthropic in the US" first, but Bedrock in Sweden is now the default | Notice and consent name both providers and both places | Medium until counsel rules on the wording (section 8) |
+| 4 | The default provider changed twice (Claude API, then Bedrock on 26 Nov, then the Claude API from the AWS cutover) | Notice and consent name both providers and both places; athlete data stays on Amazon Bedrock in Sweden, whatever the academy chose, while the gate is off, and the gate stays off unless counsel approves Anthropic's standard terms for athlete data in writing | Medium until counsel rules on the wording (section 8, Q4) |
 | 5 | A provider keeps prompts or uses them for training | Depends on each provider's terms (section 6) | Unknown until confirmed |
 | 6 | A guardian cannot see that AI read their child's data | Access-log line for each AI read by someone else | Low |
 | 7 | A scheduled job acts as a member with no one present (coach brief, family weekly, term reports) | Off in production. Read-only member AuthData, allow-list, audited. Security review of member AuthData has no sign-off recorded (`flags.ts`, `ai.workflows.coachBrief` note) | Medium if turned on before the review |
@@ -272,7 +290,8 @@ section 8 are on file.
 
 1. Counsel names the transfer basis for Sweden (Bedrock) and the US (Claude API) (section 6).
 2. Both providers' DPA terms, retention periods and no-training terms are on file in writing.
-3. Counsel rules on the notice and consent wording now that Bedrock is the default (section 8).
+3. Counsel rules on the notice and consent wording now that the Claude API in the United States is the default from
+   the AWS cutover (section 8; ACA-3058).
 4. `dpia-ai-agent-addendum.md` section 7 is signed, or this addendum states which of its rows the
    owner's 25 Nov decision overrides.
 5. The security review of member AuthData is done, or the coach brief, family weekly and term

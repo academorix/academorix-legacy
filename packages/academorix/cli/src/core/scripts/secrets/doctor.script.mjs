@@ -51,6 +51,7 @@ import {
   listEncore,
   listGithub,
   listInfisical,
+  listSsm,
   listWorker,
   parseSecretList,
 } from "./targets.script.mjs";
@@ -110,7 +111,7 @@ export function assess(dests, { infisical, listings, envTypes = {}, strict = fal
     let destTime = null;
     if (d.target === "encore") present = encoreHas(list.table.get(d.as), d.at, envTypes);
     else {
-      const key = d.target === "aws" ? d.at : d.as;
+      const key = d.target === "aws" || d.target === "ssm" ? d.at : d.as;
       present = list.names.has(key);
       destTime = list.names.get(key) ?? null;
     }
@@ -161,9 +162,15 @@ export function formatLine(r, wording = "doctor") {
   const where = `${r.target} ${r.at}${r.region ? ` (${r.region})` : ""}${r.as !== r.name ? ` as ${r.as}` : ""}`;
   const from = `Infisical ${r.project ? `${r.project} ` : ""}${r.infisicalEnv}:${r.path}`;
   if (wording === "sync") {
-    const byHand = r.target === "box" && r.kind === "not-checked";
+    // box: copied by hand on box 1. ssm: the owner types each SecureString (infra/selfhost RUNBOOK-PROD.md, ACA-3137);
+    // sync writes nothing there, so a missing, stale or unchecked row is "by hand", never "would set".
+    const byHand =
+      (r.target === "box" && r.kind === "not-checked") ||
+      (r.target === "ssm" && ["not-checked", "missing", "stale"].includes(r.kind));
     const detail = byHand
-      ? "copied by hand on box 1 (see the box proposal)"
+      ? r.target === "ssm"
+        ? "set by the owner as an SSM SecureString (infra/selfhost runbook); sync writes nothing there"
+        : "copied by hand on box 1 (see the box proposal)"
       : SYNC_DETAIL[r.kind]?.(r);
     const word = byHand ? "by hand" : SYNC_WORDS[r.kind];
     return `${word.padEnd(20)} ${r.name.padEnd(36)} -> ${where}  [${from}]${detail ? `  (${detail})` : ""}`;
@@ -220,6 +227,7 @@ export function applyPlan(dests, infisical) {
 export async function gather(m, dests, { root, envName, allFolders }) {
   const infisical = await listFolders(m, envName, allFolders, root);
   const listings = new Map();
+  const ssmFolders = new Map();
   let encore;
   for (const d of dests) {
     const key = `${d.target} ${d.at}`;
@@ -228,7 +236,13 @@ export async function gather(m, dests, { root, envName, allFolders }) {
     if (d.target === "encore") l = encore ??= listEncore({ root });
     else if (d.target === "worker") l = listWorker({ root, worker: d.at });
     else if (d.target === "aws") l = listAws({ id: d.at, region: d.region });
-    else if (d.target === "eas") l = listEas({ root, environment: d.at });
+    else if (d.target === "ssm") {
+      // one describe-parameters per folder, shared by every name in it
+      const path = d.at.slice(0, d.at.lastIndexOf("/"));
+      const folder = `${d.region} ${path}`;
+      if (!ssmFolders.has(folder)) ssmFolders.set(folder, listSsm({ path, region: d.region }));
+      l = ssmFolders.get(folder);
+    } else if (d.target === "eas") l = listEas({ root, environment: d.at });
     else if (d.target === "github") l = listGithub({ repo: m.github_repo, at: d.at });
     else l = listBox();
     listings.set(key, l);

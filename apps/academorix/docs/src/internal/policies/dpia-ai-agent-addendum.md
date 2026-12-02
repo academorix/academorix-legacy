@@ -86,12 +86,15 @@ redaction in section 2; and storage does not move.
 - **Where processing happens. There are exactly two AI providers.**
   <!-- TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent. -->
   - **The Anthropic Claude API, directly**, through the AI SDK, with no gateway in between, and
-    `inference_geo` "us": the United States. This was the provider in use until 26 Nov 2026; since then
-    it is the second provider (when an academy chooses it, for web searches, and as the automatic
-    fallback when Bedrock is unavailable; ACA-2391).
+    `inference_geo` "us": the United States. The provider in use until 26 Nov 2026, the second provider
+    from then to the AWS cutover (ACA-2391), and the default provider after it (owner decision 2 Dec 2026,
+    ACA-2554); it is also the automatic fallback for requests without athlete data when Bedrock fails.
+    While the operator gate `ai.provider.anthropicAthleteData` is off, no athlete data reaches it,
+    whatever the academy chose.
   - **Amazon Bedrock running Z.ai GLM-5 only** (`zai.glm-5`), hosted by AWS, **in eu-north-1
-    (Stockholm, EU) only**, and only while the operator flag `ai.provider.bedrock` is on. Since 26 Nov
-    2026 it is on in production and Bedrock is the default provider (ACA-2391).
+    (Stockholm, EU) only**, and only while the operator flag `ai.provider.bedrock` is on. It is on in
+    production. It was the default provider from 26 Nov 2026 to the AWS cutover (ACA-2391), is the
+    fallback after it (ACA-2554), and is the only route for athlete data while the gate is off.
     No other Bedrock model and no other Bedrock region is used. It runs **in-region only**: GLM-5 has
     no Geo or Global cross-region inference on Bedrock, so a request is processed in Stockholm and
     nowhere else (AWS model card, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.md).

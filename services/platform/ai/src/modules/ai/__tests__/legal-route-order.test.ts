@@ -38,25 +38,26 @@ describe("LEGAL_VERSION has a LEGAL_AI_ROUTES row", () => {
     expect(legalVersionRouteProblem()).toBeNull();
   });
 
-  it("fails for a version with no row (must-fail fixture: 1.0.3), naming the switch-on step", () => {
+  it("fails for a version with no row (must-fail fixture: 1.0.4), naming the switch-on step", () => {
     const step =
-      "add the approved provider/region row for 1.0.3 to LEGAL_AI_ROUTES in the same commit that moves LEGAL_VERSION (ACA-2623 switch-on step)";
-    expect(() => expectRowForLegalVersion("1.0.3")).toThrow(step);
-    expect(legalVersionRouteProblem("1.0.3")).toBe(
-      `LEGAL_VERSION 1.0.3 has no LEGAL_AI_ROUTES row: ${step}`,
+      "add the approved provider/region row for 1.0.4 to LEGAL_AI_ROUTES in the same commit that moves LEGAL_VERSION (ACA-2623 switch-on step)";
+    expect(() => expectRowForLegalVersion("1.0.4")).toThrow(step);
+    expect(legalVersionRouteProblem("1.0.4")).toBe(
+      `LEGAL_VERSION 1.0.4 has no LEGAL_AI_ROUTES row: ${step}`,
     );
   });
 
-  it("compares in full: 1.0 is 1.0.0, and 1.0.3 passes once its own row exists", () => {
+  it("compares in full: 1.0 is 1.0.0, and 1.0.4 passes once its own row exists", () => {
     expectRowForLegalVersion("1.0");
     expectRowForLegalVersion("1.0.0");
     expectRowForLegalVersion("1.0.1");
     expectRowForLegalVersion("1.0.2");
+    expectRowForLegalVersion("1.0.3");
     const withRow: RouteTable = {
       ...LEGAL_AI_ROUTES,
-      "1.0.3": [{ provider: "anthropic", location: "us", place: "the United States" }],
+      "1.0.4": [{ provider: "anthropic", location: "us", place: "the United States" }],
     };
-    expectRowForLegalVersion("1.0.3", withRow);
+    expectRowForLegalVersion("1.0.4", withRow);
     expect(() => expectRowForLegalVersion("1.1", withRow)).toThrow(
       "add the approved provider/region row for 1.1.0 to LEGAL_AI_ROUTES",
     );

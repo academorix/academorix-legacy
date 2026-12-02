@@ -46,8 +46,8 @@ link and records the date read before this list is published.
 | Sentry | Crash and error reports | No personal data by design | EU, until the DSNs move to the self-hosted GlitchTip (section 2) **(repo)** | https://sentry.io/legal/dpa/ | Yes |
 | Better Stack | Status page | No academy data | eu-west-1 **(repo)** | https://betterstack.com/dpa | Yes |
 | Footbar | Wearables, only when a guardian consents | Athlete's session metrics | ACA-1088: to confirm | Footbar partner terms | No unless a guardian connects |
-| Anthropic | Academorix AI (Claude API), only when the academy turns it on: when the academy chooses it, for web search, or as the automatic fallback when Amazon Bedrock is unavailable, for academies on the default and requests without athlete data only (ACA-2892) | Minimal prompt data (section 6 of the DPIA) | United States (`inference_geo` "us") **(repo)** | https://www.anthropic.com/legal/commercial-terms (DPA incorporated). Zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies | Off until the academy's admin turns it on |
-| Amazon Web Services (Amazon Bedrock) | Academorix AI, the default provider, only when the academy turns AI on | As above | Stockholm, `eu-north-1`, in-region only **(repo)** | AWS service terms | Off until the academy's admin turns AI on (production default since 26 Nov, ACA-2391) |
+| Anthropic | Academorix AI (Claude API), the default provider (owner decision 2 Dec 2026, ACA-2554), only when the academy turns AI on; also the automatic fallback for requests without athlete data when Amazon Bedrock fails. A request that carries athlete data never comes here while the operator gate `ai.provider.anthropicAthleteData` is off, whatever the academy chose (ACA-2892; CTO ruling 2 Dec 2026) | Minimal prompt data (section 6 of the DPIA) | United States (`inference_geo` "us") **(repo)** | https://www.anthropic.com/legal/commercial-terms (DPA incorporated). Zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies | No: AI features are off in the pilot (Schedule 2). Outside the pilot, off until the academy's admin turns AI on |
+| Amazon Web Services (Amazon Bedrock) | Academorix AI, the fallback provider and the provider an academy may choose instead, only when the academy turns AI on. While the operator gate `ai.provider.anthropicAthleteData` is off, the only route for athlete data, whatever the academy chose | As above | Stockholm, `eu-north-1`, in-region only **(repo)** | AWS service terms | No: AI features are off in the pilot (Schedule 2). Outside the pilot, off until the academy's admin turns AI on (production default 26 Nov 2026 to the AWS cutover, ACA-2391; fallback after that, ACA-2554) |
 
 <!-- TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent. -->
 
@@ -90,3 +90,17 @@ link and records the date read before this list is published.
    Academorix Assistant (ACA-2753); each is optional and off until the academy turns its channel on.
 9. Annex C and Privacy section 8 of legal v1.0.2 carry the same four rows. Publishing v1.0.2 with the 30 days' notice
    starts the clock for all four at once; no academy turns a channel on before it has run.
+10. Amendment 2 Dec 2026 (ACA-2554, owner decision and CTO rulings; wording ACA-3058, signed by the owner on 2 Dec 2026,
+   FIG-88, "I sign the AI texts"; counsel reviews after launch). Claude models are not available to us on Amazon
+   Bedrock. Academorix AI requests are processed in the United States or the European Union, and are not used to train models. From the AWS cutover, the Claude API (Anthropic, United States) is the
+   platform default and Amazon Bedrock (Stockholm, `eu-north-1`) is its fallback; one per-task model map applies to
+   both. The statements in amendments 6 and 7 that Amazon Bedrock is the default describe 26 Nov 2026 to the cutover. A
+   request without athlete data that fails on Amazon Bedrock may be tried once on the Claude API. The exception in
+   amendment 7 for an academy that chose the Claude API ends with the release that carries ACA-2554 (on development
+   2 Dec 2026): while the operator gate `ai.provider.anthropicAthleteData` is off, a request that carries athlete data
+   runs only on Amazon Bedrock in `eu-north-1`, whatever the academy chose, and is never sent or retried to the Claude
+   API. The gate stays off in production; it would go on only if counsel approves, in writing, Anthropic's standard
+   retention and no-training terms for athlete data. Even then, athlete data would go to the Claude API only for an
+   academy that has explicitly chosen it, never under the platform default. The Pilot cells of both rows now say the
+   pilot keeps AI off (Schedule 2). The location and terms cells are unchanged. Annex C and Privacy section 8 of legal
+   v1.0.3 (a material version, re-accepted through the existing flow) say the same.

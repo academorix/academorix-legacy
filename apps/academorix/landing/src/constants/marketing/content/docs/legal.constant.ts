@@ -9,7 +9,7 @@
  * (29 Nov 2026, ACA-2753), both non-material. The Terms print "Version 1.0.2" with no effective date
  * (a version is in effect from the release that carries it); privacy and the DPA keep their version
  * line. Their text is NOT written here: it comes from
- * `apps/academorix/docs/src/internal/policies/legal/v1.0.2/*.md` through `packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs` (`./legal-v1.generated.ts`), so the
+ * `apps/academorix/docs/src/internal/policies/legal/v1.0.3/*.md` through `packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs` (`./legal-v1.generated.ts`), so the
  * page shows the approved text exactly. They are indexed, and final in Arabic (`translationFinal`);
  * in every other language they show the English text with the translation-pending notice
  * (noindex: English prevails).
@@ -29,7 +29,7 @@
  * Version 2.2 (Legal & Compliance Framework v2.2; legal and technical team approvals confirmed by
  * management on 27 November 2026) is built here too but NOT served: `LEGAL` follows the server-side
  * setting `legal.version` (`../legal-version.constant.ts`), "1.0" by default on every environment. Its nine
- * public texts come from `apps/academorix/docs/src/internal/policies/legal/v2.2/*.en.md` through `packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs`
+ * public texts come from `apps/academorix/docs/src/internal/policies/legal/v2.2.1/*.en.md` (v2.2 as corrected, ACA-3058) through `packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs`
  * (`./legal-v22.generated.ts`), at the routes of the record's Version Control Register: eight
  * `legal` documents (/legal/terms, /legal/end-user-terms, /legal/privacy, /legal/dpa,
  * /legal/cookies, /legal/delete-account, /legal/child-safety, /legal/responsible-ai) and the Trust

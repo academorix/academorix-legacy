@@ -7,8 +7,9 @@ Nobody sets a value by hand in Encore, Cloudflare, AWS, Expo, GitHub or on the b
 page; no value is ever written in the repo, a log or a message.
 
 `packages/academorix/cli/src/config/secrets/manifest.yaml` says where each secret goes: its Infisical folder, and every
-destination per environment (Encore `staging-gcp` / `production-gcp`, each Cloudflare Worker, AWS Secrets
-Manager, Expo EAS, GitHub repository and environment secrets, the box, CI's run-time reads).
+destination per environment (Encore `staging-gcp` / `production-gcp` and the AWS UAE environments `staging-aws` /
+`production-aws`, the Plan B self-host SSM SecureStrings, each Cloudflare Worker, AWS Secrets Manager, Expo EAS,
+GitHub repository and environment secrets, the box, CI's run-time reads).
 
 ## Infisical folders after the app renames
 
@@ -35,7 +36,7 @@ change the row in the data file and run the check with `--write-doc`.
    ```bash
    pnpm academorix secrets sync prod                       # everything for prod
    pnpm academorix secrets sync prod --only HEROUI_AUTH_TOKEN
-   pnpm academorix secrets sync staging --target worker     # encore | worker | aws | eas | github
+   pnpm academorix secrets sync staging --target worker     # encore | worker | aws | ssm | eas | github
    ```
 
    Nothing is written. Each line reads:
@@ -89,6 +90,7 @@ manifest (the Encore rows are generated). Add other destinations by hand. `manif
 | Encore | `encore secret list` / `encore secret set` | `encore auth login`; `services/encore.app` linked |
 | Workers | `wrangler secret list` / `wrangler secret put` | `CLOUDFLARE_API_TOKEN` or `wrangler login` |
 | AWS | `aws secretsmanager describe-secret` / `put-secret-value` | a profile with `academorix/*` rights |
+| AWS SSM (self-host) | `aws ssm describe-parameters` (names and times, never a value) | a profile that may read parameter metadata under `/academorix/selfhost/*` |
 | EAS | `eas env:list` / `eas env:set` | `eas login` (project academorix) |
 | GitHub | `gh secret list` / `gh secret set` | `gh auth login`, admin on `academorix/academorix-legacy` |
 
@@ -120,8 +122,13 @@ workflow's `job_workflow_ref`, and put its id in a variable of its own.
 
 - EAS **file** variables (`GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST`) and plaintext `EXPO_PUBLIC_*`
   build values: configuration, not secrets; still set in EAS.
-- Workers of `dev`, `staging-aws` and `preview`, and Encore `staging-aws` / `production-aws`: add rows when those
-  environments carry secrets.
+- Workers of `dev`, `staging-aws` and `preview`: add rows when those environments carry secrets.
+- Encore `staging-aws` / `production-aws` have a row for every `secret("…")` (generated, FIG-88; the doctor and the dry
+  run list them, `sync --apply` copies them like `staging-gcp` / `production-gcp`).
+- The Plan B self-host SSM SecureStrings (ACA-3137, `/academorix/selfhost/<staging|production>/secrets/<Name>`, region
+  `me-central-1`, `selfhost:` in the manifest): the manifest lists every name and the doctor reports which are set, but
+  `sync` writes nothing there. The owner types each value with `aws ssm put-parameter --type SecureString` (names and
+  steps: `infra/selfhost` runbook, section "Secrets and parameters"). The dry run shows an unset one as "by hand".
 - Box 1's frontends deploy tool (`packages/academorix/cli/src/core/scripts/box/academorix-deploy-frontends`, in git since ACA-2864; see
   `apps/academorix/docs/src/internal/runbooks/box-frontends-deploy.md`): no settings files any more. It reads `CLOUDFLARE_API_TOKEN`, the optional
   `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_AUD` and public build keys, and `SEED_KEY` / `SEED_API_URL` (staging `seed`)

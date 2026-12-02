@@ -20,7 +20,14 @@ import { DATA as RENAMES, infisicalFolder } from "../check/check-infisical-folde
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const MANIFEST_PATH = join(HERE, "../../../config/secrets/manifest.yaml");
 export const ENVS = ["dev", "staging", "prod"];
-export const TARGETS = ["encore", "worker", "aws", "eas", "github", "box", "runtime"];
+export const TARGETS = ["encore", "worker", "aws", "ssm", "eas", "github", "box", "runtime"];
+
+/**
+ * The self-host SecureStrings (Plan B, ACA-3137): `/academorix/selfhost/<stage>/secrets/<Name>`, one per Encore
+ * secret("…"), in the AWS region of the self-host account. Our env `staging` is the stage `staging`, `prod` is `production`.
+ */
+export const SSM_AT = /^\/academorix\/selfhost\/(staging|production)\/secrets\/[A-Za-z0-9_]+$/;
+const SSM_STAGE = { staging: "staging", prod: "production" };
 const DEST_KEYS = [
   "target",
   "env",
@@ -61,6 +68,19 @@ export function validate(m) {
   // github-repo is printed for sync.sh and reaches gh's --repo.
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(m?.github_repo ?? ""))
     errors.push("github_repo must be <owner>/<repo>");
+  if (m?.selfhost !== undefined) {
+    if (!/^[a-z0-9-]+$/.test(m.selfhost?.region ?? ""))
+      errors.push("selfhost.region must be [a-z0-9-]+");
+    for (const d of m.selfhost?.destinations ?? []) {
+      const stage = /^\/academorix\/selfhost\/(staging|production)\/secrets$/.exec(
+        d?.at ?? "",
+      )?.[1];
+      if (!stage || stage !== SSM_STAGE[d?.env])
+        errors.push(
+          `selfhost destination ${d?.env} ${d?.at}: at must be /academorix/selfhost/<stage>/secrets with the stage of that env`,
+        );
+    }
+  }
   const seen = new Set();
   for (const [i, row] of (m?.secrets ?? []).entries()) {
     const where = row?.name ? `secret ${row.name}` : `secrets[${i}]`;
@@ -82,7 +102,20 @@ export function validate(m) {
       if (!d?.at) errors.push(`${at}: at (where, at the target) is missing`);
       if (!/^\/[A-Za-z0-9_/-]*$/.test(d?.path ?? row.infisical ?? ""))
         errors.push(`${at}: Infisical path must be /[A-Za-z0-9_/-]*`);
-      if (d?.target === "aws" && !d.region) errors.push(`${at}: aws needs a region`);
+      if ((d?.target === "aws" || d?.target === "ssm") && !d.region)
+        errors.push(`${at}: ${d.target} needs a region`);
+      if (d?.target === "ssm") {
+        const stage = SSM_AT.exec(d.at ?? "")?.[1];
+        if (!stage) {
+          errors.push(
+            `${at}: ssm at must be /academorix/selfhost/<staging|production>/secrets/<Name>`,
+          );
+        } else if (stage !== SSM_STAGE[d.env]) {
+          errors.push(`${at}: ssm stage ${stage} does not belong to env ${d.env}`);
+        } else if (!d.at.endsWith(`/${row.name}`) && d.as === undefined) {
+          errors.push(`${at}: ssm at must end in the secret's name (or say \`as\`)`);
+        }
+      }
       // What reaches a script's arguments or bash arithmetic is held to a plain shape.
       if (d?.min_length !== undefined && !Number.isInteger(d.min_length))
         errors.push(`${at}: min_length must be a whole number`);
@@ -238,9 +271,15 @@ export function awsMap(root) {
     });
 }
 
+/** The self-host SecureString folders (`selfhost.destinations`, one per env); none when the block is absent. */
+export function selfhostDestinations(m) {
+  return m.selfhost?.destinations ?? [];
+}
+
 /**
- * The manifest with an Encore row for every declared secret (the destinations in `encore:`), and
- * no Encore destination for a name no code declares. Other destinations are kept as written.
+ * The manifest with an Encore row for every declared secret (the destinations in `encore:`), an ssm row for
+ * every declared secret (the folders in `selfhost:`), and no Encore or ssm destination for a name no code
+ * declares. Other destinations are kept as written.
  * Returns { manifest, added, removed }.
  */
 export function generate(m, declaredNames) {
@@ -257,14 +296,21 @@ export function generate(m, declaredNames) {
       added.push(name);
     }
     for (const d of cfg.destinations) {
-      if (!row.to.some((x) => x.target === "encore" && x.env === d.env)) {
+      if (!row.to.some((x) => x.target === "encore" && x.env === d.env && x.at === d.at)) {
         row.to.push({ target: "encore", env: d.env, at: d.at });
+      }
+    }
+    for (const d of selfhostDestinations(out)) {
+      const at = `${d.at}/${name}`;
+      if (!row.to.some((x) => x.target === "ssm" && x.env === d.env && x.at === at)) {
+        row.to.push({ target: "ssm", env: d.env, at, region: out.selfhost.region });
       }
     }
   }
   for (const [name, row] of rows) {
-    if (declaredNames.has(name) || !row.to.some((d) => d.target === "encore")) continue;
-    row.to = row.to.filter((d) => d.target !== "encore");
+    const generated = (d) => d.target === "encore" || d.target === "ssm";
+    if (declaredNames.has(name) || !row.to.some(generated)) continue;
+    row.to = row.to.filter((d) => !generated(d));
     removed.push(name);
     if (row.to.length === 0) rows.delete(name);
   }
@@ -282,8 +328,20 @@ export function coverage(m, { declared, bindings, workflow, aws }) {
   const dests = (m.secrets ?? []).flatMap((r) => r.to.map((d) => ({ ...d, name: r.name })));
   for (const name of declared) {
     for (const d of m.encore.destinations) {
-      if (!rows.get(name)?.to.some((x) => x.target === "encore" && x.env === d.env)) {
-        problems.push(`secret("${name}") has no encore ${d.env} row (run manifest.mjs --write)`);
+      if (
+        !rows.get(name)?.to.some((x) => x.target === "encore" && x.env === d.env && x.at === d.at)
+      ) {
+        problems.push(
+          `secret("${name}") has no encore ${d.env} row for ${d.at} (run manifest.mjs --write)`,
+        );
+      }
+    }
+    for (const d of selfhostDestinations(m)) {
+      const at = `${d.at}/${name}`;
+      if (!rows.get(name)?.to.some((x) => x.target === "ssm" && x.env === d.env && x.at === at)) {
+        problems.push(
+          `secret("${name}") has no ssm ${d.env} row for ${at} (run manifest.mjs --write)`,
+        );
       }
     }
   }
@@ -389,14 +447,17 @@ export const HEADER = `# Where every secret goes. NAMES only: no value is ever w
 #   node packages/academorix/cli/bin/academorix.mjs secrets doctor <dev|staging|prod>        is every destination in step?
 #
 # One row per secret: name, Infisical path (\`infisical\`, per destination \`path\` when it differs), and
-# destinations: target (encore | worker | aws | eas | github | box | runtime), env (our environment:
+# destinations: target (encore | worker | aws | ssm | eas | github | box | runtime), env (our environment:
 # its Infisical environment is in \`environments\`), at (where: Encore env:<name> / type:<types>, the
-# Worker's deployed name, the Secrets Manager id, the EAS environment, GitHub repo / env:<name>, the
-# box file; runtime = read from Infisical at run time, nothing to copy), as (the name there, when it
+# Worker's deployed name, the Secrets Manager id, the self-host SSM SecureString path, the EAS environment,
+# GitHub repo / env:<name>, the box file; runtime = read from Infisical at run time, nothing to copy), as (the name there, when it
 # differs), project (the Infisical project of a runtime row, when it is not academorix-legacy), optional
 # (unset is allowed), min_length.
 #
-# Encore rows are GENERATED from secret("…") in services/: after adding a secret run
+# Encore rows (one per \`encore.destinations\` entry: staging-gcp / production-gcp and the AWS UAE environments
+# staging-aws / production-aws) and ssm rows (the Plan B self-host SecureStrings, \`selfhost.destinations\`,
+# /academorix/selfhost/<stage>/secrets/<Name>, ACA-3137) are GENERATED from secret("…") in services/: after adding
+# a secret run
 #   node packages/academorix/cli/bin/academorix.mjs secrets manifest --write
 # and add its other destinations by hand. manifest.test.mjs fails while any secret("…"), Worker
 # secret binding, workflow \`secrets.X\` or sync-secrets.sh entry has no row.
@@ -411,6 +472,10 @@ export function serialize(m) {
   lines.push("  destinations:");
   for (const d of m.encore.destinations) lines.push(`    - ${flow(d, ["env", "at"])}`);
   lines.push(`  env_types: ${flow(m.encore.env_types ?? {})}`);
+  if (m.selfhost) {
+    lines.push("", "selfhost:", `  region: ${scalar(m.selfhost.region)}`, "  destinations:");
+    for (const d of m.selfhost.destinations) lines.push(`    - ${flow(d, ["env", "at"])}`);
+  }
   lines.push("", `github_repo: ${scalar(m.github_repo)}`, "", "ignore:");
   for (const [k, list] of Object.entries(m.ignore ?? {}))
     lines.push(`  ${k}: [${list.map(scalar).join(", ")}]`);

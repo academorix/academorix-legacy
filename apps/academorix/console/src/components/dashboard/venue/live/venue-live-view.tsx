@@ -1,4 +1,5 @@
 import { useVenueCameras, useVenueLive, useVenueModel, useVenues } from "@academorix/api/react";
+import { VenueStrings } from "../venue-strings";
 import { choosableSpaces, type VenueModel } from "@academorix/venue";
 import type { Quality, VenueView } from "@academorix/venue/scene";
 import { useTenant } from "@academorix/tenancy";
@@ -88,7 +89,7 @@ const OPEN_POPUP =
 /** How long the slider rests before the moment is fetched. */
 const SETTLE_MS = 250;
 
-export function VenueLiveView() {
+function VenueLiveBody() {
   const t = useT();
   const wide = useMediaQuery("(min-width: 1024px)");
   useShellChrome("canvas", wide);
@@ -779,5 +780,14 @@ export function VenueLiveView() {
         </aside>
       ) : null}
     </div>
+  );
+}
+
+/** The view, with the Venue strings (`console.venue*`, a catalogue part) loaded for its language first. */
+export function VenueLiveView() {
+  return (
+    <VenueStrings>
+      <VenueLiveBody />
+    </VenueStrings>
   );
 }

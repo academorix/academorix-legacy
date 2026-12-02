@@ -42,6 +42,7 @@ export {
   type UnlockFactors,
   type UnlockMode,
 } from "./unlock-flow";
+export { useSessionLock, type SessionLockOptions } from "./use-session-lock";
 export { unlockFactorsOf, type FactorAction, type SecurityFactsLike } from "./factors";
 export { useUnlockActions, type UnlockActionsOptions } from "./use-unlock-actions";
 export { getPasskeyAssertion, passkeysUsableHere } from "./webauthn";

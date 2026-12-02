@@ -94,3 +94,34 @@ test("sectionsReaching follows lazy imports made from inside a section", () => {
   assert.deepEqual([...reaching.get(view("staff-profile-only.ts"))], ["people"]);
   assert.deepEqual([...reaching.get(view("shared.ts"))].sort(), ["money", "people"]);
 });
+
+const PKG = "/r/packages/platform/web-ui/src/";
+const KIT = "/r/packages/platform/console-kit/src/";
+
+test("modules moved into the shared packages are grouped by section like the console's own", () => {
+  const moved = {
+    [ENTRY]: [[ROUTER], []],
+    [ROUTER]: [[], [view("finance-view.tsx"), view("staff-view.tsx")]],
+    [view("finance-view.tsx")]: [
+      [`${PKG}kpi/kpi.tsx`, `${KIT}datetime.ts`, `${PKG}first-load.ts`],
+      [],
+    ],
+    [view("staff-view.tsx")]: [[`${KIT}datetime.ts`, "/r/packages/academorix/other/src/x.ts"], []],
+    [`${PKG}kpi/kpi.tsx`]: [[], []],
+    [`${KIT}datetime.ts`]: [[], []],
+    [`${PKG}first-load.ts`]: [[], []],
+    ["/r/packages/academorix/other/src/x.ts"]: [[], []],
+  };
+  const name = routeSectionChunks(ENTRY, ROUTER);
+  const g = graphOf(moved);
+  // only the money section reaches the KPI tile
+  assert.equal(name(`${PKG}kpi/kpi.tsx`, g), "route-money");
+  // two sections share the date words: a shared chunk
+  assert.equal(name(`${KIT}datetime.ts`, g), null);
+  // a package outside the two is left to the build
+  assert.equal(name("/r/packages/academorix/other/src/x.ts", g), null);
+  assert.equal(name("/r/packages/platform/web-ui/node_modules/react/index.js", g), null);
+  // what the first load imports is never grouped, from a package either
+  const firstLoad = { ...moved, [ENTRY]: [[ROUTER, `${PKG}first-load.ts`], []] };
+  assert.equal(routeSectionChunks(ENTRY, ROUTER)(`${PKG}first-load.ts`, graphOf(firstLoad)), null);
+});

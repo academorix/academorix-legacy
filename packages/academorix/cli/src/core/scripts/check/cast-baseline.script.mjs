@@ -308,9 +308,9 @@ export function rekeyBaseline({ baseline, counts, moves }) {
       });
     }
   }
-  for (const [ws, cells] of arrived) {
+  for (const [ws, arrivedCells] of arrived) {
     const r = rowOf(ws);
-    for (const cell of CELLS) put(r, cell, pick(r, cell) + (cells[cell] ?? 0));
+    for (const cell of CELLS) put(r, cell, pick(r, cell) + (arrivedCells[cell] ?? 0));
   }
   const workspaces = Object.fromEntries(Object.entries(out).sort(([a], [b]) => byCodePoint(a, b)));
   return { note: NOTE, version: BASELINE_VERSION, workspaces };

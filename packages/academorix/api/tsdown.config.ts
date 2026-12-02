@@ -6,6 +6,7 @@ export default defineConfig({
   entry: [
     "src/index.ts",
     "src/core/http/index.ts",
+    "src/core/http/web.ts",
     "src/core/react/index.tsx",
     "src/core/generated/fixtures/index.ts",
     "src/core/generated/fixture-client.ts",

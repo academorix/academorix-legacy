@@ -3,6 +3,7 @@ export { buildApp, type PlatformStacks } from "./app.ts";
 export { CiStack, roleNames } from "./ci-stack.ts";
 export { SecurityStack } from "./security-stack.ts";
 export { UploadScanStack } from "./upload-scan-stack.ts";
+export { LogForwardingStack, levelFilterPattern } from "./log-forwarding-stack.ts";
 export { BudgetsStack } from "./budgets-stack.ts";
 export { BedrockAccessStack } from "./bedrock-access-stack.ts";
 export { OpsDataStack } from "./ops-data-stack.ts";

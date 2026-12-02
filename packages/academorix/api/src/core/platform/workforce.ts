@@ -1,5 +1,5 @@
 /*
- * Workforce (services/academy/workforce, ACA-937, R1-113): the Operations add-on the console's
+ * Workforce (services/workforce/workforce, ACA-937, R1-113): the Operations add-on the console's
  * Workforce area reads — duty tasks, task templates, opening / closing checklists, the shifts they
  * go on, the overview numbers and hours to pay. Tenant and scope are never parameters: the server
  * takes them from the session and narrows managers by venue reach. People are user ids (`usr_…`),

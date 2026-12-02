@@ -7,7 +7,8 @@
 # `terraform state rm 'cloudflare_zero_trust_access_application.app["<key>"]'` (README.md, "Rollback").
 #
 # Cookie settings (apps/academorix/docs/src/internal/runbooks/ops-access.md, step 3.2): SameSite Lax, HttpOnly, the binding cookie on for
-# allow applications; no automatic redirect to one provider; no CORS (each tool calls its own host).
+# allow applications; no automatic redirect to one provider; no CORS (each tool calls its own host). Without zoho_only,
+# allowed_idps stays unset: every login method of the account is offered (Figentra account: One-time PIN and Cloudflare).
 
 locals {
   guarded_apps   = { for k, a in local.live_apps : k => a if !a.temporary }

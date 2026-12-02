@@ -24,7 +24,7 @@ describe("generated reports hooks", () => {
 
   it("reportKeys.all reaches every read, generated or hand-written", () => {
     const all = reportKeys.all();
-    for (const s of Object.values(E).filter((s) => s.method === "GET"))
+    for (const s of Object.values(E).filter((ep) => ep.method === "GET"))
       expect(endpointKey(s, {})[0]).toBe(all[0]);
     for (const key of [reportKeys.digest("sch_1"), reportKeys.analytics("development")])
       expect(key[0]).toBe(all[0]);

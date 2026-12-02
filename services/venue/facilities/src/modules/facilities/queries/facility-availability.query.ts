@@ -20,5 +20,5 @@ export const facilityAvailability = defineQuery({
   }`,
   typeImports: [{ from: "../actions/endpoints.action", names: ["QuoteWire"] }],
   handler: { file: "../actions/endpoints.action", export: "facilityAvailabilityHandler" },
-  meta: { risk: "L0", app: null, sensitive: false, module: "facilities" },
+  meta: { risk: "L0", app: null, sensitive: false, module: "facilities", public: true },
 });

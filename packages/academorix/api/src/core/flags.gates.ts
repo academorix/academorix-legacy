@@ -661,9 +661,13 @@ export const MODULE_SERVER_GATES = {
     open: financeShared,
   },
   // Pay profiles, the payroll preview and pay runs; the staff file is `staff`.
+  // The payroll service's internal endpoints (workforce/payroll `payroll.action.ts`, called by the
+  // finance endpoints above) gate through `requirePayrollModule`, so they are named by `calls`, not
+  // by a path (the file exposes no endpoint of its own).
   payroll: {
     gate: "server",
     paths: ["pay/finance/src/modules/finance/actions/api.action.ts"],
+    calls: ["requirePayrollModule"],
     open: financeShared,
   },
   // The P&L, budget edits, disputes, cases (staff and family), wallets admin, discounts, payment

@@ -526,9 +526,9 @@ describe("the founder's welcome email (notification gaps, item 2)", () => {
       founderName: "Layla Haddad",
       language: "en",
     };
-    const textOf = async (input: typeof who & { foundingUntil?: string | null }) => {
+    const textOf = async (person: typeof who & { foundingUntil?: string | null }) => {
       let text = "";
-      await sendWelcome(input, async (r) => {
+      await sendWelcome(person, async (r) => {
         text = r.text.replace(/\s+/g, " ");
         return { status: "sent" };
       });

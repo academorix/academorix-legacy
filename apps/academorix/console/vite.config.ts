@@ -334,7 +334,7 @@ function apiPolicy(env: Record<string, string>) {
 
 /**
  * One copy of tailwind-variants (ACA-1974: two copies shipped ~110 KB raw of the same variant engine):
- * every import, from HeroUI, HeroUI Pro and Stackra alike, resolves to the console's own catalog copy.
+ * every import, from HeroUI and HeroUI Pro alike, resolves to the console's own catalog copy.
  * That copy is held at 3.x (pnpm-workspace.yaml, guarded by pnpm academorix check tailwind-variants): HeroUI Pro
  * passes a custom twMergeConfig when its text-shimmer loads, which 4.x throws on, so the Assistant
  * never opened while this alias followed @heroui/react 3.2.8's own pinned 4.0.2 (ACA-2378). HeroUI
@@ -603,6 +603,19 @@ export default defineConfig(({ mode }) => {
                 // Raw bytes: about 60 KiB gzip a group. A module this large is a feature of its own.
                 maxSize: 240 * 1024,
                 maxModuleSize: 48 * 1024,
+              },
+              // The small modules the shared packages give the console (web-ui, console-kit: the states,
+              // notices, KPI parts, AI labels ...) that two or more chunks share, in one chunk. Left to the
+              // default split each is a file of its own (about two dozen of 0.1 to 2 KiB gzip, each with its
+              // own header and import lines, after the ACA-2653 R1 move out of the console's src, where
+              // Rolldown had put them with the rest of `platform`). A module one chunk uses stays in that
+              // chunk; only modules of these two packages' src move (no dependency, no React vendor code).
+              {
+                name: "shared-parts",
+                test: /[\\/]packages[\\/](platform[\\/](web-ui|console-kit))[\\/]src[\\/]/,
+                minShareCount: 2,
+                includeDependenciesRecursively: false,
+                debugName: "shared-parts",
               },
             ],
           },

@@ -1,5 +1,5 @@
 /*
- * Venue cameras and the venue recorder (ACA-2832; `../cameras`, services/academy/facilities `recorder-staff.ts`).
+ * Venue cameras and the venue recorder (ACA-2832; `../cameras`, services/venue/facilities `recorder-staff.ts`).
  *
  * Generated: the hooks come from `generated/hooks/cameras.ts` (`pnpm gen:hooks`, registry rows `facilities.*` of the
  * cameras group); this file keeps the names screens import. The cameras list refreshes every 30 seconds; a pairing

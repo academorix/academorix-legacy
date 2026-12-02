@@ -4,7 +4,7 @@ import { bilingual, type EmailLocale } from "../i18n";
 import { personName } from "../names";
 
 /**
- * Security: a member's self-serve account recovery (ACA-2768, services/platform/identity
+ * Security: a member's self-serve account recovery (ACA-2768, services/id/identity
  * member-recovery.ts). One template, five stages:
  *
  *   requested    someone proved this mailbox and asked to remove the second step; nothing changes

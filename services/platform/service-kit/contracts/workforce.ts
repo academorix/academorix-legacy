@@ -1,5 +1,5 @@
 /*
- * The workforce contract (ACA-1339, W1; CTO ruling 26 Nov: workforce is `services/academy/workforce`
+ * The workforce contract (ACA-1339, W1; CTO ruling 26 Nov: workforce is `services/workforce/workforce`
  * and its contracts live here, as for the other academy services). The typed interface other services
  * build to when they read the duty rota, the clock, timesheets or duty tasks. Workforce owns all four;
  * nobody else stores a copy.

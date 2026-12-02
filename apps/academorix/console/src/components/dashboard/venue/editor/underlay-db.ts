@@ -1,3 +1,5 @@
+import { PRODUCT_LOCAL_STORES } from "@academorix/domain";
+
 /*
  * The browser's own database for the tracing underlay (E3): one small store, one record per venue and person.
  * Everything is wrapped so the page works with IndexedDB missing, blocked (private windows), full or broken:
@@ -5,8 +7,7 @@
  * Nothing here is sent anywhere.
  */
 
-const DB_NAME = "academorix-venue-editor";
-const STORE = "underlays";
+const { name: DB_NAME, store: STORE } = PRODUCT_LOCAL_STORES.venue.indexedDb;
 const DB_VERSION = 1;
 
 let opened: Promise<IDBDatabase | null> | null = null;

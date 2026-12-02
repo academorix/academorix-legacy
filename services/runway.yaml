@@ -97,6 +97,14 @@ needs:
   - { kind: pubsub, provided-by: encore }
   - { kind: object-storage, provided-by: encore }
 
+# What the edge Worker needs from this unit (ADR 0084 section 9, ACA-3024). Literals only. `pnpm academorix gen edge` turns every unit's block into .generated/edge/; the edge's tables are never hand-written once an environment is switched.
+edge:
+  # The Encore gateway is DNS-only, never through a Worker (ACA-2088, owner 29 Nov).
+  staging:
+    excluded: [api.academorix.com, staging.api.academorix.com]
+  production:
+    excluded: [api.academorix.com, staging.api.academorix.com]
+
 secrets:
   # The 86 Encore secret() names are read from services/ (`secrets.derived`), set by a human through Infisical and
   # packages/academorix/cli/src/core/scripts/secrets/sync-to-encore.sh. Checked 17 Nov 2026 with a grep of secret(" in services/: all 86 names the

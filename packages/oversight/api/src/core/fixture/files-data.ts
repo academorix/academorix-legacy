@@ -4,7 +4,7 @@ import type { DeliveryChannel, DeliveryRecipient } from "../../contracts/deliver
 import type { ReportFormat } from "../../contracts/reports";
 import { ApiError, CancelledError, errorToWire, networkError, type ApiErrorCode } from "../errors";
 import {
-  registerFixtureObjectStore,
+  registerObjectStore,
   type ObjectRequest,
   type ObjectResponse,
   type ObjectTransport,
@@ -188,7 +188,7 @@ export class FixtureObjectStore implements ObjectTransport {
   private links = 0;
 
   constructor(private readonly rt: FixtureRuntime) {
-    registerFixtureObjectStore(this.host, this);
+    registerObjectStore(`fixture-object://${this.host}`, this);
   }
 
   /** A signed URL for an object, working for `seconds` from now. */

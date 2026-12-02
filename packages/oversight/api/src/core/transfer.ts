@@ -9,9 +9,10 @@ import { apiErrorFromWire, CancelledError, networkError, type WireHeaders } from
  * forbids `fetch` and `XMLHttpRequest` in the app), through a transport that tests and the fixture
  * adapter replace:
  *
- * - a URL of the `fixture-object:` scheme is served by the fixture adapter's own object store
- *   (registered by `createFixtureOversightApi`), so the demo uploads and downloads for real
- *   without a network;
+ * - a URL whose origin an object store registered (`registerObjectStore`) is served by that store, in
+ *   memory: the demo's fixture adapter registers its own, so the demo uploads and downloads for real
+ *   without a network. This file names no scheme and holds no store, so a production build, whose
+ *   graph never loads the fixture, carries none (`scripts/check-no-fixtures.mjs --dist`);
  * - any other URL goes over `XMLHttpRequest` (an upload, for its progress events) or `fetch`.
  */
 
@@ -38,14 +39,26 @@ export interface ObjectTransport {
   request(request: ObjectRequest): Promise<ObjectResponse>;
 }
 
-/** The scheme the fixture adapter's object store answers. */
-export const FIXTURE_OBJECT_SCHEME = "fixture-object:";
+const registeredStores = new Map<string, ObjectTransport>();
 
-const fixtureTransports = new Map<string, ObjectTransport>();
+/**
+ * An in-memory object store registers under the origin of its URLs (`<scheme>//<host>`, such as the
+ * origin of a signed URL it made), so `defaultTransport` reaches it without any network. Only the
+ * fixture adapter calls it; the production graph never does.
+ */
+export function registerObjectStore(origin: string, transport: ObjectTransport): void {
+  registeredStores.set(origin, transport);
+}
 
-/** The fixture adapter registers its object store under the host of its URLs. */
-export function registerFixtureObjectStore(host: string, transport: ObjectTransport): void {
-  fixtureTransports.set(host, transport);
+/** The registered store that owns `url`, if any (always none when nothing registered). */
+function storeFor(url: string): ObjectTransport | undefined {
+  if (registeredStores.size === 0) return undefined;
+  try {
+    const parsed = new URL(url);
+    return registeredStores.get(`${parsed.protocol}//${parsed.host}`);
+  } catch {
+    return undefined;
+  }
 }
 
 const headersOf = (map: Record<string, string>): WireHeaders => ({
@@ -127,16 +140,12 @@ async function fetchRequest(req: ObjectRequest): Promise<ObjectResponse> {
   return out;
 }
 
-/** The transport for a URL: the fixture's store for its own scheme, the network otherwise. */
+/** The transport for a URL: a registered store for its own origin, the network otherwise. */
 export const defaultTransport: ObjectTransport = {
   request(req) {
     if (req.signal?.aborted) return Promise.reject(new CancelledError());
-    if (req.url.startsWith(FIXTURE_OBJECT_SCHEME)) {
-      const host = new URL(req.url).host;
-      const store = fixtureTransports.get(host);
-      if (!store) return Promise.reject(networkError(new TypeError("no such object store")));
-      return store.request(req);
-    }
+    const store = storeFor(req.url);
+    if (store) return store.request(req);
     if (req.method === "PUT" && typeof XMLHttpRequest !== "undefined") return xhrRequest(req);
     return fetchRequest(req);
   },

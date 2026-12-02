@@ -229,6 +229,19 @@ export const telegramUpdates = new IntKeyspace<TelegramUpdateKey>(cluster, {
 });
 
 /**
+ * ACA-2735: the WhatsApp messages the assistant answered in the last ten minutes, by Meta's message
+ * id (no number, no text): the inbound topic is at-least-once, so a redelivered message runs no
+ * second turn.
+ */
+interface WhatsAppInboundKey {
+  message: string;
+}
+export const whatsappInbound = new IntKeyspace<WhatsAppInboundKey>(cluster, {
+  keyPattern: "assistant/whatsapp-inbound/:message",
+  defaultExpiry: expireInMinutes(10),
+});
+
+/**
  * ACA-2739: the Apple Messages for Business messages seen in the last ten minutes, by the MSP's
  * message id (an id the provider assigns; no opaque id, conversation or text), so a resent message
  * runs no second turn.

@@ -2,7 +2,7 @@ import type { HttpRoutes } from "./routes";
 
 /*
  * Staff claims (ACA-1507) — spread into `HTTP_ROUTES`: training hours against a credential
- * (services/care/safety) and mileage claims (services/money/finance). The wire is the contract field
+ * (services/care/safety) and mileage claims (services/pay/finance). The wire is the contract field
  * for field (`routes.fit.ts`); a mileage claim answers its expense id and journey (the expense
  * itself is read through the expense hooks).
  */

@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, type EndpointQueryOptions, type WriteVari
 import { endpointSpecs } from "../query-keys";
 
 /*
- * community: hooks for 27 registry endpoint(s). Tenant and scope are never parameters
+ * community: hooks for 28 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -118,6 +118,10 @@ export const useRequestClipUploadMutation = (options?: EndpointMutationOptions) 
 /** `PUT /community/blocks` (community.setBlock); the idempotency key is added here. Refreshes: community, notifications, audit. */
 export const useSetBlockMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.setBlock, (api, input: In<"setBlock">) => api.setBlock(input), options);
+
+/** `PUT /community/posts/:postId/pin` (community.setPostPin); the idempotency key is added here. Refreshes: community, notifications, audit. */
+export const useSetPostPinMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setPostPin, (api, input: In<"setPostPin">) => api.setPostPin(input), options);
 
 /** `PUT /community/reactions` (community.setReaction); the idempotency key is added here. Refreshes: community, notifications, audit. Takes the screen's own `onSuccess`. */
 export const useSetReactionMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"setReaction">, WriteVariables<In<"setReaction">>, C>) =>

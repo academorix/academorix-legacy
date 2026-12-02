@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
 
-const CLI = "packages/academorix/cli";
+const _CLI = "packages/academorix/cli";
 
 /** @type {{ file: string, from: string, to: string, note: string, all?: boolean }[]} */
 export const fixups = [

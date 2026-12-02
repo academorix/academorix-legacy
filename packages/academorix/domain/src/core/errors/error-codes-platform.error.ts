@@ -1205,6 +1205,8 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_video_packs_off",
   // the Video Analytics packs' carve to video-allowance (ACA-2796)
   "tenancy_video_allowance_not_carved",
+  // the Video Analytics usage ledger's carve to video-allowance (ACA-2797)
+  "ai_video_usage_not_carved",
   // staff official photos (2026-11-14, tenancy/staff-photos.ts)
   "tenancy_choose_photo_uploaded_as_staff_photo",
   "tenancy_staff_photo_changed",

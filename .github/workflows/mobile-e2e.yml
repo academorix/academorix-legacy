@@ -53,6 +53,10 @@ permissions:
 
 jobs:
   journeys:
+    # CI trim t5 (owner 1 Dec 2026, FIG-88; runbooks/ci.md §0): no test runs on a GitHub-hosted runner, and the iOS
+    # simulator needs macOS, which none of our runners has. OFF until a self-hosted Mac runner exists (then its label
+    # replaces macos-15 below and the `false &&` goes).
+    if: false && inputs.suite != ''
     name: Maestro journeys (iPhone + iPad)
     runs-on: macos-15
     timeout-minutes: 120
@@ -287,7 +291,10 @@ jobs:
   # and 2.0, and the Arabic restart check. Same secret names as above, masked, never echoed.
   device-qa-android:
     name: Device QA (Android emulator)
-    if: inputs.suite == 'device-qa'
+    # CI trim t5 (owner 1 Dec 2026, FIG-88; runbooks/ci.md §0): OFF. No test runs on a GitHub-hosted runner, and this job
+    # holds vault secrets (.github/actions/vault-secrets), which never go to a self-hosted runner (ACA-2148,
+    # prod-jobs-hosted.script.mjs). It needs a new home (a box with an emulator and its own test accounts) first.
+    if: false && inputs.suite == 'device-qa'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:

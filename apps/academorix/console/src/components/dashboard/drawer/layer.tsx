@@ -8,11 +8,11 @@ import {
   type ReactNode,
 } from "react";
 
-import { useT } from "@/components/i18n/i18n";
 import { InlineConfirm } from "@/components/platform/inline-confirm";
 import type { OverlayPlacement, OverlaySize } from "./sizes";
 import { whenOverlaysIdle } from "./transition-gate";
 import { useLatest } from "@/hooks/use-latest";
+import { useDiscardSpec } from "@academorix/web-ui/overlays";
 
 /*
  * One overlay layer (a route drawer, a focus sheet, a stacked drawer — or the same
@@ -58,19 +58,7 @@ export function useOptionalOverlayLayer(): OverlayLayer | null {
   return useContext(LayerContext);
 }
 
-/** The "Discard unsaved changes?" prompt copy, in the active language. */
-export function useDiscardSpec() {
-  const t = useT();
-  return useMemo(
-    () => ({
-      title: t("console.drawer.discard.title"),
-      body: t("console.drawer.discard.body"),
-      confirmLabel: t("console.drawer.discard.confirm"),
-      tone: "danger" as const,
-    }),
-    [t],
-  );
-}
+export { useDiscardSpec };
 
 /**
  * Shared layer state: the dirty flag and the discard prompt. `close` performs the real

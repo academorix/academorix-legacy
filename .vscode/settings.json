@@ -147,7 +147,7 @@
   // one group only: .gitignore sits with package.json because every package has both.
   "explorer.fileNesting.patterns": {
     // Workspace, package manager, toolchain, build and runtime config (root and every package).
-    "package.json": "pnpm-workspace.yaml, pnpm-lock.yaml, package-lock.json, .pnpmfile.mjs, turbo.jsonc, knip.jsonc, .npmrc, mise.toml, .node-version, runway.yaml, renovate.json5, .gitignore, tsconfig*.json, *.config.ts, *.config.mts, *.config.js, *.config.mjs, *.config.cjs, *.config.json, sanity.cli.ts, wdio.conf.mjs, wrangler.jsonc, wrangler.json, wrangler.toml, worker-configuration.d.ts, *-env.d.ts, uniwind-types.d.ts, index.html, app.json, eas.json, cdk.json, cspell.json, encore.app, endpoints.json, shopify.app.toml, Dockerfile*, .dockerignore, .env.example",
+    "package.json": "pnpm-workspace.yaml, pnpm-lock.yaml, package-lock.json, .pnpmfile.mjs, turbo.jsonc, knip.jsonc, .npmrc, mise.toml, runway.yaml, .gitignore, tsconfig*.json, *.config.ts, *.config.mts, *.config.js, *.config.mjs, *.config.cjs, *.config.json, sanity.cli.ts, wdio.conf.mjs, wrangler.jsonc, wrangler.json, wrangler.toml, worker-configuration.d.ts, *-env.d.ts, uniwind-types.d.ts, index.html, app.json, eas.json, cdk.json, cspell.json, encore.app, endpoints.json, shopify.app.toml, Dockerfile*, .dockerignore, .env.example",
     // Lint, format, editor, git and scanner rules (root).
     ".oxlintrc.jsonc": ".oxfmtrc.jsonc, .editorconfig, .markdownlint.yaml, .gitattributes, .gitmodules, .gitleaks.toml, .gitleaksignore, osv-scanner.toml, .easignore",
     // Git hooks with the commit, spelling and merge rules around them (root).

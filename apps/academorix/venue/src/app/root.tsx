@@ -7,6 +7,7 @@ import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
   Outlet,
+  useMatches,
   useNavigate,
   useRouteError,
   type NavigateOptions,
@@ -91,6 +92,11 @@ const CANT_REACH = { code: "unavailable" } as const;
 export function VenueGate() {
   const t = useT();
   const { status, retry } = useVenueSession();
+  // The wall (`/venue/wall`) is the venue alone on a big screen: no shell, and no idle lock (it runs unattended; a
+  // session locked elsewhere still shows the lock screen), as the console's KioskGate.
+  const bare = useMatches().some(
+    (m) => (m.handle as { bare?: boolean } | undefined)?.bare === true,
+  );
 
   useEffect(() => {
     // A full-document load: the console is another build (ADR 0079 decision 4).
@@ -102,7 +108,7 @@ export function VenueGate() {
   useSessionLock({
     store: sessionLock,
     ready: status === "ready",
-    idle: true,
+    idle: !bare,
     readSession: () => identity.session(),
   });
 
@@ -115,18 +121,18 @@ export function VenueGate() {
   if (status !== "ready")
     return <BootSplash academy={BOOT_ACADEMY} label={t("console.state.loading")} />;
 
+  const page = (
+    <Suspense fallback={<PageSkeleton />}>
+      <VenueStrings>
+        <Outlet />
+      </VenueStrings>
+    </Suspense>
+  );
+
   return (
     // Nothing of Venue is mounted behind the lock screen: the shell and routes unmount.
     <LockGate lockScreen={<VenueLockScreen />} store={sessionLock}>
-      <VenueTenancy>
-        <VenueShell>
-          <Suspense fallback={<PageSkeleton />}>
-            <VenueStrings>
-              <Outlet />
-            </VenueStrings>
-          </Suspense>
-        </VenueShell>
-      </VenueTenancy>
+      <VenueTenancy>{bare ? page : <VenueShell>{page}</VenueShell>}</VenueTenancy>
     </LockGate>
   );
 }

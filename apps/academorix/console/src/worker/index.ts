@@ -6,12 +6,15 @@
 // sign-in and the same-origin API proxy (custom-host.ts, ADR 0014 §4). On workers.dev (dev and
 // pull-request previews) it serves the API under its own origin (same-origin-api.ts). On staging it
 // forwards only Dev tools' two prefixes to the API, after verifying the Cloudflare Access token
-// itself (dev-tools-proxy.ts, access-jwt.ts); production forwards neither.
+// itself (dev-tools-proxy.ts, access-jwt.ts); production forwards neither. A product app that owns a
+// path prefix (Venue at `/venue`, ADR 0079 decision 2) is forwarded to its own Worker by service
+// binding, after the host steps and the custom-host step and before the console's own page.
 import { appLinks } from "./app-links.ts";
 import { credentialRedirectResponse, legacyCredentialParts } from "./credential-links.ts";
 import { customHostRoute } from "./custom-host.ts";
 import { oauthProxy } from "./oauth-proxy.ts";
 import { devToolsProxy, devToolsProxyOn } from "./dev-tools-proxy.ts";
+import { productAppOf, type ProductApp } from "../functions/product-apps.function.ts";
 import {
   APEX,
   appHostRedirect,
@@ -29,7 +32,12 @@ import {
 } from "./hosts.ts";
 import { sameOriginApi, sameOriginApiOn } from "./same-origin-api.ts";
 
-interface Env {
+/** A Worker reached through a service binding. */
+interface Forward {
+  fetch(req: Request): Promise<Response>;
+}
+
+interface Env extends Partial<Record<ProductApp["binding"], Forward>> {
   ASSETS: { fetch(req: Request): Promise<Response> };
   /** This environment's base domain (wrangler.jsonc `vars`); "" = no host map. */
   APEX?: string;
@@ -181,6 +189,16 @@ export default {
     );
     // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
     if (own) return own.status === 101 ? own : secured(own);
+    // ADR 0079 decision 2: a product app's prefix (`/venue` and `/venue/…`, exact) goes to its own Worker, whose
+    // answer gets the console's headers like any page. No binding (a preview or a host the app is not wired to):
+    // the console answers as before and its `<prefix>/*` stub shows the not-found page instead of looping.
+    const product = productAppOf(url.pathname);
+    const forward = product ? env[product.binding] : undefined;
+    if (forward) {
+      const answer = await forward.fetch(req);
+      // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
+      return answer.status === 101 ? answer : secured(answer, url.pathname);
+    }
     return secured(await page(req, env, url), url.pathname);
   },
 };

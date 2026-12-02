@@ -6,7 +6,7 @@ import { Chip, ListBox } from "@heroui/react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/platform/empty-state";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { formatNumber } from "../format";
 import { DetailSkeleton, ErrorNote, Panel } from "../ui";
@@ -118,6 +118,7 @@ function Report({
   match: VideoMatchView;
 }) {
   const t = useT();
+  const tn = useTn();
   const numbers = reportNumbers(identity.metrics, REPORT_NUMBERS);
   const ball = reportNumbers(identity.metrics, REPORT_BALL);
   const split = shareSplit([...numbers, ...ball]);
@@ -132,7 +133,7 @@ function Report({
             </Chip>
             <Chip size="sm" variant="soft">
               <ShieldCheck aria-hidden className="size-3.5" />
-              <Chip.Label>{t("console.video.analytics.report.consent")}</Chip.Label>
+              <Chip.Label>{tn("console.video.analytics.report.consent")}</Chip.Label>
             </Chip>
           </div>
         }

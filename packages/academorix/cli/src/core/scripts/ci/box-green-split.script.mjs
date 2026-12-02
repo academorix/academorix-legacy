@@ -29,7 +29,8 @@
 //
 //   - Gate steps (CTO rulings of 28 Nov 2026 on FIG-88): a box-green-only merge also runs the
 //     repository checks in GATE_STEPS (legal:check, the frozen v1.0 hash test of legal-v1, and migrations:check:
-//     unique migration numbers and the migration-order gate, ACA-2851). plan
+//     unique migration numbers and the migration-order gate, ACA-2851; the public openapi check, ACA-2743;
+//     contribution-boundaries against its baseline, ratchet-only, ACA-3052). plan
 //     writes them into the plan (its id covers them; a plan without one is not sound), shard 1's run
 //     runs them in its worktree before the Encore suite and writes gates.json, and merge is RED
 //     unless every one passed there (INVALID when they ran for another plan or head).
@@ -226,6 +227,16 @@ export const GATE_STEPS = [
     id: "openapi",
     tool: "pnpm",
     args: ["run", "--silent", "academorix", "gen", "openapi", "--check"],
+    cwd: ".",
+  },
+  // ACA-3052 (CI trim digest item 6, ADR 0084 section 7): module contribution boundaries, ratchet-only. The step
+  // fails only on a finding missing from `.generated/contribution-boundaries-baseline.json` or a count above its
+  // line; a count that went down only reports. The gate never passes `--update-baseline`: the baseline moves in
+  // the commit that lowers a count, never on the box.
+  {
+    id: "contribution-boundaries",
+    tool: "pnpm",
+    args: ["run", "--silent", "academorix", "check", "contribution-boundaries"],
     cwd: ".",
   },
 ];

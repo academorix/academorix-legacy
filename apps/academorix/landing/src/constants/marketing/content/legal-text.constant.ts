@@ -223,6 +223,8 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       "page.integration-quickbooks.sections[2:integrationBody].steps.items[1].title": PROCESSED,
       "page.integration-xero.sections[2:integrationBody].steps.items[1].title": PROCESSED,
       "page.integration-odoo.sections[2:integrationBody].steps.items[1].title": PROCESSED,
+      // ACA-3153: the public help chat's notice line (AI processed in the US or EU).
+      "siteSettings.helpChat.notice": PROCESSED,
     },
   },
 };

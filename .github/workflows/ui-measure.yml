@@ -25,8 +25,15 @@ name: ui-measure
 on:
   # A measurement run before this file is on the default branch (workflow_dispatch needs it there): the Build Box
   # pushes a branch of exactly this name at the commit to measure. Report only (no `enforce` on a push).
+  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): such a push runs it only when it
+  # changes what it measures (the console, the spec, the measuring code, this file); a run by hand measures any commit.
   push:
     branches: ["measure/ui-measure"]
+    paths:
+      - apps/academorix/console/**
+      - apps/e2e/src/__tests__/console/ui-measure.test.ts
+      - apps/e2e/src/__tests__/support/measure.ts
+      - .github/workflows/ui-measure.yml
   workflow_dispatch:
     inputs:
       enforce:
@@ -44,7 +51,7 @@ permissions:
 jobs:
   ui-measure:
     name: ui-measure (console, L16 and L17)
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }} # CI trim t5: our self-hosted runners only
     # Setup + start (~10 min) + the demo world (<= 45 min) + 36 page measurements.
     timeout-minutes: 120
     env:

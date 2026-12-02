@@ -8,7 +8,7 @@
 #                               from then the academorix.online host map (academorix-<app>-staging-aws:
 #                               app. / auth. / console. / <slug>., ops., help., the apex + www,
 #                               *.sites.). Zone routes only there: a deploy never creates DNS.
-#   push to integrate/launch  → DEV, once ci.yml "verify" passed on that commit: academorix-console-dev,
+#   push to integrate/launch  → DEV, once the box gate passed on that commit: academorix-console-dev,
 #                               -web-dev and -docs-dev on workers.dev (-operator-dev deploys with no
 #                               public address: Ops only behind Access, ACA-2140), against the
 #                               Encore environment named by the repository variable DEV_ENCORE_ENV
@@ -16,7 +16,13 @@
 #   workflow_dispatch         → staging, dev or prod; prod runs in the GitHub Environment `production`
 #                               (main only) after the owner's /approve on the approval issue
 #                               (approve-production.yml)
-#   pull requests             → previews.yml (one version alias per PR)
+#   pull requests             → nothing (previews.yml builds no preview any more, CI trim t5)
+#
+# CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers";
+# FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): both deploy jobs (`deploy`, `edge`) need the job
+# `box-gate` (.github/workflows/box-gate.yml): the commit status `box-gate/green` on the exact commit, posted for the
+# box's verdict. Nothing is tested here: no wait for ci.yml "verify", and the edge's host table tests run in the box
+# gate checks (packages/academorix/cli/src/core/scripts/box/box-gate-checks.sh, step edge).
 #
 # Academy websites (apps/sites/sites, ADR-0021) are their own target: `all` includes them on staging
 # only; production is `target: sites` on purpose. They live on `<slug>.academorix.online` (staging)
@@ -125,24 +131,34 @@ jobs:
       what: frontends ${{ inputs.target || 'all' }} → Cloudflare prod
       track: ${{ inputs.target || 'all' }}
 
+  # t5: the box's verdict on this commit. Both deploy jobs below need it; nothing is re-tested on GitHub.
+  box-gate:
+    name: box gate
+    uses: ./.github/workflows/box-gate.yml
+    permissions:
+      contents: read
+      statuses: read
+    with:
+      sha: ${{ github.sha }}
+
   deploy:
     name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (${{ inputs.target || 'all' }})
-    needs: [approve-production]
+    needs: [box-gate, approve-production]
     # Staging and production from main; dev from integrate/launch (the `dev` GitHub Environment's
     # deployment-branch rule says the same). approve-production is skipped off production, hence
-    # !cancelled(); production needs it to have succeeded.
+    # !cancelled(); production needs it to have succeeded. Every target needs the box gate (t5).
     if: >-
-      !cancelled() &&
+      !cancelled() && needs.box-gate.result == 'success' &&
       (((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && github.ref == 'refs/heads/integrate/launch') ||
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' && github.ref == 'refs/heads/main')) &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success') &&
       inputs.target != 'edge'
-    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
+    # t5c: the deploy runner line in box-gate.yml (GitHub-hosted today; acx-deploy after the switch pull request).
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }}
     timeout-minutes: 75
     environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) }}
     permissions:
       contents: read
-      checks: read
     env:
       # From this job's GitHub Environment secrets (values set by a human; names only here).
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -165,15 +181,14 @@ jobs:
       # staging, or staging-aws once the owner sets STAGING_ENCORE_ENV (the script's own names).
       SCRIPT_ENV: ${{ inputs.env == 'prod' && 'prod' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || (vars.STAGING_ENCORE_ENV == 'staging-aws' && 'staging-aws' || 'staging') }}
     steps:
-      # Dev follows integrate/launch only once CI passed: ci.yml's "verify" is another workflow, so
-      # wait for its check run on this commit (up to 40 minutes) and stop unless it passed.
+      # Dev follows integrate/launch only once the box gate passed on the commit (the box-gate job above; t5: no
+      # wait for ci.yml "verify", which runs by hand on our runners only).
       - uses: actions/checkout@v7
-      - name: Wait for ci.yml verify on this commit
-        if: github.event_name == 'push' && env.DEPLOY_TARGET == 'dev' && vars.DEV_ENCORE_ENV != ''
-        # curl + jq only (ACA-1990): this job runs on either runner host and only box 2 has gh.
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node packages/academorix/cli/bin/academorix.mjs ci wait-for-check "$GITHUB_SHA" verify
+        with:
+          # The help centre (target docs, and all) is built in this job: its review gate reads each excused page's
+          # history (apps/academorix/docs/src/functions/publish-excused.json, CTO ruling 29 Nov 2026) and proves it on main,
+          # so the job needs the whole history (CI trim t5d, ACA-2696). The acx-deploy switch pull request keeps it.
+          fetch-depth: 0
       - id: guard
         run: |
           if [ "$DEPLOY_TARGET" = dev ]; then
@@ -268,15 +283,15 @@ jobs:
   # The edge Worker (ACA-2088, apps/academorix/docs/src/internal/runbooks/edge.md). After the app deploys (or when they are skipped or
   # failed: the edge shares nothing with their builds). Staging: every push to main and dispatch staging
   # all|edge. Production: dispatch env prod + target edge only, after the owner's /approve; production
-  # `all` runs never touch the edge. GitHub-hosted only (ACA-2115): it carries a deploy credential.
+  # `all` runs never touch the edge. It carries a deploy credential: the deploy runner line in box-gate.yml (t5c).
   edge:
     name: edge ${{ inputs.env == 'prod' && 'production' || 'staging' }}
-    needs: [approve-production, deploy]
+    needs: [box-gate, approve-production, deploy]
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
+      !cancelled() && needs.box-gate.result == 'success' && github.ref == 'refs/heads/main' &&
       (((inputs.env || 'staging') == 'staging' && contains(fromJSON('["all", "edge"]'), inputs.target || 'all')) ||
       (inputs.env == 'prod' && inputs.target == 'edge' && needs.approve-production.result == 'success'))
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }}
     timeout-minutes: 20
     environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}
     permissions:
@@ -305,9 +320,7 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         name: Install the edge app
         run: pnpm install --frozen-lockfile --filter @academorix/edge
-      - if: steps.guard.outputs.ok == 'true'
-        name: Host table tests
-        run: pnpm --filter @academorix/edge test
+      # The host table tests run in the box gate checks (box-gate-checks.sh, step edge; t5), not here.
       # ACA-2088: wrangler fails the whole deploy on a service binding to a Worker that is not in the
       # account. List the account's Workers (the deploy's own token, read only, nothing written) and
       # stop here, naming every bound Worker that is missing, before anything is deployed.

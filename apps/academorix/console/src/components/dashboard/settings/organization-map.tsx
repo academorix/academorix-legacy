@@ -1,10 +1,11 @@
 import { useOrganizationMap } from "@academorix/api/react";
 import { isApiError } from "@academorix/api";
+import { dataRegion } from "@academorix/domain";
 import { CircleCheck, MapPin, TriangleExclamation } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 
-import { DataRegionChip } from "@/components/platform/data-region";
+import { DataRegionLabel } from "@/components/platform/data-region";
 import { EmptyState } from "@/components/platform/empty-state";
 import { Pressable } from "@/components/platform/pressable";
 import { AttentionChip } from "@/components/platform/status";
@@ -225,7 +226,7 @@ function AcademyRowButton({
           {row.name}
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
-          <DataRegionChip id={row.dataRegion} />
+          <AcademyRegionLabel id={row.dataRegion} />
           {row.pinned === 0 ? (
             <AttentionChip
               label={t("console.settings.organization.map.notOnMap")}
@@ -245,6 +246,24 @@ function AcademyRowButton({
   );
 }
 
+/**
+ * The academy's region, the "Academy region" fact: its flag, then the country's full name, by the
+ * one label every console screen draws (ACA-2872 r4: the combined region chip is gone). Nothing
+ * for an id the registry does not know.
+ *
+ * @param props.id - The academy's data region id, as the server sent it.
+ * @param props.className - Extra classes for the wrapper (spacing only).
+ */
+function AcademyRegionLabel({ id, className }: { id: string; className?: string }) {
+  const region = dataRegion(id);
+  if (!region) return null;
+  return (
+    <span className={clsx("type-small inline-flex", className)}>
+      <DataRegionLabel region={region} />
+    </span>
+  );
+}
+
 function AcademyDetails({ row }: { row: MapAcademyRow }) {
   const { t } = useI18n();
   return (
@@ -258,7 +277,7 @@ function AcademyDetails({ row }: { row: MapAcademyRow }) {
         </span>
         <div className="min-w-0">
           <h2 className="type-h3 truncate">{row.name}</h2>
-          <DataRegionChip className="mt-1" id={row.dataRegion} />
+          <AcademyRegionLabel className="mt-1" id={row.dataRegion} />
         </div>
       </div>
       <section aria-labelledby="organization-map-places">

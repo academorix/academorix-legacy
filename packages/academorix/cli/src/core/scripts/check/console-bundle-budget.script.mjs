@@ -180,6 +180,20 @@ export function catalogProblems(meta, initialNames) {
   return problems;
 }
 
+/**
+ * ADR 0079 decision 6: no module of a product app that has its own build (Venue, three.js) in any console chunk.
+ * The build records the module ids under the products' paths (apps/academorix/console/src/build/product-guards.ts,
+ * `productModules`), by path and never by chunk name (`venue-map-*.js` is the console's MapLibre map and passes).
+ * A record that is missing fails closed, like missing metadata: the check cannot say the bundle is clean.
+ */
+export function productProblems(meta) {
+  if (!meta || !Array.isArray(meta.productModules))
+    return [
+      "the bundle metadata has no product module record (build/product-guards.ts): run the console build",
+    ];
+  return meta.productModules.map((id) => `a product app's module is in the console bundle: ${id}`);
+}
+
 /** Why `meta` cannot describe this dist/ (another build's, or none): null when it does. */
 export function metaProblem(meta, files, initialNames) {
   if (!meta)
@@ -254,6 +268,7 @@ function measure() {
   // Without metadata for this build nothing is left out: the total counts every language.
   m.catalogs = m.metaProblem ? null : catalogAccount(meta, (name) => m.sizes.get(name) ?? 0);
   m.catalogProblems = m.metaProblem ? [] : catalogProblems(meta, initialNames);
+  m.productProblems = m.metaProblem ? [] : productProblems(meta);
   m.countedGzip = m.totalGzip - (m.catalogs?.leftOutGzip ?? 0);
   return m;
 }
@@ -345,6 +360,7 @@ function main() {
   for (const p of m.routeSections) failures.push(`route sections: ${p}`);
   if (m.metaProblem) failures.push(`language catalogues: ${m.metaProblem}`);
   for (const p of m.catalogProblems) failures.push(`language catalogues: ${p}`);
+  for (const p of m.productProblems) failures.push(`product apps: ${p}`);
   if (m.initialGzip > BUDGET.initialGzip)
     failures.push(`initial load gzip ${kib(m.initialGzip)} > ${kib(BUDGET.initialGzip)}`);
   if (m.countedGzip > BUDGET.totalGzip)
@@ -358,7 +374,7 @@ function main() {
     return 1;
   }
   console.log(
-    "Within budget; route sections hold (none loads first, none imports another); every translation loads on demand.",
+    "Within budget; route sections hold (none loads first, none imports another); every translation loads on demand; no product app's code (Venue, three.js) is in the console bundle.",
   );
   return 0;
 }

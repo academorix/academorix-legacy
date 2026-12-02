@@ -1,6 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { endSitePreviewIfOpen, queryKeys, useApi, useMe } from "@academorix/api/react";
-import type { Me } from "@academorix/domain";
+import { PRODUCT_LOCAL_STORES, type Me } from "@academorix/domain";
 import {
   isIdentityError,
   isPasskeyCancel,
@@ -275,25 +275,26 @@ export async function desktopSessionSettled(): Promise<boolean> {
  * sign-out and with a different person signing in, like the academy's brand. When a session merely EXPIRES only the
  * tracing picture goes (the sensitive item); the mirrored draft stays: it is the only copy of the person's unsaved
  * work and the same person comes back to it. A signed-out cold start clears nothing (it cannot tell an expiry from a
- * sign-out made in another tab). Loaded only now, so the editor's code is not part of the first load.
+ * sign-out made in another tab). Venue is its own app (ADR 0079): the console deletes by the NAMES of
+ * `PRODUCT_LOCAL_STORES` through the shared purge and imports no Venue code. With no person the purge removes
+ * everything of the product. Loaded only now, so it is not part of the first load.
  */
 const forgetVenueLocalData = (): Promise<void> =>
-  import("@/components/dashboard/venue/editor/local-data-core")
-    .then((m) => m.clearVenueLocalData())
-    .then(() => undefined)
+  import("@academorix/web-ui/local-stores")
+    .then((m) => m.purgeOthersLocalStores(PRODUCT_LOCAL_STORES.venue, null))
     .catch(() => undefined);
 
 /** A session expired: the tracing picture goes, the unsaved drafts stay (they are the person's only copy). */
 const forgetVenueUnderlays = (): void => {
-  void import("@/components/dashboard/venue/editor/local-data-core")
-    .then((m) => m.clearVenueUnderlays())
+  void import("@academorix/web-ui/local-stores")
+    .then((m) => m.purgeOthersUnderlays(PRODUCT_LOCAL_STORES.venue, null))
     .catch(() => undefined);
 };
 
 /** A person signed in: whatever the editor kept for anybody else goes; this person's own (any academy) stays. */
 const forgetOthersVenueLocalData = (userId: string): void => {
-  void import("@/components/dashboard/venue/editor/local-data-core")
-    .then((m) => m.purgeOthersLocalData(userId))
+  void import("@academorix/web-ui/local-stores")
+    .then((m) => m.purgeOthersLocalStores(PRODUCT_LOCAL_STORES.venue, userId))
     .catch(() => undefined);
 };
 

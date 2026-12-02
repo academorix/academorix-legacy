@@ -21,7 +21,7 @@ engine of ADR 0058.
    console is a full-document load too (the console is another build); only Venue's own addresses navigate inside the app.
 4. **Parts move, never copy.** Anything the console also draws lives in `@academorix/web-ui`, `@academorix/console-kit` or
    the named shared package, and the console switches to it. Neither app imports the other. This app's own code is what
-   only Venue draws: the shell wiring, the rail's list, the canvas and (from R3) the views.
+   only Venue draws: the shell wiring, the rail's list and the views (R3: live, wall, editor, bench).
 5. **One look.** `docs/standards/ui.md` and 5k: the brand package and the theming tokens only, HeroUI and HeroUI Pro,
    the shared rail primitives, brand pictograms and illustrations. Light, dark and right to left. Words from the `venue`
    catalogue part (`packages/figentra/i18n/assets/lang/<lang>/venue.json`) or an existing shared key; never in a
@@ -30,18 +30,23 @@ engine of ADR 0058.
    tracing underlay (IndexedDB) and the unsaved drafts (localStorage). Venue purges another person's at boot
    (`purgeOthersLocalStores` of `@academorix/web-ui/local-stores`, called by the session provider); the console deletes them by name on sign-out. Rename nothing: the names
    are on people's devices.
-7. **Three.js is lazy.** Never import `@academorix/venue/scene` or `three` statically (R3). The bundle budget and the
-   console's guards fail otherwise.
+7. **Three.js is lazy.** Only the three `*-3d-pane.tsx` files import `@academorix/venue/scene` or `three` as values, each
+   through `lazy()` from its `*-3d.tsx` twin (`src/__tests__/lazy-three.test.ts`). The console holds none of Venue: its source
+   guard and the build-output guard of its bundle budget (`apps/academorix/console/src/build/product-guards.ts`) fail otherwise.
+8. **Addresses go through `useOpenPath`.** Venue's own (`/venue/…`) navigate inside the app, every other address is the
+   console's and is a full-document load. A screen never calls `navigate` with a console path, and never reads the console
+   shell's chrome (plan row 20: every screen is a canvas in Venue's shell).
 
 ## Layout
 
 | Folder | What |
 | --- | --- |
 | `src/app/` | `providers.tsx` (query client, API, language), `root.tsx` (the gates, the shell), `router.tsx` (basename `/venue`) |
-| `src/components/` | `config/` (Bootstrap Config gate), `i18n/` (language, the `venue` part), `security/` (lock screen), `session/`, `shell/` (rail, top bar, frame), `tenancy/` |
+| `src/components/` | `config/` (Bootstrap Config gate), `i18n/` (language, the `venue` part), `security/` (lock screen), `session/`, `shell/` (rail, top bar, frame, access), `tenancy/`; the views: `live/`, `wall/`, `editor/`, `bench/`, `plan/` (see its README) |
 | `src/constants/` | the prefix, the console's places on the rail |
 | `src/functions/` | `backend` (API client, identity, realtime), `config`, `session-view`, `product-path`, `session-lock`; tests in `__tests__/` |
-| `src/screens/` | `canvas` (empty until R3), `not-found` |
+| `src/screens/` | `live` (`/venue`), `wall`, `editor` (`/venue/:venueId/edit`), `bench`, `not-found` |
+| `src/hooks/` | `use-open-path` |
 
 ## Verify
 

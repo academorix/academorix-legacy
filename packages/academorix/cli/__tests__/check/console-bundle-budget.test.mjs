@@ -11,6 +11,7 @@ import {
   effective,
   lock,
   metaProblem,
+  productProblems,
   ratchet,
   staticGraph,
 } from "../../src/core/scripts/check/console-bundle-budget.script.mjs";
@@ -267,4 +268,29 @@ test("the font stylesheet in the first load fails like a catalogue", () => {
   ]);
   const files = [...Object.keys(sizes), "zh-Hans-KKKKKKKK.js", "wght-LLLLLLLL.css"];
   assert.equal(metaProblem(m, files, first), null);
+});
+
+test("a product app's modules in any console chunk fail the budget (ADR 0079 decision 6)", () => {
+  assert.deepEqual(productProblems({ productModules: [] }), []);
+  const found = productProblems({
+    productModules: [
+      "/repo/packages/venue/venue/src/core/scene/index.ts",
+      "/repo/node_modules/three/build/three.module.js",
+    ],
+  });
+  assert.equal(found.length, 2);
+  assert.match(
+    found[0],
+    /product app's module is in the console bundle: \/repo\/packages\/venue\/venue/,
+  );
+});
+
+test("a build that recorded no product modules cannot be called clean (fails closed)", () => {
+  for (const broken of [
+    null,
+    {},
+    { productModules: "none" },
+    { version: 1, entry: "a.js", chunks: {} },
+  ])
+    assert.equal(productProblems(broken).length, 1, JSON.stringify(broken));
 });

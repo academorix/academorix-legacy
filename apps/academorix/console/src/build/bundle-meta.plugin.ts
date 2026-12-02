@@ -16,6 +16,10 @@
 // stylesheet is a CSS-only chunk, whose empty script Vite drops in its own generateBundle: the plugin
 // reads it before that (generateBundle, order "pre") and records the stylesheet under the language.
 //
+// It also records which modules a product app owns that any chunk holds (`productModules`, product-guards.ts; ADR 0079
+// decision 6): by module path, never by chunk name. The budget fails when the list is missing or not empty, so the
+// console bundle holds no Venue code (nor three.js) even when a shared package pulls it in.
+//
 // The file also records whether the build was deploy-like (console bundle diet, gate fix): for every
 // variable packages/academorix/cli/src/config/ci/console-deploy-env.json lists, whether the build had it set, as a boolean, never
 // the value, plus the app env. The budget fails a CI measurement without the deploy's public keys
@@ -26,6 +30,7 @@ import { dirname } from "node:path";
 import type { Plugin } from "vite";
 
 import { LANGUAGE_ALT } from "./aria-locales.plugin.ts";
+import { productModules } from "./product-guards.ts";
 
 /** One language's strings (the main catalogue, a deferred namespace, a lazy part) or an asset only it loads. */
 export type CatalogModule = { lang: string; kind: string };
@@ -84,6 +89,8 @@ export type BundleMeta = {
     string,
     { imports: string[]; dynamicImports: string[]; css: string[]; catalog: ChunkCatalog | null }
   >;
+  /** Every module id under a product app's paths that any chunk holds (product-guards.ts). Empty when the build is clean. */
+  productModules: string[];
   build?: BuildRecord;
 };
 
@@ -146,12 +153,14 @@ export function describeBundle(
   stylesheets: Record<string, ChunkCatalog> = {},
 ): BundleMeta {
   const chunks: BundleMeta["chunks"] = {};
+  const moduleIds: string[] = [];
   let entry = "";
   for (const [file, catalog] of Object.entries(stylesheets))
     if (bundle[file]?.type === "asset")
       chunks[file] = { imports: [], dynamicImports: [], css: [], catalog };
   for (const [file, out] of Object.entries(bundle)) {
     if (!isChunk(out)) continue;
+    moduleIds.push(...out.moduleIds);
     if (out.isEntry && file.endsWith(".js")) entry ||= file;
     chunks[file] = {
       imports: [...out.imports],
@@ -160,7 +169,7 @@ export function describeBundle(
       catalog: catalogChunk(out.moduleIds),
     };
   }
-  return { version: 1, entry, chunks };
+  return { version: 1, entry, chunks, productModules: productModules(moduleIds) };
 }
 
 /** Writes the chunk metadata to `file` after every client build, with `build` (deploy-like or not) when given. */

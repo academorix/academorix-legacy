@@ -17,7 +17,7 @@ import { FormScreen } from "@/src/components/ui/form-screen";
 import { QueryState } from "@/src/components/ui/screen";
 import { Card } from "@/src/components/ui/section";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { validationMessage } from "@/src/functions/validation-messages.function";
 import { FormError, FormField } from "@/src/components/ui/form-field";
 
@@ -29,6 +29,7 @@ import { FormError, FormField } from "@/src/components/ui/form-field";
  */
 export default function SignForm() {
   const { t } = useI18n();
+  const tn = useTn();
   const { id } = useLocalSearchParams<{ id: Id<"signatureRequest"> }>();
   const q = useSignatureRequest(id);
   const sign = useSignDocument();
@@ -133,7 +134,7 @@ export default function SignForm() {
                   className="items-start"
                 >
                   <Text className="flex-1 font-body text-sm text-foreground">
-                    {t("mobile.documents.signForm.agree", { athlete: doc.athleteName })}
+                    {tn("mobile.documents.signForm.agree", { athlete: doc.athleteName })}
                   </Text>
                 </CheckField>
                 <Text selectable className="px-1 font-body text-xs text-muted">
@@ -171,7 +172,7 @@ export default function SignForm() {
                       .catch((e: unknown) => setServerError(errorText(t, e)))
                   }
                 >
-                  <Button.Label>{t("mobile.documents.signForm.decline")}</Button.Label>
+                  <Button.Label>{tn("mobile.documents.signForm.decline")}</Button.Label>
                 </Button>
               </>
             )}

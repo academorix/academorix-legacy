@@ -41,6 +41,12 @@ export interface WebFieldSlots {
   select?: (props: FieldSlotProps & { options: readonly FieldOption[] }) => ReactNode;
   /** The app's own picker for `multiselect`. Default: a multiple ComboBox with chips. */
   multiselect?: (props: FieldSlotProps & { options: readonly FieldOption[] }) => ReactNode;
+  /**
+   * Draws a field's label or description where the words show (the console marks one shown in the
+   * approved English with its language, ACA-3020; the phone's `NativeFieldSlots.text`). Accessible
+   * names (`aria-label`) keep the plain string.
+   */
+  text?: (text: string, part: "label" | "description") => ReactNode;
 }
 
 export interface FieldControlProps {
@@ -92,6 +98,7 @@ function ComboControl({
   invalid,
   help,
   err,
+  labelText,
   onChange,
   onBlur,
 }: {
@@ -102,10 +109,12 @@ function ComboControl({
   invalid: boolean;
   help: ReactNode;
   err: ReactNode;
+  /** The label as drawn (`WebFieldSlots.text`). */
+  labelText: ReactNode;
   onChange: (v: WebFieldValue) => void;
   onBlur: () => void;
 }) {
-  const label = <Label className={f.hideLabel ? "sr-only" : undefined}>{f.label}</Label>;
+  const label = <Label className={f.hideLabel ? "sr-only" : undefined}>{labelText}</Label>;
   const input = (
     <ComboBox.InputGroup>
       <Input className="w-full" placeholder={f.placeholder ?? "Choose…"} />
@@ -194,7 +203,11 @@ export function FieldControl({
   slots,
 }: FieldControlProps) {
   const invalid = Boolean(error);
-  const help = f.description ? <Description>{f.description}</Description> : null;
+  const show = (text: string, part: "label" | "description"): ReactNode =>
+    slots?.text ? slots.text(text, part) : text;
+  const help = f.description ? (
+    <Description>{show(f.description, "description")}</Description>
+  ) : null;
   const err = <FieldError>{error}</FieldError>;
   const labelCls = f.hideLabel ? "sr-only" : undefined;
 
@@ -214,7 +227,7 @@ export function FieldControl({
           onBlur={onBlur}
           onChange={onChange}
         >
-          <Label className={labelCls}>{f.label}</Label>
+          <Label className={labelCls}>{show(f.label, "label")}</Label>
           <Input className="w-full" maxLength={f.maxLength} placeholder={f.placeholder} />
           {help}
           {err}
@@ -232,7 +245,7 @@ export function FieldControl({
           onBlur={onBlur}
           onChange={onChange}
         >
-          <Label className={labelCls}>{f.label}</Label>
+          <Label className={labelCls}>{show(f.label, "label")}</Label>
           <Input className="w-full" />
           {help}
           {err}
@@ -249,7 +262,7 @@ export function FieldControl({
           onBlur={onBlur}
           onChange={onChange}
         >
-          <Label className={labelCls}>{f.label}</Label>
+          <Label className={labelCls}>{show(f.label, "label")}</Label>
           <TextArea
             className="w-full"
             maxLength={f.maxLength}
@@ -271,6 +284,7 @@ export function FieldControl({
           f={f}
           help={help}
           invalid={invalid}
+          labelText={show(f.label, "label")}
           multiple={false}
           options={f.options}
           value={value}
@@ -286,6 +300,7 @@ export function FieldControl({
           f={f}
           help={help}
           invalid={invalid}
+          labelText={show(f.label, "label")}
           multiple={false}
           options={f.options ?? []}
           value={value}
@@ -304,7 +319,7 @@ export function FieldControl({
           name={f.name}
           value={typeof value === "string" ? value : ""}
         >
-          <Label className={labelCls}>{f.label}</Label>
+          <Label className={labelCls}>{show(f.label, "label")}</Label>
           <Input className="w-full" placeholder="No file" />
           {help}
           {err}
@@ -321,6 +336,7 @@ export function FieldControl({
           f={f}
           help={help}
           invalid={invalid}
+          labelText={show(f.label, "label")}
           multiple
           options={f.options}
           value={value}
@@ -345,7 +361,7 @@ export function FieldControl({
           onBlur={onBlur}
           onChange={(d) => onChange(d ? d.toString() : null)}
         >
-          <Label className={labelCls}>{f.label}</Label>
+          <Label className={labelCls}>{show(f.label, "label")}</Label>
           <DateField.Group fullWidth>
             <DateField.Input>
               {(segment) => <DateField.Segment segment={segment} />}
@@ -397,7 +413,7 @@ export function FieldControl({
           onBlur={onBlur}
           onChange={(n) => onChange(Number.isNaN(n) ? null : n)}
         >
-          <Label className={labelCls}>{f.label}</Label>
+          <Label className={labelCls}>{show(f.label, "label")}</Label>
           <NumberField.Group>
             <NumberField.DecrementButton />
             <NumberField.Input className="w-full" />
@@ -423,7 +439,7 @@ export function FieldControl({
           // Stored as integer minor units — never a float.
           onChange={(n) => onChange(Number.isNaN(n) ? null : Math.round(n * 10 ** exp))}
         >
-          <Label className={labelCls}>{f.label}</Label>
+          <Label className={labelCls}>{show(f.label, "label")}</Label>
           <NumberField.Group>
             <NumberField.Input className="w-full" />
           </NumberField.Group>
@@ -444,7 +460,7 @@ export function FieldControl({
             <Switch.Control>
               <Switch.Thumb />
             </Switch.Control>
-            <Label className={labelCls}>{f.label}</Label>
+            <Label className={labelCls}>{show(f.label, "label")}</Label>
             {help}
           </Switch.Content>
         </Switch>

@@ -16,14 +16,14 @@ export const STRINGS: Record<string, string> = {
   "Someone from the team reads your request.": "يقرأ أحد أعضاء الفريق طلبك.",
   "We email you to find a time that suits you.": "نراسلك لنتفق على وقت يناسبك.",
   "On the call, we show Academorix with your own questions in mind.":
-    "في المكالمة نعرض لك Academorix انطلاقاً من أسئلتك أنت.",
+    "في المكالمة نعرض لك أكاديموريكس انطلاقاً من أسئلتك أنت.",
   "Rather try it yourself first?": "تفضّل أن تجرّبه بنفسك أولاً؟",
   "Best time for a call, your time (optional)": "أفضل وقت للمكالمة، بتوقيتك (اختياري)",
   "Morning, 9:00 – 12:00": "صباحاً، 9:00 – 12:00",
   "Afternoon, 12:00 – 16:00": "بعد الظهر، 12:00 – 16:00",
   "Evening, 16:00 – 19:00": "مساءً، 16:00 – 19:00",
   "Email me Academorix news and tips now and then (optional)":
-    "راسلني بأخبار Academorix ونصائحه من حين لآخر (اختياري)",
+    "راسلني بأخبار أكاديموريكس ونصائحه من حين لآخر (اختياري)",
   "You can unsubscribe at any time.": "يمكنك إلغاء الاشتراك في أي وقت.",
   "Tell us about your academy": "حدّثنا عن أكاديميتك",
   "Permission to contact you": "الإذن بالتواصل معك",
@@ -39,17 +39,17 @@ export const STRINGS: Record<string, string> = {
     "لم تصلك رسالة منا بعد؟ تفقّد مجلد الرسائل غير المرغوبة، أو راسل {address} مع رقمك المرجعي.",
   "No email from us yet? Check your spam folder, or write to {address} and mention the demo.":
     "لم تصلك رسالة منا بعد؟ تفقّد مجلد الرسائل غير المرغوبة، أو راسل {address} واذكر العرض التوضيحي.",
-  "Academorix · forms@academorix.com": "Academorix · forms@academorix.com",
+  "Academorix · forms@academorix.com": "أكاديموريكس · forms@academorix.com",
   "We've got your demo request": "استلمنا طلب العرض التوضيحي",
   "To {email} · {date}": "إلى {email} · {date}",
   "Thanks for asking for a demo": "شكراً لطلبك عرضاً توضيحياً",
-  "Your request reached the Academorix team.": "وصل طلبك إلى فريق Academorix.",
+  "Your request reached the Academorix team.": "وصل طلبك إلى فريق أكاديموريكس.",
   "Questions in the meantime? Reply to this email and quote the reference.":
     "لديك سؤال في هذه الأثناء؟ رُدّ على هذه الرسالة مع ذكر الرقم المرجعي.",
   "You're getting this because this address was entered on a form at academorix.com. If that wasn't you, you can ignore this email.":
     "وصلتك هذه الرسالة لأن هذا العنوان أُدخل في نموذج على academorix.com. إن لم تكن أنت، يمكنك تجاهلها.",
   "The acknowledgement email: We've got your demo request, from Academorix to {email}, with the three next steps and the reference":
-    "رسالة التأكيد: استلمنا طلب العرض التوضيحي، من Academorix إلى {email}، مع الخطوات الثلاث التالية والرقم المرجعي",
+    "رسالة التأكيد: استلمنا طلب العرض التوضيحي، من أكاديموريكس إلى {email}، مع الخطوات الثلاث التالية والرقم المرجعي",
   "The same email in the page's language. It never repeats what was typed, only the reference.":
     "الرسالة نفسها بلغة الصفحة. لا تكرّر ما كتبته، بل الرقم المرجعي فقط.",
   "Your answers are still here.": "إجاباتك ما زالت هنا.",
@@ -80,7 +80,7 @@ export const STRINGS: Record<string, string> = {
   "{minutes} min": "{minutes} من {total} دقيقة",
   "{minutes} minutes: {title}": "{title}: {minutes} من {total} دقيقة",
   "Your sports, branches and how families pay today.": "رياضاتك وفروعك وطريقة دفع العائلات اليوم.",
-  "Academorix with your structure": "Academorix بهيكل أكاديميتك",
+  "Academorix with your structure": "أكاديموريكس بهيكل أكاديميتك",
   "The owner console, then the coach, family and athlete app.":
     "لوحة تحكم المالك، ثم تطبيق المدرّب والعائلة والرياضي.",
   "Questions and a price": "أسئلتك والسعر",

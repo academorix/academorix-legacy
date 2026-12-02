@@ -3,7 +3,7 @@ import { useAcceptCommunityRules } from "@academorix/api/react";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { errorSentence, notify } from "@/components/platform";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
@@ -25,6 +25,7 @@ import {
  */
 export function CommunityShell({ home, children }: { home: CommunityHome; children: ReactNode }) {
   const t = useT();
+  const tn = useTn();
   const accept = useAcceptCommunityRules();
   const [composer, setComposer] = useState<ComposerMode | null>(null);
   const [commenting, setCommenting] = useState<CommunityPostView | null>(null);
@@ -94,21 +95,21 @@ export function CommunityShell({ home, children }: { home: CommunityHome; childr
       <ConfirmDialog
         isOpen={rulesOpen}
         spec={{
-          title: t("console.community.rules.title"),
+          title: tn("console.community.rules.title"),
           body: (
             <div className="space-y-3">
-              <p>{t("console.community.rules.intro")}</p>
+              <p>{tn("console.community.rules.intro")}</p>
               <ul className="list-disc space-y-1 ps-5">
-                <li>{t("console.community.rules.kind")}</li>
-                <li>{t("console.community.rules.consent")}</li>
-                <li>{t("console.community.rules.noPrivate")}</li>
-                <li>{t("console.community.rules.report")}</li>
-                <li>{t("console.community.rules.moderators")}</li>
+                <li>{tn("console.community.rules.kind")}</li>
+                <li>{tn("console.community.rules.consent")}</li>
+                <li>{tn("console.community.rules.noPrivate")}</li>
+                <li>{tn("console.community.rules.report")}</li>
+                <li>{tn("console.community.rules.moderators")}</li>
               </ul>
               <ContactLine contact={home.moderationContact} />
             </div>
           ),
-          confirmLabel: t("console.community.rules.accept"),
+          confirmLabel: tn("console.community.rules.accept"),
           tone: "default",
         }}
         onConfirm={async () => {

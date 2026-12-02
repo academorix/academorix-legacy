@@ -23,16 +23,17 @@ import type { EntHeroSection, EntRollAcademy, EntRollup } from "@/src/constants/
 
 import type { SectionProps } from "../types";
 import { EntCrest, EntFlag, EntLabel, EntSec } from "./parts";
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
 
 /** The title with its `mark` words in the mark colour (the board's `em`). */
 function HeroTitle({ title, mark }: { title: string; mark?: string }) {
-  const i = mark ? title.indexOf(mark) : -1;
-  if (!mark || i < 0) return title;
+  const m = splitMark(title, mark);
+  if (!m) return title;
   return (
     <>
-      {title.slice(0, i)}
-      <span className="text-mark">{mark}</span>
-      {title.slice(i + mark.length)}
+      {m.before}
+      <span className="text-mark">{m.mark}</span>
+      {m.after}
     </>
   );
 }

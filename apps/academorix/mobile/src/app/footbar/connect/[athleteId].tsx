@@ -22,7 +22,7 @@ import { QueryPending, usePullRefresh } from "@/src/components/ui/screen";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 import { useIsOnline } from "@/src/functions/connectivity.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { FormError } from "@/src/components/ui/form-field";
 import {
   FamilyConsentChildNotice,
@@ -46,6 +46,7 @@ const returnUrl = () => Linking.createURL("integrations/footbar/connected");
  */
 export default function FootbarConnectSheet() {
   const { t } = useI18n();
+  const tn = useTn();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const status = useFootbarStatus(athleteId);
   const connect = useConnectFootbar();
@@ -145,21 +146,21 @@ export default function FootbarConnectSheet() {
       <View className="gap-1">
         <Title>{t("mobile.footbar.connect.title")}</Title>
         <Text className="font-body text-sm text-muted">
-          {t("mobile.footbar.connect.with", { academy: v.academyName, name: first })}
+          {tn("mobile.footbar.connect.with", { academy: v.academyName, name: first })}
         </Text>
       </View>
 
       <FamilyConsentChildNotice athleteId={athleteId} testID="footbar.connect.familyConsent" />
 
       <View className="gap-3">
-        <Eyebrow className="px-1">{t("mobile.footbar.connect.whatShared")}</Eyebrow>
+        <Eyebrow className="px-1">{tn("mobile.footbar.connect.whatShared")}</Eyebrow>
         <View className="gap-3 rounded-md border border-border bg-surface p-4">
-          <Point icon={Activity}>{t("mobile.footbar.connect.pointStats")}</Point>
-          <Point icon={Star}>{t("mobile.footbar.connect.pointRating", { name: first })}</Point>
-          <Point icon={Watch}>{t("mobile.footbar.connect.pointTrackers", { name: first })}</Point>
-          <Point icon={Clock}>{t("mobile.footbar.connect.pointDisconnect")}</Point>
+          <Point icon={Activity}>{tn("mobile.footbar.connect.pointStats")}</Point>
+          <Point icon={Star}>{tn("mobile.footbar.connect.pointRating", { name: first })}</Point>
+          <Point icon={Watch}>{tn("mobile.footbar.connect.pointTrackers", { name: first })}</Point>
+          <Point icon={Clock}>{tn("mobile.footbar.connect.pointDisconnect")}</Point>
           <Point icon={Trash2}>
-            {t("mobile.footbar.connect.pointRetention", { academy: v.academyName })}
+            {tn("mobile.footbar.connect.pointRetention", { academy: v.academyName })}
           </Point>
         </View>
       </View>
@@ -169,8 +170,8 @@ export default function FootbarConnectSheet() {
           <SwitchRow
             testID="footbar.connect.agree"
             switchTestID="footbar.connect.switch"
-            title={t("mobile.footbar.connect.agreeTitle", { name: first })}
-            description={t("mobile.footbar.connect.agreeDesc")}
+            title={tn("mobile.footbar.connect.agreeTitle", { name: first })}
+            description={tn("mobile.footbar.connect.agreeDesc")}
             selected={agreed}
             onRowPress={() => {
               void Haptics.selectionAsync();

@@ -1,5 +1,6 @@
 import type { SettingsScopeOption, SettingsScopeSelector } from "@academorix/api";
 import { useEffectiveSettings, useSettingsScopes } from "@academorix/api/react";
+import { useMarkFallback } from "@academorix/i18n/react";
 import { useTenant } from "@academorix/tenancy";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router";
@@ -160,6 +161,7 @@ export function FrameworkCards({
   groups?: readonly string[];
 }) {
   const { t } = useI18n();
+  const mark = useMarkFallback();
   const { hash } = useLocation();
   const scopes = useSettingsScopes();
   const labels = useScopeLabels(scopes.data ?? []);
@@ -189,7 +191,10 @@ export function FrameworkCards({
   return (
     <>
       {groups.map((g) => (
-        <SettingsCard key={g.id} title={t.dynamic(`settingGroup.${g.id}`, g.id)}>
+        <SettingsCard
+          key={g.id}
+          title={mark(`settingGroup.${g.id}`, t.dynamic(`settingGroup.${g.id}`, g.id))}
+        >
           <div className="divide-y divide-separator">
             {g.keys.map((meta) => {
               const entry = byKey.get(meta.key);

@@ -44,7 +44,7 @@ export const STRINGS: Record<string, string> = {
   "The Assistant and drafts": "المساعد والمسودات",
   "99.90% uptime": "توافر 99.90%",
   "Academorix AI: 99.90% uptime over the last 90 days, 2 days with a short slowdown":
-    "Academorix AI: توافر 99.90% خلال آخر 90 يوماً، يومان ببطء قصير",
+    "ذكاء أكاديموريكس: توافر 99.90% خلال آخر 90 يوماً، يومان ببطء قصير",
   "academorix.com": "academorix.com",
   "This website and Book a demo": "هذا الموقع وحجز العرض التوضيحي",
   "academorix.com: 100.00% uptime over the last 90 days, no problems":
@@ -65,7 +65,7 @@ export const STRINGS: Record<string, string> = {
   "Some families got session reminders up to 15 minutes late.":
     "وصلت تذكيرات الحصص إلى بعض العائلات متأخرة حتى 15 دقيقة.",
   "Affected: Notifications, Academorix AI · 39 minutes":
-    "المتأثر: الإشعارات وAcademorix AI · 39 دقيقة",
+    "المتأثر: الإشعارات وذكاء أكاديموريكس · 39 دقيقة",
   "3 Nov 2026": "3 نوفمبر 2026",
   "Planned maintenance: database upgrade": "صيانة مجدولة: ترقية قاعدة البيانات",
   Completed: "اكتملت",

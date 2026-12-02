@@ -8,7 +8,7 @@ import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field/password-field";
 import { Notice } from "@/components/platform";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 import type { Workspace } from "@/functions/workspace-directory.function";
 
 import type { Chosen, MethodPlan } from "./model";
@@ -58,6 +58,7 @@ export function MethodStep({
   passwordTurnstile?: ReactNode;
 }) {
   const t = useT();
+  const tn = useTn();
   const w = chosen.workspace;
   const accent = plan.primary === "password";
   const others = plan.passkey || plan.providers.length > 0;
@@ -171,7 +172,7 @@ export function MethodStep({
               p === "uaepass" ? (
                 <div className="space-y-1" key={p}>
                   <UaePassButton isPending={busy === p} onPress={() => onSocial(p)} />
-                  <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
+                  <p className="type-caption text-muted">{tn("identity.uaePass.consent")}</p>
                 </div>
               ) : (
                 <Button

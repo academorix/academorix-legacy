@@ -283,7 +283,7 @@ const directory: PageDoc = {
         { key: "calendar", name: "Calendar" },
         { key: "wearables", name: "Wearables" },
         { key: "ads-connector", name: "Ads connector" },
-        { key: "sign-in", name: "Sign-in, every plan" },
+        { key: "sign-in", name: "Sign-in" },
         { key: "support-desk", name: "Support desk" },
         { key: "automation", name: "Automation" },
         { key: "developer-api", name: "Developer API" },

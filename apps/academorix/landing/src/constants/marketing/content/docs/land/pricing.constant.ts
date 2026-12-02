@@ -72,7 +72,7 @@ import type {
   ShipStatus,
 } from "../../schema";
 import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
-import { NOT_ON_SALE } from "./addons-prices.constant";
+import { ADDON_OF, NOT_ON_SALE, type AddOnSlug } from "./addons-prices.constant";
 
 /* ------------------------------------------------------------------------ prices and limits */
 
@@ -602,7 +602,7 @@ const ADD_ON_ITEMS = [
   {
     id: "video-analysis",
     name: "Video analysis",
-    body: "Match and training footage turned into numbers your coaches approve.",
+    body: "Coming: match and training footage turned into numbers your coaches approve.",
     price: null,
   },
   {
@@ -644,19 +644,19 @@ const ADD_ON_ITEMS = [
   {
     id: "showcase",
     name: "Showcase studio",
-    body: "Stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.",
+    body: "Coming: stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.",
     price: null,
   },
   {
     id: "shop",
     name: "Shop",
-    body: "A kit and equipment shop for your families: products, sizes and orders, paid in the app.",
+    body: "Coming: a kit and equipment shop for your families, with products, sizes and orders paid in the app.",
     price: null,
   },
   {
     id: "operations",
     name: "Workforce",
-    body: "Staff tasks and checklists and the duty rota, in one place for your team.",
+    body: "Coming: staff tasks and checklists and the duty rota, in one place for your team.",
     price: null,
   },
 ];
@@ -818,34 +818,34 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
       { label: "Needs", value: needs("background_checks") },
     ],
   },
+  // Showcase, Shop and Workforce (`operations`) are in the price book with no amount and Coming
+  // (ACA-754): their cards are drawn by `comingCard` below. The facts here are read from the price
+  // book too, so the day one goes on sale its card says what the price book says, never a hand list.
   {
     id: "showcase",
     icon: "person",
     facts: [
-      { label: "Price", value: AT_CHECKOUT },
+      { label: "Price", value: pricesOn("showcase") || AT_CHECKOUT },
       { label: "Consent", value: "A guardian's yes for every child" },
-      { label: "Needs", value: "Any plan" },
+      { label: "Needs", value: needs("showcase") },
     ],
   },
   {
-    // Not in the price book yet: no price is typed here (the board's figure is an open decision).
-    // Live by the owner's decision of 2026-11-16 (`OWNER_LIVE_SLUGS` in ./addons-prices.ts).
     id: "shop",
     icon: "briefcase",
     facts: [
-      { label: "Price", value: AT_CHECKOUT },
-      { label: "Included on", value: `${NAME("business")}, ${NAME("enterprise")}` },
-      { label: "Needs", value: "Any plan" },
+      { label: "Price", value: pricesOn("shop") || AT_CHECKOUT },
+      { label: "Included on", value: includedOn("shop") },
+      { label: "Needs", value: needs("shop") },
     ],
   },
   {
-    // Not in the price book yet: no price is typed here (the board's figure is an open decision).
     id: "operations",
     icon: "checklist",
     facts: [
-      { label: "Price", value: AT_CHECKOUT },
-      { label: "Included on", value: `${NAME("business")}, ${NAME("enterprise")}` },
-      { label: "Needs", value: "Any plan" },
+      { label: "Price", value: pricesOn("operations") || AT_CHECKOUT },
+      { label: "Included on", value: includedOn("operations") },
+      { label: "Needs", value: needs("operations") },
     ],
   },
 ];
@@ -994,9 +994,10 @@ const DECOR: Record<string, Pick<PricingAddOnsLand["items"][number], "slug" | "m
   },
   shop: {
     slug: "shop",
+    // Coming (ACA-3144): the sample tile names sizes, never an amount.
     moment: moment(
-      "A product tile for a training top at AED 120.00 and a basket with a count of 2",
-      { item: "Training top", price: "AED 120.00", basket: "Basket, 2 items", count: "2" },
+      "A product tile for a training top in sizes 6 to 13 and a basket with a count of 2",
+      { item: "Training top", price: "Sizes 6 to 13", basket: "Basket, 2 items", count: "2" },
     ),
   },
   // The card id is the price book's (`operations`); the page is Workforce (owner, 16 Nov, D2).
@@ -1017,18 +1018,30 @@ const DECOR: Record<string, Pick<PricingAddOnsLand["items"][number], "slug" | "m
 const isAddOnId = (id: string): id is AddOnId => Object.hasOwn(ADD_ONS, id);
 
 /**
- * A card of an add-on the price book marks Coming (the Ads connector, CTO 28 Nov): the Coming chip,
- * no price and nothing to buy, only what it will need.
+ * The price-book entry behind a card: its own id, or the entry of the page it links to (the video
+ * analysis card's id is its page's, `video-analysis`; `ADDON_OF` maps it to `video_analysis`).
+ */
+const bookIdOf = (cardId: string): AddOnId | null => {
+  if (isAddOnId(cardId)) return cardId;
+  const slug = DECOR[cardId]?.slug;
+  return slug ? (ADDON_OF[slug as AddOnSlug] ?? null) : null;
+};
+
+/**
+ * A card of an add-on the price book marks Coming (the Ads connector, CTO 28 Nov; Shop, Showcase
+ * studio, Workforce and video analysis, ACA-754 / ACA-3144): the Coming chip, no price and nothing
+ * to buy, only what it will need.
  */
 const comingCard = (f: PricingAddOnsLand["items"][number]): PricingAddOnsLand["items"][number] => {
-  if (!isAddOnId(f.id) || !isAddOnComing(f.id)) return f;
+  const id = bookIdOf(f.id);
+  if (!id || !isAddOnComing(id)) return f;
   const { price: _price, featured: _featured, summary: _summary, ...rest } = f;
   return {
     ...rest,
     status: "coming",
     facts: [
       { label: "Price", value: NOT_ON_SALE },
-      { label: "Needs", value: needs(f.id) },
+      { label: "Needs", value: needs(id) },
     ],
   };
 };
@@ -1057,6 +1070,9 @@ const COMPARED_ADD_ONS: Readonly<Record<string, AddOnId>> = {
   "Live streaming": "live_streaming",
   "Branded store app, billed yearly": "branded_app",
   "Ads connector": "ads_connector",
+  "Showcase studio": "showcase",
+  Shop: "shop",
+  Workforce: "operations",
   "Extra branch": "extra_branch",
   "Extra academy": "extra_academy",
   "Extra staff login": "extra_staff_login",
@@ -1065,6 +1081,9 @@ const COMPARED_ADD_ONS: Readonly<Record<string, AddOnId>> = {
 };
 /** The plans' WhatsApp allowance row: listed, Coming until production can send WhatsApp (ACA-2971). */
 const WHATSAPP_ALLOWANCE = "WhatsApp messages";
+/** The plans' footage-hours row: Coming while the price book has video analysis Coming (ACA-3144). */
+const FOOTAGE_ALLOWANCE = "Video analysis, footage hours";
+const VIDEO_COMING = isAddOnComing("video_analysis");
 
 const COMPARISON_STATUSES: { feature: string; status: ShipStatus }[] = [
   ...Object.entries(COMPARED_ADD_ONS)
@@ -1073,6 +1092,7 @@ const COMPARISON_STATUSES: { feature: string; status: ShipStatus }[] = [
   ...(isChannelNotConfigured("whatsapp")
     ? [{ feature: WHATSAPP_ALLOWANCE, status: "coming" as const }]
     : []),
+  ...(VIDEO_COMING ? [{ feature: FOOTAGE_ALLOWANCE, status: "coming" as const }] : []),
 ];
 
 /** The closing band of both pages: the page's one lime action (Book a demo), the trial beside it. */
@@ -1574,7 +1594,8 @@ const PRICING_ADD_ONS: PageDoc = {
           rows: [
             perPlan("AI credits", (p) => planValue(`${p}.ai_credits`)),
             perPlan("Storage", (p) => `${planValue(`${p}.storage_gb`)} GB`),
-            perPlan("Video analysis, footage hours", (p) => footageHours(p)),
+            // Coming (ACA-3144): no plan is said to include footage hours before it opens.
+            perPlan(FOOTAGE_ALLOWANCE, (p) => (VIDEO_COMING ? NOT_ON_SALE : footageHours(p))),
             perPlan("SMS segments", (p) => planValue(`${p}.sms`)),
             perPlan(WHATSAPP_ALLOWANCE, (p) => planValue(`${p}.whatsapp`)),
             perPlan("Bulk and marketing email", (p) => planValue(`${p}.email_bulk`)),
@@ -1607,10 +1628,10 @@ const PRICING_ADD_ONS: PageDoc = {
             perPlan("Branded store app, billed yearly", (p) => addOnCell("branded_app", p)),
             perPlan("Ads connector", (p) => addOnCell("ads_connector", p)),
             perPlan("Background check, each", (p) => tok(perUnitOn("background_checks", p))),
-            // One cell across every plan: not priced in the price book yet.
-            row("Showcase studio", `${AT_CHECKOUT}, on every plan`),
-            perPlan("Shop", (p) => (p === "starter" || p === "pro" ? AT_CHECKOUT : true)),
-            perPlan("Workforce", (p) => (p === "starter" || p === "pro" ? AT_CHECKOUT : true)),
+            // From the price book like every row above: Coming (ACA-754) reads "Not on sale yet".
+            perPlan("Showcase studio", (p) => addOnCell("showcase", p)),
+            perPlan("Shop", (p) => addOnCell("shop", p)),
+            perPlan("Workforce", (p) => addOnCell("operations", p)),
             perPlan("Extra branch", (p) => addOnCell("extra_branch", p)),
             perPlan("Extra academy", (p) => addOnCell("extra_academy", p)),
             perPlan("Extra staff login", (p) => addOnCell("extra_staff_login", p)),

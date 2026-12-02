@@ -1048,8 +1048,8 @@ export const STRINGS: Record<string, string> = {
     "الخطط والإضافات والتجربة لمدة {{plan:trial.days}} يوماً",
   "Import fixes, and the Assistant everywhere": "إصلاحات الاستيراد، والمساعد في كل مكان",
   "Start with the file you already have": "ابدأ بالملف الذي لديك",
-  "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or from the coach at training.":
-    "بِع الزي والمعدات في تطبيق الأسرة وعلى موقع أكاديميتك وفي مكتب الاستقبال، من كتالوج واحد ومخزون واحد. تستلم الأسر من الأكاديمية أو من المدرب في التدريب.",
+  "Coming: kit and equipment sold in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families will collect at the academy or get it from the coach at training.":
+    "قريباً: بيع الزي والمعدات في تطبيق الأسرة وعلى موقع أكاديميتك وفي مكتب الاستقبال، من كتالوج واحد ومخزون واحد. وستستلم الأسر من الأكاديمية أو من المدرب في التدريب.",
   "Kit sorted before the first session": "الزي جاهز قبل الجلسة الأولى",
   "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or get it from the coach at training.":
     "بِع الزي والمعدات في تطبيق الأسرة وعلى موقع أكاديميتك وفي مكتب الاستقبال، من كتالوج واحد ومخزون واحد. تستلم الأسر من الأكاديمية أو من المدرب في التدريب.",
@@ -1138,8 +1138,8 @@ export const STRINGS: Record<string, string> = {
   "The family app home after a registration is approved: Lina needs the U12 Girls volleyball kit, added in one press":
     "الرئيسية في تطبيق الأسرة بعد الموافقة على تسجيل: تحتاج Lina إلى زي الكرة الطائرة لفريق U12 Girls، يُضاف بضغطة واحدة",
   "In the app, on your website and at the desk": "في التطبيق وعلى موقعك وفي المكتب",
-  "Families shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors buy on your academy's website. The desk sells from the till. One catalogue and one stock behind all three.":
-    "تتسوق الأسر في تطبيق أكاديموريكس وتدفع برصيد المحفظة أولاً ثم بالبطاقة، أو تضيفه إلى فاتورتها التالية. ويشتري الزوار من موقع أكاديميتك. ويبيع المكتب من الصندوق. كتالوج واحد ومخزون واحد خلف الثلاثة.",
+  "Families will shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors will order on your academy's website, and the desk will sell from the till. One catalogue and one stock behind all three.":
+    "ستتسوق الأسر في تطبيق أكاديموريكس وتدفع برصيد المحفظة أولاً ثم بالبطاقة، أو تضيفه إلى فاتورتها التالية. وسيطلب الزوار من موقع أكاديميتك، وسيبيع المكتب من الصندوق. كتالوج واحد ومخزون واحد خلف الثلاثة.",
   "In the family app": "في تطبيق العائلة",
   "What each child needs comes first, then the collections.":
     "ما يحتاجه كل طفل يأتي أولاً، ثم المجموعات.",

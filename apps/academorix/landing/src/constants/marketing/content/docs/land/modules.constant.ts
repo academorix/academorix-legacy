@@ -1453,7 +1453,7 @@ const STAFF: PageDoc = {
   seo: {
     title: "Staff and workforce",
     description:
-      "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.",
+      "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.",
   },
   sections: [
     {
@@ -1463,7 +1463,7 @@ const STAFF: PageDoc = {
       title: "Is this coach cleared today?",
       titleMark: "cleared today",
       markStyle: "slab",
-      body: "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.",
+      body: "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.",
       ctas: [DEMO, { label: "See credentials and photos", href: "#credentials-and-verification" }],
       shot: shot(
         "staff-hero",

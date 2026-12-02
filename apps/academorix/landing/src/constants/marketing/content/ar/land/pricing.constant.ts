@@ -257,8 +257,8 @@ export const STRINGS: Record<string, string> = {
   "SMS sender name": "اسم مرسل الرسائل النصية",
   "Texts show your academy's name instead of a number, through your own provider account.":
     "تظهر الرسائل باسم أكاديميتك بدل رقم، عبر حساب مزوّد الخدمة الخاص بك.",
-  "Match and training footage turned into numbers your coaches approve.":
-    "مقاطع المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك.",
+  "Coming: match and training footage turned into numbers your coaches approve.":
+    "قريباً: مقاطع المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك.",
   "Payslips and the WPS salary file each month, with bank details masked.":
     "قسائم الرواتب وملف رواتب WPS كل شهر، مع إخفاء البيانات المصرفية.",
   "Consents, pickup permissions and forms signed in the family app.":
@@ -270,13 +270,13 @@ export const STRINGS: Record<string, string> = {
     "تُرسل حجوزات التجربة إلى حساباتك الإعلانية، للبالغين الذين وافقوا.",
   "Order a check for a coach or staff member from their profile and keep the outcome with their credentials.":
     "اطلب فحص خلفية لمدرّب أو موظف من ملفه واحفظ النتيجة مع اعتماداته.",
-  "Stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.":
-    "صور لاعبين مرسومة بأسلوب فني ولوازم للبطاقات والمنشورات، تُصنع فقط من صورة وافق ولي الأمر على مشاركتها.",
-  "A kit and equipment shop for your families: products, sizes and orders, paid in the app.":
-    "متجر أزياء ومعدات لعائلاتك: منتجات ومقاسات وطلبات، تُدفع داخل التطبيق.",
+  "Coming: stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.":
+    "قريباً: صور لاعبين مرسومة بأسلوب فني ولوازم للبطاقات والمنشورات، تُصنع فقط من صورة وافق ولي الأمر على مشاركتها.",
+  "Coming: a kit and equipment shop for your families, with products, sizes and orders paid in the app.":
+    "قريباً: متجر أزياء ومعدات لعائلاتك، بمنتجات ومقاسات وطلبات تُدفع داخل التطبيق.",
   Workforce: "فريق العمل",
-  "Staff tasks and checklists and the duty rota, in one place for your team.":
-    "مهام الموظفين وقوائم المراجعة وجدول المناوبات، في مكان واحد لفريقك.",
+  "Coming: staff tasks and checklists and the duty rota, in one place for your team.":
+    "قريباً: مهام الموظفين وقوائم المراجعة وجدول المناوبات، في مكان واحد لفريقك.",
   "Add-ons are bought in Apps, in the console. Prices in {{currency}}, no VAT charged.":
     "تُشترى الإضافات من Apps في لوحة التحكم. الأسعار بـ {{currency}}، دون ضريبة القيمة المضافة.",
   "{{price:addon.email_sender.starter}} a month": "{{price:addon.email_sender.starter}} في الشهر",
@@ -478,8 +478,8 @@ export const STRINGS: Record<string, string> = {
     "إطار ريل صغير فيه شريط تعليق وزر «تصدير»",
   "Week 6 reel": "ريل الأسبوع 6",
   "Portrait, 0:12": "عمودي، 0:12",
-  "A product tile for a training top at AED 120.00 and a basket with a count of 2":
-    "مربع منتج لقميص تدريب بسعر AED 120.00 وسلة فيها قطعتان",
+  "A product tile for a training top in sizes 6 to 13 and a basket with a count of 2":
+    "مربع منتج لقميص تدريب بمقاسات من 6 إلى 13 وسلة فيها قطعتان",
   "Basket, 2 items": "السلة، قطعتان",
   "A staff checklist with two tasks done and one waiting, and the person on duty":
     "قائمة مهام للموظفين فيها مهمتان منجزتان وواحدة قيد الانتظار، مع اسم المناوب",

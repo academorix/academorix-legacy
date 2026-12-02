@@ -1075,8 +1075,8 @@ export const STRINGS: Record<string, string> = {
     "Тарифы, дополнения и {{plan:trial.days}}-дневный пробный период",
   "Import fixes, and the Assistant everywhere": "Исправления импорта и Ассистент везде",
   "Start with the file you already have": "Начните с файла, который у вас уже есть",
-  "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or from the coach at training.":
-    "Продавайте форму и инвентарь в приложении для семей, на сайте академии и на ресепшене, из одного каталога и с одним складом. Семьи забирают заказ в академии или у тренера на тренировке.",
+  "Coming: kit and equipment sold in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families will collect at the academy or get it from the coach at training.":
+    "Скоро: продажа формы и инвентаря в приложении для семей, на сайте академии и на ресепшене, из одного каталога и с одним складом. Семьи будут забирать заказ в академии или получать у тренера на тренировке.",
   "Kit sorted before the first session": "Форма готова до первого занятия",
   "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or get it from the coach at training.":
     "Продавайте форму и инвентарь в приложении для семей, на сайте академии и на ресепшене, из одного каталога и с одним складом. Семьи забирают заказ в академии или получают у тренера на тренировке.",
@@ -1165,8 +1165,8 @@ export const STRINGS: Record<string, string> = {
   "The family app home after a registration is approved: Lina needs the U12 Girls volleyball kit, added in one press":
     "Главная приложения для семей после одобрения регистрации: Lina нужна форма для волейбола U12 Girls, добавляется одним нажатием",
   "In the app, on your website and at the desk": "В приложении, на сайте и на ресепшене",
-  "Families shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors buy on your academy's website. The desk sells from the till. One catalogue and one stock behind all three.":
-    "Семьи покупают в приложении Academorix и платят сначала бонусами кошелька, затем картой, или добавляют покупку в следующий счёт. Посетители покупают на сайте вашей академии. Ресепшен продаёт с кассы. Один каталог и один склад за всеми тремя.",
+  "Families will shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors will order on your academy's website, and the desk will sell from the till. One catalogue and one stock behind all three.":
+    "Семьи будут покупать в приложении Academorix и платить сначала бонусами кошелька, затем картой, или добавлять покупку в следующий счёт. Посетители будут заказывать на сайте вашей академии, а ресепшен — продавать с кассы. Один каталог и один склад за всеми тремя.",
   "In the family app": "В приложении для семей",
   "What each child needs comes first, then the collections.":
     "Сначала то, что нужно каждому ребёнку, затем коллекции.",

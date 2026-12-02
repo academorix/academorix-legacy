@@ -301,7 +301,7 @@ const video: Own = (base) => {
     label: "Check",
     title: "A coach approves every number",
     titleMark: "every number",
-    body: "Each player is matched by shirt number. The coach checks every number and confirms the player. Nothing reaches a player card before that.",
+    body: "Each player will be matched by shirt number. The coach will check every number and confirm the player. Nothing reaches a player card before that.",
     card: {
       title: "Match timeline",
       meta: "U10 Boys v Gulf Stars FC · 1 h 04 min of footage",
@@ -380,7 +380,7 @@ const video: Own = (base) => {
           title: { football: "A coach confirms", basketball: "A coach confirms" },
           text: "Nothing is linked until a coach confirms. Nobody is recognised by face.",
           coach: { initials: "OH", name: "Omar Haddad", role: "Coach" },
-          action: "Confirm 3 players",
+          press: "Confirm 3 players",
         },
         {
           title: {
@@ -411,7 +411,7 @@ const video: Own = (base) => {
         label: "Upload",
         title: "Upload the match, we do the counting",
         titleMark: "we do the counting",
-        body: "Add the recording to the match. You see where each analysis is, and you are told when it is ready.",
+        body: "You will add the recording to the match, see where each analysis is, and be told when it is ready.",
         points: [
           "An analysis that does not finish is never counted against your footage hours",
           "The raw video is deleted 30 days after the match",

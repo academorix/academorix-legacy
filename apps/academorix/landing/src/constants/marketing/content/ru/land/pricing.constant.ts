@@ -256,8 +256,8 @@ export const STRINGS: Record<string, string> = {
   "SMS sender name": "Имя отправителя СМС",
   "Texts show your academy's name instead of a number, through your own provider account.":
     "Вместо номера в СМС видно название вашей академии, через ваш аккаунт у провайдера.",
-  "Match and training footage turned into numbers your coaches approve.":
-    "Записи матчей и тренировок превращаются в цифры, которые подтверждают ваши тренеры.",
+  "Coming: match and training footage turned into numbers your coaches approve.":
+    "Скоро: записи матчей и тренировок превращаются в цифры, которые подтверждают ваши тренеры.",
   "Payslips and the WPS salary file each month, with bank details masked.":
     "Расчётные листки и файл зарплат WPS каждый месяц, банковские реквизиты скрыты.",
   "Consents, pickup permissions and forms signed in the family app.":
@@ -270,13 +270,13 @@ export const STRINGS: Record<string, string> = {
     "Записи на пробное занятие передаются в ваши рекламные кабинеты, только для взрослых, которые согласились.",
   "Order a check for a coach or staff member from their profile and keep the outcome with their credentials.":
     "Закажите проверку тренера или сотрудника из его профиля и храните результат рядом с его документами.",
-  "Stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.":
-    "Стилизованные портреты игроков и реквизит для карточек и публикаций, создаются только по фото, которым родитель согласился поделиться.",
-  "A kit and equipment shop for your families: products, sizes and orders, paid in the app.":
-    "Магазин формы и экипировки для ваших семей: товары, размеры и заказы, оплата в приложении.",
+  "Coming: stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.":
+    "Скоро: стилизованные портреты игроков и реквизит для карточек и публикаций, только по фото, которым родитель согласился поделиться.",
+  "Coming: a kit and equipment shop for your families, with products, sizes and orders paid in the app.":
+    "Скоро: магазин формы и экипировки для ваших семей — товары, размеры и заказы с оплатой в приложении.",
   Workforce: "Персонал",
-  "Staff tasks and checklists and the duty rota, in one place for your team.":
-    "Задачи и чек-листы сотрудников и график дежурств в одном месте для вашей команды.",
+  "Coming: staff tasks and checklists and the duty rota, in one place for your team.":
+    "Скоро: задачи и чек-листы сотрудников и график дежурств в одном месте для вашей команды.",
   "Add-ons are bought in Apps, in the console. Prices in {{currency}}, no VAT charged.":
     "Дополнения подключаются в разделе «Приложения» панели управления. Цены в {{currency}}, НДС не взимается.",
   "{{price:addon.email_sender.starter}} a month": "{{price:addon.email_sender.starter}} в месяц",
@@ -480,8 +480,8 @@ export const STRINGS: Record<string, string> = {
     "Небольшой кадр ролика с полосой подписи и кнопкой «Экспорт»",
   "Week 6 reel": "Ролик 6-й недели",
   "Portrait, 0:12": "Вертикальный, 0:12",
-  "A product tile for a training top at AED 120.00 and a basket with a count of 2":
-    "Плитка товара — тренировочная футболка за AED 120.00 — и корзина с 2 позициями",
+  "A product tile for a training top in sizes 6 to 13 and a basket with a count of 2":
+    "Плитка товара — тренировочная футболка размеров от 6 до 13 — и корзина с 2 позициями",
   "Basket, 2 items": "Корзина, 2 товара",
   "A staff checklist with two tasks done and one waiting, and the person on duty":
     "Чек-лист сотрудников: две задачи выполнены, одна ждёт, и указан дежурный",

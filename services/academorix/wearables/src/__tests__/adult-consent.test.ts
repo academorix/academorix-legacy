@@ -13,10 +13,10 @@ import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-c
 import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";
 
 /*
- * Main hotfix #4 (R6, ACA-2584; development twin of main 2a494e4a73): the "Share Footbar data"
- * consent from 18, with the flag `wearables.footbarConsentFromEighteen` OFF (as production runs
- * it). The athlete records it themself from 18 by a readable birth date; a guardian only for a
- * child; staff holding `wearables.connect` as before; nobody while the age can't be read. A
+ * Main hotfix #4 (R6, ACA-2584; development twin of main 2a494e4a73 and 476fdba620):
+ * the "Share Footbar data" consent from 18, with the flag `wearables.footbarConsentFromEighteen`
+ * OFF (as production runs it). The athlete records it themself only from 18 by a readable birth
+ * date; a guardian or staff only for a child; nobody while the age can't be read (fails closed). A
  * refused connect writes no consent row. People's answer is stubbed here (`consentGiverReads`;
  * people's `consentDecider` runs the shared rule tested in service-kit's adult-consent.test.ts).
  */
@@ -130,11 +130,24 @@ describe("Footbar consent from 18, flag off (main hotfix #4, R6)", () => {
     expect(await grantedBy()).toContain(guardian.userID);
   });
 
-  it("staff holding wearables.connect unconditionally are unchanged (no age read)", async () => {
+  it("staff recording it for an athlete aged 18 or over are refused, and no row is written", async () => {
     age(ADULT);
-    consentGiverReads.adult = async () => {
-      throw new Error("must not be asked");
-    };
+    const before = (await grantedBy()).length;
+    expect(await refusal(connect(w.owner))).toEqual(ADULT_REFUSED);
+    expect((await grantedBy()).length).toBe(before);
+  });
+
+  it("staff: no readable birth date or people down refuses (fails closed), no row", async () => {
+    const before = (await grantedBy()).length;
+    age(NO_BIRTH_DATE);
+    expect(await refusal(connect(w.owner))).toEqual(AGE_UNREADABLE);
+    age(PEOPLE_DOWN);
+    expect(await refusal(connect(w.owner))).toEqual(AGE_UNREADABLE);
+    expect((await grantedBy()).length).toBe(before);
+  });
+
+  it("staff recording it for a child is unchanged", async () => {
+    age(CHILD);
     expect(await refusal(connect(w.owner))).toEqual(["ok", null]);
     expect(await grantedBy()).toContain(w.owner.userID);
   });

@@ -77,18 +77,6 @@ function checkedPaths(access: AthleteAccess): string[] {
   return (active.length ? active : access.placements).map((p) => p.scopePath);
 }
 
-/**
- * Whether the caller holds `permission` on this athlete WITHOUT a relationship condition (owner,
- * admin, a manager's branch grant): false for a guardian's `own-children` or an athlete's `self`.
- */
-export function heldUnconditionally(
-  a: AuthData,
-  permission: AcademorixPermission,
-  access: AthleteAccess,
-): boolean {
-  return checkedPaths(access).some((p) => can(a, permission, p));
-}
-
 /** Whether the caller holds `permission` on this athlete (any of their placements). */
 export async function allowedForAthlete(
   a: AuthData,

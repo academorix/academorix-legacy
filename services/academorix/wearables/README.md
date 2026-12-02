@@ -40,13 +40,14 @@ good, delete it and the `fromEighteen` branches.
 ### With the flag off: main hotfix #4 (R6, ACA-2584)
 
 With the flag off (production), or a flag store that can't be read, the rule of main's hotfix #4
-still holds (development twin of main 2a494e4a73): no consent row is written for a refused connect.
+still holds (development twin of main 2a494e4a73 and 476fdba620): no consent row is written for a
+refused connect.
 
 | Caller                                                   | Records it                                         | Otherwise refused with             |
 | -------------------------------------------------------- | -------------------------------------------------- | ---------------------------------- |
 | the athlete, from their own login (`wearables.view`)    | from 18 only                                       | `wearables_guardian_decides`       |
 | a guardian (`own-children` grant of `wearables.connect`) | under 18 only                                      | `wearables_adult_athlete_decides`  |
-| staff holding `wearables.connect` unconditionally        | as before                                          |                                    |
+| staff holding `wearables.connect` unconditionally        | under 18 only (CTO ruling, main h4)                | `wearables_adult_athlete_decides`  |
 | anyone, age can't be read                                | nobody (no readable birth date, or people down)   | `wearables_consent_age_unreadable` |
 
 The athlete's own login that `relationships` no longer shows as the athlete (hotfix #6) records it

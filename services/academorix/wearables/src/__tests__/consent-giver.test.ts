@@ -81,12 +81,11 @@ describe("flag off: main hotfix #4 (adult-consent.test.ts has every case)", () =
     expect((await refusal(connect(self)))[0]).toBe("permission_denied");
   });
 
-  it("18 or over: the guardian is refused; the athlete records it themself", async () => {
+  it("18 or over: the guardian and staff are refused; the athlete records it themself", async () => {
     rule(false, true);
-    expect(await refusal(connect(guardian))).toEqual([
-      "permission_denied",
-      "wearables_adult_athlete_decides",
-    ]);
+    const refused = ["permission_denied", "wearables_adult_athlete_decides"];
+    expect(await refusal(connect(guardian))).toEqual(refused);
+    expect(await refusal(connect(w.owner))).toEqual(refused);
     expect(await refusal(connect(self))).toEqual(["ok", null]);
   });
 });

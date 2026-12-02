@@ -109,8 +109,11 @@ import { callerName } from "../../safety/functions/caller-name";
 /*
  * Internal endpoints (expose: false) and event handlers.
  *
- *   read-model feeds   syncAthlete / syncStaff / syncPerson / syncDslRota — the owners (people,
- *                      staff admin) and the dev seed call them; people's events do the same
+ *   read-model feeds   syncAthlete / syncStaff / syncPerson — the owners (people, staff admin)
+ *                      and the dev seed call them; people's events do the same. The safeguarding
+ *                      lead rota has NO feed endpoint (ACA-3090): it is derived from iam's `dsl`
+ *                      grants only (dsl_rota/actions/dsl-rota-check.ts); tests seed it through
+ *                      the test-only `seedDslRota` (src/__tests__/dsl-rota-seed.ts)
  *   reads for others   careContext (medical, messaging, documents), relations, ratioCheck +
  *                      staffClearance (scheduling), staffCover (workforce insight board), all
  *                      under the caller's AuthData
@@ -533,34 +536,11 @@ export const dslRotaMembers = api(
     }),
 );
 
-/** The DSL rota (iam grants the `dsl` role; its holders are listed here with their names). */
-export const syncDslRota = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/safety/dsl-rota" },
-  async (req: { members: { userId: string; name: string }[] }): Promise<{ members: number }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => {
-        const keep = new Set(req.members.map((m) => m.userId));
-        for (const r of await em.find(DslRow, {})) if (!keep.has(r.userId)) em.remove(r);
-        for (const m of req.members) {
-          fromPublicId("user", m.userId);
-          const cur = await em.findOne(DslRow, {
-            tenantId: a.tenantID as never,
-            userId: m.userId as never,
-          });
-          if (cur) Object.assign(cur, { name: m.name, updatedAt: new Date() });
-          else
-            em.create(DslRow, {
-              tenantId: a.tenantID as never,
-              userId: m.userId as never,
-              name: m.name,
-              updatedAt: new Date(),
-            });
-        }
-        return { members: req.members.length };
-      });
-    }),
-);
+// ACA-3090 (CTO ruling 2 Dec): the former `syncDslRota` (POST /internal/safety/dsl-rota) let any
+// internal caller overwrite the rota with a list it sent — a second source, next to the grants, for
+// who hears of child-safety concerns. It is gone. The rota is written only from iam's `dsl` grants
+// (`syncRotaMember` / `checkRotaFor` in dsl-rota-check.ts, and `enrolInRota` for a caller whose own
+// session grants make them a lead); dsl-rota-write-surface.test.ts keeps it that way.
 
 // --- reads for other services ------------------------------------------------------------------------
 

@@ -198,7 +198,8 @@ export namespace scheduling {
          * this sensitive raw endpoint (ACA-2952 trace leak f2, CTO 1 Dec 2026). Encore records the request
          * path (`uri.path()`: `/feeds/cal_….ics`, api/endpoint.rs:724) and writes '<redacted>' for the
          * payload of a sensitive endpoint (trace/protocol.rs:228, :262); the query is never written. Every
-         * miss is the same 404. The feed's own academy answers the `schedule` gate (ACA-2630).
+         * miss is the same 404. The feed's own academy answers the `schedule` gate (ACA-2630): open on
+         * purpose in flags.gates.ts, the handler checks the token, then the gate (410 when off or revoked).
          */
         public async calendarFeedIcsByQuery(method: "GET", feedId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/feeds/${encodeURIComponent(feedId)}`, body, options)

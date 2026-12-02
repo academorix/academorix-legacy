@@ -8,6 +8,7 @@ import {
   familyConsentStepMode,
   type FamilyConsentDocumentKind,
 } from "@academorix/domain";
+import { pendingReviewLine } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CirclePause, MapPin, Persons } from "@gravity-ui/icons";
 import { Button, Card, Checkbox } from "@heroui/react";
@@ -19,6 +20,8 @@ import { notify, Notice } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { T, useI18n, useTn } from "@/components/i18n/i18n";
+
+import { familyConsentStepWordKeys } from "./family-consent-model";
 
 /*
  * First-use family consent in the console (owner decision of 27 Nov 2026, FIG-88; HIGH). A member
@@ -34,6 +37,9 @@ import { T, useI18n, useTn } from "@/components/i18n/i18n";
  * this screen.
  * Until the guardian agrees, video analysis, Academorix AI and wearables stay off for their
  * children (enforced by the server). The step carries no child's name and sends no analytics.
+ * Where nobody has signed off the step's translation (legal-fallback.keys), it reads in the approved
+ * English with the "translation pending review" line under the header, in the reader's own
+ * language (ACA-3029, as every legal-fallback screen, ACA-2987).
  */
 
 const POINTS: readonly {
@@ -92,6 +98,12 @@ export function FamilyConsentStep({
   const readOnly = mode === "read_only";
   // The words on screen are this bundle's; a yes to another version would record unseen words.
   const outdated = !readOnly && familyConsentAnswerMode(status.version) === "update";
+  // ACA-3029: any of the step's words in the approved English instead of the reader's language.
+  const pending = pendingReviewLine(t, [
+    ...familyConsentStepWordKeys({ again, readOnly, outdated }),
+    ...POINTS.flatMap((p) => [p.title, p.body]),
+    ...status.documents.map((d) => DOCUMENT_LABEL[d.kind]),
+  ]);
 
   const submit = () => {
     give.mutate(
@@ -127,6 +139,11 @@ export function FamilyConsentStep({
           <p className="type-body text-muted">
             {again ? tn("familyConsent.step.introAgain") : tn("familyConsent.step.intro")}
           </p>
+          {pending ? (
+            <p className="type-caption text-muted" data-testid="family-consent-pending-review">
+              {pending}
+            </p>
+          ) : null}
         </header>
 
         {readOnly ? (

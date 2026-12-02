@@ -27,6 +27,13 @@ this service stores and guards plans and says, on the server only, who may plan.
 - Every output carries `CONCEPT_LINE` ("A planning concept to scale. Have a licensed consultant check
   it before you build."). Each option comes with the engine's fit findings (`fitOption`); the words
   approved, certified and safe never describe a layout.
+- Advice (row P6, ACA-1310): `GET /planner/plans/:id/advice` (`planAdvice`) loads the plan and runs the
+  engine's `adviseOptions` on its stored figures only (`advice.ts`); nothing but the plan id comes from
+  the request. Readers only (`viewer`). A plan missing a figure recommends nothing and names it: a
+  sample figure (`SAMPLE_ASSUMPTIONS`) is never put in its place; the stored default evidence (all 0)
+  is no evidence. The answer carries the option, the rule, each source with the date it was read, the
+  concept line last and `requiresApproval: true`. The Assistant's `planner_advise_options` tool calls it
+  as the caller; never move advice into the Assistant or take a figure from a model or a client.
 - Audit (`venue_plan.created` / `.updated` / `.archived`) records ids, versions, field names and counts
   only: never a name, a size, a figure or a label.
 - Tenant-owned tables: RLS ENABLE + FORCE + `withTenant`. No global tables. Tenant erasure deletes

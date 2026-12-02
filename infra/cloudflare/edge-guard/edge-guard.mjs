@@ -2,7 +2,8 @@
 /**
  * Edge guard: Cloudflare rate limits and bot rules on the auth and public AI paths, as code (ACA-2952 f2;
  * the Enterprise build, ACA-2981: every environment in `log` first, the OAuth endpoints on the sign-in host,
- * and the Bot Management score on sign-up).
+ * and the Bot Management score on sign-up, written only while `botScore.enabled`: off, the zones have no Bot
+ * Management entitlement).
  *
  * The rules are built from `edge-guard.json` (the thresholds, the hosts, the switch per environment) and
  * written into the zone's two rule phases next to every other rule there: only rules whose `ref` starts

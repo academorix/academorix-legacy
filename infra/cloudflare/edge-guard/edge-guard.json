@@ -10,7 +10,8 @@
     "prod": "log"
   },
   "botScore": {
-    "enabled": true,
+    "$why": "off (CTO, 2 Dec 2026, checked via the Cloudflare API): Bot Management is not entitled on the Enterprise zones, so cf.bot_management.score is refused. Sign-up is covered by Turnstile (setting security.turnstile.enforce, README wave f1) and the sign-up rate limit (groups.sign-up). below and groups stay as documented for the day the entitlement exists.",
+    "enabled": false,
     "below": 30,
     "groups": ["sign-up"]
   },

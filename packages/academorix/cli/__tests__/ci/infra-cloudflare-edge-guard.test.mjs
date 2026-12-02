@@ -2,8 +2,9 @@
 /* ACA-2952 wave f2: the edge guard (infra/cloudflare/edge-guard), Cloudflare rate limits and bot rules on the
    auth and public AI paths, read from its config and built offline. Pins: production never ships `enforce`
    (HIGH: ACA-2981 ships every environment in `log`, which refuses nothing; `enforce` goes on only through the
-   production approval), the bot score covers sign-up only and the OAuth endpoints are never bot-ruled (the AI
-   apps' servers call them), every rule carries the environment's ref so the zone's other
+   production approval), the bot score is off (no Bot Management entitlement on the zones, CTO 2 Dec 2026;
+   Turnstile and the sign-up rate limit cover sign-up) and, when on, covers sign-up only, the OAuth endpoints
+   are never bot-ruled (the AI apps' servers call them), every rule carries the environment's ref so the zone's other
    rules (the row 7.7 API WAF, the dashboard's) are kept, the hosts are the apps' real hosts, the guarded paths
    are real routes and cover the server's own per-address limits, and no token is ever in a file. */
 import assert from "node:assert/strict";
@@ -75,8 +76,8 @@ test("the config is valid; every environment ships in log, production never enfo
   assert.notEqual(config.modes.prod, "enforce");
   assert.deepEqual(
     { enabled: config.botScore.enabled, groups: config.botScore.groups },
-    { enabled: true, groups: ["sign-up"] },
-    "Bot Management scores sign-up only (Enterprise, ACA-2981)",
+    { enabled: false, groups: ["sign-up"] },
+    "Bot Management is not entitled on the zones (CTO, 2 Dec 2026): the score is off, kept to sign-up for when it is",
   );
   assert.equal(config.groups.oauth.bots, false, "the AI apps' servers call the OAuth endpoints");
   assert.ok(!botGroups(config).some(([name]) => name === "oauth"));
@@ -208,7 +209,7 @@ test("one rate limit per group, POST only, on the group's hosts, with and withou
   );
 });
 
-test("bot rules: verified bots and no User-Agent always, never on OAuth; the bot score on sign-up only", () => {
+test("bot rules: verified bots and no User-Agent always, never on OAuth; the bot score off, sign-up only when on", () => {
   const c = clone();
   c.botScore.enabled = false;
   const plain = desiredRules("prod", c).http_request_firewall_custom;
@@ -222,11 +223,20 @@ test("bot rules: verified bots and no User-Agent always, never on OAuth; the bot
     "OAuth is never bot-ruled",
   );
   const shipped = desiredRules("prod", config).http_request_firewall_custom;
-  const score = shipped.find((r) => r.ref.endsWith("bot-score"));
+  assert.ok(
+    !shipped.some((r) => r.ref.endsWith("bot-score")),
+    "no Bot Management entitlement: the shipped config writes no bot-score rule",
+  );
+  const on = clone();
+  on.botScore.enabled = true;
+  const score = desiredRules("prod", on).http_request_firewall_custom.find((r) =>
+    r.ref.endsWith("bot-score"),
+  );
   assert.match(score.expression, /not cf\.client\.bot and cf\.bot_management\.score lt 30$/);
   assert.ok(score.expression.includes('"/signup/account"'));
   assert.ok(!score.expression.includes('"/auth/sign-in/email"'), "sign-in is not scored");
   const every = clone();
+  every.botScore.enabled = true;
   delete every.botScore.groups;
   every.botScore.below = 2;
   const all = desiredRules("prod", every).http_request_firewall_custom.find((r) =>

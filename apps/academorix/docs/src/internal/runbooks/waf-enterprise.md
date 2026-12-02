@@ -7,7 +7,7 @@ The owner moved `academorix.com`, `academorix.online` and `academorix.site` to t
 | Wave | What | Code | Ships as |
 | --- | --- | --- | --- |
 | f6 | Cloudflare Managed Ruleset + OWASP Core Ruleset on every zone; the webhook skip | `infra/cloudflare/waf/waf.json`, `waf.mjs` | `log` on all three zones |
-| f2 | Rate limits on sign-in, sign-up, password reset, codes (OTP), the magic link, the OAuth endpoints and the public AI; bot rules; the Bot Management score on sign-up | `infra/cloudflare/edge-guard/edge-guard.json`, `edge-guard.mjs` | `log` in all three environments |
+| f2 | Rate limits on sign-in, sign-up, password reset, codes (OTP), the magic link, the OAuth endpoints and the public AI; bot rules (the Bot Management score on sign-up is off: not entitled) | `infra/cloudflare/edge-guard/edge-guard.json`, `edge-guard.mjs` | `log` in all three environments |
 | f4 | Page Shield new-script alerts to security@ | `infra/cloudflare/page-shield/page-shield.json`, `page-shield.mjs` | `on` (monitoring per zone unchanged: `academorix.com` off) |
 | f1 | The two Turnstile widgets adopted into Terraform | `infra/cloudflare/imports.tf` | an import block, used at the first plan |
 | f5 | The break-glass Access application for the Ops hosts (named people, One-time PIN, 1h, a reason at each sign-in) | `infra/cloudflare/access/` (`envs/academorix-production.tfvars.json`, `ops-break-glass`) | `off` (an apply makes nothing) |
@@ -74,9 +74,10 @@ node infra/cloudflare/page-shield/page-shield.mjs --apply --part alerts
 `academorix.com` carries production. Its rules are applied in `log`, which refuses nothing; that is the shipped
 state, and the switch to `block` / `enforce` below goes through the production approval.
 
-If the edge-guard apply is refused on `cf.bot_management.score` (the zone has Enterprise without the Bot
-Management entitlement), set `botScore.enabled` to `false` in `edge-guard.json` in a pull request, apply again,
-and raise the entitlement with the owner (see "Owner-only").
+The sign-up bot score ships off: `botScore.enabled` is `false` in `edge-guard.json` because the zones have
+Enterprise without the Bot Management entitlement (CTO, 2 Dec 2026, checked via the API), and Cloudflare refuses
+`cf.bot_management.score` there. No `bot-score` rule is written. Sign-up is covered by Turnstile (setting
+`security.turnstile.enforce`) and the `rl-sign-up` rate limit.
 
 Re-run each `--diff`: every phase must say `add 0, change 0, remove 0`.
 
@@ -111,7 +112,8 @@ A managed or OWASP event on a webhook path means the skip did not match (a host 
 - `rl-oauth` (`/oauth/{token,register,revoke}` on `auth.`): no event from the AI apps' servers (ChatGPT, Claude).
   If one shows, raise `groups.oauth.requests`.
 - `bot-verified`, `bot-no-user-agent`: no event from our own apps.
-- `bot-score` (sign-up only): the console's, the mobile app's and the desktop app's sign-ups. If a real client
+- `bot-score`: not written while `botScore.enabled` is `false` (no Bot Management entitlement). If it is ever
+  turned on (sign-up only): the console's, the mobile app's and the desktop app's sign-ups; if a real client
   scores below 30, lower `botScore.below` (to 2, "automated" only) before `enforce`.
 
 **Managed rules on real traffic:** filter `academorix-waf--<key>--cloudflare-managed` and `--owasp`, grouped by
@@ -198,8 +200,9 @@ and the next apply restores the file's state, so follow up with the pull request
 
 These need the owner and are not done by this code (ledger: "needs owner"):
 
-- **Bot Management entitlement.** The sign-up bot score needs Enterprise Bot Management on the zones; if the
-  startup plan does not include it, the owner asks Cloudflare (until then `botScore.enabled` false).
+- **Bot Management entitlement.** The sign-up bot score needs Enterprise Bot Management on the zones. The
+  startup plan does not include it (CTO, 2 Dec 2026, checked via the API), so `botScore.enabled` is `false` and
+  Turnstile plus the sign-up rate limit cover sign-up. Adding it is the owner's call with Cloudflare.
 - **Access (f5) policies** (the hosts not yet behind Access): the owner's decisions in
   `infra/cloudflare/README.md`, wave f5. The break-glass application is code now (section 5), `off`.
 

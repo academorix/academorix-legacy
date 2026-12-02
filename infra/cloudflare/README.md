@@ -213,9 +213,13 @@ many people from a few addresses.
 AI app's server can be a verified bot, and no person calls these endpoints): a verified bot (`cf.client.bot`, a
 search crawler) never signs in or asks the AI; a request with no User-Agent is neither a browser nor one of our
 apps. Both answer 403 (`permission_denied`). The bot score rule (`botScore`: score below `below`) is written
-only when `botScore.enabled` is true, over the groups in `botScore.groups`. ACA-2981 ships it on for
-**sign-up only**, below 30 ("likely automated"), in `log`: the 24 hours of logs show where the console, the
-mobile app and the desktop app score before `enforce` (lower `below` if a real client scores under 30).
+only when `botScore.enabled` is true, over the groups in `botScore.groups`. **It ships off:** Cloudflare Bot
+Management is not entitled on the Enterprise zones (CTO, 2 Dec 2026, checked via the API), so the zones refuse
+`cf.bot_management.score`. Sign-up is covered by Turnstile (wave f1, setting `security.turnstile.enforce`) and the
+`sign-up` rate limit above. `below` (30, "likely automated") and `groups` (**sign-up only**) stay set for the day
+the entitlement exists: then `enabled` goes true in a pull request, in `log` first, and the 24 hours of logs show
+where the console, the mobile app and the desktop app score before `enforce` (lower `below` if a real client
+scores under 30).
 
 ### The switch (`edge-guard.json`, `modes`; flag key `modes.<env>`)
 
@@ -274,9 +278,10 @@ there. Then the same for `staging-aws` and `prod`. With every mode `off`, the ap
    filtered on `academorix-edge-guard` for a day: sign-in, sign-up, reset and codes from the console, the
    mobile app and the desktop app, and the help chat and Assistant, must show no matches from real use.
 2. Staging: `enforce`, apply, check the same flows.
-3. Bot score (sign-up, on in `log` since ACA-2981): the native apps' sign-up requests must not score below
-   `below`; if the zone has no Bot Management entitlement the apply refuses the rule: set `botScore.enabled`
-   false and apply again.
+3. Bot score (sign-up): off (`botScore.enabled` false; the zones have no Bot Management entitlement, CTO
+   2 Dec 2026), so no rule is written; Turnstile and the `sign-up` rate limit cover sign-up. Only if the
+   entitlement is added: `enabled` true in a pull request, apply in `log`, and the native apps' sign-up
+   requests must not score below `below` before `enforce`.
 4. Production: the same steps through the production approval (the pinned test changes with it), and only
    after the API host is proxied for the API groups.
 

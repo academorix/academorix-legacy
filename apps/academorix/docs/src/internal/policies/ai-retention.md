@@ -36,8 +36,8 @@ a maximum, not a floor.
 | AI consent decisions | per child (guardian) or adult athlete: yes / no, who, when | as the consent ledger (append-only; it is the proof) | as the consent ledger | built | `services/care/safety` consent kind `ai` |
 | Product analytics events | catalogued enums, counts, public ids (see `cbc6fc6270:docs/plans/ai-analytics-events.md`) | the PostHog project's retention | owner sets it in PostHog | built (catalogue proposed) | PostHog, after consent |
 | Dictation audio | spoken question on mobile | **never leaves the device**; only the text is sent | — | proposed (phase 4) | on-device speech to text |
-| Provider copy (Anthropic) | what was sent and returned for one call | not used for training; zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies (Anthropic's commercial terms) | — | owner to confirm the period in the DPA | Claude API, inference in the United States; the platform default (owner decision 2 Dec 2026, ACA-2554); athlete data goes here when the academy chooses it, or for a platform-default academy once the CTO switches `ai.provider.anthropicAthleteData` on (off in production) |
-| Provider copy (Amazon Bedrock) | what was sent and returned for one call | not passed to the model maker (AWS's stated rule for Bedrock) | — | as the AWS terms | eu-north-1; the mapped fallback route (ACA-2554; the platform default from ACA-2892 until 2 Dec 2026), and athlete data's route while `ai.provider.anthropicAthleteData` is off |
+| Provider copy (Anthropic) | what was sent and returned for one call | not used for training; zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies (Anthropic's commercial terms) | — | owner to confirm the period in the DPA | Claude API, inference in the United States; the default for non-athlete requests (owner decision 2 Dec 2026, ACA-2554); athlete data goes here only while `ai.provider.anthropicAthleteData` is on, and the gate stays off in production unless counsel approves Anthropic's standard retention and no-training terms for athlete data in writing (CTO ruling, 2 Dec 2026) |
+| Provider copy (Amazon Bedrock) | what was sent and returned for one call | not passed to the model maker (AWS's stated rule for Bedrock) | — | as the AWS terms | Sweden, eu-north-1 (Stockholm); the mapped fallback route for non-athlete requests (ACA-2554; the platform default from ACA-2892 until 2 Dec 2026), and athlete data's route, on the non-Claude models in the model map, while `ai.provider.anthropicAthleteData` is off. A non-athlete request that fails on Bedrock may retry once on the Claude API; an athlete request never retries to Anthropic |
 
 ## 3. Video and performance (phase 5, not built)
 
@@ -76,7 +76,7 @@ Everything here is **proposed**. It needs the video-analysis DPIA and a separate
 | Raw video | 30 days |
 | Derived stats and clips | the academy's performance-data retention; clips deleted on consent withdrawal |
 | Drafts about a child after AI consent is withdrawn | deleted at withdrawal |
-| Provider retention | zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies. State the period that applies in the DPA and the privacy policy. The Claude API is the default route (owner decision 2 Dec 2026, ACA-2554) and Amazon Bedrock its mapped fallback; athlete data stays on Bedrock unless the academy chooses the Claude API, until the CTO switches `ai.provider.anthropicAthleteData` on |
+| Provider retention | zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies. State the period that applies in the DPA and the privacy policy. Routing (CTO ruling 2 Dec 2026, ACA-2554): non-athlete requests go to the Claude API (the default), with Amazon Bedrock (Sweden, eu-north-1) as the mapped fallback; athlete data goes to the Bedrock non-Claude models in the model map while `ai.provider.anthropicAthleteData` is off. The gate stays off in production unless counsel approves Anthropic's standard retention and no-training terms for athlete data in writing; there is no zero-retention condition |
 
 ## 6. Provider settings (no training, zero data retention)
 
@@ -89,15 +89,15 @@ academy's choice (`ai-route-lineage.md`). What each route sends, logs and caches
 | Provider account | Setting | Required value | State today | Evidence to file |
 | --- | --- | --- | --- | --- |
 | Anthropic, Claude API (platform key) | Training on API inputs and outputs | Off (no training) | Anthropic's commercial terms say so | The signed commercial terms or order form naming no training, with the date |
-| Anthropic, Claude API (the default route since 2 December 2026) | Zero data retention | On | **Declined by Anthropic, 30 November 2026.** Standard API retention applies until the paid account's signed setting is filed (owner, 2 December 2026); athlete data follows the default only once it is filed and the CTO switches `ai.provider.anthropicAthleteData` on | Anthropic's written answer, and the retention period that applies, stated in the DPA and the privacy notice |
+| Anthropic, Claude API (the default route since 2 December 2026) | Zero data retention | Not a condition (declined) | **Declined by Anthropic, 30 November 2026.** Standard API retention applies. Athlete data goes to the Claude API only while `ai.provider.anthropicAthleteData` is on; the gate stays off in production unless counsel approves Anthropic's standard retention and no-training terms for athlete data in writing (CTO ruling, 2 December 2026) | Anthropic's written answer, and the retention period that applies, stated in the DPA and the privacy notice |
 | Anthropic, Claude API | Inference location (`inference_geo`) | "us" | Set by the engine on every call (`ai.anthropic.inferenceGeo`) | None beyond the code; any other value needs the DPIA revised first (`ai.anthropic.globalAssessed`) |
 | Anthropic, Claude API | Prompt caching | On only for the platform's prompt prefix and a question's own steps | On in staging and production (`ai.promptCaching`); short provider-side lifetime | Anthropic's prompt caching terms, filed with the retention answer |
 | Anthropic, web search and fetch | Server tools for web mode | Allowed domains only | `ai.webSearch` off in production; domains from `ai.webSearch.allowedDomains` | The name and place of Anthropic's search provider, for the DPA annex |
 | Amazon Bedrock (platform AWS account) | Inputs and outputs passed to the model maker or used for training | No | AWS's stated rule for Bedrock | The AWS service terms clause and the AWS DPA, with the date read |
 | Amazon Bedrock | Model invocation logging | Off | Not set by code; an account setting | A dated record of the account's Bedrock settings page in each Region used |
-| Amazon Bedrock | Region | eu-north-1 under legal 1.0.x; eu-west-1 (Ireland) once v2.2 is in force | eu-north-1 in every environment (`ai.bedrock.region`) | The owner's pick of the Ireland model (`ai-route-lineage.md` R5) |
+| Amazon Bedrock | Region | Sweden, eu-north-1 (Stockholm), under every legal version (CTO ruling, 2 December 2026) | eu-north-1 in every environment (`ai.bedrock.region`) | None beyond the code; customer-facing texts that name another Region are corrected in ACA-3058 (`ai-route-lineage.md` R5) |
 | The academy's own Claude API key | All of the above | The academy's own agreement with Anthropic | Billed and held in the academy's account | None from us; the console says so where the key is set |
 
-Owner steps (needs owner, ACA-2554): pick the Ireland model; file the signed no-training and zero-data-
-retention vendor settings above, with Anthropic and AWS. Until they are filed, the public texts make no
-provider no-retention promise (the website guard `ai-retention-claims.test.mjs` holds that).
+Owner steps (needs owner, ACA-2554): file the signed no-training vendor settings above, with Anthropic and
+AWS (Anthropic declined zero data retention, so it is not a condition). Until they are filed, the public
+texts make no provider no-retention promise (the website guard `ai-retention-claims.test.mjs` holds that).

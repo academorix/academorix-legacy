@@ -2,7 +2,7 @@
 
 Status: draft, 2 December 2026, ACA-2554 (legal v2.2 item T08). Written from the code on development
 `be0676ecb1`, updated the same day for the owner's decision that the Claude API is the default route
-(below). It answers the gap the T08 assessment named: for each place an Academorix AI call can go,
+and for the CTO's routing ruling (below). It answers the gap the T08 assessment named: for each place an Academorix AI call can go,
 which fields are sent, what is logged, what is cached, how long each copy is kept, when a call fails over,
 and which onward processors see it. It describes the build; it does not change it. Where this file and the
 code disagree, the code is right and this file is out of date.
@@ -16,11 +16,14 @@ DPIA addendum (`dpia-ai-us-inference-addendum-2026-11-25.md`), the third-party m
 Amazon Bedrock, so production AI runs on the **Anthropic Claude API in the United States** (R1, paid
 account), under the processing the AI notice and the family consent already name ("Anthropic's Claude API
 in the United States"). The model map made for both providers applies to both (section 1, step 5).
-**Amazon Bedrock (R2) is a mapped fallback route, not the default.** One switch is held for the CTO: an
-athlete-data call follows the Claude API default only while `ai.provider.anthropicAthleteData` is on (off
-in production, on in staging, HIGH). While it is off, such a call still runs on Bedrock, as under
-ACA-2892. The CTO switches it on once the signed Anthropic no-training and zero-data-retention settings
-are filed (section 4).
+**Amazon Bedrock (R2), in Sweden (eu-north-1), is the mapped fallback route, not the default.** The
+routing as the CTO ruled it (2 December 2026): non-athlete requests go to the Claude API (the default),
+with Bedrock as the mapped fallback. Athlete data goes to the Bedrock non-Claude models in the model map
+while the gate `ai.provider.anthropicAthleteData` is off (off in production, on in staging, HIGH), as
+under ACA-2892. The gate stays off in production unless counsel approves Anthropic's standard retention
+and no-training terms for athlete data in writing; there is no zero-retention condition, because
+Anthropic declined it. A non-athlete request that fails on Bedrock may retry once on the Claude API; an
+athlete request never retries to Anthropic.
 
 ## 1. How a call picks its route
 
@@ -30,8 +33,8 @@ The engine decides in this order, per call, with no deploy needed to change any 
 1. **Legal route gate** (`bedrock-route-gate.function.ts`, `LEGAL_AI_ROUTES`). The legal version in force
    (`LEGAL_VERSION` in `@academorix/domain`, today 1.0.2) names the only places AI may process. Versions
    1.0.0, 1.0.1 and 1.0.2 name two: the Claude API with `inference_geo` "us", and Amazon Bedrock in
-   eu-north-1 (Stockholm). A version with no entry runs nothing. Ireland (eu-west-1) is named only by the
-   v2.2 text, which is not in force, so no call can run there today.
+   eu-north-1 (Stockholm). A version with no entry runs nothing. The Bedrock route is Sweden (eu-north-1)
+   and no other Bedrock Region is planned (CTO ruling, 2 December 2026).
 2. **Residency rule** (`residency-rule.ts`, `residency-gate.ts`). The academy's data region must be known
    and live, the serving cell must be that region, and the region's processor policy must allow the
    provider at that place. An unreadable region refuses the call.
@@ -76,12 +79,12 @@ These hold on every route below, in every environment.
 
 | Topic | What happens |
 | --- | --- |
-| When | The platform default (`ai.provider.default` = "anthropic", owner decision 2 December 2026): every call of an academy that follows the platform default, an academy that chose the Claude API, and Bedrock off. A call with athlete data runs here when the academy chose the Claude API itself, or, for a platform-default academy, while `ai.provider.anthropicAthleteData` is on (off in production until the CTO switches it on; until then such a call runs on R2). Also web mode (R3) and attachments of PDFs and other files Bedrock can't read. |
+| When | The platform default for non-athlete requests (`ai.provider.default` = "anthropic", owner decision 2 December 2026): every such call of an academy that follows the platform default, an academy that chose the Claude API, and Bedrock off. A call with athlete data runs here only while `ai.provider.anthropicAthleteData` is on; the gate stays off in production unless counsel approves Anthropic's standard retention and no-training terms for athlete data in writing (CTO ruling, 2 December 2026), and until then such a call runs on R2. Also web mode (R3) and attachments of PDFs and other files Bedrock can't read. |
 | Transport | `@ai-sdk/anthropic` straight to the Claude API, no gateway. The platform's API key (`secret`, read only through the engine's config), or the academy's own key (R4). |
 | Location | `inference_geo` "us" (`ai.anthropic.inferenceGeo`). "global" needs `ai.anthropic.globalAssessed`, an attestation that the DPIA was revised first; off everywhere, and the route gate would refuse it under legal 1.0.x anyway. |
 | Fields | As section 2. Image and file attachments go as short-lived signed HTTPS URLs (two minutes) that Anthropic fetches, or as base64 images; the URLs are never stored, logged or audited by us. |
 | Provider-side caching | Prompt caching is on in staging and production (`ai.promptCaching`). The engine marks up to four cache breakpoints (tools, system, the public help corpus, the last message), so a question's later steps reread the earlier ones. Anthropic keeps that cache only for its short documented lifetime. Bedrock never gets cache markers. |
-| Provider-side retention | No training on API data under Anthropic's commercial terms. Zero data retention: declined by Anthropic on 30 November 2026, so the standard API retention applies until the paid account's signed no-training and zero-data-retention settings are filed (owner, 2 December 2026; `ai-retention.md` §6). The period is to be stated in the DPA. |
+| Provider-side retention | No training on API data under Anthropic's commercial terms. Zero data retention: declined by Anthropic on 30 November 2026, so the standard API retention applies; it is not a condition of any route (CTO ruling, 2 December 2026; `ai-retention.md` §6). The period is to be stated in the DPA. |
 | Provider safety fallback | `fallbacks: "default"` on models that support it: when Anthropic's safety classifiers decline a turn, Anthropic retries it on its recommended fallback model, inside the same request and location. |
 | Failover | Bedrock is the mapped fallback route: our provider fallback can move a failed call (timeout, overload, 5xx) to Bedrock eu-north-1 once, on the capability's Bedrock tier, if `ai.fallback.crossProvider` is on and the route gate, residency and consent pass again. An academy that chose the Claude API itself never has a call moved to Bedrock. A call on the academy's own key never fails over. |
 | Onward processors | Anthropic's own sub-processors (its hosting providers) under its DPA. Web mode adds R3's search and fetch. |
@@ -90,14 +93,14 @@ These hold on every route below, in every environment.
 
 | Topic | What happens |
 | --- | --- |
-| When | Not the default (owner decision, 2 December 2026). An academy that chose Bedrock; an operator override to Bedrock; the provider fallback from R1; and, while `ai.provider.anthropicAthleteData` is off (production until the CTO switches it on), every call with athlete data unless the academy chose the Claude API. |
+| When | Not the default (owner decision, 2 December 2026). An academy that chose Bedrock; an operator override to Bedrock; the provider fallback from R1; and, while `ai.provider.anthropicAthleteData` is off (always in production unless counsel approves in writing, section 1 note), every call with athlete data, on the non-Claude models in the model map (CTO ruling, 2 December 2026). |
 | Transport | The Mantle Chat Completions endpoint (`bedrock-mantle.eu-north-1.api.aws`, `@ai-sdk/amazon-bedrock/mantle`) with the platform's Bedrock API key. The Converse adapter exists for models that need it; no model on an offer uses it today. |
 | Models | Allow-listed offers in eu-north-1 only (`BEDROCK_OFFERS`): Z.ai GLM-5, Moonshot AI Kimi K2.5 (the only one that reads images), Z.ai GLM-4.7 Flash and MiniMax M2.5. Each tier's model is an operator flag checked against the list. |
 | Location | `ai.bedrock.region`, eu-north-1 in every environment. US Regions have GLM-5 offers but the route gate refuses them under legal 1.0.x. |
 | Fields | As section 2. Images only to the vision tier, base64, at most the model card's size. Bedrock is refused files and PDFs ("not available with this AI provider"). No web search. |
 | Provider-side caching | None from us: no cache markers are sent. |
 | Provider-side retention | AWS's stated rule for Bedrock: inputs and outputs are not passed to the model maker and not used to train the models. AWS's own service logging and abuse-detection retention follow the AWS terms; the setting record is to be filed (`ai-retention.md` §6). Bedrock model invocation logging is an AWS account setting, not code: it must stay off, and its state is one of the settings to file. |
-| Failover | First a model fallback inside Bedrock, same Region and tier (`MODEL_TIER_FALLBACK`), on a timeout, overload, 5xx or a 429 throttle. If the vision model can't answer, GLM-5 answers without the image and says so. Only then, and never on a 429, the provider fallback to R1, under the same checks as a first pick. Athlete data falls back to the Claude API only when the academy chose it, or, for a platform-default academy, while `ai.provider.anthropicAthleteData` is on. |
+| Failover | First a model fallback inside Bedrock, same Region and tier (`MODEL_TIER_FALLBACK`), on a timeout, overload, 5xx or a 429 throttle. If the vision model can't answer, GLM-5 answers without the image and says so. Only then, and never on a 429, a non-athlete request may retry once on R1, under the same checks as a first pick. An athlete request never retries to Anthropic (CTO ruling, 2 December 2026). |
 | Onward processors | AWS (Amazon Web Services EMEA). The model makers (Z.ai, Moonshot AI, MiniMax) do not receive the data, by AWS's stated rule. |
 
 ### R3. Claude API web mode (search and fetch)
@@ -118,19 +121,13 @@ These hold on every route below, in every environment.
 | Failover | None. A failure on the academy's key is never retried on our keys or on Bedrock. |
 | Retention | The academy's own agreement with Anthropic. Our usage row says `source = 'academy_key'`. |
 
-### R5. Ireland (eu-west-1), named by legal v2.2, not built
+### R5. No second Bedrock Region (CTO ruling, 2 December 2026)
 
-Legal v2.2 (approved texts in `legal/v2.2`, not in force, no effective date) names "Amazon Bedrock, Ireland"
-and "Anthropic, United States". No allow-listed model has an In-Region, priced offer in eu-west-1 today
-(`bedrock-offers.ts`: GLM-5 is priced there but not In-Region on its model card). Before v2.2 takes effect:
-
-1. the owner picks the Ireland model (needs owner, recorded on ACA-2554);
-2. an offer for it in eu-west-1 is added with its confirmed price, and `LEGAL_AI_ROUTES` gets a "2.2.0"
-   entry naming exactly what the v2.2 text names;
-3. `ai.bedrock.region` moves to eu-west-1 in the same release that puts v2.2 in force, so routing never
-   disagrees with the live text. Stockholm then stops being named, and the route gate refuses it.
-
-This table is then copied for R5 with the Ireland model's facts.
+The Bedrock route is Sweden, eu-north-1 (Stockholm), in every environment and under every legal version;
+no other Bedrock Region is planned and no model needs picking for one. The legal v2.2 texts (approved in
+`legal/v2.2`, not in force, no effective date) name a different Bedrock Region; those customer-facing
+texts are corrected under ACA-3058, not by moving the route. When v2.2 takes effect, `LEGAL_AI_ROUTES`
+gets a "2.2.0" entry naming exactly what the corrected text names.
 
 ### R6. Not our inference: MCP and channels
 
@@ -149,10 +146,9 @@ assessments: `dpia-video-analysis.md` and `dpia-stylised-avatars.md`. The engine
 
 | Item | Who |
 | --- | --- |
-| Pick the Ireland model (R5) | needs owner |
-| File the signed no-training and zero-data-retention vendor settings (`ai-retention.md` §6) | needs owner, with Anthropic and AWS |
-| Switch `ai.provider.anthropicAthleteData` on in production, so athlete-data calls follow the Claude API default (section 1) | the CTO, after the Anthropic settings above are filed |
-| Bring the consent, legal and privacy texts that still call Bedrock or Ireland the default into line with the Claude API default (ACA-2623) | privacy and legal, owner approval |
+| File the signed no-training vendor settings (`ai-retention.md` §6; zero data retention was declined by Anthropic and is not a condition) | needs owner, with Anthropic and AWS |
+| Keep `ai.provider.anthropicAthleteData` off in production unless counsel approves Anthropic's standard retention and no-training terms for athlete data in writing (section 1) | the CTO, on counsel's written approval |
+| Bring the customer-facing consent, legal and privacy texts that still call Bedrock the default, or name another Bedrock Region, into line with this routing (ACA-3058) | privacy and legal, owner approval |
 | State the Claude API standard retention period in the DPA and the privacy notice | needs owner |
 | Name Anthropic's web search provider in the DPA annex (R3) | Anthropic to confirm, then privacy |
 | Review this file against the code before v2.2 takes effect | privacy |

@@ -28,6 +28,13 @@ export const commands = [
     load: () => import("./agents/sync.command.mjs"),
   },
   {
+    group: "gen",
+    name: "edge",
+    summary:
+      "generate .generated/edge/ (host table, routes, bindings, attach plan) from the units' runway.yaml edge: blocks; --check fails on drift or a hand edit (ADR 0084 section 9)",
+    load: () => import("./gen/edge.command.mjs"),
+  },
+  {
     group: "check",
     name: "migration-order",
     summary:

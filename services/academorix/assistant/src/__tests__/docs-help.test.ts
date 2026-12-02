@@ -89,7 +89,7 @@ describe("POST /assistant/public/docs-help", () => {
     expect(r.aiGenerated).toBe(true);
     expect(r.answer).toContain("[1]");
     expect(r.sources).toEqual([
-      { n: 1, path: "/schedule-and-attendance/registers", title: expect.any(String) },
+      { n: 1, path: "/academorix/attendance/registers", title: expect.any(String) },
     ]);
     const sent = llm.sent().at(-1);
     expect(sent?.tools ?? []).toEqual([]);

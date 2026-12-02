@@ -622,6 +622,19 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "oversight/oversight",
   },
   {
+    name: "payroll-deliver",
+    title: "Deliver payroll's pending audit events and ledger postings",
+    schedule: "every 5m",
+    service: "workforce/payroll",
+  },
+  {
+    name: "payroll-retention-sweep",
+    title:
+      "Purge an erased academy's pay runs and pay profiles once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
+    service: "workforce/payroll",
+  },
+  {
     name: "people-athlete-handover",
     title: "Tell athletes and guardians 30 days before 18, and hand the account over on the day",
     schedule: "every 1h",
@@ -947,6 +960,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/verification",
   },
   {
+    name: "video-allowance-reservation-expiry",
+    title: "Give back Video Analytics reservations a lost job never settled or released",
+    schedule: "every 1h",
+    service: "vision/video-allowance",
+  },
+  {
+    name: "video-allowance-usage-retention",
+    title: "Delete Video Analytics job rows past the academy's AI usage retention period",
+    schedule: "10 4 * * *",
+    service: "vision/video-allowance",
+  },
+  {
     name: "video-batch-poll",
     title: "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)",
     schedule: "every 10m",
@@ -981,6 +1006,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Trial-day video: delete trialists' clips and stats after the trial closes",
     schedule: "55 3 * * *",
     service: "vision/video-analysis",
+  },
+  {
+    name: "wearables-webhook-reconcile",
+    title: "Footbar: import sessions whose stale webhook deliveries were dropped",
+    schedule: "40 3 * * *",
+    service: "academorix/wearables",
   },
   {
     name: "webhooks-purge-deliveries",

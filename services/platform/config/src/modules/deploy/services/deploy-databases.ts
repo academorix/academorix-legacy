@@ -49,6 +49,7 @@ const notificationsDb = SQLDatabase.named("notifications");
 const ocrDb = SQLDatabase.named("ocr");
 const onboardingDb = SQLDatabase.named("onboarding");
 const oversightDb = SQLDatabase.named("oversight");
+const payrollDb = SQLDatabase.named("payroll");
 const peopleDb = SQLDatabase.named("people");
 const personRegistryDb = SQLDatabase.named("person_registry");
 const plannerDb = SQLDatabase.named("planner");
@@ -210,6 +211,11 @@ export const DEPLOY_DATABASES: readonly DeployDatabase[] = [
     name: "oversight",
     present: () => oversightDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
     rows: () => oversightDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
+  },
+  {
+    name: "payroll",
+    present: () => payrollDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
+    rows: () => payrollDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
   },
   {
     name: "people",

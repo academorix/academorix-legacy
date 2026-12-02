@@ -17,6 +17,7 @@ import { hasPdfMagic, needsPdfMagic } from "../functions/pdf-magic.function";
 import {
   CARE_FILES_REQUIRE_SCANNER_FLAG,
   careUploadDecision,
+  SELFHOST_MARKER_ENV,
   type CareFlagRead,
   type CareUploadDecision,
 } from "../functions/care-upload-gate.function";
@@ -287,7 +288,8 @@ export const SCANNING_UNAVAILABLE_MESSAGE =
  * is configured here (`scanAvailable`, ACA-2192) or when the platform flag
  * `files.careFiles.requireScanner` is ON (CTO ruling 2 Dec: production-selfhost has no scanner yet,
  * so its runbook turns the flag on). A flag that can't be read refuses on a self-hosted environment
- * (fail closed). The refusal is `files_scanning_unavailable` (the code the clients already show),
+ * (fail closed): `ACADEMORIX_SELFHOST=1` is set OR the Encore environment name contains `selfhost`
+ * (both kept, see `isSelfHosted`). The refusal is `files_scanning_unavailable` (the code the clients already show),
  * before any row, link or object exists; its typed reason is logged. The decision itself is pure:
  * functions/care-upload-gate.function.ts.
  */
@@ -327,7 +329,12 @@ export async function careUploadGate(
   const flag: CareFlagRead = scanner
     ? await (careFlagOverride ?? readCareFlagFromConfig)()
     : { ok: false };
-  return careUploadDecision({ scanner, flag, encoreEnvName: appMeta().environment.name });
+  return careUploadDecision({
+    scanner,
+    flag,
+    encoreEnvName: appMeta().environment.name,
+    selfHostMarker: process.env[SELFHOST_MARKER_ENV],
+  });
 }
 
 /** Whether a care-files write may happen now (logs the reason of a flag refusal). */

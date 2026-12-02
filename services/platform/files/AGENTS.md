@@ -230,7 +230,8 @@
   (those ask the flag only, never the scanner, as before). It refuses with
   `files_scanning_unavailable` when no scanner is configured here (ACA-2192) or when the platform
   flag `files.careFiles.requireScanner` is ON; a flag read that fails (or a catalogue-only answer)
-  refuses on a self-hosted environment (an Encore environment name with `selfhost`, ACA-3137) and
+  refuses on a self-hosted environment (`ACADEMORIX_SELFHOST=1` set by the self-host compose file,
+  OR an Encore environment name containing `selfhost`; both kept, ACA-3137) and
   is open elsewhere, where the scanner gate already fails closed. `uploadsAvailable` answers the
   same gate. The flag is OFF by default in every environment (Encore Cloud unchanged); the
   production-selfhost runbook turns it ON until the self-host scan path exists. Refusals log

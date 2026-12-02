@@ -6,7 +6,7 @@
  * `files.careFiles.requireScanner` (CTO ruling 2 Dec: production-selfhost has no scanner yet, so its
  * runbook turns the flag ON and every care-files write is refused, fail closed).
  * Boundary: pure, no I/O and no Encore import (plain Vitest holds it); the caller reads the scanner
- * state and the flag (`actions/care-upload-gate.ts`).
+ * state, the flag, the Encore environment name and the self-host marker (`actions/scan.action.ts`).
  * Runtime: node (services).
  * Governing contract: Linear ACA-3142 (Refs ACA-3137, ACA-3076);
  * packages/academorix/api/src/core/flags.ts (`files.careFiles.requireScanner`).
@@ -14,6 +14,12 @@
 
 /** The platform flag: ON refuses every care-files write. OFF by default in every environment. */
 export const CARE_FILES_REQUIRE_SCANNER_FLAG = "files.careFiles.requireScanner";
+
+/**
+ * The approved self-host marker (ACA-3137): the self-host compose file runs the app container with
+ * `ACADEMORIX_SELFHOST=1` (infra/selfhost/docker-compose.yml). Encore Cloud never sets it.
+ */
+export const SELFHOST_MARKER_ENV = "ACADEMORIX_SELFHOST";
 
 /**
  * Why a care-files write was refused. Written out (never computed over a const array): it is
@@ -38,31 +44,53 @@ export type CareUploadDecision =
 
 /**
  * Whether an Encore environment name is a self-hosted one (ACA-3137 Plan B: `staging-selfhost`,
- * `production-selfhost`). Encore Cloud environment names never carry `selfhost`.
+ * `production-selfhost`): the name contains `selfhost` (or `self-host`), in any case and anywhere
+ * in the name. Encore Cloud environment names never carry it. Deliberately broad: a false "yes"
+ * only refuses care-files writes while the flag can't be read, which is the safe side.
  */
 export function isSelfHostEnv(encoreEnvName: string): boolean {
-  return /(^|[-_.])self-?host(ed)?($|[-_.])/i.test(encoreEnvName);
+  return /self-?host/i.test(encoreEnvName);
+}
+
+/** Whether the self-host marker is set: `ACADEMORIX_SELFHOST=1` exactly (anything else is unset). */
+export function isSelfHostMarker(value: string | undefined): boolean {
+  return value?.trim() === "1";
+}
+
+/**
+ * Whether this process runs self-hosted. Two independent signals, either one is enough:
+ * - the marker `ACADEMORIX_SELFHOST=1` (the approved one: the self-host compose file sets it on the
+ *   app container, so it holds even if an environment is named without `selfhost`);
+ * - the Encore environment name contains `selfhost` (holds even if a container is started without
+ *   the compose file's environment, e.g. a one-off run of the image).
+ * Both are kept because each covers the other's miss, and a miss here would leave care-files open
+ * on a self-hosted box while the flag store is unreadable.
+ */
+export function isSelfHosted(input: { encoreEnvName: string; selfHostMarker?: string }): boolean {
+  return isSelfHostMarker(input.selfHostMarker) || isSelfHostEnv(input.encoreEnvName);
 }
 
 /**
  * The decision, in this order:
  * 1. No scanner here: refused (`scanner_missing`), whatever the flag says (ACA-2192, unchanged).
  * 2. The store answered: ON refuses (`refused_by_flag`), OFF is open.
- * 3. The store could not answer (a thrown read or a catalogue-only answer): on a self-hosted
- *    environment refused (`flag_unreadable_selfhost`); elsewhere open, the catalogue default (OFF
- *    everywhere), so a config outage on Encore Cloud, where the scanner gate in step 1 already
- *    fails closed on its own, does not stop every upload.
+ * 3. The store could not answer (a thrown read or a catalogue-only answer): self-hosted (the marker
+ *    `ACADEMORIX_SELFHOST=1` OR an environment name with `selfhost`, see `isSelfHosted`) refused
+ *    (`flag_unreadable_selfhost`); elsewhere open, the catalogue default (OFF everywhere), so a
+ *    config outage on Encore Cloud, where the scanner gate in step 1 already fails closed on its
+ *    own, does not stop every upload.
  */
 export function careUploadDecision(input: {
   scanner: boolean;
   flag: CareFlagRead;
   encoreEnvName: string;
+  /** The raw value of `ACADEMORIX_SELFHOST` (undefined when unset). */
+  selfHostMarker?: string;
 }): CareUploadDecision {
   if (!input.scanner) return { open: false, reason: "scanner_missing" };
   const f = input.flag;
   if (f.ok && f.source === "store")
     return f.on ? { open: false, reason: "refused_by_flag" } : { open: true, reason: null };
-  if (isSelfHostEnv(input.encoreEnvName))
-    return { open: false, reason: "flag_unreadable_selfhost" };
+  if (isSelfHosted(input)) return { open: false, reason: "flag_unreadable_selfhost" };
   return { open: true, reason: null };
 }

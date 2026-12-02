@@ -1,4 +1,5 @@
-// Translations shipped as values in the English key order (bundle budget, row 3.8 / row 57).
+// Translations shipped as values in the English key order (bundle budget, row 3.8 / row 57). Shared by the console
+// and Oversight builds; moved here from the console's build folder (ACA-3049).
 //
 // ar and ru carry the same ~15k keys as en, and the keys are over a third of each file's gzip
 // (~85 KiB of ~300). English is always loaded before a translation is read (it is every key's

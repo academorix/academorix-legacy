@@ -51,6 +51,7 @@ import { START } from "./motion";
 import { Scenes } from "./scenes";
 import { shapeFormation, swarm } from "./shapes";
 import { textIndexes } from "./text-index";
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
 
 export interface JourneyStepData {
   label: string;
@@ -110,13 +111,13 @@ type Key =
   | { kind: "step"; c: number; s: number; text: number; scene: AiSceneKey; weight: number };
 
 function Marked({ title, mark }: { title: string; mark?: string }) {
-  const i = mark ? title.indexOf(mark) : -1;
-  if (!mark || i < 0) return title;
+  const m = splitMark(title, mark);
+  if (!m) return title;
   return (
     <>
-      {title.slice(0, i)}
-      <span className="ld-hl">{mark}</span>
-      {title.slice(i + mark.length)}
+      {m.before}
+      <span className="ld-hl">{m.mark}</span>
+      {m.after}
     </>
   );
 }

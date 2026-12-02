@@ -68,7 +68,8 @@ test("the help panel names where support runs on its support section, with no ch
     new URL("../../src/components/help/help-panel.tsx", import.meta.url),
     "utf8",
   );
-  const at = panel.indexOf('t("support.chat.privacy.zohoDesk")');
+  // Drawn through tn: a legal text the language shows in English is marked lang="en" (ACA-3020).
+  const at = panel.indexOf('tn("support.chat.privacy.zohoDesk")');
   assert.ok(at > 0, "the Zoho Desk privacy line is on the panel");
   // The line is not behind a condition: the nearest JSX before it is its own <p>, not `chat?.`.
   const before = panel.slice(Math.max(0, at - 400), at);

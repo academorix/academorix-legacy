@@ -30,7 +30,7 @@ import {
 import QRCode from "qrcode";
 import { useEffect, useId, useState } from "react";
 
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { useDeskCan } from "../front-desk/kit";
 
@@ -369,6 +369,7 @@ function CardOnFile({
   onConsent: (v: boolean) => void;
 }) {
   const t = useT();
+  const tn = useTn();
   const id = useId();
   const list = cards.data?.cards ?? [];
   const blockedText = (b: NonNullable<(typeof list)[number]["blocked"]>) =>
@@ -433,7 +434,7 @@ function CardOnFile({
                 <Checkbox.Indicator />
               </Checkbox.Control>
               <span className="type-small">
-                {t("console.commerce.takePayment.cardOnFile.consent", {
+                {tn("console.commerce.takePayment.cardOnFile.consent", {
                   payer,
                   amount: money(due),
                 })}

@@ -41,7 +41,7 @@ import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ErrorNote } from "@/components/dashboard/ui";
 import { StatusChip, notify } from "@/components/platform";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 import { usePriceText } from "@/functions/price.function";
 
 import { useDrawerWidth } from "./drawer-width";
@@ -266,6 +266,7 @@ function AdultDeclaration({
   onConfirm: () => void;
 }) {
   const t = useT();
+  const tn = useTn();
   const me = useMe().data;
   const name = me ? me.user.preferredName || `${me.user.firstName} ${me.user.lastName}`.trim() : "";
   const at = status?.confirmed ? status.confirmedAt : null;
@@ -293,7 +294,7 @@ function AdultDeclaration({
           <Checkbox.Control className="mt-0.5">
             <Checkbox.Indicator />
           </Checkbox.Control>
-          <Label className="type-small">{t("console.website.coaches.adult.confirm")}</Label>
+          <Label className="type-small">{tn("console.website.coaches.adult.confirm")}</Label>
         </Checkbox.Content>
       </Checkbox>
       {line ? (

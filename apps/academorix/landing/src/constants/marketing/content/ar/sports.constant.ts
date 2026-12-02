@@ -6,7 +6,7 @@
 export const STRINGS: Record<string, string> = {
   "Football academy software": "برنامج أكاديميات كرة القدم",
   "Squads, positions, matches and a rating card every player wants to level up. Academorix speaks football: matches, pitch and squad.":
-    "فرق ومراكز ومباريات، وبطاقة تقييم يريد كل لاعب أن يرفع مستواها. Academorix يتحدّث لغة كرة القدم: المباريات والملعب والفريق.",
+    "فرق ومراكز ومباريات، وبطاقة تقييم يريد كل لاعب أن يرفع مستواها. أكاديموريكس يتحدّث لغة كرة القدم: المباريات والملعب والفريق.",
   "Football · in the sport registry": "كرة القدم · ضمن سجل الرياضات",
   "Run the whole pitch": "أدِر الملعب كله",
   "Squads by age group, positions and preferred foot, match days with line-ups and results, and a six-stat rating card that moves when a player does.":
@@ -16,7 +16,7 @@ export const STRINGS: Record<string, string> = {
   "PAC · SHO · PAS · DRI · DEF · PHY": "PAC · SHO · PAS · DRI · DEF · PHY",
   "See the card": "شاهد البطاقة",
   "Four views of one academy": "أربع زوايا لأكاديمية واحدة",
-  "How Academorix runs football": "كيف يدير Academorix كرة القدم",
+  "How Academorix runs football": "كيف يدير أكاديموريكس كرة القدم",
   "The same football programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "برنامج كرة القدم نفسه، كما يراه المالك والمدرّب والعائلة والرياضي — كلٌّ بما يحق له رؤيته فقط.",
   "Every squad, every pitch, one view": "كل فريق، وكل ملعب، في عرض واحد",
@@ -78,10 +78,10 @@ export const STRINGS: Record<string, string> = {
     "السمات الست لكرة القدم تأتي من سجل الرياضات لتكون بطاقات كل الأكاديميات قابلة للمقارنة بإنصاف. ويمكنك إعادة تسمية مصطلحات مثل المباراة أو الفريق لأكاديميتك.",
   "Bring your football programme": "أحضِر برنامج كرة القدم لديك",
   "See Academorix with your own squads, venues and timetable in a 30-minute demo.":
-    "شاهد Academorix بفرقك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بفرقك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
   "Swimming academy software": "برنامج أكاديميات السباحة",
   "Lanes, sets, personal bests and meets — progress measured in hundredths. Academorix speaks swimming: meets, pool and squad.":
-    "مسارات ومجموعات تدريب وأفضل أرقام شخصية وبطولات — تقدّم يُقاس بأجزاء المئة من الثانية. Academorix يتحدّث لغة السباحة: البطولات والمسبح والفريق.",
+    "مسارات ومجموعات تدريب وأفضل أرقام شخصية وبطولات — تقدّم يُقاس بأجزاء المئة من الثانية. أكاديموريكس يتحدّث لغة السباحة: البطولات والمسبح والفريق.",
   "Swimming · in the sport registry": "السباحة · ضمن سجل الرياضات",
   "Every hundredth counts": "كل جزء من المئة يُحسب",
   "Lane allocation by ability, sets for each swim session, personal bests per stroke and distance, and meet entries — with the improvement shown to the hundredth.":
@@ -89,7 +89,7 @@ export const STRINGS: Record<string, string> = {
   "Lanes and sets": "المسارات ومجموعات التدريب",
   "PBs per stroke × distance": "الأرقام الشخصية لكل ضربة × مسافة",
   "Meets and entries": "البطولات والمشاركات",
-  "How Academorix runs swimming": "كيف يدير Academorix السباحة",
+  "How Academorix runs swimming": "كيف يدير أكاديموريكس السباحة",
   "The same swimming programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "برنامج السباحة نفسه، كما يراه المالك والمدرّب والعائلة والرياضي — كلٌّ بما يحق له رؤيته فقط.",
   "Fill every lane, not just the pool": "املأ كل مسار، لا المسبح فقط",
@@ -144,7 +144,7 @@ export const STRINGS: Record<string, string> = {
   "Bring your swimming programme": "أحضِر برنامج السباحة لديك",
   "Tennis academy software": "برنامج أكاديميات التنس",
   "Courts, groups, a club ladder and a stroke-by-stroke rating. Academorix speaks tennis: matches, court and group.":
-    "ملاعب ومجموعات وترتيب للنادي وتقييم ضربة بضربة. Academorix يتحدّث لغة التنس: المباريات والملعب والمجموعة.",
+    "ملاعب ومجموعات وترتيب للنادي وتقييم ضربة بضربة. أكاديموريكس يتحدّث لغة التنس: المباريات والملعب والمجموعة.",
   "Tennis · in the sport registry": "التنس · ضمن سجل الرياضات",
   "Climb the ladder": "اصعد في الترتيب",
   "Court bookings for practice groups and private lessons, a ladder players can climb, and a rating card built from serve, forehand, backhand, volley and movement.":
@@ -152,7 +152,7 @@ export const STRINGS: Record<string, string> = {
   "Courts and lessons": "الملاعب والدروس",
   "Club ladder": "ترتيب النادي",
   "Stroke ratings": "تقييم الضربات",
-  "How Academorix runs tennis": "كيف يدير Academorix التنس",
+  "How Academorix runs tennis": "كيف يدير أكاديموريكس التنس",
   "The same tennis programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "برنامج التنس نفسه، كما يراه المالك والمدرّب والعائلة والرياضي — كلٌّ بما يحق له رؤيته فقط.",
   "Courts booked, lessons paid": "ملاعب محجوزة، ودروس مدفوعة",
@@ -201,10 +201,10 @@ export const STRINGS: Record<string, string> = {
     "البادل يعمل اليوم على الملف العام — الحصص والملاعب والحضور والمدفوعات كلها تعمل. وبطاقة مخصّصة للبادل مرشّحة للإضافة إلى السجل.",
   "Bring your tennis programme": "أحضِر برنامج التنس لديك",
   "See Academorix with your own groups, venues and timetable in a 30-minute demo.":
-    "شاهد Academorix بمجموعاتك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بمجموعاتك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
   "Basketball academy software": "برنامج أكاديميات كرة السلة",
   "Rosters, games, a stat line per player and skill ratings. Academorix speaks basketball: games, court and roster.":
-    "قوائم لاعبين ومباريات وسطر إحصاءات لكل لاعب وتقييمات للمهارات. Academorix يتحدّث لغة كرة السلة: المباريات والملعب وقائمة اللاعبين.",
+    "قوائم لاعبين ومباريات وسطر إحصاءات لكل لاعب وتقييمات للمهارات. أكاديموريكس يتحدّث لغة كرة السلة: المباريات والملعب وقائمة اللاعبين.",
   "Basketball · in the sport registry": "كرة السلة · ضمن سجل الرياضات",
   "Own the stat line": "امتلك سطر إحصاءاتك",
   "Rosters by age group, games with a box-score stat line, practice plans and skill ratings for shooting, handling, passing, defense and rebounding.":
@@ -212,7 +212,7 @@ export const STRINGS: Record<string, string> = {
   "Rosters and games": "قوائم اللاعبين والمباريات",
   "PTS · REB · AST · FG%": "PTS · REB · AST · FG%",
   "Skill ratings": "تقييمات المهارات",
-  "How Academorix runs basketball": "كيف يدير Academorix كرة السلة",
+  "How Academorix runs basketball": "كيف يدير أكاديموريكس كرة السلة",
   "The same basketball programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "برنامج كرة السلة نفسه، كما يراه المالك والمدرّب والعائلة والرياضي — كلٌّ بما يحق له رؤيته فقط.",
   "Every roster, every court": "كل قائمة، وكل ملعب",
@@ -257,10 +257,10 @@ export const STRINGS: Record<string, string> = {
     "مدرّبو اللاعب، واللاعب نفسه (حسب عمره)، وأولياء أمره. ولا ترى العائلات أبداً بيانات الأطفال الآخرين.",
   "Bring your basketball programme": "أحضِر برنامج كرة السلة لديك",
   "See Academorix with your own rosters, venues and timetable in a 30-minute demo.":
-    "شاهد Academorix بقوائمك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بقوائمك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
   "Martial arts academy software": "برنامج أكاديميات الفنون القتالية",
   "Classes, belts and stripes, gradings and technique ratings — karate first. Academorix speaks martial arts: gradings, dojo and class.":
-    "فصول وأحزمة وأشرطة واختبارات ترقية وتقييمات للتقنيات — الكاراتيه أولاً. Academorix يتحدّث لغة الفنون القتالية: اختبارات الأحزمة والدوجو والمجموعة.",
+    "فصول وأحزمة وأشرطة واختبارات ترقية وتقييمات للتقنيات — الكاراتيه أولاً. أكاديموريكس يتحدّث لغة الفنون القتالية: اختبارات الأحزمة والدوجو والمجموعة.",
   "Martial arts · in the sport registry": "الفنون القتالية · ضمن سجل الرياضات",
   "Earn every stripe": "استحق كل شريط",
   "Classes in the dojo, belt and stripe progression, grading days with results on the record, and kihon, kata and kumite rated along the way. Karate is coded today; other martial arts share the same belt model.":
@@ -268,7 +268,7 @@ export const STRINGS: Record<string, string> = {
   "Belts and stripes": "الأحزمة والأشرطة",
   "Grading days": "أيام اختبارات الترقية",
   "Kihon · Kata · Kumite": "كيهون · كاتا · كوميتيه",
-  "How Academorix runs martial arts": "كيف يدير Academorix الفنون القتالية",
+  "How Academorix runs martial arts": "كيف يدير أكاديموريكس الفنون القتالية",
   "The same martial arts programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "برنامج الفنون القتالية نفسه، كما يراه المالك والمدرّب والعائلة والرياضي — كلٌّ بما يحق له رؤيته فقط.",
   "Gradings that run themselves": "اختبارات ترقية تدير نفسها",
@@ -315,11 +315,11 @@ export const STRINGS: Record<string, string> = {
     "نعم. كل حزام وشريط يُسجَّل بتاريخه، ولا يتغيّر السجل أبداً حين يتغيّر الجدول.",
   "Bring your martial arts programme": "أحضِر برنامج الفنون القتالية لديك",
   "See Academorix with your own classs, venues and timetable in a 30-minute demo.":
-    "شاهد Academorix بفصولك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بفصولك وأماكنك وجدولك أنت في عرض توضيحي مدته 30 دقيقة.",
   "Gymnastics academy software": "برنامج أكاديميات الجمباز",
   "Level up, skill by skill": "ارتقِ مستوى، مهارة بعد مهارة",
   "Classes and capacity": "الفصول والطاقة الاستيعابية",
-  "How Academorix runs gymnastics": "كيف يدير Academorix الجمباز",
+  "How Academorix runs gymnastics": "كيف يدير أكاديموريكس الجمباز",
   "The same gymnastics programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "برنامج الجمباز نفسه، كما يراه المالك والمدرّب والعائلة والرياضي — كلٌّ بما يحق له رؤيته فقط.",
   "Busy halls, fair waiting lists": "صالات مزدحمة، وقوائم انتظار عادلة",
@@ -342,7 +342,7 @@ export const STRINGS: Record<string, string> = {
   "Athletics academy software": "برنامج أكاديميات ألعاب القوى",
   "Chase the PB board": "طارِد لوحة الأرقام الشخصية",
   "Sessions and groups": "الحصص والمجموعات",
-  "How Academorix runs athletics": "كيف يدير Academorix ألعاب القوى",
+  "How Academorix runs athletics": "كيف يدير أكاديموريكس ألعاب القوى",
   "The same athletics programme, seen by the owner, the coach, the family and the athlete — each with only what they're allowed to see.":
     "برنامج ألعاب القوى نفسه، كما يراه المالك والمدرّب والعائلة والرياضي — كلٌّ بما يحق له رؤيته فقط.",
   "Track time, well used": "وقت المضمار، مُستغلّ جيداً",
@@ -365,7 +365,7 @@ export const STRINGS: Record<string, string> = {
   "Levels and apparatus skills on a dedicated level card.":
     "المستويات ومهارات الأجهزة على بطاقة مستوى مخصّصة.",
   "Events, marks and personal bests on a PB board. Academorix speaks athletics: meets, track and squad.":
-    "المسابقات والنتائج والأرقام الشخصية على لوحة الأرقام الشخصية. Academorix يتحدّث لغة ألعاب القوى: بطولات ومضمار وفريق.",
+    "المسابقات والنتائج والأرقام الشخصية على لوحة الأرقام الشخصية. أكاديموريكس يتحدّث لغة ألعاب القوى: بطولات ومضمار وفريق.",
   "Athletics · in the sport registry": "ألعاب القوى · ضمن سجل الرياضات",
   "Sessions, attendance, progress notes and payments, plus a PB board per athlete — track times and field marks, built on the same time-trial model swimming uses.":
     "الحصص والحضور وملاحظات التقدّم والمدفوعات، ولوحة أرقام شخصية لكل رياضي — أزمنة المضمار ونتائج الميدان، مبنية على نموذج التجارب الزمنية نفسه الذي تستخدمه السباحة.",
@@ -394,7 +394,7 @@ export const STRINGS: Record<string, string> = {
   "Yes. Meets record times and distances per event, with placings and points.":
     "نعم. تسجّل اللقاءات الأزمنة والمسافات لكل مسابقة، مع المراكز والنقاط.",
   "Levels and apparatus skills on a dedicated level card. Academorix speaks gymnastics: competitions, gym and squad.":
-    "المستويات ومهارات الأجهزة على بطاقة مستوى مخصّصة. Academorix يتحدّث لغة الجمباز: المسابقات والصالة والفريق.",
+    "المستويات ومهارات الأجهزة على بطاقة مستوى مخصّصة. أكاديموريكس يتحدّث لغة الجمباز: المسابقات والصالة والفريق.",
   "Gymnastics · in the sport registry": "الجمباز · ضمن سجل الرياضات",
   "Classes, attendance, progress notes and payments, plus a level card that tracks each gymnast's level and the skills passed on floor, vault, bars and beam.":
     "الفصول والحضور وملاحظات التقدّم والمدفوعات، وبطاقة مستوى تتابع مستوى كل لاعب جمباز والمهارات المجتازة في الحركات الأرضية وطاولة القفز والمتوازي وعارضة التوازن.",

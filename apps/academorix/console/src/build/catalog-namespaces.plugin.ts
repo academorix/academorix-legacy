@@ -24,10 +24,10 @@
 // @academorix/i18n/strings/split. This file is the console's part: what is the shell, what each route
 // reads, and the Vite plugin that wires them.
 //
-// Which module reads which key comes from a static scan of the sources (src/build/shell-keys.plugin.ts).
+// Which module reads which key comes from a static scan of the sources (packages/figentra/i18n/src/core/strings/scan.ts, the console's part in src/build/shell-keys.plugin.ts).
 // A key the scan cannot see is never shown raw: the console shows nothing for it and loads every
 // namespace (functions/strings.function.ts). A translation's namespace carries values only, laid out
-// in the order English's same namespace module yields its keys (src/build/catalog-index.plugin.ts).
+// in the order English's same namespace module yields its keys (packages/figentra/i18n/src/core/strings/indexed.ts).
 import { join, relative, sep } from "node:path";
 
 // The package's own source, by path: vite.config.ts loads this file before any workspace package has
@@ -45,17 +45,16 @@ import {
 import type { Plugin } from "vite";
 
 import { CONSOLE_LANGUAGES } from "./aria-locales.plugin.ts";
-import { indexCatalog, indexedModule } from "./catalog-index.plugin.ts";
-import { trieModule, trieOrder } from "./catalog-trie.plugin.ts";
-import { sectionOf } from "./route-sections.plugin.ts";
+import { indexCatalog, indexedModule } from "@academorix/i18n/strings/indexed";
 import {
   referencedKeys,
-  resolverFor,
   scanGraph,
-  shellReach,
   sourceReader,
   type SourceReader,
-} from "./shell-keys.plugin.ts";
+} from "@academorix/i18n/strings/scan";
+import { trieModule, trieOrder } from "@academorix/i18n/strings/trie";
+import { sectionOf } from "./route-sections.plugin.ts";
+import { resolverFor, shellReach } from "./shell-keys.plugin.ts";
 import { inShellFamilies } from "./shell-strings.plugin.ts";
 
 export { COMMON, SHELL, preloadFiles, rewriteImports, splitCatalog, type OutputLike };
@@ -222,7 +221,7 @@ export function consoleStrings({
       const m = parseNamespaceId(id);
       if (!m) return null;
       const strings = partsOf(m.lang).get(m.ns) ?? {};
-      // English as a trie of its keys, flattened on load (src/build/catalog-trie.plugin.ts).
+      // English as a trie of its keys, flattened on load (packages/figentra/i18n/src/core/strings/trie.ts).
       if (m.lang === SOURCE_LANGUAGE) return trieModule(strings);
       // A translation's values in the order English's namespace module yields its keys in.
       const enKeys = trieOrder(partsOf(SOURCE_LANGUAGE).get(m.ns) ?? {});

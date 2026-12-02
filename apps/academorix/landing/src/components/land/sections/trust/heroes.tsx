@@ -30,6 +30,7 @@ import { ResidencyHeroMap } from "./hero-map";
 import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";
 import { ProviderName } from "./provider-name";
 import { TrustSceneFigure } from "./scene-motion";
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
 
 /** A document action's variant as a button: the page's lime one, an outline, or a quiet one. */
 const variantOf = (c: CtaRef, i: number) =>
@@ -57,16 +58,16 @@ function Label({ eyebrow, audience }: { eyebrow?: string; audience?: string }) {
 
 /** A display title whose marked words take the mark colour (the boards' `em`). */
 function EmTitle({ id, title, mark }: { id: string; title: string; mark?: string }) {
-  const at = mark ? title.indexOf(mark) : -1;
+  const m = splitMark(title, mark);
   return (
     <h1 className="ld-display tr-h1" id={`${id}-heading`}>
-      {at < 0 || !mark ? (
+      {!m ? (
         title
       ) : (
         <>
-          {title.slice(0, at)}
-          <em>{mark}</em>
-          {title.slice(at + mark.length)}
+          {m.before}
+          <em>{m.mark}</em>
+          {m.after}
         </>
       )}
     </h1>

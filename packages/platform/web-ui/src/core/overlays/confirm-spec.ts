@@ -6,9 +6,10 @@ import type { ReactNode } from "react";
  * the leave guard read it.
  */
 export interface ConfirmSpec {
-  title: string;
+  /** A node, so a consent dialog can draw a legal title through `useTn` (ACA-3020); the phone sheet names itself from it only when it is plain text. */
+  title: ReactNode;
   body: ReactNode;
-  confirmLabel: string;
+  confirmLabel: ReactNode;
   tone?: "danger" | "default";
   /** Not yet: Confirm is disabled and shows `waitingLabel` (with a spinner) instead of its label. */
   waiting?: boolean;

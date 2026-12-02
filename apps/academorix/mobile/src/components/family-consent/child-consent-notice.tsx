@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Lock } from "lucide-react-native";
 
 import { Callout } from "@/src/components/safety/callout";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { FAMILY_CONSENT_ROUTE } from "@/src/functions/family-consent.function";
 
 /**
@@ -22,6 +22,7 @@ export function FamilyConsentChildNotice({
   testID?: string;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const status = useFamilyConsentStatus();
   const view = familyConsentChildView(status.data, athleteId);
   if (view === "on" || view === "not_family") return null;
@@ -30,16 +31,16 @@ export function FamilyConsentChildNotice({
     <Callout
       tone="warning"
       icon={Lock}
-      title={t("familyConsent.child.offTitle")}
+      title={tn("familyConsent.child.offTitle")}
       testID={testID}
       onPress={give ? () => router.push(FAMILY_CONSENT_ROUTE) : undefined}
       accessibilityHint={give ? t("familyConsent.child.giveAction") : undefined}
     >
       {view === "give"
-        ? t("familyConsent.child.give")
+        ? tn("familyConsent.child.give")
         : view === "waiting"
-          ? t("familyConsent.child.waiting")
-          : t("familyConsent.child.readOnly")}
+          ? tn("familyConsent.child.waiting")
+          : tn("familyConsent.child.readOnly")}
     </Callout>
   );
 }

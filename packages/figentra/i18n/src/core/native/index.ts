@@ -3,7 +3,7 @@ import { Alert, DevSettings, I18nManager } from "react-native";
 import type { Direction } from "../rtl";
 
 export * from "../react";
-export { markFallbackNative } from "./fallback";
+export { isFallbackMark, markFallbackNative, plainTextOf } from "./fallback";
 
 /**
  * React Native reads the layout direction once, at start-up. Switching between an LTR and an

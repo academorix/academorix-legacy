@@ -1,6 +1,6 @@
 # DPIA addendum: the Academorix AI surface (ACA-2752)
 
-**Draft for counsel review. Not legal advice. Not signed. Not sent or published.**
+**Draft for counsel review. Not legal advice. Signed by the owner, 2 Dec 2026 (FIG-88). Counsel confirms after launch. Not sent or published.**
 
 | | |
 | --- | --- |
@@ -1115,7 +1115,7 @@ switch-on.
 
 ## 18. Sign-off
 
-Not signed. This addendum is a draft. No agent fills this table. The owner signs before launch (2 Dec decision);
+Signed by the owner on 2 Dec 2026 (FIG-88). The other rows are filled by the people named. The owner signs before launch (2 Dec decision);
 counsel's review follows after launch (phase 2) and is recorded in its row then. Both happen outside the build
 workflow.
 

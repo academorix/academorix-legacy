@@ -113,8 +113,12 @@ function addedRowBody(id: string): string {
 
 describe("the AI surface DPIA addendum", () => {
   it("is a draft: only the owner's 2 Dec approval is recorded, never ticked off", () => {
-    expect(doc).toContain("**Draft for counsel review. Not legal advice. Not signed.");
-    expect(doc).toContain("Not signed. This addendum is a draft.");
+    expect(doc).toContain(
+      "**Draft for counsel review. Not legal advice. Signed by the owner, 2 Dec 2026 (FIG-88). Counsel confirms after launch.",
+    );
+    expect(doc).toContain(
+      "Signed by the owner on 2 Dec 2026 (FIG-88). The other rows are filled by the people named.",
+    );
     const signOff = doc.slice(doc.indexOf("## 18. Sign-off"));
     const rows = signOff
       .split("\n")

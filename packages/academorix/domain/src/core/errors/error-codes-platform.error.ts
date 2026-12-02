@@ -92,6 +92,9 @@ export const PLATFORM_ERROR_CODES = [
   "ai_turn_id_is_for_ai_generate_only",
   "ai_unknown_capability",
   // config
+  // ACA-3161: a carve flag with no copy-back is never turned on, and never off once it was on
+  "config_carve_has_no_copy_back",
+  "config_carve_off_after_on_refused",
   "config_flag_cannot_be_overridden_at_layer",
   "config_flag_takes",
   "config_flag_value_invalid",

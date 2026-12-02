@@ -33,6 +33,17 @@ withdrawal. The flag reads on only while its newest row is `attested` at the ver
 before versioning (no row) is "legacy, attested before versioning": nobody is named, and it
 holds only while the version is still `legacyCovers`.
 
+**Carve flags without a copy-back fail closed** (ACA-3161, CTO 2 Dec; `CARVE_FLAGS_FAIL_CLOSED` in
+`@academorix/api` flags.carves.ts: payroll, skill challenges, development match stats, video
+allowance, AI video usage, approvals). `setFlagOverride` refuses turning one on at any layer
+(`config_carve_has_no_copy_back`) and, once one was ever stored on (its history or the stored
+global value), refuses an OFF write or a removal (`config_carve_off_after_on_refused`), so the old
+service never quietly serves stale rows. `effectiveFlags` reads each one off whatever a default or
+override says, with one warning per key naming the key only. A carve that copies back or fails
+closed by itself (ACA-3095) is in `CARVE_FLAGS_WITH_ROLLBACK`; the api package's test fails when a
+declared `carve.*.enabled` flag is in neither list. Encore tests that switch a carve flag lift the
+rule for their file with `liftCarveGuardForTest` (tests and previews only).
+
 Both read endpoints return a strong `ETag` (SHA-256 of the canonical JSON, `generatedAt`
 excluded) and answer `If-None-Match` with an empty 304. CORS (`encore.app`) allows
 `If-None-Match` and exposes `ETag`.

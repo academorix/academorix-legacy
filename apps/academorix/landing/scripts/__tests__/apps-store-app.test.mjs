@@ -9,7 +9,8 @@
  *       the Add button's address is exactly `<console>/apps/<id>`, built by `storeInstallHref`;
  *   T3  a Coming app that can be bought: no price card, no price by plan, no button on any plan,
  *       whether the Ops record or the app's pilot switch where the page is served makes it Coming
- *       (Payroll, Live streaming, the Branded app and the Ads connector in production);
+ *       (Live streaming, the Branded app and the Ads connector in production; Payroll is live
+ *       there since the CTO's ruling of 2 Dec 2026, FIG-88);
  *   T4  an add-on no plan prices (a contract on every plan): no page, no card, no related card;
  *   T5  a button where nothing can be handed off: a Coming app and a build with no console origin
  *       draw no button (r5: a connection, a plan that includes the app or needs a higher one, and an
@@ -336,7 +337,7 @@ describe("T3: a Coming app gets no install card and no price", () => {
   });
 
   it("an app its pilot switch holds back in production is Coming there: no card, no price", () => {
-    for (const id of ["payroll", "live-streaming", "branded-app"]) {
+    for (const id of ["live-streaming", "branded-app"]) {
       const prod = page(id, null, "production");
       assert.equal(prod.app.status, "coming", id);
       assert.equal(prod.priceCard, null, id);
@@ -345,6 +346,10 @@ describe("T3: a Coming app gets no install card and no price", () => {
       assert.notEqual(staged.app.status, "coming", `${id}: its switch is on in staging`);
       assert.ok(staged.planRows, id);
     }
+    // Payroll and WPS: its switch is on in production too (CTO ruling 2 Dec 2026, FIG-88).
+    const payroll = page("payroll", null, "production");
+    assert.notEqual(payroll.app.status, "coming");
+    assert.ok(payroll.planRows);
     // The Ads connector is off sale (CTO 28 Nov): Coming in every environment, switch or not.
     for (const env of ["production", STAGING]) {
       const ads = page("ads-connector", null, env);

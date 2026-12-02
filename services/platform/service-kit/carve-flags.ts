@@ -3,6 +3,11 @@
  * service to the new one. Global capability flags, off everywhere until the carve is checked on
  * staging; each service reads them through its own `config.platformCapabilityFlag` call (a call
  * from this shared file would be attributed to the wrong service).
+ *
+ * All three have no copy-back yet, so they FAIL CLOSED (ACA-3161, `CARVE_FLAGS_FAIL_CLOSED` in
+ * @academorix/api): config refuses to turn one on, reads it off whatever a default or override
+ * says, and refuses an OFF write once it was on. A new carve flag goes in that registry or in
+ * `CARVE_FLAGS_WITH_ROLLBACK`; the api package's test fails otherwise.
  */
 
 /**

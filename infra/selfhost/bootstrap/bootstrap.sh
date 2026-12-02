@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Academorix file contract:
+# Purpose: the CDK bootstrap of the production-selfhost app in the KS account, me-central-1 (ACA-3137 part B, CTO rulings 2 Dec): its own qualifier `acashp` and toolkit stack, with CloudFormation limited to bootstrap/cdk-execution-policy.json and bounded by the selfhost permissions boundary bootstrap/selfhost-boundary.json (`academorix-selfhost-boundary`).
+# Boundary: PREPARED ONLY - AWAITING THE OWNER'S YES (RUNBOOK-PROD.md section 2). No agent runs it. It refuses to run without OWNER_YES_FIG88 (the FIG-88 entry recording the owner's yes) and an explicit ACCOUNT. infra/platform's bootstrap files and its boundary `academorix-cdk-boundary` are not touched.
+# Runtime: bash (a person with admin credentials for the KS account; the CTO, after the owner's yes)
+# Governing contract: infra/selfhost/RUNBOOK-PROD.md
+#
+#   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh
+#
+# It:
+#   1. checks the credentials are for ACCOUNT;
+#   2. creates / updates the IAM policy `academorix-selfhost-boundary` from selfhost-boundary.json:
+#      the ceiling of the CloudFormation execution role and of every role the stacks create (the
+#      listed services only with aws:RequestedRegion = me-central-1, iam / sts exempt; denies on
+#      Organizations, account, billing, Cost Explorer, budget writes, users, access keys, login
+#      profiles, changes to this policy and removing a boundary; iam:CreateRole and
+#      iam:PutRolePermissionsBoundary only with this boundary);
+#   3. creates / updates the IAM policy `academorix-selfhost-cdk-execution` from
+#      cdk-execution-policy.json (attached to the CloudFormation execution role);
+#   4. creates the edge reader IAM users (READER_USERS) with that boundary and no policy or key:
+#      the boundary denies iam:CreateUser to CloudFormation, so the Data stack only attaches their
+#      read policy by name;
+#   5. runs `cdk bootstrap` in me-central-1 with qualifier `acashp` (cdk.json sets the same), toolkit
+#      stack `CDKToolkit-AcademorixSelfhost`, termination protection on and
+#      `--custom-permissions-boundary academorix-selfhost-boundary`.
+# Safe to run again. Prints no secret.
+set -euo pipefail
+: "${OWNER_YES_FIG88:?PREPARED ONLY: set OWNER_YES_FIG88 to the FIG-88 entry recording the owner yes for the selfhost bootstrap}"
+: "${ACCOUNT:?set ACCOUNT to the KS account id (12 digits)}"
+[[ "$ACCOUNT" =~ ^[0-9]{12}$ ]] || { echo "ACCOUNT must be 12 digits." >&2; exit 1; }
+REGION=me-central-1
+QUALIFIER=acashp
+TOOLKIT=CDKToolkit-AcademorixSelfhost
+POLICY_NAME=academorix-selfhost-cdk-execution
+POLICY_ARN="arn:aws:iam::$ACCOUNT:policy/$POLICY_NAME"
+BOUNDARY_NAME=academorix-selfhost-boundary
+BOUNDARY_ARN="arn:aws:iam::$ACCOUNT:policy/$BOUNDARY_NAME"
+# One read-only user per public Encore bucket (src/config.ts edgeReaderUserName).
+READER_USERS=(academorix-shp-brand-assets-reader)
+cd "$(dirname "$0")/.."
+
+caller="$(aws sts get-caller-identity --query Account --output text)"
+[ "$caller" = "$ACCOUNT" ] || { echo "These credentials are for account $caller, not $ACCOUNT." >&2; exit 1; }
+
+# Creates the policy from the document file $3, or adds a version (keeping at most 5) when it exists.
+upsert_policy() {
+  local name="$1" description="$2" arn="arn:aws:iam::$ACCOUNT:policy/$1" count old doc
+  doc="$(sed "s/ACCOUNT_ID/$ACCOUNT/g" "$3")"
+  if aws iam get-policy --policy-arn "$arn" >/dev/null 2>&1; then
+    count="$(aws iam list-policy-versions --policy-arn "$arn" --query 'length(Versions)' --output text)"
+    # Oldest non-default version (no backquoted JMESPath literal: bash -n rejects it inside "$(…)").
+    old="$(aws iam list-policy-versions --policy-arn "$arn" \
+      --query 'sort_by(Versions[?!IsDefaultVersion], &CreateDate)[0].VersionId' --output text)"
+    if [ "$count" -ge 5 ] && [ "$old" != "None" ]; then
+      aws iam delete-policy-version --policy-arn "$arn" --version-id "$old"
+    fi
+    aws iam create-policy-version --policy-arn "$arn" --policy-document "$doc" --set-as-default >/dev/null
+  else
+    aws iam create-policy --policy-name "$name" --policy-document "$doc" --description "$description" >/dev/null
+  fi
+}
+
+echo "== IAM policies $BOUNDARY_NAME + $POLICY_NAME (FIG-88: $OWNER_YES_FIG88)"
+upsert_policy "$BOUNDARY_NAME" \
+  "Academorix production-selfhost permissions boundary (ACA-3137): UAE only, no account or billing changes, no users or keys" \
+  bootstrap/selfhost-boundary.json
+upsert_policy "$POLICY_NAME" \
+  "Academorix production-selfhost CDK execution (ACA-3137): listed services in me-central-1, our roles only" \
+  bootstrap/cdk-execution-policy.json
+
+echo "== edge reader users (boundary $BOUNDARY_NAME, no policy, no key)"
+for user in "${READER_USERS[@]}"; do
+  if aws iam get-user --user-name "$user" >/dev/null 2>&1; then
+    aws iam put-user-permissions-boundary --user-name "$user" --permissions-boundary "$BOUNDARY_ARN"
+  else
+    aws iam create-user --user-name "$user" --permissions-boundary "$BOUNDARY_ARN" >/dev/null
+  fi
+done
+
+echo "== cdk bootstrap $REGION (qualifier $QUALIFIER)"
+pnpm exec cdk bootstrap "aws://$ACCOUNT/$REGION" \
+  --qualifier "$QUALIFIER" --toolkit-stack-name "$TOOLKIT" --termination-protection \
+  --cloudformation-execution-policies "$POLICY_ARN" \
+  --custom-permissions-boundary "$BOUNDARY_NAME" -c account="$ACCOUNT"
+echo "Done. Deploy order and the apply gate: infra/selfhost/RUNBOOK-PROD.md §10."

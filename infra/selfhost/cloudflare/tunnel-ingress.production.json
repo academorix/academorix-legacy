@@ -1,0 +1,18 @@
+{
+  "$comment": "ACA-3137 part B: ingress of the production-selfhost Cloudflare Tunnel (remotely managed: the host runs `cloudflared tunnel run` with the token from SSM, so this config lives on Cloudflare). CONFIG ONLY, never applied by an agent: the CTO applies it with the tunnel, as the `config` body of PUT /accounts/{account_id}/cfd_tunnel/{tunnel_id}/configurations, after replacing the hostname placeholder. Rule order matters: the cron gateway path answers 404 BEFORE the app rule, so /internal/cron/* never reaches the app from the internet (CRONS-PROD.md §4, layer 2; the scheduler calls it on the private Docker network). src/config.ts CRON_GATEWAY.tunnelBlock holds the same pattern.",
+  "config": {
+    "ingress": [
+      {
+        "hostname": "REPLACE-WITH-PRODUCTION-SELFHOST-API-HOSTNAME",
+        "path": "(?i)^/+internal/+cron(/|$)",
+        "service": "http_status:404"
+      },
+      {
+        "hostname": "REPLACE-WITH-PRODUCTION-SELFHOST-API-HOSTNAME",
+        "service": "http://academorix-app:8080",
+        "originRequest": { "connectTimeout": 10, "noTLSVerify": false }
+      },
+      { "service": "http_status:404" }
+    ]
+  }
+}

@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Builds the self-hosted backend image and its migration image for one commit (ACA-3137, Plan B).
+#
+#   infra/selfhost/build-image.sh <40-char sha> [gen-infra-config.mjs options …]
+#   infra/selfhost/build-image.sh --ecr-tags <40-char sha>   # only print the release's three ECR tags
+#
+# Produces two local images:
+#   academorix-backend:<sha>   `encore build docker --config <generated infra-config.json>`, base node:22-slim
+#                              (what Encore Cloud runs). The config names env vars only, so the image holds
+#                              no secret.
+#   academorix-migrate:<sha>   postgres client + that commit's migration files + migrate.sh (runs first).
+# and prints `IMAGE academorix-backend:<sha> <bytes> <human size>`, then the three tags production-selfhost
+# pushes to its ONE ECR repository academorix/backend-selfhost (RUNBOOK-PROD.md §4 step 2): `<sha>` (this
+# backend image), `scheduler-<sha>` (built from scheduler/) and `migrate-<sha>` (this migration image),
+# one `ECR-TAG <local image or build dir> <repo>:<tag>` line each.
+#
+# Steps: `git archive <sha>` into a fresh run folder (never a git worktree: Encore 1.58.8 spins forever on a
+# worktree's .git file), a frozen pnpm install, gen-infra-config.mjs over that tree's metadata,
+# scripts/prod-node-modules.mjs (makes services/node_modules self-contained: the production closure of the
+# backend's registry dependencies copied under services/, so `encore build docker`, which drops every link
+# leaving the app root, ships them; without it the app crash-loops on "Cannot find package 'zod'"),
+# scripts/strip-tests.mjs (no __tests__, *.test.* / *.spec.* or test fixture in the image), the two builds,
+# then the image's own file list (out/image-files.txt) checked again for test paths. The run folder is
+# removed on success unless KEEP_RUN=1.
+#
+# Environment (all optional):
+#   GIT_DIR_HUB        the repository to archive from (default: this checkout's common git dir)
+#   SELFHOST_WORK      where run folders go (default: $TMPDIR, else /var/tmp)
+#   PNPM_INSTALL_FLAGS default "--frozen-lockfile" (lifecycle scripts on, as Encore Cloud and the startup
+#                      smoke install). A build box without registry access adds --offline.
+#   INSTALLED_TREE     an installed checkout whose pnpm-lock.yaml equals the sha's: its node_modules folders are
+#                      hard-linked into the run folder instead of running pnpm install (a build box that cannot
+#                      reach the registry; nothing in that checkout is changed)
+#   BASE_IMAGE         default node:22-slim
+#   ECR_REPO           the repository URI the ECR-TAG lines name (default
+#                      <account>.dkr.ecr.me-central-1.amazonaws.com/academorix/backend-selfhost, a placeholder)
+#   KEEP_RUN=1         keep the run folder (to inspect the bundle or re-run a step)
+set -euo pipefail
+
+# The release's three tags in the one ECR repository (src/app-stack.ts schedulerTag / migrateTag).
+ecr_tags() {
+  local sha="$1" repo="${ECR_REPO:-<account>.dkr.ecr.me-central-1.amazonaws.com/academorix/backend-selfhost}"
+  echo "ECR-TAG academorix-backend:$sha $repo:$sha"
+  echo "ECR-TAG infra/selfhost/scheduler $repo:scheduler-$sha"
+  echo "ECR-TAG academorix-migrate:$sha $repo:migrate-$sha"
+}
+if [ "${1:-}" = "--ecr-tags" ]; then
+  [[ "${2:-}" =~ ^[0-9a-f]{40}$ ]] || { echo "usage: $0 --ecr-tags <full 40-char sha>" >&2; exit 2; }
+  ecr_tags "$2"
+  exit 0
+fi
+
+SHA="${1:-}"
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "usage: $0 <full 40-char sha> [gen-infra-config options]" >&2; exit 2; }
+shift
+HERE="$(cd "$(dirname "$0")" && pwd)"
+HUB="${GIT_DIR_HUB:-$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)}"
+WORK="${SELFHOST_WORK:-${TMPDIR:-/var/tmp}}"
+BASE_IMAGE="${BASE_IMAGE:-node:22-slim}"
+read -r -a INSTALL_FLAGS <<<"${PNPM_INSTALL_FLAGS:---frozen-lockfile}"
+APP_IMG="academorix-backend:$SHA"
+MIG_IMG="academorix-migrate:$SHA"
+
+git --git-dir="$HUB" cat-file -e "${SHA}^{commit}" || { echo "build-image: $SHA is not in $HUB" >&2; exit 2; }
+mkdir -p "$WORK"
+RUN="$(mktemp -d "$WORK/selfhost-build.XXXXXX")"
+SRC="$RUN/src"
+OUT="$RUN/out"
+mkdir -p "$SRC" "$OUT"
+echo "build-image: $SHA → run folder $RUN"
+
+git --git-dir="$HUB" archive "$SHA" | tar -x -C "$SRC"
+if [ -n "${INSTALLED_TREE:-}" ]; then
+  cmp -s "$INSTALLED_TREE/pnpm-lock.yaml" "$SRC/pnpm-lock.yaml" ||
+    { echo "build-image: $INSTALLED_TREE/pnpm-lock.yaml differs from $SHA's" >&2; exit 2; }
+  (cd "$INSTALLED_TREE" && find . -path ./.git -prune -o -name node_modules -type d -prune -print) |
+    while read -r d; do
+      mkdir -p "$SRC/$(dirname "$d")"
+      cp -al "$INSTALLED_TREE/$d" "$SRC/$d"
+    done
+  echo "build-image: node_modules hard-linked from $INSTALLED_TREE"
+else
+  (cd "$SRC" && pnpm install "${INSTALL_FLAGS[@]}")
+fi
+
+# The infra config comes from THIS commit's metadata, so a new database, topic or secret is never missed.
+(cd "$SRC" && node infra/selfhost/gen-infra-config.mjs --out "$OUT" "$@")
+
+# Self-contained services/node_modules (production closure only), before Encore copies the app root.
+node "$HERE/scripts/prod-node-modules.mjs" "$SRC"
+
+# Migration image: the plan, the files it names (same paths as under services/), the runner.
+CTX="$RUN/migrate-ctx"
+mkdir -p "$CTX/services"
+cp "$HERE/migrate.sh" "$HERE/Dockerfile.migrate" "$CTX/"
+cp "$OUT/migrations.tsv" "$CTX/"
+cut -f3 "$OUT/migrations.tsv" | while read -r f; do
+  mkdir -p "$CTX/services/$(dirname "$f")"
+  cp "$SRC/services/$f" "$CTX/services/$f"
+done
+docker build -q -f "$CTX/Dockerfile.migrate" -t "$MIG_IMG" "$CTX" >/dev/null
+echo "build-image: migration image $MIG_IMG ($(wc -l <"$OUT/migrations.tsv") migrations)"
+
+# No test code or test fixture in the production image: `encore build docker` copies the whole app root.
+# After the infra config and the migration files are taken (they read nothing stripped here).
+node "$HERE/scripts/strip-tests.mjs" "$SRC/services"
+
+T0=$(date +%s)
+(cd "$SRC/services" && encore build docker --config "$OUT/infra-config.json" --base "$BASE_IMAGE" "$APP_IMG" </dev/null)
+docker image inspect "$APP_IMG" >/dev/null 2>&1 || { echo "build-image: encore build docker made no image $APP_IMG" >&2; exit 1; }
+echo "build-image: backend image built in $(($(date +%s) - T0)) s"
+
+BYTES=$(docker image inspect "$APP_IMG" --format '{{.Size}}')
+echo "IMAGE $APP_IMG $BYTES $(numfmt --to=iec "$BYTES" 2>/dev/null || echo "${BYTES}B")"
+ecr_tags "$SHA"
+
+# The image's own file list (every layer, flattened), checked for test code and test fixtures.
+CID=$(docker create "$APP_IMG")
+docker export "$CID" | tar -t >"$OUT/image-files.txt"
+docker rm "$CID" >/dev/null
+node "$HERE/scripts/strip-tests.mjs" --check "$OUT/image-files.txt"
+
+# The compose stack reads the bucket list (minio-init) and the scheduler's crontab (scheduler);
+# image-files.txt is what src/__tests__/image-contents.test.ts checks.
+mkdir -p "$HERE/out"
+cp "$OUT/buckets.tsv" "$OUT/crons.json" "$OUT/infra-config.json" "$OUT/scheduler.crontab" \
+  "$OUT/image-files.txt" "$HERE/out/"
+
+if [ "${KEEP_RUN:-0}" = "1" ]; then
+  echo "build-image: kept $RUN"
+else
+  case "$RUN" in "$WORK"/selfhost-build.*) rm -rf -- "${RUN:?}" ;; esac
+fi

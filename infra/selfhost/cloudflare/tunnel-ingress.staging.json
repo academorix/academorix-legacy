@@ -1,0 +1,18 @@
+{
+  "$comment": "ACA-3137 self-hosted staging: ingress of the staging-selfhost Cloudflare Tunnel (token mode, remotely managed: the compose `cloudflared` service runs `tunnel run --token-file` with the token up.sh reads by NAME from the SSM SecureString /academorix/selfhost/staging/secrets/CloudflareTunnelToken, so this config lives on Cloudflare; there is no credentials file and no local tunnel config). CONFIG ONLY, never applied by an agent: the CTO applies it as the `config` body of PUT /accounts/{account_id}/cfd_tunnel/{tunnel_id}/configurations (RUNBOOK.md Provision 5). Rule order matters: the cron gateway path answers 404 BEFORE the API rule, so /internal/cron/* never reaches the app from the internet (CRONS.md; the scheduler calls it on the compose network). src/config.ts CRON_GATEWAY.tunnelBlock holds the same pattern. Cloudflare Access (access-application.json) guards the API host first.",
+  "config": {
+    "ingress": [
+      {
+        "hostname": "staging-selfhost.academorix.com",
+        "path": "(?i)^/+internal/+cron(/|$)",
+        "service": "http_status:404"
+      },
+      {
+        "hostname": "staging-selfhost.academorix.com",
+        "service": "http://app:8080",
+        "originRequest": { "connectTimeout": 10, "noTLSVerify": false }
+      },
+      { "service": "http_status:404" }
+    ]
+  }
+}

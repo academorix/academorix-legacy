@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs one cron job on self-hosted staging (ACA-3137): POST /internal/cron/<name> on the cron gateway
+# (services/platform/cron-gateway), which checks the X-Academorix-Cron-Key header, dispatches only when
+# the app runs with ACADEMORIX_SELFHOST=1, refuses unknown names and writes one audit line per call.
+# The header comes from the tmpfs curl config entrypoint.sh wrote; the response body is discarded.
+set -eu
+name="${1:-}"
+case "$name" in
+  "" | *[!a-z0-9-]*)
+    echo "cron-call: refused cron name" >&2
+    exit 2
+    ;;
+esac
+# flock -n: skip this run while the previous run of the same job is still going.
+exec flock -n "/tmp/cron/$name.lock" \
+  curl --config /tmp/cron/gateway.curlrc -fsS -o /dev/null -m 900 -X POST --data '' \
+  "${CRON_GATEWAY_URL:-http://app:8080}/internal/cron/$name"

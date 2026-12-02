@@ -1,0 +1,9 @@
+#!/bin/sh
+# Academorix file contract:
+# Purpose: pings the Better Stack heartbeat so a stopped scheduler raises an incident (CRONS-PROD.md §4).
+# Boundary: the heartbeat URL (it carries a token) comes from the read-only curl config /run/cron/heartbeat.curlrc; an empty file means no heartbeat is configured and the ping is skipped.
+# Runtime: sh (alpine, inside the scheduler container)
+# Governing contract: infra/selfhost/CRONS-PROD.md
+set -eu
+[ -s /run/cron/heartbeat.curlrc ] || exit 0
+exec curl --config /run/cron/heartbeat.curlrc -fsS -o /dev/null -m 10

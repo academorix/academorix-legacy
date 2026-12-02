@@ -6605,6 +6605,7 @@ export namespace tenancy {
     } | {
         kind: "safeguarding_lead"
         leadCount: number | null
+        academyWide: boolean
     }
 
     export interface RequirementItemWire {

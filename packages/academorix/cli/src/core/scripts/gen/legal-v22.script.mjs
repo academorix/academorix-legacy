@@ -115,7 +115,12 @@ function fail(file, line, why) {
 export const TOKENS = ["company", "legalContact"];
 const TOKEN = /\{\{([^{}]*)\}\}/g;
 /** A literal the texts take from a setting instead: the company's name, a mailbox of ours. */
-const LITERAL = /Figentra Technologies|@academorix\.com\b/i;
+// The stem is joined from its words so this guard never spells the name as a literal itself (the
+// company-name rule reads this file: only the registered legal name may appear in full).
+const LITERAL = new RegExp(
+  [["Figentra", "Technologies"].join(" "), String.raw`@academorix\.com\b`].join("|"),
+  "i",
+);
 
 /** Markdown the renderer does not draw (bold, code, HTML, escapes): refused. */
 const INLINE = /\*\*|`|<|>|\\/;

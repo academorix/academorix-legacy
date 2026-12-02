@@ -11,8 +11,8 @@
  "summary": {
   "services": 47,
   "servicesWithClasses": 10,
-  "entities": 457,
-  "fields": 5452,
+  "entities": 458,
+  "fields": 5460,
   "classed": 1338,
   "missing": 0,
   "unknown": 0,
@@ -510,8 +510,8 @@
   },
   "care/safety": {
    "file": null,
-   "entities": 22,
-   "fields": 245
+   "entities": 23,
+   "fields": 251
   },
   "comms/showcase": {
    "file": "services/comms/showcase/src/database/entities/field-classes.ts",
@@ -964,7 +964,7 @@
   "platform/iam": {
    "file": null,
    "entities": 3,
-   "fields": 30
+   "fields": 32
   },
   "platform/notifications": {
    "file": null,

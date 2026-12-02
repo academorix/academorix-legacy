@@ -144,9 +144,14 @@ export interface PayFactsLite {
   dueCount: number;
 }
 
-/** What safety answers: lead rota size and each staff member's background check, in words. */
+/**
+ * What safety answers: the academy's safeguarding lead counts and each staff member's background
+ * check, in words. `leadCount` counts the academy root's leads (academy-wide); `anyLeadCount` counts
+ * the leads anywhere in the academy, branch or root (ACA-3101 go-live, CTO ruling 2 Dec).
+ */
 export interface SafetyFactsLite {
   leadCount: number;
+  anyLeadCount: number;
   coaches: { staffId: string; name: string; backgroundCheck: "valid" | "expired" | "missing" }[];
 }
 
@@ -158,9 +163,26 @@ export function payoutStatus(pay: PayFactsLite | null): RequirementStatus {
   return "in_review";
 }
 
-/** The safeguarding lead is done once someone is on the rota; no answer from safety keeps the gate shut. */
+/**
+ * How many safeguarding leads the academy has anywhere (branch or root); null when safety didn't
+ * answer. A root lead is a lead anywhere too, so the larger count is taken.
+ */
+export function anyLeadCountOf(s: SafetyFactsLite | null): number | null {
+  return s ? Math.max(s.anyLeadCount, s.leadCount) : null;
+}
+
+/**
+ * The safeguarding lead is done once the academy has at least one lead, branch or root (ACA-3101,
+ * CTO ruling 2 Dec); the go-live gate reads this. No answer from safety keeps the gate shut. A
+ * missing academy-wide lead is a to-do the page shows (`academyWide` in the detail), never a blocker.
+ */
 export function safeguardingLeadStatus(s: SafetyFactsLite | null): RequirementStatus {
-  return s && s.leadCount > 0 ? "done" : "todo";
+  return (anyLeadCountOf(s) ?? 0) > 0 ? "done" : "todo";
+}
+
+/** True only when a lead covers the academy root (every case, including one naming no child). */
+export function academyWideLead(s: SafetyFactsLite | null): boolean {
+  return !!s && s.leadCount > 0;
 }
 
 /** Background checks: every staff member in date is done; some missing or expired asks for action; no staff is todo. */
@@ -210,7 +232,11 @@ export type RequirementDetailWire =
   | { kind: "payout"; state: PayFactsLite["state"]; dueCount: number }
   | { kind: "business_verification"; caseId: string | null }
   | { kind: "background_checks"; total: number; valid: number; expired: number; missing: number }
-  | { kind: "safeguarding_lead"; leadCount: number | null };
+  /**
+   * `leadCount`: leads anywhere in the academy (branch or root); null when safety didn't answer.
+   * `academyWide`: true only with a root lead; false with branch leads only (a to-do, not a blocker).
+   */
+  | { kind: "safeguarding_lead"; leadCount: number | null; academyWide: boolean };
 
 export interface RequirementItemWire {
   key: RequirementKey;
@@ -421,7 +447,11 @@ const detailOf = (key: RequirementKey, input: RequirementsInput): RequirementDet
   if (key === "business_verification")
     return { kind: "business_verification", caseId: input.business?.caseId ?? null };
   if (key === "safeguarding_lead")
-    return { kind: "safeguarding_lead", leadCount: input.safety?.leadCount ?? null };
+    return {
+      kind: "safeguarding_lead",
+      leadCount: anyLeadCountOf(input.safety),
+      academyWide: academyWideLead(input.safety),
+    };
   if (key === "staff_background_checks") {
     const c = input.safety?.coaches ?? [];
     return {

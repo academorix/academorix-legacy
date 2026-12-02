@@ -1401,7 +1401,7 @@ const SETUP: PageDoc = {
             { text: "Read-only if you stop paying, with all data kept" },
             { text: "Academy close, with an erasure certificate" },
             { text: "Personal data hosted in Doha, Qatar" },
-            { text: "Delete your account whenever you decide" },
+            { text: "Delete your account whenever you decide, and it is erased within 30 days" },
           ],
         },
       ],

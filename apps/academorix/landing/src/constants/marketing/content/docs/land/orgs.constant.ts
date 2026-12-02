@@ -451,7 +451,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           flag: true,
         },
         {
-          title: "The Assistant, when an academy turns it on",
+          title: "The Assistant, on from day one until an academy switches it off",
           body: "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.",
           where: "Processed in the US or EU",
           whereNote: "Not used to train models",

@@ -167,7 +167,8 @@ export const STRINGS: Record<string, string> = {
   "For every academy in the group, in one region with its own databases, files and backups.":
     "لكل أكاديمية في المجموعة، في منطقة واحدة بقواعد بياناتها وملفاتها ونسخها الاحتياطية.",
   "Google Cloud me-central1": "Google Cloud me-central1",
-  "The Assistant, when an academy turns it on": "المساعد، عندما تشغّله الأكاديمية",
+  "The Assistant, on from day one until an academy switches it off":
+    "المساعد، مفعّل من اليوم الأول حتى توقفه الأكاديمية",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":
     "الوقائع التي يحتاجها الطلب فقط، بعد حذف بيانات التواصل. أوقفه فتتوقف هذه المعالجة، ويستمر كل شيء آخر.",
   "Processed in the US or EU": "تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",

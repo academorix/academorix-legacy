@@ -3,6 +3,12 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+
+import { AI_PROCESSING } from "../../ai-processing.constant";
+
+const AI_EN = AI_PROCESSING.en;
+const AI_RU = AI_PROCESSING.ru;
+
 export const STRINGS: Record<string, string> = {
   "Academorix for academy owners, coaches, front desk, medical staff, families and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.":
     "Academorix для владельцев академий, тренеров, ресепшена, медперсонала, семей и спортсменов, а также для спортивных академий, клубов, школ, школ плавания, мультиспортивных центров и залов.",
@@ -648,8 +654,7 @@ export const STRINGS: Record<string, string> = {
   "You, the academy's medical staff, and your child's coach while on duty for a session with your child, from 30 minutes before to 30 minutes after. Every open is recorded and shown to you in the app. Families never see other children's details.":
     "Вы, медперсонал академии и тренер вашего ребёнка, пока он дежурит на занятии с вашим ребёнком, с 30 минут до начала и до 30 минут после. Каждое открытие записывается и показывается вам в приложении. Семьи никогда не видят данные чужих детей.",
   "Where is our data kept?": "Где хранятся наши данные?",
-  "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.":
-    "Персональные данные размещены в Google Cloud в Дохе (Катар). Единственное исключение это Academorix AI: если ваша академия его включит и вы дадите согласие за вашего ребёнка, запросы ИИ обрабатываются в ЕС или США.",
+  [`Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Your child's data goes to AI only with your consent.`]: `Персональные данные размещены в Google Cloud в Дохе (Катар). ${AI_RU.where} Данные вашего ребёнка попадают в ИИ только с вашего согласия.`,
   "Athletes follow their own card, rated from real assessments, set goals with their coach and see their week, with accounts their academy turns on and a guardian in the loop for younger athletes.":
     "Спортсмены следят за своей карточкой, оцениваемой по настоящим тестам, ставят цели вместе с тренером и видят свою неделю, с аккаунтами, которые включает академия, и родителем в курсе у младших.",
   "Feedback you can finally see: your own card, rated from real assessments. Goals you set with your coach. Your week in one calendar. Your academy turns athlete accounts on, and a guardian stays in the loop for younger athletes.":
@@ -812,7 +817,8 @@ export const STRINGS: Record<string, string> = {
     "Ассистент для взрослых спортсменов, которые согласились",
   "Medical details open only to the people who need them, and every look is logged":
     "Медицинские данные открывают только те, кому они нужны, и каждый просмотр записывается",
-  "Export your data or delete your account": "Выгрузите свои данные или удалите аккаунт",
+  "Export your data, or delete your account and have it erased within 30 days":
+    "Выгрузите свои данные или удалите аккаунт — он будет стёрт в течение 30 дней",
   "Three steps to your card": "Три шага до вашей карточки",
   "Your academy turns it on": "Академия включает её",
   "Athlete accounts are an academy choice. Ask yours, or send them this page.":
@@ -1005,8 +1011,7 @@ export const STRINGS: Record<string, string> = {
   "Each school keeps its own terms and breaks, and each coach sees only the schools and classes they deliver.":
     "Каждая школа хранит свои периоды и каникулы, а каждый тренер видит только школы и классы, которые он ведёт.",
   "Where is pupil data stored?": "Где хранятся данные учеников?",
-  "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.":
-    "Персональные данные размещены в Google Cloud в Дохе (Катар). Единственное исключение это Academorix AI: когда академия его включает, запросы ИИ обрабатываются в ЕС или США.",
+  [`Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where}`]: `Персональные данные размещены в Google Cloud в Дохе (Катар). ${AI_RU.where}`,
   "Run a swim school: lanes and sets by level, personal best times from every gala and level badges families can follow.":
     "Управляйте школой плавания: дорожки и серии по уровням, личные рекорды с каждых соревнований и значки уровней, за которыми следят семьи.",
   "A laminated lane plan that's wrong by week three. Plan the pool by lane and level, record times from every gala, and sign off skills so families see the next badge coming.":

@@ -20,8 +20,8 @@ import { refreshQuestionTitle } from "../../threads/actions/threads.action";
  * can name a child; nothing needs it longer.
  *
  * A channel transcript (a thread with a `channel`: the conversation on WhatsApp, Telegram, email or
- * Apple, ACA-2755) is kept 90 days at most, even when the platform's working-copy window is set
- * longer (it may go up to 365 days for in-app threads): `channelTranscriptCutoff`.
+ * Apple, ACA-2755) is kept 90 days at most, whatever the platform's working-copy window is set
+ * to (that window is itself capped at 90 days, `RETENTION_WINDOWS`): `channelTranscriptCutoff`.
  */
 export const THREAD_RETENTION_DAYS = RETENTION_WINDOWS["retention.ai.workingCopyDays"].default;
 

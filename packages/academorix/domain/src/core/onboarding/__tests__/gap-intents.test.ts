@@ -935,9 +935,8 @@ describe("the no-safeguarding-lead notice (owner review 2026-11-15, B1)", () => 
     expect(intents.map((i) => i.recipientUserId).sort()).toEqual([U1, "usr_other"].sort());
     for (const i of intents) {
       expect(i.title).toBe(NO_LEAD_TITLE);
-      expect(i.body).toBe(
-        "A safeguarding concern was raised and no safeguarding lead is set. Name a lead now.",
-      );
+      expect(i.title).toBe("A safeguarding case has no lead who covers it");
+      expect(i.body).toBe("A safeguarding case has no lead who covers it. Name a lead now.");
       expect(i.athleteId).toBeNull();
       expect(i.data).toEqual({ cases: 2, day: "2026-11-11" });
       expect(JSON.stringify([i.title, i.body, i.data])).not.toMatch(/caseId|athlete|summary/i);

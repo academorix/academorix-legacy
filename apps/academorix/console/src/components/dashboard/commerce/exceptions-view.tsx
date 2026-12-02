@@ -50,7 +50,9 @@ import {
  *
  *   Extra sessions   pending the parent's authorization or staff review. Bulk "Approve →
  *                    invoice" and "Waive" (a reason, audited), "Set price" for one with no rate,
- *                    and "Adjust" (the units drawer) for the player. extras.decide on the server.
+ *                    and "Adjust" (the units drawer) for the player. extras.decide on the server;
+ *                    every one of these is drawn only on the server's answer (canDecide /
+ *                    canResolve), never for a reader who may not act (lead N6, CM-7).
  *   Offline conflicts  two devices disagreed on a mark (or a mark arrived after the register was
  *                    confirmed): the register kept one, the units moved once. Keep it, or mark it
  *                    corrected after fixing the register.
@@ -296,15 +298,25 @@ export function ExceptionsView() {
                     header: t("console.pricing.col.actions"),
                     align: "end",
                     cell: (x) => (
+                      // CM-7 / lead N6: like Invoice and Waive, these two write money or units, so
+                      // they are drawn only on the server's answer: "Set price" decides the extra
+                      // (`canDecide`, extras.decide), "Adjust" moves units (`canResolve`, which the
+                      // server gives for entitlements.adjust). A person without it sees neither.
                       <div className="flex flex-wrap justify-end gap-2">
-                        {x.amount ? null : (
+                        {x.amount || !canDecide ? null : (
                           <Button size="sm" variant="secondary" onPress={() => setPriceFor(x)}>
                             {t("console.exceptions.setPrice")}
                           </Button>
                         )}
-                        <Button size="sm" variant="ghost" onPress={() => setAdjustFor(x.athleteId)}>
-                          {t("console.exceptions.adjust")}
-                        </Button>
+                        {canResolve ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => setAdjustFor(x.athleteId)}
+                          >
+                            {t("console.exceptions.adjust")}
+                          </Button>
+                        ) : null}
                       </div>
                     ),
                   },
@@ -414,7 +426,7 @@ export function ExceptionsView() {
         size="md"
         onOpenChange={(o) => !o && setPriceFor(null)}
       >
-        {priceFor ? <PriceForm extra={priceFor} /> : null}
+        {priceFor && canDecide ? <PriceForm extra={priceFor} /> : null}
       </OverlaySheet>
       <OverlaySheet
         ariaLabel={t("console.exceptions.adjust")}
@@ -422,7 +434,7 @@ export function ExceptionsView() {
         size="md"
         onOpenChange={(o) => !o && setAdjustFor(null)}
       >
-        {adjustFor ? <AdjustForm athleteId={adjustFor} mode="adjust" /> : null}
+        {adjustFor && canResolve ? <AdjustForm athleteId={adjustFor} mode="adjust" /> : null}
       </OverlaySheet>
     </PageShell>
   );

@@ -11,6 +11,7 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs } from "#lib/testing";
 import type { SubmitRequest } from "../../crm/actions/registrations.action";
 import { trialVideoConsentChanged } from "../../../infra/topics";
+import { TrialCandidateRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import {
   buildTestWorld,
@@ -250,6 +251,47 @@ describe("trial-day video consent (video.trialDay)", () => {
         { authData: A.frontDesk },
       )
     ).id;
+
+  /** Store a birth date on a trialist as it is (a corrupted row: "not-a-date" reads as no age). */
+  const setBirthDate = async (candidateId: string, dateOfBirth: string) =>
+    withTenant(await getOrm(), { tenantID: A.tenantId }, async (em) => {
+      const c = await em.findOneOrFail(
+        TrialCandidateRow,
+        { id: candidateId as never },
+        { filters: { scope: false } },
+      );
+      c.child = { ...c.child, dateOfBirth };
+      await em.flush();
+    });
+
+  it("an unreadable birth date fails closed: no desk yes is taken, a refusal still is (R6, main hotfix #4)", async () => {
+    await setFlag(A.tenantId, true);
+    const kid = await fresh();
+    // A paper form put on file while the birth date still read.
+    await record(A.frontDesk, kid, true, "guardian", { paper: true });
+    await setBirthDate(kid, "not-a-date");
+    try {
+      // The form on file is asked again (blurred, kept): never valid, never deleted for it.
+      const board = await people.trialBoard({ authData: A.frontDesk });
+      expect(board.candidates.find((c) => c.id === kid)?.videoConsent).toMatchObject({
+        givenBy: "paper_form",
+        valid: false,
+      });
+      // A new paper yes, credited to the guardian or to the trialist, is refused.
+      expect(await code(record(A.frontDesk, kid, true, "guardian", { paper: true }))).toBe(
+        "invalid_argument",
+      );
+      expect(await code(record(A.frontDesk, kid, true, "trialist", { paper: true }))).toBe(
+        "invalid_argument",
+      );
+      // A refusal is still recorded (it only protects the trialist).
+      const no = await record(A.frontDesk, kid, false, "guardian");
+      expect(no.videoConsent).toMatchObject({ granted: false, valid: false });
+    } finally {
+      // Put a readable date back (the board reads every trialist).
+      await setBirthDate(kid, dob(10));
+    }
+  });
 
   it("a coach sees the consent but can't record it", async () => {
     await setFlag(A.tenantId, true);
@@ -546,6 +588,30 @@ describe("trial-day video consent (video.trialDay)", () => {
     const standing = async (id: string) =>
       (await people.trialBoard({ authData: A.frontDesk })).candidates.find((c) => c.id === id)
         ?.videoConsent ?? null;
+
+    it("an unreadable birth date: the guardian's yes in the family app is refused, their no still recorded (main hotfix #4)", async () => {
+      await setFlag(A.tenantId, true);
+      const kid = await aged(10);
+      const asGuardian = await requestedBy([kid]);
+      const mine = (granted: boolean) =>
+        people.setMyTrialVideoConsent(
+          {
+            idempotencyKey: idem(),
+            candidateId: kid,
+            granted,
+            ...(granted ? { textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION } : {}),
+          },
+          { authData: asGuardian },
+        );
+      await setBirthDate(kid, "not-a-date");
+      try {
+        expect(await code(mine(true))).toBe("invalid_argument");
+        expect(await standing(kid)).toBeNull();
+        expect(await mine(false)).toMatchObject({ granted: false, givenBy: "guardian" });
+      } finally {
+        await setBirthDate(kid, dob(10));
+      }
+    });
 
     it("the guardian's yes and no in the family app are refused from 18; nothing is written or purged", async () => {
       await setFlag(A.tenantId, true);

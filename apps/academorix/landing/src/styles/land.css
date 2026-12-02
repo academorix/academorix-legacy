@@ -800,6 +800,43 @@ html[data-head="hide"] {
   .ld-bars.abs {
     position: absolute;
   }
+  /* ACA-2819: the corner bars are decoration and never cross a heading. A positioned bar paints above
+     the section's plain (unpositioned) text whatever the order in the markup, which struck through
+     "TEAM" on /solutions, the /trust and /legal/dpa titles and the closing-band headings. The bars of
+     the corners go one layer behind: their parent becomes the stacking root (so they stay above its
+     own ground, and above the lime closing band) and a slab beside them goes one layer further back.
+     The bars keep their size, colour and place; only the text is always on top. */
+  .ld-bars:is(
+    .abs,
+    .absolute,
+    .pf-hero-bars,
+    .ov-hero-bars,
+    .co-ab-hero-bars,
+    .lk-cta-bars,
+    .mod-cta-bars,
+    .ig-close-bars,
+    .ao-wa-bars
+  ) {
+    z-index: -1;
+  }
+  :is(section, div, header, aside):has(
+    > .ld-bars:is(
+      .abs,
+      .absolute,
+      .pf-hero-bars,
+      .ov-hero-bars,
+      .co-ab-hero-bars,
+      .lk-cta-bars,
+      .mod-cta-bars,
+      .ig-close-bars,
+      .ao-wa-bars
+    )
+  ) {
+    isolation: isolate;
+  }
+  :is(section, div, header, aside):has(> .ld-bars:is(.abs, .absolute)) > .ld-slab {
+    z-index: -2;
+  }
   /* a lime rule on the lean under a hero line */
   .ld-rule {
     display: block;

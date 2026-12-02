@@ -25,12 +25,21 @@
  * entrance animations land on their end state in the same task (`settleWhile`, before the next
  * paint); only what is below the fold gets a hidden start state and plays once on arrival.
  *
+ * The settled page never depends on the observers (ACA-2815): a part is hidden, and a number is set
+ * to its start value, only once it is within 900 px of the window (the preparing observer), never
+ * at boot, so a page whose observers never fire shows every number and part as it was rendered.
+ * And a second check (`./settled-view`) reads the rect of every part still waiting after a scroll,
+ * when a scroll ends, after a resize, a page show and a few moments after the start, and enters what
+ * is on screen (or above it) when an observer missed it (a very fast scroll, a capture that jumps).
+ *
  * The CSS is src/styles/land/enter.css. One IntersectionObserver plays, one prepares (900 px ahead),
- * one MutationObserver picks up what client navigation adds; the only timer is the count-up's
- * requestAnimationFrame (about 800 ms), cancelled and settled when the page tears down.
+ * one MutationObserver picks up what client navigation adds; the timers are the count-up's
+ * requestAnimationFrame (about 800 ms) and the settled-view check's frame, all cancelled and
+ * settled when the page tears down.
  */
 import { countAt, easeOutCubic, isKpiLike, parseCountable, type Countable } from "./enter-format";
 import { IN_VIEW_STEPS, meetsInView } from "./in-view";
+import { onViewSettled, viewVerdict } from "./settled-view";
 
 /** The screen of a live frame sits inside this box. */
 const FRAME = "[data-ld-frame]";
@@ -268,6 +277,17 @@ export function startEnter(): () => void {
   const scaleOf = (el: HTMLElement) => {
     const w = el.offsetWidth;
     return w > 0 ? el.getBoundingClientRect().width / w || 1 : 1;
+  };
+
+  /**
+   * A big plain number on the page: set to its start value only now, when it is about to be seen
+   * (within the preparing window, or on arrival), never at boot. Until then the page holds the real
+   * number, so a page that never plays it still states the true value (ACA-2815 item 5).
+   */
+  const armNumber = (host: Element) => {
+    if (prepared.has(host) || played.has(host)) return;
+    prepared.add(host);
+    for (const it of counts.get(host) ?? []) arm(it, true);
   };
 
   /* ---------------------------------------------------------------------------------- frames */
@@ -520,11 +540,30 @@ export function startEnter(): () => void {
 
   const playPageNumber = (host: Element, instant: boolean) => {
     if (played.has(host)) return;
-    played.add(host);
     const items = counts.get(host);
-    if (!items) return;
-    if (instant) settle(items);
-    else startCounts(items, 0);
+    if (!items) {
+      played.add(host);
+      return;
+    }
+    if (instant) {
+      played.add(host);
+      settle(items);
+      return;
+    }
+    // arrived without being prepared (a jump): start from its start value now, then count
+    armNumber(host);
+    played.add(host);
+    startCounts(items, 0);
+  };
+
+  /** Enter one part (the observer's verdict, or the settled-view check's): played once. */
+  const reveal = (el: Element, instant: boolean) => {
+    if (el.matches(FRAME)) playFrame(el as HTMLElement, instant);
+    else if (counts.has(el)) playPageNumber(el, instant);
+    if (!el.hasAttribute("data-ld-in")) el.setAttribute("data-ld-in", "");
+    ioPlay.unobserve(el);
+    ioPrep.unobserve(el);
+    watched.delete(el);
   };
 
   const ioPlay = new IntersectionObserver(
@@ -537,11 +576,7 @@ export function startEnter(): () => void {
           entry.isIntersecting &&
           meetsInView(entry.intersectionRect.height, entry.boundingClientRect.height);
         if (!seenEnough && !passed) continue;
-        if (el.matches(FRAME)) playFrame(el, passed);
-        else if (counts.has(el)) playPageNumber(el, passed);
-        if (!el.hasAttribute("data-ld-in")) el.setAttribute("data-ld-in", "");
-        ioPlay.unobserve(el);
-        watched.delete(el);
+        reveal(el, passed);
       }
     },
     { threshold: [...IN_VIEW_STEPS] },
@@ -553,6 +588,7 @@ export function startEnter(): () => void {
         const el = entry.target as HTMLElement;
         ioPrep.unobserve(el);
         if (el.matches(FRAME)) prepareFrame(el);
+        else if (counts.has(el)) armNumber(el);
       }
     },
     { rootMargin: "900px 0px 900px 0px" },
@@ -561,7 +597,7 @@ export function startEnter(): () => void {
   /** Start watching an element: the one observer plays it once when it comes into view. */
   const watch = (el: Element, kind: "frame" | "enter" | "number") => {
     watched.add(el);
-    if (kind === "frame") ioPrep.observe(el);
+    if (kind !== "enter") ioPrep.observe(el);
     ioPlay.observe(el);
   };
   /** Already painted settled: entered at once, no replay (see `settleWhile`). */
@@ -661,12 +697,29 @@ export function startEnter(): () => void {
     for (const it of collect(main, false, 80)) {
       if (seen.has(it.host)) continue;
       seen.add(it.host);
-      arm(it, true);
       counts.set(it.host, [it]);
       armed.add(it.host);
       observe(it.host, "number");
     }
   };
+
+  /**
+   * The settled-view check (./settled-view): every part still waiting is read from its own rect
+   * (all reads first), and the ones on screen or already above it are entered, as the observer
+   * would have, so a missed observer never leaves a part hidden or a number at its start value.
+   */
+  const sweepWatched = () => {
+    if (!watched.size) return;
+    const list = [...watched];
+    const verdicts = list.map((el) =>
+      viewVerdict(el.getBoundingClientRect(), window.innerWidth, window.innerHeight),
+    );
+    list.forEach((el, i) => {
+      const v = verdicts[i];
+      if (v !== "wait") reveal(el, v === "passed");
+    });
+  };
+  let stopSweep: (() => void) | null = null;
 
   let queued = 0;
   const mo = new MutationObserver(() => {
@@ -688,12 +741,15 @@ export function startEnter(): () => void {
     });
     bootQueue.length = 0;
     mo.observe(document.body, { childList: true, subtree: true });
+    stopSweep = onViewSettled(sweepWatched);
   };
   // a beat after hydration, so the scan never sits in front of the first paint
   const boot = window.setTimeout(onReady, 80);
 
   return () => {
     clearTimeout(boot);
+    stopSweep?.();
+    stopSweep = null;
     mo.disconnect();
     ioPlay.disconnect();
     ioPrep.disconnect();

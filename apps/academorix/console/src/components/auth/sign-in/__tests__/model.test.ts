@@ -111,6 +111,13 @@ test("a code sign-in with no academy yet finishes sign-up; other read failures g
   );
 });
 
+test("ACA-3091: an invited official with no academy goes on to the invitation, not sign-up", () => {
+  assert.equal(
+    afterCodeSignIn({ meError: "permission_denied", holdsConsole: false, pendingInvite: true }),
+    "enter",
+  );
+});
+
 test("a closed passkey prompt goes back to the email field with one neutral line (ui.md 5g.8)", () => {
   assert.deepEqual(passkeyCancelled(), { step: "identify", notice: "auth.signIn.passkeyNotUsed" });
 });

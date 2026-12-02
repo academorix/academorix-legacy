@@ -333905,7 +333905,7 @@
      "anyUnder18"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:517"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:520"
   },
   {
    "service": "people",
@@ -334008,7 +334008,7 @@
      "athletes"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:400"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:403"
   },
   {
    "service": "people",
@@ -334057,7 +334057,7 @@
     ],
     "name": "ReleasingGuardiansWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:1072"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:1092"
   },
   {
    "service": "people",
@@ -334174,7 +334174,7 @@
      "athletes"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:312"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:315"
   },
   {
    "service": "people",
@@ -334202,7 +334202,7 @@
      "athletes"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:190"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:193"
   },
   {
    "service": "people",
@@ -334251,7 +334251,7 @@
      "linked"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:841"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:861"
   },
   {
    "service": "people",
@@ -334306,7 +334306,7 @@
      "unlinked"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:928"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:948"
   },
   {
    "service": "people",
@@ -334447,7 +334447,7 @@
      "users"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:746"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:766"
   },
   {
    "service": "people",
@@ -334479,14 +334479,22 @@
     "properties": {
      "ownLogin": {
       "type": "boolean"
+     },
+     "guardianDecides": {
+      "type": "boolean"
+     },
+     "selfDecides": {
+      "type": "boolean"
      }
     },
     "required": [
-     "ownLogin"
+     "ownLogin",
+     "guardianDecides",
+     "selfDecides"
     ],
     "name": "ConsentDeciderWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:564"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:579"
   },
   {
    "service": "people",
@@ -334575,7 +334583,7 @@
      "languages"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:987"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:1007"
   },
   {
    "service": "people",
@@ -334870,7 +334878,7 @@
      "accepted"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:206"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:209"
   },
   {
    "service": "people",
@@ -334942,7 +334950,7 @@
      "paths"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:616"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:636"
   },
   {
    "service": "people",
@@ -335031,7 +335039,7 @@
      "links"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:1094"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:1114"
   },
   {
    "service": "people",
@@ -335493,7 +335501,7 @@
      "self"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:1158"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:1178"
   },
   {
    "service": "people",
@@ -335625,7 +335633,7 @@
      "inactiveChildIds"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:581"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:601"
   },
   {
    "service": "people",
@@ -335728,7 +335736,7 @@
      "expiresOn"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:1017"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:1037"
   },
   {
    "service": "people",
@@ -335869,7 +335877,7 @@
      "age"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:493"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:496"
   },
   {
    "service": "people",
@@ -336088,7 +336096,7 @@
      "counts"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:225"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:228"
   },
   {
    "service": "people",
@@ -336168,7 +336176,7 @@
      "roster"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:263"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:266"
   },
   {
    "service": "people",
@@ -336372,7 +336380,7 @@
      "ok"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:133"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:136"
   },
   {
    "service": "people",
@@ -336718,7 +336726,7 @@
      "candidates"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:657"
+   "source": "services/academorix/people/src/modules/athletes/actions/internal.action.ts:677"
   },
   {
    "service": "people",

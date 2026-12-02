@@ -245,6 +245,24 @@ test("needs: a zone application cannot go on before the bypass and the Ops appli
   assert.match(read(`${rootDir}/variables.tf`), /needs every application in its needs list/);
 });
 
+test("the Figentra scope follows the account's identity providers: One-time PIN and Cloudflare login, no Zoho", () => {
+  const cfg = scopes.figentra;
+  assert.deepEqual(cfg.staff_email_domains, ["figentra.com"]);
+  for (const [key, a] of Object.entries(cfg.access_applications)) {
+    assert.ok(!a.zoho_only, `figentra/${key} is not zoho_only (the account has no Zoho provider)`);
+    // The admin applications need MFA, which neither provider reports: they stay off in code.
+    if (a.policy === "admins") assert.equal(a.mode, "off", `figentra/${key} stays off`);
+  }
+  // A Zoho provider id is a TF_VAR and empty by default; nothing zoho_only may be on while it is empty.
+  assert.match(read(`${rootDir}/variables.tf`), /variable "zoho_idp_id"[\s\S]*?default\s*=\s*""/);
+  const on = structuredClone(cfg);
+  on.access_applications["desk-admin"].mode = "on";
+  assert.match(
+    checkScope(on).join("\n"),
+    /desk-admin: an admins application that is not off needs the Zoho provider/,
+  );
+});
+
 test("the Figentra ops applications and policies are exactly the runbook's bodies", () => {
   const runbook = read(
     "apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md",

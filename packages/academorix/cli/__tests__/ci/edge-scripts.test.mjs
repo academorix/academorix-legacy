@@ -173,7 +173,8 @@ test("frontends.yml: the edge job deploys staging on main and production only be
   const wf = parse(readFileSync(join(repo, ".github", "workflows", "frontends.yml"), "utf8"));
   const job = wf.jobs.edge;
   assert.ok(job, "edge job exists");
-  assert.equal(job["runs-on"], "ubuntu-latest");
+  // t5c: the deploy runner line in box-gate.yml (GitHub-hosted today; deploy-runner.test.mjs pins both states).
+  assert.equal(job["runs-on"], "${{ needs.box-gate.outputs.deploy-runner }}");
   assert.ok([].concat(job.needs).includes("approve-production"));
   assert.match(job.if, /needs\.approve-production\.result == 'success'/);
   assert.match(job.if, /github\.ref == 'refs\/heads\/main'/);

@@ -250,8 +250,14 @@ test("the image jobs run only by workflow_dispatch with `images` on main; apply-
   const input = wf.on.workflow_dispatch.inputs.images;
   assert.equal(input.type, "boolean");
   assert.equal(input.default, false);
-  for (const id of ["images-staging", "images-pr"])
-    assert.deepEqual(conjuncts(ifOf(wf.jobs[id])), IMAGES_IF, id);
+  // CI trim t5 (FIG-88, ADR 0088): images-staging carries a leading `false` (GCP retired), images-pr follows it.
+  assert.equal(conjuncts(ifOf(wf.jobs["images-staging"]))[0], "false");
+  assert.deepEqual(
+    conjuncts(ifOf(wf.jobs["images-staging"])).slice(1),
+    IMAGES_IF,
+    "images-staging",
+  );
+  assert.deepEqual(conjuncts(ifOf(wf.jobs["images-pr"])), IMAGES_IF, "images-pr");
   for (const id of ["apply-staging", "apply-off"])
     assert.ok(
       conjuncts(ifOf(wf.jobs[id])).includes("!inputs.images"),

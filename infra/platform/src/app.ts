@@ -13,6 +13,7 @@ import {
   UAE_REGION,
   type PlatformConfig,
 } from "./config.ts";
+import { LogForwardingStack } from "./log-forwarding-stack.ts";
 import { OpsAppsStack } from "./ops-apps-stack.ts";
 import { RegistryStack } from "./registry-stack.ts";
 import { OpsDataStack } from "./ops-data-stack.ts";
@@ -30,6 +31,8 @@ export interface PlatformStacks {
   ciCache: CiCacheStack;
   registry: RegistryStack;
   uploadScan: Record<string, UploadScanStack>;
+  /** Only the stages whose log forwarding is configured (none by default). */
+  logForwarding: Record<string, LogForwardingStack>;
   opsData: Record<string, OpsDataStack>;
   opsApps: Record<string, OpsAppsStack>;
   all: Stack[];
@@ -91,6 +94,7 @@ export function buildApp(app: App, ctx: (key: string) => unknown): PlatformStack
   });
 
   const uploadScan: Record<string, UploadScanStack> = {};
+  const logForwarding: Record<string, LogForwardingStack> = {};
   const opsData: Record<string, OpsDataStack> = {};
   const opsApps: Record<string, OpsAppsStack> = {};
   for (const stage of STAGES) {
@@ -102,6 +106,15 @@ export function buildApp(app: App, ctx: (key: string) => unknown): PlatformStack
       terminationProtection: prod,
       description: `Academorix infra: upload malware scanning for Encore ${stage} (ADR 0044, ADR 0004)`,
     });
+    const forwarding = config.logForwarding[stage];
+    if (forwarding)
+      logForwarding[stage] = new LogForwardingStack(app, stackIds.logForwarding(stage), {
+        env: env(UAE_REGION),
+        stage,
+        config: forwarding,
+        terminationProtection: prod,
+        description: `Academorix infra: Encore ${stage} logs to Better Stack (ACA-2954)`,
+      });
     const data = new OpsDataStack(app, stackIds.opsData(stage), {
       env: env(UAE_REGION),
       config: config.ops[stage],
@@ -127,6 +140,7 @@ export function buildApp(app: App, ctx: (key: string) => unknown): PlatformStack
     ciCache,
     registry,
     uploadScan,
+    logForwarding,
     opsData,
     opsApps,
     all: [
@@ -138,6 +152,7 @@ export function buildApp(app: App, ctx: (key: string) => unknown): PlatformStack
       status,
       ciCache,
       ...Object.values(uploadScan),
+      ...Object.values(logForwarding),
       ...Object.values(opsData),
       ...Object.values(opsApps),
     ],

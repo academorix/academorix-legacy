@@ -5,6 +5,7 @@ import { AI_APPROVE_NEXT } from "./ai-approve";
 import { AI_BRIEF_STOP_NEXT } from "./ai-brief-stop";
 import { AUTHORITY_INVITE_NEXT } from "./authority-invite";
 import { OAUTH_AUTHORIZE_NEXT } from "./oauth-authorize";
+import { isProductNext } from "./product-apps.function";
 
 /**
  * The one query string a post-sign-in destination may carry: the custom-domain hand-off's PKCE
@@ -36,7 +37,9 @@ export function safeNext(next: string | null | undefined): string {
       // An Oversight invitation (ACA-2998 F22): the page holds the token and checks it with the server.
       AUTHORITY_INVITE_NEXT.test(next) ||
       // A website widget's connect request (the shop's plugin asks to be connected).
-      CONNECT_NEXT.test(next)) &&
+      CONNECT_NEXT.test(next) ||
+      // A product app's page (Venue, `/venue/…`) with the bounded query it may carry back (ADR 0079).
+      isProductNext(next)) &&
     !next.startsWith("//") &&
     !INVITE_LINK.test(next) &&
     next !== "/sign-in"

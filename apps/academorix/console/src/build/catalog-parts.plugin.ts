@@ -10,7 +10,8 @@
 // (`packages/figentra/i18n/assets/lang/<lang>/venue.json`, listed in `assets/lang/parts.json`) so the Venue app can load
 // them without the console's catalogue. The build serves that file as `virtual:catalog-part/venue/<lang>`
 // (a translation in the order of English's keys, without the values equal to English's, as the main catalogues are);
-// each Venue route wraps itself in `<VenueStrings>` (src/components/dashboard/venue/venue-strings.tsx).
+// each Venue route wraps itself in `<VenueStrings>` (apps/academorix/venue/src/components/i18n/venue-strings.tsx). Since R3 the
+// console imports no Venue view, so no console chunk asks for this part (ADR 0079 guards: product-guards.ts).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 

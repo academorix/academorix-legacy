@@ -29,6 +29,7 @@ import {
   academyWide,
   DSL_ROLE,
   isDslHolderGrant,
+  isRotaLeadGrant,
   type ConfirmationFact,
   type ConfirmationStatus,
   type ConfirmationVia,
@@ -153,8 +154,25 @@ export async function dslHolders(
     [DSL_ROLE],
   );
   return new Set(
-    rows.map(heldFact).flatMap((g) => (isDslHolderGrant(g, rootPath, now) ? [g.userId] : [])),
+    rows
+      .map(heldFact)
+      .flatMap((g) => (isDslHolderGrant(g, { scopePath: rootPath }, now) ? [g.userId] : [])),
   );
+}
+
+/**
+ * The academy's safeguarding lead rota as iam sees it (ACA-3088): everyone whose `dsl` grant leads
+ * some node of the academy, decided at that grant's own node by the shared lead rule
+ * (`isRotaLeadGrant`). A root lead and a branch lead are both on it; a conditioned grant (no case to
+ * test its conditions against) or one not in force is not. Safety's rota check compares its
+ * `dsl_rota` with this set.
+ */
+export async function rotaLeads(em: EntityManager, now: Date): Promise<Set<string>> {
+  const rows = await em.execute<GrantSqlRow[]>(
+    `SELECT ${GRANT_COLS} FROM grants WHERE role = ? AND revoked_at IS NULL`,
+    [DSL_ROLE],
+  );
+  return new Set(rows.map(heldFact).flatMap((g) => (isRotaLeadGrant(g, now) ? [g.userId] : [])));
 }
 
 /** A stored grant as the staff and lead checks read it (its node and conditions too, ACA-2910). */

@@ -7,7 +7,8 @@ import { defaultClientConditions, defineConfig, loadEnv } from "vite";
 /*
  * Venue by Academorix (ADR 0079): a static SPA that lives under `/venue/` on every console host, so its assets are
  * `/venue/assets/…` and never collide with the console's `/assets/…`. In production the console Worker forwards
- * `/venue` and `/venue/*` to this app's own Worker through a service binding (R4); the page calls the API the way
+ * `/venue` and `/venue/*` to this app's own Worker through a service binding (R4, wrangler.jsonc); the build is written under
+ * `dist/venue/` so that Worker's assets answer `/venue/assets/…`; the page calls the API the way
  * the console does (the shared web factory, `@academorix/api/http/web`). In development Vite serves the app on its
  * own port under the same base and proxies `/api` to `VITE_API_URL` (default: the local Encore API), host-only
  * cookies included.
@@ -43,6 +44,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     preview: { port: 3400, strictPort: true },
-    build: { target: "es2022", sourcemap: true },
+    // `dist/venue/`: the Worker's assets mirror the public address (wrangler.jsonc, `html_handling: none`).
+    build: { target: "es2022", sourcemap: true, outDir: "dist/venue", emptyOutDir: true },
   };
 });

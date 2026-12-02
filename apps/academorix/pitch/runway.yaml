@@ -70,3 +70,9 @@ legacy:
 notes:
   - "apps/academorix/pitch/README.md used to say production deploys automatically from main. That is not true: no workflow, path filter or script deploys apps/academorix/pitch, and the wrangler.jsonc header says to run the deploy by hand."
   - Not subject to approve-production; frontends.yml and deploy-frontends.sh have no pitch target, and packages/academorix/cli/src/core/scripts/deploy/rollback-frontends.sh does not support it.
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  optOut:
+    health: The investor pitch site has no customer, no data and no staging; it is not worth one of the ten free Better Stack monitors (ADR 0084 section 12.5).

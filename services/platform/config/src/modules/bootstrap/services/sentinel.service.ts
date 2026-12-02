@@ -70,6 +70,8 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "MetaConversionsApiToken",
   "MicrosoftCalendarClientSecret",
   "MicrosoftClientSecret",
+  "OAuthSigningKey",
+  "OAuthSigningKeyPrevious",
   "OcrAwsAccessKeyId",
   "OcrAwsSecretAccessKey",
   "OpsBootstrapOperators",
@@ -125,6 +127,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "WebPushVapidPrivateKey",
   "WhatsAppAccessToken",
   "WhatsAppAppSecret",
+  "WhatsAppAssistantAccessToken",
   "WhatsAppWebhookVerifyToken",
   "ZatcaCredentialKey",
 ];

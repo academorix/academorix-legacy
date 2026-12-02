@@ -5,6 +5,7 @@ import { finance } from "~encore/clients";
 import { tenantCaller } from "#lib/authz";
 import { guard } from "#lib/errors";
 import { resumeQueuedJob, runQueuedJob } from "#lib/queued-jobs";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { jobs } from "../functions/job-ports.function";
 import { runPayRunExport } from "../../finance/actions/api.action";
@@ -45,7 +46,7 @@ export const runFinanceJob = api(
 
 export const _jobWorker = new Subscription(financeJobRequested, "finance-jobs", {
   handler: async (msg) => {
-    await finance.runFinanceJob({ jobId: msg.jobId }, { authData: msg.actor });
+    await finance.runFinanceJob({ jobId: msg.jobId }, { authData: readStoredAuthData(msg.actor) });
   },
   // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
   // worker is resumed below (V2).

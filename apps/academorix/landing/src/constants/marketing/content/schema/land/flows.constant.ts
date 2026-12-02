@@ -133,7 +133,7 @@ export interface CertificateCheckSection extends SectionBase {
  * `siteSearch` — the website's search on `/search` (ACA-2482): the page's title and line (`title`,
  * `lede`), the search field, how many pages matched, and the two quiet states (a query of one
  * letter, nothing matched). The page fills `{query}` and `{count}`; the results are the pages'
- * own titles and words (`lib/marketing/search.ts`).
+ * own titles and words (`src/functions/marketing/search.function.ts`).
  */
 export interface SiteSearchSection extends SectionBase {
   _type: "siteSearch";

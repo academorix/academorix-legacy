@@ -12,7 +12,7 @@ import type {
   GrowWorksSection,
 } from "@/src/constants/marketing/content";
 
-import { hubTile, partnerComing } from "@/src/functions/apps-store/hub";
+import { hubTile, partnerComing } from "@/src/functions/apps-store/hub.function";
 
 import { Icon } from "../../brand/icon";
 import { More, Section } from "../../kit/base";

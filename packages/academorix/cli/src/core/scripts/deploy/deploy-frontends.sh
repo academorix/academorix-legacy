@@ -76,7 +76,7 @@ ENCORE_APP=academorix-xt52
 # deploy: `wrangler deploy` to the env's routes / workers.dev. upload: a version with a preview
 # alias, never deployed (previews). same_origin: the console reaches the API through its Worker.
 mode=deploy; same_origin=0; alias=""; var_api=(); sites_apex=""
-# The Apps store's origin (ACA-2603, apps/academorix/landing/src/functions/apps-store/hosts.mjs): staging and prod have their
+# The Apps store's origin (ACA-2603, apps/academorix/landing/src/functions/apps-store/hosts.function.mjs): staging and prod have their
 # own host (prod: a Custom Domain of the landing Worker; staging: a route of the staging edge to it);
 # elsewhere the store answers at <site>/store.
 apps_store_url=""

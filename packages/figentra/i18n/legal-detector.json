@@ -992,7 +992,7 @@
   ],
   "except": {},
   "landing": {
-    "$comment": "The landing's half of the detector (apps/academorix/landing/scripts/__tests__/land-legal.test.mjs, ACA-2837). The landing's dictionaries are keyed by the English text, so a key here IS the English text. The test flags every landing string whose field path or English wording looks like legal or consent text (looksLegal, the same two patterns) outside the landing's legal keys (apps/academorix/landing/src/constants/marketing/content/legal-text.ts LANDING_LEGAL_TEXTS: shown in the approved English), and fails when a language with no native review recorded translates it, unless it is cleared here: reviewed (a native reader signed that language off), allow (not legal text, with the reason) or except (held by a ruling).",
+    "$comment": "The landing's half of the detector (apps/academorix/landing/scripts/__tests__/land-legal.test.mjs, ACA-2837). The landing's dictionaries are keyed by the English text, so a key here IS the English text. The test flags every landing string whose field path or English wording looks like legal or consent text (looksLegal, the same two patterns) outside the landing's legal keys (apps/academorix/landing/src/constants/marketing/content/legal-text.constant.ts LANDING_LEGAL_TEXTS: shown in the approved English), and fails when a language with no native review recorded translates it, unless it is cleared here: reviewed (a native reader signed that language off), allow (not legal text, with the reason) or except (held by a ruling).",
     "reviewed": {},
     "allow": [
       {

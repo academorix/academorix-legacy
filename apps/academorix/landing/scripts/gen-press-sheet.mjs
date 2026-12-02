@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Writes the press kit's colour and type sheet, `public/press/academorix-colours-and-type.svg`,
- * from `lib/marketing/press-sheet.ts` (ACA-2341): every colour, face and the wordmark read from the
+ * from `src/functions/marketing/press-sheet.function.ts` (ACA-2341): every colour, face and the wordmark read from the
  * brand files, never typed.
  *
  *   node --experimental-transform-types scripts/gen-press-sheet.mjs          rewrite the sheet
@@ -20,7 +20,7 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const SHEET = resolve(WEB, "public/press/academorix-colours-and-type.svg");
 export const LOGO = resolve(WEB, "public/press/logos/academorix-logo-light.svg");
 
-const { renderPressSheet } = await import("../src/functions/marketing/press-sheet.ts");
+const { renderPressSheet } = await import("../src/functions/marketing/press-sheet.function.ts");
 
 /** The sheet's text as the brand files give it today. */
 export const render = () => renderPressSheet(readFileSync(LOGO, "utf8"));

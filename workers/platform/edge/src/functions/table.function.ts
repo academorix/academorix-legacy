@@ -457,7 +457,7 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
     // The apps store (ACA-2603): a route group of the landing Worker, which holds the host as its own
     // Custom Domain (apps/academorix/landing/wrangler.jsonc), so a route handed back goes to no Worker and that
     // Custom Domain serves it. Below 500, not 2xx: production answers 404 until the owner opens the
-    // store (APPS_STORE_IN_PRODUCTION in apps/academorix/landing/src/functions/apps-store/hosts.mjs).
+    // store (APPS_STORE_IN_PRODUCTION in apps/academorix/landing/src/functions/apps-store/hosts.function.mjs).
     {
       pattern: "apps.academorix.com/*",
       fallback: null,

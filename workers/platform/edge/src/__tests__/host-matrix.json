@@ -145,7 +145,7 @@
       "access": false,
       "statuses": [200, 301, 307, 308],
       "headers": [],
-      "note": "The apps store (ACA-2603): a route group of apps/academorix/landing; the landing Worker rewrites every address on this host to the store (apps/academorix/landing/src/functions/apps-store/hosts.mjs)."
+      "note": "The apps store (ACA-2603): a route group of apps/academorix/landing; the landing Worker rewrites every address on this host to the store (apps/academorix/landing/src/functions/apps-store/hosts.function.mjs)."
     }
   ]
 }

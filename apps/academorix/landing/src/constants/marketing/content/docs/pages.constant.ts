@@ -18,7 +18,7 @@ import { AI_HOME_SECTION } from "./ai.constant";
 import { LEGAL, legalCardSummary, legalHubIntro } from "./legal.constant";
 import { RESOURCES, RESOURCE_ICONS } from "./resources.constant";
 import { SPORT_DOCS } from "./sports.constant";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../prices/plan-tokens.constant";
 
 const HOME: PageDoc = {
   _type: "page",

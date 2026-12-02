@@ -14,7 +14,7 @@
  *   `integrationsRequest`  the store's lime request slab, in the store's own words, whose action opens
  *                          the store's request dialog; left out where the store does not serve.
  *
- * Every fact comes from the catalogue when the page renders (`lib/apps-store/hub.ts`): the connections
+ * Every fact comes from the catalogue when the page renders (`src/functions/apps-store/hub.function.ts`): the connections
  * in the directory's order, each one's status from the one status source for the environment the page
  * is served in (`storeEnv`; the connection and its app, the Ops record first, then the pilot
  * switches, so an app its switch holds back is Coming), its mark (`provider-marks.ts` only), its place
@@ -31,9 +31,9 @@ import {
   type IntegrationsRequestSection,
   type IntegrationsWordsSection,
 } from "@/src/constants/marketing/content";
-import { storeEnv } from "@/src/constants/marketing/content/apps-store";
+import { storeEnv } from "@/src/constants/marketing/content/apps-store.constant";
 import { fill } from "@/src/constants/marketing/copy.constant";
-import { storePageApps } from "@/src/functions/apps-store/catalogue";
+import { storePageApps } from "@/src/functions/apps-store/catalogue.function";
 import {
   hubCardIds,
   hubConnections,
@@ -49,7 +49,7 @@ import {
   HUB_FIELD,
   type HubConnection,
   type HubSource,
-} from "@/src/functions/apps-store/hub";
+} from "@/src/functions/apps-store/hub.function";
 import { getStatusMap } from "@/src/functions/website/status.function";
 import Image from "next/image";
 import type { CSSProperties } from "react";

@@ -20,7 +20,7 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
-const category = await import("../../src/functions/apps-store/category.ts");
+const category = await import("../../src/functions/apps-store/category.function.ts");
 const {
   NO_FILTER,
   OUR_ACCOUNT,
@@ -38,14 +38,15 @@ const {
   worksWithOptions,
 } = category;
 const { storeAvailabilityIn, storePageApps } =
-  await import("../../src/functions/apps-store/catalogue.ts");
-const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.ts");
-const { storeOrigin, storeUrl } = await import("../../src/functions/apps-store/hosts.mjs");
+  await import("../../src/functions/apps-store/catalogue.function.ts");
+const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.function.ts");
+const { storeOrigin, storeUrl } = await import("../../src/functions/apps-store/hosts.function.mjs");
 const { addOnChipKey } =
   await import("../../src/constants/marketing/content/docs/land/addons-prices.constant.ts");
 const { pilotFlagOn, pilotSwitchOf, priceLineText, slugOfAddOn, storeCategoryCounts, storeFact } =
-  await import("../../src/constants/marketing/content/apps-store.ts");
-const { DOCS } = await import("../../src/constants/marketing/content/docs/land/apps-store.ts");
+  await import("../../src/constants/marketing/content/apps-store.constant.ts");
+const { DOCS } =
+  await import("../../src/constants/marketing/content/docs/land/apps-store.constant.ts");
 const { codePriceTable } = await import("../../src/constants/marketing/prices/book.constant.ts");
 const { priceText } = await import("../../src/constants/marketing/prices/money.constant.ts");
 const { ADD_ONS } =

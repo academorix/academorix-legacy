@@ -30,9 +30,10 @@ export namespace cron_gateway {
         /**
          * Runs one cron job by name for a scheduler outside Encore Cloud (self-hosted production has no
          * cron trigger). Public on purpose: the self-host image routes only exposed endpoints, and every
-         * cron endpoint is private. Fail closed: with no CronGatewayKey configured (Encore Cloud) every call
-         * is `permission_denied`; a missing or wrong key is `permission_denied`; a name that is no cron of the
-         * app is `not_found`; a cron that throws is `internal`. `sensitive`: the key header never reaches a trace.
+         * cron endpoint is private. Fail closed: without the ACADEMORIX_SELFHOST=1 marker (Encore Cloud) every
+         * call is `not_found` like an unknown route, before the key is looked at; with no CronGatewayKey
+         * configured, or a missing or wrong key, `permission_denied`; a name that is no cron of the app is
+         * `not_found`; a cron that throws is `internal`. `sensitive`: the key header never reaches a trace.
          */
         public async runCron(name: string, params: RunCronRequest): Promise<RunCronResponse> {
             // Convert our params into the objects we need for the request

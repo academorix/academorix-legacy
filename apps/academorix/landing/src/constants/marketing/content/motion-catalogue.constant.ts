@@ -6,7 +6,7 @@
  *
  * The invented demo words (an academy session, a fee) are examples only, never a real academy.
  */
-import type { Locale } from "@/src/functions/i18n/locale.function";
+import type { Locale } from "../../../functions/i18n/locale.function";
 
 import { MOTION_CATALOGUE_AR } from "./ar/motion-catalogue.constant";
 

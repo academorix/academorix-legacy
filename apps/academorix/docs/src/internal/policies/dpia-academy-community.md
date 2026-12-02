@@ -8,7 +8,10 @@ in production.** The feature is built behind a flag that is off. The owner's rol
 The owner wants all data kept in the UAE (Encore environments `staging-aws` and `production-aws`, AWS
 me-central-1). Stream keeps video on Cloudflare's own global network, not in the UAE, so for an
 academy whose data must stay in the UAE video stays off unless Cloudflare confirms in writing that
-Stream video can be kept in-region.
+Stream video can be kept in-region. **Changed by the addition of 3 Dec 2026, signed by the owner
+(FIG-88), at the end of this note:** the owner accepts that Cloudflare Stream processes and serves
+children's live video and recordings outside the UAE, with that addition's controls as conditions
+for switching `community.video.available` on. It changes risks 6 and 11.
 
 ## Processing
 
@@ -20,7 +23,7 @@ Stream video can be kept in-region.
 | Subjects | Athletes (mostly minors), guardians, staff |
 | Special risk | Images and video of children; comments from adults on content showing children; live video |
 | Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators whose grant covers the item; the DSL rota (oversight). The academy's safeguarding records: every child-safety report and escalation opens a safeguarding case, with ids only (CD-26). **Cloudflare, Inc. as processor of video** (Cloudflare Stream, ADR 0034): clips, live streams and replays, all private (signed playback only). **Stream stores and serves video from Cloudflare's own global network, not in the UAE.** Posts, photos, comments and every other community record stay in the Academorix backend, which for `staging-aws` and `production-aws` is AWS me-central-1 (UAE). So for an academy whose data must stay in the UAE, video stays off (`CloudflareStream` = `off`) unless Cloudflare confirms in writing that Stream video can be kept in-region. **Buffer (Buffer Inc.), only for an academy that switches `community.externalPublishing` on and connects its own Buffer account** (CD-22): the text of a post a staff member chooses to send to the academy's own public social channels, and through Buffer the public on those channels; no photo, clip, tag list or name the text doesn't already carry |
-| Lawful basis | Photo consent of every linked guardian (adult athlete: their own) for any media showing an athlete, and for video (clips, live, replays) also a `community_video` "yes" in force in the Consent Centre (ACA-3163, CTO ruling 2 Dec, FIG-88: its own consent kind and wording version, naming Cloudflare Stream; the coaching "Video" consent for venue cameras and analysis is not the basis and nothing was carried over from it; families are asked the first time they open community video; a yes to older wording is asked again) — no decision is no (CD-20). **The community video consent text is pending owner signature** (a marked placeholder until the privacy agent's draft is signed; a guard test fails if it could reach a family: while it is present, community video stays off in every environment); legitimate interest of the academy for text-only posts. Sending a post to the academy's public social channels (CD-22): every tagged athlete's photo consent **and** an explicit Consent Centre Marketing "yes" (no decision is no), plus a `community_video` "yes" in force for a post with a clip |
+| Lawful basis | Photo consent of every linked guardian (adult athlete: their own) for any media showing an athlete, and for video (clips, live, replays) also a `community_video` "yes" in force in the Consent Centre (ACA-3163, CTO ruling 2 Dec, FIG-88: its own consent kind and wording version, naming Cloudflare Stream; the coaching "Video" consent for venue cameras and analysis is not the basis and nothing was carried over from it; families are asked the first time they open community video; a yes to older wording is asked again) — no decision is no (CD-20). **The community video consent text is signed by the owner, 3 Dec 2026 (FIG-88)** (wording version `2026-12-03.1`; the signed words are in section 4 of the addition at the end of this note; a guard test fails if the placeholder marker returns or a copy drifts from the signed words; community video stays off until the owner switches it on); legitimate interest of the academy for text-only posts. Sending a post to the academy's public social channels (CD-22): every tagged athlete's photo consent **and** an explicit Consent Centre Marketing "yes" (no decision is no), plus a `community_video` "yes" in force for a post with a clip |
 | Retention | Stories: 24 hours, media deleted within a day. Removed items: media 30 days, text record 7 years with a minor involved, 2 years otherwise. Live replay: 7 days (academy setting, 0–30), deleted earlier when a child of that team or branch loses consent. Media held for withdrawn consent: deleted after 30 days. Items under an open report, a child-safety hold or an escalation keep their media until the review is closed, then 30 days. Edits keep the previous version for as long as the post |
 
 ## Risks and controls
@@ -248,6 +251,8 @@ should change them where they disagree.
 
 #### 6. Cloudflare as processor of video
 
+Changed by the signed addition of 3 Dec 2026 (end of this note).
+
 - **Likelihood:** low. **Impact:** high.
 - **What can happen:** Cloudflare, or someone with access to it, exposes or keeps children's video.
 - **Mitigation in code:** Cloudflare receives the video and ids only: the metadata on each upload and
@@ -374,6 +379,9 @@ should change them where they disagree.
 
 #### 11. Data residency: video outside the UAE
 
+Changed by the signed addition of 3 Dec 2026 (end of this note): the owner accepts video outside the
+UAE on Cloudflare Stream.
+
 - **Likelihood:** high, if video is switched on. **Impact:** medium to high (children's video held
   outside the region the academy was promised).
 - **What can happen:** the owner wants all data kept in the UAE: the Encore environments
@@ -465,3 +473,184 @@ and conditions above, and decided or accepted in writing each owner decision sti
 
 Names and company details are copied from the sign-off block of the Academorix AI DPIA draft of
 2026-11-11. The signature and date cells are left for each person to complete themselves.
+
+---
+
+## Addition, 3 Dec 2026: live video of children on Cloudflare Stream (signed)
+
+Status: **Signed by the owner, 3 Dec 2026 (FIG-88).** Given directly in the 2c session: "I sign the
+community_video consent text and the Cloudflare Stream addition, 3 Dec 2026." Counsel reviews after
+launch (phase 2). Drafted 2 Dec 2026 by Layla (Privacy, an AI role of the Figentra team); not legal
+advice. The signed text follows as signed; only its heading levels are moved down to sit inside
+this note, and the engineering record at its end was added after the signature.
+
+This adds to `apps/academorix/docs/src/internal/policies/dpia-academy-community.md` (the community
+DPIA). It changes risk 6 (Cloudflare as processor of video) and risk 11 (video outside the UAE). It
+does not replace the rest of that assessment.
+
+**Code read:** `hub/development` at `f06503d572` (2 Dec 2026, 22:54 +0200), the newest ref in the
+local repo. The build boxes may be newer. No commit naming ACA-3150 or ACA-3154 is in any local ref,
+so the controls tied to them are marked "to confirm" below.
+
+### 1. What changes
+
+- **Before:** video stayed off for every UAE academy until Cloudflare confirmed in writing that
+  Stream video could stay in the UAE (owner, 12 Nov 2026). The community DPIA, risk 11, and the
+  code say so:
+  - `packages/academorix/domain/src/core/platform/processors.ts:548-563` (Stream row: "off for UAE
+    until Cloudflare confirms in-region processing");
+  - `packages/academorix/domain/src/core/platform/data-regions.ts:252` (UAE region policy:
+    `cloudflareStream` off).
+- **Now:** the owner accepts (2 Dec 2026, as passed to me; the FIG-88 entry is to confirm) that
+  Cloudflare Stream may store, process and serve children's live video and recordings from
+  Cloudflare's global network, outside the UAE.
+- Everything else in the community stays in the Academorix backend: posts, photos, comments,
+  reports, the moderation trail and the athlete facts copy (community DPIA, risk 11).
+
+### 2. The processing
+
+| Item | Entry |
+| --- | --- |
+| Purpose | Live streams of training and matches inside one academy's members-only community, and their recordings (replays and safeguarding evidence). |
+| Data | Video and audio of children and adults on camera. Stream and recording ids. The academy id and a kind word as metadata, never a name or caption (community DPIA, risk 6). |
+| Subjects | Athletes (mostly minors), staff, and anyone else in view. |
+| Processor | Cloudflare (Cloudflare Stream). **To confirm:** the contracting entity (likely Cloudflare, Inc.) and that its data processing addendum covers Stream. |
+| Where | **Global.** Cloudflare's network, not the UAE. Cloudflare has not confirmed a UAE-only option for Stream. |
+| Transfer basis | **For counsel to confirm.** Inputs: Cloudflare's data processing addendum and its transfer clauses; the guardian's `community_video` consent that names Cloudflare (section 4); the owner's acceptance (section 1). |
+| Lawful basis | Photo consent of every linked guardian **and** an explicit `community_video` "yes" in the Consent Centre (section 4); no answer is no (community DPIA, CD-20). Today the code reads the coaching Video answer instead (section 4, engineering note). **Counsel to confirm.** |
+| Retention | Replays: the academy's window, 0 to 30 days, default 7. A stream ever paused or reported for child safety: kept as evidence until the DSL closes the review, then 30 days. Consent withdrawn for a child of the audience: no replay. (Community DPIA, lines 24 and 196-205.) Cloudflare's own retention after we delete: **to confirm**. |
+
+### 3. Controls
+
+Each control is listed with its status at `f06503d572`.
+
+| # | Control | Status and evidence |
+| --- | --- | --- |
+| C1 | **The child-safety pause disables the live input at Cloudflare (ACA-3150).** A report stops the broadcast at the source, not just our playback links. | **To confirm.** At `f06503d572` a report sets `paused_at` and stops new playback links (`services/community/community/src/modules/moderation/actions/api-moderation.action.ts:228-229`; `services/community/community/src/database/migrations/7_live_pause.up.sql`). It makes **no** call to Cloudflare. The community DPIA says the same (risk 3 and risk 5). The Cloudflare provider has no disable call (`services/community/community/src/modules/live/functions/cloudflare.function.ts`). Check the build box for ACA-3150. |
+| C2 | **Playback tokens last 2 minutes at most.** | **To confirm.** At `f06503d572` a token lasts 15 minutes: `playbackTokenSeconds: 900` (`packages/academorix/domain/src/core/community/rules.ts:77`), used at `services/community/community/src/modules/live/actions/api-live.action.ts:205`. The provider clamps any token to between 60 and 3,600 seconds (`cloudflare.function.ts:111-112`). Every video and live input requires signed URLs (`cloudflare.function.ts:130`, `:182`). Check the build box for the 120-second value. |
+| C3 | **The DSL reviews recordings through a logged, DSL-only signed URL.** | **Built, with one point to confirm.** While a stream is under review, only a `community.oversee` holder gets a playback token, live or replay (`api-live.action.ts:183-197`). Each such playback is audited as `record.viewed`, ids only, reason "Safeguarding oversight" (`api-live.action.ts:209-216`). The token is the same Cloudflare signed token as other playback (C2 sets its life). **To confirm:** that `community.oversee` is held by the DSL rota only and not implied by owner or admin. |
+| C4 | **The guardian's consent names Cloudflare.** A new `community_video` consent kind, separate from coaching `video`. | **Not built.** No consent text in the code names Cloudflare for video, and no `community_video` kind exists. The public sub-processor list names Cloudflare for website hosting only (community DPIA, risk 6). The text is in section 4. |
+| C5 | **The community live flag stays off until the paused-stream proof passes (ACA-3154).** | **Built (off); the proof is to confirm.** `community.video.available` is off in development, staging and production and cannot be set per academy (`packages/academorix/api/src/core/flags.ts:2639-2646`). Video needs both this flag and the `CloudflareStream` secret (`services/community/community/src/modules/live/services/registry.service.ts:40-48`, `:80-84`). Cleanup (deleting recordings) works on the secret alone, so video already stored can always be removed (`registry.service.ts:71-78`). The ACA-3154 proof: no local commit. |
+| C6 | Existing controls kept: members of one academy only; only staff with `community.live` go live; the starter confirms the camera keeps away from athletes without a video "yes"; a stream nobody ended stops after 12 hours; RTMPS ingest only, never WHIP. | Community DPIA, risk 3; `services/community/community/AGENTS.md:37-48`. |
+
+**Register and region policy must change too.** When the owner signs, engineering updates:
+
+- the Stream row note in `processors.ts:559`;
+- the UAE policy line in `data-regions.ts:252`;
+- the public sub-processor list, so Cloudflare is named for video.
+
+Until then the code and the public pages still say "off for UAE".
+
+### 4. New consent kind: `community_video`
+
+A new, separate consent kind for the Consent Centre. It covers the child appearing in community live
+streams, clips and replays, shown to members of the same academy, delivered through Cloudflare
+Stream. It is separate from the existing coaching `video` consent. The text goes through the legal
+agent's draft and the owner's sign-off; counsel reviews after launch (2 Dec rule).
+
+**English (126 words, title included)**
+
+> **Community video**
+>
+> I agree that my child may appear in live streams, clips and replays in the academy's community.
+> Only signed-in members of this academy can watch. Cloudflare, our video provider, handles the
+> video and may process and serve it outside the UAE. Replays are kept for the academy's replay
+> period, 30 days at most. If I say no, staff must keep my child out of the camera's view. I can
+> withdraw at any time in the Consent Centre. Clips tagged with my child are hidden within
+> minutes and deleted within 30 days, except items kept as evidence for an open safety review,
+> which are deleted 30 days after the review closes. Replays that may show my child are deleted.
+> This is separate from coaching video.
+
+**العربية**
+
+> **الفيديو في مجتمع الأكاديمية**
+>
+> أوافق على ظهور طفلي في البث المباشر والمقاطع والإعادات داخل مجتمع الأكاديمية. ولا يشاهدها إلا
+> أعضاء هذه الأكاديمية بعد تسجيل دخولهم. تتولى شركة Cloudflare، مزوّد الفيديو لدينا، التعامل مع
+> الفيديو، وقد تعالجه وتعرضه خارج دولة الإمارات العربية المتحدة. تُحفظ الإعادات طوال مدة الإعادة
+> التي تحددها الأكاديمية، وأقصاها 30 يومًا. إذا لم أوافق، يلتزم طاقم الأكاديمية بإبقاء طفلي خارج
+> مجال الكاميرا. يمكنني سحب موافقتي في أي وقت من مركز الموافقات، وعندها تُخفى المقاطع التي أُشير
+> فيها إلى طفلي خلال دقائق وتُحذف خلال 30 يومًا، باستثناء ما يُحتفظ به دليلًا في مراجعة مفتوحة
+> تتعلق بالسلامة، إذ يُحذف بعد 30 يومًا من إغلاق تلك المراجعة. وتُحذف الإعادات التي قد يظهر فيها
+> طفلي. هذه الموافقة منفصلة عن موافقة فيديو التدريب.
+
+**Where each sentence comes from**
+
+| Sentence | Source |
+| --- | --- |
+| Members of this academy only | Community DPIA, "Recipients" and risk 1 (members of one academy, inside the post's audience). |
+| Cloudflare, outside the UAE | Section 1 of this addition; owner acceptance, 2 Dec. |
+| Replays 30 days at most | Community DPIA, "Retention" (academy setting 0 to 30, default 7). |
+| Camera kept away on a "no" | Community DPIA, risk 3 (starter's camera confirmation). The system can't check a picture (risk 4). |
+| Clips hidden within minutes, deleted within 30 days | Community DPIA, risk 2 and "Retention" (media held for withdrawn consent: 30 days). |
+| Replays deleted on withdrawal | Community DPIA, "Retention" (replay deleted earlier when a child of that team or branch loses consent). |
+| Evidence for an open safety review: deleted 30 days after the review closes | Community DPIA, risk 3 and "Retention" (a stream paused or reported for child safety is kept as evidence until the DSL closes the review, then 30 days). Wording set by the CTO on 3 Dec 2026 (FIG-88) to match the code (ACA-3163 retention check). |
+
+**Engineering note.** At `f06503d572` the community reads the Consent Centre's existing Video answer
+(`ccVideo` in `communityMediaConsent`, `packages/academorix/domain/src/core/community/rules.ts:396-416`).
+No `community_video` kind exists in the code. Engineering adds the kind and switches the community
+rule to it. Because no answer counts as no, every guardian is asked afresh: an existing coaching
+Video "yes" does not carry over. Photo consent is still needed as well.
+
+**Consent text sign-off**
+
+| Item | Entry |
+| --- | --- |
+| Consent kind and version | `community_video`, version 1.0 (draft) |
+| Approved by the owner, for Figentra Technologies FZ-LLC | Signed by the owner, 3 Dec 2026 (FIG-88). Given directly in the 2c session: "I sign the community_video consent text and the Cloudflare Stream addition, 3 Dec 2026." |
+
+### 5. Residual risk for the signer
+
+- Children's video leaves the UAE and sits on a global network. Likelihood high once on. Impact
+  medium to high.
+- Until C1 is in, a paused stream keeps reaching Cloudflare and keeps recording (this is also the
+  evidence).
+- Until C2 is in, a link already issued works for up to 15 minutes after a pause.
+- Cloudflare can't bind a link to one viewer. A copied link works until it expires.
+- How long Cloudflare keeps a video after we delete it is unknown.
+
+### 6. To confirm
+
+1. ACA-3150 (disable live input on pause) and the 2-minute token: neither is in `f06503d572`.
+2. ACA-3154 proof: no local commit.
+3. Cloudflare's contracting entity, its DPA covering Stream, and its retention after delete.
+4. That `community.oversee` is DSL-only.
+5. The FIG-88 entry for the 2 Dec acceptance.
+
+### 7. Owner decisions needed
+
+1. Settled by the new kind: `community_video` starts with no answer, so every guardian is asked before
+   their child can appear (section 4). The owner signs the consent text in section 4.
+2. Whether video stays off until C1 and C2 are proven on the build box (recommended), or goes on
+   with the 15-minute token and no Cloudflare-side pause.
+
+### Sign-off
+
+By signing, the owner accepts that Cloudflare Stream processes and serves children's live video and
+recordings outside the UAE, accepts the residual risks in section 5, and confirms the controls in
+section 3 (including the `community_video` consent of section 4) are conditions for switching
+`community.video.available` on.
+
+| Role | Name | Signature | Date |
+| --- | --- | --- | --- |
+| Owner, for Figentra Technologies FZ-LLC | | Signed by the owner (FIG-88) | 3 Dec 2026 |
+
+Counsel review: after launch (phase 2). DPO row: added once the DPO is named (FIG-84).
+
+### Engineering record (ACA-3163, after the signature)
+
+- The `community_video` consent kind is built (control C4). The signed words of section 4 are in
+  the code word for word, as wording version `2026-12-03.1`
+  (`COMMUNITY_VIDEO_CONSENT_TEXT_VERSION`, `packages/academorix/domain/src/core/safety/consent.ts`):
+  English in `COMMUNITY_VIDEO_CONSENT_SIGNED_TEXT_EN` and the `en` locale namespaces, Arabic in the
+  `ar` locale namespaces (console `community`, phone `community.phone`). Every other language shows
+  the signed English with the "translation pending review" line. A yes given to the placeholder
+  wording (`2026-12-02.1`) is asked again.
+- The guard test `packages/academorix/api/src/core/__tests__/community-video-placeholder.test.ts`
+  fails if the placeholder marker returns, the version falls back, or an English copy drifts from
+  the signed words.
+- `community.video.available` stays off in development, staging and production and can't be set per
+  academy. The owner switches it on, with the controls of section 3 as conditions.
+- Not changed yet (section 3, "Register and region policy"): the Stream row note in
+  `processors.ts`, the UAE line in `data-regions.ts` and the public sub-processor list. They follow
+  in their own change.

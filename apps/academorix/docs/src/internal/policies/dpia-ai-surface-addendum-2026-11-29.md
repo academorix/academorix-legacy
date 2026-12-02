@@ -973,21 +973,24 @@ R4 to R7 and R10 cover six. This row covers the seventh, and the two AI chats th
   `ai.publicHelp.turnstile` off / off / off (`packages/academorix/api/src/core/flags.ts:1967`).
 - **Residual risk:** Low. No academy data is in reach; the visitor's own words reach the model, and the visitor may
   be a child (no sign-in, no age).
-- **TO CONFIRM:** the lawful basis for an anonymous visitor's question (gap G5).
+- **TO CONFIRM:** counsel confirms the lawful basis (legitimate interest, owner decision 2 Dec 2026, ACA-3153) after
+  launch. The notice wording below is the owner's; the chat shows a shorter line today (see gap G5).
 - **Processing and purpose:** answer a website visitor's question about Academorix from public pages only.
 - **Data categories:** the visitor's typed question, which may contain anything they write; the visitor's address,
   used only as a salted, day-scoped hash for the counter. **Children's data:** possible (a visitor of any age),
   none sought. **Special-category data:** never answered by the model; a question carrying such a word gets a fixed
   local answer.
-- **Lawful basis:** **gap G5.** None of bases (a) to (e) covers it: the visitor is not an academy member, so there
-  is no academy instruction and no per-child consent, and no other basis is recorded for this chat in this addendum
-  or the 25 Nov one.
+- **Lawful basis:** legitimate interest (answering visitors' questions about the product), owner decision 2 Dec 2026
+  (ACA-3153); counsel confirms after launch. Bases (a) to (e) do not apply: the visitor is not an academy member, so
+  there is no academy instruction and no per-child consent. A notice line is shown above the chat before the first
+  question: "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models."
 - **Recipients, processors and region:** the platform AI provider as R10 (Amazon Bedrock in `eu-north-1`, or Anthropic in the United States); no channel provider.
 - **Retention as built:** as "For how long" above.
 - **Controls in code at `8f4ed9f84c`:** as "Control in code, built today" above.
 - **Flag defaults (development / staging / production):** as "Flag" above.
 - **Audit:** none of its own (an anonymous visitor has no audit actor); the metering row holds counts.
-- **Gaps:** **gap G5** (lawful basis). **Gap G6** (a wording nit): the header of
+- **Gaps:** **gap G5** (decided 2 Dec 2026: legitimate interest; the notice wording is still to be built, see
+  section 16a). **Gap G6** (a wording nit): the header of
   `services/academorix/assistant/src/modules/help/actions/public-help.action.ts:27-36` says the chat is "off
   everywhere", while `ai.publicHelp` is on in staging and production by its code default. The 29 Nov draft repeated
   the same error (corrected in section 2).
@@ -1033,7 +1036,7 @@ guardian's own connection (counsel question 1). Notice before an addition stays 
 | 8 | Our 90-day purge leaves provider copies | Disclosed in the notice; nothing special-category in a channel | Medium |
 | 9 | The AI consent wording does not name channel providers | New wording and a re-ask, if counsel requires (question 5) | Open |
 | 10 | A stored link hash is matched back to a phone number or address (gap G1) | Hash of the channel and the normalised id; the id itself never stored; the hint shows the last four characters only | Medium until G1 is fixed with a keyed hash, then Low |
-| 11 | An anonymous visitor's question reaches a model with no recorded basis (gap G5) | Public corpus only, no academy data, redaction, health and safeguarding words answered locally, per-visitor and daily caps, nothing stored | Low, basis open |
+| 11 | An anonymous visitor's question reaches a model; the basis is legitimate interest (owner decision 2 Dec 2026, gap G5 decided) | Public corpus only, no academy data, redaction, health and safeguarding words answered locally, per-visitor and daily caps, nothing stored, a notice above the chat before the first question | Low; counsel confirms the basis after launch |
 
 **Overall residual risk, our view for counsel to confirm:** Medium. It falls to Low once the channel providers'
 terms and locations, the transfer basis, and the consent wording are on file.
@@ -1055,8 +1058,8 @@ terms and locations, the transfer basis, and the consent wording are on file.
 ## 16a. Gaps found on 2 Dec 2026, for Triage
 
 Each gap was found by reading the code at `8f4ed9f84c`. None is fixed in this change except the two wording nits,
-G4 and G6, whose comments are corrected in a follow-up commit on the same branch (ACA-3153). The rest go to
-Triage, and only the CTO promotes one.
+G4 and G6, whose comments are corrected in a follow-up commit on the same branch (ACA-3153), and G5, which the owner
+decided on 2 Dec 2026. The rest go to Triage, and only the CTO promotes one.
 
 | # | Row | Gap | Kind | Why it matters |
 | --- | --- | --- | --- | --- |
@@ -1064,13 +1067,13 @@ Triage, and only the CTO promotes one.
 | G2 | R4 | Meta's place for the WhatsApp Cloud API is `unconfirmed` on the processor register (`packages/academorix/domain/src/core/platform/processors.ts:252-265`). | Launch item; fails closed | The region check refuses every WhatsApp turn until the place is confirmed (ACA-1088). |
 | G3 | R5, R6, R7 | Telegram, the Apple messaging service provider and the assistant's inbound mail provider have no row on the processor register (`services/platform/ai/src/modules/ai/functions/residency-rule.ts:194-218` names the keys). | Launch item; fails closed | The region check refuses every turn on those channels until each provider is added with its place. |
 | G4 | R9 | The header of `services/academorix/assistant/src/modules/data_lifecycle/actions/thread-retention.action.ts:22-24` says the working-copy window may go up to 365 days; `RETENTION_WINDOWS` caps it at 90. | Wording nit | The code is right; a reader of the comment could think in-app conversations may be kept a year. Comment corrected (ACA-3153). |
-| G5 | R11 | No lawful basis is recorded for the anonymous public help chat, which is on in staging and production. | Privacy (documentation) | A visitor's free text, possibly a child's, reaches a model under no basis this addendum or the 25 Nov one names. For the owner to choose a basis, and counsel to confirm after launch. |
+| G5 | R11 | No lawful basis was recorded for the anonymous public help chat, which is on in staging and production. **Decided 2 Dec 2026 (ACA-3153).** | Privacy (documentation); decided | Owner decision, 2 Dec 2026: **legitimate interest** (answering visitors' questions about the product); counsel confirms after launch. A notice line is shown above the chat before the first question: "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models." The chat's note in the code today is the shorter "Don't share personal details. For anything about a child, contact the academy." (`apps/academorix/landing/src/constants/marketing/content/docs/site.constant.ts:591`); changing it to the owner's wording is a code follow-up, not made here. |
 | G6 | R11 | The header of `services/academorix/assistant/src/modules/help/actions/public-help.action.ts:27-36` says the public help chat is off everywhere; its flag is on in staging and production. | Wording nit | Repeated by the 29 Nov draft of this addendum; corrected here. Comment corrected (ACA-3153). |
 
 **Promotion view (for the CTO).** G1 touches personal data but no child data and no consent, and nothing is
 exposed while the channels are off and refused, so it does not meet the promotion rule today; it becomes a blocker
-for turning any chat channel on for production. G5 is a documentation gap on a running surface that may receive a
-child's words; it does not change what the code does, and is for the owner's choice of basis.
+for turning any chat channel on for production. G5 was a documentation gap on a running surface that may receive a
+child's words; the owner chose the basis on 2 Dec 2026 (legitimate interest, ACA-3153), so it needs no promotion.
 
 **Within 30 days of signing:**
 
@@ -1107,7 +1110,8 @@ switch-on.
    notice do they get?
 10. Does the academy's accepted AI notice (version `2026-11-23.1`) cover the new surfaces, or is a new version, and
     with it a re-ask under decision D3, needed? (ACA-2753 drafts the wording.)
-11. What lawful basis covers the anonymous public help chat (R11, gap G5), given that a visitor may be a child?
+11. Does legitimate interest, the owner's 2 Dec 2026 choice, hold for the anonymous public help chat (R11, gap G5),
+    given that a visitor may be a child and sees only the notice line above the chat? (Counsel confirms after launch.)
 
 ## 18. Sign-off
 

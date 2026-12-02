@@ -342,7 +342,7 @@
         "ar": {
           "path": "packages/academorix/domain/assets/lang/ar/errors.json",
           "entries": 7,
-          "hash": "sha256:e7454e58807917f094c9b2c3fafbad3268b070bd7f1e39ab989cd7b578ba4a84",
+          "hash": "sha256:8d93822d58564bb5a67f66fb9614f6efb53b22db9ad99dcf58c548678f0d0ce5",
           "coverage": 1
         },
         "bn": {

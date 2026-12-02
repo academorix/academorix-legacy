@@ -94,7 +94,9 @@ The CTO provisions the machine (one KS host; 4 vCPU / 16 GB is plenty: see "Size
    `--region eu-west-3 --interim-eu`. `app.env.example` lists the 119 names. The owner
    fills them with **test-mode** values from the staging vault with
    `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging [--region me-south-1 | --region eu-north-1 --interim-eu]` (never a production
-   value; a provider whose parameter is absent stays off). One of them is the cron gateway key
+   value; a provider whose parameter is absent stays off: SSM cannot hold an empty value, so `up.sh` gives every
+   name declared in `src/generated/encore-resources.json` that SSM does not hold the value `""` in `SECRET_JSON`,
+   exactly an empty Encore secret, and prints how many and which names, never a value). One of them is the cron gateway key
    `/academorix/selfhost/staging/secrets/CronGatewayKey`, a value from `openssl rand -hex 32` (32+ letters and
    digits): the app reads it inside `SECRET_JSON` and the scheduler gets it as `CRON_GATEWAY_KEY` (its own tmpfs env
    file), the one value both share. Give the host a read-only AWS principal (its instance role, or a named profile)

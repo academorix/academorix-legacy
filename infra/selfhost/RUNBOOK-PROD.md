@@ -442,8 +442,11 @@ a separate owner decision and gets its own runbook. Until then nothing is copied
   is the default and is not rewritten).
 
   - `/academorix/selfhost/production/secrets/<Name>` for each Encore `secret("Name")`.
-    `encore-resources.json` → `secrets` lists all 119 names. A name left unset makes that
-    feature's `readAppSecret()` see "unset".
+    `encore-resources.json` → `secrets` lists all 119 names. **Absent = off:** SSM cannot hold
+    an empty value, so a secret whose feature is off is simply not placed. `academorix-up` gives
+    every declared name it does not find the value `""` in `SECRET_JSON` (exactly an empty Encore
+    secret), so the app boots and that feature's `readAppSecret()` sees it unset: its provider is
+    off and refuses with "not configured". Never place the text `unset` or a dummy value instead.
   - `/academorix/selfhost/production/secrets/CloudflareTunnelToken`: the token of the
     production-selfhost tunnel (**token mode**, a remotely managed tunnel; the owner places it). It
     is not an Encore secret: `academorix-up` leaves it out of `SECRET_JSON`, writes it into the tmpfs

@@ -362,6 +362,35 @@ export function hostParameterNames(): string[] {
 }
 
 /**
+ * The declared Encore secret names (names only, never a value), checked to be plain identifiers so
+ * they can sit in academorix-up as a single-quoted JSON list.
+ * @throws when a name holds anything but letters and digits, or the list is empty.
+ */
+export function declaredSecretNames(resources: EncoreResources): string[] {
+  const names = [...new Set(resources.secrets.map((s) => s.name))].sort();
+  if (names.length === 0) throw new Error("encore-resources.json declares no secret");
+  for (const n of names)
+    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(n)) throw new Error(`secret name ${n} is not an identifier`);
+  return names;
+}
+
+/**
+ * The SECRET_JSON part of `academorix-up` (ACA-3137 x7, absent secret = OFF). Every SecureString
+ * under `<root>/secrets` becomes one entry (the tunnel token left out), and every DECLARED secret
+ * that SSM does not hold becomes `""`: SSM cannot store an empty value, and a declared secret missing
+ * from SECRET_JSON is "not set" to the Encore runtime (a direct read throws), while `""` is exactly
+ * an empty Encore secret, which every reader (`readAppSecret`) takes as unset, so its provider is
+ * off and refuses. The values stay in the pipe; only the names are on jq's command line.
+ */
+export function secretJsonUp(resources: EncoreResources): string[] {
+  const declared = JSON.stringify(declaredSecretNames(resources));
+  return [
+    `DECLARED='${declared}'`,
+    `SJ=$(aws ssm get-parameters-by-path --region "$REGION" --path "$ROOT/secrets" --with-decryption --recursive --output json | jq -c --argjson d "$DECLARED" '([.Parameters[] | {key: (.Name | split("/") | last), value: .Value} | select(.key != "${TUNNEL_TOKEN_NAME}")] | from_entries) as $s | ($d | map({key: ., value: ""}) | from_entries) + $s')`,
+  ];
+}
+
+/**
  * Sentry for the self-hosted backend (CTO ruling on x4; ADR 0008 and the AGENTS.md PII table: no
  * user, IP, request body, screenshots, view hierarchy or replay; tags are value-free). The DSN is
  * the optional SecureString `<root>/sentry-dsn`, read by NAME; the owner places the value
@@ -497,8 +526,9 @@ export function hostBootstrap(
     "install -d -m 700 /run/academorix",
     "umask 077",
     "ENV=/run/academorix/app.env",
-    // Every Encore secret under <root>/secrets, minus the tunnel token (not an Encore secret).
-    `SJ=$(aws ssm get-parameters-by-path --region "$REGION" --path "$ROOT/secrets" --with-decryption --recursive --output json | jq -c '[.Parameters[] | {key: (.Name | split("/") | last), value: .Value} | select(.key != "${TUNNEL_TOKEN_NAME}")] | from_entries')`,
+    // Every Encore secret under <root>/secrets, minus the tunnel token (not an Encore secret); every
+    // DECLARED secret SSM does not hold is "" (absent = off, {@link secretJsonUp}).
+    ...secretJsonUp(resources),
     `DBP=$(${sm("academorix/selfhost/production/db-app")})`,
     ...cacheVars.map((v) => v.read),
     sentry.read,

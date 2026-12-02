@@ -278,10 +278,10 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 30,
+   "files": 31,
    "source": 4,
    "tests": 0,
-   "lines": 1271,
+   "lines": 1277,
    "database": null,
    "tables": []
   },
@@ -356,10 +356,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 44,
-   "source": 22,
-   "tests": 4,
-   "lines": 6091,
+   "files": 46,
+   "source": 23,
+   "tests": 5,
+   "lines": 6489,
    "database": null,
    "tables": []
   },
@@ -610,7 +610,7 @@
    "files": 116,
    "source": 41,
    "tests": 29,
-   "lines": 11296,
+   "lines": 11300,
    "database": null,
    "tables": []
   },
@@ -1358,7 +1358,7 @@
    "files": 155,
    "source": 67,
    "tests": 66,
-   "lines": 30812,
+   "lines": 30809,
    "database": null,
    "tables": [
     "access_log",
@@ -2631,7 +2631,7 @@
     "files": 312,
     "source": 151,
     "tests": 95,
-    "lines": 52624
+    "lines": 52621
    },
    "community": {
     "files": 165,
@@ -2676,10 +2676,10 @@
     "lines": 2300
    },
    "platform": {
-    "files": 3963,
-    "source": 1951,
-    "tests": 1170,
-    "lines": 588261
+    "files": 3965,
+    "source": 1952,
+    "tests": 1171,
+    "lines": 588663
    },
    "shop": {
     "files": 42,
@@ -2706,10 +2706,10 @@
     "lines": 35192
    },
    "unplaced": {
-    "files": 938,
+    "files": 939,
     "source": 477,
     "tests": 192,
-    "lines": 72972
+    "lines": 72978
    },
    "venue": {
     "files": 352,
@@ -2852,10 +2852,10 @@
     "lines": 83584
    },
    "os:unknown": {
-    "files": 16151,
-    "source": 8041,
-    "tests": 3100,
-    "lines": 2242467
+    "files": 16153,
+    "source": 8042,
+    "tests": 3101,
+    "lines": 2242866
    },
    "os:verification": {
     "files": 61,
@@ -3040,8 +3040,8 @@
     "sites": 111
    },
    "platform": {
-    "links": 160,
-    "sites": 205
+    "links": 159,
+    "sites": 204
    },
    "unplaced": {
     "links": 2,
@@ -115378,7 +115378,7 @@
    "linksIn": 92,
    "sitesIn": 207,
    "shellIn": 0,
-   "kernelOut": 160,
+   "kernelOut": 159,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-care.seeder.ts:105",

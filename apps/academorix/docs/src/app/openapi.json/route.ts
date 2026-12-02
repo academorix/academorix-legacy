@@ -1,6 +1,6 @@
 // /openapi.json (ACA-2743): the public API's OpenAPI 3.1 document with its MCP and OAuth guide.
 
-import doc from "@/src/constants/openapi.public.generated.json";
+import doc from "@/src/content/api/openapi.public.generated.json";
 
 /** Written by `pnpm academorix gen openapi` at the repository root; a change ships with a deploy. */
 export const dynamic = "force-static";

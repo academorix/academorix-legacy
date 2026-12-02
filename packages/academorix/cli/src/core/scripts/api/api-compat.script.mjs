@@ -29,7 +29,7 @@
 //   endpoint-renamed        (warn) same method and path, new name: the generated client changes
 //   permission-changed      (warn) the permission an endpoint requires changed
 //
-// The public API (ACA-2743, apps/academorix/docs/src/internal/api/openapi.public.json, written by
+// The public API (ACA-2743, apps/academorix/docs/src/content/api/openapi.public.generated.json, written by
 // packages/academorix/cli/src/core/scripts/deploy/openapi.mjs) is a promise to outside developers,
 // so when the base has that document:
 //
@@ -54,7 +54,9 @@ const INVENTORY = "apps/e2e/src/__tests__/api/inventory.json";
 const CATALOGUE = "apps/academorix/docs/src/internal/api/actions.json";
 export const BASELINE = "apps/academorix/docs/src/internal/api/baseline/release.json";
 /** The public OpenAPI document (ACA-2743, scripts/deploy/openapi.mjs). */
-export const PUBLIC_OPENAPI = "apps/academorix/docs/src/internal/api/openapi.public.json";
+export const PUBLIC_OPENAPI = "apps/academorix/docs/src/content/api/openapi.public.generated.json";
+/** Where the document was committed before it left src/internal; a baseline cut in between still holds it here. */
+export const LEGACY_PUBLIC_OPENAPI = "apps/academorix/docs/src/internal/api/openapi.public.json";
 
 const keyOf = (e) => `${e.service}.${e.endpoint}`;
 const wireOf = (e) => `${e.methods.join(",")} ${e.path}`;
@@ -484,7 +486,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exit(2);
     }
     baseCatalogueText = gitShow(ref, CATALOGUE);
-    basePublicText = gitShow(ref, PUBLIC_OPENAPI);
+    basePublicText = gitShow(ref, PUBLIC_OPENAPI) ?? gitShow(ref, LEGACY_PUBLIC_OPENAPI);
     label = ref;
   }
   const headCataloguePath = join(root, CATALOGUE);

@@ -10,7 +10,7 @@ import {
   buildFromDisk,
   buildOpenApi,
   components,
-  DOCS_COPY_PATH,
+  GUIDE_PATH,
   ENCORE_ERRORS,
   fieldSchemas,
   GENERAL_ERROR_CODES,
@@ -326,7 +326,7 @@ test("the hosts and MCP versions match the code they come from", () => {
 
 const committed = readJson(OPENAPI_PATH);
 
-test("the committed document and the Help Centre's copy are current", async () => {
+test("the committed document is current and holds nothing from src/internal", async () => {
   const { doc, errors } = await buildFromDisk(root);
   assert.deepEqual(errors, [], "a row marked public is refused");
   const out = render(doc);
@@ -335,11 +335,10 @@ test("the committed document and the Help Centre's copy are current", async () =
     out,
     `${OPENAPI_PATH} is stale: pnpm academorix gen openapi`,
   );
-  assert.equal(
-    readFileSync(join(root, DOCS_COPY_PATH), "utf8"),
-    out,
-    `${DOCS_COPY_PATH} is stale: pnpm academorix gen openapi`,
-  );
+  // ACA-2743: the document and its guide are public files; no internal path may be named in the output.
+  assert.ok(!OPENAPI_PATH.includes("/src/internal/"), OPENAPI_PATH);
+  assert.ok(!GUIDE_PATH.includes("/src/internal/"), GUIDE_PATH);
+  assert.ok(!out.includes("src/internal"), "the document names a src/internal path");
   assert.ok(doc.info.description.includes("## Connecting an AI assistant: MCP and OAuth"));
 });
 

@@ -456,5 +456,12 @@ test("public API: a warning about a published endpoint becomes an error, others 
     escalatePublic(findings, publicDoc([["things.other", "get", "/other"]])).map((f) => f.severity),
     ["warn"],
   );
-  assert.equal(PUBLIC_OPENAPI, "apps/academorix/docs/src/internal/api/openapi.public.json");
+  assert.equal(
+    PUBLIC_OPENAPI,
+    "apps/academorix/docs/src/content/api/openapi.public.generated.json",
+  );
+  assert.ok(
+    !PUBLIC_OPENAPI.includes("/src/internal/"),
+    "the public document stays out of src/internal",
+  );
 });

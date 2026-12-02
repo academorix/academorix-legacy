@@ -92,7 +92,7 @@ export interface ActionMeta {
   /**
    * Listed in the public API (ACA-2743): `pnpm academorix gen openapi`
    * (packages/academorix/cli/src/core/scripts/deploy/openapi.mjs) writes an OpenAPI 3.1 operation
-   * for it into apps/academorix/docs/src/internal/api/openapi.public.json, which the Help Centre
+   * for it into apps/academorix/docs/src/content/api/openapi.public.generated.json, which the Help Centre
    * serves at /openapi.json, and `pnpm academorix api compat` then refuses its removal or a change
    * of its method, path or authentication. The generator refuses the mark on an internal, operator
    * or sensitive endpoint, a special-category service, a never-line of the safety lines, an L4 or

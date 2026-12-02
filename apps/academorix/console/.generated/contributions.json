@@ -13,6 +13,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "assistant",
+      "product": "academorix",
+      "module": "assistant",
+      "source": "apps/academorix/console/src/modules/assistant/assistant.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "organization.sso",
       "product": "academorix",
       "module": "organization",

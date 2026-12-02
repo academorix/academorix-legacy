@@ -54,8 +54,8 @@ const { defineLocales } =
   await import("../../../../../packages/figentra/i18n/src/core/define-locales.ts");
 const { looksLegal, parseLegalReview } =
   await import("../../../../../packages/figentra/i18n/src/core/check/legal-detector.ts");
-const L = await import(`${C}/legal-strings.ts`);
-const T = await import(`${C}/legal-text.ts`);
+const L = await import(`${C}/legal-strings.constant.ts`);
+const T = await import(`${C}/legal-text.constant.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.constant.ts`);
 const { NO_TRANSLATION, dictionaryFor, isLegalDraft } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
@@ -488,7 +488,7 @@ function consentBlock(file) {
 }
 
 const require = createRequire(import.meta.url);
-const W = await import(`${C}/legal-words.ts`);
+const W = await import(`${C}/legal-words.constant.ts`);
 const { Checkbox } = await import("@heroui/react");
 /** The locale the stubbed site copy provider hands `legal-lang.tsx`. */
 let pageLocale = "en";

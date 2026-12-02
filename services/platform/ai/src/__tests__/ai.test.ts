@@ -29,6 +29,11 @@ import {
   flagEnvForTest,
   flagStoreUnreachableForTest,
 } from "../../../config/src/modules/flags/services/store.service";
+import { athleteDataGateForFile } from "./test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: on, so the academy's own Claude API choice carries athlete data as these cases expect.
+athleteDataGateForFile(true);
 
 /*
  * The engine (api.ts): off until an admin turns it on, settings need settings.tenant.edit,

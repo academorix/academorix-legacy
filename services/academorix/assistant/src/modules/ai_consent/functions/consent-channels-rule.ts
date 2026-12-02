@@ -30,7 +30,7 @@ import type { AssistantChannel } from "./security/channel-rules";
  *   - Children: a child's data reaches a channel only with the academy's AI switch on and the
  *     child's guardian AI consent; every other child is only counted.
  *   - Channel transcripts are kept 90 days at most, whatever the platform's working-copy window
- *     says (it may be set up to 365 days for in-app threads).
+ *     says (that window is itself capped at 90 days, `RETENTION_WINDOWS`; ACA-2752 gap G4).
  *   - The kill switches (ACA-2746, `policy/limits-rule.ts`): the platform's `ai.engine`, the
  *     academy's AI switch and the channel's switch answer with the same fixed words as on every
  *     other AI surface (`AI_KILL_MESSAGE`); the link is the grant (unlink is its revoke).

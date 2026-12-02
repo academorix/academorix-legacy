@@ -325,6 +325,7 @@ export type AddOnId =
   | "identity_checks"
   | "background_checks"
   | "wearables"
+  | "planner"
   | "sms_sender_ae"
   | "sms_sender_sa"
   | "shop"
@@ -676,6 +677,21 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
       enterprise: inc(100, same(300, 85)),
     },
     unitMeter: "wearables.connected_athletes",
+  }),
+  // Planner by Academorix (ACA-1332, ACA-1334): included at no extra charge on every plan from Starter
+  // up (CTO ruling 2 Dec, delegated by the owner). There is NO Planner price: every cell is `inc()`
+  // with no amount, `rule` is null and no Stripe price or meter exists for it, so nothing can bill
+  // it. It is `live`, so the app gate admits it through the plan (`appIncludedInPlan`); an academy
+  // that already holds it (an Ops grant in `tenant_add_ons`) keeps its row and keeps working.
+  planner: addOn({
+    id: "planner",
+    name: "Planner by Academorix",
+    kind: "feature",
+    billing: "plan_interval",
+    minimumPlan: "starter",
+    perPlan: { starter: inc(), pro: inc(), business: inc(), enterprise: inc() },
+    onDowngrade: "end_at_period_end",
+    rule: null,
   }),
   // D4: Live (owner, ACA-1542) but with no amount until a UAE aggregator / Unifonic quote arrives:
   // `contract` on every plan = price on request, never an invented price.

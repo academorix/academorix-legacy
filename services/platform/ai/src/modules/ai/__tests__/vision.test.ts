@@ -12,6 +12,11 @@ import { AiUsageRow } from "../../../database/entities/entities";
 import { fakeAi } from "../../../__tests__/fake-ai";
 import { IMAGE_NOT_READ_SYSTEM, type AiImageInput } from "../functions/image-input.function";
 import { getOrm } from "../../../database/orm";
+import { athleteDataGateForFile } from "../../../__tests__/test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: off (production's state); these academies chose Bedrock, so it changes no route here.
+athleteDataGateForFile(false);
 
 /*
  * Images through the engine (ACA-2616 r2, Idris r2 + addendum), with the REAL Mantle SDK over its

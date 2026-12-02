@@ -20,6 +20,11 @@ import {
   qualityModesChange,
   qualityModesView,
 } from "../functions/quality-modes";
+import { athleteDataGateForFile } from "../../../__tests__/test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: off (production's state); these academies chose Bedrock, so it changes no route here.
+athleteDataGateForFile(false);
 
 /*
  * Assistant quality as named modes (AI-L7, ACA-1515) through the real endpoints and the Mantle

@@ -5,6 +5,9 @@
  * below are what those `Band`s drew (taken from the served pages before the change, attribute
  * order included); the props are the ones the call sites pass. Section is loaded from its source
  * with `typescript.transpileModule` (no build step), the parts it does not draw here are stubs.
+ *
+ * Since the top stack reads the tone under it (shell/top-stack.tsx), a night section also draws
+ * `data-tone="dark"`; the expected strings carry it, the rest of the markup is as it was.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -85,7 +88,7 @@ describe("Section: the six replaced Bands draw the markup they drew", () => {
   it("trust: always named by its heading, tone and tight", () => {
     assert.equal(
       draw({ ...TRUST, id: "a", tone: "night" }),
-      '<section aria-labelledby="a-heading" class="ld-sec dark ld-band" id="a"><div class="ld-wrap">X</div></section>',
+      '<section aria-labelledby="a-heading" class="ld-sec dark ld-band" data-tone="dark" id="a"><div class="ld-wrap">X</div></section>',
     );
     assert.equal(
       draw({ ...TRUST, id: "a", tight: true, tone: "muted" }),
@@ -156,12 +159,41 @@ describe("Section: the six replaced Bands draw the markup they drew", () => {
   it("modules: the night section is the page's inverse stage, with no tone class", () => {
     assert.equal(
       draw({ ...MODULES, section: { _key: "k", anchor: "a", title: "T", tone: "night" } }),
-      '<section aria-labelledby="a-heading" id="a" class="ld-band dark ld-sec mod-sec mod-anchor" data-ld-stage="inverse"><div class="ld-wrap relative">X</div></section>',
+      '<section aria-labelledby="a-heading" data-tone="dark" id="a" class="ld-band dark ld-sec mod-sec mod-anchor" data-ld-stage="inverse"><div class="ld-wrap relative">X</div></section>',
     );
     // without a frame the night tone is the plain dark band (tours-grow and tours-run)
     assert.equal(
       draw({ ...GROW, section: { _key: "k", anchor: "a", title: "T", tone: "night" } }),
-      '<section aria-labelledby="a-heading" class="ld-sec mod-sec tg-sec mod-anchor dark ld-band" id="a"><div class="ld-wrap relative">X</div></section>',
+      '<section aria-labelledby="a-heading" class="ld-sec mod-sec tg-sec mod-anchor dark ld-band" data-tone="dark" id="a"><div class="ld-wrap relative">X</div></section>',
+    );
+  });
+
+  it("a held inverse stage stays Night and marks itself; a free one is unchanged (ACA-2821)", () => {
+    // drawn on the server (no page theme yet): Night either way, the hold only adds its mark
+    assert.equal(
+      renderToStaticMarkup(h(InverseStage, { id: "s" }, "X")),
+      '<section id="s" class="ld-band dark" data-ld-stage="inverse" data-tone="dark">X</section>',
+    );
+    assert.equal(
+      renderToStaticMarkup(h(InverseStage, { id: "s", hold: true }, "X")),
+      '<section id="s" class="ld-band dark" data-ld-hold="" data-ld-stage="inverse" data-tone="dark">X</section>',
+    );
+    // on a dark page a held stage never turns to Paper: the flip is read only when it is not held
+    const src = readFileSync(
+      resolve(root, "src", "components", "land", "kit", "inverse-stage.tsx"),
+      "utf8",
+    );
+    assert.match(src, /const dark = hold \? false : pageDark;/);
+    // the Enterprise stage holds Night, and the dark page draws it as a lifted panel, not a Paper box
+    const parts = readFileSync(
+      resolve(root, "src", "components", "land", "sections", "orgs", "parts.tsx"),
+      "utf8",
+    );
+    assert.match(parts, /<InverseStage \{\.\.\.props\} hold>/);
+    const orgs = readFileSync(resolve(root, "src", "styles", "land", "orgs.css"), "utf8");
+    assert.match(
+      orgs,
+      /:root:is\(\.dark, \[data-theme="dark"\]\) \.en-stage\[data-ld-hold\] \{\s*background: var\(--surface\);\s*border: 1px solid var\(--border\);/,
     );
   });
 
@@ -340,7 +372,7 @@ describe("Section: the hand-built sections replaced in batch 1 draw the markup t
         tone: "night",
         wrapClassName: wrap,
       }),
-      `<section aria-labelledby="b-heading" class="ld-sec tight dark ld-band" id="b"><div class="ld-wrap ${wrap}">X</div></section>`,
+      `<section aria-labelledby="b-heading" class="ld-sec tight dark ld-band" data-tone="dark" id="b"><div class="ld-wrap ${wrap}">X</div></section>`,
     );
     assert.equal(
       draw({ ...PLAIN, id: "b", labelledBy: "b-heading", tight: true, tone: "muted" }),
@@ -388,7 +420,7 @@ describe("Section: the hand-built sections replaced in batch 1 draw the markup t
         tone: "night",
         wrapClassName: "csl-row csl-flip",
       }),
-      '<section aria-labelledby="r-heading" class="ld-sec tight dark ld-band" id="r"><div class="ld-wrap csl-row csl-flip">X</div></section>',
+      '<section aria-labelledby="r-heading" class="ld-sec tight dark ld-band" data-tone="dark" id="r"><div class="ld-wrap csl-row csl-flip">X</div></section>',
     );
   });
 });
@@ -412,7 +444,7 @@ describe("Section: the hand-built sections replaced in batch 2 draw the markup t
         tone: "night",
         wrapClassName: "home-cap-os",
       }),
-      '<section aria-labelledby="os-heading" class="ld-sec tight dark ld-band" id="os"><div class="ld-wrap home-cap-os">X</div></section>',
+      '<section aria-labelledby="os-heading" class="ld-sec tight dark ld-band" data-tone="dark" id="os"><div class="ld-wrap home-cap-os">X</div></section>',
     );
   });
 

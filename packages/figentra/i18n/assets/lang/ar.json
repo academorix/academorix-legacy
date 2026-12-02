@@ -2947,7 +2947,7 @@
   "console.assistant.settings.retention.title": "مدة الاحتفاظ بالطلبات",
   "console.assistant.settings.retention.claudeApi": "تحتفظ Claude API (من Anthropic) بالطلبات طوال مدة الاحتفاظ المعتادة لديها.",
   "console.assistant.settings.retention.amazonBedrock": "لا تمرّر Amazon Bedrock الطلبات إلى الشركة المطوِّرة للنموذج.",
-  "console.assistant.settings.retention.athleteData": "تعمل الطلبات التي تستخدم معلومات الرياضيين عبر Amazon Bedrock. وعندما لا تكون متاحة تُرفض هذه الطلبات، ما لم تكن أكاديميتك قد اختارت Claude API.",
+  "console.assistant.settings.retention.athleteData": "تعمل الطلبات التي تستخدم معلومات الرياضيين عبر Amazon Bedrock. وعندما لا تكون متاحة تُرفض هذه الطلبات.",
   "console.assistant.settings.retention.subProcessors": "قائمة المعالِجين الفرعيين",
   "console.myProfile.website.description": "يمكن لأكاديميتك عرض مدربيها على موقعها الإلكتروني العام. أنت من يقرر ظهورك.",
   "console.myProfile.website.loading": "جارٍ تحميل إجابتك بشأن الموقع",

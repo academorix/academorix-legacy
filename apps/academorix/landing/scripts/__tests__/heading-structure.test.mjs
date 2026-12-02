@@ -103,7 +103,7 @@ const ALT_EMPTY = {
   },
   "src/components/land/sections/tours-run/run.tsx": { n: 1, why: "avatars beside the row's names" },
   "src/components/land/shell/mega-panel.tsx": { n: 2, why: "menu thumbnails beside the link text" },
-  "src/components/pay/pay-route.tsx": { n: 1, why: "the academy crest beside the academy name" },
+  "src/components/pay/pay-open.tsx": { n: 1, why: "the academy crest beside the academy name" },
 };
 
 /* --------------------------------------------------------------------------------- the reader */
@@ -209,7 +209,16 @@ function registryComponents() {
         walkRegistry(hit.file, t.text, seen);
       } else if (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) {
         const key = p.name.text;
-        const v = ts.isShorthandPropertyAssignment(p) ? p.name : unwrap(p.initializer);
+        let v = ts.isShorthandPropertyAssignment(p) ? p.name : unwrap(p.initializer);
+        // `renderer(Component)` (the apps area's typed cast helper) is the component itself
+        if (
+          ts.isCallExpression(v) &&
+          ts.isIdentifier(v.expression) &&
+          v.expression.text === "renderer" &&
+          v.arguments.length === 1 &&
+          ts.isIdentifier(v.arguments[0])
+        )
+          v = v.arguments[0];
         if (ts.isIdentifier(v)) {
           const c = resolveName(hit.file, v.text);
           assert.ok(c, `registry: ${key} → ${v.text} not found from ${rel(hit.file)}`);

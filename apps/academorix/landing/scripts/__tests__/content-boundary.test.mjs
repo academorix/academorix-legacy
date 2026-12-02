@@ -10,7 +10,9 @@
  * test exists to prevent (the home pricing teaser read prices from `content/docs/pricing`).
  *
  * Allowed importers: files inside `lib/marketing/content/`, tests (the snapshot exists for them) and the Studio seed
- * (`apps/academorix/cms/scripts/seed.ts`, `case-study-drafts.ts`). Run: `pnpm --filter @academorix/landing test`.
+ * (`apps/academorix/cms/scripts/seed.ts`, `case-study-drafts.ts`, `republish-legal-from-repo.ts`: it builds the
+ * dataset's legal documents from the snapshot, the same job as the seed, and writes only through the owner's Studio login).
+ * Run: `pnpm --filter @academorix/landing test`.
  */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -34,6 +36,7 @@ const CONTENT_DIR = join(WEB, "src", "constants", "marketing", "content") + sep;
 const ALLOWED = new Set([
   resolve(APPS, "cms", "scripts", "seed.ts"),
   resolve(APPS, "cms", "scripts", "case-study-drafts.ts"),
+  resolve(APPS, "cms", "scripts", "republish-legal-from-repo.ts"),
 ]);
 
 /** `content/local`, `content/docs/…`, `content/navigation`, `content/ar/…`, `content/ru/…`, `content/library/…` — by alias or relative path. */

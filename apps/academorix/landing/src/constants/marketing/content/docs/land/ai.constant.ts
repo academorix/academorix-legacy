@@ -26,8 +26,10 @@ import {
   SIDEKICK_PACK_IDS,
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
+  isAddOnComing,
   type AcademyPlanId,
 } from "../../../../../functions/marketing/plan-facts.function";
+import { comingStatusOf } from "../../../../../functions/marketing/addon-coming.function";
 
 import { price as priceToken } from "../../../prices/tokens.constant";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
@@ -46,6 +48,11 @@ const n = (v: number) => v.toLocaleString("en-US");
 const credits = (p: AcademyPlanId) => planValue(`${p}.ai_credits`);
 /** Footage hours a month: videos × the minutes one video covers (price book D5). */
 const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
+/**
+ * Video analysis is Coming while the price book says so (ACA-3144, CTO 2 Dec): the plans' footage
+ * hours stay listed, with the Coming chip, and the Vision chapter carries it too.
+ */
+const VIDEO_COMING = isAddOnComing("video_analysis");
 const planPrice = (p: AcademyPlanId) =>
   `${ACADEMY_PLANS[p].priceFrom ? "from " : ""}${priceToken(`plan.${p}.month`)}`;
 
@@ -424,6 +431,7 @@ export const DOCS: AnyDoc[] = [
             anchor: "vision",
             number: "04",
             label: "Vision",
+            ...comingStatusOf("video_analysis"),
             time: "Saturday, 10:30",
             title: "Saturday's match, read from the video",
             titleMark: "the video",
@@ -495,7 +503,9 @@ export const DOCS: AnyDoc[] = [
                 scene: "controls-credits",
                 specs: [
                   "{credits.trial} credits during the free trial",
-                  "Match video: {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan",
+                  VIDEO_COMING
+                    ? "Coming: match video, with {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan"
+                    : "Match video: {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan",
                   "Alerts at 80% and 100%, in the app and by email",
                   "A monthly cap for the academy, and one for each member",
                   "Unused credits do not roll over",
@@ -842,7 +852,7 @@ export const DOCS: AnyDoc[] = [
           { label: "AI credits a month", strong: true, values: ACADEMY_PLAN_IDS.map(credits) },
           {
             label: "Video hours a month",
-            status: "beta",
+            status: VIDEO_COMING ? "coming" : "beta",
             strong: true,
             values: ACADEMY_PLAN_IDS.map(hours),
           },

@@ -8,9 +8,11 @@
  *                `season` covers `season.plan`), else the tier the product asked for ("small" or
  *                "fast" → fast, "deep" → deep), else main. The tier's model is the operator's
  *                `ai.model.<tier>` flag, checked against the tier's allow-list (bedrock-policy.ts).
- *   Claude API   today's behaviour, unchanged: the product's own tier ("small" → the small model
- *                `ai.anthropic.smallModel`), everything else on `ai.anthropic.model`. The map is
- *                not applied there (moving Claude API calls to Haiku is an owner decision).
+ *   Claude API   the same `TIER_MAP` (owner decision, 2 Dec 2026, ACA-2554: the model map applies
+ *                to both providers; the Claude API is the platform default and Bedrock its mapped
+ *                fallback route), else the product's own tier. The Claude API has two models:
+ *                fast → the small model `ai.anthropic.smallModel`; main and deep →
+ *                `ai.anthropic.model` (there is no deep Claude API model).
  *
  * Deep and fast run only while the operator's `ai.routing.smallModel` flag is on; off, every text
  * call runs on the main model exactly as before (api.ts `routedModel`). The vision tier does not
@@ -147,19 +149,21 @@ export const bedrockCallTier = (
 ): ModelTier =>
   hasImages ? "vision" : (qualityModeTier(capability, mode) ?? bedrockTierFor(capability, asked));
 
-/** A Claude API call's tier: the product's own (main or fast; there is no deep Claude API model). */
+/** A Claude API call's tier from a tier name: fast stays fast; main and deep are main there. */
 export const anthropicTierFor = (asked: unknown): TextModelTier =>
   tierOf(asked) === "fast" ? "fast" : "main";
 
 /**
- * A Claude API call's tier with the Assistant's quality mode (ACA-1515): the mode's tier on its
- * capability, else the product's own; deep (Smart) is main there.
+ * A Claude API call's tier (ACA-2554: the tier map applies to both providers): the Assistant's
+ * quality mode on its capability (ACA-1515), else the capability's mapped tier (`TIER_MAP`, as on
+ * Bedrock), else the product's own; deep (a planning capability, or Smart) is main there.
  */
 export const anthropicCallTier = (
   capability: string | null | undefined,
   asked: unknown,
   mode: AssistantQualityMode | null = null,
-): TextModelTier => anthropicTierFor(qualityModeTier(capability, mode) ?? asked);
+): TextModelTier =>
+  anthropicTierFor(qualityModeTier(capability, mode) ?? mappedTier(capability) ?? asked);
 
 /** Lowercase letters, digits, dots, dashes, colons (Claude API model ids). */
 const MODEL_ID = /^[a-z0-9][a-z0-9.:-]{2,99}$/;

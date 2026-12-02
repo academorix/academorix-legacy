@@ -4,5 +4,6 @@
   "safety_pickup_code_not_allowed": "Não é possível emitir um código de retirada para esta pessoa. Fale com a academia.",
   "safety_pickup_code_unavailable": "Não é possível emitir códigos de retirada agora. Tente de novo em um minuto.",
   "safety_consent_age_unreadable": "Não foi possível verificar agora quem decide este consentimento. Tente de novo em instantes.",
-  "wearables_consent_age_unreadable": "Não foi possível verificar agora quem decide este consentimento. Tente de novo em instantes."
+  "wearables_consent_age_unreadable": "Não foi possível verificar agora quem decide este consentimento. Tente de novo em instantes.",
+  "ai_athlete_data_needs_bedrock": "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock."
 }

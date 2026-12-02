@@ -137,8 +137,12 @@ until credits are added; credits shown under every reply.
 
 The owner accepted the credit prices and split AI into two allowances (AI-OWNER-DECISIONS items 3
 and 7). Decision 5's flat 1,000 becomes per plan — trial 300, Starter 500, Pro 1,000, Business
-3,000, Enterprise 10,000 — and an operator can raise one academy's figure
-(`ai.credits.contractAllowance`, never lowers it). A second pool, **Video Analytics**, is metered in
+2,000, Enterprise 6,000 — and an operator can raise one academy's figure
+(`ai.credits.contractAllowance`, never lowers it). Corrected 2 Dec 2026 (ACA-804, CTO ruling): this
+amendment first said Business 3,000 and Enterprise 10,000, as the credits proposal did. The owner's
+decision D3 (15 Nov 2026) replaced them with 2,000 and 6,000, which the code (`AI_TOKEN_CREDITS_PER_MONTH`)
+and the pricing sheet use; the proposal was outdated, not the code. A subscription pinned before
+price-book version 4 keeps 3,000 and 10,000 (`AI_TOKEN_CREDITS_BEFORE_V4`). A second pool, **Video Analytics**, is metered in
 videos, not credits: one video = up to 120 minutes of footage; a job's videos are reserved when it
 is accepted, settled when it finishes and given back when it fails or is cancelled (`ai_video_usage`,
 ai migration 7), with the same order of checks (academy cap → plan allowance → purchased packs, oldest

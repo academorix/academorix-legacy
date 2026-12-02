@@ -82,10 +82,6 @@ for (const amounts of Object.values(TABLE))
  */
 const SAMPLES = [
   [
-    /^page:add-on-shop\.sections\[(0|2)\]/,
-    "an invented academy's shop products and member prices, and their alt text",
-  ],
-  [
     /\.(alt|kitAlt)$/,
     "alt text of a product frame: it describes the frame's invented sample figures",
     "strict",
@@ -413,6 +409,11 @@ SAMPLE_LITERALS.add("USD 100");
 // A stale key of the twelve asset dictionaries: Workforce no longer draws a kit room (owner, 16 Nov, D2:
 // inventory is core). Delete this line when the translation run rebuilds public/i18n without it.
 SAMPLE_LITERALS.add("AED 96.00");
+// Stale keys of the twelve asset dictionaries: the Shop page's sample shelf priced its kit (AED 140.00,
+// members AED 95.00, a water bottle at AED 35.00) until Shop read Coming (ACA-3144: a page of an
+// add-on not on sale names no amount). The English page no longer has them, so no visitor sees them.
+// Delete these lines when the translation run rebuilds public/i18n without those keys.
+for (const stale of ["AED 140.00", "AED 95.00", "AED 35.00"]) SAMPLE_LITERALS.add(stale);
 const literalOutsideSamples = (text) =>
   literals(text).filter((l) => !SAMPLE_LITERALS.has(l.text.replace(/ /g, " ")));
 

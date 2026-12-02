@@ -4,8 +4,9 @@
  * flag of a country and a part of a product screen cut by its card (`EntPart`). The page follows
  * the visitor's theme (Light / Dark / System, ACA-2328; it was one of the "two dark pages" of the
  * 15 Nov rule): no band forces a tone, except the one inverse stage, the product screens under the
- * hero (PAGE-TYPES 18: Night on a light page, Paper on a dark page). Styles:
- * src/styles/land/orgs.css (`en-*`).
+ * hero: Night on a light page, and Night on a dark page too, as a lifted panel with a hairline
+ * (it held Paper on a dark page until ACA-2821: a bright box with mixed-theme screens inside).
+ * Styles: src/styles/land/orgs.css (`en-*`).
  */
 import { Clock, Flask } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -25,7 +26,8 @@ import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 /**
  * One band of the page, in the visitor's theme, full width; `raised` takes the one raised band
  * colour. `inverse` makes it the page's one inverse stage instead: the kit's `InverseStage`, a
- * panel in the opposite tone (`en-stage`, not `en-band`: land.css 0d draws panels, never bands).
+ * Night panel in both themes (`hold`; `en-stage`, not `en-band`: land.css 0d draws panels, never
+ * bands).
  */
 export function EntSec({
   id,
@@ -67,7 +69,9 @@ export function EntSec({
   };
   const inner = <div className="ld-wrap">{children}</div>;
   return inverse ? (
-    <InverseStage {...props}>{inner}</InverseStage>
+    <InverseStage {...props} hold>
+      {inner}
+    </InverseStage>
   ) : (
     <section {...props}>{inner}</section>
   );

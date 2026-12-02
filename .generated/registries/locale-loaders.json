@@ -25,6 +25,26 @@
           }
         },
         {
+          "id": "academorix.assistant",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/assistant.json",
+            "bn": "apps/academorix/console/assets/lang/bn/assistant.json",
+            "de": "apps/academorix/console/assets/lang/de/assistant.json",
+            "en": "apps/academorix/console/assets/lang/en/assistant.json",
+            "es": "apps/academorix/console/assets/lang/es/assistant.json",
+            "fa": "apps/academorix/console/assets/lang/fa/assistant.json",
+            "fil": "apps/academorix/console/assets/lang/fil/assistant.json",
+            "fr": "apps/academorix/console/assets/lang/fr/assistant.json",
+            "hi": "apps/academorix/console/assets/lang/hi/assistant.json",
+            "ml": "apps/academorix/console/assets/lang/ml/assistant.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/assistant.json",
+            "ru": "apps/academorix/console/assets/lang/ru/assistant.json",
+            "tr": "apps/academorix/console/assets/lang/tr/assistant.json",
+            "ur": "apps/academorix/console/assets/lang/ur/assistant.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/assistant.json"
+          }
+        },
+        {
           "id": "academorix.errors",
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
@@ -224,6 +244,26 @@
           }
         },
         {
+          "id": "academorix.flags",
+          "files": {
+            "ar": "apps/academorix/ops/assets/lang/ar/flags.json",
+            "bn": "apps/academorix/ops/assets/lang/bn/flags.json",
+            "de": "apps/academorix/ops/assets/lang/de/flags.json",
+            "en": "apps/academorix/ops/assets/lang/en/flags.json",
+            "es": "apps/academorix/ops/assets/lang/es/flags.json",
+            "fa": "apps/academorix/ops/assets/lang/fa/flags.json",
+            "fil": "apps/academorix/ops/assets/lang/fil/flags.json",
+            "fr": "apps/academorix/ops/assets/lang/fr/flags.json",
+            "hi": "apps/academorix/ops/assets/lang/hi/flags.json",
+            "ml": "apps/academorix/ops/assets/lang/ml/flags.json",
+            "pt-BR": "apps/academorix/ops/assets/lang/pt-BR/flags.json",
+            "ru": "apps/academorix/ops/assets/lang/ru/flags.json",
+            "tr": "apps/academorix/ops/assets/lang/tr/flags.json",
+            "ur": "apps/academorix/ops/assets/lang/ur/flags.json",
+            "zh-Hans": "apps/academorix/ops/assets/lang/zh-Hans/flags.json"
+          }
+        },
+        {
           "id": "platform.common",
           "files": {
             "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
@@ -343,6 +383,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/account.json",
             "ur": "apps/academorix/console/assets/lang/ur/account.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/account.json"
+          }
+        },
+        {
+          "id": "academorix.assistant",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/assistant.json",
+            "bn": "apps/academorix/console/assets/lang/bn/assistant.json",
+            "de": "apps/academorix/console/assets/lang/de/assistant.json",
+            "en": "apps/academorix/console/assets/lang/en/assistant.json",
+            "es": "apps/academorix/console/assets/lang/es/assistant.json",
+            "fa": "apps/academorix/console/assets/lang/fa/assistant.json",
+            "fil": "apps/academorix/console/assets/lang/fil/assistant.json",
+            "fr": "apps/academorix/console/assets/lang/fr/assistant.json",
+            "hi": "apps/academorix/console/assets/lang/hi/assistant.json",
+            "ml": "apps/academorix/console/assets/lang/ml/assistant.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/assistant.json",
+            "ru": "apps/academorix/console/assets/lang/ru/assistant.json",
+            "tr": "apps/academorix/console/assets/lang/tr/assistant.json",
+            "ur": "apps/academorix/console/assets/lang/ur/assistant.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/assistant.json"
           }
         },
         {

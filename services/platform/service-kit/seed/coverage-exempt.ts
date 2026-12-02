@@ -89,6 +89,37 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "the Doha face-blur pass (ADR 0073 phase B) is made only before a GPU job reads a stored file; the demo top-up analyses its one match on the local fake runner, which never blurs or starts a GPU job",
   ),
   ...videoTables(
+    ["video_match_periods", "video_period_metrics"],
+    "match data from the real runner (flag video.analysis.matchData, off in production until the Vision pilot); the top-up's local fake runner result does not write it (TOP_UP_FILLED_TABLES lists what it does)",
+  ),
+  ...videoTables(
+    ["video_tags", "video_tag_marks", "video_playlists", "video_playlist_items"],
+    "a coach's own tags and playlists on an analysed match (flag video.analysis.matchData); the demo top-up makes none",
+  ),
+  ...videoTables(
+    [
+      "video_agg_player_match",
+      "video_agg_player_window",
+      "video_agg_season",
+      "video_agg_team_match",
+      "video_network_metrics",
+      "video_pass_edges",
+      "video_search_entries",
+      "video_together_edges",
+      "video_tracking_stores",
+      "video_window_metrics",
+    ],
+    "the Vision data platform (flag video.analysis.dataPlatform, off in production): written only by a tracking job on the Doha CPU runner or by the match-data recompute behind it; the demo top-up runs the local fake runner and starts neither",
+  ),
+  ...videoTables(
+    ["video_season_reels", "video_season_reel_consents"],
+    "the season-in-review reel (flag video.seasonReel) is made for a family from approved highlight reels and a guardian's own decision; not part of the demo",
+  ),
+  ...videoTables(
+    ["video_match_notes"],
+    "a coach's spoken match note (flag video.matchNote, off everywhere): a recording in a private file slot; the demo has no audio",
+  ),
+  ...videoTables(
     [
       "video_trial_sessions",
       "video_trial_tracks",

@@ -587,6 +587,17 @@ describe("tools/list per caller", () => {
     }
   });
 
+  it("my_goals is an in-app tool only: never listed, never callable, whatever the grant (ACA-3133)", async () => {
+    const every = [...AI_CONNECTOR_SCOPES, ...Object.values(MCP_AGENT_TOOL_SCOPE)];
+    for (const who of [A.guardian, A.coach, A.owner]) {
+      grant = live(who, every);
+      expect(names(resultOf(await rpc("tools/list")), "tools")).not.toContain("my_goals");
+      const r = await rpc("tools/call", { name: "my_goals", arguments: {} });
+      expect(r.body).not.toContain("structuredContent");
+      expect(errorOf(r).code).toBe(-32602);
+    }
+  });
+
   it("each billing tool's scope is the domain's connector scope", () => {
     for (const t of MCP_TOOLS)
       expect(BILLING_TOOL_SCOPE[t.name]).toBe(AI_CONNECTOR_TOOL_SCOPE[t.name]);

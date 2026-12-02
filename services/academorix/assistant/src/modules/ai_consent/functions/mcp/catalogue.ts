@@ -87,6 +87,9 @@ export const listing = (t: McpToolDef): McpToolListing => ({
  * include the tool's own (`AI_TOOL_PERMISSION`); otherwise a grant reaches a tool the consent
  * screen never described. ACA-3133: `family_week` needs `schedule.read`, so it sits under the
  * `schedule.read` scope, never `family.read` (which covers `billing.read` and `athletes.read`).
+ * `my_goals` (an athlete's own goals, `athletes.drafts`) had no scope of its own that covers its
+ * permission (it sat under `people.read`), so it is not an outside tool for this release (CTO
+ * ruling 2 Dec, ACA-3133): it stays an in-app chat tool and is on `MCP_NEVER_TOOLS`.
  */
 export const MCP_AGENT_TOOL_SCOPE: Readonly<Record<string, string>> = {
   my_schedule: "schedule.read",
@@ -103,7 +106,6 @@ export const MCP_AGENT_TOOL_SCOPE: Readonly<Record<string, string>> = {
   athlete_summary: "people.read",
   team_goals: "people.read",
   missed_sessions: "people.read",
-  my_goals: "people.read",
   academy_trends: "reports.read",
   overdue_invoices: "finance.read",
   unusual_invoices: "finance.read",
@@ -115,8 +117,8 @@ export const MCP_AGENT_TOOL_SCOPE: Readonly<Record<string, string>> = {
 /**
  * Never an outside assistant's tool, whatever a grant holds (safety lines, ADR 0054 decision 4):
  * a message to a family (message bodies and sends are never AI-reachable outside the app), and
- * tools that only make sense inside our app (guides, the match on screen, Studio boards, a goal
- * check-in written for the athlete's app).
+ * tools that only make sense inside our app (guides, the match on screen, Studio boards, an
+ * athlete's own goals and the check-in written for the athlete's app).
  */
 export const MCP_NEVER_TOOLS: readonly string[] = [
   "send_guardian_note",
@@ -125,6 +127,7 @@ export const MCP_NEVER_TOOLS: readonly string[] = [
   "video_match_stats",
   "my_boards",
   "goal_checkin",
+  "my_goals",
 ];
 
 /** Whether a chat agent tool may be adapted at all: a connector scope and not on the never list. */

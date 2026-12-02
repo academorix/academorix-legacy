@@ -160,17 +160,11 @@ describe("the safety-line denylist (ADR 0054 decision 4)", () => {
  * athletes.read) must never list or call it.
  */
 describe("a connector scope reaches only the tools its AI permissions cover (ACA-3133)", () => {
-  // Frozen finding (ACA-3133 report): `my_goals` (athletes.drafts) sits under `people.read`
-  // (athletes.read). It is listed to nobody today (people.read is staff-only; my_goals is an
-  // athlete tool), so it is left for its own issue rather than widened or moved here.
-  const KNOWN_MISMATCH: readonly string[] = ["my_goals"];
-
   const isAreaScope = (s: string): s is AiConnectorAreaScope =>
     (AI_CONNECTOR_AREA_SCOPES as readonly string[]).includes(s);
 
   it("every scoped chat tool's AI permission is one its connector scope covers", () => {
     for (const [name, scope] of Object.entries(MCP_AGENT_TOOL_SCOPE)) {
-      if (KNOWN_MISMATCH.includes(name)) continue;
       expect(isAreaScope(scope), `${name} → ${scope}`).toBe(true);
       if (!isAreaScope(scope)) continue;
       const covers = connectorScopeDef(scope)?.aiPermissions ?? [];
@@ -214,6 +208,16 @@ describe("a connector scope reaches only the tools its AI permissions cover (ACA
         allowed: new Set<AiPermissionId>(["billing.read"]),
       }),
     ).toBe("not_permitted");
+  });
+
+  it("my_goals is not an outside tool: no scope maps it, so no grant lists or calls it", () => {
+    // CTO ruling 2 Dec (ACA-3133): the tool stays in-app only for this release. It is on the
+    // never list and has no connector scope, so it is never adapted (agent-tools.ts needs both).
+    expect(AI_TOOL_PERMISSION.my_goals).toBe("athletes.drafts");
+    expect(Object.hasOwn(MCP_AGENT_TOOL_SCOPE, "my_goals")).toBe(false);
+    expect(MCP_NEVER_TOOLS).toContain("my_goals");
+    expect(agentToolEligible("my_goals")).toBe(false);
+    expect(Object.keys(MCP_AGENT_TOOL_SCOPE)).not.toContain("my_goals");
   });
 
   it("family.read still reaches the family tools it covers (children, billing_overview)", () => {

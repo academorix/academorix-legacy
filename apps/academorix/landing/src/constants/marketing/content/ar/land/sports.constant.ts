@@ -5,10 +5,10 @@
  */
 export const STRINGS: Record<string, string> = {
   "Ten sports built into Academorix, each with its own words, player card and coaching board. Any other sport runs on the universal profile.":
-    "عشر رياضات مدمجة في Academorix، لكل منها مصطلحاتها وبطاقة لاعبها ولوحة تدريبها. وأي رياضة أخرى تعمل على الملف العام.",
+    "عشر رياضات مدمجة في أكاديموريكس، لكل منها مصطلحاتها وبطاقة لاعبها ولوحة تدريبها. وأي رياضة أخرى تعمل على الملف العام.",
   "Stop renaming every screen for your sport": "كفى إعادة تسمية كل شاشة لرياضتك",
   "Ten sports are built into Academorix, each with its own words, player card and coaching board. Any other sport runs on the universal profile, in the words you choose.":
-    "عشر رياضات مدمجة في Academorix، لكل منها مصطلحاتها وبطاقة لاعبها ولوحة تدريبها. وأي رياضة أخرى تعمل على الملف العام بالمصطلحات التي تختارها.",
+    "عشر رياضات مدمجة في أكاديموريكس، لكل منها مصطلحاتها وبطاقة لاعبها ولوحة تدريبها. وأي رياضة أخرى تعمل على الملف العام بالمصطلحات التي تختارها.",
   "Football pitch": "ملعب كرة القدم",
   "Swimming pool": "مسبح السباحة",
   "Tennis court": "ملعب التنس",
@@ -92,7 +92,7 @@ export const STRINGS: Record<string, string> = {
   "Run football, swimming and padel in one academy with one family account and one set of fees. Each sport keeps its own words, cards and boards.":
     "شغل كرة القدم والسباحة والبادل في أكاديمية واحدة بحساب عائلي واحد ورسوم واحدة. وتحتفظ كل رياضة بمصطلحاتها وبطاقاتها ولوحاتها.",
   "One family account": "حساب عائلي واحد",
-  "See your sport on Academorix": "شاهد رياضتك على Academorix",
+  "See your sport on Academorix": "شاهد رياضتك على أكاديموريكس",
   "We set up a practice academy with your sports, words and squads, and walk you through a week.":
     "نجهز لك أكاديمية تجريبية برياضاتك ومصطلحاتك وفرقك، ونأخذك في جولة عبر أسبوع كامل.",
   "Stop picking the squad from a group chat": "كفى اختيار الفريق من مجموعة واتساب",
@@ -189,16 +189,16 @@ export const STRINGS: Record<string, string> = {
   "Yes. With a guardian’s consent, the Footbar app brings distance, sprints and top speed from each session, as suggestions the coach approves. It is for football only.":
     "نعم. بموافقة ولي الأمر، يجلب تطبيق Footbar المسافة والعدو وأعلى سرعة من كل حصة على شكل اقتراحات يعتمدها المدرب. وهو لكرة القدم فقط.",
   "See Academorix with your own squads, pitches and timetable in a 30-minute demo.":
-    "شاهد Academorix بفرقك وملاعبك وجدولك في عرض تعريفي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بفرقك وملاعبك وجدولك في عرض تعريفي مدته 30 دقيقة.",
   "Lanes, sets, best times and meets, with progress measured in hundredths.":
     "مسارات ومجموعات تمارين وأفضل الأزمنة وبطولات، والتقدم يقاس بأجزاء من المئة.",
   "Lanes, sets, best times and meets, with progress measured in hundredths. Academorix speaks swimming: meets, pool and squad.":
-    "مسارات ومجموعات تمارين وأفضل الأزمنة وبطولات، والتقدم يقاس بأجزاء من المئة. Academorix يتحدث لغة السباحة: بطولات ومسبح وفريق.",
+    "مسارات ومجموعات تمارين وأفضل الأزمنة وبطولات، والتقدم يقاس بأجزاء من المئة. أكاديموريكس يتحدث لغة السباحة: بطولات ومسبح وفريق.",
   "Stop losing best times on a clipboard": "كفى ضياعا لأفضل الأزمنة على لوحة ورقية",
   "Squads by ability, sets for each swim session, best times per stroke and the improvement shown to the hundredth, in the words swimmers use: meets, swim sessions, pools and strokes.":
     "فرق حسب المستوى، ومجموعات تمارين لكل حصة سباحة، وأفضل الأزمنة لكل أسلوب، والتحسن بأجزاء من المئة، بمصطلحات السباحين: بطولات وحصص سباحة ومسابح وأساليب.",
   "Swimming in Academorix: Coach Studio › Set builder":
-    "السباحة في Academorix: Coach Studio › منشئ المجموعات",
+    "السباحة في أكاديموريكس: Coach Studio › منشئ المجموعات",
   "Sets and times from the poolside": "المجموعات والأزمنة من حافة المسبح",
   "Take the register with no signal at the pool, write sets with distance, send-off and zone, and log 50 m times that become the new best.":
     "سجل الحضور بلا إشارة عند المسبح، واكتب مجموعات تمارين بالمسافة ووقت الانطلاق والمنطقة، وسجل أزمنة 50 م لتصبح الأفضل الجديدة.",
@@ -288,14 +288,14 @@ export const STRINGS: Record<string, string> = {
     "هل يمكن للسباحين الانتقال إلى مستوى أعلى في منتصف الفصل؟",
   "Yes. A move up applies from the next session; attendance history stays where it was recorded.":
     "نعم. ينطبق الانتقال من الحصة القادمة، ويبقى سجل الحضور حيث سجل.",
-  "See your swim school on Academorix": "شاهد مدرستك للسباحة على Academorix",
+  "See your swim school on Academorix": "شاهد مدرستك للسباحة على أكاديموريكس",
   "We set up a practice academy with your levels, pools and squads, and show you a week from the poolside.":
     "نجهز لك أكاديمية تجريبية بمستوياتك ومسابحك وفرقك، ونريك أسبوعا كاملا من حافة المسبح.",
   "Groups and practices, matches decided in sets, brackets and a stroke-by-stroke rating.":
     "مجموعات وتدريبات ومباريات تحسم بالأشواط وجداول إقصاء وتقييم لكل ضربة.",
   "Courts, sets and brackets": "ملاعب وأشواط وجداول إقصاء",
   "Groups and practices, matches decided in sets, brackets and a stroke-by-stroke rating. Academorix speaks tennis: matches, court and group.":
-    "مجموعات وتدريبات ومباريات تحسم بالأشواط وجداول إقصاء وتقييم لكل ضربة. Academorix يتحدث لغة التنس: مباريات وملعب ومجموعة.",
+    "مجموعات وتدريبات ومباريات تحسم بالأشواط وجداول إقصاء وتقييم لكل ضربة. أكاديموريكس يتحدث لغة التنس: مباريات وملعب ومجموعة.",
   "Stop sketching the doubles point on a napkin": "كفى رسم نقطة الزوجي على منديل",
   "Groups and practices, matches decided in sets, brackets for tournaments, and a rating card built from serve, forehand, backhand, volley and movement.":
     "مجموعات وتدريبات ومباريات تحسم بالأشواط وجداول إقصاء للبطولات، وبطاقة تقييم مبنية على الإرسال والضربة الأمامية والخلفية والطائرة والحركة.",
@@ -373,7 +373,7 @@ export const STRINGS: Record<string, string> = {
     "عدو 20 م وتمرين العنكبوت لكل الأعمار، وسرعة الإرسال من عمر 12 فأكثر.",
   "Is tennis built in, or on the universal profile?": "هل التنس مدمج، أم يعمل على الملف العام؟",
   "Built in. Tennis has its own words, rating card and court board in Academorix, the same for every academy that runs it.":
-    "مدمج. للتنس مصطلحاته وبطاقة تقييمه ولوحة ملعبه في Academorix، وهي نفسها لكل أكاديمية تقدمه.",
+    "مدمج. للتنس مصطلحاته وبطاقة تقييمه ولوحة ملعبه في أكاديموريكس، وهي نفسها لكل أكاديمية تقدمه.",
   "Do you run singles and doubles?": "هل تدعمون الفردي والزوجي؟",
   "Yes. Singles and doubles share one court board, and match results are kept for both.":
     "نعم. يتشارك الفردي والزوجي لوحة ملعب واحدة، وتحفظ نتائج المباريات للنوعين.",
@@ -381,7 +381,7 @@ export const STRINGS: Record<string, string> = {
   "By wins, then head to head, then the ratio of sets won to sets lost, then games.":
     "بعدد الانتصارات، ثم المواجهة المباشرة، ثم نسبة الأشواط المكسوبة إلى الخاسرة، ثم الألعاب.",
   "See Academorix with your own groups, courts and tournaments in a 30-minute demo.":
-    "شاهد Academorix بمجموعاتك وملاعبك وبطولاتك في عرض تعريفي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بمجموعاتك وملاعبك وبطولاتك في عرض تعريفي مدته 30 دقيقة.",
   "Stop tallying shots on a clipboard": "كفى عد التسديدات على لوحة ورقية",
   "Rosters and line-ups, games decided by points, league tables, and a rating card built from shooting, ball handling, passing, defence and rebounding.":
     "قوائم وتشكيلات، ومباريات تحسم بالنقاط، وجداول دوري، وبطاقة تقييم مبنية على التسديد والتحكم بالكرة والتمرير والدفاع والريبوند.",
@@ -447,7 +447,7 @@ export const STRINGS: Record<string, string> = {
   "Is basketball built in, or on the universal profile?":
     "هل كرة السلة مدمجة، أم تعمل على الملف العام؟",
   "Built in. Basketball has its own words, rating card, stat line and court boards in Academorix, the same for every academy that runs it.":
-    "مدمجة. لكرة السلة مصطلحاتها وبطاقة تقييمها وسطر إحصاءاتها ولوحات ملعبها في Academorix، وهي نفسها لكل أكاديمية تقدمها.",
+    "مدمجة. لكرة السلة مصطلحاتها وبطاقة تقييمها وسطر إحصاءاتها ولوحات ملعبها في أكاديموريكس، وهي نفسها لكل أكاديمية تقدمها.",
   "How is a game scored in the table?": "كيف تحتسب المباراة في الجدول؟",
   "A win earns 2 points and a loss 1. Overtime decides a level game, so there are no draws.":
     "الفوز بنقطتين والخسارة بنقطة. يحسم الوقت الإضافي المباراة المتعادلة، فلا تعادل.",
@@ -455,12 +455,12 @@ export const STRINGS: Record<string, string> = {
   "By points, then head to head, then point difference, then points scored.":
     "بالنقاط، ثم المواجهة المباشرة، ثم فارق النقاط، ثم النقاط المسجلة.",
   "See Academorix with your own rosters, courts and league in a 30-minute demo.":
-    "شاهد Academorix بقوائمك وملاعبك ودوريك في عرض تعريفي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بقوائمك وملاعبك ودوريك في عرض تعريفي مدته 30 دقيقة.",
   "Classes, belts and stripes, gradings and technique ratings, with karate built in.":
     "حصص وأحزمة وشرائط واختبارات أحزمة وتقييم للتقنية، مع كاراتيه مدمجة.",
   "Karate and martial arts academy software": "برنامج لأكاديميات الكاراتيه والفنون القتالية",
   "Classes, belts and stripes, gradings and technique ratings, with karate built in. Academorix speaks karate and martial arts: gradings, dojo and class.":
-    "حصص وأحزمة وشرائط واختبارات أحزمة وتقييم للتقنية، مع كاراتيه مدمجة. Academorix يتحدث لغة الكاراتيه والفنون القتالية: اختبارات الأحزمة والدوجو والمجموعة.",
+    "حصص وأحزمة وشرائط واختبارات أحزمة وتقييم للتقنية، مع كاراتيه مدمجة. أكاديموريكس يتحدث لغة الكاراتيه والفنون القتالية: اختبارات الأحزمة والدوجو والمجموعة.",
   "Martial arts · karate built in": "الفنون القتالية · الكاراتيه مدمجة",
   "Grading day without the paperwork": "يوم اختبار الأحزمة بلا أوراق",
   "Classes in the dojo, belts and stripes, grading days with results on the record, and kihon, kata and kumite rated along the way. Karate is built in today.":
@@ -554,13 +554,13 @@ export const STRINGS: Record<string, string> = {
     "نعم. يمكن إيقاف الكوميتيه للطلاب الذين لا يتنازلون بعد، وتعرض بطاقتهم حينها كيهون وكاتا.",
   "Bring your dojo": "أحضر دوجوك",
   "See Academorix with your own classes, belts and grading days in a 30-minute demo.":
-    "شاهد Academorix بحصصك وأحزمتك وأيام اختباراتك في عرض تعريفي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بحصصك وأحزمتك وأيام اختباراتك في عرض تعريفي مدته 30 دقيقة.",
   "Squads and rotations, matches decided in sets and a rating card approved by the coach.":
     "فرق ودورانات ومباريات تحسم بالأشواط وبطاقة تقييم يعتمدها المدرب.",
   "Rating cards, rotations and sets": "بطاقات التقييم والدورانات والأشواط",
   "Volleyball academy software": "برنامج لأكاديميات الكرة الطائرة",
   "Squads and rotations, matches decided in sets and a rating card approved by the coach. Academorix speaks volleyball: matches, court and squad.":
-    "فرق ودورانات ومباريات تحسم بالأشواط وبطاقة تقييم يعتمدها المدرب. Academorix يتحدث لغة الكرة الطائرة: مباريات وملعب وفريق.",
+    "فرق ودورانات ومباريات تحسم بالأشواط وبطاقة تقييم يعتمدها المدرب. أكاديموريكس يتحدث لغة الكرة الطائرة: مباريات وملعب وفريق.",
   "Stop redrawing the rotation on a whiteboard": "كفى إعادة رسم الدوران على سبورة",
   "Squads and rotations, matches decided in sets, league tables with sets won and lost, and a rating card built from serve, reception, setting, attack, block and defence.":
     "فرق ودورانات، ومباريات تحسم بالأشواط، وجداول دوري بالأشواط المكسوبة والخاسرة، وبطاقة تقييم مبنية على الإرسال والاستقبال والإعداد والهجوم والصد والدفاع.",
@@ -620,7 +620,7 @@ export const STRINGS: Record<string, string> = {
   "Is volleyball built in, or on the universal profile?":
     "هل الكرة الطائرة مدمجة، أم تعمل على الملف العام؟",
   "Built in. Volleyball has its own words, rating card and court board in Academorix, the same for every academy that runs it.":
-    "مدمجة. للكرة الطائرة مصطلحاتها وبطاقة تقييمها ولوحة ملعبها في Academorix، وهي نفسها لكل أكاديمية تقدمها.",
+    "مدمجة. للكرة الطائرة مصطلحاتها وبطاقة تقييمها ولوحة ملعبها في أكاديموريكس، وهي نفسها لكل أكاديمية تقدمها.",
   "Do 3-2 wins earn different points?": "هل تكسب الانتصارات 3-2 نقاطا مختلفة؟",
   "Not yet. Every win earns 3 points and a loss none, however many sets it took.":
     "ليس بعد. كل فوز بثلاث نقاط والخسارة بلا نقاط، مهما بلغ عدد الأشواط.",
@@ -628,12 +628,12 @@ export const STRINGS: Record<string, string> = {
     "بالنقاط، ثم الانتصارات، ثم نسبة الأشواط المكسوبة إلى الخاسرة.",
   "Bring your volleyball programme": "أحضر برنامج الكرة الطائرة الخاص بك",
   "See Academorix with your own squads, courts and league in a 30-minute demo.":
-    "شاهد Academorix بفرقك وملاعبك ودوريك في عرض تعريفي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بفرقك وملاعبك ودوريك في عرض تعريفي مدته 30 دقيقة.",
   "Squads of seven, goals for and against, 7-metre throws and a rating card approved by the coach.":
     "فرق من سبعة لاعبين، وأهداف لنا وعلينا، ورميات 7 أمتار، وبطاقة تقييم يعتمدها المدرب.",
   "Handball academy software": "برنامج لأكاديميات كرة اليد",
   "Squads of seven, goals for and against, 7-metre throws and a rating card approved by the coach. Academorix speaks handball: matches, court and squad.":
-    "فرق من سبعة لاعبين، وأهداف لنا وعلينا، ورميات 7 أمتار، وبطاقة تقييم يعتمدها المدرب. Academorix يتحدث لغة كرة اليد: مباريات وملعب وفريق.",
+    "فرق من سبعة لاعبين، وأهداف لنا وعلينا، ورميات 7 أمتار، وبطاقة تقييم يعتمدها المدرب. أكاديموريكس يتحدث لغة كرة اليد: مباريات وملعب وفريق.",
   "Stop shouting positions across the court": "كفى الصراخ بالمراكز عبر الملعب",
   "Squads of seven, goals for and against, 7-metre throws to settle a cup, and a rating card built from throwing, passing, ball handling, defending and speed.":
     "فرق من سبعة لاعبين، وأهداف لنا وعلينا، ورميات 7 أمتار لحسم الكأس، وبطاقة تقييم مبنية على الرمي والتمرير والتحكم بالكرة والدفاع والسرعة.",
@@ -693,7 +693,7 @@ export const STRINGS: Record<string, string> = {
   "Is handball built in, or on the universal profile?":
     "هل كرة اليد مدمجة، أم تعمل على الملف العام؟",
   "Built in. Handball has its own words, rating card and court board in Academorix, the same for every academy that runs it.":
-    "مدمجة. لكرة اليد مصطلحاتها وبطاقة تقييمها ولوحة ملعبها في Academorix، وهي نفسها لكل أكاديمية تقدمها.",
+    "مدمجة. لكرة اليد مصطلحاتها وبطاقة تقييمها ولوحة ملعبها في أكاديموريكس، وهي نفسها لكل أكاديمية تقدمها.",
   "How are cup matches settled?": "كيف تحسم مباريات الكأس؟",
   "A cup match level at the end is settled by 7-metre throws. In a league, a draw stands and earns 1 point.":
     "مباراة الكأس المتعادلة في النهاية تحسم برميات 7 أمتار. وفي الدوري يبقى التعادل ويمنح نقطة.",
@@ -706,7 +706,7 @@ export const STRINGS: Record<string, string> = {
   "Ladders, pairs and courts": "السلالم والأزواج والملاعب",
   "Padel academy software": "برنامج لأكاديميات البادل",
   "Practice groups, matches in pairs, a ladder to climb and a rating card with a side. Academorix speaks padel: matches, court and group.":
-    "مجموعات تدريب ومباريات ثنائية وسلم للصعود وبطاقة تقييم بجانب اللعب. Academorix يتحدث لغة البادل: مباريات وملعب ومجموعة.",
+    "مجموعات تدريب ومباريات ثنائية وسلم للصعود وبطاقة تقييم بجانب اللعب. أكاديموريكس يتحدث لغة البادل: مباريات وملعب ومجموعة.",
   "A ladder nobody argues about": "سلم لا يتجادل عليه أحد",
   "Practice groups by level, matches in pairs, a ladder players can climb, and a rating card built from serve, volley, bandeja, wall play and movement.":
     "مجموعات تدريب حسب المستوى، ومباريات ثنائية، وسلم يصعده اللاعبون، وبطاقة تقييم مبنية على الإرسال والطائرة والبانديخا واللعب على الجدران والحركة.",
@@ -786,7 +786,7 @@ export const STRINGS: Record<string, string> = {
   "Padel questions": "أسئلة عن البادل",
   "Is padel built in, or on the universal profile?": "هل البادل مدمج، أم يعمل على الملف العام؟",
   "Built in. Padel has its own words, ladder card and court board in Academorix, the same for every academy that runs it.":
-    "مدمج. للبادل مصطلحاته وبطاقة سلمه ولوحة ملعبه في Academorix، وهي نفسها لكل أكاديمية تقدمه.",
+    "مدمج. للبادل مصطلحاته وبطاقة سلمه ولوحة ملعبه في أكاديموريكس، وهي نفسها لكل أكاديمية تقدمه.",
   "How does the ladder decide places?": "كيف يحدد السلم الأماكن؟",
   "Anyone may challenge a player a few places above. A challenger who wins takes the place; the academy sets how far a challenge reaches and how long players have to play.":
     "يحق لأي لاعب أن يتحدى لاعبا يتقدمه بعدة أماكن. والمتحدي الذي يفوز يأخذ المكان، وتحدد الأكاديمية مدى التحدي والمهلة المتاحة للعب.",
@@ -795,12 +795,12 @@ export const STRINGS: Record<string, string> = {
     "نعم. البادل والتنس رياضتان في أكاديمية واحدة، لكل منهما مصطلحاتها وبطاقتها ولوحة ملعبها، بحساب عائلي واحد ورسوم واحدة.",
   "Bring your padel programme": "أحضر برنامج البادل الخاص بك",
   "See Academorix with your own groups, courts and ladder in a 30-minute demo.":
-    "شاهد Academorix بمجموعاتك وملاعبك وسلمك في عرض تعريفي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بمجموعاتك وملاعبك وسلمك في عرض تعريفي مدته 30 دقيقة.",
   "Squads and meets, times and distances, and personal bests for every event.":
     "فرق وبطولات وأزمنة ومسافات وأفضل أرقام شخصية لكل فعالية.",
   "Best marks and events": "أفضل الأرقام والفعاليات",
   "Squads and meets, times and distances, and personal bests for every event. Academorix speaks athletics: meets, track and squad.":
-    "فرق وبطولات وأزمنة ومسافات وأفضل أرقام شخصية لكل فعالية. Academorix يتحدث لغة ألعاب القوى: بطولات ومضمار وفريق.",
+    "فرق وبطولات وأزمنة ومسافات وأفضل أرقام شخصية لكل فعالية. أكاديموريكس يتحدث لغة ألعاب القوى: بطولات ومضمار وفريق.",
   "Stop copying times from a stopwatch into a spreadsheet":
     "كفى نقل الأزمنة من ساعة التوقيت إلى جدول بيانات",
   "Squads and meets, times and distances, personal bests for every event, and heats with lanes drawn before the gun.":
@@ -886,7 +886,7 @@ export const STRINGS: Record<string, string> = {
   "Is athletics built in, or on the universal profile?":
     "هل ألعاب القوى مدمجة، أم تعمل على الملف العام؟",
   "Built in. Athletics has its own words, personal bests board and track and field marks in Academorix, the same for every academy that runs it.":
-    "مدمجة. لألعاب القوى مصطلحاتها ولوحة أفضل أرقامها الشخصية وأرقام المضمار والميدان في Academorix، وهي نفسها لكل أكاديمية تقدمها.",
+    "مدمجة. لألعاب القوى مصطلحاتها ولوحة أفضل أرقامها الشخصية وأرقام المضمار والميدان في أكاديموريكس، وهي نفسها لكل أكاديمية تقدمها.",
   "Are times and distances both recorded?": "هل تسجل الأزمنة والمسافات معا؟",
   "Yes. Track events are recorded as times, where lower is better, and jumps and throws as distances, where higher is better.":
     "نعم. تسجل فعاليات المضمار كأزمنة، والأقل فيها أفضل، والوثب والرمي كمسافات، والأعلى فيها أفضل.",
@@ -894,11 +894,11 @@ export const STRINGS: Record<string, string> = {
   "Each event earns placing points, from 8 for first down to 1 for eighth, and the team total decides the meet.":
     "تمنح كل فعالية نقاطا بحسب المركز، من 8 للأول إلى 1 للثامن، ويحسم مجموع الفريق البطولة.",
   "See Academorix with your own squads, track and meets in a 30-minute demo.":
-    "شاهد Academorix بفرقك ومضمارك وبطولاتك في عرض تعريفي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بفرقك ومضمارك وبطولاتك في عرض تعريفي مدته 30 دقيقة.",
   "Squads by level, apparatus rotations, skills signed off and a level card.":
     "فرق حسب المستوى، ودورانات على الأجهزة، ومهارات معتمدة، وبطاقة مستوى.",
   "Squads by level, apparatus rotations, skills signed off and a level card. Academorix speaks gymnastics: competitions, gym and squad.":
-    "فرق حسب المستوى، ودورانات على الأجهزة، ومهارات معتمدة، وبطاقة مستوى. Academorix يتحدث لغة الجمباز: مسابقات وصالة وفريق.",
+    "فرق حسب المستوى، ودورانات على الأجهزة، ومهارات معتمدة، وبطاقة مستوى. أكاديموريكس يتحدث لغة الجمباز: مسابقات وصالة وفريق.",
   "Stop signing skills off on a paper checklist": "كفى اعتماد المهارات على قائمة ورقية",
   "Squads by level, rotations across floor, vault, bars and beam, skills signed off by the coach, and a level card that moves when they say.":
     "فرق حسب المستوى، ودورانات بين الأرضية وطاولة القفز والقضبان والعارضة، ومهارات يعتمدها المدرب، وبطاقة مستوى تتحرك حين يقرر.",
@@ -979,7 +979,7 @@ export const STRINGS: Record<string, string> = {
   "Is gymnastics built in, or on the universal profile?":
     "هل الجمباز مدمج، أم يعمل على الملف العام؟",
   "Built in. Gymnastics has its own words, level card and apparatus plan in Academorix, the same for every academy that runs it.":
-    "مدمج. للجمباز مصطلحاته وبطاقة مستواه وخطة أجهزته في Academorix، وهي نفسها لكل أكاديمية تقدمه.",
+    "مدمج. للجمباز مصطلحاته وبطاقة مستواه وخطة أجهزته في أكاديموريكس، وهي نفسها لكل أكاديمية تقدمه.",
   "Who signs a skill off?": "من يعتمد المهارة؟",
   "The coach. A skill counts on the level card only once the coach signs it off.":
     "المدرب. لا تحتسب المهارة على بطاقة المستوى إلا بعد أن يعتمدها المدرب.",
@@ -987,7 +987,7 @@ export const STRINGS: Record<string, string> = {
   "A panel scores each routine on difficulty and execution, apparatus by apparatus. Placings earn points, from 9 for first down to 1 for eighth.":
     "تقيم لجنة تحكيم كل حركة على الصعوبة والتنفيذ، جهازا بجهاز. وتمنح المراكز نقاطا، من 9 للأول إلى 1 للثامن.",
   "See Academorix with your own squads, gym and competitions in a 30-minute demo.":
-    "شاهد Academorix بفرقك وصالتك ومسابقاتك في عرض تعريفي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس بفرقك وصالتك ومسابقاتك في عرض تعريفي مدته 30 دقيقة.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

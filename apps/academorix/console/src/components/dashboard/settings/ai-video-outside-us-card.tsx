@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Notice } from "@/components/platform";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { SettingSwitch } from "@/components/platform/setting-switch";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import {
@@ -39,6 +39,7 @@ import {
  */
 export function AiVideoOutsideUsCard({ settings }: { settings: AiSettings }) {
   const t = useT();
+  const tn = useTn();
   const update = useUpdateAiSettings();
   const [wordsOpen, setWordsOpen] = useState(false);
   const video = settings.videoOutsideUs;
@@ -154,7 +155,7 @@ export function AiVideoOutsideUsCard({ settings }: { settings: AiSettings }) {
           body: (
             <div className="space-y-3" data-testid="ai-video-outside-us-words">
               <p>{t("console.ai.videoOutsideUs.dialogLead")}</p>
-              <p className="text-foreground">{t("setting.ai.video.ask.outsideUs.description")}</p>
+              <p className="text-foreground">{tn("setting.ai.video.ask.outsideUs.description")}</p>
               <p>
                 {t("console.ai.videoOutsideUs.version")}{" "}
                 <span className="font-mono" dir="ltr">
@@ -163,7 +164,7 @@ export function AiVideoOutsideUsCard({ settings }: { settings: AiSettings }) {
               </p>
             </div>
           ),
-          confirmLabel: t("console.ai.videoOutsideUs.accept"),
+          confirmLabel: tn("console.ai.videoOutsideUs.accept"),
           tone: "default",
         }}
         onConfirm={acceptWords}

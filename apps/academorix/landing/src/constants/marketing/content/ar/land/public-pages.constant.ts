@@ -38,9 +38,9 @@ export const STRINGS: Record<string, string> = {
     "تعذّر الوصول إلى خدمة التحقق. لا يوجد أي خلل في شهادتك. حاول مرة أخرى بعد بضع دقائق.",
   "How academies are verified": "كيف تُوثَّق الأكاديميات",
   "What the Verified academy mark means, what Academorix checks before an academy has it, and what families and the public never see.":
-    "ما معنى علامة «أكاديمية موثّقة»، وما الذي تتحقق منه Academorix قبل منحها، وما الذي لا تراه الأسر والجمهور أبدًا.",
+    "ما معنى علامة «أكاديمية موثّقة»، وما الذي تتحقق منه أكاديموريكس قبل منحها، وما الذي لا تراه الأسر والجمهور أبدًا.",
   "A Verified academy mark means Academorix has checked the academy and checks it again every year. Families and the public see the mark and the date it was last checked, never a document.":
-    "تعني علامة «أكاديمية موثّقة» أن Academorix فحصت الأكاديمية وتعيد فحصها كل عام. ترى الأسر والجمهور العلامة وتاريخ آخر فحص، ولا يرون أي مستند أبدًا.",
+    "تعني علامة «أكاديمية موثّقة» أن أكاديموريكس فحصت الأكاديمية وتعيد فحصها كل عام. ترى الأسر والجمهور العلامة وتاريخ آخر فحص، ولا يرون أي مستند أبدًا.",
   "What is checked": "ما الذي يُفحص",
   "Five things have to be true": "خمسة أمور يجب أن تتحقق",
   "The mark is on while every one of them holds. When one stops being true, the mark goes off until it is fixed.":
@@ -94,10 +94,10 @@ export const STRINGS: Record<string, string> = {
   "What families and academies ask": "ما تسأل عنه الأسر والأكاديميات",
   "How does an academy get the mark?": "كيف تحصل الأكاديمية على العلامة؟",
   "The owner submits the academy for review. Academorix answers within 2 working days.":
-    "يقدّم المالك الأكاديمية للمراجعة. وترد Academorix خلال يومَي عمل.",
+    "يقدّم المالك الأكاديمية للمراجعة. وترد أكاديموريكس خلال يومَي عمل.",
   "How often is an academy checked again?": "كم مرة تُفحص الأكاديمية من جديد؟",
   "Every year by Academorix, and on the date each step runs out. The owner and admin are told 30 days before.":
-    "كل عام من قِبل Academorix، وفي تاريخ انتهاء كل خطوة. ويُبلَّغ المالك والمسؤول قبل 30 يومًا.",
+    "كل عام من قِبل أكاديموريكس، وفي تاريخ انتهاء كل خطوة. ويُبلَّغ المالك والمسؤول قبل 30 يومًا.",
   "Can I see the academy's documents?": "هل أستطيع الاطلاع على مستندات الأكاديمية؟",
   "No. Documents stay with the academy. You only see the mark and a date.":
     "لا. تبقى المستندات لدى الأكاديمية. ترى العلامة وتاريخًا فقط.",
@@ -125,7 +125,7 @@ export const STRINGS: Record<string, string> = {
   "Everyone: beside the academy's name on its site, at the top of its page in the family app, and on the public certificate check.":
     "الجميع: بجانب اسم الأكاديمية على موقعها، وأعلى صفحتها في تطبيق الأسرة، وفي صفحة التحقق العامة من الشهادات.",
   "Every year by Academorix, and on the date each step runs out.":
-    "كل عام من قِبل Academorix، وفي تاريخ انتهاء كل خطوة.",
+    "كل عام من قِبل أكاديموريكس، وفي تاريخ انتهاء كل خطوة.",
   "Any one of the five stops being true. It stays off until the academy fixes it.":
     "يتوقف أي أمر من الخمسة عن التحقق. وتبقى مسحوبة حتى تعالج الأكاديمية الأمر.",
   "For each coach and staff member who works with children": "لكل مدرّب وموظف يعمل مع الأطفال",
@@ -197,7 +197,7 @@ export const STRINGS: Record<string, string> = {
   "Staff working with children": "الموظفون العاملون مع الأطفال",
   "14 of 14": "14 من 14",
   "Submitted for review. Academorix answers within 2 working days.":
-    "قُدّمت للمراجعة. وترد Academorix خلال يومَي عمل.",
+    "قُدّمت للمراجعة. وترد أكاديموريكس خلال يومَي عمل.",
   "Example · sample data": "مثال · بيانات تجريبية",
   "Play again": "تشغيل مرة أخرى",
   "Life of a mark": "دورة حياة العلامة",
@@ -211,7 +211,7 @@ export const STRINGS: Record<string, string> = {
     "تظهر العلامة مع تاريخ آخر فحص. ويُبلَّغ المالك والمسؤول.",
   "Mark and date only": "العلامة والتاريخ فقط",
   "Every year by Academorix, and on the date each step runs out. The owner and admin hear 30 days before.":
-    "كل عام من قِبل Academorix، وفي تاريخ انتهاء كل خطوة. ويُبلَّغ المالك والمسؤول قبل 30 يومًا.",
+    "كل عام من قِبل أكاديموريكس، وفي تاريخ انتهاء كل خطوة. ويُبلَّغ المالك والمسؤول قبل 30 يومًا.",
   "Yearly, and on each expiry": "سنويًا، وعند كل انتهاء",
   "A step stops being true. The mark is removed, never greyed out. Families see no mark and no reason.":
     "تتوقف خطوة عن التحقق. فتُزال العلامة ولا تُعرض باهتة أبدًا. ولا ترى الأسر علامة ولا سببًا.",
@@ -228,7 +228,7 @@ export const STRINGS: Record<string, string> = {
     "موقع أكاديمية للتوضيح: شارة «أكاديمية موثّقة» بجانب الاسم تفتح «ماذا يعني هذا»؛ وبطاقات المدرّبين تحمل درع «مدرّب موثّق» على الصورة الرسمية",
   "What this means": "ماذا يعني هذا",
   "Academorix has checked this academy and checks it again every year. Last checked 10 Nov 2026.":
-    "فحصت Academorix هذه الأكاديمية وتعيد فحصها كل عام. آخر فحص 10 نوفمبر 2026.",
+    "فحصت أكاديموريكس هذه الأكاديمية وتعيد فحصها كل عام. آخر فحص 10 نوفمبر 2026.",
   "Leila Farouk": "ليلى فاروق",
   "Example academy · sample names · people drawn as cast characters":
     "أكاديمية للتوضيح · أسماء تجريبية · الأشخاص مرسومون كشخصيات",
@@ -273,7 +273,7 @@ export const STRINGS: Record<string, string> = {
     "انقر على أي علامة أو انتقل إليها. فهي تقول ما الذي فُحص، ومن أكّده ومتى، وماذا يعني لك. ولا تُظهر مستندًا أو رقمًا أبدًا.",
   "Example: the Verified academy popover": "مثال: النافذة المنبثقة لعلامة «أكاديمية موثّقة»",
   "Academorix has checked Elite Sports Academy and checks it again every year.":
-    "فحصت Academorix أكاديمية Elite Sports Academy وتعيد فحصها كل عام.",
+    "فحصت أكاديموريكس أكاديمية Elite Sports Academy وتعيد فحصها كل عام.",
   "What was checked": "ما الذي فُحص",
   "A valid business licence": "رخصة تجارية سارية",
   "A named safeguarding lead and deputy": "مسؤول حماية ونائبه مُسمّيان",
@@ -306,7 +306,7 @@ export const STRINGS: Record<string, string> = {
   "No. A mark never opens a record, a payment or a pickup. What a person can see and do is decided separately, every time.":
     "لا. العلامة لا تفتح سجلًا ولا دفعة ولا استلامًا. وما يمكن للشخص رؤيته وفعله يُحدَّد بشكل منفصل، في كل مرة.",
   "A valid certificate carries the academy's seal. Check it on Academorix to see who issued it and whether it still stands.":
-    "تحمل الشهادة السارية ختم الأكاديمية. تحقق منها على Academorix لتعرف من أصدرها وهل ما زالت سارية.",
+    "تحمل الشهادة السارية ختم الأكاديمية. تحقق منها على أكاديموريكس لتعرف من أصدرها وهل ما زالت سارية.",
   "Example certificate with the certificate seal": "شهادة للتوضيح تحمل ختم الشهادة",
   "Player of the Month": "لاعب الشهر",
   "U10 Boys · October 2026": "فتيان تحت 10 سنوات · أكتوبر 2026",

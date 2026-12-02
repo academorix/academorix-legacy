@@ -10,6 +10,7 @@ import {
 import type { ReactNode, Ref } from "react";
 import type { StyleProp, TextInputInstance, TextInputProps, TextStyle } from "react-native";
 
+import { FallbackText } from "@/src/components/ui/fallback-text";
 import { LTR_INPUT } from "@/src/components/i18n/i18n";
 
 import {
@@ -34,6 +35,8 @@ export type FormFieldProps = {
   invalid?: boolean;
   /** A line under the input. */
   description?: string;
+  /** The catalogue key `description` came from: drawn marked when it shows the approved English (ACA-3020). */
+  descriptionKey?: string;
   /** While the field is invalid the error takes the description's place. Default: both show. */
   replaceDescription?: boolean;
   /** Shows the required marker the HeroUI field draws. */
@@ -84,6 +87,7 @@ export function FormField({
   error,
   invalid,
   description,
+  descriptionKey,
   replaceDescription = false,
   required,
   disabled,
@@ -147,7 +151,13 @@ export function FormField({
       {hideLabel ? null : <Label className={labelClassName}>{label}</Label>}
       {input}
       {below.description ? (
-        <Description className={descriptionClassName}>{description}</Description>
+        <Description className={descriptionClassName}>
+          {descriptionKey && description ? (
+            <FallbackText k={descriptionKey} text={description} />
+          ) : (
+            description
+          )}
+        </Description>
       ) : null}
       {below.error ? <FieldError>{error}</FieldError> : null}
     </TextField>

@@ -13,13 +13,13 @@ export const STRINGS: Record<string, string> = {
     "Stripe وResend وTwilio وUnifonic وExpo وFootbar وBetter Stack وSanity وGoogle Analytics 4",
   "Trust centre: security, residency and privacy": "مركز الثقة: الأمان والإقامة والخصوصية",
   "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
-    "كيف تحمي Academorix بيانات الأكاديميات والعائلات: الأمان، والاستضافة، والمعالجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإبلاغ المسؤول عن الثغرات.",
+    "كيف تحمي أكاديموريكس بيانات الأكاديميات والعائلات: الأمان، والاستضافة، والمعالجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإبلاغ المسؤول عن الثغرات.",
   "Know who sees your data": "اعرف من يرى بياناتك",
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.":
-    "تأتمننا الأكاديميات على سجلات الأطفال. تشرح هذه الصفحة كيف نحميها، وأين تحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل عليه. Academorix علامة تابعة لشركة Figentra Technologies FZ-LLC.",
+    "تأتمننا الأكاديميات على سجلات الأطفال. تشرح هذه الصفحة كيف نحميها، وأين تحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل عليه. أكاديموريكس علامة تابعة لشركة Figentra Technologies FZ-LLC.",
   "Isolated per academy": "معزولة لكل أكاديمية",
   "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic (United States) processes Assistant questions only when it is on":
-    "خريطة توضح أين تعيش البيانات ومن يصل إليها: سجلات الأكاديمية مستضافة على Google Cloud في الدوحة، قطر؛ والعائلات والمدربون والطاقم الطبي وموظفو الأكاديمية ودعم Academorix يقرؤونها ضمن أدوارهم؛ وتساعد Resend وTwilio وPostHog في تشغيل الخدمة؛ وتعالج Anthropic (الولايات المتحدة) أسئلة المساعد فقط حين يكون مفعلا",
+    "خريطة توضح أين تعيش البيانات ومن يصل إليها: سجلات الأكاديمية مستضافة على Google Cloud في الدوحة، قطر؛ والعائلات والمدربون والطاقم الطبي وموظفو الأكاديمية ودعم أكاديموريكس يقرؤونها ضمن أدوارهم؛ وتساعد Resend وTwilio وPostHog في تشغيل الخدمة؛ وتعالج Anthropic (الولايات المتحدة) أسئلة المساعد فقط حين يكون مفعلا",
   "Who reads it": "من يقرؤها",
   "Who helps run it": "من يساعد في التشغيل",
   "Their own child's records, and who opened them": "سجلات طفلهم فقط، ومن فتحها",
@@ -144,7 +144,7 @@ export const STRINGS: Record<string, string> = {
   "Medical and safeguarding records only for the roles that need them":
     "السجلات الطبية وسجلات الحماية فقط للأدوار التي تحتاجها",
   "Academorix support can see an academy only after the academy allows it, for a set time":
-    "لا يرى دعم Academorix أي أكاديمية إلا بعد أن تسمح بذلك، ولمدة محددة",
+    "لا يرى دعم أكاديموريكس أي أكاديمية إلا بعد أن تسمح بذلك، ولمدة محددة",
   "Confirm it's you before a sensitive action: exporting November pay with full bank details asks for a passkey or an authenticator code, and is recorded in the audit log.":
     "تأكد أنك أنت قبل أي إجراء حساس: تصدير رواتب نوفمبر مع تفاصيل الحسابات البنكية الكاملة يطلب مفتاح مرور أو رمز تطبيق المصادقة، ويسجل في سجل التدقيق.",
   "Before an export with bank details, staff confirm it's them.":
@@ -197,7 +197,7 @@ export const STRINGS: Record<string, string> = {
     "يستغرق دقيقة. نرسل الاتفاقية إلى بريد عملك.",
   "Security: how one academy is kept apart from another": "الأمان: كيف نفصل أكاديمية عن أخرى",
   "Tenant isolation, encryption, roles, sign-in, staff checks, the audit log and support access at Academorix, and what comes next for certification.":
-    "عزل المستأجرين، والتشفير، والأدوار، وتسجيل الدخول، وفحوص الموظفين، وسجل التدقيق، والوصول للدعم في Academorix، وما يأتي بعد ذلك في الشهادات.",
+    "عزل المستأجرين، والتشفير، والأدوار، وتسجيل الدخول، وفحوص الموظفين، وسجل التدقيق، والوصول للدعم في أكاديموريكس، وما يأتي بعد ذلك في الشهادات.",
   "For IT, procurement and data protection officers":
     "لفرق التقنية والمشتريات ومسؤولي حماية البيانات",
   "One bug must never open another academy's records":
@@ -337,7 +337,7 @@ export const STRINGS: Record<string, string> = {
   "Support access": "الوصول للدعم",
   "We see your academy only when you say so": "لا نرى أكاديميتك إلا حين تقول ذلك",
   "Academorix staff have no standing access to an academy's records. You allow it, for a set time and a stated reason, and every request made in the session is recorded.":
-    "لا يملك موظفو Academorix وصولا دائما إلى سجلات أي أكاديمية. أنت تسمح به، لمدة محددة وبسبب معلن، ويسجل كل طلب يجرى خلال الجلسة.",
+    "لا يملك موظفو أكاديموريكس وصولا دائما إلى سجلات أي أكاديمية. أنت تسمح به، لمدة محددة وبسبب معلن، ويسجل كل طلب يجرى خلال الجلسة.",
   "Time-boxed grants you can withdraw at any moment": "منح محدد المدة يمكنك سحبه في أي لحظة",
   "Each request logged with method, page and outcome": "كل طلب مسجل بطريقته وصفحته ونتيجته",
   "Special-category pages redacted in the activity view":
@@ -417,6 +417,8 @@ export const STRINGS: Record<string, string> = {
   "The Assistant only, when on": "للمساعد فقط، حين يكون مفعلا",
   "Product analytics receive opaque ids. Names, photos and medical notes never leave the product.":
     "تتلقى تحليلات المنتج معرفات مبهمة. أما الأسماء والصور والملاحظات الطبية فلا تغادر المنتج أبدا.",
+  "Product analytics receive opaque ids only. Children's names, photos and medical notes never leave the product.":
+    "لا تتلقى تحليلات المنتج إلا معرّفات مبهمة. أما أسماء الأطفال وصورهم وملاحظاتهم الطبية فلا تغادر المنتج أبداً.",
   "Yours to take": "بياناتك لك",
   "Where each kind is kept": "أين يحفظ كل نوع",
   "Shown in your own settings, checked daily": "يظهر في إعداداتك، ويفحص يوميا",
@@ -472,7 +474,7 @@ export const STRINGS: Record<string, string> = {
   "Guardian consent": "موافقة ولي الأمر",
   "Only people with a role in your academy": "فقط من له دور في أكاديميتك",
   "Each person opens only what their role allows, and every read of a child's sensitive record is logged with a reason. Academorix staff open an academy only through a support session that the academy grants.":
-    "يفتح كل شخص ما يسمح به دوره فقط، وكل اطلاع على سجل حساس لطفل يسجل مع السبب. ولا يفتح موظفو Academorix أكاديمية إلا عبر جلسة دعم تمنحها الأكاديمية.",
+    "يفتح كل شخص ما يسمح به دوره فقط، وكل اطلاع على سجل حساس لطفل يسجل مع السبب. ولا يفتح موظفو أكاديموريكس أكاديمية إلا عبر جلسة دعم تمنحها الأكاديمية.",
   "Access by role, inside your academy and your branches":
     "الوصول بحسب الدور، داخل أكاديميتك وفروعك",
   "Support access only when your owner or admin grants it, and what was opened is listed":
@@ -610,7 +612,7 @@ export const STRINGS: Record<string, string> = {
     "تقارير الأعطال والأخطاء من تطبيقاتنا ومواقعنا الإلكترونية، دون أسماء أو عناوين بريد إلكتروني أو سجلات أكاديميات",
   "Crash and error reports, no personal data": "تقارير الأعطال والأخطاء، دون بيانات شخصية",
   "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models":
-    "Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
+    "ذكاء أكاديموريكس (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
   "Where is your children's data? In Doha, Qatar.": "أين بيانات أطفالكم؟ في الدوحة، قطر.",
   "Where data is stored": "مكان تخزين البيانات",
   "Doha, Qatar": "الدوحة، قطر",

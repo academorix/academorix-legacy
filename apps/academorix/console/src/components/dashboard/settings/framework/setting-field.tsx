@@ -17,6 +17,7 @@ import { PasswordField } from "@/components/password-field/password-field";
 import { SettingSwitch } from "@/components/platform/setting-switch";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useI18n } from "@/components/i18n/i18n";
+import { useMarkFallback } from "@academorix/i18n/react";
 
 import { ConfirmDialog, Field, type FieldValue, type FormField } from "../../crud";
 import { LabelAdornment } from "../../help/field-help";
@@ -117,6 +118,9 @@ export function SettingField({
   sourceLabel: (source: string, ref: string | null) => string;
 }) {
   const { t } = useI18n();
+  // ACA-3020: a setting's name or description in the approved English (legal-fallback.keys) is
+  // marked lang="en" dir="ltr" where the row draws it as a node (the switch row).
+  const mark = useMarkFallback();
   const shellV2 = useShellV2();
   const tr: Translate = (key, fallback) => t.dynamic(key, fallback ?? key);
   const save = useSaveSetting();
@@ -242,7 +246,7 @@ export function SettingField({
         {meta.sensitivity === "secret" ? (
           <div className="space-y-2">
             <p className="font-medium" data-field-label>
-              {tr(meta.label)}
+              {mark(meta.label, tr(meta.label))}
             </p>
             <p className="type-small text-muted">
               {entry.secret?.set && entry.secret.setAt
@@ -282,16 +286,29 @@ export function SettingField({
             {/* On / off: the one settings-row switch (ACA-2371), like Your settings. */}
             {field.kind === "switch" ? (
               <SettingSwitch
-                description={field.description}
+                description={
+                  meta.description && field.description
+                    ? mark(meta.description, field.description)
+                    : field.description
+                }
                 isDisabled={!entry.editable || busy || held}
                 isSelected={draft === true}
-                label={field.label}
+                label={mark(meta.label, field.label)}
                 name={field.name}
                 onChange={(on) => setDraft(on)}
               />
             ) : (
               <Field
                 field={field}
+                // ACA-3020: the setting's name and help drawn in the approved English are marked
+                // where they show (a legal or consent setting in Urdu); accessible names stay plain.
+                text={(text, part) =>
+                  part === "label"
+                    ? mark(meta.label, text)
+                    : meta.description
+                      ? mark(meta.description, text)
+                      : text
+                }
                 value={(draft ?? null) as FieldValue}
                 onBlur={() => undefined}
                 onChange={(v) =>
@@ -308,7 +325,7 @@ export function SettingField({
         ) : meta.customPage === "arrange" && shellV2 ? (
           <div>
             <p className="font-medium" data-field-label>
-              {tr(meta.label)}
+              {mark(meta.label, tr(meta.label))}
             </p>
             <Suspense fallback={null}>
               <ArrangeScreen />
@@ -317,7 +334,7 @@ export function SettingField({
         ) : (
           <div>
             <p className="font-medium" data-field-label>
-              {tr(meta.label)}
+              {mark(meta.label, tr(meta.label))}
             </p>
             <p className="type-small text-muted">
               {display(meta, entry.value, tr)} · {t("settings.fw.customPage")}

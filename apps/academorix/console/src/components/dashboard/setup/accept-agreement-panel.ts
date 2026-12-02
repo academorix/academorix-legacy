@@ -36,21 +36,25 @@ import { useShortcut } from "../../platform/command-center/use-shortcut";
 
 import { SIGNER_NAME_MAX, signerNameOk } from "./requirements-centre-model";
 
-/** Every sentence the panel shows, already translated for the one agreement and version shown. */
+/**
+ * Every sentence the panel shows, already translated for the one agreement and version shown. Nodes,
+ * so the dialog can hand a legal text it shows in the approved English marked `lang="en"
+ * dir="ltr"` (`useTn`, ACA-3020); each one is only ever a child here, never an attribute.
+ */
 export interface AcceptPanelWords {
-  unlocksTitle: string;
-  unlocks: string;
+  unlocksTitle: ReactNode;
+  unlocks: ReactNode;
   /** "Read the full text (version 2.0)". */
-  readFull: string;
-  newTab: string;
+  readFull: ReactNode;
+  newTab: ReactNode;
   /** "I have read … (version 2.0) and accept it on behalf of …". */
-  tick: string;
-  nameLabel: string;
-  nameInvalid: string;
+  tick: ReactNode;
+  nameLabel: ReactNode;
+  nameInvalid: ReactNode;
   /** "We record who accepted, when, and version 2.0 …". */
-  audit: string;
-  cancel: string;
-  submit: string;
+  audit: ReactNode;
+  cancel: ReactNode;
+  submit: ReactNode;
 }
 
 export interface AcceptAgreementPanelProps {

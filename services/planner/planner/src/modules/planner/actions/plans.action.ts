@@ -321,7 +321,7 @@ const findingWire = (f: PlanFindingWire): PlanFindingWire => ({
  * `planning.plan`); anyone else gets `not_found`. The Assistant's `planner_advise_options` tool calls this as the caller.
  */
 export const planAdvice = api(
-  { expose: true, auth: true, method: "GET", path: "/planner/plans/:id/advice" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/planner/plans/:id/advice" },
   async (req: { id: string }): Promise<PlanAdviceWire> =>
     guard(async () => {
       const a = viewer();

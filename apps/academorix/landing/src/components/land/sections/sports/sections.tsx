@@ -336,9 +336,10 @@ export async function SportNext({ section, doc, site }: SectionProps<SportNextSe
 /* -------------------------------------------------------------------------------- the index */
 
 /**
- * `sportDirectory` — every registry sport as a link card: its surface drawing, its name and four
- * main words (from the registry), the line about its card, its chips and the link words. The
- * universal profile closes the grid.
+ * `sportDirectory` — every registry sport as a link card: its surface drawing, its name (the sport
+ * page's title in the page's language, the registry's English name only when there is none:
+ * ACA-2822) and four main words (from the registry), the line about its card, its chips and the
+ * link words. The universal profile closes the grid.
  */
 export function SportDirectory({ section, site }: SectionProps<SportDirectorySection>) {
   const id = section.anchor ?? section._key;
@@ -375,7 +376,7 @@ export function SportDirectory({ section, site }: SectionProps<SportDirectorySec
                   ) : null}
                 </span>
                 <span className="sp-sb">
-                  <h3 className="ld-h3">{sport(it.sport).name}</h3>
+                  <h3 className="ld-h3">{site.sportNames[it.sport] ?? sport(it.sport).name}</h3>
                   <span className="sp-w">{fourWords(it.sport)}</span>
                   <span className="sp-k">{it.card}</span>
                   <Tags tags={it.tags} />

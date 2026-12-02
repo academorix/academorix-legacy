@@ -76,10 +76,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 2564,
-   "source": 1874,
-   "tests": 572,
-   "lines": 451898,
+   "files": 2495,
+   "source": 1821,
+   "tests": 558,
+   "lines": 440456,
    "database": null,
    "tables": []
   },
@@ -92,7 +92,7 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 1248,
+   "files": 1250,
    "source": 139,
    "tests": 28,
    "lines": 27737,
@@ -108,10 +108,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3049,
-   "source": 1108,
+   "files": 3057,
+   "source": 1116,
    "tests": 166,
-   "lines": 308297,
+   "lines": 308411,
    "database": null,
    "tables": []
   },
@@ -124,10 +124,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 1737,
-   "source": 1140,
-   "tests": 352,
-   "lines": 170855,
+   "files": 1744,
+   "source": 1143,
+   "tests": 356,
+   "lines": 172304,
    "database": null,
    "tables": []
   },
@@ -143,7 +143,7 @@
    "files": 408,
    "source": 275,
    "tests": 118,
-   "lines": 80922,
+   "lines": 80953,
    "database": null,
    "tables": []
   },
@@ -172,10 +172,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 37,
-   "source": 25,
-   "tests": 2,
-   "lines": 1573,
+   "files": 123,
+   "source": 87,
+   "tests": 22,
+   "lines": 14532,
    "database": null,
    "tables": []
   },
@@ -278,10 +278,10 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 31,
-   "source": 4,
+   "files": 34,
+   "source": 5,
    "tests": 0,
-   "lines": 1277,
+   "lines": 1703,
    "database": null,
    "tables": []
   },
@@ -375,7 +375,7 @@
    "files": 741,
    "source": 348,
    "tests": 109,
-   "lines": 92713,
+   "lines": 92737,
    "database": null,
    "tables": []
   },
@@ -418,10 +418,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 708,
-   "source": 403,
-   "tests": 291,
-   "lines": 164472,
+   "files": 710,
+   "source": 404,
+   "tests": 292,
+   "lines": 165166,
    "database": null,
    "tables": []
   },
@@ -465,10 +465,10 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 36,
-   "source": 16,
-   "tests": 13,
-   "lines": 4454,
+   "files": 38,
+   "source": 17,
+   "tests": 14,
+   "lines": 4919,
    "database": null,
    "tables": []
   },
@@ -498,7 +498,7 @@
    "files": 44,
    "source": 32,
    "tests": 5,
-   "lines": 5461,
+   "lines": 5486,
    "database": null,
    "tables": []
   },
@@ -514,7 +514,7 @@
    "files": 27,
    "source": 16,
    "tests": 4,
-   "lines": 5767,
+   "lines": 5795,
    "database": null,
    "tables": []
   },
@@ -594,7 +594,7 @@
    "files": 43,
    "source": 29,
    "tests": 6,
-   "lines": 4466,
+   "lines": 4501,
    "database": null,
    "tables": []
   },
@@ -607,10 +607,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 121,
-   "source": 45,
-   "tests": 30,
-   "lines": 11987,
+   "files": 125,
+   "source": 46,
+   "tests": 32,
+   "lines": 13011,
    "database": null,
    "tables": []
   },
@@ -719,10 +719,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 117,
+   "files": 118,
    "source": 37,
-   "tests": 34,
-   "lines": 9620,
+   "tests": 35,
+   "lines": 9733,
    "database": null,
    "tables": []
   },
@@ -796,7 +796,7 @@
    "files": 48,
    "source": 33,
    "tests": 8,
-   "lines": 4560,
+   "lines": 4580,
    "database": null,
    "tables": []
   },
@@ -824,7 +824,7 @@
    "files": 106,
    "source": 79,
    "tests": 20,
-   "lines": 8985,
+   "lines": 8989,
    "database": null,
    "tables": []
   },
@@ -870,10 +870,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 422,
-   "source": 221,
-   "tests": 147,
-   "lines": 92884,
+   "files": 428,
+   "source": 225,
+   "tests": 148,
+   "lines": 93569,
    "database": null,
    "tables": [
     "ai_drafts",
@@ -1018,10 +1018,10 @@
     "os:experience"
    ],
    "shell": false,
-   "files": 238,
-   "source": 115,
-   "tests": 67,
-   "lines": 65458,
+   "files": 241,
+   "source": 116,
+   "tests": 68,
+   "lines": 65800,
    "database": null,
    "tables": [
     "audiences",
@@ -1101,7 +1101,7 @@
    "files": 78,
    "source": 42,
    "tests": 23,
-   "lines": 10933,
+   "lines": 10941,
    "database": null,
    "tables": [
     "inbound_dead_letters",
@@ -1148,7 +1148,7 @@
    "files": 209,
    "source": 102,
    "tests": 74,
-   "lines": 48791,
+   "lines": 48802,
    "database": null,
    "tables": [
     "athlete_consents",
@@ -1227,7 +1227,7 @@
    "files": 104,
    "source": 43,
    "tests": 40,
-   "lines": 20906,
+   "lines": 21015,
    "database": null,
    "tables": [
     "busy_blocks",
@@ -1284,7 +1284,7 @@
    "files": 78,
    "source": 54,
    "tests": 16,
-   "lines": 11115,
+   "lines": 11247,
    "database": null,
    "tables": [
     "athlete_placements",
@@ -1310,7 +1310,7 @@
    "files": 44,
    "source": 26,
    "tests": 10,
-   "lines": 5636,
+   "lines": 5660,
    "database": null,
    "tables": [
     "doc_records",
@@ -1355,10 +1355,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 155,
-   "source": 67,
-   "tests": 66,
-   "lines": 30944,
+   "files": 164,
+   "source": 69,
+   "tests": 73,
+   "lines": 32611,
    "database": null,
    "tables": [
     "access_log",
@@ -1397,7 +1397,7 @@
    "files": 40,
    "source": 30,
    "tests": 5,
-   "lines": 5595,
+   "lines": 5610,
    "database": null,
    "tables": [
     "handoffs",
@@ -1417,10 +1417,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 120,
+   "files": 121,
    "source": 62,
    "tests": 36,
-   "lines": 20891,
+   "lines": 20915,
    "database": null,
    "tables": [
     "athlete_facts",
@@ -1483,7 +1483,7 @@
    "files": 64,
    "source": 32,
    "tests": 24,
-   "lines": 10110,
+   "lines": 10111,
    "database": null,
    "tables": [
     "approvals",
@@ -1511,7 +1511,7 @@
    "files": 457,
    "source": 227,
    "tests": 168,
-   "lines": 94692,
+   "lines": 94729,
    "database": null,
    "tables": [
     "account",
@@ -1623,7 +1623,7 @@
    "files": 63,
    "source": 41,
    "tests": 15,
-   "lines": 11604,
+   "lines": 11606,
    "database": null,
    "tables": [
     "academy_register",
@@ -1650,7 +1650,7 @@
    "files": 342,
    "source": 165,
    "tests": 116,
-   "lines": 76371,
+   "lines": 76410,
    "database": null,
    "tables": [
     "attendance_marks",
@@ -1742,7 +1742,7 @@
    "files": 65,
    "source": 38,
    "tests": 16,
-   "lines": 10259,
+   "lines": 10263,
    "database": null,
    "tables": [
     "budgets",
@@ -1792,10 +1792,10 @@
    "product": "planner",
    "labels": [],
    "shell": false,
-   "files": 27,
-   "source": 15,
-   "tests": 8,
-   "lines": 2300,
+   "files": 29,
+   "source": 16,
+   "tests": 9,
+   "lines": 2748,
    "database": null,
    "tables": [
     "plan_options",
@@ -1834,10 +1834,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 157,
-   "source": 63,
-   "tests": 57,
-   "lines": 28073,
+   "files": 159,
+   "source": 64,
+   "tests": 58,
+   "lines": 28477,
    "database": null,
    "tables": [
     "ai_channel_costs",
@@ -1887,7 +1887,7 @@
    "files": 84,
    "source": 37,
    "tests": 37,
-   "lines": 15538,
+   "lines": 15585,
    "database": null,
    "tables": [
     "deploy_roll_retires",
@@ -1915,7 +1915,7 @@
    "files": 159,
    "source": 73,
    "tests": 65,
-   "lines": 29379,
+   "lines": 29395,
    "database": null,
    "tables": [
     "erasure_certificates",
@@ -1954,10 +1954,10 @@
     "os:access"
    ],
    "shell": false,
-   "files": 117,
-   "source": 61,
-   "tests": 40,
-   "lines": 20917,
+   "files": 120,
+   "source": 62,
+   "tests": 42,
+   "lines": 21293,
    "database": null,
    "tables": [
     "custom_roles",
@@ -2001,7 +2001,7 @@
    "files": 227,
    "source": 111,
    "tests": 83,
-   "lines": 46518,
+   "lines": 46522,
    "database": null,
    "tables": [
     "academy_defaults",
@@ -2087,7 +2087,7 @@
    "files": 255,
    "source": 138,
    "tests": 96,
-   "lines": 39055,
+   "lines": 39114,
    "database": null,
    "tables": []
   },
@@ -2103,7 +2103,7 @@
    "files": 55,
    "source": 27,
    "tests": 20,
-   "lines": 7272,
+   "lines": 7279,
    "database": null,
    "tables": [
     "global_history",
@@ -2127,7 +2127,7 @@
    "files": 178,
    "source": 93,
    "tests": 66,
-   "lines": 32484,
+   "lines": 32586,
    "database": null,
    "tables": [
     "account_grants",
@@ -2164,7 +2164,7 @@
    "files": 418,
    "source": 203,
    "tests": 138,
-   "lines": 93862,
+   "lines": 93872,
    "database": null,
    "tables": [
     "academy_invites",
@@ -2237,7 +2237,7 @@
    "files": 61,
    "source": 36,
    "tests": 14,
-   "lines": 12017,
+   "lines": 12022,
    "database": null,
    "tables": [
     "requirement_decisions",
@@ -2260,10 +2260,10 @@
     "os:webhooks"
    ],
    "shell": false,
-   "files": 30,
-   "source": 21,
-   "tests": 5,
-   "lines": 3174,
+   "files": 32,
+   "source": 22,
+   "tests": 6,
+   "lines": 3571,
    "database": null,
    "tables": [
     "webhook_deliveries",
@@ -2293,14 +2293,20 @@
    "product": "showcase",
    "labels": [],
    "shell": false,
-   "files": 36,
+   "files": 38,
    "source": 23,
-   "tests": 7,
-   "lines": 2216,
+   "tests": 8,
+   "lines": 2725,
    "database": null,
    "tables": [
+    "ai_portrait_asks",
+    "look_versions",
     "portrait_events",
-    "portrait_jobs"
+    "portrait_jobs",
+    "processing_acceptances",
+    "reference_photos",
+    "set_members",
+    "team_sets"
    ]
   },
   {
@@ -2401,7 +2407,7 @@
    "files": 144,
    "source": 87,
    "tests": 40,
-   "lines": 38599,
+   "lines": 38601,
    "database": null,
    "tables": [
     "camera_arm_leases",
@@ -2474,7 +2480,7 @@
    "files": 208,
    "source": 114,
    "tests": 74,
-   "lines": 42842,
+   "lines": 42845,
    "database": null,
    "tables": [
     "known_tenants",
@@ -2548,10 +2554,10 @@
    "product": "workforce",
    "labels": [],
    "shell": false,
-   "files": 104,
-   "source": 59,
+   "files": 105,
+   "source": 60,
    "tests": 32,
-   "lines": 27145,
+   "lines": 27166,
    "database": null,
    "tables": [
     "workforce_assignments",
@@ -2622,22 +2628,22 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 10547,
-    "source": 5118,
-    "tests": 1904,
-    "lines": 1384688
+    "files": 10677,
+    "source": 5207,
+    "tests": 1937,
+    "lines": 1404701
    },
    "care": {
-    "files": 312,
-    "source": 151,
-    "tests": 95,
-    "lines": 52756
+    "files": 321,
+    "source": 153,
+    "tests": 102,
+    "lines": 54461
    },
    "community": {
-    "files": 165,
+    "files": 166,
     "source": 88,
     "tests": 37,
-    "lines": 26210
+    "lines": 26237
    },
    "competitions": {
     "files": 108,
@@ -2649,13 +2655,13 @@
     "files": 201,
     "source": 71,
     "tests": 28,
-    "lines": 18178
+    "lines": 18180
    },
    "id": {
     "files": 483,
     "source": 244,
     "tests": 173,
-    "lines": 97678
+    "lines": 97716
    },
    "oversight": {
     "files": 1278,
@@ -2667,19 +2673,19 @@
     "files": 453,
     "source": 219,
     "tests": 127,
-    "lines": 85415
+    "lines": 85458
    },
    "planner": {
-    "files": 43,
-    "source": 15,
-    "tests": 8,
-    "lines": 2300
+    "files": 45,
+    "source": 16,
+    "tests": 9,
+    "lines": 2748
    },
    "platform": {
-    "files": 3977,
-    "source": 1959,
-    "tests": 1176,
-    "lines": 590229
+    "files": 3989,
+    "source": 1963,
+    "tests": 1183,
+    "lines": 592930
    },
    "shop": {
     "files": 42,
@@ -2688,46 +2694,46 @@
     "lines": 1774
    },
    "showcase": {
-    "files": 101,
+    "files": 103,
     "source": 65,
-    "tests": 13,
-    "lines": 11365
+    "tests": 14,
+    "lines": 11875
    },
    "sites": {
     "files": 742,
     "source": 434,
     "tests": 102,
-    "lines": 144799
+    "lines": 144808
    },
    "studio": {
     "files": 195,
     "source": 128,
     "tests": 29,
-    "lines": 35340
+    "lines": 35341
    },
    "unplaced": {
-    "files": 939,
-    "source": 477,
-    "tests": 192,
-    "lines": 72978
+    "files": 944,
+    "source": 479,
+    "tests": 193,
+    "lines": 73910
    },
    "venue": {
-    "files": 352,
-    "source": 222,
-    "tests": 86,
-    "lines": 82433
+    "files": 267,
+    "source": 159,
+    "tests": 66,
+    "lines": 67455
    },
    "vision": {
     "files": 345,
     "source": 124,
     "tests": 79,
-    "lines": 47292
+    "lines": 47299
    },
    "workforce": {
-    "files": 120,
-    "source": 64,
+    "files": 121,
+    "source": 65,
     "tests": 34,
-    "lines": 30771
+    "lines": 30792
    }
   },
   "labels": {
@@ -2735,19 +2741,19 @@
     "files": 772,
     "source": 377,
     "tests": 257,
-    "lines": 172442
+    "lines": 172491
    },
    "notify": {
     "files": 407,
     "source": 232,
     "tests": 118,
-    "lines": 85775
+    "lines": 85787
    },
    "os:access": {
-    "files": 137,
-    "source": 72,
-    "tests": 42,
-    "lines": 22365
+    "files": 140,
+    "source": 73,
+    "tests": 44,
+    "lines": 22741
    },
    "os:analytics-reports": {
     "files": 66,
@@ -2759,7 +2765,7 @@
     "files": 69,
     "source": 40,
     "tests": 17,
-    "lines": 11287
+    "lines": 11315
    },
    "os:collaboration": {
     "files": 53,
@@ -2771,7 +2777,7 @@
     "files": 374,
     "source": 181,
     "tests": 116,
-    "lines": 83584
+    "lines": 83592
    },
    "os:devices": {
     "files": 76,
@@ -2780,126 +2786,126 @@
     "lines": 9305
    },
    "os:experience": {
-    "files": 308,
-    "source": 160,
-    "tests": 79,
-    "lines": 72754
+    "files": 311,
+    "source": 161,
+    "tests": 80,
+    "lines": 73131
    },
    "os:files": {
     "files": 159,
     "source": 73,
     "tests": 65,
-    "lines": 29379
+    "lines": 29395
    },
    "os:identity": {
     "files": 501,
     "source": 250,
     "tests": 181,
-    "lines": 99570
+    "lines": 99607
    },
    "os:integrations": {
     "files": 78,
     "source": 54,
     "tests": 16,
-    "lines": 11115
+    "lines": 11247
    },
    "os:marketing": {
-    "files": 238,
-    "source": 115,
-    "tests": 67,
-    "lines": 65458
+    "files": 241,
+    "source": 116,
+    "tests": 68,
+    "lines": 65800
    },
    "os:pricing": {
     "files": 319,
     "source": 152,
     "tests": 106,
-    "lines": 72036
+    "lines": 72075
    },
    "os:scheduling-calendar": {
     "files": 285,
     "source": 153,
     "tests": 88,
-    "lines": 63210
+    "lines": 63321
    },
    "os:security-center": {
     "files": 457,
     "source": 227,
     "tests": 168,
-    "lines": 94692
+    "lines": 94729
    },
    "os:settings": {
     "files": 159,
     "source": 74,
     "tests": 60,
-    "lines": 24328
+    "lines": 24382
    },
    "os:support-onboarding": {
     "files": 205,
     "source": 110,
     "tests": 71,
-    "lines": 35207
+    "lines": 35309
    },
    "os:tasks-approvals": {
     "files": 64,
     "source": 32,
     "tests": 24,
-    "lines": 10110
+    "lines": 10111
    },
    "os:tenancy": {
     "files": 374,
     "source": 181,
     "tests": 116,
-    "lines": 83584
+    "lines": 83592
    },
    "os:unknown": {
-    "files": 16183,
-    "source": 8058,
-    "tests": 3114,
-    "lines": 2247422
+    "files": 16242,
+    "source": 8087,
+    "tests": 3137,
+    "lines": 2255301
    },
    "os:verification": {
     "files": 61,
     "source": 36,
     "tests": 14,
-    "lines": 12017
+    "lines": 12022
    },
    "os:webhooks": {
-    "files": 30,
-    "source": 21,
-    "tests": 5,
-    "lines": 3174
+    "files": 32,
+    "source": 22,
+    "tests": 6,
+    "lines": 3571
    },
    "registry": {
     "files": 118,
     "source": 74,
     "tests": 25,
-    "lines": 17835
+    "lines": 17840
    },
    "tamo": {
-    "files": 641,
-    "source": 334,
-    "tests": 216,
-    "lines": 130745
+    "files": 649,
+    "source": 339,
+    "tests": 218,
+    "lines": 131839
    }
   }
  },
  "matrix": {
   "academorix": {
    "academorix": {
-    "links": 2494,
-    "sites": 3260
+    "links": 2527,
+    "sites": 3301
    },
    "platform": {
-    "links": 1319,
-    "sites": 1894
+    "links": 1336,
+    "sites": 1920
    },
    "unplaced": {
-    "links": 140,
-    "sites": 155
+    "links": 161,
+    "sites": 189
    },
    "venue": {
-    "links": 7,
-    "sites": 25
+    "links": 41,
+    "sites": 66
    },
    "studio": {
     "links": 7,
@@ -2929,6 +2935,10 @@
     "links": 2,
     "sites": 7
    },
+   "planner": {
+    "links": 1,
+    "sites": 2
+   },
    "competitions": {
     "links": 12,
     "sites": 27
@@ -2952,12 +2962,12 @@
     "sites": 754
    },
    "platform": {
-    "links": 904,
-    "sites": 1315
+    "links": 906,
+    "sites": 1319
    },
    "unplaced": {
-    "links": 99,
-    "sites": 105
+    "links": 100,
+    "sites": 106
    },
    "studio": {
     "links": 4,
@@ -3040,12 +3050,12 @@
     "sites": 111
    },
    "platform": {
-    "links": 159,
-    "sites": 204
+    "links": 164,
+    "sites": 210
    },
    "unplaced": {
-    "links": 2,
-    "sites": 2
+    "links": 6,
+    "sites": 6
    },
    "id": {
     "links": 8,
@@ -3084,20 +3094,20 @@
   },
   "venue": {
    "academorix": {
-    "links": 102,
-    "sites": 123
+    "links": 71,
+    "sites": 84
    },
    "platform": {
-    "links": 100,
-    "sites": 156
+    "links": 95,
+    "sites": 151
    },
    "unplaced": {
-    "links": 4,
-    "sites": 5
+    "links": 3,
+    "sites": 4
    },
    "venue": {
-    "links": 40,
-    "sites": 47
+    "links": 8,
+    "sites": 8
    },
    "pay": {
     "links": 2,
@@ -3198,8 +3208,8 @@
     "sites": 41
    },
    "platform": {
-    "links": 66,
-    "sites": 91
+    "links": 68,
+    "sites": 92
    },
    "unplaced": {
     "links": 1,
@@ -3356,8 +3366,8 @@
     "sites": 46
    },
    "platform": {
-    "links": 131,
-    "sites": 182
+    "links": 133,
+    "sites": 184
    },
    "id": {
     "links": 7,
@@ -3408,8 +3418,8 @@
     "sites": 9
    },
    "venue": {
-    "links": 3,
-    "sites": 3
+    "links": 4,
+    "sites": 4
    },
    "id": {
     "links": 1,
@@ -14238,823 +14248,6 @@
    "toPaths": [
     "packages/academorix/domain/src/core/video/wire.ts",
     "packages/academorix/domain/src/core/video/result-schema.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/add-camera.tsx",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useCamerasOverview"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/generated/hooks/cameras.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/camera-words.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "RecorderView",
-    "VenueCameraState",
-    "VenueCameraView"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/platform/cameras.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/camera-words.ts",
-   "line": 2,
-   "lines": [
-    2
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "pitchSharePercent",
-    "seesWholePitch"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/core/facilities/session-video.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/pair-recorder.tsx",
-   "line": 1,
-   "lines": [
-    1,
-    8
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "NewRecorderCodeView",
-    "useAddRecorderCameras",
-    "useCancelRecorderCode",
-    "useCreateRecorderCode",
-    "useRecorderCode",
-    "useVenueCameras"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/platform/cameras.ts",
-    "packages/academorix/api/src/core/generated/hooks/cameras.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/phone-camera.tsx",
-   "line": 1,
-   "lines": [
-    1,
-    8
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "NewPhoneCodeView",
-    "useAddStreamCamera",
-    "useCancelPhoneCode",
-    "useCreatePhoneCode",
-    "usePhoneCode",
-    "useStreamCamera"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/platform/cameras.ts",
-    "packages/academorix/api/src/core/generated/hooks/cameras.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/stream-camera.tsx",
-   "line": 1,
-   "lines": [
-    1,
-    7
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "StreamCameraView",
-    "StreamKeyView",
-    "useAddStreamCamera",
-    "useCreateStreamCamera",
-    "useShowStreamKey",
-    "useStreamCamera"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/platform/cameras.ts",
-    "packages/academorix/api/src/core/react/cameras.tsx",
-    "packages/academorix/api/src/core/generated/hooks/cameras.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/stream-words.ts",
-   "line": 7,
-   "lines": [
-    7
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "CamerasOverviewView",
-    "NextRecordedSessionView",
-    "RecorderCodeState",
-    "StreamSetupState",
-    "VenueCameraView"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/platform/cameras.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/venue-cameras-view.tsx",
-   "line": 1,
-   "lines": [
-    1,
-    8
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "isApiError",
-    "VenueCameraView",
-    "useRemoveVenueCamera",
-    "useUnpairRecorder",
-    "useUpdateVenueCamera",
-    "useVenueCameras",
-    "useVenues"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/errors.ts",
-    "packages/academorix/api/src/core/platform/cameras.ts",
-    "packages/academorix/api/src/core/generated/hooks/cameras.ts",
-    "packages/academorix/api/src/core/generated/hooks/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/describe-model.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "VenueDraft",
-    "VenueDraftGuess"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/venue/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/draft-mirror.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "localKeyPerson",
-    "PRODUCT_LOCAL_STORES"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/core/site/product-local-stores.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-aside.tsx",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "VenueScheduleSpace"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/venue/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-library.tsx",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "VenueScheduleSpace"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/venue/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/local-data.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useMe"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/generated/hooks/identity.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/properties-panel.tsx",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "VenueScheduleSpace"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/venue/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/underlay-db.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "PRODUCT_LOCAL_STORES"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/core/site/product-local-stores.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/underlay-record.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "indexedKeyPerson",
-    "keysOfOthers"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/core/site/product-local-stores.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/use-stored-underlay.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useMe"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/generated/hooks/identity.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/use-venue-describe.ts",
-   "line": 1,
-   "lines": [
-    1,
-    2
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "VenueDraft",
-    "useDraftVenueFromText"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/venue/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/use-venue-describe.ts",
-   "line": 3,
-   "lines": [
-    3
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "Id"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/core/ids.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/use-venue-editor.ts",
-   "line": 1,
-   "lines": [
-    1,
-    2,
-    9
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "isApiError",
-    "VenueShape",
-    "VenueSummary",
-    "useMe",
-    "usePublishVenue",
-    "useSaveVenueDraft",
-    "useVenueModel",
-    "useVenues"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/errors.ts",
-    "packages/academorix/api/src/core/venue/facilities.ts",
-    "packages/academorix/api/src/core/generated/hooks/identity.ts",
-    "packages/academorix/api/src/core/react/facilities.tsx"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/use-venue-editor.ts",
-   "line": 10,
-   "lines": [
-    10
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "Id"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/core/ids.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/venue-editor-view.tsx",
-   "line": 2,
-   "lines": [
-    2
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "VenueScheduleSpace"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/venue/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/venue-editor-view.tsx",
-   "line": 3,
-   "lines": [
-    3
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "Id"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/core/ids.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/live-aside.tsx",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "VenueLiveShape"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/venue/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/live-state.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "VenueLiveShape",
-    "VenueLiveSpaceState"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/venue/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/live-state.ts",
-   "line": 2,
-   "lines": [
-    2
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "utcToLocal",
-    "zonedWallToUtc"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/core/scheduling/timezone.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/use-stored.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useMe"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/generated/hooks/identity.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/venue-live-view.tsx",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useVenueCameras",
-    "useVenueLive",
-    "useVenueModel",
-    "useVenues"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/generated/hooks/cameras.ts",
-    "packages/academorix/api/src/core/react/facilities.tsx",
-    "packages/academorix/api/src/core/generated/hooks/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/venue-bench-view.tsx",
-   "line": 7,
-   "lines": [
-    7,
-    8
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "usePublishVenue",
-    "useSaveVenueDraft",
-    "useVenueModel",
-    "useVenues",
-    "VenueStatus"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/react/facilities.tsx",
-    "packages/academorix/api/src/core/generated/hooks/facilities.ts",
-    "packages/academorix/api/src/core/venue/facilities.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/venue-bench-view.tsx",
-   "line": 9,
-   "lines": [
-    9
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "Id"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/core/ids.ts"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/wall/venue-wall-view.tsx",
-   "line": 2,
-   "lines": [
-    2
-   ],
-   "from": "apps/academorix/console",
-   "to": "packages/academorix/api",
-   "via": "package",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useVenueLive",
-    "useVenueModel",
-    "useVenues"
-   ],
-   "toPaths": [
-    "packages/academorix/api/src/core/react/facilities.tsx",
-    "packages/academorix/api/src/core/generated/hooks/facilities.ts"
    ]
   },
   {
@@ -31166,6 +30359,37 @@
    ]
   },
   {
+   "path": "services/academorix/assistant/src/modules/assistant/evals/planner-world.ts",
+   "line": 7,
+   "lines": [
+    7
+   ],
+   "from": "services/academorix/assistant",
+   "to": "packages/venue/venue",
+   "via": "package",
+   "fromProduct": "academorix",
+   "toProduct": "venue",
+   "fromLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "CONCEPT_LINE",
+    "SAMPLE_ASSUMPTIONS",
+    "adviseOptions",
+    "PositionedOption"
+   ],
+   "toPaths": [
+    "packages/venue/venue/src/core/planner/types.ts",
+    "packages/venue/venue/src/core/planner/economics.ts",
+    "packages/venue/venue/src/core/planner/advice.ts",
+    "packages/venue/venue/src/core/planner/fit.ts"
+   ]
+  },
+  {
    "path": "services/academorix/assistant/src/modules/assistant/functions/context.function.ts",
    "line": 335,
    "lines": [
@@ -31194,6 +30418,31 @@
    "toPaths": [
     "services/pay/commerce/src/modules/entitlements/actions/family.action.ts",
     "services/pay/commerce/src/modules/commerce/actions/api-family.action.ts"
+   ]
+  },
+  {
+   "path": "services/academorix/assistant/src/modules/assistant/functions/context.function.ts",
+   "line": 600,
+   "lines": [
+    600,
+    614
+   ],
+   "from": "services/academorix/assistant",
+   "to": "services/planner/planner",
+   "via": "client",
+   "fromProduct": "academorix",
+   "toProduct": "planner",
+   "fromLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "toLabels": [],
+   "names": [
+    "canPlanNow",
+    "planAdvice"
+   ],
+   "toPaths": [
+    "services/planner/planner/src/modules/planner/actions/plans.action.ts"
    ]
   },
   {
@@ -31271,6 +30520,31 @@
    ],
    "toPaths": [
     "services/id/identity/src/modules/identity/actions/oauth/config"
+   ]
+  },
+  {
+   "path": "services/academorix/assistant/src/modules/capabilities/functions/checks.function.ts",
+   "line": 13,
+   "lines": [
+    13
+   ],
+   "from": "services/academorix/assistant",
+   "to": "packages/venue/venue",
+   "via": "package",
+   "fromProduct": "academorix",
+   "toProduct": "venue",
+   "fromLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "CONCEPT_LINE"
+   ],
+   "toPaths": [
+    "packages/venue/venue/src/core/planner/types.ts"
    ]
   },
   {
@@ -36849,9 +36123,9 @@
   },
   {
    "path": "services/care/safety/src/modules/read_model/actions/internal.action.ts",
-   "line": 1193,
+   "line": 1173,
    "lines": [
-    1193
+    1173
    ],
    "from": "services/care/safety",
    "to": "services/platform/tenancy",
@@ -37045,10 +36319,10 @@
   },
   {
    "path": "services/care/safety/src/modules/read_model/services/core.service.ts",
-   "line": 232,
+   "line": 233,
    "lines": [
-    232,
-    323
+    233,
+    324
    ],
    "from": "services/care/safety",
    "to": "services/academorix/people",
@@ -37071,12 +36345,12 @@
   },
   {
    "path": "services/care/safety/src/modules/read_model/services/core.service.ts",
-   "line": 492,
+   "line": 515,
    "lines": [
-    492,
-    497,
-    517,
-    568
+    515,
+    520,
+    540,
+    591
    ],
    "from": "services/care/safety",
    "to": "services/academorix/scheduling",
@@ -37527,9 +36801,9 @@
   },
   {
    "path": "services/care/safety/src/modules/safety_admin/actions/console.action.ts",
-   "line": 303,
+   "line": 336,
    "lines": [
-    303
+    336
    ],
    "from": "services/care/safety",
    "to": "services/id/identity",
@@ -37552,9 +36826,9 @@
   },
   {
    "path": "services/care/safety/src/modules/safety_admin/actions/console.action.ts",
-   "line": 671,
+   "line": 715,
    "lines": [
-    671
+    715
    ],
    "from": "services/care/safety",
    "to": "services/academorix/scheduling",
@@ -37703,9 +36977,9 @@
   },
   {
    "path": "services/care/safety/src/modules/session_safety/actions/coach.action.ts",
-   "line": 731,
+   "line": 736,
    "lines": [
-    731
+    736
    ],
    "from": "services/care/safety",
    "to": "services/academorix/people",
@@ -44813,6 +44087,38 @@
    ]
   },
   {
+   "path": "services/planner/planner/src/modules/planner/functions/advice.function.ts",
+   "line": 16,
+   "lines": [
+    16
+   ],
+   "from": "services/planner/planner",
+   "to": "packages/venue/venue",
+   "via": "package",
+   "fromProduct": "planner",
+   "toProduct": "venue",
+   "fromLabels": [],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ADVICE_RULE",
+    "adviseOptions",
+    "Advice",
+    "AdviceEvidence",
+    "CONCEPT_LINE",
+    "PlanFinding",
+    "PlannedSpace",
+    "PlanPlot"
+   ],
+   "toPaths": [
+    "packages/venue/venue/src/core/planner/advice.ts",
+    "packages/venue/venue/src/core/planner/types.ts",
+    "packages/venue/venue/src/core/planner/rules.ts",
+    "packages/venue/venue/src/core/planner/fit.ts"
+   ]
+  },
+  {
    "path": "services/planner/planner/src/modules/planner/functions/caller-name.ts",
    "line": 12,
    "lines": [
@@ -45157,10 +44463,10 @@
   },
   {
    "path": "services/platform/ai/src/modules/ai/actions/api.action.ts",
-   "line": 518,
+   "line": 520,
    "lines": [
-    518,
-    1243
+    520,
+    1245
    ],
    "from": "services/platform/ai",
    "to": "services/platform/tenancy",
@@ -45184,10 +44490,10 @@
   },
   {
    "path": "services/platform/ai/src/modules/ai/actions/api.action.ts",
-   "line": 1074,
+   "line": 1076,
    "lines": [
-    1074,
-    1075
+    1076,
+    1077
    ],
    "from": "services/platform/ai",
    "to": "services/care/safety",
@@ -47176,9 +46482,9 @@
   },
   {
    "path": "services/platform/iam/src/modules/grants/actions/dsl-store.ts",
-   "line": 205,
+   "line": 223,
    "lines": [
-    205
+    223
    ],
    "from": "services/platform/iam",
    "to": "services/id/identity",
@@ -51788,9 +51094,9 @@
   },
   {
    "path": "services/platform/support/src/modules/support/actions/app-requests.ts",
-   "line": 26,
+   "line": 27,
    "lines": [
-    26
+    27
    ],
    "from": "services/platform/support",
    "to": "services/platform/service-kit",
@@ -51812,9 +51118,9 @@
   },
   {
    "path": "services/platform/support/src/modules/support/actions/app-requests.ts",
-   "line": 30,
+   "line": 31,
    "lines": [
-    30
+    31
    ],
    "from": "services/platform/support",
    "to": "services/id/identity",
@@ -55968,9 +55274,9 @@
   },
   {
    "path": "services/platform/tenancy/src/modules/tenancy/actions/add-on-install.ts",
-   "line": 524,
+   "line": 526,
    "lines": [
-    524
+    526
    ],
    "from": "services/platform/tenancy",
    "to": "services/id/identity",
@@ -58175,9 +57481,9 @@
   },
   {
    "path": "services/platform/verification/src/modules/verification/actions/register.ts",
-   "line": 30,
+   "line": 31,
    "lines": [
-    30
+    31
    ],
    "from": "services/platform/verification",
    "to": "services/id/identity",
@@ -64278,7 +63584,7 @@
    ]
   }
  ],
- "shellMounts": 112,
+ "shellMounts": 165,
  "unplaced": [
   "apps/desktop",
   "infra/build-box",
@@ -64465,14 +63771,7 @@
     33,
     34,
     35,
-    245,
-    323,
-    325,
-    375,
-    397,
-    398,
-    399,
-    408
+    245
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64528,11 +63827,7 @@
    "path": "apps/academorix/console/src/app/router.tsx",
    "line": 150,
    "lines": [
-    150,
-    587,
-    592,
-    595,
-    598
+    150
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64547,18 +63842,14 @@
    ],
    "names": [],
    "toPaths": [
-    "apps/academorix/console/src/components/dashboard/trials/trial-video",
-    "apps/academorix/console/src/components/dashboard/video"
+    "apps/academorix/console/src/components/dashboard/trials/trial-video"
    ]
   },
   {
    "path": "apps/academorix/console/src/app/router.tsx",
    "line": 164,
    "lines": [
-    164,
-    648,
-    652,
-    655
+    164
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64573,18 +63864,14 @@
    ],
    "names": [],
    "toPaths": [
-    "apps/academorix/console/src/components/dashboard/attendance/check-in-view",
-    "apps/academorix/console/src/components/dashboard/front-desk/reception-view",
-    "apps/academorix/console/src/components/dashboard/front-desk/kiosk/kiosk-view",
-    "apps/academorix/console/src/components/dashboard/front-desk/visitors-view"
+    "apps/academorix/console/src/components/dashboard/attendance/check-in-view"
    ]
   },
   {
    "path": "apps/academorix/console/src/app/router.tsx",
    "line": 179,
    "lines": [
-    179,
-    569
+    179
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64599,23 +63886,14 @@
    ],
    "names": [],
    "toPaths": [
-    "apps/academorix/console/src/components/dashboard/schedule/matches-view",
-    "apps/academorix/console/src/components/dashboard/competition"
+    "apps/academorix/console/src/components/dashboard/schedule/matches-view"
    ]
   },
   {
    "path": "apps/academorix/console/src/app/router.tsx",
    "line": 250,
    "lines": [
-    250,
-    254,
-    258,
-    262,
-    266,
-    275,
-    279,
-    282,
-    284
+    250
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64630,232 +63908,14 @@
    ],
    "names": [],
    "toPaths": [
-    "apps/academorix/console/src/components/dashboard/facilities/facilities-view",
-    "apps/academorix/console/src/components/dashboard/venue/venue-bench-view",
-    "apps/academorix/console/src/components/dashboard/venue/editor/venue-editor-view",
-    "apps/academorix/console/src/components/dashboard/venue/live/venue-live-view"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 291,
-   "lines": [
-    291
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "id",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/facilities/global-id-links-view"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 338,
-   "lines": [
-    338,
-    341
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "pay",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/settings/pay-page"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 446,
-   "lines": [
-    446,
-    448,
-    452,
-    463
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "shop",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/commerce/orders-view",
-    "apps/academorix/console/src/components/dashboard/commerce/order-create",
-    "apps/academorix/console/src/components/dashboard/commerce/order-detail",
-    "apps/academorix/console/src/components/dashboard/commerce/returns-view"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 521,
-   "lines": [
-    521,
-    684,
-    687
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "care",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [],
-   "toPaths": [
-    "apps/academorix/console/src/routes/safety",
-    "apps/academorix/console/src/components/dashboard/care/documents-view",
-    "apps/academorix/console/src/components/dashboard/care/medical-view"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 537,
-   "lines": [
-    537,
-    538,
-    539,
-    540,
-    541,
-    600,
-    603,
-    605,
-    607,
-    611
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "studio",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [],
-   "toPaths": [
-    "apps/academorix/console/src/components/studio/studio-home",
-    "apps/academorix/console/src/components/studio/board-editor",
-    "apps/academorix/console/src/components/studio/plan-builder",
-    "apps/academorix/console/src/components/studio/drill-library"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 585,
-   "lines": [
-    585,
-    678,
-    682
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "community",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/community",
-    "apps/academorix/console/src/components/dashboard/community/community-view",
-    "apps/academorix/console/src/components/dashboard/community/spaces"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 616,
-   "lines": [
-    616,
-    624,
-    627,
-    631,
-    635,
-    638,
-    642
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "sites",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [],
-   "toPaths": [
-    "apps/academorix/console/src/components/website/website-route",
-    "apps/academorix/console/src/components/website/widgets/connect-page",
-    "apps/academorix/console/src/components/website/widgets/widgets-page",
-    "apps/academorix/console/src/components/website/visibility-page"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 672,
-   "lines": [
-    672,
-    673,
-    674,
-    675
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "showcase",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/showcase"
+    "apps/academorix/console/src/components/dashboard/facilities/facilities-view"
    ]
   },
   {
    "path": "apps/academorix/console/src/components/analytics/analytics.tsx",
-   "line": 25,
+   "line": 27,
    "lines": [
-    25
+    27
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -65266,7 +64326,8 @@
    ],
    "names": [
     "PasswordField",
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/password-field/password-field",
@@ -65537,30 +64598,6 @@
     "apps/academorix/console/src/functions/identity.function",
     "apps/academorix/console/src/functions/network-error.function",
     "apps/academorix/console/src/functions/session-check.function"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/console-session/console-session.tsx",
-   "line": 283,
-   "lines": [
-    283,
-    290,
-    297
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "venue",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/venue/editor/local-data-core"
    ]
   },
   {
@@ -68124,13 +67161,13 @@
    "line": 1,
    "lines": [
     1,
-    26,
-    29,
-    32,
+    27,
+    30,
     33,
     34,
-    50,
-    53
+    35,
+    51,
+    54
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -68162,11 +67199,11 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/athletes/profile-guardians.tsx",
-   "line": 42,
+   "line": 43,
    "lines": [
-    42,
-    48,
-    49
+    43,
+    49,
+    50
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -70882,7 +69919,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -71063,7 +70101,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -71265,7 +70304,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -75384,7 +74424,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -80098,7 +79139,8 @@
     "os:unknown"
    ],
    "names": [
-    "useI18n"
+    "useI18n",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -80674,7 +79716,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -82720,9 +81763,9 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/safety/consent-report-view.tsx",
-   "line": 7,
+   "line": 8,
    "lines": [
-    7
+    8
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -82745,10 +81788,10 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/safety/consent-report-view.tsx",
-   "line": 9,
+   "line": 10,
    "lines": [
-    9,
-    10
+    10,
+    11
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -82936,10 +81979,10 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/safety/family-consent-report.tsx",
-   "line": 6,
+   "line": 7,
    "lines": [
-    6,
-    12
+    7,
+    13
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -82967,10 +82010,10 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/safety/family-consent-report.tsx",
-   "line": 14,
+   "line": 15,
    "lines": [
-    14,
-    15
+    15,
+    16
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -83268,7 +82311,8 @@
    ],
    "names": [
     "useI18n",
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -84690,12 +83734,12 @@
    "names": [
     "useI18n",
     "useT",
+    "useTn",
     "AiChannelPreviewCard",
     "AiQualityModesCard",
     "readAiSettings",
     "AiVideoOutsideUsCard",
-    "AiSkewGuard",
-    "AiSkewNote"
+    "AiSkewGuard"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n",
@@ -85936,9 +84980,9 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/settings/framework/framework-page.tsx",
-   "line": 10,
+   "line": 11,
    "lines": [
-    10
+    11
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -86574,6 +85618,7 @@
     "OrganizationMembersCard",
     "OrganizationOverviewCard",
     "VatStatusCard",
+    "T",
     "useI18n",
     "useT"
    ],
@@ -86806,6 +85851,7 @@
    ],
    "names": [
     "useI18n",
+    "useTn",
     "ErasureProgress"
    ],
    "toPaths": [
@@ -87060,14 +86106,14 @@
     "os:unknown"
    ],
    "names": [
+    "T",
     "useT",
     "AddOnRows",
     "AiChannelRows",
     "AiCreditRows",
     "InvoiceRows",
     "SubscriptionRows",
-    "UsageRows",
-    "WebsiteEditorLink"
+    "UsageRows"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n",
@@ -87154,12 +86200,12 @@
    "names": [
     "useI18n",
     "useT",
+    "useTn",
     "canApprove",
     "canRemove",
     "PHOTO_STATUS_LIFECYCLE",
     "photoToSend",
-    "photoUsable",
-    "QUEUE_EMPTY_KEY"
+    "photoUsable"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n",
@@ -87413,13 +86459,13 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
-   "line": 21,
+   "line": 22,
    "lines": [
-    21,
     22,
     23,
     24,
-    28
+    25,
+    29
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -87437,7 +86483,7 @@
     "SHORTCUTS",
     "Notice",
     "notify",
-    "formatDate"
+    "formatDateIn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/platform/command-center/shortcut-kbd",
@@ -87601,13 +86647,13 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/setup/requirements-centre.tsx",
-   "line": 42,
+   "line": 43,
    "lines": [
-    42,
-    46,
+    43,
     47,
     48,
-    49
+    49,
+    50
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -87624,11 +86670,11 @@
     "StatusChip",
     "StatusTone",
     "formatDate",
+    "formatDateIn",
     "useUrlView",
     "ViewSegment",
     "SettingsCard",
-    "ErrorNote",
-    "FormSkeleton"
+    "ErrorNote"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/platform/status",
@@ -89912,7 +88958,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -90048,1303 +89095,6 @@
    "to": "apps/academorix/console",
    "via": "relative",
    "fromProduct": "platform",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/add-camera.tsx",
-   "line": 6,
-   "lines": [
-    6
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "Notice"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/notice"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/add-camera.tsx",
-   "line": 7,
-   "lines": [
-    7
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/pair-recorder.tsx",
-   "line": 13,
-   "lines": [
-    13,
-    14,
-    15,
-    16,
-    20
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "Notice",
-    "notify",
-    "StatusChip",
-    "StepProgress",
-    "StepProgressStep",
-    "formatInZone"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/notice",
-    "apps/academorix/console/src/components/platform/notify",
-    "apps/academorix/console/src/components/platform/status",
-    "apps/academorix/console/src/components/platform/step-progress"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/pair-recorder.tsx",
-   "line": 17,
-   "lines": [
-    17,
-    18,
-    21
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT",
-    "useAcademyDefaults",
-    "PickSelect"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n",
-    "apps/academorix/console/src/hooks/use-academy-defaults",
-    "apps/academorix/console/src/components/dashboard/development/kit"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/phone-camera.tsx",
-   "line": 13,
-   "lines": [
-    13,
-    14,
-    15,
-    19
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "notify",
-    "StatusChip",
-    "StepProgress",
-    "StepProgressStep",
-    "formatInZone"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/notify",
-    "apps/academorix/console/src/components/platform/status",
-    "apps/academorix/console/src/components/platform/step-progress",
-    "apps/academorix/console/src/components/dashboard/datetime"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/phone-camera.tsx",
-   "line": 16,
-   "lines": [
-    16,
-    17,
-    20
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT",
-    "useAcademyDefaults",
-    "PickSelect"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n",
-    "apps/academorix/console/src/hooks/use-academy-defaults",
-    "apps/academorix/console/src/components/dashboard/development/kit"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/stream-camera.tsx",
-   "line": 21,
-   "lines": [
-    21,
-    22,
-    23,
-    24
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "copyText",
-    "Notice",
-    "notify",
-    "StatusChip"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/copy-text",
-    "apps/academorix/console/src/components/platform/notice",
-    "apps/academorix/console/src/components/platform/notify",
-    "apps/academorix/console/src/components/platform/status"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/stream-camera.tsx",
-   "line": 25,
-   "lines": [
-    25,
-    27
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT",
-    "PickSelect"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n",
-    "apps/academorix/console/src/components/dashboard/development/kit"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/venue-cameras-view.tsx",
-   "line": 26,
-   "lines": [
-    26,
-    27,
-    28,
-    29,
-    30,
-    34,
-    35,
-    36,
-    38
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "EmptyState",
-    "ErrorState",
-    "Notice",
-    "notify",
-    "StatusChip",
-    "ResourceTable",
-    "useResource",
-    "ResourceColumn"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/empty-state",
-    "apps/academorix/console/src/components/platform/error-state",
-    "apps/academorix/console/src/components/platform/notice",
-    "apps/academorix/console/src/components/platform/notify"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/cameras/venue-cameras-view.tsx",
-   "line": 31,
-   "lines": [
-    31,
-    32,
-    37
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT",
-    "useAcademyDefaults",
-    "PickSelect"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n",
-    "apps/academorix/console/src/hooks/use-academy-defaults",
-    "apps/academorix/console/src/components/dashboard/development/kit"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/describe-panel.tsx",
-   "line": 8,
-   "lines": [
-    8,
-    9,
-    10,
-    11
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "AiAction",
-    "AiDraftLabel",
-    "AiMark",
-    "AiThinking"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/ai-action",
-    "apps/academorix/console/src/components/platform/ai-draft-label",
-    "apps/academorix/console/src/components/platform/ai-mark",
-    "apps/academorix/console/src/components/platform/ai-thinking"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/describe-panel.tsx",
-   "line": 12,
-   "lines": [
-    12
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useI18n",
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/docked-panel.tsx",
-   "line": 5,
-   "lines": [
-    5
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useI18n",
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-aside.tsx",
-   "line": 11,
-   "lines": [
-    11
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "AiMark"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/ai-mark"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-aside.tsx",
-   "line": 12,
-   "lines": [
-    12
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-layers.tsx",
-   "line": 4,
-   "lines": [
-    4,
-    5
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "ViewSegment",
-    "ToolbarToggle"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/layout/view-segment",
-    "apps/academorix/console/src/components/platform/toolbar-toggle"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-layers.tsx",
-   "line": 6,
-   "lines": [
-    6
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-library.tsx",
-   "line": 7,
-   "lines": [
-    7
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-plan.tsx",
-   "line": 50,
-   "lines": [
-    50
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useI18n",
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-toolbar.tsx",
-   "line": 22,
-   "lines": [
-    22,
-    23
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "ViewSegment",
-    "AiMark"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/layout/view-segment",
-    "apps/academorix/console/src/components/platform/ai-mark"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/editor-toolbar.tsx",
-   "line": 24,
-   "lines": [
-    24
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/kind-label.ts",
-   "line": 3,
-   "lines": [
-    3
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/phone-sheet.tsx",
-   "line": 5,
-   "lines": [
-    5
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "ViewSegment"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/layout/view-segment"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/phone-sheet.tsx",
-   "line": 6,
-   "lines": [
-    6
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/properties-panel.tsx",
-   "line": 32,
-   "lines": [
-    32
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "EnumCombobox"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/pickers"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/properties-panel.tsx",
-   "line": 33,
-   "lines": [
-    33
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/surface-controls.tsx",
-   "line": 4,
-   "lines": [
-    4
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/underlay-panel.tsx",
-   "line": 7,
-   "lines": [
-    7
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/use-venue-describe.ts",
-   "line": 7,
-   "lines": [
-    7,
-    9
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "tamo"
-   ],
-   "names": [
-    "AI_FAILURE_KEY",
-    "aiFailureOf",
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/assistant/ai-errors",
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/use-venue-describe.ts",
-   "line": 8,
-   "lines": [
-    8
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "notify"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/notify"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/use-venue-editor.ts",
-   "line": 15,
-   "lines": [
-    15
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "notify"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/notify"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/use-venue-editor.ts",
-   "line": 16,
-   "lines": [
-    16
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/venue-editor-view.tsx",
-   "line": 25,
-   "lines": [
-    25,
-    26,
-    27,
-    28
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useMediaQuery",
-    "useLeaveGuard",
-    "useShellChrome",
-    "Notice"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/crud",
-    "apps/academorix/console/src/components/dashboard/drawer",
-    "apps/academorix/console/src/components/dashboard/layout/shell-layout",
-    "apps/academorix/console/src/components/platform/notice"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/editor/venue-editor-view.tsx",
-   "line": 29,
-   "lines": [
-    29
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/live-3d.tsx",
-   "line": 4,
-   "lines": [
-    4
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/live-aside.tsx",
-   "line": 7,
-   "lines": [
-    7,
-    8
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "MetricKpi",
-    "formatTime",
-    "formatTimeRange"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/analytics/metric-kpi",
-    "apps/academorix/console/src/components/dashboard/datetime"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/live-aside.tsx",
-   "line": 9,
-   "lines": [
-    9
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/live-list.tsx",
-   "line": 5,
-   "lines": [
-    5
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/live-state.ts",
-   "line": 11,
-   "lines": [
-    11
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/venue-live-view.tsx",
-   "line": 26,
-   "lines": [
-    26,
-    27,
-    28,
-    29,
-    30,
-    31,
-    32,
-    33
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useMediaQuery",
-    "formatTime",
-    "usePersistentFlag",
-    "useShellChrome",
-    "ViewSegment",
-    "EmptyState",
-    "Notice",
-    "ErrorState"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/crud",
-    "apps/academorix/console/src/components/dashboard/datetime",
-    "apps/academorix/console/src/components/dashboard/layout/page-shell",
-    "apps/academorix/console/src/components/dashboard/layout/shell-layout"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/live/venue-live-view.tsx",
-   "line": 34,
-   "lines": [
-    34
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/use-venue-crumb.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "usePageCrumb"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/platform/shell/page-crumb"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/venue-3d.tsx",
-   "line": 4,
-   "lines": [
-    4
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/venue-bench-view.tsx",
-   "line": 59,
-   "lines": [
-    59,
-    60,
-    61,
-    62,
-    63,
-    64
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useMediaQuery",
-    "usePersistentFlag",
-    "useShellChrome",
-    "useUrlView",
-    "ViewSegment",
-    "ErrorState",
-    "notify"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/crud",
-    "apps/academorix/console/src/components/dashboard/layout/page-shell",
-    "apps/academorix/console/src/components/dashboard/layout/shell-layout",
-    "apps/academorix/console/src/components/dashboard/layout/view-segment"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/venue-bench-view.tsx",
-   "line": 65,
-   "lines": [
-    65
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/wall/venue-wall-view.tsx",
-   "line": 10,
-   "lines": [
-    10,
-    11,
-    12,
-    13
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useMediaQuery",
-    "formatTime",
-    "EmptyState",
-    "ErrorState"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/crud",
-    "apps/academorix/console/src/components/dashboard/datetime",
-    "apps/academorix/console/src/components/platform/empty-state",
-    "apps/academorix/console/src/components/platform/error-state"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/wall/venue-wall-view.tsx",
-   "line": 14,
-   "lines": [
-    14
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "useT"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/i18n/i18n"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/venue/wall/wall-3d.tsx",
-   "line": 4,
-   "lines": [
-    4
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "venue",
    "toProduct": "academorix",
    "fromLabels": [
     "os:unknown"
@@ -91601,7 +89351,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -91665,7 +89416,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -91902,7 +89654,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -92171,10 +89924,181 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
+   ]
+  },
+  {
+   "path": "apps/academorix/console/src/components/dashboard/vision/cameras/add-camera.tsx",
+   "line": 6,
+   "lines": [
+    6
+   ],
+   "from": "apps/academorix/console",
+   "to": "apps/academorix/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "Notice"
+   ],
+   "toPaths": [
+    "apps/academorix/console/src/components/platform/notice"
+   ]
+  },
+  {
+   "path": "apps/academorix/console/src/components/dashboard/vision/cameras/pair-recorder.tsx",
+   "line": 13,
+   "lines": [
+    13,
+    14,
+    15,
+    16,
+    20
+   ],
+   "from": "apps/academorix/console",
+   "to": "apps/academorix/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "Notice",
+    "notify",
+    "StatusChip",
+    "StepProgress",
+    "StepProgressStep",
+    "formatInZone"
+   ],
+   "toPaths": [
+    "apps/academorix/console/src/components/platform/notice",
+    "apps/academorix/console/src/components/platform/notify",
+    "apps/academorix/console/src/components/platform/status",
+    "apps/academorix/console/src/components/platform/step-progress"
+   ]
+  },
+  {
+   "path": "apps/academorix/console/src/components/dashboard/vision/cameras/phone-camera.tsx",
+   "line": 13,
+   "lines": [
+    13,
+    14,
+    15,
+    19
+   ],
+   "from": "apps/academorix/console",
+   "to": "apps/academorix/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "notify",
+    "StatusChip",
+    "StepProgress",
+    "StepProgressStep",
+    "formatInZone"
+   ],
+   "toPaths": [
+    "apps/academorix/console/src/components/platform/notify",
+    "apps/academorix/console/src/components/platform/status",
+    "apps/academorix/console/src/components/platform/step-progress",
+    "apps/academorix/console/src/components/dashboard/datetime"
+   ]
+  },
+  {
+   "path": "apps/academorix/console/src/components/dashboard/vision/cameras/stream-camera.tsx",
+   "line": 21,
+   "lines": [
+    21,
+    22,
+    23,
+    24
+   ],
+   "from": "apps/academorix/console",
+   "to": "apps/academorix/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "copyText",
+    "Notice",
+    "notify",
+    "StatusChip"
+   ],
+   "toPaths": [
+    "apps/academorix/console/src/components/platform/copy-text",
+    "apps/academorix/console/src/components/platform/notice",
+    "apps/academorix/console/src/components/platform/notify",
+    "apps/academorix/console/src/components/platform/status"
+   ]
+  },
+  {
+   "path": "apps/academorix/console/src/components/dashboard/vision/cameras/venue-cameras-view.tsx",
+   "line": 26,
+   "lines": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    35,
+    36,
+    37,
+    39
+   ],
+   "from": "apps/academorix/console",
+   "to": "apps/academorix/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "EmptyState",
+    "ErrorState",
+    "Notice",
+    "notify",
+    "usePageCrumb",
+    "StatusChip",
+    "ResourceTable",
+    "useResource"
+   ],
+   "toPaths": [
+    "apps/academorix/console/src/components/platform/empty-state",
+    "apps/academorix/console/src/components/platform/error-state",
+    "apps/academorix/console/src/components/platform/notice",
+    "apps/academorix/console/src/components/platform/notify"
    ]
   },
   {
@@ -92215,39 +90139,6 @@
     "apps/academorix/console/src/components/platform/error-state",
     "apps/academorix/console/src/components/platform/notice",
     "apps/academorix/console/src/components/platform/status"
-   ]
-  },
-  {
-   "path": "apps/academorix/console/src/components/dashboard/vision/vision-home-view.tsx",
-   "line": 28,
-   "lines": [
-    28,
-    36
-   ],
-   "from": "apps/academorix/console",
-   "to": "apps/academorix/console",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "venue",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "stateChip",
-    "ChipIcon",
-    "StateChip",
-    "cameraWay",
-    "consentWords",
-    "footage",
-    "nextSessionChip",
-    "visionLayout"
-   ],
-   "toPaths": [
-    "apps/academorix/console/src/components/dashboard/venue/cameras/camera-words",
-    "apps/academorix/console/src/components/dashboard/venue/cameras/stream-words"
    ]
   },
   {
@@ -92817,10 +90708,11 @@
   },
   {
    "path": "apps/academorix/console/src/components/family-consent/family-consent-step.tsx",
-   "line": 17,
+   "line": 18,
    "lines": [
-    17,
-    18
+    18,
+    19,
+    20
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -92834,11 +90726,13 @@
     "os:unknown"
    ],
    "names": [
+    "formatDateIn",
     "notify",
     "Notice",
     "ExternalLink"
    ],
    "toPaths": [
+    "apps/academorix/console/src/components/dashboard/format",
     "apps/academorix/console/src/components/platform",
     "apps/academorix/console/src/components/platform/external-link"
    ]
@@ -93037,7 +90931,8 @@
    ],
    "names": [
     "AppLinks",
-    "useI18n"
+    "useI18n",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/dashboard/apps/get-apps",
@@ -93881,13 +91776,13 @@
   },
   {
    "path": "apps/academorix/console/src/components/platform/account-drawer.tsx",
-   "line": 35,
+   "line": 36,
    "lines": [
-    35,
-    39,
-    41,
-    94,
-    100
+    36,
+    40,
+    42,
+    95,
+    101
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -93903,7 +91798,8 @@
    "names": [
     "StaffAvatar",
     "useConsoleSession",
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/dashboard/staff-avatar",
@@ -95348,7 +93244,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -95940,7 +93837,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n",
@@ -97348,6 +95246,7 @@
    ],
    "names": [
     "useI18n",
+    "useTn",
     "landingUrl",
     "fireSignupConversion",
     "signupAttribution"
@@ -97383,6 +95282,7 @@
     "PasswordField",
     "useConsoleSession",
     "useI18n",
+    "useTn",
     "landingUrl",
     "turnstileMode",
     "turnstileRefusalCode"
@@ -97436,7 +95336,8 @@
     "os:unknown"
    ],
    "names": [
-    "useI18n"
+    "useI18n",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -97935,7 +95836,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -100602,7 +98504,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -101734,6 +99637,7 @@
    "names": [
     "StaffAvatar",
     "useT",
+    "useTn",
     "usePriceText"
    ],
    "toPaths": [
@@ -102383,7 +100287,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -105478,6 +103383,7 @@
     "useOptionalConsoleSession",
     "isDesktop",
     "useI18n",
+    "useTn",
     "reportPasskeyFailure",
     "currentFirst"
    ],
@@ -114892,12 +112798,12 @@
     "services/academorix/structure",
     "services/academorix/wearables"
    ],
-   "linksOut": 357,
-   "sitesOut": 709,
-   "linksIn": 1802,
-   "sitesIn": 2175,
+   "linksOut": 413,
+   "sitesOut": 786,
+   "linksIn": 1771,
+   "sitesIn": 2136,
    "shellIn": 0,
-   "kernelOut": 1319,
+   "kernelOut": 1336,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-money.seeder.ts:84",
@@ -115311,13 +113217,22 @@
    "units": [
     "services/planner/planner"
    ],
-   "linksOut": 5,
-   "sitesOut": 6,
-   "linksIn": 0,
-   "sitesIn": 0,
+   "linksOut": 6,
+   "sitesOut": 7,
+   "linksIn": 1,
+   "sitesIn": 2,
    "shellIn": 0,
    "kernelOut": 7,
    "worst": [
+    {
+     "from": "services/academorix/assistant/src/modules/assistant/functions/context.function.ts:600",
+     "to": "services/planner/planner",
+     "sites": 2,
+     "names": [
+      "canPlanNow",
+      "planAdvice"
+     ]
+    },
     {
      "from": "services/planner/planner/src/modules/planner/functions/venue-link.function.ts:22",
      "to": "services/academorix/scheduling",
@@ -115335,17 +113250,6 @@
       "DemandEvidence",
       "PlannedSpace",
       "PlanPlot"
-     ]
-    },
-    {
-     "from": "services/planner/planner/src/modules/planner/actions/plans.action.ts:8",
-     "to": "packages/venue/venue",
-     "sites": 1,
-     "names": [
-      "CONCEPT_LINE",
-      "PlannedSpace",
-      "PlanPlot",
-      "fitOption"
      ]
     }
    ]
@@ -115403,12 +113307,12 @@
     "packages/venue/venue",
     "services/venue/facilities"
    ],
-   "linksOut": 114,
-   "sitesOut": 140,
-   "linksIn": 14,
-   "sitesIn": 34,
-   "shellIn": 0,
-   "kernelOut": 100,
+   "linksOut": 82,
+   "sitesOut": 100,
+   "linksIn": 17,
+   "sitesIn": 37,
+   "shellIn": 32,
+   "kernelOut": 95,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-operations.seeder.ts:113",
@@ -115422,17 +113326,6 @@
      ]
     },
     {
-     "from": "apps/academorix/console/src/components/dashboard/venue/editor/use-venue-editor.ts:1",
-     "to": "packages/academorix/api",
-     "sites": 3,
-     "names": [
-      "isApiError",
-      "VenueShape",
-      "VenueSummary",
-      "useMe"
-     ]
-    },
-    {
      "from": "services/academorix/assistant/src/modules/agent/functions/venue.function.ts:29",
      "to": "services/venue/facilities",
      "sites": 3,
@@ -115440,6 +113333,17 @@
       "view",
       "facilityBookings",
       "facilityUtilisation"
+     ]
+    },
+    {
+     "from": "services/pay/commerce/src/modules/commerce/listeners/subscriptions.listener.ts:11",
+     "to": "services/venue/facilities",
+     "sites": 3,
+     "names": [
+      "bookingCancelled",
+      "bookingCreated",
+      "BookingCancelledV1",
+      "BookingCreatedV1"
      ]
     }
    ]
@@ -115451,12 +113355,12 @@
     "services/care/medical",
     "services/care/safety"
    ],
-   "linksOut": 98,
-   "sitesOut": 121,
+   "linksOut": 102,
+   "sitesOut": 125,
    "linksIn": 92,
    "sitesIn": 207,
    "shellIn": 0,
-   "kernelOut": 159,
+   "kernelOut": 164,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-care.seeder.ts:105",
@@ -115546,7 +113450,7 @@
    "linksIn": 4,
    "sitesIn": 9,
    "shellIn": 0,
-   "kernelOut": 66,
+   "kernelOut": 68,
    "worst": [
     {
      "from": "services/pay/finance/src/modules/staff_file/actions/staff-file.action.ts:127",
@@ -115730,8 +113634,8 @@
    ],
    "linksOut": 362,
    "sitesOut": 826,
-   "linksIn": 320,
-   "sitesIn": 527,
+   "linksIn": 321,
+   "sitesIn": 528,
    "shellIn": 0,
    "kernelOut": 426,
    "worst": [
@@ -115787,8 +113691,8 @@
     "services/academorix/assistant",
     "services/platform/ai"
    ],
-   "linksOut": 269,
-   "sitesOut": 344,
+   "linksOut": 274,
+   "sitesOut": 350,
    "linksIn": 47,
    "sitesIn": 90,
    "shellIn": 0,
@@ -115887,5 +113791,5 @@
    "text": "`https://api.stripe.com/v1/${path}`,"
   }
  ],
- "testRows": 1051
+ "testRows": 1054
 }

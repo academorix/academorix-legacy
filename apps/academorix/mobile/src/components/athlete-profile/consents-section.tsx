@@ -16,6 +16,7 @@ import { shortDate } from "@/src/functions/format.function";
 
 import { CONSENTS } from "./labels";
 import { useI18n } from "@/src/components/i18n/i18n";
+import { useMarkFallback } from "@academorix/i18n/native";
 
 /**
  * The child's consents (photo / medical / transport). Guardians change their own decision —
@@ -36,6 +37,8 @@ export function ConsentsSection({
   editable: boolean;
 }) {
   const { t } = useI18n();
+  // ACA-3020: a consent title or description shown in the approved English is marked lang="en".
+  const mark = useMarkFallback();
   const set = useSetConsents();
   const online = useIsOnline();
   const { toast } = useToast();
@@ -117,8 +120,8 @@ export function ConsentsSection({
               key={c.kind}
               testID={`player.consent.${c.kind}`}
               switchTestID={`player.consent.${c.kind}.switch`}
-              title={title}
-              description={description}
+              title={mark(c.titleKey, title)}
+              description={mark(c.descriptionKey, description)}
               selected={v.granted}
               disabled={set.isPending || !online}
               blockRow={set.isPending || !online}

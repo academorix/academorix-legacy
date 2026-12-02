@@ -142,6 +142,7 @@ export function AskCard({
           rows={3}
           error={ask.error}
           description={t("mobile.ai.freeTextGuard")}
+          descriptionKey="mobile.ai.freeTextGuard"
           descriptionClassName="font-body-medium text-foreground"
           value={text}
           onChangeText={setText}

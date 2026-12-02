@@ -1,5 +1,6 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
+import { useMarkFallback } from "@academorix/i18n/react";
 import {
   useConsentReport,
   useRecordPaperConsentForm,
@@ -219,6 +220,7 @@ const PAPER_STACK_ID = "profile-paper-form";
 export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const t = useT();
   const labels = useSafetyLabels();
+  const mark = useMarkFallback();
   const stack = useStackedOverlay();
   const report = useConsentReport();
   const record = useRecordPaperConsentForm();
@@ -310,7 +312,9 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
             return (
               <li key={k} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
                 <div className="min-w-0 space-y-1">
-                  <p className="font-medium">{labels.consentKind(k)}</p>
+                  <p className="font-medium">
+                    {mark(`console.care.safety.kit.consentKind.${k}`, labels.consentKind(k))}
+                  </p>
                   {form ? <PaperFormMeta paperForm={form} /> : null}
                   {form ? <PaperScanLink athleteId={athleteId} paperForm={form} /> : null}
                 </div>

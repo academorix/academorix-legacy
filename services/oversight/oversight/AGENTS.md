@@ -57,6 +57,18 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
    cache or trace a key's value: the route is `sensitive: true` and answers `Cache-Control: no-store`; an
    audit line carries the key id only. One key is answered for 30 days, then the next ask rotates it and the
    old key is handed as `previous` for 14 days after its rotation, then deleted (purge job); never longer.
+12. Approvals (ACA-1539, HIGH, flag `oversightApprovals`, off in production): a governed write is held
+   with `holdForApproval` inside the domain's own `withAuthority` transaction, after its own checks, and
+   answers `pending_approval`; it is applied only by the applier its domain registered, once, when the last
+   step approves, in the decision's own transaction (an applier checks first, writes after, and refuses with
+   `ApplyRefused`; any other error rolls the decision back). The asker decides no step, no official decides two
+   steps of one approval, an approval waits seven days. Every route answers `oversight_not_found` for an
+   approval the caller may not see (another authority's, outside reach, not their section), asks the step-up
+   before a decision and the flag before everything. Never store or log a key hash, a payload or the words of
+   a withdrawal; never return a name (an official is an id and a role). approvals.ts and text-guard.ts are
+   copies of the contract package's rules, held to it by approvals.test.ts: change the package and the copy
+   together. A new governed action needs its rule in `BUILT_IN_CHAINS`, its method in the migration's CHECK and
+   its audit keys in en, ar and ru.
 
 ## PII
 
@@ -67,4 +79,5 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
 | Video and voice answer setting: on / off per kind, retention months, the changing official's user id | `authority_answer_media_settings` | the authority's officials who read it (chairman, head of licensing, inspector, technical director) |
 | Recording permits: the inspector's user id and role, the academy's register reference, the visit's and the item's references, the notice version and when it was shown, limits, `retain_until` | `visit_answer_recordings` (deleted at `retain_until`, at most 12 months) | the authority's officials through the service only; no endpoint lists them yet; never a name, a face or a voice (the clip is a `visit_video` / `visit_voice_note` file, private, signed per opening) |
 | Inspector device keys (ACA-860): the official's user id, the key id, when it was drawn, rotates and was retired; the key itself AES-256-GCM sealed under `OversightDeviceKeyEncryptionKey` | `inspector_device_keys` (two slots per official; deleted 14 days after its rotation at the latest) | the official it was drawn for, through `getInspectorDeviceKey` only (never another official, never logged, audited or traced by value); audit lines name the key id |
+| Approvals (ACA-1539): the official's user id and role (who asked, who decided), the record's reference, the academy's register reference, the words the requester and the approvers wrote (screened for a person), the original call's input (ids and codes), hashes of the official and the Idempotency-Key | `authority_approvals`, `authority_approval_steps` (SELECT, INSERT, UPDATE only; never deleted) | the asker, whoever decided a step, and officials in the record's section and reach whose role fills a step or who hold `viewAccess` (chairman, head of licensing); never a name, a child or a person (the words are refused when they hold one); the payload and the key hashes never leave the service |
 | Call desk caller (telephony port, ACA-890): the caller's number masked at the edge (`+971 50 ••• 0047`) and the vendor's opaque call id | in memory only until the call desk is built; never the number as received | the authority's call-centre officials once the desk exists; never logged, never sent to a client unmasked |

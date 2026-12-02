@@ -1,0 +1,4 @@
+# unit	metric	ceiling_kib	source (CTO 2 Dec: known on main; growing past the ceiling holds again)
+apps/oversight/oversight	initial load gzip	560.6	ratchet down 2 Dec: batch 26 measured 560.6 (was 630.1)
+apps/oversight/oversight	total gzip	2313.5	ratchet down 2 Dec: batch 26 (ACA-3049 cut) measured 2313.5 on the KS box (was 2378.3); ACA-3049 licensed build 2031.4; under 2100 still owed by 15 Dec
+apps/academorix/console	total gzip	4782.8	known on development (masked by MISSING_EXPORT until ACA-3036): batch-18b train 0f0284897c deploy-like; dev+3036 4773.8; ratchet down only (CTO 2 Dec)

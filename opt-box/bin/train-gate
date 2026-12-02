@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Forced command for box 2's train key on box 1 (authorized_keys: restrict,command="/usr/local/bin/train-gate").
+# Box 2 may only: fetch the hub, read the train tickets, and leave a report for a lane. Nothing else.
+set -uo pipefail
+c="${SSH_ORIGINAL_COMMAND:-}"
+case "$c" in
+  "git-upload-pack '/work/git/academorix.git'"|"git-upload-pack /work/git/academorix.git")
+    exec git-upload-pack /work/git/academorix.git ;;
+  tickets) exec tar -C /work/state/train -cf - tickets ;;
+  "report "*)
+    lane="${c#report }"; [[ "$lane" =~ ^[a-z0-9-]+$ ]] || { echo "bad lane" >&2; exit 2; }
+    mkdir -p /work/state/train/reports
+    { echo; echo "## $(date -u +%FT%TZ) from the box 2 train"; head -c 65536; } >> "/work/state/train/reports/$lane.md"
+    echo "report stored for $lane" ;;
+  *) echo "train-gate: not allowed: $c" >&2; exit 2 ;;
+esac

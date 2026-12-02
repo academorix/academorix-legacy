@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Registers the runner folders with ONE GitHub organization (default https://github.com/academorix: every repository of it can use them) or ONE repository, as services. Run by the OWNER, as root (sudo runner-register), with a registration
+# token from the repository's Settings > Actions > Runners > New self-hosted runner (it expires after one hour). The token is typed hidden,
+# used for this run only, never stored by this script.
+#   sudo runner-register            organization academorix (token: https://github.com/organizations/academorix/settings/actions/runners/new), label academorix-ci
+#   sudo runner-register reset      stop and unregister the services on THIS machine and delete their local registration (no token needed); then register again
+#   sudo runner-register status     the services and what GitHub's side should show
+#   sudo runner-register remove     (needs a fresh REMOVE token) unregister and stop
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "run with sudo"; exit 1; }
+repo_url="${RUNNER_REPO_URL:-https://github.com/academorix}"; label="${RUNNER_LABEL:-academorix-ci}"
+n="$(cat /etc/academorix-runner-count 2>/dev/null || echo 4)"
+peruser="$(cat /etc/academorix-runner-peruser 2>/dev/null || echo 0)"; prefix="$(cat /etc/academorix-runner-prefix 2>/dev/null || echo academorix-ci)"
+ruser="$(cat /etc/academorix-runner-user 2>/dev/null || echo runner)"   # the one user (bootstrap-runner.sh RUNNER_USER)
+ru() { if [ "$peruser" = 1 ]; then echo "runner$1"; else echo "$ruser"; fi; }
+case "${1:-}" in
+  reset) for i in $(seq 1 "$n"); do d=/opt/actions-runner-$i; ( cd $d && ./svc.sh stop && ./svc.sh uninstall ) 2>/dev/null || true; rm -f $d/.runner $d/.credentials $d/.credentials_rsaparams; echo "runner $i reset on this machine"; done
+    echo "On GitHub delete the old academorix-ci-N entries (they show Offline; GitHub also drops runners offline for 14 days). Then: sudo runner-register"; exit 0 ;;
+  status) systemctl list-units --no-pager 'actions.runner.*' | head -12; exit 0 ;;
+  remove) printf 'REMOVE token (Settings > Actions > Runners > the runner > Remove; hidden): '; read -rs tok; echo
+    for i in $(seq 1 "$n"); do d=/opt/actions-runner-$i; ( cd $d && ./svc.sh stop && ./svc.sh uninstall ) || true; sudo -u "$(ru "$i")" bash -c "cd $d && ./config.sh remove --token '$tok'" || true; done; exit 0 ;;
+esac
+case "$repo_url" in https://github.com/academorix|https://github.com/academorix/*) ;; *) echo "STOP: this machine is for the academorix organization only. Set RUNNER_REPO_URL deliberately if that changes."; exit 1 ;; esac
+printf 'Registration token (hidden; paste, Enter): '; read -rs tok; echo
+[ -n "$tok" ] || { echo "no token"; exit 1; }
+for i in $(seq 1 "$n"); do
+  d=/opt/actions-runner-$i
+  if [ -f "$d/.runner" ]; then echo "runner $i already registered"; continue; fi
+  u="$(ru "$i")"
+  sudo -u "$u" bash -c "cd $d && ./config.sh --unattended --url '$repo_url' --token '$tok' --name $prefix-$i --labels '$label' --work _work --replace" >/dev/null
+  ( cd "$d" && ./svc.sh install "$u" >/dev/null )
+  # ACA-2112 (23 Nov 2026): on a machine with /etc/academorix-runner-slice (box 1), each runner service runs inside that capped
+  # systemd slice, so the git hub and the lanes keep their guaranteed share.
+  if [ -s /etc/academorix-runner-slice ]; then
+    unit="$(cat "$d/.service")"; install -d "/etc/systemd/system/$unit.d"
+    printf '[Service]\nSlice=%s\n' "$(cat /etc/academorix-runner-slice)" > "/etc/systemd/system/$unit.d/slice.conf"; systemctl daemon-reload
+  fi
+  ( cd "$d" && ./svc.sh start >/dev/null )
+  echo "runner $prefix-$i registered and started as user $u (label $label)"
+done
+unset tok
+echo "Done. GitHub: repository Settings > Actions > Runners should list $prefix-1 .. $prefix-$n as Idle."
+echo "Then set the repository variables CI_RUNNER and CI_TEST_RUNNER to: $label"

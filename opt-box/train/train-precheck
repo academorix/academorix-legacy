@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Train station, the check before a train is pushed (lead's rule, 18 Nov, after train 7's ci verify failed at Format on a
+# passenger a reviewer had "read, not run"): on the BUILT head, `pnpm format:check` and the pre-commit hook's lint run, and
+# every passenger whose own files fail is named, so it is left off and the train rebuilt without it.
+#   train-precheck <train-worktree> <base> <boarded-file>
+# <boarded-file>: one passenger per line, "lane branch tip" (train-build's boarded.txt). Needs `pnpm install` done in the
+# worktree (oxfmt and oxlint from the workspace, the same versions CI runs). Exit 0 = every passenger clean; 1 = at least one
+# FAIL line (the train must not be pushed with it); 2 = the check could not run.
+set -u
+W="${1:?train worktree}"; base="${2:?base commit}"; boarded="${3:?boarded file}"
+cd "$W" || exit 2
+command -v pnpm >/dev/null || { echo "precheck: pnpm is not on PATH here: cannot check, do not push"; exit 2; }
+[ -x node_modules/.bin/oxfmt ] && [ -x node_modules/.bin/oxlint ] || { echo "precheck: oxfmt/oxlint not installed (run pnpm install --frozen-lockfile first)"; exit 2; }
+# The whole-tree check first, exactly as CI's verify job runs it: if it is clean there is nothing to attribute.
+if pnpm -s format:check >/tmp/precheck-format.log 2>&1; then fmt_all=ok; else fmt_all=fail; fi
+fails=0
+# Lead, 19 Nov: the i18n catalogue check on the built head, run ONCE before the per-passenger loop (a t() key missing from
+# the catalogues fails the passenger that changed the file, naming the key and the file). Its exit status is read directly,
+# never through a pipe. One verdict line per passenger: format, lint and i18n findings are joined on the same line.
+i18n=packages/figentra/i18n/scripts/check.mjs; i18n_rc=0; : > /tmp/precheck-i18n.log
+[ -f "$i18n" ] && { node "$i18n" > /tmp/precheck-i18n.log 2>&1; i18n_rc=$?; }
+i18n_hit=0
+while read -r lane br tip _; do
+  [ -n "${tip:-}" ] || continue
+  own=$(git diff --name-only "$(git merge-base "$base" "$tip")" "$tip")
+  # The passenger's own files, as they stand on the built head (deleted files skipped).
+  mapfile -t files < <(printf '%s\n' "$own" | while read -r f; do [ -n "$f" ] && [ -f "$f" ] && echo "$f"; done)
+  # The same globs as lefthook.yml's pre-commit jobs.
+  mapfile -t fmt < <(printf '%s\n' "${files[@]}" | grep -E '\.(ts|tsx|js|mjs|cjs|json|jsonc|md|mdx|yaml|yml|css)$')
+  mapfile -t lint < <(printf '%s\n' "${files[@]}" | grep -E '\.(ts|tsx|js|mjs|cjs)$')
+  bad=""
+  if [ "${#fmt[@]}" -gt 0 ] && [ -n "${fmt[0]}" ] && ! node_modules/.bin/oxfmt --check --no-error-on-unmatched-pattern "${fmt[@]}" >/tmp/precheck-fmt-one.log 2>&1; then
+    bad="$bad format: $(grep -oE '[^ ]+\.(ts|tsx|js|mjs|cjs|json|jsonc|md|mdx|yaml|yml|css)' /tmp/precheck-fmt-one.log | sort -u | head -5 | tr '\n' ' ')"
+  fi
+  if [ "${#lint[@]}" -gt 0 ] && [ -n "${lint[0]}" ] && ! node_modules/.bin/oxlint -c .oxlintrc.jsonc --no-error-on-unmatched-pattern "${lint[@]}" >/tmp/precheck-lint-one.log 2>&1; then
+    bad="$bad lint: $(grep -m3 -E '^\s*(x|×|!)' /tmp/precheck-lint-one.log | tr -s ' ' | tr '\n' ' ' | cut -c1-200)"
+  fi
+  if [ "$i18n_rc" != 0 ]; then
+    ib=$(grep -E '^\s*✗ ' /tmp/precheck-i18n.log | sed -E 's/^\s*✗ //' | while IFS= read -r line; do
+      f=${line%%:*}; printf '%s\n' "$own" | grep -qxF "$f" && printf '%s; ' "$line"; done)
+    [ -n "$ib" ] && { bad="$bad i18n: ${ib%; }"; i18n_hit=1; }
+  fi
+  if [ -n "$bad" ]; then echo "FAIL $lane $br ${tip:0:9}:$bad"; fails=$((fails + 1)); else echo "PASS $lane $br ${tip:0:9}"; fi
+done < "$boarded"
+if [ "$i18n_rc" != 0 ] && [ "$i18n_hit" = 0 ]; then
+  echo "FAIL whole tree: the i18n check fails on files no passenger changed (rc $i18n_rc):"
+  grep -E '^\s*✗ ' /tmp/precheck-i18n.log | head -10
+  exit 1
+fi
+if [ "$fmt_all" = fail ] && [ "$fails" = 0 ]; then
+  echo "FAIL whole tree: format:check fails on a file no passenger changed (the base itself or the regeneration commit):"
+  grep -oE '[^ ]+\.(ts|tsx|js|mjs|cjs|json|jsonc|md|mdx|yaml|yml|css)' /tmp/precheck-format.log | sort -u | head -10
+  exit 1
+fi
+[ "$fails" = 0 ] && { echo "precheck: every passenger clean (format, hook lint, i18n catalogue)"; exit 0; }
+echo "precheck: $fails passenger(s) FAIL: leave them off, rebuild, run this again; do not push"; exit 1

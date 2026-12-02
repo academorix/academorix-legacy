@@ -1,0 +1,4 @@
+# unit	metric	ceiling_kib	source (CTO 2 Dec: known on main; growing past the ceiling holds again)
+apps/oversight/oversight	initial load gzip	630.1	batch-21 landed cbb357dcc6 (836 split; CTO ratchet down only)
+apps/oversight/oversight	total gzip	2378.3	re-baselined by CTO 2 Dec: box rebuilt 2 Dec, toolchain re-measure; base = tip (7b72f2ece3 = f6672d3da5 = 2378.3); ratchet down only; ACA-3049 to bring under 2100 by 15 Dec
+apps/academorix/console	total gzip	4782.8	known on development (masked by MISSING_EXPORT until ACA-3036): batch-18b train 0f0284897c deploy-like; dev+3036 4773.8; ratchet down only (CTO 2 Dec)

@@ -1,0 +1,6 @@
+[Unit]
+Description=Stop the Academorix build box when it has been idle
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/box-idle-check

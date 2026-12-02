@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Tidy DRY RUN (18 Nov checkpoint). Lists worktrees and local branches whose work is fully on the base, with the proof.
+# Never removes anything. Base = $BASE (default refs/remotes/gh/launch-base, GitHub's launch/merged-2026-11-16).
+# Proof per branch: "merged" (tip is an ancestor of the base) or "patch-ids" (git cherry: every commit has an equal
+# patch on the base). land/* branches are never candidates (the lead's verdicts are pinned to their tips).
+# A worktree is a candidate only if: not a running lane, clean tree, and its branch (or detached HEAD) is fully on the base.
+set -uo pipefail
+R=/work/repos/academorix; W=/work/worktrees; BASE="${BASE:-refs/remotes/gh/launch-base}"
+lanes=" $(box-agents --check 2>/dev/null | awk 'NR>1 && NF>1 && $1!~/^(Guard|Memory|Questions)/ {print $1}' | tr '\n' ' ') "
+onbase() { # prints merged|patch-ids|"no (N unlanded)"
+  local t="$1"
+  git -C $R merge-base --is-ancestor "$t" "$BASE" && { echo merged; return; }
+  local n; n=$(git -C $R cherry "$BASE" "$t" 2>/dev/null | grep -c '^+')
+  [ "$n" = 0 ] && echo patch-ids || echo "no ($n unlanded)"
+}
+echo "== WORKTREES (base $(git -C $R rev-parse --short $BASE))"
+for w in $W/*; do
+  l=$(basename "$w"); git -C "$w" rev-parse --git-dir >/dev/null 2>&1 || { echo "$l: not a worktree"; continue; }
+  br=$(git -C "$w" rev-parse --abbrev-ref HEAD); dirty=$(git -C "$w" status --porcelain | wc -l)
+  case "$lanes" in *" $l "*) echo "KEEP   $l (running lane) $br"; continue;; esac
+  p=$(onbase HEAD@{0} 2>/dev/null); p=$(onbase "$(git -C "$w" rev-parse HEAD)")
+  if [ "$dirty" != 0 ]; then echo "OWNER  $l dirty=$dirty $br ($p): never removed by me; on the owner's list"
+  elif [[ "$br" == land/* ]]; then echo "KEEP   $l $br (land branch)"
+  elif [[ "$p" == no* ]]; then echo "KEEP   $l $br $p"
+  else echo "REMOVE $l $br proof=$p  (git worktree remove $w)"; fi
+done
+echo; echo "== LOCAL BRANCHES (not checked out anywhere)"
+out=$(git -C $R worktree list --porcelain | awk '/^branch /{sub("refs/heads/","",$2); print $2}')
+for b in $(git -C $R for-each-ref --format='%(refname:short)' refs/heads); do
+  echo "$out" | grep -qx "$b" && continue
+  [[ "$b" == land/* ]] && continue
+  p=$(onbase "$b"); [[ "$p" == no* ]] && continue
+  echo "REMOVE-BRANCH $b proof=$p"
+done | sort | awk '{print} END {print NR " branches fully on the base"}'

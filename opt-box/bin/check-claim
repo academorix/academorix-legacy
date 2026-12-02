@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# check-claim NAME: a check lane takes the NEXT check request, atomically (several check lanes run side by side).
+#   - one request per lane is checked: the newest; the lane's older ones are answered SUPERSEDED (a result file is written, nobody waits)
+#   - order: /work/state/checks/priority.txt (one lane per line, first = first); lanes not listed follow, oldest first
+#   - the claimed request moves from queue/ to claimed/<NAME>.<original name>; answer it in results/<original name>.json and .md
+#     (the original name is printed on the second line)
+set -euo pipefail
+st=/work/state/checks; q=$st/queue; cl=$st/claimed; res=$st/results; sup=$st/superseded
+mkdir -p "$q" "$cl" "$res" "$sup"
+name="${1:?check-claim NAME}"
+exec 9>"$st/lock"; flock 9
+pri=(green-base video-day1 mobile-revamp oversight venue-build sites-revamp encore-gen member-standard)
+[ -f "$st/priority.txt" ] && mapfile -t pri < "$st/priority.txt"
+declare -A newest
+for f in $(ls "$q"/*.json 2>/dev/null | sort); do newest[$(jq -r .lane "$f")]="$f"; done
+for f in $(ls "$q"/*.json 2>/dev/null | sort); do
+  l="$(jq -r .lane "$f")"
+  if [ "${newest[$l]}" != "$f" ]; then
+    b="$(basename "$f" .json)"
+    jq -n --arg lane "$l" --arg sha "$(jq -r .sha "$f")" --arg at "$(date -u +%FT%TZ)" '{lane:$lane,sha:$sha,verdict:"SUPERSEDED",note:"a newer request of this lane exists; its newest commit is checked instead",at:$at}' > "$res/$b.json"
+    mv "$f" "$sup/"
+  fi
+done
+pick=""
+for l in "${pri[@]}"; do [ -n "${newest[$l]:-}" ] && [ -f "${newest[$l]}" ] && { pick="${newest[$l]}"; break; }; done
+if [ -z "$pick" ]; then for f in $(ls "$q"/*.json 2>/dev/null | sort); do pick="$f"; break; done; fi
+[ -n "$pick" ] || { echo none; exit 0; }
+o="$(basename "$pick")"; mv "$pick" "$cl/$name.$o"; echo "$cl/$name.$o"; echo "original name: ${o%.json}"

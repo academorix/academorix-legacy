@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# One lane = one worktree + one Claude Code session in its own tmux server, inside its own memory-limited cgroup.
+#   lane new NAME BRANCH [BASE]    worktree under /work/worktrees/NAME, packages linked from the shared store (prefers the shared store)
+#   lane start NAME                start Claude there; first message = section 12 of the lane hand-over (or --continue)
+#   lane attach NAME               attach to the session (Ctrl-b d detaches; the session keeps running)
+#   lane list                      every lane: state, memory, usage window, person, port base
+#   lane nudge NAME [TEXT]         type a message into the session
+#   lane stop NAME                 end the session (the worktree stays)
+#   lane assign NAME PERSON        which person's Claude account runs this lane
+#   lane login PERSON              sign a person in (own CLAUDE_CONFIG_DIR, own Claude account)
+#   lane set NAME KEY VALUE        KEY is PERSON, MODEL or EFFORT (lane leads default to sonnet / high)
+#   lane ports NAME                the lane's own ports and Encore namespace (no two lanes ever share one)
+#   lane check-request NAME        a finished workflow asks the check session for an independent check (queue file)
+set -euo pipefail
+repo="${BOX_REPO:-/work/repos/academorix}"; lanes="${BOX_LANES:-/work/lanes}"; state="${BOX_STATE:-/work/state}"; handover="${BOX_HANDOVER:-/work/repos/academorix/.claude/worktrees/handover}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+mkdir -p "$lanes" "$state/usage" "$state/cost"
+die() { echo "lane: $*" >&2; exit 1; }
+conf() { echo "$lanes/$1.conf"; }
+get() { [ -f "$(conf "$1")" ] && sed -nE "s/^$2=(.*)$/\1/p" "$(conf "$1")" | tail -1 || true; }
+set_kv() { f="$(conf "$1")"; touch "$f"; grep -v "^$2=" "$f" > "$f.tmp" || true; echo "$2=$3" >> "$f.tmp"; mv "$f.tmp" "$f"; }
+cfgdir() { p="${1:-default}"; if [ "$p" = default ]; then echo "$HOME/.claude"; else echo "$HOME/.claude-$p"; fi; }
+sock() { echo "lane-$1"; }
+running() { tmux -L "$(sock "$1")" has-session -t "$1" 2>/dev/null; }
+
+ensure_settings() { # merge the box's settings into a config dir's settings.json (never touches credentials)
+  d="$1"; mkdir -p "$d"; f="$d/settings.json"; [ -f "$f" ] || echo '{}' > "$f"
+  jq '. * {
+        env: ((.env // {}) + {DISABLE_AUTOUPDATER:"1"}),
+        autoMemoryDirectory: "/work/memory/academorix",
+        remoteControlAtStartup: true,
+        permissions: ((.permissions // {}) + {additionalDirectories: ((((.permissions // {}).additionalDirectories // []) + ["/work/reference", "/work/repos/academorix/.claude/worktrees"]) | unique)}),
+        statusLine: {type:"command", command:"box-statusline"},
+        hooks: ((.hooks // {}) + {StopFailure:[{hooks:[{type:"command", command:"box-stopfailure"}]}]})
+      }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+}
+
+launcher() { # the script tmux runs. Model and effort come from the lane's conf (default sonnet, high); never Bedrock.
+  n="$1"; wt="$(get "$n" WORKTREE)"; person="$(get "$n" PERSON)"; person="${person:-default}"; cd_="$(cfgdir "$person")"
+  model="$(get "$n" MODEL)"; model="${model:-sonnet}"; effort="$(get "$n" EFFORT)"; effort="${effort:-high}"
+  pb="$(get "$n" LANE_PORT_BASE)"; run="$state/run-$n.sh"; first="$state/first-$n.txt"
+  {
+    echo '#!/usr/bin/env bash'; echo 'set -u'
+    echo "export BOX_LANE='$n' CLAUDE_CONFIG_DIR='$cd_' CLAUDE_CODE_EFFORT_LEVEL='$effort' LANE_PORT_BASE='${pb:-4000}' LANE_NAMESPACE='$n'"
+    echo "cd '$wt'"
+    echo "if [ -f '$state/started-$n' ]; then claude --model $model --effort $effort --continue; else touch '$state/started-$n'; claude --model $model --effort $effort \"\$(cat '$first')\"; fi"
+    echo 'echo; echo "[claude ended - press Enter to close this pane]"; read -r _'
+  } > "$run"; chmod +x "$run"
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  new)
+    n="${1:?name}"; br="${2:?branch}"; base="${3:-}"; wt="/work/worktrees/$n"
+    [ -d "$wt" ] && die "$wt exists"
+    start=$(date +%s)
+    git -C "$repo" fetch --all --prune -q 2>/dev/null || true
+    if git -C "$repo" show-ref -q --verify "refs/heads/$br"; then git -C "$repo" worktree add "$wt" "$br"
+    elif git -C "$repo" show-ref -q --verify "refs/remotes/origin/$br"; then git -C "$repo" worktree add -b "$br" "$wt" "origin/$br"
+    elif [ -n "$base" ]; then git -C "$repo" worktree add -b "$br" "$wt" "$base"
+    else die "branch $br not found; give a BASE to create it"; fi
+    set_kv "$n" WORKTREE "$wt"; set_kv "$n" BRANCH "$br"; set_kv "$n" PERSON default
+    idx=$(ls "$lanes"/*.conf 2>/dev/null | grep -vc guard.conf); set_kv "$n" LANE_PORT_BASE "$((4000 + 10 * idx))"
+    cd "$wt"; mise trust -q "$wt/mise.toml" 2>/dev/null || true
+    if [ -f "$HOME/.config/academorix-build-box/infisical.env" ]; then
+      box-secrets -- mise exec -- pnpm install --frozen-lockfile --prefer-offline --config.side-effects-cache=false
+    else
+      echo "NOTE: no Infisical machine identity on this box yet (box-infisical-login): installing WITHOUT the licensed UI tokens. Their installers are skipped; apps that need HeroUI Pro or Uniwind Pro cannot build until the login is done." >&2
+      mise exec -- pnpm install --frozen-lockfile --prefer-offline --config.side-effects-cache=false
+    fi
+    echo "lane $n ready in $(( $(date +%s) - start )) s: $wt on $br"
+    ;;
+  start)
+    n="${1:?name}"; [ -f "$(conf "$n")" ] || die "no lane $n (lane new first)"
+    running "$n" && die "already running (lane attach $n)"
+    if [ -f /work/state/guard/ON ] && [ ! -f /etc/claude-code/managed-settings.json ]; then die "the command guard is marked ON but its managed settings file is missing: the lane is not started. box-guard-switch status; box-guard-switch on <sha256> or off"; fi
+    if [ -f /etc/claude-code/managed-settings.json ]; then g=/usr/local/lib/box-guard/box-command-guard
+      { [ -x "$g" ] && "$g" --selftest >/dev/null 2>&1; } || die "the command guard is switched on but its self-test fails (or its script is missing): the lane is not started. box-guard-switch status; box-guard-switch off removes it"
+    fi
+    used=$(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{printf "%d", (t-a)*100/t}' /proc/meminfo)
+    # Owner rule (17 Nov 2026): no limit on starting lanes. Memory is reported, never a reason to refuse.
+    [ "$used" -gt 60 ] && echo "lane: note: memory is ${used}% used; starting $n anyway (owner rule: no limits)" >&2
+    h="$handover/$n.md"; [ -f "$h" ] || [ -f "$state/started-$n" ] || die "no hand-over at $h"
+    [ -f "$h" ] && awk '/^## 12\./{f=1; next} /^## /{f=0} f' "$h" > "$state/first-$n.txt"
+    [ -f "$state/started-$n" ] || [ -s "$state/first-$n.txt" ] || die "section 12 of $h is empty"
+    ensure_settings "$(cfgdir "$(get "$n" PERSON)")"; launcher "$n"
+    mem=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo)
+    systemd-run --user --quiet --scope --unit="lane-$n" -p MemoryHigh="$((mem*20/100))G" -p MemoryMax="$((mem*35/100))G" -p MemorySwapMax=0 -- \
+      tmux -L "$(sock "$n")" new-session -d -s "$n" -c "$(get "$n" WORKTREE)" "$state/run-$n.sh"
+    tmux -L "$(sock "$n")" set -g status-right '#(box-status-line)' \; set -g history-limit 50000 \; set -g status-interval 10
+    echo "lane $n started. Attach: lane attach $n"
+    ;;
+  attach) exec tmux -L "$(sock "${1:?name}")" attach -t "$1" ;;
+  nudge) n="${1:?name}"; shift; t="${*:-Checkpoint now: commit your work, update your hand-over file, and stop starting new work.}"
+    S="$(sock "$n")"
+    # A lane that hit its limit shows "continuing automatically at <time>" and queues typed text until that timer or Esc.
+    # OWNER, 19 Nov 12:4x Cairo: "i want lane nudge include them ... remove their own timers, no timers". So a nudge
+    # ALWAYS ends the wait with Esc and sends the message, whatever the lane's printed time or the 5-hour figure. If the
+    # window is still spent, the lane simply shows its limit message again; nothing is lost.
+    p=$(tmux -L "$S" capture-pane -p -t "$n" 2>/dev/null)
+    if printf '%s\n' "$p" | grep -qi 'continuing automatically at'; then
+      at=$(printf '%s\n' "$p" | grep -oi 'continuing automatically at [0-9:]*[apm]*' | tail -1 | awk '{print $NF}')
+      pct=$(printf '%s\n' "$p" | grep -o '5h [0-9]*%' | tail -1 | sed 's/^5h //; s/%//')
+      tmux -L "$S" send-keys -t "$n" Escape; sleep 2
+      tmux -L "$S" capture-pane -p -t "$n" >/dev/null 2>&1
+      echo "$(date -u +%FT%TZ) $n woken from the limit wait by nudge (timer ${at:-unknown}, 5h ${pct:-?}%)" >> /work/state/usage/woken.log 2>/dev/null
+    fi
+    tmux -L "$S" send-keys -t "$n" -l "$t"; tmux -L "$S" send-keys -t "$n" Enter ;;
+  stop) n="${1:?name}"; systemctl --user stop "lane-$n.scope" 2>/dev/null || tmux -L "$(sock "$n")" kill-server 2>/dev/null || true; echo "lane $n stopped" ;;
+  assign) set_kv "${1:?name}" PERSON "${2:?person}"; echo "lane $1 runs on the account of $2 (restart it to apply)" ;;
+  login) p="${1:?person}"; d="$(cfgdir "$p")"; ensure_settings "$d"; echo "Signing in $p. Use THEIR OWN Claude account. After the login screen, /status, then /exit."; CLAUDE_CONFIG_DIR="$d" claude ;;
+  set) n="${1:?name}"; k="${2:?key}"; v="${3:?value}"; case "$k" in PERSON|MODEL|EFFORT) set_kv "$n" "$k" "$v"; echo "$n: $k=$v (restart the lane to apply)" ;; *) die "KEY is PERSON, MODEL or EFFORT" ;; esac ;;
+  ports) n="${1:?name}"; b="$(get "$n" LANE_PORT_BASE)"; [ -n "$b" ] || die "no lane $n"
+    echo "lane $n: API (encore run --port) $b; web servers $((b+1)) to $((b+9)); Encore namespace '$n' (its own databases)"
+    echo "  encore run --browser=never --namespace $n --port $b      (in the lane, \$LANE_PORT_BASE and \$LANE_NAMESPACE are already set)" ;;
+  check-request) n="${1:?name}"; wt="$(get "$n" WORKTREE)"; [ -n "$wt" ] || die "no lane $n"
+    [ -z "$(git -C "$wt" status --porcelain)" ] || die "uncommitted files in $wt: commit by explicit path first (the check runs on the COMMITTED branch)"
+    q="$state/checks/queue"; mkdir -p "$q"; sha="$(git -C "$wt" rev-parse HEAD)"; f="$q/$(date +%Y%m%d-%H%M%S)-$n.json"
+    jq -n --arg lane "$n" --arg branch "$(git -C "$wt" rev-parse --abbrev-ref HEAD)" --arg sha "$sha" --arg at "$(date -u +%FT%TZ)" '{lane:$lane,branch:$branch,sha:$sha,requested:$at}' > "$f"
+    echo "check requested for $n at ${sha:0:9}: $(basename "$f"). The check session answers PASS or BLOCK in this lane." ;;
+  list)
+    printf '%-22s %-8s %-8s %-9s %-10s %-6s\n' LANE STATE MEM 5H-USED PERSON PORT
+    for f in "$lanes"/*.conf; do [ -e "$f" ] || continue; n="$(basename "$f" .conf)"; [ "$n" = guard ] && continue
+      st=stopped; running "$n" && st=running
+      m=$(systemctl --user show "lane-$n.scope" -p MemoryCurrent --value 2>/dev/null || true); [[ "$m" =~ ^[0-9]+$ ]] && m="$((m/1073741824))G" || m=-
+      u=$(jq -r '.five.used_percentage // "-"' "$state/usage/$n.json" 2>/dev/null || echo -)
+      printf '%-22s %-8s %-8s %-9s %-10s %-6s\n' "$n" "$st" "$m" "$u" "$(get "$n" PERSON)" "$(get "$n" LANE_PORT_BASE)"
+    done
+    [ -f "$state/FULL" ] && echo "*** BOX FULL: available memory is under 10%. Finish or stop a lane before starting more. ***" || true ;;
+  *) sed -n '2,12p' "${BASH_SOURCE[0]}"; exit 2 ;;
+esac

@@ -1,0 +1,15 @@
+# Held branches (rebuilt 2 Dec from FIG-88 and this session; "<item> <sha or ->  <reason>")
+ACA-2798 -  ACA-3095 rework (identity 60)
+ACA-2801 -  ACA-3095 rework
+ACA-2802 -  ACA-3095 rework
+ACA-2805 -  ACA-3095 rework
+ACA-2804 -  ACA-3095 rework
+ACA-2807 -  ACA-3095 rework
+ACA-2677 -  queued
+ACA-1133-1101 11d9d6f0dc  queued
+ACA-3069 -  allowlist gate data (owner gate-file train 4)
+ACA-3071 -  allowlist gate data (owner gate-file train 4)
+ACA-2788 18cbae2096  allowlist (owner gate-file train 4)
+ACA-3020 -  forward merge needed
+ACA-3023 -  held
+harvest 674b31fff9  never lands until the alone results are sorted

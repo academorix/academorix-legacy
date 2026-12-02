@@ -1,0 +1,7 @@
+[Unit]
+Description=Nightly full backend suite at 01:00 Cairo (23:00 UTC)
+[Timer]
+OnCalendar=*-*-* 23:00:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

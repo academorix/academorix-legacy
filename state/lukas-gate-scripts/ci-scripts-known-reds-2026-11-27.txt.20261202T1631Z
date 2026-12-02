@@ -1,0 +1,10 @@
+✖ every production job in the repository runs on a GitHub-hosted runner
+✖ every test in this repository that reads the file system beyond its folder is listed
+✖ failing tests:
+✖ real tree: backend staging is the test selection and the rollout backend.yml runs
+✖ real tree: mobile production is the EAS build and submit release.yml runs
+✖ real tree: the CDK stacks and the external units are equivalent to their workflows
+✖ real tree: the CLI explains console in every environment and exits 0
+✖ the committed budget names every workspace package and the repository is within it (real oxlint)
+✖ the real repository tree: no errors (warnings are the drift the owner should see)
+✖ the repository's apps and shared packages pass with the committed allow-list

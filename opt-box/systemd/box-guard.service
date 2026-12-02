@@ -1,0 +1,7 @@
+[Unit]
+Description=Academorix build box guard (memory flag, usage nudge)
+
+[Service]
+Type=oneshot
+User=build
+ExecStart=/usr/local/bin/box-guard

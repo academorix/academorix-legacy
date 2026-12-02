@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# lane-test <service> [filter or vitest options]: run ONE service's backend tests (encore test) from a lane's own worktree,
+# while you build. The service is a folder under services/, for example: lane-test platform/wallet
+#   lane-test platform/wallet                 all test files of that service
+#   lane-test platform/wallet balance         only the test files whose path contains "balance"
+#   lane-test platform/wallet -t "refund"     a vitest option goes through unchanged
+# One service per run: the whole suite, a parent folder (academy, platform, ...) or several services are refused: the full suite
+# (baseline, before landing, after the move) goes to the testbed, which the build-box session runs. A run here does NOT replace
+# the check request.
+# How it runs: from your worktree (never a shared one), with the Encore CLI and the pinned node through mise, wrapped by box-heavy so
+# that only a couple of heavy runs happen on the box at once (the rest wait in line and say so); every run gets its OWN throwaway
+# Postgres container in the box's Docker (a new name each run, so two lanes never share a database); Encore removes them itself a few
+# minutes after the run. Every run adds one line to /work/state/lane-test.log. Note: Encore migrates the databases of the WHOLE app for
+# every run, so a broken migration anywhere (for example two with the same number) fails every service's run before any test.
+set -euo pipefail
+export PATH="$HOME/.encore/bin:$PATH"
+log=/work/state/lane-test.log
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+refuse() { echo "lane-test: $1" >&2; echo "lane-test: the full suite goes to the testbed (the build-box session runs it); a lane runs ONE service at a time here." >&2; exit 2; }
+svc="${1:-}"; [ -n "$svc" ] || usage; shift
+case "$svc" in -h|--help) usage ;; all|'*'|.|./|/|services|services/|--*) refuse "'$svc' is not one service" ;; esac
+case "$svc" in *..*|*,*|*" "*|*'*'*|*'?'*|*'['*|*'{'*) refuse "give exactly one service folder, for example platform/wallet" ;; esac
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || refuse "run it inside your worktree"
+[ -f "$root/services/encore.app" ] || refuse "no services/encore.app under $root: run it inside your worktree"
+case "$root" in /work/worktrees/*) ;; *) refuse "run it from a lane worktree under /work/worktrees (not $root)" ;; esac
+svc="${svc#services/}"; svc="${svc%/}"
+dir="$root/services/$svc"; [ -d "$dir" ] || refuse "there is no folder services/$svc"
+n="$(find "$dir" -name encore.service.ts -not -path '*/node_modules/*' | wc -l | tr -d ' ')"
+[ "$n" -ge 1 ] || refuse "services/$svc holds no service (no encore.service.ts)"
+[ "$n" -eq 1 ] || refuse "services/$svc holds $n services; name exactly one"
+[ -f "$dir/encore.service.ts" ] || refuse "services/$svc is not a service folder (encore.service.ts is not directly in it)"
+for a in "$@"; do case "$a" in -*) ;; */*) [ -d "$root/services/${a#services/}" ] && refuse "several services named ('$svc' and '$a'): name exactly one" ;; esac; done
+filter=""; pass=()
+for a in "$@"; do case "$a" in -*) pass+=("$a") ;; *) if [ -z "$filter" ]; then filter="$a"; else pass+=("$a"); fi ;; esac; done
+files=()
+while IFS= read -r f; do files+=("$f"); done < <(cd "$root/services" && find "$svc" -name '*.test.ts' -not -path '*/node_modules/*' | sort | { if [ -n "$filter" ]; then grep -F -- "$filter" || true; else cat; fi; })
+[ "${#files[@]}" -gt 0 ] || refuse "no test files in services/$svc${filter:+ matching '$filter'}"
+lane="${BOX_LANE:-$(basename "$root")}"
+cd "$root/services"
+# CI's own step: unlink the app so `encore test` does not ask Encore Cloud for secrets (tests need none). The file is put back on exit.
+TMPDIR_LT="$(mktemp -d)"; cp encore.app "$TMPDIR_LT/encore.app.bak"
+restore() { cp "$TMPDIR_LT/encore.app.bak" "$root/services/encore.app" 2>/dev/null || true; rm -rf "$TMPDIR_LT"; }
+trap restore EXIT
+sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+echo "lane-test: $lane runs services/$svc (${#files[@]} test files) through box-heavy"
+start="$(date +%s)"; rc=0
+set +e
+/usr/local/bin/box-heavy -- mise exec -- encore test "${files[@]}" "${pass[@]}"
+rc=$?
+set -e
+secs=$(( $(date +%s) - start ))
+printf '%s lane=%s service=%s files=%s exit=%s seconds=%s\n' "$(date -u +%FT%TZ)" "$lane" "$svc" "${#files[@]}" "$rc" "$secs" >> "$log" 2>/dev/null || true
+echo "lane-test: services/$svc exit $rc in ${secs}s (this run does not replace the check request)"
+exit "$rc"

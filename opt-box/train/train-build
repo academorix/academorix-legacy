@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Box 2 train station, step 1: build a train branch = the base + the boarded tickets, merged one by one.
+#   train-build <train-name> <ticket-file-list>     (run as build on box 2; repo /work/train/repo)
+# A ticket that does not merge cleanly is left off and reported (never hand-merged). Generated files and
+# catalogues are left to the merge tools (fix/g1-merge-tools) once that lands; until then a conflict there = off.
+set -uo pipefail
+name="${1:?train name}"; list="${2:?file with ticket names}"
+R=/work/train/repo; T=/work/train/runs/$name; mkdir -p "$T"
+export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/train_b1 -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+B1=build@10.77.0.165
+cd $R
+git fetch -q origin '+refs/heads/*:refs/remotes/origin/*' || { echo "fetch failed"; exit 1; }
+rm -rf /work/train/tickets && $GIT_SSH_COMMAND $B1 tickets | tar -C /work/train -xf -
+base=$(git rev-parse origin/gh/launch-base)
+W=/work/train/wt/$name; git worktree remove --force "$W" 2>/dev/null; rm -rf "$W"
+git worktree add -q -B "train/$name" "$W" "$base"
+cd "$W"; git config user.name "Academorix train"; git config user.email "train@academorix.invalid"
+: > "$T/boarded.txt"; : > "$T/left-off.txt"
+while read -r tk; do
+  [ -n "$tk" ] || continue; f=/work/train/tickets/$tk
+  br=$(grep -o 'branch=[^ ]*' "$f" | head -1 | cut -d= -f2); tip=$(grep -o 'tip=[0-9a-f]*' "$f" | head -1 | cut -d= -f2)
+  lane=${tk%%--*}
+  got=$(git rev-parse -q --verify "refs/remotes/origin/$br" 2>/dev/null || true)
+  if [ "$got" != "$tip" ]; then echo "$lane $br: hub tip ${got:0:9} is not the ticket tip ${tip:0:9}" >> "$T/left-off.txt"; continue; fi
+  if git merge -q --no-ff --no-edit -m "train $name: $lane $br" "$tip" >/dev/null 2>&1; then
+    echo "$lane $br ${tip:0:9}" >> "$T/boarded.txt"
+  else
+    files=$(git diff --name-only --diff-filter=U | head -10 | tr '\n' ' '); git merge --abort
+    echo "$lane $br ${tip:0:9} CONFLICT: $files" >> "$T/left-off.txt"
+  fi
+done < "$list"
+# Red item 4: the generated files (catalogues, API inventory, clients, id types) are regenerated on the train itself,
+# after the last merge, and committed as one train commit. A train without this step fails catalog:check and the
+# inventory checks (train 5, 18 Nov, was built by hand without it). A failing regeneration stops the train.
+if [ "${TRAIN_REGEN:-1}" = 1 ]; then
+  pnpm install --frozen-lockfile --prefer-offline > "$T/regen-install.log" 2>&1 || { echo "STOP: pnpm install failed (see $T/regen-install.log)"; exit 1; }
+  pnpm regen:after-merge > "$T/regen.log" 2>&1; rc=$?
+  # Lead, 18 Nov (from train 8): until platform-foundations' repaired regeneration piece lands, the two plain generators
+  # run by hand in the same regeneration commit (their dry run changed only their own two files). The catalog step stays
+  # OUT: catalog:fix deletes the held-version comments in pnpm-workspace.yaml and cannot fix the encore.dev rule.
+  if [ "${TRAIN_REGEN_EXTRA:-1}" = 1 ]; then
+    for g in ids:types privacy:field-classes; do
+      pnpm "$g" >> "$T/regen.log" 2>&1 || { echo "STOP: pnpm $g failed (see $T/regen.log)"; exit 1; }
+    done
+    for g in ids:types:check privacy:field-classes:check; do
+      pnpm "$g" >> "$T/regen.log" 2>&1 || { echo "STOP: pnpm $g still fails right after its generator (see $T/regen.log)"; exit 1; }
+    done
+    git diff --name-only | grep -v -E '^(docs/privacy/field-classes\.json|packages/academorix/domain/src/generated/id-types\.ts|docs/api/|tests/e2e/api/inventory\.json|packages/figentra/i18n/locales/)' \
+      | sed 's/^/regen touched an unexpected file: /' | tee -a "$T/regen.log"
+  fi
+  git add -A
+  if ! git diff --cached --quiet; then
+    git commit -q -m "train $name: regenerate generated files after the merges (pnpm regen:after-merge)" && echo "regenerated: $(git show --stat --format= HEAD | tail -1)"
+  fi
+  [ "$rc" = 0 ] || { echo "STOP: pnpm regen:after-merge still reports a stale file after regenerating (see $T/regen.log)"; exit 1; }
+fi
+# Lead's rule, 18 Nov (train 7's ci verify failed at Format on a passenger a reviewer had read but not run): before a train
+# is pushed, the built head passes `pnpm format:check` and the pre-commit hook's lint, per passenger. A failing passenger is
+# named; the train stops so it can be rebuilt without it. A reviewer's "read, not run" is not enough to board.
+if [ "${TRAIN_PRECHECK:-1}" = 1 ]; then
+  [ -d node_modules ] || pnpm install --frozen-lockfile --prefer-offline > "$T/precheck-install.log" 2>&1 || { echo "STOP: pnpm install for the precheck failed"; exit 1; }
+  bash "$(dirname "$0")/train-precheck" "$W" "$base" "$T/boarded.txt" | tee "$T/precheck.txt"
+  [ "${PIPESTATUS[0]}" = 0 ] || { echo "STOP: the precheck names a failing passenger (see $T/precheck.txt): rebuild without it, do not push"; exit 1; }
+fi
+git rev-parse HEAD > "$T/head.txt"
+echo "train $name: base ${base:0:9}, head $(git rev-parse --short HEAD), boarded $(wc -l < "$T/boarded.txt"), left off $(wc -l < "$T/left-off.txt")"

@@ -1,0 +1,9 @@
+[
+  {
+    "pattern": ".next-nightly/server/chunks/ssr/apps_web_components_land_*._.js",
+    "rule": "generic-api-key",
+    "sha256": "68edea25fc7f7e434dfcf932b98f44553774d11733c034d5eae9214b367deb34",
+    "reason": "verified FP: module-require pattern (minified `x=a.i(NNNNNN),y=a.i(NNNNNN)`, no literal); triaged by Lukas, approved by CTO Idris",
+    "date": "2026-11-29"
+  }
+]

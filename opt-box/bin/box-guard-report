@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# box-guard-report [hours]  (default 1): the guard's refusals in the last N hours counted by rule, by lane, plus the automatic-wake log.
+# Reads /work/state/guard/deny.log (written by box-guard-wrap) and /work/state/auto-stuck.log. Nothing is changed.
+set -uo pipefail
+h="${1:-1}"; log=/work/state/guard/deny.log; auto=/work/state/auto-stuck.log
+since="$(date -u -d "$h hours ago" +%FT%TZ 2>/dev/null || date -u -v-"$h"H +%FT%TZ)"
+echo "since $since (last $h h)"
+if [ -f "$log" ]; then
+  awk -v s="$since" '$1 >= s' "$log" > /tmp/guard-recent.$$
+  echo "denials: $(wc -l < /tmp/guard-recent.$$)"
+  echo "-- by rule (the guard's message):"
+  sed -E 's/^[^ ]+ lane=[^ ]+ rc=[0-9]+ box-guard: //; s/\x27[^\x27]*\x27/\x27..\x27/g; s#/[A-Za-z0-9_./~-]+#<path>#g' /tmp/guard-recent.$$ | cut -c1-110 | sort | uniq -c | sort -rn | head -25
+  echo "-- by lane:"
+  sed -E 's/^[^ ]+ lane=([^ ]+) .*/\1/' /tmp/guard-recent.$$ | sort | uniq -c | sort -rn
+  echo "-- guard failures (rc other than 2): $(grep -c -E 'rc=([013-9]|[0-9]{2,})' /tmp/guard-recent.$$ || true)"
+  rm -f /tmp/guard-recent.$$
+else echo "no deny log yet (the guard has not refused anything, or it is off)"; fi
+if [ -f "$auto" ]; then echo "-- auto-stuck.log in the period: SENT $(awk -v s="$since" '$1 >= s && /SENT/' "$auto" | wc -l), seen $(awk -v s="$since" '$1 >= s && / seen /' "$auto" | wc -l), failed $(awk -v s="$since" '$1 >= s && /FAILED/' "$auto" | wc -l)"; fi

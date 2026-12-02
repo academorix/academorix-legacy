@@ -1,0 +1,3 @@
+# Academorix build box (owner, 18 Nov "memory guards OK"): earlyoom picks test databases, browsers and test workers first and
+# never a lane session (claude) or its terminal (tmux). On 17-18 Nov it killed 15 lane sessions while 92 test databases held the memory.
+EARLYOOM_ARGS="-r 60 -m 5 -s 100 --avoid (^|/)(sshd|systemd|dockerd|containerd|tmux.*|claude|amazon-ssm-agent|ssm-agent-worker|earlyoom)$ --prefer (^|/)(postgres|chrome|chromium|chrome-headless|headless_shell|vitest|esbuild|MainThread)$"

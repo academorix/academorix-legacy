@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Every 2 minutes (box-guard.timer, as the user build). Two jobs:
+#  1. Memory: if less than 10% of RAM is available, set /work/state/FULL (shown in every lane's tmux bar and `lane list`).
+#     The kernel-level protection is separate: earlyoom kills the largest runaway process, each lane has a cgroup limit.
+#  2. Usage: a lane at or over USE_NUDGE_PCT (default 90) of its 5-hour plan window is asked, ONCE per window, to checkpoint
+#     (commit, write progress into its hand-over, small steps only). Then it simply waits: on a subscription login Claude Code
+#     pauses at the limit and continues by itself when the window resets. A lane NEVER moves to another account.
+#     (Owner, 16 Nov: no Bedrock; each lane stays on its person's own Claude subscription. "Extra usage" is the owner's switch in the account.)
+set -u
+state="${BOX_STATE:-/work/state}"; LANE="${BOX_LANE_CMD:-lane}"
+[ -f "${BOX_LANES:-/work/lanes}/guard.conf" ] && . "${BOX_LANES:-/work/lanes}/guard.conf"
+nudge_pct="${USE_NUDGE_PCT:-90}"
+av=$(awk '/MemAvailable/{print $2}' /proc/meminfo); tot=$(awk '/MemTotal/{print $2}' /proc/meminfo)
+if [ $((av*100/tot)) -lt 10 ]; then touch $state/FULL; logger -t box-guard "box full: $((av/1048576)) GB available"; else rm -f $state/FULL; fi
+for f in $state/usage/*.json; do [ -e "$f" ] || continue
+  n="$(jq -r .lane "$f")"; [ "$n" = none ] && continue
+  pct="$(jq -r '.five.used_percentage // empty' "$f")"; rs="$(jq -r '.five.resets_at // empty' "$f")"; [ -n "$pct" ] || continue
+  p=${pct%.*}; mark="$state/usage/$n.nudged"
+  if [ "$p" -ge "$nudge_pct" ] && [ "$(cat "$mark" 2>/dev/null)" != "$rs" ]; then
+    echo "$rs" > "$mark"; logger -t box-guard "lane $n at $p% of the 5h window: asked to checkpoint"
+    $LANE nudge "$n" "Usage notice: this lane is at ${p}% of its 5-hour plan window. Reach a safe point now: commit, write progress and the exact next step into your hand-over file, then continue only small steps."
+  fi
+done

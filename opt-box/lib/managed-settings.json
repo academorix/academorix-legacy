@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob|Edit|Write|MultiEdit|NotebookEdit|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/local/lib/box-guard/box-guard-wrap",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

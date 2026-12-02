@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Checkpoint verify (18 Nov): one row per lane worktree. Green = clean tree, HEAD branch pushed (tip == hub tip),
+# every local branch whose name carries the lane pushed, and no stash in the shared repository.
+# Read-only: it changes nothing.   box-checkpoint-verify [lane ...]
+set -uo pipefail
+R=/work/repos/academorix; W=/work/worktrees; HUB=/work/git/academorix.git; BK=refs/heads/backup/2026-11-18
+# a tip counts as pushed when the hub has it under its own name or as the checkpoint backup ($BK/<branch>)
+onhub() { local b="$1" t="$2"; [ "$(git -C $R rev-parse -q --verify "refs/remotes/origin/$b" 2>/dev/null)" = "$t" ] && return 0
+  [ "$(git -C $HUB rev-parse -q --verify "$BK/$b" 2>/dev/null)" = "$t" ]; }
+git -C $R fetch -q origin 2>/dev/null
+stash=$(git -C $R stash list | wc -l)
+printf "%-22s %-5s %-6s %-48s %-9s %-9s %s\n" LANE ROW DIRTY BRANCH TIP HUB UNPUSHED-BRANCHES
+green=0; red=0; unpushed_total=0
+lanes=("$@"); [ ${#lanes[@]} -gt 0 ] || lanes=($(ls $W))
+for l in "${lanes[@]}"; do
+  w=$W/$l; [ -d "$w" ] || continue; git -C "$w" rev-parse --git-dir >/dev/null 2>&1 || continue
+  br=$(git -C "$w" rev-parse --abbrev-ref HEAD); tip=$(git -C "$w" rev-parse --short HEAD)
+  dirty=$(git -C "$w" status --porcelain --untracked-files=normal | wc -l)
+  hub=$(git -C $R rev-parse --short "refs/remotes/origin/$br" 2>/dev/null || echo none)
+  # local branches named after the lane (lane tools name them <kind>/<lane>-..., land/<lane>/..., wip/<lane>-...)
+  un=""; for b in $(git -C $R for-each-ref --format='%(refname:short)' refs/heads | grep -E "(^|/)$l([-/]|$)"); do
+    t=$(git -C $R rev-parse "$b"); onhub "$b" "$t" || un="$un $b"; done
+  n=$(echo $un | wc -w); unpushed_total=$((unpushed_total+n))
+  if [ "$dirty" = 0 ] && { [ "$br" = HEAD ] || onhub "$br" "$(git -C "$w" rev-parse HEAD)"; } && [ "$n" = 0 ]; then row=GREEN; green=$((green+1)); else row=RED; red=$((red+1)); fi
+  printf "%-22s %-5s %-6s %-48s %-9s %-9s %s\n" "$l" "$row" "$dirty" "${br:0:48}" "$tip" "$hub" "$(echo $un | cut -c1-120)"
+done
+echo; echo "TOTAL: green $green, red $red, unpushed branches $unpushed_total, stash entries in the shared repo $stash"

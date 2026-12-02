@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Run ONCE as the user build, by the owner. Stores the Infisical machine identity of the dev-only project for this box.
+# The client secret is typed here (hidden) and kept only in ~/.config/academorix-build-box/infisical.env (mode 0600) on the
+# ROOT disk, which is never snapshotted. It is printed nowhere. To remove it: rm that file, and delete the secret in Infisical.
+set -euo pipefail
+[ "$(id -un)" = build ] || { echo "run as the user build" >&2; exit 1; }
+dir="$HOME/.config/academorix-build-box"; umask 077; mkdir -p "$dir"
+printf 'Machine identity Client ID (from Infisical, not secret): '; read -r cid
+printf 'Client Secret (hidden; paste, then Enter): '; read -rs csec; echo
+[ -n "$cid" ] && [ -n "$csec" ] || { echo "both are needed" >&2; exit 1; }
+printf 'INFISICAL_UNIVERSAL_AUTH_CLIENT_ID=%s\nINFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=%s\n' "$cid" "$csec" > "$dir/infisical.env"
+chmod 0600 "$dir/infisical.env"; unset csec
+echo "stored. Checking the login (no secret value is shown)..."
+box-secrets --login-check

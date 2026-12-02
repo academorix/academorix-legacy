@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Run on the box ONLY when making an image after people have signed in: signs everybody out and clears lane state.
+set -u
+[ "$(id -un)" = build ] || { echo "run as build"; exit 1; }
+for c in "$HOME"/.claude "$HOME"/.claude-*; do [ -d "$c" ] && rm -f "$c/.credentials.json" "$c/.claude.json"; done
+rm -rf "$HOME/.config/gh" "$HOME/.config/academorix-build-box" "$HOME/.infisical" "$HOME/infisical-keyring"
+for l in /work/lanes/*.conf; do [ -e "$l" ] && lane stop "$(basename "$l" .conf)" 2>/dev/null; done
+rm -f /work/state/started-* /work/state/first-* /work/state/run-*
+sudo journalctl --rotate && sudo journalctl --vacuum-time=1s >/dev/null 2>&1
+echo "signed out and cleaned. Now run mac/box-image.sh create."

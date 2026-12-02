@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Claude Code status line command. Reads the session JSON on stdin, records plan-usage numbers for the guard, prints a short line.
+# Plan usage (rate_limits) exists only for claude.ai Pro/Max/Ultra logins in Claude's docs; Team plans are not listed (see LANES.md).
+set -u
+in="$(cat)"; lane="${BOX_LANE:-none}"; d="${BOX_STATE:-/work/state}"; mkdir -p "$d/usage" 2>/dev/null
+now="$(date +%s)"
+echo "$in" | jq -c --arg l "$lane" --argjson t "$now" '{lane:$l, ts:$t, five:(.rate_limits.five_hour // null), seven:(.rate_limits.seven_day // null), cost:(.cost.total_cost_usd // null), session:(.session_id // null)}' > "$d/usage/$lane.json.tmp" 2>/dev/null && mv "$d/usage/$lane.json.tmp" "$d/usage/$lane.json"
+f="$(echo "$in" | jq -r '.rate_limits.five_hour.used_percentage // empty')"; w="$(echo "$in" | jq -r '.rate_limits.seven_day.used_percentage // empty')"
+printf '%s' "$lane"; [ -n "$f" ] && printf ' | 5h %s%%' "${f%.*}"; [ -n "$w" ] && printf ' | 7d %s%%' "${w%.*}"; echo

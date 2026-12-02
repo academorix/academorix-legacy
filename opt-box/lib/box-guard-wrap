@@ -1,0 +1,20 @@
+#!/bin/sh
+# box-guard-wrap: what the managed settings run for every tool call of a lane. It runs the reviewed guard, fails closed, and logs every
+# refusal to /work/state/guard/deny.log (time, lane, exit code, the guard's own message: no command text, so no secret can land in the log).
+#   guard exit 0  -> allow
+#   guard exit 2  -> deny (message to the lane, one line in the log)
+#   anything else (crash, timeout 124, missing script 127, ...) -> deny as a guard failure, one line in the log
+G=/usr/local/lib/box-guard/box-command-guard
+LOG=/work/state/guard/deny.log
+err="$(mktemp 2>/dev/null)" || err=/tmp/box-guard-err.$$
+timeout 8 "$G" 2>"$err"
+rc=$?
+if [ "$rc" -ne 0 ]; then
+  msg="$(head -c 300 "$err" 2>/dev/null | tr '\n' ' ')"
+  printf '%s lane=%s rc=%s %s\n' "$(date -u +%FT%TZ)" "${BOX_LANE:-unknown}" "$rc" "$msg" >> "$LOG" 2>/dev/null || true
+  if [ "$rc" -eq 2 ]; then cat "$err" >&2; else echo "box-guard: the guard failed (code $rc): the command is refused until it is fixed" >&2; fi
+  rm -f "$err"
+  exit 2
+fi
+rm -f "$err"
+exit 0

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Window B (product move: paths plus the seven clean carves). Run by the build-box session ONLY after the lead's "open the window"
+# and when BOTH conditions hold: green-base has landed with a green verify and a passed review, and the baseline run is on file.
+#   window-b status            the checklist (what holds, what does not); changes nothing
+#   window-b park --confirm    park the seven lanes: park message, no-auto-wake marks, then waits until they are idle
+#   window-b release --confirm lift the marks and wake the seven (after the move landed and each lane re-ran the move script)
+set -uo pipefail
+H=/work/repos/academorix/.claude/worktrees/handover
+LANES=(oversight sites-revamp member-standard encore-gen platform-foundations venue-build video-day1 frontend-shared)
+state=/work/state
+cmd="${1:-status}"; confirm="${2:-}"
+status() {
+  local ok=1
+  r=$(ls $state/checks/results/*green-base*.json 2>/dev/null | tail -1)
+  if [ -n "$r" ] && [ "$(jq -r .verdict "$r" 2>/dev/null)" = PASS ]; then echo "[x] green-base review: PASS ($(basename "$r"))"; else echo "[ ] green-base review: not PASS yet"; ok=0; fi
+  if [ -f $H/reports/baseline-2026-11-17.md ]; then echo "[x] baseline on file: reports/baseline-2026-11-17.md"; else echo "[ ] baseline not on file"; ok=0; fi
+  echo "[?] green-base landed with a green verify: confirm on GitHub (gh pr checks) before 'park'"
+  echo; box-agents --check | grep -E "$(IFS='|'; echo "${LANES[*]}")" | cut -c1-110
+  return $ok
+}
+case "$cmd" in
+  status) status; exit 0 ;;
+  park)
+    [ "$confirm" = --confirm ] || { echo "add --confirm (after the lead's words and both conditions)"; exit 2; }
+    msg="Move window B opens now (the lead's order, owner approved). PARK: finish only the step you are in if it takes minutes. Then: 1) commit what is done by explicit path, no uncommitted file; 2) push your branch to the hub (git push origin <your branch>); 3) write at the top of your hand-over: branch, last commit hash, what is half-done, the exact next step; 4) start nothing new, no agent or workflow; 5) stop and wait. After the move you re-run tools/scripts/product-move.mjs --apply on your branch, merge the new base, take the base's generated files and regenerate them, run your own tests, re-file your check request. Nothing is lost."
+    for n in "${LANES[@]}"; do box-agents --nowake "$n" "parked for the move window B" >/dev/null; done
+    box-agents --say "$msg" --all --force $(for n in "${LANES[@]}"; do printf -- '--lane %s ' "$n"; done) | tail -12
+    echo "marks set; waiting for the seven to be idle (checks every 30 s, up to 40 min)"
+    for i in $(seq 1 80); do
+      busy=$(box-agents --check | grep -E "$(IFS='|'; echo "${LANES[*]}")" | grep -c working); [ "$busy" = 0 ] && break; sleep 30
+    done
+    box-agents --check | grep -E "$(IFS='|'; echo "${LANES[*]}")" | cut -c1-110
+    for n in "${LANES[@]}"; do w=/work/worktrees/$n; echo "$n: $(git -C $w rev-parse --abbrev-ref HEAD) $(git -C $w log -1 --format=%h) dirty=$(git -C $w status --porcelain | wc -l) hub=$(git -C $w ls-remote --heads origin $(git -C $w rev-parse --abbrev-ref HEAD) 2>/dev/null | cut -c1-9)"; done ;;
+  release)
+    [ "$confirm" = --confirm ] || { echo "add --confirm"; exit 2; }
+    for n in "${LANES[@]}"; do box-agents --allow "$n" >/dev/null; done
+    box-agents --say "Move window B is over. The new structure is landed. Run tools/scripts/product-move.mjs --apply on your branch (idempotent), merge the new base, take the base's generated files and regenerate them, run your own tests, re-file your check request, then carry on with your plan." --all --force $(for n in "${LANES[@]}"; do printf -- '--lane %s ' "$n"; done) | tail -10
+    echo
+    echo "NEXT (lead's order): switch the command guard on now that the window is over: box-guard-switch on 4b80f7ee3d103be1dc0b85e80cae8b0736b9dc8be09a672940d692ac04126462 ; run the 370-case self-test first (box-guard-switch status), then watch /work/state/auto-stuck.log and 'box-guard-report 1' for the first hour and send the lead the count of denials by rule." ;;
+  *) echo "window-b status | park --confirm | release --confirm"; exit 2 ;;
+esac

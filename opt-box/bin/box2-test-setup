@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Box 2 = the TEST box of the code factory (owner, 17 Nov 2026: "the builder agents build, commit and PR; the test box takes
+# the hand-over and does all the testing, review and landing; a full running code factory 24/7").
+# Run ONCE on box 2 as the user build, after it booted from the copy of box 1:  box2-test-setup <box1-private-ip>
+# What it does (idempotent):
+#   1. sshfs, and a key box 2 -> box 1 (printed: the build-box session adds it to box 1's authorized_keys)
+#   2. mounts box 1's shared state on box 2 (one check queue, one set of results, one set of hand-overs):
+#        /work/state/checks  and  /work/repos/academorix/.claude/worktrees/handover
+#   3. a timer that fetches every branch of box 1's repo every minute into refs/remotes/box1/* (checks need the commits)
+#   4. marks box 2 as the test box (/work/state/ROLE = test) and keeps it awake (/work/.keep-awake: CI runners and checks
+#      must not wait for an idle stop)
+# It starts no lane: the build-box session starts the test lanes when the mounts and the fetch work.
+set -euo pipefail
+box1="${1:?box 1 private IP}"
+say() { printf '\n== %s\n' "$*"; }
+[ "$(id -un)" = build ] || { echo "run as build"; exit 1; }
+
+say "1/4 sshfs and the key to box 1"
+command -v sshfs >/dev/null || sudo apt-get install -y sshfs >/dev/null
+[ -f ~/.ssh/id_box2 ] || ssh-keygen -q -t ed25519 -N '' -C "box2-to-box1" -f ~/.ssh/id_box2
+grep -q '^user_allow_other' /etc/fuse.conf 2>/dev/null || echo user_allow_other | sudo tee -a /etc/fuse.conf >/dev/null
+cat > ~/.ssh/config.d-box1 <<EOF
+Host box1
+  HostName $box1
+  User build
+  IdentityFile ~/.ssh/id_box2
+  IdentitiesOnly yes
+  StrictHostKeyChecking accept-new
+  ServerAliveInterval 15
+  ServerAliveCountMax 4
+EOF
+touch ~/.ssh/config; grep -q 'Include ~/.ssh/config.d-box1' ~/.ssh/config || { printf 'Include ~/.ssh/config.d-box1\n' | cat - ~/.ssh/config > ~/.ssh/config.new && mv ~/.ssh/config.new ~/.ssh/config; }
+chmod 600 ~/.ssh/config ~/.ssh/config.d-box1
+echo "PUBLIC KEY for box 1 (authorized_keys of build):"; cat ~/.ssh/id_box2.pub
+if ! ssh -o BatchMode=yes -o ConnectTimeout=8 box1 true 2>/dev/null; then
+  echo "box 1 does not accept the key yet: add the line above to box 1's ~build/.ssh/authorized_keys, then run this again"; exit 3
+fi
+
+say "2/4 mounts of box 1's shared state"
+mnt() { local src="$1" dst="$2" unit="$3"
+  mkdir -p "$dst"
+  mkdir -p ~/.config/systemd/user
+  cat > ~/.config/systemd/user/$unit.service <<EOF
+[Unit]
+Description=box 1 $src on box 2 (sshfs)
+[Service]
+ExecStartPre=-/bin/fusermount -uz $dst
+ExecStart=/usr/bin/sshfs -f -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=4,allow_other,IdentityFile=/home/build/.ssh/id_box2,StrictHostKeyChecking=accept-new build@$box1:$src $dst
+ExecStop=/bin/fusermount -uz $dst
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=default.target
+EOF
+}
+# the copied local folders are kept aside once, then replaced by the mounts
+for d in /work/state/checks /work/repos/academorix/.claude/worktrees/handover; do
+  if [ -d "$d" ] && ! mountpoint -q "$d" && [ ! -e "$d.box2-copy" ]; then mv "$d" "$d.box2-copy"; fi
+done
+mnt /work/state/checks /work/state/checks box1-checks
+mnt /work/repos/academorix/.claude/worktrees/handover /work/repos/academorix/.claude/worktrees/handover box1-handover
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+systemctl --user daemon-reload
+systemctl --user enable --now box1-checks.service box1-handover.service
+sleep 3; mountpoint -q /work/state/checks && mountpoint -q /work/repos/academorix/.claude/worktrees/handover && echo "mounts ok"
+
+say "3/4 fetch box 1's branches every minute"
+git -C /work/repos/academorix remote get-url box1 >/dev/null 2>&1 || git -C /work/repos/academorix remote add box1 "box1:/work/repos/academorix"
+cat > ~/.config/systemd/user/box1-fetch.service <<'EOF'
+[Unit]
+Description=fetch every branch of box 1 into refs/remotes/box1/*
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/git -C /work/repos/academorix fetch -q --prune box1 +refs/heads/*:refs/remotes/box1/*
+EOF
+cat > ~/.config/systemd/user/box1-fetch.timer <<'EOF'
+[Unit]
+Description=every minute
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+[Install]
+WantedBy=timers.target
+EOF
+systemctl --user daemon-reload; systemctl --user enable --now box1-fetch.timer
+git -C /work/repos/academorix fetch -q --prune box1 '+refs/heads/*:refs/remotes/box1/*' && echo "fetch ok: $(git -C /work/repos/academorix for-each-ref refs/remotes/box1 | wc -l) branches"
+
+say "4/4 role"
+echo test > /work/state/ROLE; touch /work/.keep-awake
+loginctl enable-linger build 2>/dev/null || sudo loginctl enable-linger build
+echo "box 2 is the TEST box. Next (build-box session): start the test lanes here, stop them on box 1."

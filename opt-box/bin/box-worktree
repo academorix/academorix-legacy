@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# One isolated checkout per agent, on /work (same disk as the pnpm store).
+#   box-worktree NAME BRANCH [BASE]     new branch BRANCH from BASE (default origin/HEAD's branch), checked out at /work/worktrees/NAME
+#   box-worktree --remove NAME
+set -euo pipefail
+repo="${BOX_REPO:-/work/repos/academorix}"
+if [ "${1:-}" = "--remove" ]; then git -C "$repo" worktree remove --force "/work/worktrees/${2:?name}"; exit 0; fi
+name="${1:?name}"; branch="${2:?branch}"; base="${3:-}"
+if [ -n "$base" ]; then git -C "$repo" worktree add -b "$branch" "/work/worktrees/$name" "$base"
+else git -C "$repo" worktree add -b "$branch" "/work/worktrees/$name"; fi
+echo "/work/worktrees/$name on $branch. Install is shared: run 'pnpm install --frozen-lockfile --offline' there via box-secrets (the store is warm)."

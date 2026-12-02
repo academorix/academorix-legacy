@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# box-guard-switch status | on <sha256 of the reviewed script> | off : the command guard for the lane sessions (commands and file paths only).
+#   on   : installs the guard (root-owned, /usr/local/lib/box-guard) and the managed settings file (/etc/claude-code/managed-settings.json,
+#          root-owned, which a lane cannot change). Refuses to switch on if the self-test fails.
+#   off  : removes the managed settings file (the guard script stays installed). Running sessions pick it up on their next settings read; a
+#          lane that was started while the guard was on can be restarted with `lane stop X; lane start X` (its session resumes).
+#   status: whether it is on, and the self-test result.
+# `on` and `off` need sudo: they are run by the build-box session or the owner, never by a lane (the guard itself refuses sudo to lanes).
+set -uo pipefail
+SRC=/work/state/guard; DST=/usr/local/lib/box-guard; MS=/etc/claude-code/managed-settings.json
+st() {
+  if [ -f "$MS" ]; then echo "guard: ON ($MS)"; elif [ -f "$SRC/ON" ]; then echo "guard: MARKED ON BUT THE SETTINGS FILE IS MISSING (lane start refuses; box-guard-switch on <sha256> or off)"; else echo "guard: off"; fi
+  local g="$DST/box-command-guard"; [ -x "$g" ] || g="$SRC/box-command-guard"
+  if [ -x "$g" ]; then echo "self-test ($g): $("$g" --selftest 2>&1 | tail -1)"; else echo "self-test: guard not installed"; fi
+}
+case "${1:-status}" in
+  status) st ;;
+  on)
+    [ -x "$SRC/box-command-guard" ] && [ -f "$SRC/managed-settings.json" ] && [ -f "$SRC/box-guard-wrap" ] || { echo "stage the guard and settings in $SRC first"; exit 1; }
+    want="${2:-}"; have="$(sha256sum "$SRC/box-command-guard" | cut -d' ' -f1)"
+    [ -n "$want" ] || { echo "usage: box-guard-switch on <sha256 of the reviewed script>   (the staged script has $have)"; exit 1; }
+    [ "$want" = "$have" ] || { echo "the staged script ($have) is not the reviewed one ($want): not switching on"; exit 1; }
+    jq -e . "$SRC/managed-settings.json" >/dev/null 2>&1 || { echo "the managed settings are not valid JSON: not switching on"; exit 1; }
+    "$SRC/box-command-guard" --selftest | tail -1 | grep -q "cases ok" || { echo "self-test failed: not switching on"; exit 1; }
+    sudo install -d -m 0755 -o root -g root "$DST" /etc/claude-code
+    sudo install -m 0755 -o root -g root "$SRC/box-command-guard" "$DST/box-command-guard"
+    "$DST/box-command-guard" --selftest | tail -1 | grep -q "cases ok" || { echo "installed copy fails its self-test: not switching on"; exit 1; }
+    sudo install -m 0755 -o root -g root "$SRC/box-guard-wrap" "$DST/box-guard-wrap"
+    [ -f "$SRC/README.md" ] && sudo install -m 0644 -o root -g root "$SRC/README.md" "$DST/README.md"
+    # the wrapper must allow a harmless call and refuse a denied one, before the settings point at it
+    a=$(printf '%s' '{"tool_name":"Bash","tool_input":{"command":"pnpm test"},"cwd":"/tmp"}' | "$DST/box-guard-wrap" >/dev/null 2>&1; echo $?)
+    d=$(printf '%s' '{"tool_name":"Bash","tool_input":{"command":"git push github main"},"cwd":"/tmp"}' | "$DST/box-guard-wrap" >/dev/null 2>&1; echo $?)
+    [ "$a" = 0 ] && [ "$d" = 2 ] || { echo "the wrapper test failed (allow=$a want 0, deny=$d want 2): not switching on"; exit 1; }
+    sudo install -m 0644 -o root -g root "$SRC/managed-settings.json" "$MS"
+    touch "$SRC/ON"; echo "guard switched on"; st ;;
+  off) sudo rm -f "$MS"; rm -f "$SRC/ON"; echo "guard switched off (script kept)"; st ;;
+  *) echo "box-guard-switch status | on | off"; exit 2 ;;
+esac

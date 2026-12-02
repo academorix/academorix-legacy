@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# tmux status-right for every lane: what the owner sees at a glance.
+av=$(awk '/MemAvailable/{printf "%d", $2/1048576}' /proc/meminfo); tot=$(awk '/MemTotal/{printf "%d", $2/1048576}' /proc/meminfo)
+busy=$(ls /run/lock/box-heavy 2>/dev/null | wc -l)
+printf 'mem %sG/%sG free' "$av" "$tot"; [ -f /work/state/FULL ] && printf ' | BOX FULL'; printf ' | %s lanes' "$(ls /work/lanes/*.conf 2>/dev/null | grep -vc guard.conf)"

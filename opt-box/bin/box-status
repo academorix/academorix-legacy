@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# One screen: load, memory, disks, heavy slots, Docker, idle timer.
+set -u
+echo "uptime:   $(uptime -p) | load $(cut -d' ' -f1-3 /proc/loadavg) on $(nproc) cores"
+free -h | sed -n '1,2p;3p' | sed 's/^/memory:   /'
+df -h /work / | sed 's/^/disk:     /'
+echo "docker:   $(docker ps -q 2>/dev/null | wc -l) containers running"
+echo "heavy:    $(ls /run/lock/box-heavy 2>/dev/null | wc -l) slot files, $(pgrep -fc 'box-heavy' || true) waiting or running"
+echo "idle:     $(systemctl is-active box-idle-stop.timer) ; since: $( [ -f /run/box-idle-since ] && date -d @"$(cat /run/box-idle-since)" +%H:%M || echo busy )"
+journalctl -t box-idle -n 3 --no-pager 2>/dev/null | sed 's/^/log:      /'

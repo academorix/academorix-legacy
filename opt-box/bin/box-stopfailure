@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Claude Code StopFailure hook: when a turn ends because of the plan limit, leave a marker for `lane list` and the guard.
+in="$(cat)"; lane="${BOX_LANE:-none}"
+[ "$(echo "$in" | jq -r '.error // empty')" = rate_limit ] && { mkdir -p /work/state/usage; date +%s > "/work/state/usage/$lane.limit"; logger -t box-guard "lane $lane hit the plan limit"; }
+exit 0

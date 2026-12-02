@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Connects this box to the EXISTING testbed (tools/testbed, the old "ci-box") as a workstation. Run once as build, after the owner
+# has deployed the stack with AllowTestbed=true. Writes no secret: AWS credentials come from the instance role.
+#   1. an AWS profile named `academorix` (the name the testbed CLI passes with --profile) that uses the instance role
+#   2. checks the testbed CLI, the SSH key file it expects, and that `testbed status` answers
+set -euo pipefail
+[ "$(id -un)" = build ] || { echo "run as build"; exit 1; }
+mkdir -p ~/.aws; grep -q '^\[profile academorix\]' ~/.aws/config 2>/dev/null || printf '[profile academorix]\ncredential_source = Ec2InstanceMetadata\nregion = eu-west-1\n' >> ~/.aws/config
+echo "profile academorix -> instance role. Identity: $(aws sts get-caller-identity --profile academorix --query Arn --output text 2>&1 | sed 's/.*assumed-role/assumed-role/')"
+command -v testbed >/dev/null || { echo "STOP: the testbed CLI is not installed on this box. It is @figentra/testbed (source: github.com/figentra/testbed, read-only licence). Install it as the owner decides (private registry token or a build from source); see PLAN.md 'Build, check, try'."; exit 1; }
+[ -f ~/.ssh/academorix-ci.pem ] || { echo "STOP: ~/.ssh/academorix-ci.pem is missing. The testbed reaches its boxes with that key pair. Put it there yourself (owner decision, PLAN.md) and chmod 600 it, or ask for a second key to be added to the testbed through its Apply workflow."; exit 1; }
+testbed status

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Starts the first-run lanes in pairs, from /opt/academorix-build-box/first-run.tsv.
+#   lane-first-run list          the table
+#   lane-first-run PAIR          create (if missing) and start every lane of that pair, one at a time
+# Rule: start the next pair only when memory is under 60% (`lane start` enforces it) and the pair before has had one green check
+# (the `check` session's PASS). Nothing starts that has no hand-over with a section 12 (`lane start` refuses).
+set -euo pipefail
+tsv="${FIRST_RUN_TSV:-/opt/academorix-build-box/first-run.tsv}"; repo="${BOX_REPO:-/work/repos/academorix}"
+case "${1:-}" in
+  list|"") grep -v '^#' "$tsv" | column -t -s$'\t'; exit 0 ;;
+esac
+pair="$1"
+grep -v '^#' "$tsv" | awk -F'\t' -v p="$pair" '$1==p' | while IFS=$'\t' read -r _ lane branch model effort base; do
+  echo "== $lane ($branch, $model/$effort)"
+  if [ ! -f "/work/lanes/$lane.conf" ]; then
+    if [ "$branch" = "-" ]; then # the check lane: a detached, clean worktree of the integration branch; it never edits
+      git -C "$repo" worktree add --detach "/work/worktrees/$lane" "build/integrate-2026-11-15" 2>/dev/null || true
+      mkdir -p /work/lanes /work/state; { echo "WORKTREE=/work/worktrees/$lane"; echo "BRANCH=-"; echo "PERSON=default"; echo "LANE_PORT_BASE=4000"; } > "/work/lanes/$lane.conf"
+    else lane new "$lane" "$branch" ${base:-}; fi
+  fi
+  lane set "$lane" MODEL "$model" >/dev/null; lane set "$lane" EFFORT "$effort" >/dev/null
+  lane start "$lane"
+done

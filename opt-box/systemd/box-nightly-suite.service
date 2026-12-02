@@ -1,0 +1,6 @@
+[Unit]
+Description=Nightly full backend suite on the build box (4 shards through box-heavy)
+[Service]
+Type=oneshot
+TimeoutStartSec=6h
+ExecStart=/bin/bash /usr/local/bin/box-nightly-suite

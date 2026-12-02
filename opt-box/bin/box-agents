@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# box-agents: see which lane agents are idle and nudge them, without changing what they work on.
+#
+#   box-agents --check                     table of every lane: working / IDLE / ASKING / paused / stopped
+#   box-agents --wake                      message every IDLE lane: continue where you stopped (same task, same scope)
+#   box-agents --motivate                  message every IDLE lane: thanks + keep going on the same task
+#   box-agents --say "any text"            send your own text to every IDLE lane
+#   add --all        to include lanes that are working right now (the text is queued behind their current step)
+#   add --lane NAME  (repeatable) to limit to those lanes
+#   add --dry-run    to show who would get what, send nothing
+#   add --stuck      ONLY lanes that are usage-limited (LIMIT) or idle-and-held (HELD); never working lanes, never lanes with a question on screen
+#   --auto [--gap N] [--dry-run]           what the 5-minute timer runs: a lane that is stopped on a limit message or an error, or idle with ready steps (its QUEUE line) or with check requests waiting, for N minutes (default 30)
+#                                          gets ONE wake message, and a line in /work/state/auto-stuck.log. Never lanes marked no-auto-wake, working or ASKING.
+#   --nowake LANE "reason"                 mark a lane never auto-woken (parked for the move window; finished and waiting for a check run)
+#   --allow LANE                           clear that mark
+#   --queues                               each lane's QUEUE line (its hand-over's top line: ready steps)
+#   add --reset      to start the text with the window-reset notice, ONLY if the seat really shows a fresh window (under 30% used)
+#   add --release    to clear a lane's hold (see below) when the message is sent
+#   add --force      accepted and ignored (there is no guard any more: every lane is messaged)
+#
+# How a lane is judged (tmux pane of the lane, sampled twice, 4 s apart, so a pause between two steps is not "idle"):
+#   working : the pane shows Claude Code's "esc to interrupt"
+#   ASKING  : a question or permission prompt is on screen. NEVER typed into: the owner or the lead must answer it
+#   paused  : the pane shows a limit notice. Restarted by itself (the 5-minute timer), no usage numbers are shown
+#   IDLE    : none of the above, the prompt is waiting
+# HELD lanes: a file /work/state/hold/<lane> (one line: why and when) keeps --wake, --motivate and --say from messaging that lane
+# (shown as HELD in --check). Naming the lane with --lane still sends (a status note does not release it); --release clears the hold.
+# Waking never changes scope: every text says to continue the CURRENT task and not to start another.
+set -uo pipefail
+state="${BOX_STATE:-/work/state}"; lanes_dir="${BOX_LANES:-/work/lanes}"
+mode=""; text=""; all=0; dry=0; force=0; stuck=0; reset=0; gap=30; nw_name=''; nw_reason=''; al_name=''; release=0; only=()
+hold_dir="$state/hold"; nowake_dir="$state/nowake"; auto_dir="$state/auto"
+usage() { sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check) mode=check ;;
+    --wake) mode=wake ;;
+    --motivate) mode=motivate ;;
+    --say) mode=say; shift; text="${1:?--say needs the text}" ;;
+    --all) all=1 ;;
+    --dry-run) dry=1 ;;
+    --force) force=1 ;;
+    --stuck) stuck=1 ;;
+    --queues) mode=queues ;;
+    --auto) mode=auto ;;
+    --gap) shift; gap="${1:?--gap needs minutes}" ;;
+    --nowake) mode=nowake; shift; nw_name="${1:?--nowake needs a lane}"; shift; nw_reason="${1:?--nowake needs a reason}" ;;
+    --allow) mode=allow; shift; al_name="${1:?--allow needs a lane}" ;;
+    --reset) reset=1 ;;
+    --release) release=1 ;;
+    --lane) shift; only+=("${1:?--lane needs a name}") ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "box-agents: unknown option $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+[ -n "$mode" ] || { usage >&2; exit 2; }
+if [ "$mode" = queues ]; then
+  h=/work/repos/academorix/.claude/worktrees/handover
+  for c in "$lanes_dir"/*.conf; do n="$(basename "$c" .conf)"
+    l="$(for f in "$h/$n.md" "/work/worktrees/$n/.claude/worktrees/handover/$n.md"; do [ -f "$f" ] && grep -m1 -E '^QUEUE:' "$f"; done | head -1)"
+    printf '%-22s %s\n' "$n" "${l:-QUEUE: not written yet}"
+  done; exit 0
+fi
+if [ "$mode" = nowake ]; then mkdir -p "$nowake_dir"; echo "$nw_reason" > "$nowake_dir/$nw_name"; echo "$nw_name: never auto-woken ($nw_reason)"; exit 0; fi
+if [ "$mode" = allow ]; then rm -f "$nowake_dir/$al_name"; echo "$al_name: may be auto-woken again"; exit 0; fi
+
+WAKE="Continue with your current task from exactly where you stopped. Do not start anything new and do not change scope. If you were waiting on a decision, write the question in your report and carry on with the next item of your hand-over. Commit by explicit path as you go."
+WAKE_STEPS="You have been idle for a while with ready steps in your queue, which is not allowed. Carry on now with the next step of your queue on your own branch (a check's findings first, a BLOCK before anything new; a step already done is skipped), implementation first, tests last, commit by explicit path, keep the QUEUE line current. If a step needs something that is not available, do the part that does not need it and take the next step."
+MOTIVATE="Good work so far, the whole team is counting on this lane. Keep going on your current task exactly as planned: same scope, same order, no new topics. Keep the commits small, update your hand-over when a step is done, and report only what stopped you."
+case "$mode" in wake) text="$WAKE" ;; motivate) text="$MOTIVATE" ;; esac
+# --reset adds the window notice ONLY when the seat window has really reset: the newest usage file must show resets_at in the future AND
+# used_percentage low. A claim that is not true is never sent.
+if [ "$reset" = 1 ] && [ "$mode" != check ]; then
+  f="$(ls -t "$state"/usage/*.json 2>/dev/null | head -1)"; up="$(jq -r '.five.used_percentage // 100' "$f" 2>/dev/null | cut -d. -f1)"
+  if [ -n "$f" ] && [ "${up:-100}" -lt 30 ]; then text="The usage window has been reset, so you can work again. $text"
+  else echo "box-agents: --reset ignored, the seat window is at ${up:-?}% (not reset)" >&2; fi
+fi
+
+# socket name of a lane's tmux server (same rule the lane tool uses)
+sock() { echo "lane-$1"; }
+pane() { tmux -L "$(sock "$1")" capture-pane -p -t "$1" -S -40 2>/dev/null | grep -v '^[[:space:]]*$' | tail -18; }
+classify() {  # prints: working | asking | limit | idle | stopped
+  local n="$1" p
+  tmux -L "$(sock "$n")" has-session -t "$n" 2>/dev/null || { echo stopped; return; }
+  p="$(pane "$n")"
+  [ -n "$p" ] || { echo idle; return; }
+  # An empty prompt is not idle: a lane waiting on its own sub-agents or a workflow shows "◯ agent ..." rows,
+  # "Waiting for ... workflow" or the spinner line ("✢ Zesting… (1m 40s ..."). That is work in progress.
+  if echo "$p" | grep -qiE "esc to interrupt|ctrl\+c to interrupt|^[[:space:]]*◯ |Waiting for [0-9]+ dynamic workflow|waiting on its own background|…[[:space:]]*\([0-9]+(m [0-9]+)?s"; then echo working; return; fi
+  if echo "$p" | grep -qiE "usage limit|limit reached|you've hit your|limit will reset"; then echo limit; return; fi
+  if echo "$p" | grep -qE "Do you want to|❯ [0-9]\. |\(y/n\)|Enter to select|Esc to cancel"; then echo asking; return; fi
+  echo idle
+}
+why() {  # plain words: why is this idle lane idle
+  local n="$1" f="$state/why/$1" q base p l
+  [ -s "$f" ] && { head -1 "$f"; return; }
+  for q in "$state"/checks/queue/*-"$n".json "$state"/checks/claimed/*.*-"$n".json; do
+    [ -e "$q" ] || continue; base="$(basename "$q" .json)"; base="${base#*.2026}"; [ "$base" = "$(basename "$q" .json)" ] || base="2026$base"
+    [ -e "$state/checks/results/$base.json" ] || { echo "finished a step, waiting for the check run"; return; }
+  done
+  p="$(pane "$n")"
+  if echo "$p" | grep -qiE "disabled Claude subscription|API Error|overloaded|rate limit"; then
+    echo "stopped on an error: $(echo "$p" | grep -iE 'disabled Claude subscription|API Error|overloaded|rate limit' | tail -1 | sed -E 's/^[ ●]+//' | cut -c1-60)"; return
+  fi
+  l="$(echo "$p" | grep -vE '^[[:space:]]*$' | grep -B1 -E 'done [0-9]+:[0-9]+ (AM|PM)' | head -1 | sed -E 's/^[ ●]+//' | cut -c1-70)"
+  if [ -n "$l" ]; then echo "idle, its last words: $l"; else echo "idle, nothing running, no reason recorded"; fi
+}
+qn() {  # the number in a lane's "QUEUE: <n> ..." line (empty if none)
+  local h=/work/repos/academorix/.claude/worktrees/handover f l=""
+  for f in "$h/$1.md" "/work/worktrees/$1/.claude/worktrees/handover/$1.md"; do
+    [ -f "$f" ] || continue
+    l="$(grep -m1 -E '^QUEUE:' "$f" 2>/dev/null)"; [ -n "$l" ] && break
+  done
+  printf '%s' "$l" | grep -oE '[0-9]+' | head -1
+}
+used() { jq -r '.five.used_percentage // empty' "$state/usage/$1.json" 2>/dev/null | cut -d. -f1; }
+
+names=()
+if [ ${#only[@]} -gt 0 ]; then names=("${only[@]}"); else
+  for c in "$lanes_dir"/*.conf; do [ -f "$c" ] && names+=("$(basename "$c" .conf)"); done
+fi
+[ ${#names[@]} -gt 0 ] || { echo "box-agents: no lanes found in $lanes_dir" >&2; exit 1; }
+
+
+if [ "$mode" = auto ]; then
+  mkdir -p "$auto_dir"; exec 9>"$state/auto.lock"; flock -n 9 || exit 0
+  now="$(date +%s)"; alog="$state/auto-stuck.log"
+  say() { echo "$(date -u +%FT%TZ) $*" >> "$alog"; logger -t box-agents-auto "$*" 2>/dev/null || true; }
+  for n in "${names[@]}"; do
+    if [ -f "$nowake_dir/$n" ]; then rm -f "$auto_dir/$n.since" "$auto_dir/$n.sent"; continue; fi
+    st="$(classify "$n")"; failed=""
+    if [ "$st" = limit ]; then failed="paused"
+    elif [ "$st" = idle ]; then
+      e="$(pane "$n" | grep -iE 'disabled Claude subscription|API Error|overloaded|rate limit' | tail -1 | sed -E 's/^[ ●]+//' | cut -c1-60)"
+      [ -n "$e" ] && failed="stopped on an error: $e"
+    fi
+    if [ -z "$failed" ] && [ "$st" = idle ]; then
+      case "$n" in
+        check|check-*) if [ -n "$(ls "$state"/checks/queue/*.json 2>/dev/null | head -1)" ]; then failed="idle with check requests waiting"; fi ;;
+        *) q="$(qn "$n")"; if [ -n "$q" ] && [ "$q" -gt 0 ]; then failed="idle with $q ready steps"; fi ;;
+      esac
+    fi
+    if [ -z "$failed" ]; then rm -f "$auto_dir/$n.since" "$auto_dir/$n.sent"; continue; fi
+    if [ ! -f "$auto_dir/$n.since" ]; then echo "$now" > "$auto_dir/$n.since"; say "seen $n: $failed; automatic wake after ${gap} min"; continue; fi
+    since="$(cat "$auto_dir/$n.since")"; waited=$(( (now - since) / 60 ))
+    [ "$waited" -ge "$gap" ] || continue
+    sentat="$(cat "$auto_dir/$n.sent" 2>/dev/null || echo 0)"
+    if [ "$sentat" != 0 ] && [ $(( now - sentat )) -lt $(( gap * 180 )) ]; then continue; fi   # one send per episode, a repeat only after three gaps
+    if [ "$dry" = 1 ]; then say "WOULD SEND wake to $n after ${waited} min ($failed)"; continue; fi
+    msg="$WAKE"; case "$failed" in "idle with"*) msg="$WAKE_STEPS" ;; esac
+    if /usr/local/bin/lane nudge "$n" "$msg" >/dev/null 2>&1; then echo "$now" > "$auto_dir/$n.sent"; say "SENT wake to $n after ${waited} min ($failed)"; else say "send to $n FAILED"; fi
+  done
+  exit 0
+fi
+
+asking_list=()
+declare -A s1
+for n in "${names[@]}"; do s1[$n]="$(classify "$n")"; done
+sleep 4
+printf '%-22s %-8s %s\n' LANE STATE NOTE
+sent=0; skipped=0
+for n in "${names[@]}"; do
+  a="${s1[$n]}"; b="$(classify "$n")"
+  st="$a"; [ "$a" = "$b" ] || st=working          # changed between the two looks: it is alive
+  u="$(used "$n")"; note=""
+  target=0
+  hold=""; [ -f "$hold_dir/$n" ] && hold="$(head -1 "$hold_dir/$n")"
+  if [ "$st" = working ] && [ -n "$hold" ]; then rm -f "$hold_dir/$n"; hold=""; fi   # it runs: the label would be stale
+  explicit=0; for o in "${only[@]:-}"; do [ "$o" = "$n" ] && explicit=1; done
+  case "$st" in
+    idle) target=1 ;;
+    working) [ "$all" = 1 ] && target=1 ;;
+    asking) note="a question is waiting: answer it in the lane, not typed into"; asking_list+=("$n") ;;
+    limit) note="paused, restarts by itself" ;;
+    stopped) note="no session (lane start $n)" ;;
+  esac
+  if [ "$stuck" = 1 ]; then
+    # only the stuck ones: limited lanes, and idle lanes that are held. Running and ASKING lanes are never included.
+    target=0
+    [ "$st" = limit ] && { target=1; note="paused: included by --stuck"; }
+    [ "$st" = idle ] && [ -n "$hold" ] && { target=1; note="held, idle: included by --stuck"; }
+  fi
+  if [ "$mode" != check ] && [ "$target" = 1 ] && [ -n "$hold" ] && [ "$explicit" != 1 ] && [ "$stuck" != 1 ]; then
+    target=0; skipped=$((skipped+1))
+  fi
+  if [ "$mode" != check ] && [ "$target" = 1 ]; then
+    if [ "$dry" = 1 ]; then note="would send ($mode)"
+    else
+      if /usr/local/bin/lane nudge "$n" "$text" >/dev/null 2>&1; then
+        note="sent ($mode)"; sent=$((sent+1))
+        if [ "$release" = 1 ]; then rm -f "$hold_dir/$n"; note="$note, hold released"; fi
+      else note="send failed"; fi
+    fi
+  fi
+  if [ "$st" = idle ] && { [ -z "$note" ] || [ "${note#held, idle}" != "$note" ] || [ "${note#paused: included}" != "$note" ]; }; then
+    w="$(why "$n")"; if [ -n "$hold" ]; then note="held (skipped by wake/motivate): $w"; else note="$w"; fi
+  fi
+  if [ "$st" = idle ] && [ -f "$nowake_dir/$n" ]; then note="$note [no auto-wake: $(head -1 "$nowake_dir/$n")]"; fi
+  label="$st"; [ "$st" = idle ] && label=IDLE; [ "$st" = asking ] && label=ASKING; [ "$st" = limit ] && label=paused
+  printf '%-22s %-8s %s\n' "$n" "$label" "$note"
+done
+echo
+gm=off; [ -f /etc/claude-code/managed-settings.json ] && gm=ON
+gb=/usr/local/lib/box-guard/box-command-guard; [ -x "$gb" ] || gb=/work/state/guard/box-command-guard
+if [ -x "$gb" ]; then
+  gc=/work/state/guard/selftest.result
+  if [ -f "$gc" ] && [ "$gc" -nt "$gb" ] && [ $(( $(date +%s) - $(stat -c %Y "$gc") )) -lt 600 ]; then gt="$(cat "$gc")"; else gt="$("$gb" --selftest 2>&1 | tail -1)"; echo "$gt" > "$gc" 2>/dev/null; fi
+else gt="guard not installed"; fi
+echo "Guard: $gm; $gt"
+# memory line (owner, 18 Nov "memory guards OK"): warn before earlyoom has to kill anything
+mf=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo); mt=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo)
+tdb=$(docker ps -q --filter name=sqldb- 2>/dev/null | while read -r c; do docker inspect -f '{{.Name}}' "$c"; done | grep -c -- '-test-' || true)
+if [ "$mf" -lt 16 ]; then echo "MEMORY LOW: ${mf} GB free of ${mt} GB; test databases running: ${tdb}"; else echo "Memory: ${mf} GB free of ${mt} GB; test databases running: ${tdb}"; fi
+if [ ${#asking_list[@]} -gt 0 ]; then
+  echo "QUESTION WAITING in ${#asking_list[@]} lane(s): ${asking_list[*]}  (never typed into: answer it with: lane attach <name>)"
+else echo "Questions waiting: none"; fi
+if [ "$mode" != check ]; then
+  echo; echo "message: $text"; echo "sent to $sent lane(s), skipped $skipped (held)"
+  logger -t box-agents "$mode: sent=$sent skipped=$skipped dry=$dry" 2>/dev/null || true
+fi

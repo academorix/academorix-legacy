@@ -1,0 +1,19 @@
+money/commerce/autopay-run.test.ts	always-red	dev1b,dev1c,dev2d,conv5,tip7
+money/commerce/commerce.test.ts	always-red	dev1b,dev1c,dev2d,conv5,tip7
+money/commerce/credit-balance.test.ts	always-red	dev1b,dev1c,dev2d,conv5,tip7
+money/commerce/entity-tax.test.ts	always-red	dev1b,dev1c,dev2d,conv5,tip7
+platform/notifications/delivery-channels.test.ts	always-red	dev2d,conv5,tip7
+lib/error-codes-coverage.test.ts	always-red	conv5,tip7
+platform/identity/password-reset.test.ts	always-red	tip7
+platform/notifications/emails.test.ts	always-red	tip7
+platform/notifications/family-email.test.ts	flaky	dev1b,dev1c,dev2d,tip7
+academy/front-desk/station.test.ts	flaky	dev1b,dev1c
+care/safety/emergency-fanout.test.ts	flaky	conv5
+platform/tenancy/dunning.test.ts	flaky	conv5
+platform/tenancy/plans.test.ts	flaky	conv5
+platform/identity/auth-rate-limit.test.ts	flaky	conv5
+platform/support/operator-console.test.ts	flaky	dev1c
+academy/people/oryx-rehearsal.test.ts	flaky	dev1b
+lib/error-codes-platform.test.ts	gone (red in dev1b only, from the dropped platform-foundations v3 series)	dev1b
+lib/secrets.test.ts	gone (red in dev1b only, from the dropped platform-foundations v3 series)	dev1b
+comms/marketing/site-preview.test.ts	flake (shared test cache drops the member-index key under 8 workers; CTO 27 Nov: known in 11d, product fix ACA-2463 HIGH)	batch10b

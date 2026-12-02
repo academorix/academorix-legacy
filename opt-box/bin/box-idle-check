@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Called every 5 minutes by box-idle-stop.timer. Stops the instance after IDLE_MINUTES (default 45) of nothing to do.
+# "Busy" = any one of: a Session Manager session, an SSH login of build, a claude process, a load average above 2.0,
+# a GitHub Actions job (Runner.Worker), less than 60 minutes since boot, or the file /work/.keep-awake (touch it to hold the box on; delete it to release).
+# A stop from inside is a clean OS shutdown; the instance's shutdown behaviour is "stop", so the disks stay and nothing is deleted.
+set -u
+idle_minutes="${IDLE_MINUTES:-45}"
+state=/run/box-idle-since
+busy() {
+  awk '{ if ($1 < 3600) exit 0; exit 1 }' /proc/uptime && { echo "uptime under 60 minutes"; return 0; }
+  [ -e /work/.keep-awake ] && { echo "keep-awake file present"; return 0; }
+  pgrep -f ssm-session-worker >/dev/null && { echo "Session Manager session open"; return 0; }
+  pgrep -f 'sshd: build' >/dev/null && { echo "SSH login of build open"; return 0; }
+  pgrep -u build -x claude >/dev/null && { echo "a claude process is running"; return 0; }
+  pgrep -f 'Runner.Worker' >/dev/null && { echo "a CI job is running"; return 0; }
+  awk '{ if ($3 > 2.0) exit 0; exit 1 }' /proc/loadavg && { echo "load average above 2.0"; return 0; }
+  return 1
+}
+if reason="$(busy)"; then
+  rm -f "$state"
+  logger -t box-idle "busy: $reason"
+  exit 0
+fi
+now="$(date +%s)"
+[ -f "$state" ] || { echo "$now" > "$state"; logger -t box-idle "idle since now; stop in ${idle_minutes} min"; exit 0; }
+since="$(cat "$state")"
+if [ $(( (now - since) / 60 )) -ge "$idle_minutes" ]; then
+  logger -t box-idle "idle for ${idle_minutes} minutes: stopping the instance"
+  exec /usr/sbin/shutdown -h now "Academorix build box idle for ${idle_minutes} minutes"
+fi

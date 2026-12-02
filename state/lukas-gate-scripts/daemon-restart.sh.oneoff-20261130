@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Owner-approved (30 Nov) Encore daemon restart in the codegen gap after the 22d stack full suite.
+set -u
+LOG=/work/state/box-green.log; rec(){ echo "$(date -u +%FT%H:%MZ) daemon-restart $1" >> $LOG; }
+while pgrep -f "encore-only.sh /work/worktrees/b22d-r4-stack" >/dev/null; do sleep 15; done
+pgrep -af "encore test" | grep -v pgrep >/dev/null && { rec "ABORT an encore test is still running"; exit 3; }
+old=$(systemctl --user show encore-daemon-2012 -p MainPID --value)
+rec "stopping encore-daemon-2012 pid=$old mem=$(systemctl --user show encore-daemon-2012 -p MemoryCurrent --value)"
+systemctl --user stop encore-daemon-2012; sleep 3
+U=encore-daemon-$(date -u +%H%M)
+systemd-run --user --unit=$U -p WorkingDirectory=/home/build -E HOME=/home/build -E PATH=/home/build/.local/share/mise/shims:/home/build/.encore/bin:/home/build/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /home/build/.encore/bin/encore daemon -f >/dev/null 2>&1
+sleep 10
+systemctl --user is-active -q $U && rec "started $U pid=$(systemctl --user show $U -p MainPID --value)" || rec "FAIL $U not active"
+echo $U > /work/state/encore-daemon-unit.txt

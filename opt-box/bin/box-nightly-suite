@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Nightly full backend suite on the build box (owner: "do all now", 17 Nov 2026: the full suite every night).
+# Run by box-nightly-suite.timer at 23:00 UTC (01:00 Cairo) on the tip of the local base branch; skips if a run is going.
+# The testbed would not hand out its slot, so the same suite runs here: 4 shards, each in its own clean
+# detached worktree, each through box-heavy (its own Encore daemon state and Postgres per run).
+set -uo pipefail
+export PATH="$HOME/.encore/bin:$PATH"
+SHA="${1:-$(git -C /work/repos/academorix rev-parse base-2026-11-17)}"
+exec 9>/work/state/nightly-suite.lock; flock -n 9 || { echo "a suite run is already going"; exit 0; }
+REPO=/work/repos/academorix
+OUT=/work/state/baseline/$SHA
+REPORT=/work/repos/academorix/.claude/worktrees/handover/reports/nightly-suite-$(date -u +%F).md
+mkdir -p "$OUT" /work/nightly
+start=$(date -u +%FT%TZ); t0=$(date +%s)
+echo "start $start sha $SHA" > "$OUT/run.log"
+
+run_shard() {
+  i="$1"; wt=/work/nightly/shard-$i
+  { git -C "$REPO" worktree remove --force "$wt" 2>/dev/null; rm -rf "$wt"
+    git -C "$REPO" worktree add --detach "$wt" "$SHA"
+    cd "$wt" && mise exec -- pnpm install --frozen-lockfile --config.side-effects-cache=false
+    cd "$wt/services" && sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+    s=$(date +%s)
+    VITEST_SHARD="$i/4" /usr/local/bin/box-heavy -- mise exec -- encore test
+    rc=$?
+    echo "shard $i exit $rc seconds $(( $(date +%s) - s ))"
+  } > "$OUT/shard-$i.log" 2>&1
+}
+
+for i in 1 2 3 4; do run_shard "$i" & sleep 20; done
+wait
+
+secs=$(( $(date +%s) - t0 ))
+{
+  echo "# Nightly full backend suite (build box), $(date -u +%F)"
+  echo
+  echo "Commit \`$SHA\` (the tip of base-2026-11-17 on the box). Run on the build box in 4 shards through box-heavy. Started $start, took $((secs/60)) min. Logs: \`$OUT/shard-*.log\` on the box."
+  echo
+  echo "| Shard | Exit | Test files | Tests | Seconds |"
+  echo "|---|---|---|---|---|"
+  for i in 1 2 3 4; do
+    f="$OUT/shard-$i.log"
+    ex=$(grep -oE "^shard $i exit [0-9]+" "$f" | awk '{print $4}')
+    tf=$(grep -E "Test Files" "$f" | tail -1 | sed -E 's/\x1b\[[0-9;]*m//g' | sed -E 's/^ *Test Files *//')
+    ts=$(grep -E "^ *Tests " "$f" | tail -1 | sed -E 's/\x1b\[[0-9;]*m//g' | sed -E 's/^ *Tests *//')
+    sc=$(grep -oE "seconds [0-9]+" "$f" | tail -1 | awk '{print $2}')
+    echo "| $i/4 | ${ex:-?} | ${tf:-?} | ${ts:-?} | ${sc:-?} |"
+  done
+  echo
+  echo "## Known failures (every failing test file, not hidden)"
+  echo
+  for i in 1 2 3 4; do
+    grep -E "^ *(FAIL|×) " "$OUT/shard-$i.log" | sed -E 's/\x1b\[[0-9;]*m//g' | sed -E 's/^ +//' | sort -u | sed "s/^/- shard $i: /"
+  done
+  echo
+  echo "If a shard exited before running tests, its log's last lines say why (install, Encore, Docker)."
+} > "$REPORT"
+for i in 1 2 3 4; do git -C "$REPO" worktree remove --force /work/nightly/shard-$i 2>/dev/null; done
+echo "done $(date -u +%FT%TZ) report $REPORT" >> "$OUT/run.log"

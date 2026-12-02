@@ -1,0 +1,12 @@
+# pair	lane	branch	model	effort	base (only for a branch that does not exist yet)	(the design lane's FIRST-RUN-PLAN.md section 3; lane = the hand-over file name; "-" = no branch of its own)
+1	build-lane	build/integrate-2026-11-15	opus	medium
+1	check	-	opus	high
+2	console-revamp	claude/console-revamp-5e9f89	opus	medium
+2	platform-foundations	claude/platform-foundations-c7c5a4	opus	high
+3	landing-revamp	claude/landing-public-pages	opus	medium
+3	sites-revamp	claude/sites-revamp-d090fb	opus	medium
+4	oversight	feat/oversight-beta-demo	opus	medium
+4	venue-3d	feat/venue-3d-2026-11-16	opus	medium
+4	mobile-revamp	claude/mobile-revamp-5a407b	opus	medium
+5	deploy-units	feat/deploy-units-2026-11-16	sonnet	high	build/integrate-2026-11-15
+5	encore-gen	feat/encore-gen-pilot-2026-11-16	sonnet	high	build/integrate-2026-11-15

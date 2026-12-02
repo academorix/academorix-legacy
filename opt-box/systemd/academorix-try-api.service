@@ -1,0 +1,15 @@
+[Unit]
+Description=Academorix try preview: api (pinned commit, user try)
+After=network.target docker.service
+
+[Service]
+User=try
+WorkingDirectory=/work/try/repo/services
+Environment=PATH=/home/try/.local/share/mise/shims:/home/try/.encore/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env encore run --browser=never --namespace try --port 14000
+Restart=on-failure
+MemoryMax=12G
+# Not installed by bootstrap.sh: the preview needs the user try, /work/try/repo, a build of the apps at the pinned commit, and the owner's yes.
+
+[Install]
+WantedBy=multi-user.target

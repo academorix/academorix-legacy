@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# The "try" side: ONE stable preview of the integration branch for a person to test by hand. Written, NOT installed or tested yet.
+#   box-try status               which commit is served and whether the services run
+#   box-try promote <sha>        move the preview to <sha>, ONLY if the check session recorded PASS for exactly that commit
+# The preview runs as the user `try` (units box/systemd/academorix-try-*.service) in /work/try/repo, detached at a pinned commit, on
+# ports 14000 (API), 14100 (landing), 14200 (console): outside every lane's range (4000 to 4999).
+set -euo pipefail
+repo=/work/try/repo; results="${BOX_STATE:-/work/state}/checks/results"
+case "${1:-}" in
+  status) echo "serving: $(git -C $repo rev-parse --short HEAD 2>/dev/null || echo nothing)"; systemctl is-active academorix-try-api academorix-try-console academorix-try-landing 2>&1 | paste -sd' ' ;;
+  promote) sha="${2:?sha}"; full="$(git -C /work/git/academorix.git rev-parse "$sha^{commit}")"
+    ok="$(jq -r --arg s "$full" 'select(.sha==$s and .verdict=="PASS") | .sha' "$results"/*.json 2>/dev/null | head -1)"
+    [ -n "$ok" ] || { echo "REFUSED: no PASS recorded for $full in $results (the check session must pass it first)"; exit 1; }
+    sudo -u try git -C $repo fetch /work/git/academorix.git "$full" && sudo -u try git -C $repo checkout --detach "$full"
+    sudo systemctl restart academorix-try-api academorix-try-console academorix-try-landing; echo "preview now at ${full:0:9}" ;;
+  *) sed -n '2,7p' "$0"; exit 2 ;;
+esac

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# ensure-daemon.sh: start the Encore daemon detached (setsid, every fd but 0-2 closed) if none is running, so a daemon
+# is never born inside a flock and never inherits encore-gen.lock / encore-suite.lock (box 1 + test box deadlock, 2 Dec).
+# Call it BEFORE taking either lock.
+pgrep -u "$(id -un)" -f '/\.encore/bin/encore daemon' >/dev/null && exit 0
+( exec </dev/null >>/work/tmp/lukas/encore-daemon.log 2>&1; for fd in $(ls /proc/$$/fd 2>/dev/null); do [ "$fd" -gt 2 ] && eval "exec $fd>&-" 2>/dev/null; done; exec setsid "$HOME/.encore/bin/encore" daemon -f ) &
+for i in $(seq 1 30); do pgrep -u "$(id -un)" -f '/\.encore/bin/encore daemon' >/dev/null && { sleep 3; exit 0; }; sleep 1; done
+echo "ensure-daemon: daemon did not start" >&2; exit 1

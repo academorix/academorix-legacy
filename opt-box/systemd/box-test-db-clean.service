@@ -1,0 +1,5 @@
+[Unit]
+Description=Remove Encore test Postgres containers older than 2 hours
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/bin/box-test-db-clean

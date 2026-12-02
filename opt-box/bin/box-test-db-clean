@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Every 30 min (box-test-db-clean.timer): remove Encore TEST Postgres containers (sqldb-*-test-*) running 90 min or more.
+# They are throw-away databases of encore test runs that did not clean up; 92 of them filled box 1 on 18 Nov (about 100 GB,
+# earlyoom then killed lane sessions). A test run that is still going is younger than 2 h and stays.
+now=$(date +%s); n=0; kept=0
+for id in $(docker ps -q --filter name=sqldb- ); do
+  name=$(docker inspect -f '{{.Name}}' $id | tr -d /); case "$name" in *-test-*) ;; *) continue;; esac
+  st=$(date -d "$(docker inspect -f '{{.State.StartedAt}}' $id)" +%s)
+  if [ $(( (now - st) / 60 )) -ge 90 ]; then docker rm -f $id >/dev/null && n=$((n+1)); else kept=$((kept+1)); fi
+done
+echo "removed $n old test containers, kept $kept recent"; free -g | sed -n 2p

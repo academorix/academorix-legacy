@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Run a heavy job (pnpm verify, encore test, encore run, a Playwright run) when a slot is free.
+#   box-heavy [-n SLOTS] -- <command...>        e.g.  box-heavy -- pnpm verify
+# Several agents may start heavy jobs at once; only SLOTS (default from RAM, env BOX_HEAVY_SLOTS) run together, the rest wait.
+# Light work (editing, git, typecheck of one package) does not need this.
+set -euo pipefail
+# default from the machine size: (RAM in GB - 24) / 16, at least 1  (64 GB -> 2, 123 GB -> 6). Measured 17 Nov on the 32-vCPU box:
+# two encore test runs plus a dev server and builds used about 35 of 123 GB, load 8 of 32; the old /48 left lanes waiting 36 min.
+ram=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo); def=$(( (ram-24)/10 )); [ "$def" -ge 1 ] || def=1   # owner rule 17 Nov: as wide as the machine allows (123 GB -> 9)
+slots="${BOX_HEAVY_SLOTS:-$def}"
+# owner, 18 Nov ("memory guards OK"): a heavy job starts only with at least this much memory free (env BOX_HEAVY_MIN_FREE_GB).
+# Lanes are never limited; only a new test or build waits. On 17-18 Nov box 1 ran out of memory and earlyoom killed lane sessions.
+min_free="${BOX_HEAVY_MIN_FREE_GB:-12}"
+free_gb() { awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo; }
+if [ "${1:-}" = "-n" ]; then slots="$2"; shift 2; fi
+[ "${1:-}" = "--" ] && shift
+[ $# -gt 0 ] || { echo "usage: box-heavy [-n SLOTS] -- command..." >&2; exit 2; }
+dir=/run/lock/box-heavy; mkdir -p "$dir"; chmod 1777 "$dir" 2>/dev/null || true
+waited=0
+while :; do
+  if [ "$(free_gb)" -lt "$min_free" ]; then
+    [ $((waited % 60)) -eq 0 ] && echo "box-heavy: waiting for memory: $(free_gb) GB free, need ${min_free} GB (${waited}s)" >&2
+    sleep 5; waited=$((waited + 5)); continue
+  fi
+  for i in $(seq "$slots" -1 1); do   # highest first: jobs that started waiting under a smaller count keep the low slots
+    exec {fd}>"$dir/slot.$i"
+    if flock -n "$fd"; then
+      echo "box-heavy: slot $i of $slots acquired after ${waited}s" >&2
+      export BOX_HEAVY_SLOT="$i"
+      exec "$@"   # the lock is held by the inherited descriptor until the command exits
+    fi
+    exec {fd}>&-
+  done
+  [ $((waited % 60)) -eq 0 ] && echo "box-heavy: all $slots slots busy, waiting (${waited}s)" >&2
+  sleep 5; waited=$((waited + 5))
+done

@@ -25,7 +25,7 @@ import { Linking, ScrollView, Text, View } from "react-native";
 
 import { PermissionPrimerModal, primerStatus } from "@/src/components/onboarding/permission-primer";
 import { useToast } from "@/src/functions/toast.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
@@ -109,7 +109,8 @@ function Submit({
   // Check in, cheer, decline, extend and drop all send straight to the server (nothing is queued).
   return (
     <View className="gap-2">
-      <Button
+      <BusyButton
+        busy={pending}
         testID="goals.sheet.submit"
         size="lg"
         variant={variant}
@@ -117,9 +118,8 @@ function Submit({
         onPress={onPress}
         accessibilityLabel={label}
       >
-        {pending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{label}</Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? (
         <Text
           testID="goals.sheet.offline"

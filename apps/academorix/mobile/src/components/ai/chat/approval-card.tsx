@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 
 import { AiPanel } from "@/src/components/ai/ai-panel";
 import { AiStatus } from "@/src/components/ui/ai-status";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { DataNum } from "@/src/components/ui/typography";
 import { time } from "@/src/functions/format.function";
 import * as Haptics from "@/src/functions/haptics.function";
@@ -92,7 +92,8 @@ export function ApprovalCard({
         </Text>
       ) : null}
       <View className="flex-row flex-wrap gap-2">
-        <Button
+        <BusyButton
+          busy={sending === "approve"}
           size="md"
           className="h-auto min-h-12 py-2"
           isDisabled={sending !== null}
@@ -104,11 +105,10 @@ export function ApprovalCard({
             onPress("approve");
           }}
         >
-          {sending === "approve" ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.ai.approval.approve")}
           </Button.Label>
-        </Button>
+        </BusyButton>
         {approval.edit?.mobile && onEdit ? (
           <Button
             size="md"

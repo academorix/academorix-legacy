@@ -43,7 +43,7 @@ import { Title } from "@/src/components/ui/typography";
 import { ViewSegment } from "@/src/components/ui/view-segment";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { useAvatarPage } from "@/src/components/avatar-page/avatar-page";
 import { characterPickerStatus } from "@/src/functions/character.function";
 import { CHARACTER_PICKER_AVAILABLE } from "@/src/functions/character-art.function";
@@ -365,15 +365,15 @@ function Builder({
         })}
 
         <View className="gap-2">
-          <Button
+          <BusyButton
+            busy={pending}
             testID="avatar.save"
             className="min-h-11"
             isDisabled={!dirty || pending || !online}
             onPress={() => void commit(draft)}
           >
-            {pending ? <ButtonSpinner /> : null}
             <Button.Label>{t("avatar.builder.save")}</Button.Label>
-          </Button>
+          </BusyButton>
           {!online && (dirty || saved) ? (
             <Text testID="avatar.offline" className="font-body text-sm text-muted">
               {t("mobile.offline.needsConnection")}

@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Alert, Share, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Card, Section } from "@/src/components/ui/section";
 import { SwitchRow } from "@/src/components/ui/switch-row";
@@ -95,7 +95,8 @@ export function ScoreboardShare({ fixtureId }: { fixtureId: string }) {
           descriptionClassName="font-body text-sm text-muted"
           onSelectedChange={setShowOpponent}
         />
-        <Button
+        <BusyButton
+          busy={create.isPending}
           testID="match.scoreboardLink.share"
           variant="secondary"
           className="self-start"
@@ -103,11 +104,11 @@ export function ScoreboardShare({ fixtureId }: { fixtureId: string }) {
           onPress={() => void share()}
           accessibilityLabel={t("mobile.match.scoreboardLink.share")}
         >
-          {create.isPending ? <ButtonSpinner /> : <Icon as={ShareIcon} size={16} />}
+          <Icon as={ShareIcon} size={16} />
           <Button.Label className="font-body-semibold">
             {t("mobile.match.scoreboardLink.share")}
           </Button.Label>
-        </Button>
+        </BusyButton>
         {!online ? (
           <Text accessibilityLiveRegion="polite" className="font-body text-xs text-muted">
             {t("mobile.offline.needsConnection")}

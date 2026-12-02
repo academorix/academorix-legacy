@@ -49,7 +49,7 @@ const { PRICE_CURRENCIES } =
 const { DEMO_HREF, START_TRIAL_HREF } =
   await import("../../src/functions/marketing/site.function.ts");
 const { OG_FRAME_WORDS } = await import("../../src/functions/marketing/og/words.function.ts");
-const { ogAddOnFrame } = await import("../../src/functions/marketing/og/addon-frame.ts");
+const { ogAddOnFrame } = await import("../../src/functions/marketing/og/addon-frame.function.ts");
 const { INTEGRATION_DIRECTORY } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
 

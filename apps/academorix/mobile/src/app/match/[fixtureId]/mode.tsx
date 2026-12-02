@@ -48,7 +48,7 @@ import { nameParts, PadTile, PlayerTile } from "@/src/components/competition/pla
 import { useAiRun } from "@/src/components/ai/use-ai-run";
 import { AiAction } from "@/src/components/ui/ai-action";
 import { AiDraftLabel } from "@/src/components/ui/ai-draft-label";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormField } from "@/src/components/ui/form-field";
 import { Empty } from "@/src/components/ui/empty";
 import { MessageScreen } from "@/src/components/ui/message-screen";
@@ -736,18 +736,18 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
       {state.phase === "full_time" && log.data?.canConfirm && !log.data.confirmed ? (
         <Rise index={5}>
           <View className="gap-2">
-            <Button
+            <BusyButton
+              busy={confirm.isPending}
               testID="match.mode.confirm"
               isDisabled={pending > 0 || confirm.isPending || !online}
               accessibilityLabel={t("mobile.match.fullTime.confirm")}
               onPress={confirmFullTime}
               className="min-h-12"
             >
-              {confirm.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
                 {t("mobile.match.fullTime.confirm")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             {!online ? (
               <Text
                 testID="match.mode.confirm.offline"

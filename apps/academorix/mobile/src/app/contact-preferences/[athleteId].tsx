@@ -16,7 +16,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useToast } from "@/src/functions/toast.function";
 import { CHANNELS } from "@/src/components/athlete-profile/labels";
 import { prefsToAdopt } from "@/src/components/family/contact-prefs-model";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { QueryPending, usePullRefresh } from "@/src/components/ui/screen";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
@@ -162,18 +162,18 @@ export default function ContactPreferences() {
 
       {error ? <FormError>{error}</FormError> : null}
 
-      <Button
+      <BusyButton
+        busy={save.isPending}
         testID="contact.save"
         size="lg"
         isDisabled={save.isPending}
         onPress={() => void submit()}
         accessibilityLabel={t("mobile.contact.savePreferences")}
       >
-        {save.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {save.isPending ? t("mobile.contact.saving") : t("mobile.contact.save")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </ScrollView>
   );
 }

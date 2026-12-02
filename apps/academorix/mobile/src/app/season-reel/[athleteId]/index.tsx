@@ -13,7 +13,7 @@ import { Alert, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { SeasonReelMaking } from "@/src/components/app-error-screen/season-reel/making";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { Notice } from "@/src/components/ui/notice";
 import { Pill } from "@/src/components/ui/pill";
@@ -319,7 +319,8 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
           </Text>
         ) : null}
         {s.canDecide ? (
-          <Button
+          <BusyButton
+            busy={withdraw.isPending}
             testID="seasonReel.withdraw"
             variant="ghost"
             className="self-start"
@@ -327,11 +328,10 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
             onPress={ask}
             accessibilityLabel={t("mobile.seasonReel.withdraw.button")}
           >
-            {withdraw.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold text-danger">
               {t("mobile.seasonReel.withdraw.button")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
       </Card>
     </Section>

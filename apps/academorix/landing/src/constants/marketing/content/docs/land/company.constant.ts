@@ -36,7 +36,7 @@
  */
 
 import { PRESS_FILES } from "../../../../../functions/marketing/press-files.function";
-import { PRESS_SHEET_HREF } from "../../../../../functions/marketing/press-sheet";
+import { PRESS_SHEET_HREF } from "../../../../../functions/marketing/press-sheet.function";
 import { LOCALES } from "../../../../../functions/i18n/locale.function";
 import {
   DEMO_HREF,
@@ -44,10 +44,10 @@ import {
   REGISTERED_IN,
   START_TRIAL_HREF,
 } from "../../../../../functions/marketing/site.function";
-import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph";
+import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph.constant";
 import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
@@ -119,7 +119,6 @@ const SAMPLE_CARD: PlayerCardData = {
   key: "noura",
   sport: "basketball",
   name: "Noura",
-  photo: "photo-noura",
   character: "char-noura",
   sub: "against U14 · guard",
   tag: "PG",

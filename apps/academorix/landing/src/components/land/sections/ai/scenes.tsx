@@ -567,13 +567,28 @@ function Agents({ scene, t }: SceneProps) {
 
 const FRAME: AiSceneKey[] = ["vision-detect", "vision-metrics", "vision-highlights"];
 
-/** Player boxes on the frame, in % of the photo (who is visible where in `img-008`). */
+/**
+ * The frame shows the pitch of `img-175` three times closer, scaled around this point (in % of the
+ * photo), so the session fills it while every player stays far off and faceless (ACA-3126).
+ */
+const ZOOM = { scale: 3, x: 35.25, y: 33 } as const;
+/** The scale each copy of the photo takes (the kept player's clip is mapped back with `unzoom`). */
+const ZOOMED: CSSProperties = {
+  transform: `scale(${ZOOM.scale})`,
+  transformOrigin: `${ZOOM.x}% ${ZOOM.y}%`,
+};
+/** A point of the frame (in %, along one axis) on the unscaled photo: a clip is drawn there. */
+const unzoom = (v: number, origin: number) => origin + (v - origin) / ZOOM.scale;
+/** The photo is shown three times larger than the frame: ask for a source that stays sharp. */
+const FRAME_SIZES = "(max-width: 1099px) 276vw, 1680px";
+
+/** Player boxes on the frame, in % of the frame (who is visible where in the crop of `img-175`). */
 const PLAYERS = [
-  { k: "vis-b1", x: 37.5, y: 5, w: 29, h: 95, team: "bibs" },
-  { k: "vis-b2", x: 0.5, y: 9, w: 14, h: 90, team: "navy" },
-  { k: "vis-b3", x: 24, y: 25, w: 16, h: 60, team: "bibs" },
-  { k: "vis-b4", x: 58, y: 27, w: 16.5, h: 57, team: "bibs" },
-  { k: "vis-b5", x: 76, y: 15, w: 23.5, h: 85, team: "navy" },
+  { k: "vis-b1", x: 16.2, y: 48.3, w: 3.2, h: 9, team: "bibs" },
+  { k: "vis-b2", x: 3.9, y: 47.7, w: 3.2, h: 9.5, team: "navy" },
+  { k: "vis-b3", x: 25.8, y: 46.3, w: 3.2, h: 8, team: "bibs" },
+  { k: "vis-b4", x: 34.9, y: 43.8, w: 2.8, h: 7.2, team: "bibs" },
+  { k: "vis-b5", x: 42.9, y: 46.5, w: 3.2, h: 9.5, team: "navy" },
 ] as const;
 
 function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
@@ -592,8 +607,9 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
               alt=""
               className="aj-photo"
               draggable={false}
-              sizes="(max-width: 1099px) 92vw, 560px"
+              sizes={FRAME_SIZES}
               src={photoSrc}
+              style={ZOOMED}
               onLoad={(e) => onPhoto?.(e.currentTarget)}
             />
             <Image
@@ -602,8 +618,9 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
               className="aj-photo aj-blur"
               data-shown={highlights ? "" : undefined}
               draggable={false}
-              sizes="(max-width: 1099px) 92vw, 560px"
+              sizes={FRAME_SIZES}
               src={photoSrc}
+              style={ZOOMED}
             />
             <Image
               fill
@@ -611,10 +628,12 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
               className="aj-photo aj-kept"
               data-shown={highlights ? "" : undefined}
               draggable={false}
-              sizes="(max-width: 1099px) 92vw, 560px"
+              sizes={FRAME_SIZES}
               src={photoSrc}
               style={{
-                clipPath: `inset(${kept.y}% ${100 - kept.x - kept.w}% ${100 - kept.y - kept.h}% ${kept.x}%)`,
+                ...ZOOMED,
+                // The clip is drawn on the photo before it is scaled: the kept box, mapped back.
+                clipPath: `inset(${unzoom(kept.y, ZOOM.y)}% ${100 - unzoom(kept.x + kept.w, ZOOM.x)}% ${100 - unzoom(kept.y + kept.h, ZOOM.y)}% ${unzoom(kept.x, ZOOM.x)}%)`,
               }}
             />
           </>
@@ -663,7 +682,7 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
         <span
           className="aj-box aj-ball"
           data-shown={scene === "vision-detect" ? "" : undefined}
-          style={{ insetInlineStart: "60%", top: "88%", width: "14.5%", height: "11.5%" }}
+          style={{ insetInlineStart: "59.5%", top: "56%", width: "2.2%", height: "2.8%" }}
         >
           <b>{t("vis-ball")}</b>
         </span>

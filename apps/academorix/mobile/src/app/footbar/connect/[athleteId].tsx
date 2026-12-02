@@ -16,7 +16,7 @@ import { ScrollView, Text, View, type ViewProps } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 
 import { useToast } from "@/src/functions/toast.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { QueryPending, usePullRefresh } from "@/src/components/ui/screen";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
@@ -191,7 +191,8 @@ export default function FootbarConnectSheet() {
       {error ? <FormError>{error}</FormError> : null}
 
       {v.canConnect && !familyLocked ? (
-        <Button
+        <BusyButton
+          busy={busy}
           size="lg"
           testID="footbar.connect.continue"
           className="min-h-11"
@@ -200,11 +201,10 @@ export default function FootbarConnectSheet() {
           accessibilityLabel={t("mobile.footbar.connect.continue")}
           accessibilityHint={agreed ? undefined : t("mobile.footbar.connect.continueHint")}
         >
-          {busy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {busy ? t("mobile.footbar.connect.connecting") : t("mobile.footbar.connect.continue")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : null}
 
       {v.canConnect && !familyLocked && !online ? (

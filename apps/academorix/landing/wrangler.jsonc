@@ -64,7 +64,7 @@
   // keeps it rather than detaching a dashboard-only domain.
   // www.academorix.com is attached too; the app redirects it to the apex (next.config.mjs).
   // ACA-2603: the Apps store (apps.academorix.com) is a route group of this Worker
-  // (lib/apps-store/hosts.mjs); as a Custom Domain, Cloudflare makes its DNS record and certificate
+  // (src/functions/apps-store/hosts.function.mjs); as a Custom Domain, Cloudflare makes its DNS record and certificate
   // on deploy, and the deploy's host-route step adds its exclusion from the console's catch-all.
   "routes": [
     { "pattern": "academorix.com", "custom_domain": true },

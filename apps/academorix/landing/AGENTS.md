@@ -163,7 +163,7 @@ scripts/                  generators, guards and node tests (see Tests)
    `react/style-prop-object`).
 18. **Legal and consent text fails closed** (CTO rulings of 29 Nov 2026, ACA-2837). A language shows its own words
     for legal and consent text only when `@academorix/i18n` records a native review for it (`legalTextWords` "own":
-    Arabic today); every other language reads the approved English. `lib/marketing/content/legal-text.ts` names the
+    Arabic today); every other language reads the approved English. `src/constants/marketing/content/legal-text.constant.ts` names the
     landing's legal texts by landing key (`LANDING_LEGAL_TEXTS`: the consent banner, a form's permission and privacy
     lines, the DPA section and sub-processor list, the e-signature and ad-consent wording, the legal notices, plus every
     text naming the data host); the loader puts the English back there (`withLegalEnglish`, dataset documents too) and

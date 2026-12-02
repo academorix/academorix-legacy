@@ -34,7 +34,7 @@ import {
   type CategoryFilter,
   type CategoryItem,
   type CategorySort,
-} from "@/src/functions/apps-store/category";
+} from "@/src/functions/apps-store/category.function";
 import type { AppsStoreCategoryPageWords } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
 import {

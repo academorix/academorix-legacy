@@ -157,8 +157,12 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
   // ...and the sign-out WAITS for it (F38): the clearing returns a promise that never rejects
   assert.match(code, /const forgetVenueLocalData = \(\): Promise<void> =>/);
   assert.match(code, /const forgetVenueLocalData = [\s\S]*?\.catch\(\(\) => undefined\);/);
-  // a person signing in: whatever belongs to anybody else goes, this person's own stays
-  assert.match(code, /forgetOthersVenueLocalData\(who\.user\.id\)/);
+  // a person signing in: whatever belongs to anybody else goes, this person's own stays (ACA-3091:
+  // the person is the `me` read, or the session's user when an invited official has no academy yet)
+  assert.match(
+    code,
+    /forgetOthersVenueLocalData\(\s*landing\.kind === "enter" \? landing\.me\.user\.id : outcome\.session\.userId,?\s*\)/,
+  );
   assert.match(code, /m\.purgeOthersLocalStores\(PRODUCT_LOCAL_STORES\.venue, userId\)/);
   // expiry (the gate's effect): the tracing picture goes (the sensitive item), the unsaved drafts stay: the only copy
   const expiry = code.slice(

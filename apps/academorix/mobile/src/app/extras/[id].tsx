@@ -9,7 +9,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Pill } from "@/src/components/ui/pill";
 import { heroPressAnimation } from "@/src/components/ui/press";
@@ -196,7 +196,8 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
         />
       </Rise>
       <Rise index={3} className="gap-3">
-        <Button
+        <BusyButton
+          busy={give.isPending}
           testID="extras.confirm"
           variant="primary"
           size="lg"
@@ -226,9 +227,8 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
             )
           }
         >
-          {give.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.extras.confirm")}</Button.Label>
-        </Button>
+        </BusyButton>
         {!online ? (
           <Text testID="extras.offline" className="font-body text-sm text-muted">
             {t("mobile.offline.payNeedsConnection")}

@@ -9,7 +9,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
 import { Pill } from "@/src/components/ui/pill";
@@ -240,7 +240,8 @@ export default function OfferSheet() {
       ) : null}
       {open && !declining ? (
         <Rise index={2} className="gap-2">
-          <Button
+          <BusyButton
+            busy={respond.isPending}
             testID="offer.accept"
             size="lg"
             animation={heroPressAnimation(reduced)}
@@ -248,11 +249,10 @@ export default function OfferSheet() {
             isDisabled={respond.isPending || !online}
             onPress={() => void answer(true)}
           >
-            {respond.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.enrollment.offer.accept")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             testID="offer.decline"
             size="lg"
@@ -282,7 +282,8 @@ export default function OfferSheet() {
             placeholder={t("mobile.enrollment.offer.reasonPlaceholder")}
             inputProps={{ maxLength: 500 }}
           />
-          <Button
+          <BusyButton
+            busy={respond.isPending}
             testID="offer.declineConfirm"
             size="lg"
             variant="danger"
@@ -290,9 +291,8 @@ export default function OfferSheet() {
             isDisabled={respond.isPending || !online}
             onPress={() => void answer(false)}
           >
-            {respond.isPending ? <ButtonSpinner /> : null}
             <Button.Label>{t("mobile.enrollment.offer.declinePlace")}</Button.Label>
-          </Button>
+          </BusyButton>
           {!online ? (
             <Text testID="offer.offline" className="font-body text-sm text-muted">
               {t("mobile.offline.needsConnection")}

@@ -3606,6 +3606,12 @@
       ]
     },
     {
+      "name": "CronGatewayKey",
+      "services": [
+        "cron-gateway"
+      ]
+    },
+    {
       "name": "DemoAccountPassword",
       "services": [
         "identity"

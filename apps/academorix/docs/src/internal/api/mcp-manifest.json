@@ -24,9 +24,9 @@
   },
   "descriptionBySource": {
    "declaration": 65,
-   "derived": 97,
+   "derived": 98,
    "hand": 5,
-   "handler": 242
+   "handler": 241
   },
   "outputBySource": {
    "derived": 404
@@ -15155,8 +15155,8 @@
    "actors": [
     "user"
    ],
-   "description": "(backlog M10): where a file stands (pending, scanning, clean, infected, unscannable) for whoever may read it, without signing a download. The console polls this while a file is checked, so a file still scanning is an answer, not an error.",
-   "descriptionSource": "handler",
+   "description": "Reads files file status for the signed-in member (GET /files/:fileId/status).",
+   "descriptionSource": "derived",
    "input": {
     "type": "object",
     "properties": {

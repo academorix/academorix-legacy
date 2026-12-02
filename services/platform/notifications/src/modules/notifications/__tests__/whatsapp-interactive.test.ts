@@ -293,6 +293,9 @@ describe("a message on one sender never reaches the other (ACA-2733)", () => {
       from: GUARDIAN_E164,
       text: "What is on this week?",
       control: null,
+      // A plain typed message answers no earlier one and carries no tapped reply.
+      contextMessageId: null,
+      reply: null,
       sentAt: expect.any(String),
       receivedAt: expect.any(String),
     });

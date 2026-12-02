@@ -91,15 +91,19 @@ describe("session lock (CTO 27 Nov 2026)", () => {
       "GET /support/session",
       "POST /identity/me/operator-session/lock",
       "POST /identity/me/session-lock",
+      // ACA-2769: a session a role change marked swaps its token; it is the only endpoint such
+      // a session may call, so a locked one must reach it too.
+      "POST /identity/me/session/rotate",
       "POST /identity/me/step-up",
       "POST /identity/me/step-up/code",
-      // ACA-2707: the page reports a passkey ceremony that failed while unlocking; it changes
-      // nothing for the session and only writes the sign-in trail.
-      "POST /identity/me/step-up/passkey/failed",
       "POST /identity/me/step-up/passkey/options",
       "POST /identity/me/step-up/passkey/verify",
       // Sign-in by realm: a single sign-on member unlocks by confirming at their provider.
       "POST /identity/me/step-up/sso",
+      // ACA-2707 / ACA-2765: the page reports a passkey ceremony that failed while unlocking (it
+      // moved from /me/step-up/passkey/failed to this path); it changes nothing for the session
+      // and only writes the sign-in trail.
+      "POST /identity/passkey/client-failed",
     ]);
   });
 });

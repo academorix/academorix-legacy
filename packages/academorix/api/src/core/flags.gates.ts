@@ -757,6 +757,10 @@ export const MODULE_SERVER_GATES = {
       "pay/finance/src/modules/expense_planning/actions/budgets.action.ts",
     ],
     core: CORE.reports,
+    open: {
+      savedReportSummary:
+        "The layout overview's shared-report count: behind the console.layoutOverview capability flag (closed unless the flag store says on) and settings.tenant.edit; the core reports module is on everywhere, so it has no module gate call.",
+    },
   },
   // Every exposed front-desk endpoint, by business type (makeTypeGate, CTO ruling 2).
   frontDesk: { gate: "server", paths: ["desk/front-desk"] },

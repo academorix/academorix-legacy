@@ -12,6 +12,7 @@ import {
 } from "@academorix/domain";
 import {
   isApiError,
+  isUploadsUnavailable,
   isVideoUploadRefusal,
   savedIdempotencyKey,
   type VideoIdentities,
@@ -234,6 +235,13 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
             limit: sizeWords(VIDEO_MAX_UPLOAD_BYTES),
           }),
         );
+      } else if (isUploadsUnavailable(e)) {
+        // No scanner in this environment (ACA-2192): the server refuses before any link is issued,
+        // so a retry cannot help. Say so in the catalogue's words, not the server's English, and
+        // drop the key: the upload is the point here, so "carry on without one" would be wrong.
+        forgetUploadKey(m.id, file);
+        setAttempt(null);
+        notify.danger(t("console.video.upload.unavailable"));
       } else {
         // A server answer that resuming cannot fix (the match already has its video, the pending
         // upload was replaced elsewhere) must not keep a key that would replay it for a day; only a

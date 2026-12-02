@@ -36268,6 +36268,7 @@
   "console.video.events.error.clock": "Saisissez un temps comme 12:34.",
   "ops.requirements.doc.hide": "Masquer",
   "console.video.upload.refused.empty": "Ce fichier vidéo est vide. Choisissez-en un autre.",
+  "console.video.upload.unavailable": "Les envois ne sont pas encore disponibles, donc la vidéo ne peut pas être envoyée. Réessayez plus tard.",
   "console.video.fail.step.waiting": "en attente",
   "notifications.staff.video_analysis_ready.body": "Une analyse de match attend votre vérification.",
   "ops.requirements.academyStatus.rejected": "Refusé",

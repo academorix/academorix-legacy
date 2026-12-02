@@ -34240,6 +34240,7 @@
   "console.video.events.error.kind": "Ne olduğunu seçin.",
   "error.code.marketing_single_send_cannot_be_ab_test": "Tek bir gönderim A/B testi olamaz.",
   "console.video.upload.refused.empty": "Bu video dosyası boş. Başka bir tane seçin.",
+  "console.video.upload.unavailable": "Yüklemeler henüz kullanılamıyor, bu yüzden video gönderilemiyor. Lütfen daha sonra tekrar deneyin.",
   "ops.requirements.ask.kind": "Belge",
   "console.video.fail.cancelFailed": "Çalışma iptal edilemedi. Birazdan yeniden deneyin.",
   "ops.video.runs.tile.videos": "Kullanılan videolar",

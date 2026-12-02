@@ -35612,6 +35612,7 @@
   "ops.starter.editOf": "Изменить: {name}",
   "console.pricing.allowance.allowedDays": "Дни посещения",
   "console.video.upload.refused.empty": "Этот видеофайл пуст. Выберите другой файл.",
+  "console.video.upload.unavailable": "Загрузка файлов пока недоступна, поэтому видео не получится отправить. Попробуйте позже.",
   "console.video.fail.cancelled": "Запуск отменён.",
   "ops.settings.group.security.session": "Сессии",
   "ops.requirements.decided.nextPage": "Следующая страница",

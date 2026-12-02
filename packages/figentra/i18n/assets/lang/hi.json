@@ -31927,6 +31927,7 @@
   "setting.option.videoTeamAccess.owner_admin_logged": "ओनर और एडमिन, हर बार देखना दर्ज",
   "console.website.announcement.offerEndedOn": "यह ऑफ़र {date} को समाप्त हुआ। लिंक \"शुल्क और ऑफ़र\" खोलेगा।",
   "console.video.upload.refused.empty": "यह वीडियो फ़ाइल खाली है। कोई दूसरी फ़ाइल चुनें।",
+  "console.video.upload.unavailable": "अपलोड अभी उपलब्ध नहीं हैं, इसलिए वीडियो नहीं भेजा जा सकता। बाद में फिर कोशिश करें।",
   "ops.words.place.site": "साइट के अन्य पेज",
   "console.website.stepUp.sendTo": "{email} पर कोड भेजें",
   "ops.starter.saved": "ड्राफ़्ट सहेजा गया",

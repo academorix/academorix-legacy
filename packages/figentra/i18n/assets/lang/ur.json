@@ -31389,6 +31389,7 @@
   "console.website.widgets.sample.page.timetable.title": "تربیت کے اوقات",
   "console.facilities.quotes.phone": "فون (اختیاری)",
   "console.video.upload.refused.empty": "یہ ویڈیو فائل خالی ہے۔ کوئی اور فائل منتخب کریں۔",
+  "console.video.upload.unavailable": "اپ لوڈ ابھی دستیاب نہیں ہے، اس لیے ویڈیو نہیں بھیجی جا سکتی۔ بعد میں دوبارہ کوشش کریں۔",
   "marketing.inApp.format.inbox_card": "ان باکس کارڈ",
   "ops.templates.check.limitsOk": "ہر متن اپنی حد کے اندر ہے۔",
   "ops.policies.editorTitle": "{kind}، ورژن {version}",

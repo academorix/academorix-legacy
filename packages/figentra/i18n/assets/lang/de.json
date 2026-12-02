@@ -34240,6 +34240,7 @@
   "console.video.events.error.kind": "Wählen Sie, was passiert ist.",
   "error.code.marketing_single_send_cannot_be_ab_test": "Ein einzelner Versand kann kein A/B-Test sein.",
   "console.video.upload.refused.empty": "Diese Videodatei ist leer. Wählen Sie eine andere.",
+  "console.video.upload.unavailable": "Uploads sind noch nicht verfügbar, daher kann das Video nicht gesendet werden. Versuchen Sie es später erneut.",
   "ops.requirements.ask.kind": "Dokument",
   "console.video.fail.cancelFailed": "Der Lauf konnte nicht abgebrochen werden. Versuchen Sie es gleich noch einmal.",
   "ops.video.runs.tile.videos": "Genutzte Videos",

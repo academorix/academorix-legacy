@@ -35737,6 +35737,7 @@
   "ops.requirements.doc.history": "Histórico",
   "console.video.events.locked": "Somente leitura: esta análise já foi compartilhada, então os eventos dela não podem mais ser alterados.",
   "console.video.upload.refused.empty": "Este arquivo de vídeo está vazio. Escolha outro.",
+  "console.video.upload.unavailable": "Os envios ainda não estão disponíveis, então não é possível enviar o vídeo. Tente novamente mais tarde.",
   "ops.requirements.ask.kind": "Documento",
   "console.setup.requirements.documents.submit": "Enviar documento",
   "console.video.events.trackUnnumbered": "Um jogador (número não lido)",

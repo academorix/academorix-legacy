@@ -5169,7 +5169,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 ## 7. How it is enforced
 
 - AGENTS.md rule 11 points every agent here.
-- Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
+- Builder agents (`.agents/claude/agents/{console,mobile}-builder.md`, generated into `.claude/agents`) and workflow prompts list this file first.
 - Console lint: `apps/academorix/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
   (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
   console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;

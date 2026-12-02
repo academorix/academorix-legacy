@@ -7560,5 +7560,16 @@
   "console.people.guardianReturn.tier.noSafeguardingLead": "请先在“设置”→“儿童保护”中指定一名儿童保护负责人",
   "console.people.guardianReturn.tier.noSafeguardingLead.action": "打开儿童保护设置",
   "error.code.safety_consent_age_unreadable": "目前无法确认这项同意由谁决定。请稍后再试。",
-  "error.code.wearables_consent_age_unreadable": "目前无法确认这项同意由谁决定。请稍后再试。"
+  "error.code.wearables_consent_age_unreadable": "目前无法确认这项同意由谁决定。请稍后再试。",
+  "auth.account.docTitle": "你的账号 · Academorix",
+  "auth.account.title": "你的账号",
+  "auth.account.subtitle": "你如何登录，以及删除账号。学院的偏好设置保留在各个学院中。",
+  "auth.account.loading": "正在加载你的账号…",
+  "auth.account.linked.title": "已关联的登录方式",
+  "auth.account.linked.body": "你可以用来登录 Academorix 的方式。",
+  "auth.account.linked.empty": "此账号没有找到任何登录方式。",
+  "auth.account.linked.unlinked": "已取消关联登录方式",
+  "auth.account.linked.onlyOne": "你唯一的登录方式",
+  "auth.account.linked.unlinkTitle": "取消关联 {method}？",
+  "auth.account.linked.unlinkBody": "你将无法再使用 {method} 登录。登录状态下，你之后可以重新关联。"
 }

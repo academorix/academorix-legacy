@@ -7573,5 +7573,16 @@
   "console.people.guardianReturn.tier.noSafeguardingLead": "ആദ്യം ക്രമീകരണങ്ങൾ → കുട്ടികളുടെ സുരക്ഷ എന്നതിൽ ഒരു കുട്ടികളുടെ സുരക്ഷാ മേധാവിയെ നിയോഗിക്കുക",
   "console.people.guardianReturn.tier.noSafeguardingLead.action": "കുട്ടികളുടെ സുരക്ഷാ ക്രമീകരണങ്ങൾ തുറക്കുക",
   "error.code.safety_consent_age_unreadable": "ഈ സമ്മതം ആര് തീരുമാനിക്കണമെന്ന് ഇപ്പോൾ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
-  "error.code.wearables_consent_age_unreadable": "ഈ സമ്മതം ആര് തീരുമാനിക്കണമെന്ന് ഇപ്പോൾ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക."
+  "error.code.wearables_consent_age_unreadable": "ഈ സമ്മതം ആര് തീരുമാനിക്കണമെന്ന് ഇപ്പോൾ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
+  "auth.account.docTitle": "നിങ്ങളുടെ അക്കൗണ്ട് · Academorix",
+  "auth.account.title": "നിങ്ങളുടെ അക്കൗണ്ട്",
+  "auth.account.subtitle": "നിങ്ങൾ എങ്ങനെ സൈൻ ഇൻ ചെയ്യുന്നു, അക്കൗണ്ട് ഇല്ലാതാക്കൽ. അക്കാദമിയുടെ മുൻഗണനകൾ ഓരോ അക്കാദമിയിലും തന്നെ തുടരും.",
+  "auth.account.loading": "നിങ്ങളുടെ അക്കൗണ്ട് ലോഡ് ചെയ്യുന്നു…",
+  "auth.account.linked.title": "ലിങ്ക് ചെയ്ത സൈൻ-ഇനുകൾ",
+  "auth.account.linked.body": "Academorix-ലേക്ക് സൈൻ ഇൻ ചെയ്യാനുള്ള വഴികൾ.",
+  "auth.account.linked.empty": "ഈ അക്കൗണ്ടിന് സൈൻ-ഇൻ രീതികളൊന്നും കണ്ടെത്തിയില്ല.",
+  "auth.account.linked.unlinked": "സൈൻ-ഇൻ രീതിയുടെ ലിങ്ക് നീക്കി",
+  "auth.account.linked.onlyOne": "നിങ്ങളുടെ ഏക സൈൻ-ഇൻ രീതി",
+  "auth.account.linked.unlinkTitle": "{method} ലിങ്ക് നീക്കണോ?",
+  "auth.account.linked.unlinkBody": "ഇനി {method} ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യാൻ കഴിയില്ല. സൈൻ ഇൻ ചെയ്തിരിക്കുമ്പോൾ പിന്നീട് വീണ്ടും ലിങ്ക് ചെയ്യാം."
 }

@@ -25549,5 +25549,16 @@
   "console.people.guardianReturn.tier.noSafeguardingLead": "আগে সেটিংস → শিশু সুরক্ষায় একজন শিশু সুরক্ষা প্রধান নিযুক্ত করুন",
   "console.people.guardianReturn.tier.noSafeguardingLead.action": "শিশু সুরক্ষা সেটিংস খুলুন",
   "error.code.safety_consent_age_unreadable": "এই সম্মতির সিদ্ধান্ত কে নেবেন, তা এখন যাচাই করা যায়নি। একটু পরে আবার চেষ্টা করুন।",
-  "error.code.wearables_consent_age_unreadable": "এই সম্মতির সিদ্ধান্ত কে নেবেন, তা এখন যাচাই করা যায়নি। একটু পরে আবার চেষ্টা করুন।"
+  "error.code.wearables_consent_age_unreadable": "এই সম্মতির সিদ্ধান্ত কে নেবেন, তা এখন যাচাই করা যায়নি। একটু পরে আবার চেষ্টা করুন।",
+  "auth.account.docTitle": "আপনার অ্যাকাউন্ট · Academorix",
+  "auth.account.title": "আপনার অ্যাকাউন্ট",
+  "auth.account.subtitle": "আপনি কীভাবে সাইন ইন করেন এবং অ্যাকাউন্ট মুছে ফেলা। একাডেমির পছন্দগুলো প্রতিটি একাডেমিতেই থাকে।",
+  "auth.account.loading": "আপনার অ্যাকাউন্ট লোড হচ্ছে…",
+  "auth.account.linked.title": "লিঙ্ক করা সাইন-ইন",
+  "auth.account.linked.body": "Academorix-এ সাইন ইন করার উপায়গুলো।",
+  "auth.account.linked.empty": "এই অ্যাকাউন্টে কোনো সাইন-ইন পদ্ধতি পাওয়া যায়নি।",
+  "auth.account.linked.unlinked": "সাইন-ইন পদ্ধতির লিঙ্ক সরানো হয়েছে",
+  "auth.account.linked.onlyOne": "আপনার একমাত্র সাইন-ইন পদ্ধতি",
+  "auth.account.linked.unlinkTitle": "{method} এর লিঙ্ক সরাবেন?",
+  "auth.account.linked.unlinkBody": "আপনি আর {method} দিয়ে সাইন ইন করতে পারবেন না। সাইন ইন থাকা অবস্থায় পরে আবার লিঙ্ক করতে পারবেন।"
 }

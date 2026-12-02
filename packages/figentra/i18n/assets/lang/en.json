@@ -35309,6 +35309,7 @@
   "console.video.events.error.kind": "Choose what happened.",
   "error.code.marketing_single_send_cannot_be_ab_test": "A single send can't be an A/B test.",
   "console.video.upload.refused.empty": "This video file is empty. Choose another one.",
+  "console.video.upload.unavailable": "Uploads aren't available yet, so the video can't be sent. Try again later.",
   "ops.requirements.ask.kind": "Document",
   "console.video.fail.cancelFailed": "The run could not be cancelled. Try again in a moment.",
   "ops.video.runs.tile.videos": "Videos used",
@@ -38920,5 +38921,16 @@
   "console.people.guardianReturn.tier.noSafeguardingLead": "Assign a safeguarding lead in Settings → Safeguarding first",
   "console.people.guardianReturn.tier.noSafeguardingLead.action": "Open Safeguarding settings",
   "error.code.safety_consent_age_unreadable": "We couldn't check who decides this consent just now. Try again in a moment.",
-  "error.code.wearables_consent_age_unreadable": "We couldn't check who decides this consent just now. Try again in a moment."
+  "error.code.wearables_consent_age_unreadable": "We couldn't check who decides this consent just now. Try again in a moment.",
+  "auth.account.docTitle": "Your account · Academorix",
+  "auth.account.title": "Your account",
+  "auth.account.subtitle": "How you sign in, and deleting your account. Academy preferences stay in each academy.",
+  "auth.account.loading": "Loading your account…",
+  "auth.account.linked.title": "Linked sign-ins",
+  "auth.account.linked.body": "The ways you can sign in to Academorix.",
+  "auth.account.linked.empty": "No sign-in methods were found for this account.",
+  "auth.account.linked.unlinked": "Sign-in method unlinked",
+  "auth.account.linked.onlyOne": "Your only sign-in method",
+  "auth.account.linked.unlinkTitle": "Unlink {method}?",
+  "auth.account.linked.unlinkBody": "You will no longer be able to sign in with {method}. You can link it again later while you are signed in."
 }

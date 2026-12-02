@@ -33889,6 +33889,7 @@
   "console.video.events.error.kind": "Ne olduğunu seçin.",
   "error.code.marketing_single_send_cannot_be_ab_test": "Tek bir gönderim A/B testi olamaz.",
   "console.video.upload.refused.empty": "Bu video dosyası boş. Başka bir tane seçin.",
+  "console.video.upload.unavailable": "Yüklemeler henüz kullanılamıyor, bu yüzden video gönderilemiyor. Lütfen daha sonra tekrar deneyin.",
   "ops.requirements.ask.kind": "Belge",
   "console.video.fail.cancelFailed": "Çalışma iptal edilemedi. Birazdan yeniden deneyin.",
   "ops.video.runs.tile.videos": "Kullanılan videolar",
@@ -35182,5 +35183,16 @@
   "console.people.guardianReturn.tier.noSafeguardingLead": "Önce Ayarlar → Çocuk koruma bölümünden bir çocuk koruma sorumlusu belirleyin",
   "console.people.guardianReturn.tier.noSafeguardingLead.action": "Çocuk koruma ayarlarını açın",
   "error.code.safety_consent_age_unreadable": "Bu onay hakkında kimin karar verdiği şu anda kontrol edilemedi. Biraz sonra tekrar deneyin.",
-  "error.code.wearables_consent_age_unreadable": "Bu onay hakkında kimin karar verdiği şu anda kontrol edilemedi. Biraz sonra tekrar deneyin."
+  "error.code.wearables_consent_age_unreadable": "Bu onay hakkında kimin karar verdiği şu anda kontrol edilemedi. Biraz sonra tekrar deneyin.",
+  "auth.account.docTitle": "Hesabınız · Academorix",
+  "auth.account.title": "Hesabınız",
+  "auth.account.subtitle": "Nasıl giriş yaptığınız ve hesabınızı silme. Akademi tercihleri her akademide kalır.",
+  "auth.account.loading": "Hesabınız yükleniyor…",
+  "auth.account.linked.title": "Bağlı girişler",
+  "auth.account.linked.body": "Academorix'e giriş yapabileceğiniz yollar.",
+  "auth.account.linked.empty": "Bu hesap için giriş yöntemi bulunamadı.",
+  "auth.account.linked.unlinked": "Giriş yönteminin bağlantısı kaldırıldı",
+  "auth.account.linked.onlyOne": "Tek giriş yönteminiz",
+  "auth.account.linked.unlinkTitle": "{method} bağlantısı kaldırılsın mı?",
+  "auth.account.linked.unlinkBody": "Artık {method} ile giriş yapamazsınız. Giriş yapmışken daha sonra yeniden bağlayabilirsiniz."
 }

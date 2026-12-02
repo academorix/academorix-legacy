@@ -220,7 +220,7 @@ test("the home's tiles and the 404's pills show one face per role", async () => 
   for (const [slug, src] of Object.entries(ROLE_PHOTOS)) {
     assert.match(src, /^\/people\/[a-z-]+\.webp$/, slug);
     assert.ok(
-      existsSync(new URL(`../public${src}`, import.meta.url)),
+      existsSync(new URL(`../../public${src}`, import.meta.url)),
       `${slug}: ${src} is missing`,
     );
     const tile = html(h(RolePicture, { slug }));

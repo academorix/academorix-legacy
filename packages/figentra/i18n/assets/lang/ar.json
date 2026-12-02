@@ -35682,6 +35682,7 @@
   "ops.requirements.doc.panelTitle": "مراجعة مستند",
   "ops.requirements.doc.academyReasonLine": "تقرأ الأكاديمية: {reason}",
   "console.video.upload.refused.empty": "ملف الفيديو هذا فارغ. اختر ملفاً آخر.",
+  "console.video.upload.unavailable": "رفع الملفات غير متاح بعد، لذا لا يمكن إرسال الفيديو. حاول مرة أخرى لاحقًا.",
   "setting.option.locale.zh-Hans": "简体中文",
   "console.video.events.field.y": "عرض الملعب (م)",
   "console.setup.requirements.documents.referenceLine": "الرقم المرجعي {reference}",
@@ -38915,5 +38916,16 @@
   "console.people.guardianReturn.tier.noSafeguardingLead": "عيّنوا مسؤول الحماية أولًا من الإعدادات ← الحماية",
   "console.people.guardianReturn.tier.noSafeguardingLead.action": "فتح إعدادات الحماية",
   "error.code.safety_consent_age_unreadable": "تعذّر التحقق الآن ممن يقرر هذه الموافقة. حاول مرة أخرى بعد قليل.",
-  "error.code.wearables_consent_age_unreadable": "تعذّر التحقق الآن ممن يقرر هذه الموافقة. حاول مرة أخرى بعد قليل."
+  "error.code.wearables_consent_age_unreadable": "تعذّر التحقق الآن ممن يقرر هذه الموافقة. حاول مرة أخرى بعد قليل.",
+  "auth.account.docTitle": "حسابك · Academorix",
+  "auth.account.title": "حسابك",
+  "auth.account.subtitle": "طريقة تسجيل دخولك وحذف حسابك. تبقى تفضيلات الأكاديمية داخل كل أكاديمية.",
+  "auth.account.loading": "جارٍ تحميل حسابك…",
+  "auth.account.linked.title": "طرق تسجيل الدخول المرتبطة",
+  "auth.account.linked.body": "الطرق التي يمكنك بها تسجيل الدخول إلى Academorix.",
+  "auth.account.linked.empty": "لم يتم العثور على أي طريقة لتسجيل الدخول لهذا الحساب.",
+  "auth.account.linked.unlinked": "تم إلغاء ربط طريقة تسجيل الدخول",
+  "auth.account.linked.onlyOne": "طريقة تسجيل الدخول الوحيدة لديك",
+  "auth.account.linked.unlinkTitle": "إلغاء ربط {method}؟",
+  "auth.account.linked.unlinkBody": "لن تتمكن بعد الآن من تسجيل الدخول عبر {method}. يمكنك ربطها مجددًا لاحقًا أثناء تسجيل دخولك."
 }

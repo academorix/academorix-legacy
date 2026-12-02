@@ -93,7 +93,7 @@ test("the product facts are current with flags.ts and the iam catalogue", () => 
       "--no-warnings",
       "--experimental-transform-types",
       "--import",
-      "../../tools/scripts/ts-resolve.mjs",
+      "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs",
       "scripts/product-facts-gen.mjs",
       "--check",
     ],

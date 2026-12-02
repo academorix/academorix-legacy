@@ -16,6 +16,8 @@ import { fileURLToPath } from "node:url";
 
 import { createServer, defaultServerConditions } from "vite";
 
+import { testStrings } from "../strings-plugin.mjs";
+
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SRC = join(ROOT, "src");
 const PRO = /^@heroui-pro\//;
@@ -93,7 +95,7 @@ before(async () => {
     root: ROOT,
     logLevel: "error",
     appType: "custom",
-    plugins: [proStub()],
+    plugins: [testStrings(), proStub()],
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
     resolve: {

@@ -1,6 +1,6 @@
 /*
  * The band behind an organization's or an authority's sign-in art panel (ADR 0056, boards
- * AuthRealmSignIn B and D, ui.md 5e "Sign-in by realm"): the realm's own colour mixed into the
+ * AuthRealmSignIn B and D, the UI standard 5e "Sign-in by realm"): the realm's own colour mixed into the
  * stage's ground. The boards mix it in at 36 percent (organization) and 45 percent (authority),
  * but a realm picks any `#rrggbb`: a light colour (lime, yellow, white) at that share lifts the
  * ground until muted text reads at 2.5:1. So the share is reduced, one point at a time, to the
@@ -24,7 +24,7 @@ export type RealmBandKind = keyof typeof REALM_BAND_SHARE;
 /** The tokens the band is checked against: its ground and the two text colours on it. */
 export type RealmBandTokens = Readonly<Record<"background" | "foreground" | "muted", string>>;
 
-/** Body and muted text on the band must read at this ratio (WCAG AA, ui.md 5g.10). */
+/** Body and muted text on the band must read at this ratio (WCAG AA, the UI standard 5g.10). */
 const REALM_BAND_TEXT_MIN = 4.5;
 
 function bandAt(colour: Oklch, ground: Oklch, pct: number): Oklch {

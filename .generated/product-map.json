@@ -63,7 +63,7 @@
    "files": 88,
    "source": 70,
    "tests": 1,
-   "lines": 22564,
+   "lines": 22642,
    "database": null,
    "tables": []
   },
@@ -76,10 +76,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 2554,
-   "source": 1867,
-   "tests": 569,
-   "lines": 450472,
+   "files": 2564,
+   "source": 1874,
+   "tests": 572,
+   "lines": 451898,
    "database": null,
    "tables": []
   },
@@ -92,10 +92,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 1246,
+   "files": 1248,
    "source": 139,
-   "tests": 27,
-   "lines": 27465,
+   "tests": 28,
+   "lines": 27737,
    "database": null,
    "tables": []
   },
@@ -108,10 +108,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3047,
-   "source": 1107,
-   "tests": 165,
-   "lines": 307999,
+   "files": 3049,
+   "source": 1108,
+   "tests": 166,
+   "lines": 308297,
    "database": null,
    "tables": []
   },
@@ -218,10 +218,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 735,
-   "source": 441,
-   "tests": 111,
-   "lines": 119916,
+   "files": 740,
+   "source": 444,
+   "tests": 113,
+   "lines": 120644,
    "database": null,
    "tables": []
   },
@@ -607,10 +607,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 116,
-   "source": 41,
-   "tests": 29,
-   "lines": 11306,
+   "files": 121,
+   "source": 45,
+   "tests": 30,
+   "lines": 11987,
    "database": null,
    "tables": []
   },
@@ -2622,10 +2622,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 10536,
-    "source": 5111,
-    "tests": 1901,
-    "lines": 1383025
+    "files": 10547,
+    "source": 5118,
+    "tests": 1904,
+    "lines": 1384688
    },
    "care": {
     "files": 312,
@@ -2658,10 +2658,10 @@
     "lines": 97678
    },
    "oversight": {
-    "files": 1273,
-    "source": 794,
-    "tests": 245,
-    "lines": 254630
+    "files": 1278,
+    "source": 797,
+    "tests": 247,
+    "lines": 255358
    },
    "pay": {
     "files": 453,
@@ -2676,10 +2676,10 @@
     "lines": 2300
    },
    "platform": {
-    "files": 3969,
-    "source": 1954,
-    "tests": 1173,
-    "lines": 589153
+    "files": 3977,
+    "source": 1959,
+    "tests": 1176,
+    "lines": 590229
    },
    "shop": {
     "files": 42,
@@ -2721,7 +2721,7 @@
     "files": 345,
     "source": 124,
     "tests": 79,
-    "lines": 47276
+    "lines": 47292
    },
    "workforce": {
     "files": 120,
@@ -2852,10 +2852,10 @@
     "lines": 83584
    },
    "os:unknown": {
-    "files": 16159,
-    "source": 8043,
-    "tests": 3106,
-    "lines": 2243939
+    "files": 16183,
+    "source": 8058,
+    "tests": 3114,
+    "lines": 2247422
    },
    "os:verification": {
     "files": 61,
@@ -2890,8 +2890,8 @@
     "sites": 3260
    },
    "platform": {
-    "links": 1318,
-    "sites": 1909
+    "links": 1319,
+    "sites": 1894
    },
    "unplaced": {
     "links": 140,
@@ -3390,16 +3390,16 @@
     "sites": 524
    },
    "platform": {
-    "links": 22,
-    "sites": 32
+    "links": 24,
+    "sites": 34
+   },
+   "academorix": {
+    "links": 9,
+    "sites": 11
    },
    "unplaced": {
     "links": 147,
     "sites": 148
-   },
-   "academorix": {
-    "links": 8,
-    "sites": 8
    }
   },
   "planner": {
@@ -14179,10 +14179,10 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/trials/trial-video.tsx",
-   "line": 12,
+   "line": 13,
    "lines": [
-    12,
-    26
+    13,
+    27
    ],
    "from": "apps/academorix/console",
    "to": "packages/academorix/api",
@@ -14199,24 +14199,24 @@
     "anySampleResult",
     "processedAbroadOf",
     "isApiError",
+    "isUploadsUnavailable",
     "TrialCandidateId",
     "TrialCandidateView",
     "TrialSlotId",
-    "TrialClipView",
-    "TrialistVideo"
+    "TrialClipView"
    ],
    "toPaths": [
     "packages/academorix/api/src/core/vision/video.ts",
     "packages/academorix/api/src/core/errors.ts",
-    "packages/academorix/api/src/core/academy/trials.ts",
-    "packages/academorix/api/src/core/vision/trial-video.ts"
+    "packages/academorix/api/src/core/platform/files.ts",
+    "packages/academorix/api/src/core/academy/trials.ts"
    ]
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/trials/trial-video.tsx",
-   "line": 32,
+   "line": 33,
    "lines": [
-    32
+    33
    ],
    "from": "apps/academorix/console",
    "to": "packages/academorix/domain",
@@ -15381,10 +15381,10 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/video/match-review.tsx",
-   "line": 22,
+   "line": 23,
    "lines": [
-    22,
-    32
+    23,
+    33
    ],
    "from": "apps/academorix/console",
    "to": "packages/academorix/api",
@@ -15399,19 +15399,19 @@
    ],
    "names": [
     "isApiError",
+    "isUploadsUnavailable",
     "isVideoUploadRefusal",
     "VideoUploadStatus",
     "savedIdempotencyKey",
     "VideoIdentities",
     "VideoIdentityView",
-    "VideoMatchView",
-    "VideoMetricView"
+    "VideoMatchView"
    ],
    "toPaths": [
     "packages/academorix/api/src/core/errors.ts",
+    "packages/academorix/api/src/core/platform/files.ts",
     "packages/academorix/api/src/core/vision/video-upload.ts",
-    "packages/academorix/api/src/core/idempotency.ts",
-    "packages/academorix/api/src/core/vision/video.ts"
+    "packages/academorix/api/src/core/idempotency.ts"
    ]
   },
   {
@@ -26409,6 +26409,41 @@
     "VERIFICATION_PURPOSES"
    ],
    "toPaths": []
+  },
+  {
+   "path": "apps/oversight/oversight/src/build/catalogue-strings.plugin.ts",
+   "line": 44,
+   "lines": [
+    44,
+    48,
+    56
+   ],
+   "from": "apps/oversight/oversight",
+   "to": "apps/academorix/console",
+   "via": "relative",
+   "fromProduct": "oversight",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "indexCatalog",
+    "indexedModule",
+    "trieModule",
+    "trieOrder",
+    "referencedKeys",
+    "resolveImport",
+    "scanGraph",
+    "sourceReader"
+   ],
+   "toPaths": [
+    "apps/academorix/console/src/build/catalog-index.plugin.ts",
+    "apps/academorix/console/src/build/catalog-trie.plugin.ts",
+    "apps/academorix/console/src/build/shell-keys.plugin.ts"
+   ]
   },
   {
    "path": "apps/sites/sites/src/app/[locale]/[[...path]]/page.tsx",
@@ -64494,10 +64529,10 @@
    "line": 150,
    "lines": [
     150,
-    586,
-    591,
-    594,
-    597
+    587,
+    592,
+    595,
+    598
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64521,9 +64556,9 @@
    "line": 164,
    "lines": [
     164,
-    647,
-    651,
-    654
+    648,
+    652,
+    655
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64549,7 +64584,7 @@
    "line": 179,
    "lines": [
     179,
-    568
+    569
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64648,12 +64683,12 @@
   },
   {
    "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 445,
+   "line": 446,
    "lines": [
-    445,
-    447,
-    451,
-    462
+    446,
+    448,
+    452,
+    463
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64676,11 +64711,11 @@
   },
   {
    "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 520,
+   "line": 521,
    "lines": [
-    520,
-    683,
-    686
+    521,
+    684,
+    687
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64702,18 +64737,18 @@
   },
   {
    "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 536,
+   "line": 537,
    "lines": [
-    536,
     537,
     538,
     539,
     540,
-    599,
-    602,
-    604,
-    606,
-    610
+    541,
+    600,
+    603,
+    605,
+    607,
+    611
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64736,11 +64771,11 @@
   },
   {
    "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 584,
+   "line": 585,
    "lines": [
-    584,
-    677,
-    681
+    585,
+    678,
+    682
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64762,15 +64797,15 @@
   },
   {
    "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 615,
+   "line": 616,
    "lines": [
-    615,
-    623,
-    626,
-    630,
-    634,
-    637,
-    641
+    616,
+    624,
+    627,
+    631,
+    635,
+    638,
+    642
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64793,12 +64828,12 @@
   },
   {
    "path": "apps/academorix/console/src/app/router.tsx",
-   "line": 671,
+   "line": 672,
    "lines": [
-    671,
     672,
     673,
-    674
+    674,
+    675
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -65506,11 +65541,11 @@
   },
   {
    "path": "apps/academorix/console/src/components/console-session/console-session.tsx",
-   "line": 281,
+   "line": 283,
    "lines": [
-    281,
-    288,
-    295
+    283,
+    290,
+    297
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -78845,10 +78880,10 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/marketing/content-editor.tsx",
-   "line": 29,
+   "line": 27,
    "lines": [
-    29,
-    30
+    27,
+    28
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -89823,13 +89858,13 @@
    "line": 1,
    "lines": [
     1,
-    46,
     47,
-    50,
+    48,
     51,
     52,
-    54,
-    55
+    53,
+    55,
+    56
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -89861,9 +89896,9 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/trials/trial-video.tsx",
-   "line": 48,
+   "line": 49,
    "lines": [
-    48
+    49
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -89885,9 +89920,9 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/trials/trial-video.tsx",
-   "line": 53,
+   "line": 54,
    "lines": [
-    53
+    54
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -91574,15 +91609,15 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/video/match-review.tsx",
-   "line": 38,
+   "line": 39,
    "lines": [
-    38,
     39,
     40,
-    43,
+    41,
     44,
     45,
-    46
+    46,
+    47
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -91614,9 +91649,9 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/video/match-review.tsx",
-   "line": 41,
+   "line": 42,
    "lines": [
-    41
+    42
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -105023,7 +105058,7 @@
    "lines": [
     44,
     45,
-    47
+    48
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -105045,6 +105080,47 @@
     "apps/academorix/console/src/functions/error-reporting.function",
     "apps/academorix/console/src/functions/identity.function",
     "apps/academorix/console/src/functions/install-prompt.function"
+   ]
+  },
+  {
+   "path": "apps/academorix/console/src/routes/account.tsx",
+   "line": 7,
+   "lines": [
+    7,
+    9,
+    10,
+    16,
+    17,
+    19,
+    20,
+    22
+   ],
+   "from": "apps/academorix/console",
+   "to": "apps/academorix/console",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "AuthFrame",
+    "ConfirmDialog",
+    "formatDate",
+    "accountsInOrder",
+    "canUnlinkAccount",
+    "linkedMethodKey",
+    "LinkedAccountRow",
+    "ErrorNote"
+   ],
+   "toPaths": [
+    "apps/academorix/console/src/components/auth/auth-frame",
+    "apps/academorix/console/src/components/dashboard/crud",
+    "apps/academorix/console/src/components/dashboard/format",
+    "apps/academorix/console/src/components/dashboard/security/linked-accounts-model"
    ]
   },
   {
@@ -114818,10 +114894,10 @@
    ],
    "linksOut": 357,
    "sitesOut": 709,
-   "linksIn": 1801,
-   "sitesIn": 2172,
+   "linksIn": 1802,
+   "sitesIn": 2175,
    "shellIn": 0,
-   "kernelOut": 1318,
+   "kernelOut": 1319,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-money.seeder.ts:84",
@@ -115188,13 +115264,24 @@
     "apps/oversight/oversight-mobile",
     "packages/oversight/api"
    ],
-   "linksOut": 155,
-   "sitesOut": 156,
+   "linksOut": 156,
+   "sitesOut": 159,
    "linksIn": 0,
    "sitesIn": 0,
    "shellIn": 0,
-   "kernelOut": 22,
+   "kernelOut": 24,
    "worst": [
+    {
+     "from": "apps/oversight/oversight/src/build/catalogue-strings.plugin.ts:44",
+     "to": "apps/academorix/console",
+     "sites": 3,
+     "names": [
+      "indexCatalog",
+      "indexedModule",
+      "trieModule",
+      "trieOrder"
+     ]
+    },
     {
      "from": "apps/oversight/oversight/src/hooks/use-cursor-list.ts:20",
      "to": "packages/platform/console-kit",
@@ -115215,15 +115302,6 @@
       "ConsoleKitText",
       "ConsoleKitParts",
       "ConsoleKitSettings"
-     ]
-    },
-    {
-     "from": "apps/oversight/oversight/src/components/academies-switch/sub-page-header.tsx:7",
-     "to": "packages/platform/console-kit",
-     "sites": 1,
-     "names": [
-      "hasInAppPrevious",
-      "SubPageHeader"
      ]
     }
    ]

@@ -33889,6 +33889,7 @@
   "console.video.events.error.kind": "انتخاب کنید چه اتفاقی افتاد.",
   "error.code.marketing_single_send_cannot_be_ab_test": "ارسال یک‌باره نمی‌تواند آزمون A/B باشد.",
   "console.video.upload.refused.empty": "این فایل ویدیو خالی است. فایل دیگری انتخاب کنید.",
+  "console.video.upload.unavailable": "بارگذاری فایل‌ها هنوز در دسترس نیست، بنابراین ویدیو ارسال نمی‌شود. بعداً دوباره تلاش کنید.",
   "ops.requirements.ask.kind": "مدرک",
   "console.video.fail.cancelFailed": "اجرا لغو نشد. کمی بعد دوباره امتحان کنید.",
   "ops.video.runs.tile.videos": "ویدیوهای استفاده‌شده",
@@ -35182,5 +35183,16 @@
   "console.people.guardianReturn.tier.noSafeguardingLead": "ابتدا در تنظیمات ← حفاظت از کودکان یک مسئول حفاظت تعیین کنید",
   "console.people.guardianReturn.tier.noSafeguardingLead.action": "باز کردن تنظیمات حفاظت از کودکان",
   "error.code.safety_consent_age_unreadable": "همین الان نتوانستیم بررسی کنیم چه کسی درباره این رضایت تصمیم می‌گیرد. چند لحظه دیگر دوباره تلاش کنید.",
-  "error.code.wearables_consent_age_unreadable": "همین الان نتوانستیم بررسی کنیم چه کسی درباره این رضایت تصمیم می‌گیرد. چند لحظه دیگر دوباره تلاش کنید."
+  "error.code.wearables_consent_age_unreadable": "همین الان نتوانستیم بررسی کنیم چه کسی درباره این رضایت تصمیم می‌گیرد. چند لحظه دیگر دوباره تلاش کنید.",
+  "auth.account.docTitle": "حساب شما · Academorix",
+  "auth.account.title": "حساب شما",
+  "auth.account.subtitle": "نحوهٔ ورود شما و حذف حساب. تنظیمات هر آکادمی در همان آکادمی می‌ماند.",
+  "auth.account.loading": "در حال بارگذاری حساب شما…",
+  "auth.account.linked.title": "ورودهای پیوندشده",
+  "auth.account.linked.body": "راه‌هایی که با آن‌ها می‌توانید وارد Academorix شوید.",
+  "auth.account.linked.empty": "برای این حساب هیچ روش ورودی پیدا نشد.",
+  "auth.account.linked.unlinked": "پیوند روش ورود لغو شد",
+  "auth.account.linked.onlyOne": "تنها روش ورود شما",
+  "auth.account.linked.unlinkTitle": "پیوند {method} لغو شود؟",
+  "auth.account.linked.unlinkBody": "دیگر نمی‌توانید با {method} وارد شوید. بعداً و در حالتی که وارد شده‌اید می‌توانید دوباره آن را پیوند دهید."
 }

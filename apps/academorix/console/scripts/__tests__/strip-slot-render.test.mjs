@@ -20,6 +20,8 @@ import { fileURLToPath } from "node:url";
 
 import { createServer, defaultServerConditions } from "vite";
 
+import { testStrings } from "../strings-plugin.mjs";
+
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SRC = join(ROOT, "src");
 const SESSION_STUB = "virtual:strip-test-session";
@@ -189,6 +191,7 @@ before(async () => {
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
     plugins: [
+      testStrings(),
       {
         name: "strip-test-session",
         resolveId: (id) => (id === SESSION_STUB ? `\0${SESSION_STUB}` : null),
@@ -223,7 +226,7 @@ before(async () => {
   ({ QueryClient, QueryClientProvider } = await import("@tanstack/react-query"));
   ({ MemoryRouter } = await import("react-router"));
   ({ ApiProvider } = await load("@academorix/api/react"));
-  const i18n = await load("/src/lib/i18n.tsx");
+  const i18n = await load("/src/components/i18n/i18n.tsx");
   ({ ConsoleI18n } = i18n);
   // Catalogues load on demand (f27340497b): fetch English first, or the first paint is the boot splash.
   await i18n.loadCatalog("en");

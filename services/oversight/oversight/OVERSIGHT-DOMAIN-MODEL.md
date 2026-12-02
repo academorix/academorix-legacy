@@ -477,3 +477,30 @@ Disagreements between sources, and decisions this model does not take.
     integer minor units.
 14. **DPO answers** (backend brief question 8): banding of small safety counts, legal basis per authority, retention, AI
     wording, map tiles, the call desk. No real official or figure before the DPIA is signed.
+
+
+### CTO rulings on the open questions (2 Dec 2026)
+
+The CTO ruled on all 14 questions on 2 Dec 2026. Each ruling is binding for ACA-1538 and ACA-1539.
+
+1. **Accepted.** A docs change to ADR 0010 accepts ADR 0066 decision 7: eight service groups, `services/oversight/` included.
+2. **Accepted.** The nine `VISIT_KINDS` are the model's words. The old five `InspectionKind` values remain only for the screens
+   that still read them, through `visitKindOf` / `legacyKindOf`.
+3. **Accepted.** Every type that reaches the wire is a written-out union checked with `satisfies`, on the service side.
+4. **Accepted.** Table B: extra roles per member (`reviewer`, `approver`, `appeals_committee`, `second_approver`).
+5. **Follow CcRolesP1**, the authority's own screen. The OpsAuthority board is redrawn to match (design issue filed).
+6. **Default chain:** an inspector proposes, and a *different* official with the approver role approves. It is never the same
+   person. "Head of licensing" is how an authority fills that role, not the rule. An authority may tighten the chain in its own
+   settings.
+7. **Fines are not appealable in Academorix.** The model records the fine reference and points to the government fines system.
+   `AppealAgainst` stays `warning | measure`, and `appealWindowDays.fine` is dropped from the sample profile.
+8. **Accepted.** One tested mapping function between the `uuid` and `aut_…` authority ids.
+9. **Accepted.** Audit lines hold user ids, and the name is read at display time. After an official's erasure the display shows
+   "former official". ADR 0065 open question 7 stays open for counsel.
+10. **Accepted.** This service keeps its own figures store, with RLS on `app.authority_id` and suppression applied at read time.
+11. **Confirmed.** Only "concerns raised" exists until the pilot and the DPO's sign-off.
+12. **The same routes with the academy session**, through `tenantCaller()`. There is no peer API, and the tenant always comes from
+    the session.
+13. **Accepted.** Our prices need the owner's yes. Fine thresholds are each authority's own settings, held in integer minor units.
+14. **To the owner and the DPO.** This goes on the owner checklist, in the counsel group. No real official or figure is used
+    before the DPIA is signed.

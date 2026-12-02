@@ -1,0 +1,8 @@
+{
+  "safety_pickup_code_no_longer_valid": "الرمز لم يعد صالحًا.",
+  "safety_pickup_check_unavailable": "لا يمكن التحقق من الاستلام الآن. أبقِ الطفل معك واتصل بمسؤول الاستلام.",
+  "safety_pickup_code_not_allowed": "لا يمكن إصدار رمز استلام لهذا الشخص. تواصل مع الأكاديمية.",
+  "safety_pickup_code_unavailable": "لا يمكن إصدار رموز الاستلام الآن. حاول مرة أخرى بعد دقيقة.",
+  "safety_consent_age_unreadable": "تعذّر التحقق الآن ممن يقرر هذه الموافقة. حاول مرة أخرى بعد قليل.",
+  "wearables_consent_age_unreadable": "تعذّر التحقق الآن ممن يقرر هذه الموافقة. حاول مرة أخرى بعد قليل."
+}

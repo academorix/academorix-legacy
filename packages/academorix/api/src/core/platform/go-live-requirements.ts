@@ -89,7 +89,12 @@ export type GoLiveRequirementDetail =
   /** The business verification case behind the business row (ACA-2586 register); null before one is opened. */
   | { kind: "business_verification"; caseId: string | null }
   | { kind: "background_checks"; total: number; valid: number; expired: number; missing: number }
-  | { kind: "safeguarding_lead"; leadCount: number | null };
+  /**
+   * ACA-3101 (CTO ruling 2 Dec): `leadCount` counts leads anywhere in the academy (branch or root);
+   * `academyWide` is true only with a root lead. Branch leads only: the item is done (go-live is not
+   * blocked) and the page shows the academy-wide lead as a to-do.
+   */
+  | { kind: "safeguarding_lead"; leadCount: number | null; academyWide: boolean };
 
 /** One row of the list, in the order the server gives (the order the gate reads). */
 export interface GoLiveRequirementItem {

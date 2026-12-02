@@ -1,0 +1,15 @@
+{
+  "docTitle": "Votre compte · Academorix",
+  "title": "Votre compte",
+  "subtitle": "Comment vous vous connectez, et la suppression de votre compte. Les préférences d'une académie restent dans chaque académie.",
+  "loading": "Chargement de votre compte…",
+  "linked": {
+    "title": "Connexions liées",
+    "body": "Les moyens de vous connecter à Academorix.",
+    "empty": "Aucune méthode de connexion n'a été trouvée pour ce compte.",
+    "unlinked": "Méthode de connexion dissociée",
+    "onlyOne": "Votre seule méthode de connexion",
+    "unlinkTitle": "Dissocier {method} ?",
+    "unlinkBody": "Vous ne pourrez plus vous connecter avec {method}. Vous pourrez la lier de nouveau plus tard, une fois connecté."
+  }
+}

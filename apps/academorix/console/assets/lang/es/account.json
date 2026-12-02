@@ -1,0 +1,15 @@
+{
+  "docTitle": "Tu cuenta · Academorix",
+  "title": "Tu cuenta",
+  "subtitle": "Cómo inicias sesión y cómo eliminar tu cuenta. Las preferencias de la academia se quedan en cada academia.",
+  "loading": "Cargando tu cuenta…",
+  "linked": {
+    "title": "Inicios de sesión vinculados",
+    "body": "Las formas en que puedes iniciar sesión en Academorix.",
+    "empty": "No se encontró ningún método de inicio de sesión para esta cuenta.",
+    "unlinked": "Método de inicio de sesión desvinculado",
+    "onlyOne": "Tu único método de inicio de sesión",
+    "unlinkTitle": "¿Desvincular {method}?",
+    "unlinkBody": "Ya no podrás iniciar sesión con {method}. Podrás volver a vincularlo más tarde con la sesión iniciada."
+  }
+}

@@ -82,6 +82,35 @@ describe("tightenToFloor", () => {
     const floor = policyFromSignInValues({}, org);
     expect(tightenToFloor(org, floor)).toEqual(org);
   });
+
+  // ACA-2677 finding 1 (CTO ruling 2 Dec 2026): the floor's single sign-on binds a tested connection only.
+  describe("the floor's single sign-on binds only a tested connection", () => {
+    const floor = policyFromSignInValues({ [K.ssoRequired]: true }, org);
+    const ssoOnly = {
+      ...org,
+      methods: { allowed: org.methods.allowed, required: ["sso" as const] },
+    };
+
+    it("tested connection: the floor requires single sign-on (password refused per the floor)", () => {
+      expect(floor.sso.required).toBe(true);
+      expect(tightenToFloor(org, floor, true).sso.required).toBe(true);
+      expect(tightenToFloor(org, ssoOnly, true).methods.required).toEqual(["sso"]);
+    });
+
+    it("untested connection: the floor asks nothing of its single sign-on, every way in stays", () => {
+      const held = tightenToFloor(org, floor, false);
+      expect(held.sso.required).toBe(false);
+      expect(held.methods).toEqual(org.methods);
+      expect(tightenToFloor(org, ssoOnly, false).methods.required).toBeNull();
+    });
+
+    it("the organization's own requirement and the rest of the floor still apply", () => {
+      const own = { ...org, sso: { ...org.sso, required: true } };
+      expect(tightenToFloor(own, floor, false).sso.required).toBe(true);
+      const strict = { ...floor, secondFactor: "everyone" as const };
+      expect(tightenToFloor(org, strict, false).secondFactor).toBe("everyone");
+    });
+  });
 });
 
 describe("opting in copies the older settings, stricter only", () => {

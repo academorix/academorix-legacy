@@ -167,7 +167,8 @@ export const STRINGS: Record<string, string> = {
   "For every academy in the group, in one region with its own databases, files and backups.":
     "لكل أكاديمية في المجموعة، في منطقة واحدة بقواعد بياناتها وملفاتها ونسخها الاحتياطية.",
   "Google Cloud me-central1": "Google Cloud me-central1",
-  "The Assistant, when an academy turns it on": "المساعد، عندما تشغّله الأكاديمية",
+  "The Assistant, on from day one until an academy switches it off":
+    "المساعد، مفعّل من اليوم الأول حتى توقفه الأكاديمية",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":
     "الوقائع التي يحتاجها الطلب فقط، بعد حذف بيانات التواصل. أوقفه فتتوقف هذه المعالجة، ويستمر كل شيء آخر.",
   "Processed in the US or EU": "تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",
@@ -239,8 +240,8 @@ export const STRINGS: Record<string, string> = {
   "{{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies}} academies, more as agreed":
     "{{plan:enterprise.athletes}} رياضي و{{plan:enterprise.academies}} أكاديميات، والمزيد حسب الاتفاق",
   Price: "السعر",
-  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. No VAT charged":
-    "من {{price:plan.enterprise.month}} شهرياً، لمدة {{plan:enterprise.term_months}} شهراً. دون ضريبة قيمة مضافة",
+  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. Prices exclude VAT":
+    "من {{price:plan.enterprise.month}} شهرياً، لمدة {{plan:enterprise.term_months}} شهراً. الأسعار لا تشمل ضريبة القيمة المضافة",
   "Own domain": "نطاق خاص",
   "Add-on, {{price:addon.own_domain.starter}} a month, on every plan":
     "إضافة بـ {{price:addon.own_domain.starter}} شهرياً، على كل خطة",

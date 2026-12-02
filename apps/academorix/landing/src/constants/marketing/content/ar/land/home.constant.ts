@@ -268,8 +268,6 @@ export const STRINGS: Record<string, string> = {
   "Every answer shows where it came from": "كل إجابة تُظهر مصدرها",
   "Anything it would send or change is a draft you confirm":
     "كل ما سيرسله أو يغيّره مسودة تؤكدها أنت",
-  "Only for a child whose guardian said yes, never for athletes under 18":
-    "فقط لطفل وافق ولي أمره، ولا يُتاح أبداً للرياضيين دون 18 سنة",
   "Where your data lives": "أين تُحفظ بياناتك",
   "AI processing only": "معالجة الذكاء الاصطناعي فقط",
   "Visit the Trust centre map": "زُر خريطة مركز الثقة",
@@ -328,7 +326,8 @@ export const STRINGS: Record<string, string> = {
   "Child safety is never counted or capped on any plan": "سلامة الأطفال لا تُحتسب ولا تُقيَّد في أي خطة",
   "Add-ons such as your own domain or payroll live in Apps, priced once":
     "الإضافات مثل نطاقك الخاص أو الرواتب تجدها في التطبيقات، ويُحدَّد سعرها مرة واحدة",
-  "No VAT charged on Academorix prices": "لا تُفرض ضريبة القيمة المضافة على أسعار أكاديموريكس",
+  "Prices exclude VAT; VAT is added where the law requires it":
+    "الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون",
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform. A mobile app for coaches, families and athletes, and a web console for owners and admins.":
     "نظام التشغيل للأكاديميات الرياضية: الجدولة والحضور وتطوير اللاعبين وحماية الأطفال والمدفوعات في منصة واحدة. تطبيق جوال للمدربين والعائلات والرياضيين، ولوحة تحكم ويب للمالكين والمديرين.",
   [`Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. ${DL_EN.long} ${DL_EN.processing} The Trust centre has the detail.`]: `يُحدَّد الوصول بحسب دور كل شخص، ولا تظهر التفاصيل الطبية إلا للموظفين المناسبين، وتستطيع العائلات معرفة من اطّلع على بيانات طفلها، وتبقى بيانات الأطفال خارج تحليلات المنتج. ${DL_AR.long} ${DL_AR.processing} التفاصيل في مركز الثقة.`,

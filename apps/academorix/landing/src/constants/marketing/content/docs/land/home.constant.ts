@@ -40,6 +40,9 @@ import type {
 } from "../../schema";
 import { SPORTS_FAQ_ANSWER } from "../../sport-counts.constant";
 import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
+import { AI_PROCESSING } from "../../ai-processing.constant";
+
+const AI_EN = AI_PROCESSING.en;
 
 /** The console's host, as the boards draw it. */
 const URL = "console.academorix.com";
@@ -1183,7 +1186,7 @@ const PRICING: HomePricingSection = {
     },
     { text: "Child safety is never counted or capped on any plan" },
     { text: "Add-ons such as your own domain or payroll live in Apps, priced once" },
-    { text: "No VAT charged on Academorix prices" },
+    { text: "Prices exclude VAT; VAT is added where the law requires it" },
   ],
 };
 
@@ -1236,10 +1239,7 @@ const SECTIONS: Section[] = [
     promises: [
       { text: "Every answer shows where it came from", icon: "book" },
       { text: "Anything it would send or change is a draft you confirm", icon: "checklist" },
-      {
-        text: "Only for a child whose guardian said yes, never for athletes under 18",
-        icon: "shield",
-      },
+      { text: AI_EN.under18, icon: "shield" },
     ],
     link: { label: "Explore Academorix AI", href: "/ai" },
   },
@@ -1316,7 +1316,7 @@ const SECTIONS: Section[] = [
     body: `Start a ${TRIAL_DAYS_TOKEN}-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.`,
     primary: { label: "Book a demo", href: DEMO_HREF },
     secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
-    fine: "The trial needs no card. No VAT charged on Academorix prices.",
+    fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
   },
 ];
 

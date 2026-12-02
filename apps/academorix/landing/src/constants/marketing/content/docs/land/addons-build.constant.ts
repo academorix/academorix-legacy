@@ -294,7 +294,7 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
           ? { label: "See all add-ons", href: "/pricing/add-ons", variant: "primary" }
           : { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         secondary: { label: "Talk to sales", href: "/contact" },
-        fine: "No VAT charged on Academorix prices.",
+        fine: "Prices exclude VAT; VAT is added where the law requires it.",
       });
 
     /** The title tag stays within 70 characters: past that, the page's headline stands in for its sentence. */

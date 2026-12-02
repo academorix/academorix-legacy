@@ -160,7 +160,16 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
   }
 });
 
-test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-checks.yml on train/**)", () => {
+/*
+ * Where the check runs on a train. The repository holds the step (`full-checks.sh static_checks`, its
+ * `legal:check` line); the train gate that runs it is the build box's (gates-fast, outside this
+ * repository), not a GitHub workflow. GitHub is for deploying and distribution only (owner, 1 Dec
+ * 2026, FIG-88, CI trim t5: `.github/workflows/full-checks.yml` runs by hand only, see
+ * apps/academorix/docs/src/internal/runbooks/ci.md §0), and lanes never change gate files. So this
+ * test no longer asserts a `.github` trigger (CTO ruling of 2 Dec 2026, ACA-3144); the box gate's
+ * own line is owned by the train gate.
+ */
+test("the full checks run the legal check (full-checks.sh static, gen legal --check; the box train gate runs it)", () => {
   const sh = readFileSync(
     resolve(ROOT, "packages/academorix/cli/src/core/scripts/ci/full-checks.sh"),
     "utf8",
@@ -174,12 +183,7 @@ test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-
   // `node packages/academorix/cli/bin/academorix.mjs gen legal --check` (the old `legal:check` and
   // `legal:gen` root scripts were folded into it).
   assert.equal(scripts.academorix, "node packages/academorix/cli/bin/academorix.mjs");
-  const yml = readFileSync(resolve(ROOT, ".github/workflows/full-checks.yml"), "utf8");
-  assert.match(yml, /branches: \[[^\]]*"train\/\*\*"[^\]]*\]/);
-  assert.match(
-    yml,
-    /run: node packages\/academorix\/cli\/bin\/academorix\.mjs ci full-checks static$/m,
-  );
+  // No `.github` assertion (see above): which machine runs the step is the box gate's concern.
 });
 
 test("v1.0.2 is current: the version the domain records and the site serves", () => {
@@ -508,7 +512,7 @@ const INDEXES = {
   "docs/land/library.ts": LAND_DOCS.find((d) => d._type === "page" && d.slug === "legal"),
   served: LOCAL_DOCS.page.find((d) => d.slug === "legal"),
 };
-const { legalWordsOf } = await import(`${C}/legal-text.ts`);
+const { legalWordsOf } = await import(`${C}/legal-text.constant.ts`);
 const INDEX_LOCALES = {
   en: { of: (d) => ({ value: d, missing: [] }) },
   ar: { of: (d) => arabicDoc(d) },

@@ -54,6 +54,8 @@ export const AGENT_TOOL_NAMES = [
   "payment_status",
   "revenue_summary",
   "mark_attendance",
+  // Planner advice (ACA-1310), read-only, offered only on a planner page (agent/functions/planner.function.ts).
+  "planner_advise_options",
 ] as const;
 
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];

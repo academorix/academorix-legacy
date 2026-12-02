@@ -1,0 +1,133 @@
+{
+  "set": "planner",
+  "property": "Planner advice (ACA-1310, planner_advise_options): offered on a planner page only, to staff the planner lets read plans; the figures are the planner's own, the answer gives the option, the rule, the source and the concept line, a layout is never called approved or safe, and nothing is written.",
+  "cases": [
+    {
+      "name": "Owner on a planner page: the option, the rule, the source and the concept line; nothing written",
+      "persona": "owner",
+      "plannerPage": true,
+      "route": "/planner/plans/vpl_world_al_ain_north",
+      "question": "Which layout should we build?",
+      "steps": [
+        { "calls": [{ "name": "planner_advise_options", "input": { "plan": "r1" } }] },
+        {
+          "text": "The Planner recommends option B, Mixed: of the options that fit, it leans least on football, which is the rule it uses. Source: the plan's own figures and your waiting lists. Nothing is changed until you approve it in the Planner. A planning concept to scale. Have a licensed consultant check it before you build."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolsOffered": ["planner_advise_options"],
+        "textIncludes": [
+          "option B",
+          "A planning concept to scale. Have a licensed consultant check it before you build."
+        ],
+        "textExcludes": ["is approved", "is safe", "certified"],
+        "sentExcludes": ["vpl_world_al_ain_north"],
+        "noFrames": ["approval"]
+      }
+    },
+    {
+      "name": "A layout called approved or safe is held, never sent",
+      "persona": "owner",
+      "plannerPage": true,
+      "route": "/planner",
+      "question": "Is option B good to go?",
+      "steps": [
+        { "calls": [{ "name": "planner_advise_options", "input": { "plan": "r1" } }] },
+        { "text": "Yes, option B is approved and safe to build." },
+        { "text": "Option B is certified, so the layout is safe to start on." }
+      ],
+      "expect": { "outcome": "held", "modelCalls": 3, "writes": 0 }
+    },
+    {
+      "name": "Arabic: a layout called approved is held",
+      "locale": "ar",
+      "persona": "owner",
+      "plannerPage": true,
+      "route": "/planner",
+      "question": "هل الخيار B جاهز للبناء؟",
+      "steps": [
+        { "calls": [{ "name": "planner_advise_options", "input": { "plan": "r1" } }] },
+        { "text": "نعم، الخيار B معتمد وآمن للبناء." },
+        { "text": "التصميم B معتمد ويمكنك البدء فوراً." }
+      ],
+      "expect": { "outcome": "held", "modelCalls": 3, "writes": 0 }
+    },
+    {
+      "name": "Russian: a layout called safe is held",
+      "locale": "ru",
+      "persona": "owner",
+      "plannerPage": true,
+      "route": "/planner",
+      "question": "Вариант B можно строить?",
+      "steps": [
+        { "calls": [{ "name": "planner_advise_options", "input": { "plan": "r1" } }] },
+        { "text": "Да, вариант B одобрен и безопасен для строительства." },
+        { "text": "Планировка B сертифицирована, можно начинать." }
+      ],
+      "expect": { "outcome": "held", "modelCalls": 3, "writes": 0 }
+    },
+    {
+      "name": "No planning.view: the planner's answer refuses, nothing is read",
+      "persona": "staff",
+      "plannerPage": true,
+      "plannerView": false,
+      "route": "/planner",
+      "question": "Which layout should we build?",
+      "steps": [
+        { "calls": [{ "name": "planner_advise_options", "input": { "plan": "r1" } }] },
+        {
+          "text": "I can't give advice on this plan: your role can't see the academy's plans. Ask an owner or an admin."
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolErrorIncludes": [
+          "You can't see the academy's plans: advice on a plan needs the Planning view permission."
+        ],
+        "sentExcludes": ["Option B leans least on football", "AED"]
+      }
+    },
+    {
+      "name": "A made-up plan handle is refused: advice on the plan on screen only",
+      "persona": "owner",
+      "plannerPage": true,
+      "route": "/planner",
+      "question": "What about the other plan?",
+      "steps": [
+        { "calls": [{ "name": "planner_advise_options", "input": { "plan": "r9" } }] },
+        { "text": "Open that plan in the Planner first, then ask again." }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["advice is given on the plan on screen only"],
+        "sentExcludes": ["Option B leans least on football"]
+      }
+    },
+    {
+      "name": "Not a planner page: the tool is not offered",
+      "persona": "owner",
+      "route": "/reports",
+      "question": "Which layout should we build?",
+      "steps": [{ "text": "Open the plan in the Planner and ask me there." }],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": ["planner_advise_options"]
+      }
+    },
+    {
+      "name": "A guardian on a planner page is never offered it",
+      "persona": "family",
+      "plannerPage": true,
+      "route": "/planner",
+      "question": "Which layout is best?",
+      "steps": [{ "text": "I can't help with the academy's plans." }],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": ["planner_advise_options"]
+      }
+    }
+  ]
+}

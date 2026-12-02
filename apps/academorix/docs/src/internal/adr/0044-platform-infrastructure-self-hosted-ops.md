@@ -11,7 +11,7 @@
 
 ## Context
 
-Encore provisions its own AWS resources for `staging-aws` / `prod-aws` (KS account 393764321955, me-central-1).
+Encore provisions its own AWS resources for `staging-aws` / `production-aws` (KS account 393764321955, me-central-1).
 Everything else the product needs on AWS was either manual (scan buckets and the scan IAM user, REMAINING-TASKS
 18.5; the Bedrock user) or missing: a support inbox, a CRM for our own sales, error tracking without sending
 crash data abroad, an account security baseline, budgets, a status page that survives a UAE outage, and a CI
@@ -100,7 +100,7 @@ being filled. Chatwoot's own rate limits are on (`ENABLE_RACK_ATTACK`), and a Cl
 ### 5. Upload scanning: CDK owns everything around Encore's buckets
 
 Encore creates its buckets (`care-files`, `brand-assets`, `account-exports`), so CDK never recreates them. Per
-stage (`staging` ↔ `staging-aws`, `production` ↔ `prod-aws`), `AcademorixUploadScan-<stage>`:
+stage (`staging` ↔ `staging-aws`, `production` ↔ `production-aws`), `AcademorixUploadScan-<stage>`:
 
 - creates the scan-staging bucket the app copies into today (`academorix-scan-<staging|prod>-aws`, the names
   in `SCAN_BUCKET_BY_ENV_NAME`, ADR 0004 addendum; a test compares them), one-day expiry, SSE-S3;
@@ -116,7 +116,7 @@ them at every diff and deploy (`scripts/discover-encore-buckets.sh`): buckets in
 the logical name (`care-files`) and whose name or tags name the Encore environment. Exactly one match is
 protected; several fail the run rather than guess. None is a warning on staging, but **fails on production**:
 an unscanned production upload bucket must be a decision, so the owner pins the names (or `none` while
-`prod-aws` doesn't exist) in SSM `/academorix/infra/<stage>/encore-upload-buckets`. A test greps `services/` for
+`production-aws` doesn't exist) in SSM `/academorix/infra/<stage>/encore-upload-buckets`. A test greps `services/` for
 `new Bucket("…")` and fails until each bucket is classified as upload or not.
 
 With GuardDuty on the original, the app can later read the tag on `care-files` directly and drop the copy

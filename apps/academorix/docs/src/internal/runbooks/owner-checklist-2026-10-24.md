@@ -144,7 +144,7 @@ In dependency order. A step only depends on steps above it.
 | Help topics import into Sanity + editor review, or "agent may import help topics" | `apps/studio` | 15 min | ACA-525 / ACA-442 |
 | Native Arabic and Russian reviewers | external | ~1 week each | ACA-525 / ACA-120 + ACA-480 |
 | AWS move Phase A: enable me-central-1, `staging-aws`, budget, list-A secrets | AWS + Encore | half a day + 48 h | ACA-526 / ACA-508 |
-| AWS move Phase B: `prod-aws` cutover | AWS + Encore | ~1 day | ACA-526 / ACA-508 |
+| AWS move Phase B: `production-aws` cutover | AWS + Encore | ~1 day | ACA-526 / ACA-508 |
 | ~~Decision 8.7 support chat identity verification on mobile~~ withdrawn: the outside support chat was declined on 23 Nov 2026 (ACA-2884) | — | — | ACA-527 / ACA-78 |
 | Branding acceptance on staging (console, app, email) | staging | 15 min | ACA-527 / ACA-51 |
 | Phase 1 gate sign-off, spec 051 (recommend YES) | reply yes/no | 20 min | ACA-527 / ACA-239 |

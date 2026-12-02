@@ -5,7 +5,7 @@
  */
 export const STRINGS: Record<string, string> = {
   "One board, built in layers, for every sport: the court or pitch, zones, players and their runs, set pieces, comments and the Assistant's drafts each on their own layer. A field board, a set builder and a technique sequence. On every Academorix plan.":
-    "لوحة واحدة مبنية من طبقات تناسب كل رياضة: الملعب والمناطق واللاعبون وتحركاتهم والكرات الثابتة والتعليقات ومسودات المساعد، كل منها على طبقته. لوحة ميدانية ومنشئ مجموعات وتسلسل تقني. في كل باقة من Academorix.",
+    "لوحة واحدة مبنية من طبقات تناسب كل رياضة: الملعب والمناطق واللاعبون وتحركاتهم والكرات الثابتة والتعليقات ومسودات المساعد، كل منها على طبقته. لوحة ميدانية ومنشئ مجموعات وتسلسل تقني. في كل باقة من أكاديموريكس.",
   "One board, built in layers": "لوحة واحدة مبنية من طبقات",
   "The court or pitch, the zones, the players and their runs, set pieces, comments and the Assistant's drafts each live on their own layer. Pick the sport and the surface follows, drawn to scale.":
     "الملعب والمناطق واللاعبون وتحركاتهم والكرات الثابتة والتعليقات ومسودات المساعد، لكل منها طبقته. اختر الرياضة فيتبدل السطح تلقائيا بمقياس رسم صحيح.",

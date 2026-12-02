@@ -10,9 +10,9 @@ const DL_AR = DATA_LOCATION.ar;
  */
 export const STRINGS: Record<string, string> = {
   // Hero
-  "Academorix for academy groups and authorities": "Academorix لمجموعات الأكاديميات والهيئات",
+  "Academorix for academy groups and authorities": "أكاديموريكس لمجموعات الأكاديميات والهيئات",
   [`One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record is stored ${DL_EN.short}.`]: `منظمة واحدة فوق كل أكاديمية وفرع تديره. الأرقام تُجمع عبرها، وتحتفظ كل أكاديمية بسجلاتها، وكل سجل مخزّن ${DL_AR.short}.`,
-  "Academorix for Enterprise": "Academorix لخطة Enterprise",
+  "Academorix for Enterprise": "أكاديموريكس للمؤسسات",
   "Groups, federations and authorities": "المجموعات والاتحادات والهيئات",
   "Security and residency": "الأمان وموقع البيانات",
   "Roll-up, sample data. Elite Sports Group: 616 active athletes and AED 18,682.00 collected, with SAR 7,950.00 on its own line. Under it three academies: Elite Sports Academy, UAE, 3 branches, 412 athletes, in AED; Elite Sports Riyadh, Saudi Arabia, 180 athletes, in its own currency, SAR; Elite Sports Abu Dhabi, in set-up mode, 24 athletes, not yet counted in money.":
@@ -78,7 +78,7 @@ export const STRINGS: Record<string, string> = {
   "Set up side by side, open when it's ready": "أعدّ كل شيء بالتوازي، وافتح عندما تكون جاهزاً",
   "In set-up mode your staff work as normal and nothing reaches families. Steps run alongside each other, then one readiness check opens each academy.":
     "في وضع الإعداد يعمل فريقك كالمعتاد ولا يصل شيء إلى العائلات. الخطوات تسير معاً، ثم يفتح فحص جاهزية واحد كل أكاديمية.",
-  "With Academorix, in set-up mode": "مع Academorix، في وضع الإعداد",
+  "With Academorix, in set-up mode": "مع أكاديموريكس، في وضع الإعداد",
   "Separate tools, one after another": "أدوات منفصلة، واحدة بعد الأخرى",
   Key: "المفتاح",
   "What the product does": "ما يفعله المنتج",
@@ -109,7 +109,7 @@ export const STRINGS: Record<string, string> = {
   "Readiness check, then live": "فحص الجاهزية، ثم الانطلاق",
   "Readiness check": "فحص الجاهزية",
   "Typical set-up path, illustrative. With Academorix the organization comes first and academies, branches, staff invites, imports, payments and the website overlap in set-up mode before a readiness check opens the academy. With separate tools the same steps follow one another and there is no level above the academy. No time scale.":
-    "مسار إعداد نموذجي، للتوضيح. مع Academorix تأتي المنظمة أولاً، ثم تتداخل الأكاديميات والفروع ودعوات الفريق والاستيراد والمدفوعات والموقع في وضع الإعداد قبل أن يفتح فحص الجاهزية الأكاديمية. ومع الأدوات المنفصلة تتتابع الخطوات نفسها ولا يوجد مستوى فوق الأكاديمية. بلا مقياس زمني.",
+    "مسار إعداد نموذجي، للتوضيح. مع أكاديموريكس تأتي المنظمة أولاً، ثم تتداخل الأكاديميات والفروع ودعوات الفريق والاستيراد والمدفوعات والموقع في وضع الإعداد قبل أن يفتح فحص الجاهزية الأكاديمية. ومع الأدوات المنفصلة تتتابع الخطوات نفسها ولا يوجد مستوى فوق الأكاديمية. بلا مقياس زمني.",
   "Typical set-up path, illustrative": "مسار إعداد نموذجي، للتوضيح",
   "No time scale. Your path depends on your data and on the payment provider's checks.":
     "بلا مقياس زمني. مسارك يعتمد على بياناتك وعلى فحوصات مزوّد الدفع.",
@@ -174,13 +174,13 @@ export const STRINGS: Record<string, string> = {
   "Website forms": "نماذج الموقع",
   [`Entries pass through the edge on the way and are stored only ${DL_EN.short}.`]: `تمرّ الإدخالات عبر الحافة في طريقها، ولا تُخزَّن إلا ${DL_AR.short}.`,
   "Passes through the edge": "تمرّ عبر الحافة",
-  "Academorix support": "دعم Academorix",
+  "Academorix support": "دعم أكاديموريكس",
   "Sees an academy only after the academy allows it, for a set time, and every request is recorded.":
     "لا يطّلع على أكاديمية إلا بعد أن تسمح هي بذلك، لمدة محددة، وكل طلب يُسجَّل.",
   "By the academy's grant": "بإذن من الأكاديمية",
   "Time-bound": "لمدة محددة",
   "What never rolls up to the organization": "ما لا يصل أبداً إلى المنظمة",
-  "Set by Academorix": "تحدده Academorix",
+  "Set by Academorix": "تحدده أكاديموريكس",
   "A child's, family's or staff member's name": "اسم طفل أو عائلة أو موظف",
   "A safeguarding case, its detail or who raised it": "قضية حماية، أو تفاصيلها، أو من أبلغ عنها",
   "Medical, injury or clearance details": "تفاصيل طبية أو إصابات أو تصاريح لياقة",
@@ -196,7 +196,7 @@ export const STRINGS: Record<string, string> = {
   // Sample stories
   "Sample stories": "قصص تجريبية",
   "An invented group, sample data": "مجموعة خيالية، بيانات تجريبية",
-  "How a group runs on Academorix": "كيف تعمل مجموعة على Academorix",
+  "How a group runs on Academorix": "كيف تعمل مجموعة على أكاديموريكس",
   "Previous story": "القصة السابقة",
   "Next story": "القصة التالية",
   "Elite Sports Group · organization": "Elite Sports Group · منظمة",
@@ -234,7 +234,7 @@ export const STRINGS: Record<string, string> = {
     "عرض على المجموعة التجريبية، أو على هيئة خيالية للاتحادات.",
   "A set-up plan in the product's order: organization, academies, staff, imports, payments, website.":
     "خطة إعداد بترتيب المنتج: المنظمة، الأكاديميات، الفريق، الاستيراد، المدفوعات، الموقع.",
-  "The Enterprise plan in short": "خطة Enterprise باختصار",
+  "The Enterprise plan in short": "خطة المؤسسات باختصار",
   Capacity: "السعة",
   "{{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies}} academies, more as agreed":
     "{{plan:enterprise.athletes}} رياضي و{{plan:enterprise.academies}} أكاديميات، والمزيد حسب الاتفاق",
@@ -264,7 +264,7 @@ export const STRINGS: Record<string, string> = {
   "Three academies in Dubai, Abu Dhabi and Riyadh. We want one view of attendance and fees, with each academy kept separate.":
     "ثلاث أكاديميات في دبي وأبوظبي والرياض. نريد رؤية واحدة للحضور والرسوم، مع إبقاء كل أكاديمية منفصلة.",
   "Academorix may contact me about this request. No newsletters unless I ask.":
-    "يجوز لـ Academorix التواصل معي بشأن هذا الطلب. لا نشرات بريدية إلا إذا طلبتها.",
+    "يجوز لأكاديموريكس التواصل معي بشأن هذا الطلب. لا نشرات بريدية إلا إذا طلبتها.",
   "Send to our team": "أرسل إلى فريقنا",
   "Your message is hosted on Google Cloud in Doha, Qatar.":
     "تُستضاف رسالتك على Google Cloud في الدوحة، قطر.",

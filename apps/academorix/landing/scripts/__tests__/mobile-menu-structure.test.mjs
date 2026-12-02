@@ -98,7 +98,7 @@ describe("the phone menu's structure (ACA-2359)", () => {
     assert.ok(at("<LanguageSwitch") > at('track="cta.menu.signIn"'));
     assert.ok(at("<LanguageSwitch") > at('track="cta.menu.dashboard"'));
     assert.ok(at("<CurrencyPicker") > at("<LanguageSwitch"));
-    assert.ok(at("<ThemeSwitch compact") > at("<CurrencyPicker"));
+    assert.ok(at("<ThemeSwitch") > at("<CurrencyPicker"));
   });
 
   it("the labels come from the navigation content (translated with it)", () => {

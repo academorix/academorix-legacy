@@ -46,8 +46,8 @@ export async function landingLegal() {
   await import("../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs");
   const content = join(WEB, "src", "constants", "marketing", "content");
   const [strings, text, dictionaries, locale] = await Promise.all([
-    import(join(content, "legal-strings.ts")),
-    import(join(content, "legal-text.ts")),
+    import(join(content, "legal-strings.constant.ts")),
+    import(join(content, "legal-text.constant.ts")),
     import(join(content, "dictionaries.constant.ts")),
     import(join(WEB, "src", "functions", "i18n", "locale.function.ts")),
   ]);

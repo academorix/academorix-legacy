@@ -7,6 +7,7 @@ import { View } from "react-native";
 import type { SpotName } from "@/src/components/brand/illustration";
 import { Pictogram, type PictoName } from "@/src/components/brand/pictogram";
 
+import { FallbackText } from "./fallback-text";
 import { Icon } from "./icon";
 import { IllustrationPanel } from "./illustration-panel";
 
@@ -18,6 +19,7 @@ export function Empty({
   pictogram,
   illustration,
   title,
+  titleKey,
   description,
   actionLabel,
   onAction,
@@ -33,7 +35,13 @@ export function Empty({
   /** A brand spot illustration (`empty-week`, `team-pennant`) or custom node. */
   illustration?: SpotName | ReactNode;
   title: string;
-  description?: string;
+  /**
+   * The catalogue key `title` came from (ACA-3020): drawn marked (`FallbackText`) when it shows the
+   * approved English a catalogue leaves out; `title` stays the plain words.
+   */
+  titleKey?: string;
+  /** A node when part of it is marked in the approved English (ACA-3020). */
+  description?: ReactNode;
   actionLabel?: string;
   onAction?: () => void;
   /**
@@ -55,6 +63,7 @@ export function Empty({
       <IllustrationPanel
         illustration={illustration as SpotName}
         title={title}
+        {...(titleKey !== undefined ? { titleKey } : {})}
         {...(description !== undefined ? { description } : {})}
         {...(actionLabel !== undefined ? { actionLabel } : {})}
         {...(onAction !== undefined ? { onAction } : {})}
@@ -97,7 +106,7 @@ export function Empty({
           <EmptyState.Title
             className={compact ? "font-body-semibold text-base" : "font-heading-semibold"}
           >
-            {title}
+            {titleKey ? <FallbackText k={titleKey} text={title} /> : title}
           </EmptyState.Title>
           {description ? (
             <EmptyState.Description className={compact ? "font-body text-sm" : "font-body"}>

@@ -20,6 +20,7 @@ import {
   type McpTransport,
 } from "../../modules/ai_consent/functions/mcp/legacy";
 import { getOrm } from "../../database/orm";
+import { openSupportSession } from "../testing";
 import { ARGUMENT_REFUSED } from "../../modules/ai_consent/functions/security/deputy-rules";
 import {
   OUTSIDE_APPROVAL_CLOSED,
@@ -436,20 +437,15 @@ describe("self-approval (threat SA)", () => {
     await expect(
       press({ ...consoleOf(A), method: "bearer", sessionRef: null }),
     ).rejects.toMatchObject({ code: "permission_denied" });
-    // A support session acting for the person.
-    await expect(
-      press({
-        ...consoleOf(A),
-        actingFor: {
-          operatorUserID: "usr_operator",
-          grantID: "sag_test",
-          grantScope: "academy",
-          sessionID: "ims_test",
-          special: false,
-          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-        },
-      }),
-    ).rejects.toMatchObject({ code: "permission_denied" });
+    // A support session acting for the person: a real one (support grant + roster operator), so the guard
+    // records the request and the endpoint's own refusal answers; a made-up grant never gets past the
+    // guard (ACA-3085).
+    const session = await openSupportSession(A, consoleOf(A));
+    try {
+      await expect(press(session.acting)).rejects.toMatchObject({ code: "permission_denied" });
+    } finally {
+      await session.end();
+    }
     await expect(
       assistant.outsideApprovals({ authData: { ...consoleOf(A), sessionRef: null } }),
     ).rejects.toMatchObject({ code: "permission_denied" });

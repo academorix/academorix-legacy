@@ -5,7 +5,7 @@
  */
 export const STRINGS: Record<string, string> = {
   "Academorix for academy owners, coaches, front desk, medical staff, families and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.":
-    "Academorix لأصحاب الأكاديميات والمدرّبين والاستقبال والطاقم الطبي والعائلات والرياضيين، وللأكاديميات الرياضية والأندية والمدارس ومدارس السباحة ومراكز الرياضات المتعددة والصالات.",
+    "أكاديموريكس لأصحاب الأكاديميات والمدرّبين والاستقبال والطاقم الطبي والعائلات والرياضيين، وللأكاديميات الرياضية والأندية والمدارس ومدارس السباحة ومراكز الرياضات المتعددة والصالات.",
   "Owners, front desk and medical staff run the console; coaches, families and athletes use the app.":
     "المالكون والاستقبال والطاقم الطبي يعملون في لوحة التحكم؛ والمدرّبون والعائلات والرياضيون يستخدمون التطبيق.",
   "Every branch, every invoice, one console.": "كل فرع وكل فاتورة في لوحة تحكم واحدة.",
@@ -74,7 +74,7 @@ export const STRINGS: Record<string, string> = {
     "كل دور يرى فرعه وفرقه فقط. وتبقى البيانات الصحية وبيانات الحماية مقيّدة.",
   "Staff mode in your pocket": "وضع الموظفين في جيبك",
   "The console is your desk. On your phone, the Academorix app has a staff mode for the people who run the day, so you can check on the academy away from it.":
-    "لوحة التحكم هي مكتبك. وعلى هاتفك، يوفّر تطبيق Academorix وضعاً للموظفين لمن يديرون اليوم، لتطمئن على الأكاديمية وأنت بعيد عنها.",
+    "لوحة التحكم هي مكتبك. وعلى هاتفك، يوفّر تطبيق أكاديموريكس وضعاً للموظفين لمن يديرون اليوم، لتطمئن على الأكاديمية وأنت بعيد عنها.",
   "The same account as the console": "الحساب نفسه المستخدم في لوحة التحكم",
   "Roles keep each person to their branch and teams": "الأدوار تحصر كل شخص في فرعه وفرقه",
   "Medical and safeguarding detail stays restricted": "التفاصيل الطبية وتفاصيل الحماية تبقى مقيّدة",
@@ -212,7 +212,7 @@ export const STRINGS: Record<string, string> = {
     "يعمل التطبيق على iPhone وAndroid. ويمكن للأكاديميات أيضاً استخدام جهاز لوحي مشترك في المكان، يسجّل كل مدرّب دخوله عليه.",
   "We'll set up a demo squad so your coaches can try the register, assessments and Coach Studio.":
     "سنجهّز لك فريقاً تجريبياً ليجرّب مدرّبوك سجل الحضور والتقييمات وCoach Studio.",
-  "Academorix for front desk staff": "Academorix لموظفي الاستقبال",
+  "Academorix for front desk staff": "أكاديموريكس لموظفي الاستقبال",
   "Check families in by name, phone or pass, book and take payment for walk-ins, log visitors with badges and escorts, and check every pickup against the family's list.":
     "سجّل وصول العائلات بالاسم أو الهاتف أو البطاقة، واحجز وخذ الدفعة من الزوار بلا حجز مسبق، وسجّل الزوار بالشارات والمرافقين، وطابق كل استلام مع قائمة العائلة.",
   "For front desk staff": "لموظفي الاستقبال",
@@ -328,7 +328,7 @@ export const STRINGS: Record<string, string> = {
     "الرمز يعمل مرة واحدة، لشخص واحد مسمّى، حتى وقت محدد.",
   "The desktop app and your hardware": "تطبيق سطح المكتب وأجهزتك",
   "The Academorix desktop app for Mac and Windows runs the console, the check-in station and the schedule in their own windows.":
-    "يشغّل تطبيق Academorix لسطح المكتب على Mac وWindows لوحة التحكم ومحطة تسجيل الوصول والجدول، كلاً في نافذته.",
+    "يشغّل تطبيق أكاديموريكس لسطح المكتب على Mac وWindows لوحة التحكم ومحطة تسجيل الوصول والجدول، كلاً في نافذته.",
   "Printing without a dialog": "طباعة دون نافذة حوار",
   "Receipts on an 80 mm roll, visitor badges, A5 slips and A4 invoices, each to the printer you pick.":
     "إيصالات على رول 80 مم، وشارات الزوار، وقسائم A5، وفواتير A4، كل منها على الطابعة التي تختارها.",
@@ -363,7 +363,7 @@ export const STRINGS: Record<string, string> = {
     "نجهّز أكاديمية تدريبية بفروعك وحصصك، ثم نأخذ فريق الاستقبال لديك في جولة خلال ساعة مزدحمة.",
   "One health record per athlete, opened only by the people who should.":
     "سجل صحي واحد لكل رياضي، لا يفتحه إلا من ينبغي.",
-  "Academorix for medical staff": "Academorix للطاقم الطبي",
+  "Academorix for medical staff": "أكاديموريكس للطاقم الطبي",
   "One medical profile per athlete, clearances with reminders, injuries and a staged return to play. Coaches see status words, never a diagnosis, and every open is logged.":
     "ملف طبي واحد لكل رياضي، وتصاريح بتذكيرات، وإصابات، وعودة تدريجية إلى اللعب. يرى المدرّبون كلمات الحالة، لا التشخيص أبداً، وكل فتح يُسجَّل.",
   "For medical staff": "للطاقم الطبي",
@@ -459,7 +459,7 @@ export const STRINGS: Record<string, string> = {
     "فتحته الدكتورة ليلى فاروق اليوم عند 10:42 لفحص قبل الحصة",
   "The family sees every open": "ترى العائلة كل فتح",
   "Medical staff work in the console. On their phones, families open the Who viewed page of the Academorix app and read every staff open of their child's medical card, with a name and a reason.":
-    "يعمل الطاقم الطبي في لوحة التحكم. وعلى هواتفهم، تفتح العائلات صفحة «من اطّلع» في تطبيق Academorix وتقرأ كل فتح لموظف للبطاقة الطبية لطفلها، باسم وسبب.",
+    "يعمل الطاقم الطبي في لوحة التحكم. وعلى هواتفهم، تفتح العائلات صفحة «من اطّلع» في تطبيق أكاديموريكس وتقرأ كل فتح لموظف للبطاقة الطبية لطفلها، باسم وسبب.",
   "The console is the working place for medical staff": "لوحة التحكم هي مكان عمل الطاقم الطبي",
   "Families see every open in the app": "ترى العائلات كل فتح في التطبيق",
   "Nothing medical appears in a notification": "لا شيء طبي يظهر في إشعار",
@@ -498,7 +498,7 @@ export const STRINGS: Record<string, string> = {
     "يرى أولياء الأمور الإصابة ومرحلة العودة إلى اللعب والقيد، ويوافقون على كل عودة في تطبيق العائلة. وتبقى الملاحظات السريرية لدى الطاقم الطبي.",
   "Where is the data stored?": "أين تُخزَّن البيانات؟",
   "Personal data, health records included, is hosted on Google Cloud in Doha, Qatar. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.":
-    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، على Google Cloud في الدوحة، قطر. ولا تُرسَل السجلات الصحية إلى Academorix AI أبداً، فلا ينطبق عليها استثناؤه الوحيد، وهو المعالجة في الاتحاد الأوروبي أو الولايات المتحدة.",
+    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، على Google Cloud في الدوحة، قطر. ولا تُرسَل السجلات الصحية إلى ذكاء أكاديموريكس أبداً، فلا ينطبق عليها استثناؤه الوحيد، وهو المعالجة في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Show your medical team": "اعرض على فريقك الطبي",
   "We walk your medical staff through a profile, a clearance and a return to play on a practice academy.":
     "نأخذ طاقمك الطبي في جولة على ملف طبي وتصريح وعودة إلى اللعب في أكاديمية تدريبية.",
@@ -577,7 +577,7 @@ export const STRINGS: Record<string, string> = {
   "Consent centre": "مركز الموافقات",
   "Your yes and no, in one place": "موافقتك ورفضك، في مكان واحد",
   "Photos, marketing, medical sharing and Academorix AI each have their own switch. Change one and the academy's system follows at once, with a record of who answered and when.":
-    "للصور والتسويق والمشاركة الطبية وAcademorix AI مفتاح لكل منها. غيّر أحدها فيتبعك نظام الأكاديمية فوراً، مع سجل بمن أجاب ومتى.",
+    "للصور والتسويق والمشاركة الطبية وذكاء أكاديموريكس مفتاح لكل منها. غيّر أحدها فيتبعك نظام الأكاديمية فوراً، مع سجل بمن أجاب ومتى.",
   "No photo consent: your child is blurred in team photos":
     "دون موافقة على الصور: يظهر طفلك مموّهاً في صور الفريق",
   "No marketing to children, ever; offers go only to adults who said yes":
@@ -587,7 +587,7 @@ export const STRINGS: Record<string, string> = {
   "Every yes and no in one place, with who answered and when.":
     "كل موافقة ورفض في مكان واحد، مع من أجاب ومتى.",
   "The family app's consent centre for one child: photos off, marketing off, medical sharing on, Academorix AI not given, and registration consents with who answered and when.":
-    "مركز الموافقات في تطبيق العائلة لطفل واحد: الصور متوقفة، والتسويق متوقف، والمشاركة الطبية مفعّلة، وAcademorix AI لم تُمنح، وموافقات التسجيل مع من أجاب ومتى.",
+    "مركز الموافقات في تطبيق العائلة لطفل واحد: الصور متوقفة، والتسويق متوقف، والمشاركة الطبية مفعّلة، وذكاء أكاديموريكس لم تُمنح، وموافقات التسجيل مع من أجاب ومتى.",
   "Photos of Zayd: off until you say yes": "صور زيد: متوقفة حتى توافق",
   "Also in the family app": "في تطبيق العائلة أيضاً",
   "Everything else the week needs": "كل ما يحتاجه الأسبوع",
@@ -623,7 +623,7 @@ export const STRINGS: Record<string, string> = {
     "أنت، والطاقم الطبي في الأكاديمية، ومدرّب طفلك أثناء مناوبته في حصة مع طفلك، من 30 دقيقة قبلها إلى 30 دقيقة بعدها. كل فتح يُسجَّل ويُعرض لك في التطبيق. ولا ترى العائلات تفاصيل أطفال آخرين أبداً.",
   "Where is our data kept?": "أين تُحفظ بياناتنا؟",
   "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو Academorix AI: إذا فعّلته أكاديميتك ومنحت موافقتك لطفلك، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو ذكاء أكاديموريكس: إذا فعّلته أكاديميتك ومنحت موافقتك لطفلك، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Athletes follow their own card, rated from real assessments, set goals with their coach and see their week, with accounts their academy turns on and a guardian in the loop for younger athletes.":
     "يتابع الرياضيون بطاقتهم الخاصة المقيَّمة من اختبارات حقيقية، ويضعون الأهداف مع مدرّبهم ويرون أسبوعهم، بحسابات تفعّلها أكاديميتهم، ومعهم وليّ أمر للأصغر سناً.",
   "Feedback you can finally see: your own card, rated from real assessments. Goals you set with your coach. Your week in one calendar. Your academy turns athlete accounts on, and a guardian stays in the loop for younger athletes.":
@@ -688,7 +688,7 @@ export const STRINGS: Record<string, string> = {
   "Most improved, October: it stays on your record": "الأكثر تحسناً في أكتوبر: يبقى في سجلك",
   "Your card is in your pocket": "بطاقتك في جيبك",
   "Athlete accounts use the same Academorix app as your family. Your academy turns them on, a guardian sets up athletes under 13, and the app is free for athletes.":
-    "تستخدم حسابات الرياضيين تطبيق Academorix نفسه الذي تستخدمه عائلتك. تفعّلها أكاديميتك، ويُنشئ وليّ الأمر حساب من هم دون 13 عاماً، والتطبيق مجاني للرياضيين.",
+    "تستخدم حسابات الرياضيين تطبيق أكاديموريكس نفسه الذي تستخدمه عائلتك. تفعّلها أكاديميتك، ويُنشئ وليّ الأمر حساب من هم دون 13 عاماً، والتطبيق مجاني للرياضيين.",
   "Your card, goals and week in one app": "بطاقتك وأهدافك وأسبوعك في تطبيق واحد",
   "Awards and certificates stay on your record": "الجوائز والشهادات تبقى في سجلك",
   "Accounts for under-13s are managed by a guardian": "حسابات من هم دون 13 عاماً يديرها وليّ الأمر",
@@ -721,7 +721,7 @@ export const STRINGS: Record<string, string> = {
   "Wearable data needs a yes": "بيانات الأجهزة القابلة للارتداء تحتاج إلى موافقة",
   "Footbar data for football reaches the card only with guardian consent, and only after your coach approves it.":
     "تصل بيانات Footbar لكرة القدم إلى البطاقة بموافقة وليّ الأمر فقط، وبعد أن يعتمدها مدرّبك.",
-  "How Academorix protects children": "كيف تحمي Academorix الأطفال",
+  "How Academorix protects children": "كيف تحمي أكاديموريكس الأطفال",
   You: "أنت",
   "Your card, goals, notes and record.": "بطاقتك وأهدافك وملاحظاتك وسجلك.",
   "Full view": "عرض كامل",
@@ -853,7 +853,7 @@ export const STRINGS: Record<string, string> = {
     "قدّم الرياضة المدرسية بشروط المدرسة: جداول تتبع الفصل الدراسي وإجازاته، وأندية تدفع العائلات رسومها في التطبيق، وكل مدرّب في المدرسة مفحوص.",
   "Clubs that ignore half-term and a bursar chasing parents for payments. For providers who coach in schools, and schools that run their own programmes: sessions follow the term and its breaks, families pay for clubs in the app, and every coach on site is checked.":
     "أندية تتجاهل إجازة منتصف الفصل، ومحاسب يلاحق أولياء الأمور للدفع. لمن يدرّبون في المدارس، وللمدارس التي تدير برامجها: الحصص تتبع الفصل الدراسي وإجازاته، وتدفع العائلات رسوم الأندية في التطبيق، وكل مدرّب في المدرسة مفحوص.",
-  "How schools buy Academorix": "كيف تشتري المدارس Academorix",
+  "How schools buy Academorix": "كيف تشتري المدارس أكاديموريكس",
   "The week calendar for all branches: sessions by day and venue, with a pitch clash marked on Friday.":
     "تقويم الأسبوع لكل الفروع: الحصص حسب اليوم والمكان، مع تعارض في الملعب معلَّم يوم الجمعة.",
   "An invoice to the school for after-school volleyball, term 2: 19 sessions with 4 skipped for the mid-term break, due on 30 November. Coming":
@@ -958,7 +958,7 @@ export const STRINGS: Record<string, string> = {
   "Invoices and payments sent to your accounting software, through the Apps catalogue.":
     "فواتير ومدفوعات تُرسَل إلى برنامج المحاسبة لديك، عبر كتالوج التطبيقات.",
   "Families pay for after-school clubs in the app today. Billing curriculum sessions to the school, with its purchase order, is coming. Until then, the school can be invoiced outside Academorix.":
-    "تدفع العائلات رسوم أندية ما بعد الدوام في التطبيق اليوم. وفوترة حصص المنهج على المدرسة مع أمر الشراء قادمة. وحتى ذلك الحين، يمكن فوترة المدرسة خارج Academorix.",
+    "تدفع العائلات رسوم أندية ما بعد الدوام في التطبيق اليوم. وفوترة حصص المنهج على المدرسة مع أمر الشراء قادمة. وحتى ذلك الحين، يمكن فوترة المدرسة خارج أكاديموريكس.",
   "Attendance reports are ready to export for the school. A school contact can also be given read-only access to their own timetable and registers.":
     "تقارير الحضور جاهزة للتصدير للمدرسة. ويمكن أيضاً منح جهة اتصال في المدرسة وصولاً للقراءة فقط إلى جدولها وسجلاتها.",
   "We coach in several schools with different term dates.":
@@ -967,7 +967,7 @@ export const STRINGS: Record<string, string> = {
     "تحتفظ كل مدرسة بفصولها وإجازاتها، ويرى كل مدرّب المدارس والفصول التي يقدّمها فقط.",
   "Where is pupil data stored?": "أين تُخزَّن بيانات التلاميذ؟",
   "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو Academorix AI: عندما تفعّله الأكاديمية، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو ذكاء أكاديموريكس: عندما تفعّله الأكاديمية، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Run a swim school: lanes and sets by level, personal best times from every gala and level badges families can follow.":
     "أدِر مدرسة سباحة: مسارات ومجموعات حسب المستوى، وأفضل الأوقات الشخصية من كل بطولة، وشارات مستويات تتابعها العائلات.",
   "A laminated lane plan that's wrong by week three. Plan the pool by lane and level, record times from every gala, and sign off skills so families see the next badge coming.":

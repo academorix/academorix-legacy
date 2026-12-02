@@ -9,7 +9,7 @@ import { Clock } from "@gravity-ui/icons";
 import { ChoiceCards, type ChoiceCardOption } from "@/components/platform/choice-cards";
 import { DataRegionFlag } from "@/components/platform/data-region";
 import { StatusChip } from "@/components/platform/status";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 
 /*
  * Sign-up: "Where should your academy's data be stored?" (ADR 0046 Phase 0, flag
@@ -34,6 +34,7 @@ export function RegionChoice({
   onChange: (v: DataRegionId) => void;
 }) {
   const { t, locale } = useI18n();
+  const tn = useTn();
   const regions = shownDataRegions();
   const soon = regions.filter((r) => r.status === "coming_soon");
   const options: ChoiceCardOption<DataRegionId>[] = regions.map((r) => {
@@ -69,7 +70,7 @@ export function RegionChoice({
         value={value}
         onChange={onChange}
       />
-      <p className="type-caption text-muted">{t("console.signup.academy.regionHint")}</p>
+      <p className="type-caption text-muted">{tn("console.signup.academy.regionHint")}</p>
       {soon.map((r) => (
         <p key={r.id} className="type-caption text-muted">
           {t("console.signup.academy.regionSoonNote", { region: dataRegionName(r, locale) })}

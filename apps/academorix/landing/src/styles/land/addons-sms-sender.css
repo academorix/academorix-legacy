@@ -863,7 +863,10 @@
 .ao-es-hero .ao-hero-copy {
   display: contents;
 }
-.ao-es-hero > * {
+/* every child of the hero but the page navigation: an unlayered `position: relative` here beat the
+   bar's layered `position: fixed`, so the bar sat in the hero's flow, over the back link and the
+   add-on chip, instead of pinning under the header (ACA-2816) */
+.ao-es-hero > :not(.ao-subnav) {
   position: relative;
   z-index: 1;
 }

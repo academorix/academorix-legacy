@@ -18,15 +18,15 @@ export const STRINGS: Record<string, string> = {
   "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic or Twilio account is free.":
     "ابدأ بالخطة المناسبة اليوم، وأضف ما تستخدمه فقط. كل ربط بحسابك الخاص في Stripe أو Unifonic أو Twilio مجاني.",
   "A public site made from your own teams, times, branches and fees: a change in Academorix reaches the page, and a trial request lands in Enrolment. Free on every plan.":
-    "موقع عام يُبنى من فرقك ومواعيدك وفروعك ورسومك: أي تعديل في Academorix يصل إلى الصفحة، وطلب التجربة يصل إلى التسجيل. مجاني في كل الخطط.",
+    "موقع عام يُبنى من فرقك ومواعيدك وفروعك ورسومك: أي تعديل في أكاديموريكس يصل إلى الصفحة، وطلب التجربة يصل إلى التسجيل. مجاني في كل الخطط.",
   "Last term's times are still on your website": "مواعيد الفصل الماضي ما زالت على موقعك",
   "Enquiries go nowhere and nobody has time to edit the page. Every academy on Academorix gets a public site made from its own teams, times, branches and fees, so a change in Academorix reaches the page, and a trial request lands in Enrolment.":
-    "الاستفسارات تضيع ولا أحد يجد وقتاً لتحديث الصفحة. كل أكاديمية على Academorix تحصل على موقع عام يُبنى من فرقها ومواعيدها وفروعها ورسومها، فأي تعديل في Academorix يصل إلى الصفحة، وطلب التجربة يصل إلى التسجيل.",
+    "الاستفسارات تضيع ولا أحد يجد وقتاً لتحديث الصفحة. كل أكاديمية على أكاديموريكس تحصل على موقع عام يُبنى من فرقها ومواعيدها وفروعها ورسومها، فأي تعديل في أكاديموريكس يصل إلى الصفحة، وطلب التجربة يصل إلى التسجيل.",
   "See the editor": "شاهد المحرر",
   "Free on every plan, signed “Sites by Academorix” in the footer. The editor and widgets follow launch.":
-    "مجاني في كل الخطط، وفي التذييل عبارة «Sites by Academorix». المحرر والأدوات المضمنة تأتي بعد الإطلاق.",
+    "مجاني في كل الخطط، وفي التذييل عبارة «Sites by أكاديموريكس». المحرر والأدوات المضمنة تأتي بعد الإطلاق.",
   "Free on every plan, signed “Sites by Academorix” in the footer.":
-    "مجاني في كل الخطط، وفي التذييل عبارة «Sites by Academorix».",
+    "مجاني في كل الخطط، وفي التذييل عبارة «Sites by أكاديموريكس».",
   "Elite Sports Academy's own website in a browser at elitesports.sites.academorix.com, with the home page's sections open in the editor and a template switch between Classic, Bold and Calm":
     "موقع أكاديمية Elite Sports Academy في المتصفح على elitesports.sites.academorix.com، وأقسام الصفحة الرئيسية مفتوحة في المحرر، مع مفتاح للتبديل بين القوالب Classic وBold وCalm",
   "Elite Sports Academy's website with its sections in the editor and the template switch":
@@ -36,7 +36,7 @@ export const STRINGS: Record<string, string> = {
     "البرامج والجدول والفروع والرسوم والمدربون تُبنى تلقائياً من الجدولة والتسجيل. غيّر موعداً مرة واحدة وتتبعه الصفحة، فلا يصبح الموقع مهمة إضافية.",
   "Programme cards from your records": "بطاقات برامج من سجلاتك",
   "Ages, times, place, fee and places left, read from the teams you already run in Academorix.":
-    "الأعمار والمواعيد والمكان والرسوم والمقاعد المتبقية، تُقرأ من الفرق التي تديرها أصلاً في Academorix.",
+    "الأعمار والمواعيد والمكان والرسوم والمقاعد المتبقية، تُقرأ من الفرق التي تديرها أصلاً في أكاديموريكس.",
   "Programme cards from the academy's own records on its website":
     "بطاقات البرامج من سجلات الأكاديمية على موقعها",
   "A timetable that is always this term's": "جدول يطابق الفصل الحالي دائماً",
@@ -239,7 +239,7 @@ export const STRINGS: Record<string, string> = {
     "حملة عرض الفصل الخريفي بجمهورها وعدد الموافقات، والرسالة على هاتف",
   "Campaigns that respect a yes": "حملات تحترم الموافقة",
   "Build an audience from your own records, write the message once for each channel and send it. Academorix leaves out anyone under 18 and anyone without a yes on that channel, and every message carries its own way out.":
-    "ابنِ جمهوراً من سجلاتك، واكتب الرسالة مرة واحدة لكل قناة ثم أرسلها. تستبعد Academorix كل من هو دون 18 وكل من لم يوافق على تلك القناة، وكل رسالة تحمل طريقة إلغاء الاشتراك.",
+    "ابنِ جمهوراً من سجلاتك، واكتب الرسالة مرة واحدة لكل قناة ثم أرسلها. تستبعد أكاديموريكس كل من هو دون 18 وكل من لم يوافق على تلك القناة، وكل رسالة تحمل طريقة إلغاء الاشتراك.",
   "Audiences from your own records": "جماهير من سجلاتك أنت",
   "Teams, branches, ages and programmes in. People under 18 and anyone without a yes are never counted.":
     "الفرق والفروع والأعمار والبرامج تدخل، ومن هم دون 18 ومن لم يوافقوا لا يُحتسبون أبداً.",
@@ -260,9 +260,9 @@ export const STRINGS: Record<string, string> = {
   "The pain": "المشكلة",
   "A coach texts a promotion from a personal phone to everyone in the group. A parent who never agreed complains, and nobody can show who said yes.":
     "يرسل مدرب عرضاً من هاتفه الشخصي إلى كل أفراد المجموعة. يشتكي ولي أمر لم يوافق قط، ولا أحد يستطيع إثبات من قال نعم.",
-  "What Academorix provides": "ما تقدمه Academorix",
+  "What Academorix provides": "ما تقدمه أكاديموريكس",
   "Academorix keeps one ledger of every yes and no, checks it when you build the audience and again when the message sends, and holds large sends for a second person.":
-    "تحتفظ Academorix بسجل واحد لكل موافقة ورفض، وتفحصه حين تبني الجمهور ومرة أخرى حين تُرسل الرسالة، وتوقف الحملات الكبيرة حتى يعتمدها شخص ثانٍ.",
+    "تحتفظ أكاديموريكس بسجل واحد لكل موافقة ورفض، وتفحصه حين تبني الجمهور ومرة أخرى حين تُرسل الرسالة، وتوقف الحملات الكبيرة حتى يعتمدها شخص ثانٍ.",
   "Never sent to a child, whatever the filter": "لا تُرسل أبداً إلى طفل، مهما كان المرشّح",
   "An imported list is not a yes until the person confirms":
     "القائمة المستوردة ليست موافقة حتى يؤكد الشخص",
@@ -327,7 +327,7 @@ export const STRINGS: Record<string, string> = {
     "يُرسل البريد والجوال كقيم مشفّرة باتجاه واحد، لمن وافقوا فقط، ولا يُرسل أبداً لرياضي دون 18",
   "Left-out people are counted": "المستبعدون يُحتسبون",
   "You see how many were left out and why before anything leaves Academorix":
-    "ترى كم شخصاً استُبعد ولماذا قبل أن يغادر أي شيء Academorix",
+    "ترى كم شخصاً استُبعد ولماذا قبل أن يغادر أي شيء أكاديموريكس",
   // The Ads connector is off sale until it connects something (CTO 28 Nov): Coming, future tense.
   "Coming. Ad results beside your own numbers, with only families who said yes to ads in an audience. We are building it and have no date to share yet.":
     "قريباً. نتائج الإعلانات بجانب أرقامك، مع إدخال الأسر التي وافقت على الإعلانات فقط في أي جمهور. نعمل على إنجازه، ولا يوجد موعد نعلنه بعد.",
@@ -338,7 +338,7 @@ export const STRINGS: Record<string, string> = {
     "سيُرسل البريد والجوال كقيم مشفّرة باتجاه واحد، لمن وافقوا فقط، ولن يُرسل أبداً لرياضي دون 18",
   "Left-out people will be counted": "سيُحتسب المستبعدون",
   "You will see how many were left out and why before anything leaves Academorix":
-    "سترى كم شخصاً استُبعد ولماذا قبل أن يغادر أي شيء Academorix",
+    "سترى كم شخصاً استُبعد ولماذا قبل أن يغادر أي شيء أكاديموريكس",
   "Audiences and lead forms from one place, when the Ads connector opens":
     "جماهير ونماذج عملاء محتملين من مكان واحد، حين يُفتح موصّل الإعلانات",
   "Which campaign filled the trial": "أي حملة ملأت التجربة",
@@ -529,20 +529,20 @@ export const STRINGS: Record<string, string> = {
   "We show you the dashboards on a practice academy set up with your sports, then answer your questions.":
     "نعرض لك اللوحات على أكاديمية تجريبية مُعدّة برياضاتك، ثم نجيب عن أسئلتك.",
   "Apps is the store inside your console: switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in AED.":
-    "Apps هو المتجر داخل لوحة التحكم: فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة Academorix التي تتلقاها أصلاً، بسعر واحد وبالدرهم.",
+    "Apps هو المتجر داخل لوحة التحكم: فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة أكاديموريكس التي تتلقاها أصلاً، بسعر واحد وبالدرهم.",
   "Apps and add-ons": "التطبيقات والإضافات",
   "One store, one bill": "متجر واحد، وفاتورة واحدة",
   "Every extra tool is another login and another bill":
     "كل أداة إضافية تعني تسجيل دخول آخر وفاتورة أخرى",
   "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in AED.":
-    "Apps هو المتجر داخل لوحة التحكم. فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة Academorix التي تتلقاها أصلاً، بسعر واحد وبالدرهم.",
+    "Apps هو المتجر داخل لوحة التحكم. فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة أكاديموريكس التي تتلقاها أصلاً، بسعر واحد وبالدرهم.",
   "See every price": "شاهد كل الأسعار",
   "The store front is coming. Connections to Stripe, your own Unifonic or Twilio account and your own WhatsApp account work today, free.":
     "واجهة المتجر قادمة. أما الربط مع Stripe وحسابك الخاص في Unifonic أو Twilio وحسابك الخاص في WhatsApp فيعمل اليوم، مجاناً.",
   "The Apps shelf: add-ons with a switch and a price each, and the line each one adds to the Academorix invoice":
-    "رف Apps: إضافات بمفتاح وسعر لكل منها، والسطر الذي تضيفه كل إضافة إلى فاتورة Academorix",
+    "رف Apps: إضافات بمفتاح وسعر لكل منها، والسطر الذي تضيفه كل إضافة إلى فاتورة أكاديموريكس",
   "The Apps shelf with three add-ons and the lines they add to the Academorix invoice":
-    "رف Apps بثلاث إضافات والسطور التي تضيفها إلى فاتورة Academorix",
+    "رف Apps بثلاث إضافات والسطور التي تضيفها إلى فاتورة أكاديموريكس",
   "The Apps store front in the console: categories, a recommended app and the apps the academy already uses. Coming":
     "واجهة متجر Apps في لوحة التحكم: فئات وتطبيق موصى به والتطبيقات التي تستخدمها الأكاديمية أصلاً. قريباً",
   "The Apps store front in the console: categories, a recommended app and the apps the academy already uses":
@@ -561,7 +561,7 @@ export const STRINGS: Record<string, string> = {
     "واجهة متجر Apps بفئاتها وبعض التطبيقات",
   "Pick the service, keep the app": "اختر الخدمة، وأبقِ التطبيق",
   "Text messages is one app. Send through Academorix's account, or connect your own Unifonic or Twilio account and families see your name as the sender.":
-    "الرسائل النصية تطبيق واحد. أرسل عبر حساب Academorix، أو اربط حسابك الخاص في Unifonic أو Twilio فتراك الأسر باسمك مرسلاً.",
+    "الرسائل النصية تطبيق واحد. أرسل عبر حساب أكاديموريكس، أو اربط حسابك الخاص في Unifonic أو Twilio فتراك الأسر باسمك مرسلاً.",
   "Text messages shown as one app with three services to choose from":
     "الرسائل النصية كتطبيق واحد بثلاث خدمات للاختيار",
   "Staff ask, an owner decides": "الموظف يطلب، والمالك يقرر",
@@ -581,7 +581,7 @@ export const STRINGS: Record<string, string> = {
   "Your site and sign-up on your own address. A month":
     "موقعك وصفحة التسجيل على عنوانك الخاص. شهرياً",
 
-  "No Powered by Academorix, your own fonts": "بدون «Powered by Academorix»، وخطوطك الخاصة",
+  "No Powered by Academorix, your own fonts": "بدون «Powered by أكاديموريكس»، وخطوطك الخاصة",
   not_sold: "not_sold",
   "Not sold": "غير مباع",
 
@@ -596,7 +596,7 @@ export const STRINGS: Record<string, string> = {
     "رسوم إعداد {{price:addon.branded_app.business.setup}} مرة واحدة",
   "Reach families": "صل إلى الأسر",
   "Own WhatsApp number": "رقم WhatsApp خاص بك",
-  "On Academorix's WhatsApp account": "على حساب WhatsApp الخاص بـ Academorix",
+  "On Academorix's WhatsApp account": "على حساب WhatsApp الخاص بأكاديموريكس",
 
   "500 minutes stored, 10,000 delivered": "500 دقيقة مخزنة و10,000 مُسلَّمة",
 
@@ -790,15 +790,15 @@ export const STRINGS: Record<string, string> = {
   "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic, Twilio or WhatsApp account is free.":
     "ابدأ بالخطة المناسبة اليوم، وأضف ما تستخدمه فقط. كل ربط بحسابك الخاص في Stripe أو Unifonic أو Twilio أو WhatsApp مجاني.",
   "Send the roster you already have: Academorix checks every row first, your staff set up in a quiet academy with a practice copy to try, and families hear nothing until you go live.":
-    "أرسل قائمة اللاعبين التي لديك: تفحص Academorix كل صف أولاً، ويُعدّ فريقك الأكاديمية بهدوء مع نسخة تجريبية للتجربة، ولا تسمع الأسر شيئاً حتى تنطلق.",
+    "أرسل قائمة اللاعبين التي لديك: تفحص أكاديموريكس كل صف أولاً، ويُعدّ فريقك الأكاديمية بهدوء مع نسخة تجريبية للتجربة، ولا تسمع الأسر شيئاً حتى تنطلق.",
   "Leave the spreadsheet. Keep every row.": "اترك الجدول، واحتفظ بكل صف.",
   "Send the roster you already have. Academorix checks every row first, shows what needs a fix and adds nothing until it is right. Your staff set up in a quiet academy, and families hear nothing until you go live.":
-    "أرسل قائمة اللاعبين التي لديك. تفحص Academorix كل صف أولاً، وتعرض ما يحتاج إلى إصلاح ولا تضيف شيئاً حتى يصبح صحيحاً. ويُعدّ فريقك الأكاديمية بهدوء، ولا تسمع الأسر شيئاً حتى تنطلق.",
+    "أرسل قائمة اللاعبين التي لديك. تفحص أكاديموريكس كل صف أولاً، وتعرض ما يحتاج إلى إصلاح ولا تضيف شيئاً حتى يصبح صحيحاً. ويُعدّ فريقك الأكاديمية بهدوء، ولا تسمع الأسر شيئاً حتى تنطلق.",
   "The trial runs on Pro and needs no card.": "التجربة تعمل على الخطة الاحترافية ولا تحتاج بطاقة.",
   "A spreadsheet of 148 rows turning into the roster: columns matched to Academorix fields, each marked matched or check, and 145 athletes added with their guardians linked while one row waits for a fix":
-    "جدول من 148 صفاً يتحول إلى القائمة: أعمدة مطابقة لحقول Academorix، كل منها معلَّم بمطابق أو للتحقق، وإضافة 145 لاعباً مع ربط أولياء أمورهم بينما ينتظر صف واحد إصلاحاً",
+    "جدول من 148 صفاً يتحول إلى القائمة: أعمدة مطابقة لحقول أكاديموريكس، كل منها معلَّم بمطابق أو للتحقق، وإضافة 145 لاعباً مع ربط أولياء أمورهم بينما ينتظر صف واحد إصلاحاً",
   "Columns of athletes-november.xlsx matched to Academorix fields, checked before anything is saved":
-    "أعمدة الملف athletes-november.xlsx مطابقة لحقول Academorix، وتُفحص قبل حفظ أي شيء",
+    "أعمدة الملف athletes-november.xlsx مطابقة لحقول أكاديموريكس، وتُفحص قبل حفظ أي شيء",
   "Checked first": "يُفحص أولاً",
   "A dry run lists every problem per row. Nothing is added until the file is right.":
     "تعرض التجربة الجافة كل مشكلة في كل صف. ولا يُضاف شيء حتى يصبح الملف صحيحاً.",
@@ -1058,7 +1058,7 @@ export const STRINGS: Record<string, string> = {
   "Price shown at checkout on Starter and Pro, included on Business and Enterprise.":
     "السعر يظهر عند الدفع في خطتي البداية والاحترافية، ومشمول في الأعمال والمؤسسات.",
   "Fatima choosing size 10-11 of the U10 Boys match shirt for Zayd on the academy's product page in the family app, signed Shop by Academorix, while the stock for that size at the Downtown Sports Park desk goes from 6 to 5 and the shirt is held for order KO-0112":
-    "Fatima تختار المقاس 10-11 من قميص المباراة لفريق U10 Boys لابنها Zayd في صفحة المنتج بتطبيق الأسرة، ويحمل توقيع Shop by Academorix، بينما ينخفض مخزون هذا المقاس في مكتب Downtown Sports Park من 6 إلى 5 ويُحجز القميص للطلب KO-0112",
+    "Fatima تختار المقاس 10-11 من قميص المباراة لفريق U10 Boys لابنها Zayd في صفحة المنتج بتطبيق الأسرة، ويحمل توقيع Shop by أكاديموريكس، بينما ينخفض مخزون هذا المقاس في مكتب Downtown Sports Park من 6 إلى 5 ويُحجز القميص للطلب KO-0112",
   "A family choosing a size on the academy's product page while the stock for that size goes down by one":
     "أسرة تختار مقاساً في صفحة منتج الأكاديمية بينما ينقص مخزون هذا المقاس واحداً",
   "One catalogue for every door": "كتالوج واحد لكل الأبواب",
@@ -1139,7 +1139,7 @@ export const STRINGS: Record<string, string> = {
     "الرئيسية في تطبيق الأسرة بعد الموافقة على تسجيل: تحتاج Lina إلى زي الكرة الطائرة لفريق U12 Girls، يُضاف بضغطة واحدة",
   "In the app, on your website and at the desk": "في التطبيق وعلى موقعك وفي المكتب",
   "Families shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors buy on your academy's website. The desk sells from the till. One catalogue and one stock behind all three.":
-    "تتسوق الأسر في تطبيق Academorix وتدفع برصيد المحفظة أولاً ثم بالبطاقة، أو تضيفه إلى فاتورتها التالية. ويشتري الزوار من موقع أكاديميتك. ويبيع المكتب من الصندوق. كتالوج واحد ومخزون واحد خلف الثلاثة.",
+    "تتسوق الأسر في تطبيق أكاديموريكس وتدفع برصيد المحفظة أولاً ثم بالبطاقة، أو تضيفه إلى فاتورتها التالية. ويشتري الزوار من موقع أكاديميتك. ويبيع المكتب من الصندوق. كتالوج واحد ومخزون واحد خلف الثلاثة.",
   "In the family app": "في تطبيق العائلة",
   "What each child needs comes first, then the collections.":
     "ما يحتاجه كل طفل يأتي أولاً، ثم المجموعات.",
@@ -1211,7 +1211,7 @@ export const STRINGS: Record<string, string> = {
   // ACA-2608: the Apps page as a short overview (board AppsStoreLanding) and the Product menu's store link.
   "Add what you need, on one bill": "أضف ما تحتاجه، على فاتورة واحدة",
   "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in {{currency}}.":
-    "Apps هو المتجر داخل لوحة التحكم. فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة Academorix التي تتلقاها أصلاً، بسعر واحد بـ {{currency}}.",
+    "Apps هو المتجر داخل لوحة التحكم. فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة أكاديموريكس التي تتلقاها أصلاً، بسعر واحد بـ {{currency}}.",
   "Open the Apps store": "افتح متجر التطبيقات",
   "Priced once, in {{currency}}": "سعر واحد بـ {{currency}}",
   "Your add-ons, a month on {plan}": "إضافاتك، شهرياً على خطة {plan}",

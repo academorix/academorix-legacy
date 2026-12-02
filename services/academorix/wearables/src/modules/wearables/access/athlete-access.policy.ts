@@ -64,11 +64,27 @@ export function setRelationsForTests(f: ((a: AuthData) => Relations) | null) {
 export async function relationsOf(a: AuthData): Promise<Relations> {
   if (relationsOverride) return relationsOverride(a);
   try {
-    const r = await people.relationships();
-    return { childIds: r.childIds, athleteId: r.athleteId };
+    return await relationsOrThrow(a);
   } catch {
     return {};
   }
+}
+
+/**
+ * The caller's relationships, or a throw when people does not answer: for a check that must fail
+ * closed when it can't tell whether the caller is the athlete themself (the Footbar consent, main
+ * hotfix #4 h5).
+ */
+export async function relationsOrThrow(a: AuthData): Promise<Relations> {
+  if (relationsOverride) return relationsOverride(a);
+  const r = await people.relationships();
+  return { childIds: r.childIds, athleteId: r.athleteId };
+}
+
+/** The paths a permission is checked on: the active placements', else every placement's. */
+function checkedPaths(access: AthleteAccess): string[] {
+  const active = access.placements.filter((p) => p.active);
+  return (active.length ? active : access.placements).map((p) => p.scopePath);
 }
 
 /** Whether the caller holds `permission` on this athlete (any of their placements). */
@@ -79,8 +95,7 @@ export async function allowedForAthlete(
 ): Promise<boolean> {
   // No placement in this tenant ⇒ we don't know the athlete here (another tenant's, or none).
   if (!access.placements.length) return false;
-  const active = access.placements.filter((p) => p.active);
-  const paths = (active.length ? active : access.placements).map((p) => p.scopePath);
+  const paths = checkedPaths(access);
   // Unconditional on a covering path (owner, admin, a manager's branch grant).
   if (paths.some((p) => can(a, permission, p))) return true;
   const rel = await relationsOf(a);

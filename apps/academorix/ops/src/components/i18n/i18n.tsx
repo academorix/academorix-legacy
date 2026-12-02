@@ -5,6 +5,7 @@ import {
 } from "@academorix/i18n/definitions";
 import en from "@academorix/i18n/locales/en.json";
 import { createI18nHooks, I18nProvider } from "@academorix/i18n/react";
+import { markFallbackWeb } from "@academorix/i18n/web/fallback";
 import { createWebSafeStore } from "@academorix/logic/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
@@ -32,7 +33,14 @@ export const OPS_LOCALES = [
   "tr",
 ] as const satisfies readonly AcademorixLocale[];
 
-export const { useI18n, useT } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+/**
+ * `useTn` / `<T>`: a key's text as a node, marked `<bdi lang="en" dir="ltr">` when it shows the
+ * approved English a catalogue leaves out (legal and consent texts, `legal-fallback.keys`; ACA-3020).
+ */
+export const { useI18n, useT, useTn, T } = createI18nHooks<
+  AcademorixMessageKey,
+  AcademorixLocale
+>();
 
 const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
   ar: () => import("@academorix/i18n/locales/ar.json").then((m) => m.default),
@@ -81,6 +89,7 @@ export function OpsI18n({ children }: { children: ReactNode }) {
       locale={catalogs[locale] ? locale : "en"}
       locales={ACADEMORIX_LOCALES}
       onLocaleChange={setLocale}
+      renderFallback={markFallbackWeb}
     >
       {children}
     </I18nProvider>

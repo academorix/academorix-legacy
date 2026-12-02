@@ -407,15 +407,16 @@ const CARD_LABELS: PlayerCardLabels = {
 /**
  * The cast of the player cards (the Player Card Lab's ten athletes, one per sport; fictional, first
  * names only). The overall, the tier, the stat names and the time format come from the sport
- * registry; these are the values a coach entered. A photo is used with the guardian's consent,
- * otherwise the athlete's own drawn character in the same pose (`/cast`).
+ * registry; these are the values a coach entered. Each athlete is their drawn 3D character
+ * (`/cast/char-*`), never a realistic photo of a child (ACA-2814): one character per name on the
+ * shelf. The cast has eight characters for ten cards, so Adam and Sofia carry none and their cards
+ * show the sport's pictogram instead of another athlete's face.
  */
 const CAST = {
   zayd: {
     key: "zayd",
     sport: "football",
     name: "Zayd",
-    photo: "photo-zayd",
     character: "char-zayd",
     sub: "against U10 · midfield",
     tag: "MID",
@@ -445,7 +446,6 @@ const CAST = {
     key: "noura",
     sport: "basketball",
     name: "Noura",
-    photo: "photo-noura",
     character: "char-noura",
     sub: "against U14 · guard",
     tag: "PG",
@@ -480,7 +480,6 @@ const CAST = {
     key: "adam",
     sport: "tennis",
     name: "Adam",
-    photo: "photo-adam",
     sub: "against U12 · right-handed",
     tag: "RH",
     values: [
@@ -508,7 +507,6 @@ const CAST = {
     key: "layla",
     sport: "volleyball",
     name: "Layla",
-    photo: "photo-layla",
     character: "char-layla",
     sub: "against U12 · setter",
     tag: "SET",
@@ -538,7 +536,7 @@ const CAST = {
     key: "omar",
     sport: "handball",
     name: "Omar",
-    photo: "photo-omar",
+    character: "char-musa",
     sub: "against U14 · left back",
     tag: "LB",
     values: [
@@ -566,7 +564,6 @@ const CAST = {
     key: "sofia",
     sport: "padel",
     name: "Sofia",
-    photo: "photo-sofia",
     sub: "against U12 · right side",
     tag: "RS",
     values: [
@@ -594,7 +591,6 @@ const CAST = {
     key: "lina",
     sport: "swimming",
     name: "Lina",
-    photo: "photo-lina",
     character: "char-lina",
     sub: "50 m freestyle",
     tag: "FREE",
@@ -622,7 +618,6 @@ const CAST = {
     key: "idris",
     sport: "athletics",
     name: "Idris",
-    photo: "photo-idris",
     character: "char-idris",
     sub: "100 m · sprints",
     tag: "SPR",
@@ -650,7 +645,6 @@ const CAST = {
     key: "maya",
     sport: "gymnastics",
     name: "Maya",
-    photo: "photo-maya",
     character: "char-maya",
     sub: "Level 4 · artistic",
     tag: "ART",
@@ -679,7 +673,6 @@ const CAST = {
     key: "hana",
     sport: "karate",
     name: "Hana",
-    photo: "photo-hana",
     character: "char-hana",
     sub: "6th kyu",
     tag: "KYU",

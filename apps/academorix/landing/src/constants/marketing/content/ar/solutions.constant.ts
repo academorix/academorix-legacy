@@ -6,7 +6,7 @@
 export const STRINGS: Record<string, string> = {
   "Every branch, every squad and every dirham in one console.":
     "كل فرع، وكل فريق، وكل درهم في لوحة تحكم واحدة.",
-  "Academorix for academy owners": "Academorix لمالكي الأكاديميات",
+  "Academorix for academy owners": "أكاديموريكس لمالكي الأكاديميات",
   "Run a sports academy from one console: arrears you can act on, capacity by branch, and staff who only see what they should.":
     "أدِر أكاديمية رياضية من لوحة تحكم واحدة: متأخرات تستطيع التصرّف بشأنها، وطاقة استيعابية لكل فرع، وموظفون لا يرون إلا ما يخصّهم.",
   "For academy owners": "لمالكي الأكاديميات",
@@ -21,7 +21,7 @@ export const STRINGS: Record<string, string> = {
   "What changes": "ما الذي يتغيّر",
   "From chasing to deciding": "من الملاحقة إلى اتخاذ القرار",
   Today: "اليوم",
-  "With Academorix": "مع Academorix",
+  "With Academorix": "مع أكاديموريكس",
   "Month-end means exporting bank statements and matching names by hand.":
     "نهاية الشهر تعني تصدير كشوف الحساب البنكية ومطابقة الأسماء يدوياً.",
   "Every invoice is linked to a family and a payment, so arrears are always current.":
@@ -76,7 +76,7 @@ export const STRINGS: Record<string, string> = {
     "نعم. نستورد العائلات والرياضيين والمجموعات من جدول بيانات أثناء الإعداد، وتنتقل الأرصدة المفتوحة كفواتير فلا يضيع شيء.",
   "Where does the money go?": "إلى أين يذهب المال؟",
   "Straight to your academy's Stripe account. Academorix never holds your families' money.":
-    "مباشرة إلى حساب Stripe الخاص بأكاديميتك. لا يحتفظ Academorix بأموال عائلاتك أبداً.",
+    "مباشرة إلى حساب Stripe الخاص بأكاديميتك. لا يحتفظ أكاديموريكس بأموال عائلاتك أبداً.",
   "We have three branches with different prices. Is that a problem?":
     "لدينا ثلاثة فروع بأسعار مختلفة. هل هذه مشكلة؟",
   "No. Prices, terms and policies can be set for the whole academy or per branch, and reports can be read either way.":
@@ -89,7 +89,7 @@ export const STRINGS: Record<string, string> = {
     "جولة مدتها 30 دقيقة بفروعك وأسعارك أنت.",
   "Run the session, not the admin: register, plans and assessments on your phone.":
     "أدِر الحصة، لا الأعمال الإدارية: سجل الحضور والخطط والتقييمات على هاتفك.",
-  "Academorix for coaches": "Academorix للمدرّبين",
+  "Academorix for coaches": "أكاديموريكس للمدرّبين",
   "Take the register offline, record assessments straight onto the athlete's card and plan sessions from the curriculum, all from the coach app.":
     "سجّل الحضور دون اتصال، ودوّن التقييمات مباشرة على بطاقة الرياضي، وخطّط للحصص من المنهج، كل ذلك من تطبيق المدرّب.",
   "Less clipboard, more coaching": "أوراق أقل، وتدريب أكثر",
@@ -161,9 +161,9 @@ export const STRINGS: Record<string, string> = {
   "See features": "اطّلع على الميزات",
   "Every child, one account, safe pickup. Free for families.":
     "كل الأطفال، حساب واحد، استلام آمن. مجاني للعائلات.",
-  "Academorix for families": "Academorix للعائلات",
+  "Academorix for families": "أكاديموريكس للعائلات",
   "One free account for all your children: their week, one-tap replies, safe pickup, progress cards and payments in the Academorix app.":
-    "حساب مجاني واحد لكل أطفالك: أسبوعهم، والرد بلمسة واحدة، والاستلام الآمن، وبطاقات التقدّم، والمدفوعات في تطبيق Academorix.",
+    "حساب مجاني واحد لكل أطفالك: أسبوعهم، والرد بلمسة واحدة، والاستلام الآمن، وبطاقات التقدّم، والمدفوعات في تطبيق أكاديموريكس.",
   "Their whole week, in your pocket": "أسبوعهم كله، في جيبك",
   "Training times, match days, gradings and fees for every child, in one app. Tell the coach who's coming in one tap, and see how they're getting on.":
     "أوقات التدريب وأيام المباريات واختبارات الترقية والرسوم لكل طفل، في تطبيق واحد. أخبر المدرّب بمن سيحضر بلمسة واحدة، وتابِع كيف يتقدّمون.",
@@ -227,12 +227,12 @@ export const STRINGS: Record<string, string> = {
     "تضيفك أكاديميتك كوليّ أمر وترسل دعوة إلى بريدك الإلكتروني أو هاتفك.",
   "Download the app": "حمّل التطبيق",
   "Get Academorix from the App Store or Google Play and sign in with the same email or phone.":
-    "احصل على Academorix من App Store أو Google Play وسجّل الدخول بالبريد الإلكتروني أو الهاتف نفسه.",
+    "احصل على أكاديموريكس من App Store أو Google Play وسجّل الدخول بالبريد الإلكتروني أو الهاتف نفسه.",
   "Reply and relax": "ردّ واسترخِ",
   "Your children, their squads and the week ahead are waiting. Reply to the next session.":
     "أطفالك وفرقهم والأسبوع القادم بانتظارك. ردّ على الحصة التالية.",
   "Academorix is chosen by academies. If yours doesn't use it yet, share this page with them.":
-    "الأكاديميات هي من يختار Academorix. إن لم تكن أكاديميتك تستخدمه بعد، شارك هذه الصفحة معها.",
+    "الأكاديميات هي من يختار أكاديموريكس. إن لم تكن أكاديميتك تستخدمه بعد، شارك هذه الصفحة معها.",
   "Family questions": "أسئلة العائلات",
   "What families ask": "ما تسأله العائلات",
   "Does the app cost anything?": "هل للتطبيق أي تكلفة؟",
@@ -256,11 +256,11 @@ export const STRINGS: Record<string, string> = {
     "نعم، إذا فعّلت أكاديميتك حسابات الرياضيين. يرى الرياضيون جدولهم، ويردّون بأنفسهم، ويتابعون تقدّمهم.",
   "Want it at your academy?": "تريده في أكاديميتك؟",
   "Academorix is chosen by academies. Share this page with yours, or ask them to book a demo.":
-    "الأكاديميات هي من يختار Academorix. شارك هذه الصفحة مع أكاديميتك، أو اطلب منها حجز عرض توضيحي.",
+    "الأكاديميات هي من يختار أكاديموريكس. شارك هذه الصفحة مع أكاديميتك، أو اطلب منها حجز عرض توضيحي.",
   "Read about safety": "اقرأ عن السلامة",
   "Your progress card, your goals and your streak, in your own app.":
     "بطاقة تقدّمك وأهدافك وسلسلة حضورك، في تطبيقك أنت.",
-  "Academorix for athletes": "Academorix للرياضيين",
+  "Academorix for athletes": "أكاديموريكس للرياضيين",
   "Athletes follow their own progress card, set goals with their coach and keep a training streak, with age-appropriate accounts their academy turns on.":
     "يتابع الرياضيون بطاقة تقدّمهم، ويضعون أهدافهم مع مدرّبهم، ويحافظون على سلسلة حضور، بحسابات تناسب أعمارهم تفعّلها أكاديميتهم.",
   "Watch yourself get better": "شاهد نفسك تتحسّن",
@@ -332,7 +332,7 @@ export const STRINGS: Record<string, string> = {
   "See the sports": "شاهد الرياضات",
   "Multi-branch academies with pathways, trials and one set of books.":
     "أكاديميات متعددة الفروع بمسارات وتجارب ودفاتر حسابات موحّدة.",
-  "Academorix for sports academies": "Academorix للأكاديميات الرياضية",
+  "Academorix for sports academies": "أكاديموريكس للأكاديميات الرياضية",
   "Run a multi-branch sports academy: one view of every branch, a player pathway from foundation to elite, and trials that turn into paid enrolments.":
     "أدِر أكاديمية رياضية متعددة الفروع: عرض واحد لكل الفروع، ومسار للاعب من التأسيس حتى النخبة، وتجارب تتحوّل إلى تسجيلات مدفوعة.",
   "For sports academies": "للأكاديميات الرياضية",
@@ -356,7 +356,7 @@ export const STRINGS: Record<string, string> = {
   "Every trial in one list, from request to attended to enrolled and paid.":
     "كل التجارب في قائمة واحدة، من الطلب إلى الحضور إلى التسجيل والدفع.",
   "Top three jobs": "أهم ثلاث مهام",
-  "What academies run on Academorix": "ما تديره الأكاديميات على Academorix",
+  "What academies run on Academorix": "ما تديره الأكاديميات على أكاديموريكس",
   "See every branch at once": "شاهد كل الفروع دفعة واحدة",
   "Athletes, attendance and money collected, side by side for each branch, or filtered to one.":
     "الرياضيون والحضور والمبالغ المحصّلة، جنباً إلى جنب لكل فرع، أو مصفّاة لفرع واحد.",
@@ -383,7 +383,7 @@ export const STRINGS: Record<string, string> = {
   "See where families drop off": "اعرف أين تتوقف العائلات",
   "Console trials funnel from requests to attended, offered and enrolled":
     "مسار التجارب في لوحة التحكم من الطلبات إلى الحضور والعروض والتسجيل",
-  "Buying Academorix": "شراء Academorix",
+  "Buying Academorix": "شراء أكاديموريكس",
   "How academies sign up": "كيف تشترك الأكاديميات",
   "One subscription, all branches": "اشتراك واحد، لكل الفروع",
   "The academy holds the subscription. Branches are added inside it, so there's one contract and one invoice from us.":
@@ -436,7 +436,7 @@ export const STRINGS: Record<string, string> = {
     "سنستعرض فروعك ومسارك وتجاربك في عرض توضيحي.",
   "Squads, fixtures, season memberships and volunteer team managers.":
     "فرق ومباريات وعضويات موسمية ومديرو فرق متطوعون.",
-  "Academorix for sports clubs": "Academorix للأندية الرياضية",
+  "Academorix for sports clubs": "أكاديموريكس للأندية الرياضية",
   "Run a club's squads and fixtures, collect season memberships and give volunteer team managers exactly the access they need.":
     "أدِر فرق النادي ومبارياته، وحصّل العضويات الموسمية، وامنح مديري الفرق المتطوعين الصلاحيات التي يحتاجونها تماماً.",
   "For clubs": "للأندية",
@@ -459,7 +459,7 @@ export const STRINGS: Record<string, string> = {
     "المتطوع يحتاج إلى جدول بيانات النادي كله ليراسل فريقاً واحداً.",
   "Volunteers see their own team only, with safeguarding checks recorded.":
     "المتطوعون يرون فريقهم فقط، مع تسجيل فحوص الحماية.",
-  "What clubs run on Academorix": "ما تديره الأندية على Academorix",
+  "What clubs run on Academorix": "ما تديره الأندية على أكاديموريكس",
   "Run squads and fixtures": "أدِر الفرق والمباريات",
   "Home and away fixtures for every team, with availability from families and the meet time sent once the squad is picked.":
     "مباريات الأرض والخارج لكل فريق، مع جاهزية العائلات، ووقت التجمّع يُرسل بعد اختيار الفريق.",
@@ -532,7 +532,8 @@ export const STRINGS: Record<string, string> = {
     "شاهد المباريات والتجديدات ووصول المتطوعين مُعدّة لناديك.",
   "Term timetables, invoices to the school and multi-coach delivery.":
     "جداول الفصول الدراسية، والفواتير باسم المدرسة، والتدريب بعدة مدرّبين.",
-  "Academorix for schools and school sport providers": "Academorix للمدارس ومقدّمي الرياضة المدرسية",
+  "Academorix for schools and school sport providers":
+    "أكاديموريكس للمدارس ومقدّمي الرياضة المدرسية",
   "Deliver PE and after-school sport to schools: term timetables that skip holidays, invoices to the school, and multi-coach cover with checks recorded.":
     "قدّم التربية البدنية ورياضة ما بعد المدرسة للمدارس: جداول فصول تتجاوز الإجازات، وفواتير باسم المدرسة، وتغطية بعدة مدرّبين مع توثيق الفحوص.",
   "For schools": "للمدارس",
@@ -555,7 +556,7 @@ export const STRINGS: Record<string, string> = {
     "يمرض مدرّب فيُبحث عن بديل بالاتصالات الهاتفية.",
   "Qualified, checked coaches who are free are suggested, and the school is told.":
     "يُقترح مدرّبون مؤهّلون ومفحوصون ومتفرّغون، وتُبلَّغ المدرسة.",
-  "What school programmes run on Academorix": "ما تديره البرامج المدرسية على Academorix",
+  "What school programmes run on Academorix": "ما تديره البرامج المدرسية على أكاديموريكس",
   "Plan the term timetable": "خطّط لجدول الفصل الدراسي",
   "Set the school's term dates once. Weekly PE, swimming and after-school clubs are scheduled around half-term and exam weeks.":
     "حدّد مواعيد الفصل الدراسي للمدرسة مرة واحدة. تُجدوَل التربية البدنية الأسبوعية والسباحة وأندية ما بعد المدرسة حول إجازة منتصف الفصل وأسابيع الاختبارات.",
@@ -635,7 +636,7 @@ export const STRINGS: Record<string, string> = {
     "سنجهّز معك فصلاً دراسياً لمدرسة واحدة في عرض توضيحي.",
   "Lanes and sets, PB times and level badges.":
     "المسارات ومجموعات التدريب والأرقام الشخصية وشارات المستويات.",
-  "Academorix for swim schools": "Academorix لمدارس السباحة",
+  "Academorix for swim schools": "أكاديموريكس لمدارس السباحة",
   "Run a swim school: lanes and sets by level, PB times from every gala and level badges families can follow.":
     "أدِر مدرسة سباحة: مسارات ومجموعات تدريب حسب المستوى، وأرقام شخصية من كل بطولة، وشارات مستويات تتابعها العائلات.",
   "For swim schools": "لمدارس السباحة",
@@ -659,7 +660,7 @@ export const STRINGS: Record<string, string> = {
     "تسأل العائلات كل أسبوع: «متى ستنتقل إلى المستوى التالي؟»",
   "Skills are signed off in the app, so families see exactly what's left for the next level.":
     "المهارات تُعتمد في التطبيق، فترى العائلات بالضبط ما تبقّى للمستوى التالي.",
-  "What swim schools run on Academorix": "ما تديره مدارس السباحة على Academorix",
+  "What swim schools run on Academorix": "ما تديره مدارس السباحة على أكاديموريكس",
   "Plan lanes and sets": "خطّط للمسارات ومجموعات التدريب",
   "Assign each lane a level and a teacher, keep within your ratios and write the set for the squad lanes.":
     "حدّد لكل مسار مستوى ومعلّماً، والتزم بنسبك، واكتب مجموعة التدريب لمسارات الفرق.",
@@ -730,7 +731,7 @@ export const STRINGS: Record<string, string> = {
     "أحضِر مستوياتك وجدولك؛ وسنجهّز خطة مسارات في العرض التوضيحي.",
   "Per-sport programmes, shared venues and one family account.":
     "برامج لكل رياضة، وأماكن مشتركة، وحساب عائلي واحد.",
-  "Academorix for multi-sport centres": "Academorix للمراكز متعددة الرياضات",
+  "Academorix for multi-sport centres": "أكاديموريكس للمراكز متعددة الرياضات",
   "Run football, swimming, tennis and martial arts under one roof: per-sport programmes, shared venues without clashes and one bill per family.":
     "أدِر كرة القدم والسباحة والتنس والفنون القتالية تحت سقف واحد: برامج لكل رياضة، وأماكن مشتركة دون تعارضات، وفاتورة واحدة لكل عائلة.",
   "For multi-sport centres": "للمراكز متعددة الرياضات",
@@ -753,7 +754,7 @@ export const STRINGS: Record<string, string> = {
     "عائلة بثلاثة أطفال تتلقى ثلاث فواتير وثلاثة حسابات دخول.",
   "One account, one bill, and a sibling discount applied automatically.":
     "حساب واحد، وفاتورة واحدة، وخصم للإخوة يُطبَّق تلقائياً.",
-  "What multi-sport centres run on Academorix": "ما تديره المراكز متعددة الرياضات على Academorix",
+  "What multi-sport centres run on Academorix": "ما تديره المراكز متعددة الرياضات على أكاديموريكس",
   "Run a programme per sport": "أدِر برنامجاً لكل رياضة",
   "Football, swimming, tennis and karate each get their own groups, levels and progress card, managed by that sport's head coach.":
     "كرة القدم والسباحة والتنس والكاراتيه، لكلٍّ مجموعاتها ومستوياتها وبطاقة تقدّمها، يديرها المدرّب الرئيسي لتلك الرياضة.",
@@ -819,7 +820,7 @@ export const STRINGS: Record<string, string> = {
     "سنجهّز رياضتين من رياضاتك ومكاناً مشتركاً في العرض التوضيحي.",
   "Class timetables, capacity and waitlists, memberships and passes.":
     "جداول الحصص، والطاقة الاستيعابية وقوائم الانتظار، والعضويات والتذاكر.",
-  "Academorix for gyms and activity centres": "Academorix للصالات ومراكز الأنشطة",
+  "Academorix for gyms and activity centres": "أكاديموريكس للصالات ومراكز الأنشطة",
   "Run kids' and family classes: a bookable timetable, capacity and waitlists that fill themselves, and memberships and class passes checked at the door.":
     "أدِر حصص الأطفال والعائلات: جدول حصص قابل للحجز، وطاقة استيعابية وقوائم انتظار تملأ نفسها، وعضويات وتذاكر حصص تُفحص عند الباب.",
   "For gyms & activity centres": "للصالات ومراكز الأنشطة",
@@ -840,7 +841,7 @@ export const STRINGS: Record<string, string> = {
   "Capacity is set from the coach ratio, and bookings stop when it's reached.":
     "الطاقة الاستيعابية تُحدَّد من نسبة المدرّبين، والحجوزات تتوقف عند بلوغها.",
   "What gyms and activity centres run on Academorix":
-    "ما تديره الصالات ومراكز الأنشطة على Academorix",
+    "ما تديره الصالات ومراكز الأنشطة على أكاديموريكس",
   "Publish a bookable timetable": "انشر جدولاً قابلاً للحجز",
   "Families see today's classes with places left and book in one tap. Full classes offer the waitlist instead.":
     "ترى العائلات حصص اليوم مع المقاعد المتبقية وتحجز بلمسة واحدة. والحصص الممتلئة تعرض قائمة الانتظار بدلاً من ذلك.",

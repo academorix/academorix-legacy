@@ -1,4 +1,5 @@
 import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { withTenant } from "@academorix/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ai, config } from "~encore/clients";
 
@@ -7,20 +8,29 @@ import { bufferedStepSocket } from "../../../../platform/service-kit/ai/remote-m
 import { authAs, idem } from "../../../../platform/service-kit/testing";
 import { opsWorld, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 import { fakeAi } from "../../../../platform/ai/src/__tests__/fake-ai";
+import { AiUsageRow } from "../../../../platform/ai/src/database/entities/entities";
+import { getOrm as aiOrm } from "../../../../platform/ai/src/database/orm";
 import { QUALITY_MODE_LOCKED } from "../../../../platform/ai/src/modules/ai/functions/quality-modes";
-import { agentSession, setStepOpenerForTests } from "../modules/chat/services/chat-agent.service";
+import {
+  agentSession,
+  CAPABILITY,
+  setStepOpenerForTests,
+} from "../modules/chat/services/chat-agent.service";
 import type { ChatInFrame, ChatOutFrame } from "../modules/chat/functions/chat-dispatch.function";
 
 /*
  * Assistant quality as named modes in the chat (AI-L7, ACA-1515), driven through the agent session
  * (chat-agent.ts) and the engine's buffered step: the person's mode travels with the question to
- * every engine step (Fast reaches the Claude API's small model, Balanced its main model), a mode
+ * every engine step (Fast is routed to the fast tier, Balanced to the main tier), a mode
  * the academy locked out is refused before the question is stored or any step runs, and with modes
  * off a mode sent changes nothing. The engine's own rules are in platform/ai quality-modes.test.ts.
+ *
+ * What the test reads is the ROUTED TIER: the tier and the mode word the engine metered for the
+ * question's step (the `ai_usage` row). It never reads `done.model`: `fakeAi().scriptSteps` runs every
+ * tier on one fake model ("test-steps"), so that id can't tell the tiers apart (ACA-3085).
  */
 
 const SMALL = "claude-haiku-5-5";
-const MAIN = "claude-sonnet-5-5";
 
 let w: OpsWorld;
 const llm = fakeAi();
@@ -40,6 +50,14 @@ const tenantFlag = (key: string, value: boolean | null) =>
     { authData: operator },
   );
 
+/** The `[tier, mode]` of every Assistant chat step the engine metered for the academy, oldest first. */
+const chatRoutes = async (): Promise<[string | null, string | null][]> =>
+  (
+    await withTenant(await aiOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(AiUsageRow, { capability: CAPABILITY }, { orderBy: { createdAt: "asc" } }),
+    )
+  ).map((r): [string | null, string | null] => [r.tier ?? null, r.qualityMode ?? null]);
+
 /** One question on a fresh agent session; resolves with every frame the person received. */
 async function askIn(who: AuthData, qualityMode?: string): Promise<ChatOutFrame[]> {
   const frames: ChatOutFrame[] = [];
@@ -57,6 +75,16 @@ async function askIn(who: AuthData, qualityMode?: string): Promise<ChatOutFrame[
   };
   await s.startTurn(f, new AbortController().signal);
   return frames;
+}
+
+/** Ask one question: the frames the person received and the `[tier, mode]` the engine routed it to. */
+async function askRouted(
+  who: AuthData,
+  qualityMode?: string,
+): Promise<{ frames: ChatOutFrame[]; routed: [string | null, string | null][] }> {
+  const before = (await chatRoutes()).length;
+  const frames = await askIn(who, qualityMode);
+  return { frames, routed: (await chatRoutes()).slice(before) };
 }
 
 beforeAll(async () => {
@@ -92,14 +120,18 @@ afterAll(async () => {
 describe("quality modes in the chat (ACA-1515)", () => {
   it("the person's mode reaches the engine on the question's steps", async () => {
     llm.scriptSteps([{ text: "Two players." }]);
-    const fast = await askIn(w.coach, "fast");
-    expect(fast.at(-1)).toMatchObject({ t: "done", model: SMALL });
+    const fast = await askRouted(w.coach, "fast");
+    expect(fast.frames.at(-1)).toMatchObject({ t: "done" });
+    expect(fast.routed).toEqual([["fast", "fast"]]);
     llm.scriptSteps([{ text: "Two players." }]);
-    const balanced = await askIn(w.coach, "balanced");
-    expect(balanced.at(-1)).toMatchObject({ t: "done", model: MAIN });
+    const balanced = await askRouted(w.coach, "balanced");
+    expect(balanced.frames.at(-1)).toMatchObject({ t: "done" });
+    expect(balanced.routed).toEqual([["main", "balanced"]]);
     // Nothing picked: the academy's default (Balanced).
     llm.scriptSteps([{ text: "Two players." }]);
-    expect((await askIn(w.coach)).at(-1)).toMatchObject({ t: "done", model: MAIN });
+    const unpicked = await askRouted(w.coach);
+    expect(unpicked.frames.at(-1)).toMatchObject({ t: "done" });
+    expect(unpicked.routed).toEqual([["main", "balanced"]]);
   });
 
   it("a locked academy refuses another mode before the question runs", async () => {
@@ -114,11 +146,15 @@ describe("quality modes in the chat (ACA-1515)", () => {
         { t: "error", code: "failed_precondition", message: QUALITY_MODE_LOCKED },
       ]);
       expect(llm.stepCalls()).toHaveLength(0);
-      // The academy's own mode (or none picked) runs, on the small model.
+      // The academy's own mode (or none picked) runs, on the fast tier.
       llm.scriptSteps([{ text: "Two players." }]);
-      expect((await askIn(w.coach, "fast")).at(-1)).toMatchObject({ t: "done", model: SMALL });
+      const own = await askRouted(w.coach, "fast");
+      expect(own.frames.at(-1)).toMatchObject({ t: "done" });
+      expect(own.routed).toEqual([["fast", "fast"]]);
       llm.scriptSteps([{ text: "Two players." }]);
-      expect((await askIn(w.coach)).at(-1)).toMatchObject({ t: "done", model: SMALL });
+      const unpicked = await askRouted(w.coach);
+      expect(unpicked.frames.at(-1)).toMatchObject({ t: "done" });
+      expect(unpicked.routed).toEqual([["fast", "fast"]]);
     } finally {
       await ai.updateAiQualityModes(
         { idempotencyKey: idem(), academyDefault: "balanced", locked: false },
@@ -131,7 +167,10 @@ describe("quality modes in the chat (ACA-1515)", () => {
     await tenantFlag("ai.assistant.qualityModes", false);
     try {
       llm.scriptSteps([{ text: "Two players." }]);
-      expect((await askIn(w.coach, "fast")).at(-1)).toMatchObject({ t: "done", model: MAIN });
+      const sent = await askRouted(w.coach, "fast");
+      expect(sent.frames.at(-1)).toMatchObject({ t: "done" });
+      // Metered on the main tier with no mode word: the mode sent was not applied.
+      expect(sent.routed).toEqual([["main", null]]);
     } finally {
       await tenantFlag("ai.assistant.qualityModes", true);
     }

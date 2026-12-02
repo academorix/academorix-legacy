@@ -7,7 +7,7 @@ export const STRINGS: Record<string, string> = {
   // Hero and plan picker
   "A bill you can read first": "فاتورة تقرؤها قبل أن تبدأ",
   "Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start {{plan:trial.days}} days of every Pro feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.":
-    "التسعير لكل مقعد يحوّل كل مدرّب جديد وكل شهر مزدحم إلى مفاجأة. خطط Academorix تختلف بالحجم فقط: حرّك المؤشر، شاهد الفاتورة، ثم ابدأ {{plan:trial.days}} يوما بكل مزايا الخطة الاحترافية. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور، وموقعا إلكترونيا للأكاديمية.",
+    "التسعير لكل مقعد يحوّل كل مدرّب جديد وكل شهر مزدحم إلى مفاجأة. خطط أكاديموريكس تختلف بالحجم فقط: حرّك المؤشر، شاهد الفاتورة، ثم ابدأ {{plan:trial.days}} يوما بكل مزايا الخطة الاحترافية. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور، وموقعا إلكترونيا للأكاديمية.",
   "No card needed": "لا حاجة إلى بطاقة",
   "No setup fee": "بلا رسوم إعداد",
   "Prices exclude VAT": "الأسعار لا تشمل ضريبة القيمة المضافة",
@@ -85,7 +85,7 @@ export const STRINGS: Record<string, string> = {
     "بطاقة تتشكّل بحسب كل رياضة، ولوحات للحصص والتكتيك.",
   "Your academy website": "موقع أكاديميتك",
   "Built from your teams and times, with Powered by Academorix in the footer.":
-    "يُبنى من فرقك ومواعيدك، مع عبارة Powered by Academorix في التذييل.",
+    "يُبنى من فرقك ومواعيدك، مع عبارة Powered by أكاديموريكس في التذييل.",
   "Messages and notices": "الرسائل والإشعارات",
   "A guardian is copied on every thread between staff and an athlete under 18.":
     "يُضاف ولي الأمر في نسخة من كل محادثة بين الموظفين ورياضي دون 18 سنة.",
@@ -147,7 +147,7 @@ export const STRINGS: Record<string, string> = {
   "Your console and family sign-up page at an address you own.":
     "لوحة التحكم وصفحة تسجيل العائلات على عنوان تملكه.",
   "No Powered by Academorix on your site, widgets, sign-in page and emails. Your own fonts.":
-    "بلا عبارة Powered by Academorix في موقعك وأدواتك وصفحة الدخول والرسائل. وبخطوطك أنت.",
+    "بلا عبارة Powered by أكاديموريكس في موقعك وأدواتك وصفحة الدخول والرسائل. وبخطوطك أنت.",
   "Your own app in the App Store and Google Play, with your name and icon.":
     "تطبيقك الخاص في App Store وGoogle Play، باسمك وأيقونتك.",
   "See every add-on and compare plans": "شاهد كل الإضافات وقارن الخطط",
@@ -159,7 +159,7 @@ export const STRINGS: Record<string, string> = {
   "Any plan": "أي خطة",
   "{{price:addon.white_label.pro}} a month": "{{price:addon.white_label.pro}} في الشهر",
   "From Pro: no Powered by Academorix. Included on Business and Enterprise.":
-    "من الخطة الاحترافية: بلا Powered by Academorix. ومشمولة في خطتي الأعمال والمؤسسات.",
+    "من الخطة الاحترافية: بلا Powered by أكاديموريكس. ومشمولة في خطتي الأعمال والمؤسسات.",
   "Business, Enterprise": "الأعمال، المؤسسات",
   "Pro or higher": "الاحترافية أو أعلى",
   // An add-on off sale (the Ads connector, CTO 28 Nov): no price and nothing to buy.
@@ -236,7 +236,7 @@ export const STRINGS: Record<string, string> = {
   // Add-ons and plans compared
   "Add-ons and plans compared": "مقارنة الإضافات والخطط",
   "Every Academorix add-on with one price, the same on this page, in the console and on your invoice. Estimate your month and compare every plan. Prices exclude VAT.":
-    "كل إضافة من Academorix بسعر واحد، هو نفسه في هذه الصفحة وفي لوحة التحكم وعلى فاتورتك. قدّر شهرك وقارن بين كل الخطط. الأسعار لا تشمل ضريبة القيمة المضافة.",
+    "كل إضافة من أكاديموريكس بسعر واحد، هو نفسه في هذه الصفحة وفي لوحة التحكم وعلى فاتورتك. قدّر شهرك وقارن بين كل الخطط. الأسعار لا تشمل ضريبة القيمة المضافة.",
   Breadcrumb: "مسار التنقل",
   "Every extra, one honest price": "كل إضافة، بسعر واحد صريح",
   "Hidden extras are how a cheap plan gets expensive. Plans differ by size. Everything else is an add-on with a single price, the same on this page, in the console and on your invoice, and higher plans include more of them.":
@@ -250,7 +250,7 @@ export const STRINGS: Record<string, string> = {
   "{{price:addon.payroll.pro}} a month, on your next invoice":
     "{{price:addon.payroll.pro}} في الشهر، في فاتورتك القادمة",
   "Emails come from an address at your domain instead of via Academorix.":
-    "تصل الرسائل من عنوان على نطاقك بدل أن تمرّ عبر Academorix.",
+    "تصل الرسائل من عنوان على نطاقك بدل أن تمرّ عبر أكاديموريكس.",
   "Messages to families from your academy's own number.":
     "رسائل إلى العائلات من رقم أكاديميتك نفسه.",
   "SMS sender name": "اسم مرسل الرسائل النصية",

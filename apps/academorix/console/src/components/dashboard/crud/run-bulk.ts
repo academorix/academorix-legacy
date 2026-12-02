@@ -58,13 +58,15 @@ export async function runBulk<T>(
 /**
  * The confirm dialog for a bulk action: "<action> — N selected", a body saying rows the action
  * does not apply to are skipped, and (for a destructive action) that it can't be undone.
+ * Title and label stay plain text (ConfirmSpec takes nodes since ACA-3020), so the same spec is
+ * also an action's `confirm` (ActionConfirmText) for the bulk actions that use it.
  */
 export function bulkConfirm(
   t: Translate,
   action: string,
   count: number,
   tone: "danger" | "default" = "default",
-): ConfirmSpec {
+): ConfirmSpec & { title: string; confirmLabel: string } {
   return {
     title: t("console.bulk.confirm.title", { action, count }),
     body: tone === "danger" ? t("console.bulk.confirm.bodyDanger") : t("console.bulk.confirm.body"),

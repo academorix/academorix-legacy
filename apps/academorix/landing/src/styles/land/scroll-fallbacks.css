@@ -1,0 +1,50 @@
+/* ═══ Scroll-driven pieces that must never hide a picture · scroll-fallbacks.css ═══════════════════
+   Hand-written, loaded after the generated live-shot sheets (live-shots-box.css, which this file
+   never edits). ACA-2816: the "guided set-up" card of /product/setup (and the sign-up board's other
+   pieces that share its classes) stayed blank, the stage's whole left half empty, on a fast scroll
+   and in a capture. The generated sheet scrubs each piece's entrance with a view timeline and holds
+   its start state before the range with `animation-fill-mode: both`, so a timeline that is not moving
+   (a fast jump, a scroll container with nothing to scroll, a capture) leaves the piece at opacity 0.
+
+   The entrance is an extra, never the thing that shows the picture:
+   - `forwards` instead of `both`: before its range a piece simply stands as drawn (its range starts
+     at the moment its first edge enters the window, so nothing visible is lost), inside the range it
+     eases in, after it it is settled;
+   - reduced motion: no animation at all, the settled picture.
+   Unlayered, after the generated sheet, with the same selector lists, so it wins by order. ═══════ */
+
+@supports (animation-timeline: view()) {
+  .axl.axb
+    :is(
+      .su-text > *,
+      .su-links a,
+      .su-feats .ld-feat,
+      .su-grid .su-grow,
+      .su-faqwrap > *,
+      .su-stage,
+      .su-stage .su-over > *,
+      .su-stage svg polyline[points="5,12 10,17 19,7"],
+      .su-stage .segs .speed.done i,
+      .su-stage .radio.on
+    ) {
+    animation-fill-mode: forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axl.axb
+    :is(
+      .su-text > *,
+      .su-links a,
+      .su-feats .ld-feat,
+      .su-grid .su-grow,
+      .su-faqwrap > *,
+      .su-stage,
+      .su-stage .su-over > *,
+      .su-stage svg polyline[points="5,12 10,17 19,7"],
+      .su-stage .segs .speed.done i,
+      .su-stage .radio.on
+    ) {
+    animation: none;
+  }
+}

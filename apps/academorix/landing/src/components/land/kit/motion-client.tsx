@@ -30,9 +30,15 @@
  * - The enter runtime (./enter-client) starts with it: product frames, cards and big numbers come in
  *   without a page asking for it (count-up, bars, charts, rows).
  *
+ * - The settled page never depends on the observer (ACA-2815): a second check (./settled-view) reads
+ *   the rect of every entrance still waiting after a scroll, when a scroll ends, after a resize, a
+ *   page show and a few moments after the start, and gives `data-in` to what is on screen or above
+ *   it when the observer missed it (a very fast scroll, a capture that jumps).
+ *
  * One IntersectionObserver, one visibilitychange listener, one MutationObserver (pages swapped by
- * client navigation); no library, no scroll handler, no layout read except the runner's path
- * length when a line starts.
+ * client navigation); no library, no scroll handler of its own (the settled-view check shares one
+ * frame-throttled listener), no layout read except the runner's path length when a line starts and
+ * the settled-view check's rects.
  */
 import { useEffect } from "react";
 
@@ -43,6 +49,7 @@ import { useSiteCopyOptional } from "../../site/site-copy";
 import { rectInFirstView, settleWhile, startEnter } from "./enter-client";
 import { IN_VIEW_STEPS, meetsInView } from "./in-view";
 import { startLiveFrames } from "./live-frame-client";
+import { onViewSettled, viewVerdict } from "./settled-view";
 
 const ENTRANCES = new Set([
   "wipe",
@@ -289,6 +296,30 @@ function start(): () => void {
     { threshold: [...IN_VIEW_STEPS] },
   );
 
+  /* The settled-view check: an entrance the observer missed is entered from its own rect. Reads
+     first (every rect), then the writes. */
+  const sweepEntrances = () => {
+    const pending: Element[] = [];
+    for (const el of observed) {
+      if (!el.hasAttribute("data-in") && tokens(el).some((t) => ENTRANCES.has(t))) pending.push(el);
+    }
+    if (!pending.length) return;
+    const verdicts = pending.map((el) =>
+      viewVerdict(el.getBoundingClientRect(), window.innerWidth, window.innerHeight),
+    );
+    pending.forEach((el, i) => {
+      const v = verdicts[i];
+      if (v === "wait") return;
+      const list = tokens(el);
+      el.setAttribute("data-in", "");
+      if (v === "seen" && list.includes("runner")) runLine(el);
+      if (!list.includes("live") && !list.includes("moment")) {
+        io.unobserve(el);
+        observed.delete(el);
+      }
+    });
+  };
+
   /* The marker sweep for every highlighted word: the runtime gives its heading the `mark` token. */
   const markHeadings = () => {
     for (const hl of document.querySelectorAll(".ld-hl:not([data-t])")) {
@@ -443,6 +474,7 @@ function start(): () => void {
     document.removeEventListener("focusin", replay);
     document.documentElement.removeEventListener("pointerleave", onLeave);
     window.removeEventListener("scroll", onScroll);
+    stopSettled();
     reduce.removeEventListener("change", onReduce);
     live?.removeAttribute("data-live");
     stopEnter();
@@ -455,6 +487,7 @@ function start(): () => void {
   // The generic enter runtime (frames, cards, numbers; ./enter-client): same rules, same flag.
   const stopEnter = startEnter();
   scan();
+  const stopSettled = onViewSettled(sweepEntrances);
   mo.observe(document.body, { childList: true, subtree: true });
   document.addEventListener("visibilitychange", onVisibility);
   document.addEventListener("pointerover", onOver, { passive: true });

@@ -14,15 +14,19 @@ import type { IconKey } from "../icons.constant";
 import type { PhotoRef, ProductShot, ShipStatus } from "../land.constant";
 
 /**
- * One slide of the hero's sport carousel: a session photo of that sport and one thing Academorix AI
- * does there, on a card over the photo. At most six slides (apps/academorix/docs/src/internal/standards/ui.md, Carousels).
+ * One slide of the hero's sport carousel: the athlete of that sport and one thing Academorix AI
+ * does there, on a card over the picture. At most six slides (apps/academorix/docs/src/internal/standards/ui.md, Carousels).
+ * The athlete is a child, so the picture is their drawn 3D character (`character`), never a
+ * realistic photo of a child (ACA-2814); `photo` is for a scene with no child in it.
  */
 export interface AiHeroSlide {
   /** Sport registry key (`football`, `swimming` …); the tab shows the sport's name in the page language. */
   sport: string;
-  /** A library photo of that sport; everyone in the library is fictional. */
-  photo: PhotoRef;
-  /** Where the photo is cropped ("16% 32%"); the people sit on the far side, clear of the dissolve. */
+  /** The athlete's drawn 3D character, a cut-out in `/cast` ("char-zayd"). Wins over `photo`. */
+  character?: string;
+  /** A library photo of that sport with no child in it; everyone in the library is fictional. */
+  photo?: PhotoRef;
+  /** Where the picture is cropped ("16% 32%"); the people sit on the far side, clear of the dissolve. */
   focus?: string;
   /** Where the athlete stands in the photo (fractions): the AI tracking frame locks onto it. */
   subject?: { x: number; y: number; w: number; h: number };

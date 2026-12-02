@@ -54,6 +54,21 @@ line when a guardian helps their minor back into the minor's own login (people
 `own-login-help.ts`): the guardian is the caller (never a request field), a caller who is not a
 guardian of the athlete here writes nothing; the line names no address or number.
 
+## Consent owner at 18 (ACA-2584, ACA-2775, ACA-3017)
+
+From 18 the athlete decides every consent; a guardian's new decision is refused
+(`safety_adult_decides_consent`, `safety_adult_decides_ai` for Academorix AI). Safety judges the age
+from its own copy of the birth date, which trails a staff correction in people by a moment (the
+`athlete-updated` event). Behind the platform flag `care.consentDataMinimum` (on in development and
+staging, OFF in production until its staging run), a guardian's decision for an athlete the copy still
+shows as a child is checked against people's birth date first (`peopleSaysAdult`,
+`people.anyAthleteUnder18`, core.service.ts), so a correction to 18 or over refuses at once; people
+not answering refuses (fails closed); an athlete people does not know counts as a child (nothing is
+refused on that). Reads are never checked. Off, nothing is asked. The same flag makes people clear the
+old guest-visit desk ticks after the Consent Centre hand-over (people `guest-visit-minimise.ts`).
+Removal: once the flag has been on in production through a release, delete the flag and its two reads
+and keep the behaviour on.
+
 ## Incident kinds and the safeguarding minimum
 
 ACA-2708 (carried from ACA-1938), behind the platform flag `care.safeguardingTypeMinimum` (on in

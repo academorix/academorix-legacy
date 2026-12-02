@@ -1126,19 +1126,19 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "billing",
     expires: "2027-03-31",
     reason:
-      "carve switch (ACA-2796): off until the per-academy copy is checked on staging; removed with tenancy's old tables",
+      "carve switch (ACA-2796): off until the per-academy copy is checked on staging; removed with tenancy's old tables. Fails closed (ACA-3161): no copy-back, so it can't be turned on and, once on, refuses OFF; the guard lifts when its copy-back lands",
   },
   "carve.payroll.enabled": {
     owner: "billing",
     expires: "2027-03-31",
     reason:
-      "carve switch (ACA-2800, HIGH): off until the per-academy copy is checked on staging; removed with finance's old pay tables",
+      "carve switch (ACA-2800, HIGH): off until the per-academy copy is checked on staging; removed with finance's old pay tables. Fails closed (ACA-3161): no copy-back, so it can't be turned on and, once on, refuses OFF; the guard lifts when its copy-back lands",
   },
   "carve.ai_video_usage.enabled": {
     owner: "billing",
     expires: "2027-03-31",
     reason:
-      "carve switch (ACA-2797): off until the per-academy usage copy is checked on staging; removed with ai's old ai_video_usage table",
+      "carve switch (ACA-2797): off until the per-academy usage copy is checked on staging; removed with ai's old ai_video_usage table. Fails closed (ACA-3161): no copy-back, so it can't be turned on and, once on, refuses OFF; the guard lifts when its copy-back lands",
   },
   "ai.credits.contractAllowance": {
     owner: "billing",

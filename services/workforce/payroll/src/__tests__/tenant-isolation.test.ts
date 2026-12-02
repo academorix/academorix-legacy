@@ -13,6 +13,7 @@ import { PAYROLL_CARVE_FLAG } from "#lib/carve-flags";
 import { authAs, idem } from "#lib/testing";
 import { makeWorld, type World } from "../../../../pay/commerce/src/__tests__/test-world";
 import { getOrm } from "../database/orm";
+import { liftCarveGuardForTest } from "../../../../platform/config/src/modules/flags/services/store.service";
 
 /*
  * security-tenancy-isolation-test for payroll. A has a pay profile (with a bank IBAN) and a draft
@@ -50,6 +51,8 @@ let profileA: string;
 let runA: string;
 
 beforeAll(async () => {
+  // ACA-3161: the carve rule is lifted for this file only, so it can switch the carve flag.
+  liftCarveGuardForTest(true);
   await setCarve(true);
   A = await makeWorld("pra");
   B = await makeWorld("prb");
@@ -81,6 +84,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await setCarve(null);
+  liftCarveGuardForTest(false);
 });
 
 describe("payroll tenant isolation", () => {

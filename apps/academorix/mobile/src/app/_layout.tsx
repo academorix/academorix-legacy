@@ -72,6 +72,7 @@ import { PreferencesSync } from "@/src/components/preferences-sync/preferences-s
 import { APP_ENV, CONFIG_ERROR } from "@/src/functions/config.function";
 import { backend } from "@/src/functions/live.function";
 import { hiddenModuleAt } from "@/src/functions/modules.function";
+import { rootScreen } from "@/src/functions/root-screen.function";
 import { queryClient } from "@/src/functions/query.function";
 import { useLiveModulesVersion } from "@/src/functions/remote-config.function";
 import { CardPaymentsProvider } from "@/src/components/stripe-provider/stripe-provider";
@@ -182,8 +183,19 @@ function RootStack() {
       router.replace({ pathname: "/coming-soon", params: { module: hidden } });
   }, [ready, status, hidden, router]);
 
-  // A staging / production build with no backend: say so, never fall back to demo data.
-  if (CONFIG_ERROR && ready)
+  // What renders in place of the stack (src/functions/root-screen.function.ts, ACA-2928): a build
+  // with no backend (say so, never fall back to demo data), nothing while loading, can't-reach when
+  // the cold-start session read got no answer (ACA-2949: never the sign-in screen; only a real
+  // refusal signs the member out, session.tsx), force update (Requirement 1.4), maintenance (the
+  // remote config, or maintenance under way on the status page, with the window's end).
+  const screen = rootScreen({
+    ready,
+    configError: !!CONFIG_ERROR,
+    session: status,
+    gate,
+    statusView: systemStatus.view,
+  });
+  if (screen.kind === "notConfigured")
     return (
       <MessageScreen
         shell="plain"
@@ -195,17 +207,11 @@ function RootStack() {
         <Text className="px-8 pb-10 text-center text-xs text-muted">{CONFIG_ERROR}</Text>
       </MessageScreen>
     );
-
-  if (!ready) return null;
-  // The cold-start session read got no answer (ACA-2949): can't-reach with Try again, never the
-  // sign-in screen. Only a real refusal signs the member out (session.tsx).
-  if (status === "unreachable") return <SessionUnreachable />;
-  // A build below the force-update version renders no signed-in screen (Requirement 1.4).
-  if (gate.decision === "force") return <UpdateScreen url={gate.updateUrl} />;
-  if (gate.maintenance) return <MaintenanceScreen {...gate.maintenance} />;
-  // Maintenance under way on the status page: the same screen, with the window's end.
-  if (systemStatus.view.kind === "maintenance")
-    return <MaintenanceScreen message={null} until={systemStatus.view.until} />;
+  if (screen.kind === "launch") return null;
+  if (screen.kind === "unreachable") return <SessionUnreachable />;
+  if (screen.kind === "update") return <UpdateScreen url={gate.updateUrl} />;
+  if (screen.kind === "maintenance")
+    return <MaintenanceScreen message={screen.message} until={screen.until} />;
 
   const signedIn = status === "signedIn";
   const has = (p: Persona) => signedIn && !!me?.personas.includes(p);

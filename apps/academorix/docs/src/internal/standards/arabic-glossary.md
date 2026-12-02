@@ -8,6 +8,7 @@ inside that sport's screens.
 | English | Arabic | Not | Notes |
 | --- | --- | --- | --- |
 | Academorix (product name) | Academorix | أكاديموركس, أكاديمورِكس | Always in Latin script, also inside Arabic sentences. |
+| plan names (Starter, Pro, Business, Enterprise) | Starter, Pro, Business, Enterprise | البداية, الاحترافية, الأعمال, المؤسسات, المبتدئين | Plan tiers stay in Latin script inside Arabic text: they are SKUs on invoices and receipts. Write خطة Pro, في Business, وEnterprise; a sentence never starts with a bare tier (خطة Pro أو أعلى). Prices never change with the wording. The product brand keeps its own row. CTO ruling 2 Dec 2026 (ACA-3138). |
 | athlete | رياضي (plural رياضيون / الرياضيين) | لاعب | لاعب only where the sport's terminology says "player" (football, basketball ...). Recommended by the launch plan; an Arabic writer confirms before the bulk change. |
 | check-in (arrival at a session or the gate) | تسجيل الحضور | تسجيل الدخول (that is sign-in), تسجيل الوصول | "Gate check-in": تسجيل الحضور عند البوابة. |
 | sign in | تسجيل الدخول | | Account sign-in only. |

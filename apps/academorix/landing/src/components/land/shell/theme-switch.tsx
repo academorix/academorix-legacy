@@ -14,17 +14,11 @@ const OPTIONS = [
 ] as const;
 
 /**
- * Light / Dark / System as the library segmented control (one is always chosen). Nothing is lit
+ * Light / Dark / System as the library segmented control (one is always chosen, on a phone too:
+ * ACA-2819, a phone that follows the system showed neither of two options lit). Nothing is lit
  * until mounted (the selected key names no item), so the server and the first client render agree.
  */
-export function ThemeSwitch({
-  className,
-  compact,
-}: {
-  className?: string;
-  /** Light and Dark only (the phone footer and menu). */
-  compact?: boolean;
-}) {
+export function ThemeSwitch({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
   const { theme: copy } = useSiteCopy().settings.land;
   const mounted = useMounted();
@@ -37,7 +31,7 @@ export function ThemeSwitch({
         size="sm"
         onSelectionChange={(k) => setTheme(String(k))}
       >
-        {(compact ? OPTIONS.filter((o) => o.id !== "system") : OPTIONS).map(({ id, Icon }) => (
+        {OPTIONS.map(({ id, Icon }) => (
           <Segment.Item key={id} id={id}>
             <Icon aria-hidden="true" className="size-3.5" />
             {copy[id]}

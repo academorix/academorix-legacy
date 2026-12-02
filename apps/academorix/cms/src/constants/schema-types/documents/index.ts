@@ -579,7 +579,15 @@ export const navigation = defineType({
           [
             str("key", {
               required: true,
-              list: ["product", "solutions", "resources", "company"].map((v) => ({
+              list: [
+                "product",
+                "scale",
+                "solutions",
+                "sports",
+                "resources",
+                "company",
+                "trust",
+              ].map((v) => ({
                 title: v,
                 value: v,
               })),
@@ -593,21 +601,21 @@ export const navigation = defineType({
                 "At most six. A new link reaches the phone footer only by replacing one of them.",
             }),
             typed("all", "navItem", {
-              required: true,
-              description: '"All product pages": the group\'s part of the More page.',
+              description:
+                '"All product pages": the group\'s part of the More page; none when the six links cover the group.',
             }),
             typedList("more", "navItem", {
               required: true,
               description: "Every footer link of the group, as the More page lists them.",
             }),
           ],
-          { required: true, max: 4, preview: { select: { title: "heading", subtitle: "key" } } },
+          { required: true, max: 7, preview: { select: { title: "heading", subtitle: "key" } } },
         ),
       ],
       {
         title: "Phone footer",
         description:
-          "The phone footer's four closed groups and the More page that lists every footer link (ACA-2360).",
+          "The phone footer's seven closed groups and the More page that lists every footer link (ACA-2360).",
         collapsed: true,
       },
     ),

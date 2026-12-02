@@ -168,6 +168,35 @@ describe("Section: the six replaced Bands draw the markup they drew", () => {
     );
   });
 
+  it("a held inverse stage stays Night and marks itself; a free one is unchanged (ACA-2821)", () => {
+    // drawn on the server (no page theme yet): Night either way, the hold only adds its mark
+    assert.equal(
+      renderToStaticMarkup(h(InverseStage, { id: "s" }, "X")),
+      '<section id="s" class="ld-band dark" data-ld-stage="inverse" data-tone="dark">X</section>',
+    );
+    assert.equal(
+      renderToStaticMarkup(h(InverseStage, { id: "s", hold: true }, "X")),
+      '<section id="s" class="ld-band dark" data-ld-hold="" data-ld-stage="inverse" data-tone="dark">X</section>',
+    );
+    // on a dark page a held stage never turns to Paper: the flip is read only when it is not held
+    const src = readFileSync(
+      resolve(root, "src", "components", "land", "kit", "inverse-stage.tsx"),
+      "utf8",
+    );
+    assert.match(src, /const dark = hold \? false : pageDark;/);
+    // the Enterprise stage holds Night, and the dark page draws it as a lifted panel, not a Paper box
+    const parts = readFileSync(
+      resolve(root, "src", "components", "land", "sections", "orgs", "parts.tsx"),
+      "utf8",
+    );
+    assert.match(parts, /<InverseStage \{\.\.\.props\} hold>/);
+    const orgs = readFileSync(resolve(root, "src", "styles", "land", "orgs.css"), "utf8");
+    assert.match(
+      orgs,
+      /:root:is\(\.dark, \[data-theme="dark"\]\) \.en-stage\[data-ld-hold\] \{\s*background: var\(--surface\);\s*border: 1px solid var\(--border\);/,
+    );
+  });
+
   it("tours-grow: titled, label without a title, class and wrap class", () => {
     assert.equal(
       draw({ ...GROW, section: { _key: "k", anchor: "a", title: "T" }, className: "tg-list" }),

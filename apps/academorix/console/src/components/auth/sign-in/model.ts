@@ -120,7 +120,8 @@ export type AfterCodeSignIn = "enter" | "app_only" | "finish_sign_up" | "session
  *   - `me` refused as unauthenticated: the browser did not keep the session (cookies blocked, or
  *     the session was refused). Say so on the code step; never report a sign-in that did not
  *     happen (ID-D12 follow-up 105).
- *   - `me` refused as permission_denied: signed in with no academy yet; finish sign-up.
+ *   - `me` refused as permission_denied: signed in with no academy yet; finish sign-up, unless a page
+ *     that runs without one waits (an invited official's Oversight invitation, ACA-3091): go in.
  *   - `me` answered without a console role, and no staff invite is open: an app-only account. The
  *     page signs it out again and only then says it uses the mobile app.
  *   - anything else goes in; any other failure of `me` is shown by the console's own load.
@@ -130,11 +131,14 @@ export function afterCodeSignIn(a: {
   meError: "unauthenticated" | "permission_denied" | "other" | null;
   /** When `me` answered: whether it holds a console role. */
   holdsConsole: boolean;
-  /** The staff invite flow is open (an invitee has no console role until they accept). */
+  /**
+   * A page that runs without an academy or a console role waits (`signInContinues`): the staff
+   * invite flow, an Oversight invitation (ACA-3091), a consent, approval, opt-out or chat-link page.
+   */
   pendingInvite: boolean;
 }): AfterCodeSignIn {
   if (a.meError === "unauthenticated") return "session_missing";
-  if (a.meError === "permission_denied") return "finish_sign_up";
+  if (a.meError === "permission_denied") return a.pendingInvite ? "enter" : "finish_sign_up";
   if (a.meError) return "enter";
   return !a.pendingInvite && !a.holdsConsole ? "app_only" : "enter";
 }

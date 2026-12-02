@@ -6,7 +6,6 @@ import {
   isPasskeyCancel,
   passkeyErrorName,
   type PasskeyErrorName,
-  refuseOnConsole,
   type SignInMethod,
   type SignInOutcome,
 } from "@academorix/identity";
@@ -43,6 +42,7 @@ import {
 } from "../../functions/electron-session";
 import { electronShell } from "../../functions/electron-shell";
 import { reportPasskeyFailure } from "../../functions/passkey-failure";
+import { signInLanding } from "../../functions/sign-in-landing.function";
 import { useI18n } from "../i18n/i18n";
 import {
   endDesktopSession,
@@ -299,6 +299,26 @@ const forgetOthersVenueLocalData = (userId: string): void => {
     .catch(() => undefined);
 };
 
+/**
+ * Whether this tab's sign-in goes on to a page that runs with no academy and no console role, so the
+ * session is kept for it instead of refused (ACA-3091): a staff invite (the invite page accepts and
+ * enters the academy), an outside assistant's consent screen (ACA-2714), an email approval link
+ * (ACA-2724), a morning brief's opt-out link (ACA-2736), linking a chat to the Assistant (ACA-2718),
+ * or an Oversight invitation (ACA-2998 F22). Presentation only: the server decides each of them.
+ *
+ * @returns True while one of those pages waits for this sign-in.
+ */
+export function signInContinues(): boolean {
+  return (
+    pendingInvite() ||
+    oauthConnectPending() ||
+    aiApprovePending() ||
+    aiBriefStopPending() ||
+    chatLinkPending() ||
+    authorityInvitePending()
+  );
+}
+
 const SessionContext = createContext<ConsoleSession | null>(null);
 
 export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
@@ -444,28 +464,19 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return { ok: false, reason: "two_factor", rememberDays: outcome.rememberDays ?? 0 };
       if (outcome.status !== "signed_in")
         return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
-      const who = await api.me();
-      try {
-        // An invitee accepting a staff invite has no academy yet: keep the session for the
-        // invite page (lib/invite-flow.ts), which accepts and enters the academy.
-        // Nor a family member on their way to an outside assistant's consent screen (ACA-2714).
-        // Nor a family member on their way to an email approval link (ACA-2724).
-        // Nor one on their way to a morning brief's opt-out link (ACA-2736).
-        // Nor one on their way to linking their own chat to the Assistant (ACA-2718).
-        // Nor an invited official on their way to accepting an Oversight invitation (ACA-2998).
-        if (
-          !pendingInvite() &&
-          !oauthConnectPending() &&
-          !aiApprovePending() &&
-          !aiBriefStopPending() &&
-          !chatLinkPending() &&
-          !authorityInvitePending()
-        )
-          refuseOnConsole(holdsConsoleSession(who));
-      } catch {
+      // ACA-3091: the `me` read is guarded. A page that runs without an academy or a console role
+      // (`signInContinues`: a staff invite, an Oversight invitation, …) keeps the session, also when
+      // `me` answers "no academy": an invited official goes on to the invitation, never "Sign-in
+      // failed". Any other failure of `me` (offline, a 5xx, an ended session) throws as before.
+      const landing = await signInLanding({
+        readMe: () => api.me(),
+        continuing: signInContinues(),
+        holdsConsole: holdsConsoleSession,
+      });
+      if (landing.kind === "no_console") {
         await endSession();
         await api.signOut();
-        return { ok: false, reason: "no_console", name: who.user.firstName };
+        return { ok: false, reason: "no_console", name: landing.me.user.firstName };
       }
       setEnded(null);
       sessionHeld.current = true;
@@ -475,10 +486,13 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       // Storage only: the page's own (workspace) brand stays as the person sees it now.
       clearAcademyBrand({ keepLive: true });
       // The editor's local data of anybody else on this browser goes; this person's own stays (V4).
-      forgetOthersVenueLocalData(who.user.id);
+      forgetOthersVenueLocalData(
+        landing.kind === "enter" ? landing.me.user.id : outcome.session.userId,
+      );
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
-      qc.setQueryData(queryKeys.me, who);
+      // No academy, no `me` to seed: the waiting page reads the session itself (ACA-3091).
+      if (landing.kind === "enter") qc.setQueryData(queryKeys.me, landing.me);
       setSignedIn(true);
       return { ok: true };
     },

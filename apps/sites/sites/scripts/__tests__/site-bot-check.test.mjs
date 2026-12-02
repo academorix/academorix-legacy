@@ -1,9 +1,10 @@
 // ACA-1059: the form bot check is first-party by default; Turnstile is an opt-in residency
 // exception that widens the policy on form pages only and is named in the notice.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { BOT_CHECK_LABELS, siteBotCheck } from "../../src/functions/bot-check.function.ts";
+import { botCheckLabels, siteBotCheck } from "../../src/functions/bot-check.function.ts";
 import {
   CONTENT_SECURITY_POLICY,
   formPageContentSecurityPolicy,
@@ -32,10 +33,26 @@ test("turnstile adds Cloudflare to script-src and frame-src only", () => {
 
 test("the turnstile notice names Cloudflare in every language; first-party does not", () => {
   for (const locale of ["en", "ar", "ru"]) {
-    const l = BOT_CHECK_LABELS[locale];
+    const l = botCheckLabels(locale);
     assert.match(l.notice.turnstile, /Cloudflare/);
     assert.doesNotMatch(l.notice["first-party"], /Cloudflare/);
     for (const v of [l.honeypot, l.checking, l.failed]) assert.ok(v.trim());
   }
-  assert.equal(BOT_CHECK_LABELS.fr.notice.turnstile, BOT_CHECK_LABELS.en.notice.turnstile);
+  // Each written language has its own words.
+  assert.notEqual(botCheckLabels("ar").notice.turnstile, botCheckLabels("en").notice.turnstile);
+  assert.notEqual(botCheckLabels("ru").notice.turnstile, botCheckLabels("en").notice.turnstile);
+  // A language the table is not written in reads English, never nothing.
+  for (const locale of ["fr", "hi", "zh-Hans"])
+    assert.deepEqual(botCheckLabels(locale), botCheckLabels("en"), locale);
+});
+
+test("the bot check no longer leans on the retired classic labels file", () => {
+  // The classic labels file (lib/labels.ts, later src/functions/labels.function.ts) went with the
+  // v2 view (ACA-1122); the fallback to English is the file's own.
+  const src = readFileSync(
+    new URL("../../src/functions/bot-check.function.ts", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(src, /from\s+["']\.\/labels(\.function)?(\.ts)?["']/);
+  assert.doesNotMatch(src, /classicTable\(/);
 });

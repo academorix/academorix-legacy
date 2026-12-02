@@ -70,11 +70,10 @@ import { useAuthRealm } from "@/functions/auth-realm";
 import { landingAfterSignIn } from "@/functions/realm-choice";
 import {
   safeNext,
-  signInContinues,
   useConsoleSession,
   type ConsoleSignIn,
 } from "@/components/console-session/console-session";
-import { isNoAcademyAnswer } from "@/functions/sign-in-landing.function";
+import { isNoAcademyAnswer, signInContinues } from "@/functions/sign-in-landing.function";
 import { holdsConsoleSession, takeSignedOutNote } from "@/functions/session-status.function";
 import { useTheme } from "@/components/theme/theme";
 import { useI18n } from "@/components/i18n/i18n";

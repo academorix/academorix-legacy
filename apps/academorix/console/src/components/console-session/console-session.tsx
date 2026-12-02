@@ -23,10 +23,10 @@ import {
 } from "react";
 
 import { DESKTOP_AUTHORIZE_PATH } from "../../functions/desktop-browser-sign-in.function";
-import { AI_APPROVE_PATH, aiApprovePending } from "../../functions/ai-approve";
-import { AI_BRIEF_STOP_PATH, aiBriefStopPending } from "../../functions/ai-brief-stop";
-import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "../../functions/oauth-authorize";
-import { CHAT_LINK_PATH, chatLinkPending } from "../../functions/chat-link";
+import { AI_APPROVE_PATH } from "../../functions/ai-approve";
+import { AI_BRIEF_STOP_PATH } from "../../functions/ai-brief-stop";
+import { OAUTH_AUTHORIZE_PATH } from "../../functions/oauth-authorize";
+import { CHAT_LINK_PATH } from "../../functions/chat-link";
 import {
   AUTHORITY_INVITATION_PATH,
   AUTHORITY_INVITE_PATH,
@@ -42,7 +42,11 @@ import {
 } from "../../functions/electron-session";
 import { electronShell } from "../../functions/electron-shell";
 import { reportPasskeyFailure } from "../../functions/passkey-failure";
-import { signInLanding } from "../../functions/sign-in-landing.function";
+import {
+  noAcademyRedirect,
+  signInContinues,
+  signInLanding,
+} from "../../functions/sign-in-landing.function";
 import { useI18n } from "../i18n/i18n";
 import {
   endDesktopSession,
@@ -299,26 +303,6 @@ const forgetOthersVenueLocalData = (userId: string): void => {
     .catch(() => undefined);
 };
 
-/**
- * Whether this tab's sign-in goes on to a page that runs with no academy and no console role, so the
- * session is kept for it instead of refused (ACA-3091): a staff invite (the invite page accepts and
- * enters the academy), an outside assistant's consent screen (ACA-2714), an email approval link
- * (ACA-2724), a morning brief's opt-out link (ACA-2736), linking a chat to the Assistant (ACA-2718),
- * or an Oversight invitation (ACA-2998 F22). Presentation only: the server decides each of them.
- *
- * @returns True while one of those pages waits for this sign-in.
- */
-export function signInContinues(): boolean {
-  return (
-    pendingInvite() ||
-    oauthConnectPending() ||
-    aiApprovePending() ||
-    aiBriefStopPending() ||
-    chatLinkPending() ||
-    authorityInvitePending()
-  );
-}
-
 const SessionContext = createContext<ConsoleSession | null>(null);
 
 export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
@@ -451,10 +435,18 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // `next`, a reset link must stay on its page), and not for a staff invitee, whose academy
   // arrives when they accept the invite.
   const ownRouting = SIGN_IN_PAGES.has(path);
+  // ACA-3091: a tab on its way to the Oversight invitation goes back to it, never to sign-up.
   useEffect(() => {
-    if (!signedIn || onSignup || ownRouting || !noAcademy) return;
-    if (readSupportToken() || pendingInvite()) return;
-    void navigate("/sign-up?step=academy", { replace: true });
+    const to = noAcademyRedirect({
+      signedIn: signedIn === true,
+      onSignup,
+      ownRouting,
+      noAcademy,
+      supportSession: Boolean(readSupportToken()),
+      staffInvite: pendingInvite(),
+      authorityInvite: authorityInvitePending(),
+    });
+    if (to) void navigate(to, { replace: true });
   }, [signedIn, onSignup, ownRouting, noAcademy, navigate]);
 
   /** A sign-in step finished: either the session exists now, or a second factor is due. */

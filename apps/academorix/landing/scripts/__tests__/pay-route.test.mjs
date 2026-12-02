@@ -12,6 +12,8 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
+
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(WEB, ...p), "utf8");
 

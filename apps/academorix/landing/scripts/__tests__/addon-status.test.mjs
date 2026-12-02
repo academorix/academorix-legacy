@@ -2,7 +2,8 @@
  * Add-on status on the site (owner, 2026-11-16: every add-on is day one, so all sixteen said Live; CTO,
  * 28 Nov: the Ads connector is off sale until it connects something, so the price book says "soon" for it
  * and its page says Coming; CTO, 1 Dec, ACA-2971: Own WhatsApp number is Coming while production has no
- * WhatsApp number, listed with its price). Order of authority: the price book's Coming first, then an
+ * WhatsApp number, listed with its price; CTO, 2 Dec, ACA-3144: Shop, Showcase studio, Workforce and
+ * video analysis are Coming, read from their ACA-754 price-book entries). Order of authority: the price book's Coming first, then an
  * add-on production is not configured for, then the Ops status record (chip `/pricing/add-ons/<slug>`),
  * the owner's Live list, the price book, the content file. Run:
  * `pnpm --filter @academorix/web test`.
@@ -26,15 +27,15 @@ const {
   statusOf,
   statusSource,
   tableOf,
-} = await import(`${P}/addons-prices.ts`);
-const { DOCS } = await import(`${P}/addons.ts`);
-const { PRICING_PAGES } = await import(`${P}/pricing.ts`);
+} = await import(`${P}/addons-prices.constant.ts`);
+const { DOCS } = await import(`${P}/addons.constant.ts`);
+const { PRICING_PAGES } = await import(`${P}/pricing.constant.ts`);
 const { applyAddOnStatuses } =
   await import("../../src/constants/marketing/content/addon-status-overlay.constant.ts");
-const { DOCS: GROW_DOCS } = await import(`${P}/tours-grow.ts`);
+const { DOCS: GROW_DOCS } = await import(`${P}/tours-grow.constant.ts`);
 const { OG_FRAME_WORDS } = await import("../../src/functions/marketing/og/words.function.ts");
 const { ogAddOnFrame } = await import("../../src/functions/marketing/og/addon-frame.function.ts");
-const { DOCS: INTEGRATION_DOCS } = await import(`${P}/integrations.ts`);
+const { DOCS: INTEGRATION_DOCS } = await import(`${P}/integrations.constant.ts`);
 const { integrationBySlug } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
 const { DEMO_HREF, START_TRIAL_HREF } =
@@ -51,8 +52,11 @@ const STORE_CATALOGUE = JSON.parse(
   ),
 );
 
-/** Off sale (CTO 28 Nov): the price book marks it Coming. */
-const COMING = ["ads-connector"];
+/**
+ * Off sale: the price book marks them Coming (the Ads connector, CTO 28 Nov; Shop, Showcase studio,
+ * Workforce and video analysis, ACA-754 entries, CTO 2 Dec ACA-3144).
+ */
+const COMING = ["ads-connector", "video-analysis", "showcase-studio", "shop", "workforce"];
 /** On sale in the price book, but production has no configuration for it yet (ACA-2971). */
 const NOT_CONFIGURED = ["whatsapp-number"];
 const ALL_LIVE = ADDON_SLUGS.filter((s) => !COMING.includes(s) && !NOT_CONFIGURED.includes(s));
@@ -61,6 +65,11 @@ const heroOf = (slug) =>
 
 test("every add-on on sale reads Live without any record; the sixteen are those and the Coming ones", () => {
   assert.equal(ADDON_SLUGS.length, 16);
+  // The Coming list is the price book's, not a hand list beside it.
+  assert.deepEqual(
+    ADDON_SLUGS.filter((s) => ADDON_OF[s] && ADD_ONS[ADDON_OF[s]].launchState === "soon").sort(),
+    [...COMING].sort(),
+  );
   assert.equal(ALL_LIVE.length + COMING.length + NOT_CONFIGURED.length, 16);
   assert.deepEqual([...OWNER_LIVE_SLUGS].sort(), [...ALL_LIVE].sort());
   for (const slug of ALL_LIVE) {
@@ -100,23 +109,33 @@ test("Workforce is the old Operations: the page slug changed, the price book id 
   assert.equal((page.match(/Stock and equipment are in Inventory/g) ?? []).length, 1);
 });
 
-test("the price book never contradicts the site: it says soon, live or has no entry, never a hidden state", () => {
-  // Own domain and payroll are in the price book (today "soon": the build lane flips them to "live");
-  // Shop, Showcase, video analysis and Workforce are not in it yet. Either way the site says Live,
-  // and once the price book says live the two agree without this list.
+test("the price book never contradicts the site: every page has its entry, and its status is the site's", () => {
+  // ACA-754 put Shop, Showcase, Workforce (`operations`) and video analysis in the price book, unpriced
+  // and `soon`; ACA-3144 maps their pages to them, so no page is left to a hand-kept status.
   assert.equal(ADDON_OF["own-domain"], "own_domain");
   assert.equal(ADDON_OF["payroll-wps"], "payroll");
-  assert.equal(ADDON_OF.shop, null);
-  assert.equal(ADDON_OF.workforce, null);
-  for (const id of ["own_domain", "payroll"])
-    assert.ok(["soon", "live"].includes(ADD_ONS[id].launchState), id);
+  assert.equal(ADDON_OF.shop, "shop");
+  assert.equal(ADDON_OF["showcase-studio"], "showcase");
+  assert.equal(ADDON_OF.workforce, "operations");
+  assert.equal(ADDON_OF["video-analysis"], "video_analysis");
+  for (const slug of ADDON_SLUGS) {
+    const id = ADDON_OF[slug];
+    assert.ok(id && Object.hasOwn(ADD_ONS, id), `${slug} has a price-book entry`);
+    if (ADD_ONS[id].launchState === "soon") {
+      assert.equal(statusOf(slug, "live"), "coming", slug);
+      assert.equal(statusSource(slug), "price-book", slug);
+    }
+  }
 });
 
-test("the Ops record wins in both directions", () => {
-  assert.equal(statusOf("shop", "coming", "coming"), "coming");
+test("the Ops record wins in both directions, below the price book's Coming", () => {
+  assert.equal(statusOf("e-signatures", "coming", "coming"), "coming");
   assert.equal(statusOf("white-label", "coming", "live"), "shipped");
-  assert.equal(statusOf("shop", "coming", "beta_invite"), "beta");
-  assert.equal(statusOf("shop", "coming", null), "shipped");
+  assert.equal(statusOf("e-signatures", "coming", "beta_invite"), "beta");
+  assert.equal(statusOf("e-signatures", "coming", null), "shipped");
+  // An add-on the price book has Coming stays Coming whatever the record says (ACA-3144).
+  for (const record of [null, "live", "beta_invite"])
+    assert.equal(statusOf("shop", "live", record), "coming", String(record));
 });
 
 test("the overlay changes only add-on chips, only on /pricing documents, and only where they differ", () => {
@@ -142,32 +161,39 @@ test("the overlay changes only add-on chips, only on /pricing documents, and onl
 
 test("the related cards and the pricing cards are Live, and follow the record too", () => {
   const related = DOCS.flatMap((d) => d.sections).find(
-    (s) => s._type === "addOnRelated" && s.items.some((i) => i.slug === "shop"),
+    (s) => s._type === "addOnRelated" && s.items.some((i) => i.slug === "own-domain"),
   );
-  assert.equal(related.items.find((i) => i.slug === "shop").status, "shipped");
+  assert.equal(related.items.find((i) => i.slug === "own-domain").status, "shipped");
   const doc = { path: "/pricing/add-ons/x", sections: [related] };
-  const out = applyAddOnStatuses(doc, new Map([[addOnChipKey("shop"), "coming"]]));
-  assert.equal(out.sections[0].items.find((i) => i.slug === "shop").status, "coming");
+  const out = applyAddOnStatuses(doc, new Map([[addOnChipKey("own-domain"), "coming"]]));
+  assert.equal(out.sections[0].items.find((i) => i.slug === "own-domain").status, "coming");
 
   const page = PRICING_PAGES.find((p) => p.slug === "pricing-add-ons");
   const cards = page.sections.find((s) => s._type === "pricingAddOns");
   const card = (id) => cards.land.items.find((c) => c.id === id);
   const cardsIn = (d) => d.sections.find((s) => s._type === "pricingAddOns").land.items;
-  // Every card on sale is Live (no chip on a card means Live); the Ads connector's and Own WhatsApp
-  // number's say Coming.
+  // Every card on sale is Live (no chip on a card means Live); the Coming ones (the price book's, and
+  // Own WhatsApp number's, ACA-2971) say Coming.
+  const comingCards = [
+    "ads_connector",
+    "whatsapp_number",
+    "video-analysis",
+    "showcase",
+    "shop",
+    "operations",
+  ];
   for (const c of cards.land.items)
-    assert.equal(
-      c.status,
-      ["ads_connector", "whatsapp_number"].includes(c.id) ? "coming" : undefined,
-      c.id,
-    );
-  // Shop and Workforce: no invented price. The card id is the price book's (`operations`).
-  for (const id of ["shop", "operations"])
-    assert.equal(card(id).facts.find((f) => f.label === "Price").value, "Price shown at checkout");
-  const back = applyAddOnStatuses(page, new Map([[addOnChipKey("workforce"), "coming"]]));
-  assert.equal(cardsIn(back).find((c) => c.id === "operations").status, "coming");
-  const showcase = applyAddOnStatuses(page, new Map([[addOnChipKey("showcase-studio"), "coming"]]));
-  assert.equal(cardsIn(showcase).find((c) => c.id === "showcase").status, "coming");
+    assert.equal(c.status, comingCards.includes(c.id) ? "coming" : undefined, c.id);
+  // Shop, Showcase, Workforce and video analysis: no price and nothing included (ACA-3144). The
+  // Workforce card id is the price book's (`operations`); video analysis's is its page's.
+  for (const id of ["shop", "operations", "showcase", "video-analysis"]) {
+    assert.equal(card(id).facts.find((f) => f.label === "Price").value, "Not on sale yet", id);
+    assert.ok(!card(id).facts.some((f) => f.label === "Included on"), id);
+  }
+  const back = applyAddOnStatuses(page, new Map([[addOnChipKey("white-label"), "coming"]]));
+  assert.equal(cardsIn(back).find((c) => c.id === "white_label").status, "coming");
+  const live = applyAddOnStatuses(page, new Map([[addOnChipKey("live-streaming"), "coming"]]));
+  assert.equal(cardsIn(live).find((c) => c.id === "live_streaming").status, "coming");
 });
 
 test("the Ads connector is off sale (CTO 28 Nov): Coming everywhere, with no price and nothing to buy", () => {
@@ -200,7 +226,7 @@ test("the Ads connector is off sale (CTO 28 Nov): Coming everywhere, with no pri
     undefined,
   );
   assert.ok(!doc.sections.some((s) => s.anchor === "pricing"), "no #pricing section");
-  for (const d of DOCS.filter((x) => x !== doc))
+  for (const d of DOCS.filter((x) => !COMING.some((s) => x.slug === `add-on-${s}`)))
     assert.ok(
       d.sections.some((s) => s._type === "addOnPricing"),
       `${d.slug} keeps its table`,
@@ -267,19 +293,30 @@ test("the Ads connector page has nothing to buy and offers no demo of it (r2)", 
   assert.ok(JSON.stringify(live).includes("Book a demo"));
 });
 
-test("/product/apps 'Add-ons and prices': the Ads connector row is Coming with no price (r2)", () => {
+test("/product/apps sends people to the Apps store, where the Ads connector is Coming with no price (r2)", () => {
+  // The page's 'Add-ons and prices' table is gone (ACA-2608): /product/apps is the Apps store's
+  // landing, and the store's catalogue (`catalogue.generated.json`, from the price book) is where an
+  // add-on's status and price are drawn. The Ads connector there is Coming in every environment,
+  // with no offer (no price, nothing included) and nothing to install.
   const apps = GROW_DOCS.find((d) => d.slug === "product-apps");
-  const table = apps.sections.find((s) => s._type === "growPrices");
-  const rows = table.groups.flatMap((g) => g.rows);
-  const ads = rows.find((r) => r.name === "Ads connector");
-  assert.deepEqual(ads.status, { kind: "coming", label: "Coming" });
-  assert.equal(ads.statusNote, undefined);
-  assert.equal(ads.cells.length, 4);
-  for (const c of ads.cells) assert.deepEqual(c, { kind: "not_sold", text: "Not on sale yet" });
-  assert.ok(!/\{\{(price|amount):addon\.ads_connector/.test(JSON.stringify(ads)));
-  // No other row is turned Coming (each keeps its own Live or Beta), but Own WhatsApp number (ACA-2971).
-  for (const r of rows.filter((x) => x !== ads && x.name !== "Own WhatsApp number"))
-    assert.notEqual(r.status.kind, "coming", r.name);
+  assert.deepEqual(
+    apps.sections.map((s) => s._type),
+    ["appsLanding"],
+  );
+  const ads = STORE_CATALOGUE.entries.find((e) => e.id === "ads-connector");
+  assert.deepEqual(ads.ref, { kind: "addOn", id: "ads_connector" });
+  for (const env of ["development", "staging", "production"]) {
+    assert.deepEqual(ads.availability[env], { status: "coming" }, env);
+    assert.equal(storeAppStatus({ kind: "addOn", id: "ads_connector" }, env), "coming", env);
+  }
+  assert.ok(!/addon\.ads_connector\./.test(JSON.stringify(ads)), "no price key of it");
+  // The price book's Coming is the only Coming in every environment: every other add-on of the store
+  // is Live where its pilot flag and configuration allow (development), and production's Coming of
+  // a piloted add-on is its flag's, not the price book's.
+  for (const e of STORE_CATALOGUE.entries.filter((x) => x.ref.kind === "addOn" && x !== ads)) {
+    assert.equal(ADD_ONS[e.ref.id]?.launchState ?? "live", "live", e.id);
+    assert.notEqual(e.availability.development.status, "coming", e.id);
+  }
 });
 
 test("/product/marketing #ads says Coming, in the future tense, with nothing to connect today (r2)", () => {

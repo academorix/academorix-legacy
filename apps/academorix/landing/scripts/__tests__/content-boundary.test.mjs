@@ -3,14 +3,16 @@
  *
  * Every word the landing renders is authored in Sanity and reaches components through the
  * loader (`src/constants/marketing/content/index.ts`: getPage / getAll / getNavigation / getSiteSettings).
- * The snapshot (`content/local.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`, `content/ru/*`,
+ * The snapshot (`content/local.constant.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`, `content/ru/*`,
  * `content/library/*`)
  * exists only so tests can run with `SANITY_DISABLED=1` and the Studio seed can build its NDJSON. A component
  * importing it directly would render text that editing in Sanity cannot change — the bug this
  * test exists to prevent (the home pricing teaser read prices from `content/docs/pricing`).
  *
  * Allowed importers: files inside `lib/marketing/content/`, tests (the snapshot exists for them) and the Studio seed
- * (`apps/academorix/cms/scripts/seed.ts`, `case-study-drafts.ts`). Run: `pnpm --filter @academorix/landing test`.
+ * (`apps/academorix/cms/scripts/seed.ts`, `case-study-drafts.ts`, `republish-legal-from-repo.ts`: it builds the
+ * dataset's legal documents from the snapshot, the same job as the seed, and writes only through the owner's Studio login).
+ * Run: `pnpm --filter @academorix/landing test`.
  */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -20,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const APPS = resolve(WEB, "..");
-const SCAN = [WEB, resolve(APPS, "studio")];
+const SCAN = [WEB, resolve(APPS, "cms")];
 const SKIP_DIRS = new Set([
   "node_modules",
   ".next",
@@ -32,8 +34,9 @@ const SKIP_DIRS = new Set([
 ]);
 const CONTENT_DIR = join(WEB, "src", "constants", "marketing", "content") + sep;
 const ALLOWED = new Set([
-  resolve(APPS, "studio", "scripts", "seed.ts"),
-  resolve(APPS, "studio", "scripts", "case-study-drafts.ts"),
+  resolve(APPS, "cms", "scripts", "seed.ts"),
+  resolve(APPS, "cms", "scripts", "case-study-drafts.ts"),
+  resolve(APPS, "cms", "scripts", "republish-legal-from-repo.ts"),
 ]);
 
 /** `content/local`, `content/docs/…`, `content/navigation`, `content/ar/…`, `content/ru/…`, `content/library/…` — by alias or relative path. */
@@ -61,7 +64,7 @@ function target(from, spec) {
   return spec;
 }
 
-test("nothing outside lib/marketing/content imports the fallback snapshot", () => {
+test("nothing outside src/constants/marketing/content imports the fallback snapshot", () => {
   const offenders = [];
   for (const root of SCAN) {
     for (const file of files(root)) {

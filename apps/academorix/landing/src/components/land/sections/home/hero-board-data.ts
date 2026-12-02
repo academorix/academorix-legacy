@@ -4,6 +4,13 @@
  * 41 of 44 in, AED 3,375.00 overdue on 11 invoices, 12 pickups by 18:30); the two venues add up to
  * it. Every name is the fictional cast; money is integer minor units (AGENTS.md rule 3), printed by
  * the landing's one money function. Nothing here is fetched, saved or sent.
+ *
+ * The screen speaks the page's language (owner, 29 Nov, ACA-2794: "an Arabic page is Arabic
+ * throughout"): `boardCopy(locale)` gives the English board or the Arabic one, which is the same
+ * board (same ids, figures and amounts) with its words, names and places in Arabic, drawn right to
+ * left. Its amounts stay the code and Latin digits of the one money function (ui.md 5g.9), its
+ * times Latin digits. Russian and the twelve asset languages show the English board, as before.
+ * Dependency-free, so `scripts/__tests__/ar-mockups.test.mjs` reads it as it is.
  */
 
 export type VenueId = "all" | "downtown" | "marina";
@@ -359,6 +366,225 @@ export const VENUES: readonly Venue[] = [
 export const DEFAULT_VENUE: VenueId = "all";
 
 export const venueOf = (id: VenueId): Venue => VENUES.find((v) => v.id === id) ?? VENUES[0]!;
+
+/* ------------------------------------------------------------------------ the board per language */
+
+/** The words of the screen, keyed as `SCREEN`. */
+export type ScreenWords = { readonly [K in keyof typeof SCREEN]: string };
+
+/** One language's board: its words, the academy, the time line, the venues and their direction. */
+export interface BoardCopy {
+  screen: ScreenWords;
+  academy: string;
+  time: string;
+  venues: readonly Venue[];
+  dir: "ltr" | "rtl";
+  lang: string;
+  /** The locale the venue segment's arrow keys follow (React Aria). */
+  keys: string;
+}
+
+/** A row's words in another language; its id, figures, times, tone and amount stay the board's. */
+type SessionWords = Pick<SessionRow, "name" | "place" | "coach">;
+type InvoiceWords = Pick<InvoiceRow, "family" | "item" | "sub">;
+type PickupWords = Pick<PickupRow, "child" | "collector" | "relation" | "note">;
+type VenueWords = Pick<Venue, "label" | "running">;
+interface RowWords {
+  sessions: Readonly<Record<string, SessionWords>>;
+  invoices: Readonly<Record<string, InvoiceWords>>;
+  pickups: Readonly<Record<string, PickupWords>>;
+  venues: Readonly<Record<VenueId, VenueWords>>;
+}
+
+/**
+ * The Arabic screen (Modern Standard Arabic, written first-hand, not machine translated). The counts
+ * beside the big figures are worded so they read right whatever the figure ("عدد الفواتير: 7"), and
+ * where a counted noun follows a figure every figure on the board is 11 to 99 (singular accusative).
+ */
+const AR_SCREEN: ScreenWords = {
+  crumbHome: "الرئيسية",
+  crumbToday: "اليوم",
+  live: "مباشر",
+  qIn: "من حضر",
+  qOwe: "من عليه ماذا",
+  qCollect: "من سيستلم مَن",
+  inLine: "رياضيًا حاضرًا من أصل {n} متوقَّعًا",
+  overdue: "متأخرة السداد",
+  invoices: "عدد الفواتير: {n}",
+  pickups: "للاستلام حتى 18:30",
+  ofN: " من {n}",
+  presentOf: "{present} من {expected}",
+  paid: "مدفوعة",
+  waiting: "بانتظار الموافقة",
+  approved: "تمت الموافقة",
+  waitingLong: "بانتظار موافقة ولي الأمر",
+  pickupName: "{child} مع {collector}",
+  startsAt: "{place} · تبدأ {time}",
+  approvedToday: "{relation} · تمت الموافقة لليوم",
+  noteAt: "{note} · {time}",
+  running: "{academy} · {running}",
+};
+
+const AR_ROWS: RowWords = {
+  sessions: {
+    "s-swim": {
+      name: "سباحة الفريق",
+      place: "المسبح، الحارتان 3 و4 · مارينا",
+      coach: "يوسف كرم",
+    },
+    "s-volley": {
+      name: "الكرة الطائرة للفتيات تحت 12",
+      place: "الملعب 1 · داون تاون",
+      coach: "عمر حداد",
+    },
+    "s-belts": {
+      name: "الأحزمة البرتقالية",
+      place: "قاعة الكاراتيه · داون تاون",
+      coach: "رانيا عزيز",
+    },
+    "s-gym": {
+      name: "الجمباز، المستوى 4",
+      place: "الصالة الرياضية · داون تاون",
+      coach: "دانة فاروق",
+    },
+    "s-football": {
+      name: "كرة القدم تحت 10",
+      place: "الملعب العشبي 2 · داون تاون",
+      coach: "سامي راشد",
+    },
+    "s-learn": {
+      name: "تعلّم السباحة، المرحلة 3",
+      place: "مسبح التعليم · مارينا",
+      coach: "نادية حمدان",
+    },
+  },
+  invoices: {
+    "i-rahman": {
+      family: "عائلة الرحمن",
+      item: "رسوم الفصل الأول",
+      sub: "رسوم الفصل الأول · دُفعت 16:52",
+    },
+    "i-zaabi": {
+      family: "عائلة الزعابي",
+      item: "رسوم الفصل الأول",
+      sub: "متأخرة 12 يومًا · أُرسل تذكير",
+    },
+    "i-saleh": {
+      family: "عائلة صالح",
+      item: "فصل السباحة، الدفعة 1 من 3",
+      sub: "مستحقة اليوم · خطة من 3 دفعات",
+    },
+    "i-darwish": {
+      family: "عائلة درويش",
+      item: "اختبار الحزام وزي الكاراتيه",
+      sub: "متأخرة 5 أيام",
+    },
+    "i-nasser": {
+      family: "عائلة ناصر",
+      item: "رسوم فصل كرة القدم",
+      sub: "متأخرة 20 يومًا · أُرسل تذكيران",
+    },
+    "i-hashimi": {
+      family: "عائلة الهاشمي",
+      item: "رسوم فصل السباحة",
+      sub: "رسوم فصل السباحة · دُفعت 16:40",
+    },
+    "i-mansour": {
+      family: "عائلة منصور",
+      item: "رسوم فصل سباحة الفريق",
+      sub: "متأخرة 9 أيام · أُرسل تذكير",
+    },
+    "i-ibrahim": { family: "عائلة إبراهيم", item: "تعلّم السباحة، المرحلة 3", sub: "متأخرة 3 أيام" },
+  },
+  pickups: {
+    "p-hana": {
+      child: "هناء",
+      collector: "مريم خوري",
+      relation: "الجدة",
+      note: "الجدة · أول مرة",
+    },
+    "p-lina": {
+      child: "لينا",
+      collector: "فاطمة رحمن",
+      relation: "ولي الأمر",
+      note: "ولي الأمر · أُرسل الرمز",
+    },
+    "p-zayd": {
+      child: "زيد",
+      collector: "أحمد الزعابي",
+      relation: "ولي الأمر",
+      note: "ولي الأمر · أُرسل الرمز",
+    },
+    "p-idris": {
+      child: "إدريس",
+      collector: "فاطمة رحمن",
+      relation: "ولي الأمر",
+      note: "ولي الأمر · أُرسل الرمز",
+    },
+    "p-maya": {
+      child: "مايا",
+      collector: "خالد صالح",
+      relation: "ولي الأمر",
+      note: "ولي الأمر · أُرسل الرمز",
+    },
+    "p-musa": {
+      child: "موسى",
+      collector: "ليلى منصور",
+      relation: "ولي الأمر",
+      note: "ولي الأمر · أُرسل الرمز",
+    },
+    "p-noura": {
+      child: "نورة",
+      collector: "سارة إبراهيم",
+      relation: "ولي الأمر",
+      note: "ولي الأمر · أُرسل الرمز",
+    },
+  },
+  venues: {
+    all: { label: "كل المواقع", running: "4 حصص جارية" },
+    downtown: { label: "مجمع داون تاون الرياضي", running: "3 حصص جارية" },
+    marina: { label: "مركز مارينا للرياضات المائية", running: "حصة واحدة جارية" },
+  },
+};
+
+/** The board's venues with every row's words from `words`; a row it does not name keeps English. */
+function venuesIn(words: RowWords): readonly Venue[] {
+  const session = (r: SessionRow): SessionRow => ({ ...r, ...words.sessions[r.id] });
+  const invoice = (r: InvoiceRow): InvoiceRow => ({ ...r, ...words.invoices[r.id] });
+  const pickup = (r: PickupRow): PickupRow => ({ ...r, ...words.pickups[r.id] });
+  return VENUES.map((v) => ({
+    ...v,
+    ...words.venues[v.id],
+    sessions: v.sessions.map(session),
+    money: v.money.map(invoice),
+    collecting: v.collecting.map(pickup),
+  }));
+}
+
+const EN_BOARD: BoardCopy = {
+  screen: SCREEN,
+  academy: ACADEMY,
+  time: BOARD_TIME,
+  venues: VENUES,
+  dir: "ltr",
+  lang: "en",
+  keys: "en-US",
+};
+
+const AR_BOARD: BoardCopy = {
+  screen: AR_SCREEN,
+  academy: "أكاديمية إيليت للرياضة",
+  time: "الخميس، 17:00",
+  venues: venuesIn(AR_ROWS),
+  dir: "rtl",
+  lang: "ar",
+  keys: "ar-AE",
+};
+
+/** The board in the page's language ("ar" draws the Arabic board; every other locale English). */
+export function boardCopy(locale: string | undefined): BoardCopy {
+  return locale === "ar" ? AR_BOARD : EN_BOARD;
+}
 
 /** The meter's empty part: "7%" for 13 of 14 (the board's own rounding). */
 export const meterGap = (row: SessionRow): string | undefined =>

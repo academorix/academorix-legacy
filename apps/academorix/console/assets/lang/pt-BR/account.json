@@ -1,0 +1,15 @@
+{
+  "docTitle": "Sua conta · Academorix",
+  "title": "Sua conta",
+  "subtitle": "Como você entra e a exclusão da conta. As preferências da academia ficam em cada academia.",
+  "loading": "Carregando sua conta…",
+  "linked": {
+    "title": "Acessos vinculados",
+    "body": "As formas de entrar no Academorix.",
+    "empty": "Nenhum método de acesso foi encontrado para esta conta.",
+    "unlinked": "Método de acesso desvinculado",
+    "onlyOne": "Seu único método de acesso",
+    "unlinkTitle": "Desvincular {method}?",
+    "unlinkBody": "Você não poderá mais entrar com {method}. Você pode vinculá-lo de novo depois, com o acesso iniciado."
+  }
+}

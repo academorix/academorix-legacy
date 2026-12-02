@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "Inalis sa akademya",
+      "left": "Umalis sa akademya",
+      "deprovisioned": "Inalis ng organisasyon ang access",
+      "account_deleted": "Na-delete ang account"
+    },
+    "tier": {
+      "safeguardingLead": "Kailangan ng pagbabalik na ito ang inyong safeguarding lead",
+      "noSafeguardingLead": "Magtalaga muna ng safeguarding lead sa Settings → Safeguarding",
+      "noSafeguardingLead.action": "Buksan ang settings ng Safeguarding"
+    }
+  }
+}

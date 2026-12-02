@@ -1,6 +1,7 @@
 # 0084 — Module contribution points: every module declares what it adds; gen writes the registries; shells and the assistant only register them
 
-- Status: Proposed, revision 2 (ACA-2961, ACA-2959, ACA-2962, ACA-2963). The CTO approved revision 1 with changes
+- Status: Proposed, revision 2 (ACA-2961, ACA-2959, ACA-2962, ACA-2963), with section 12 "Monitoring needs" added
+  on 2 Dec (ACA-3026). The CTO approved revision 1 with changes
   (1 Dec, an independent review of `ba6833df11`); revision 2 applies all fourteen. Nothing is built or moved by this
   ADR. The build is after the Window B merge, one product per wave, with the edge wave ideally before ACA-2928 w3
   (section 11). The CTO's order ruling (1 Dec ~07:10Z) puts the shared domain split before wave 0 and wave 2
@@ -865,6 +866,101 @@ registry; no central file lists another module's items (every inventory row is g
 in its owning module's namespace;
 `contribution-boundaries` is green at a zero baseline; ACA-2850's carve test builds each product with its own
 contributions.
+
+### 12. Monitoring needs: each unit declares how it is watched (ACA-3026)
+
+Amendment of 2 Dec (owner, 1 Dec: "also each app, service declare monitoring e.g. sentry, better stack, and so on";
+CTO brief e3, 1 Dec ~15:35Z). The same rule as section 9, applied to monitoring. Today the Better Stack monitors and
+heartbeats are one hand-written file (`infra/platform/config/betterstack.json`, ACA-8), the Sentry DSNs are per app,
+and nothing checks that a new service, cron or app is watched. From now on each runway unit declares what watches
+it, runway generates one monitoring plan, and two separate commands compare the plan with the live tools and, only
+when a person says so, apply it.
+
+#### 12.1 The `monitoring:` block in `runway.yaml`
+
+A new optional block in the runway v2 schema (`packages/academorix/cli/src/config/runway/runway.v2.schema.json`).
+Literals only. Secret **names** only, never a value: a heartbeat URL or a DSN is a secret value and never sits in a
+file.
+
+| Field | Meaning |
+| --- | --- |
+| `health` | the endpoint checks: a `key`, a `name`, the `check` (`status`, `keyword` with its `keyword`, or `expected_status_code` with its `expect` codes), the `interval` in seconds, the `severity` (`SEV1` to `SEV4`, the incident standard), `maintenance: auto` when the edge's maintenance cron (ACA-2928) follows the same endpoint, and one full `https://` URL per environment (`urls.staging`, `urls.production`) |
+| `heartbeats` | one entry per cron or job that must run, by its cron name (the Encore `CronJob` id, or `wrangler:<schedule>` for a Worker cron): `period` and `grace` in seconds, `severity`, the `environments` that ping, and the **name** of the secret that holds the heartbeat URL. Or, for crons that need no heartbeat, `heartbeat: none` with the `crons` it covers and a written `reason` |
+| `sentry` | the error tracking project: `project`, `platform` (`web`, `node`, `react-native`), the `dsn` **variable name** the build reads, `tracesSampleRate`, and `pii: none` (no user, IP, screenshots or replay: AGENTS.md "Crash / error reports") |
+| `severity` | the unit's default severity for a signal that names none |
+| `optOut` | an explicit written reason instead of a `health` list (`optOut.health`) or a `sentry` block (`optOut.sentry`) |
+
+Where an alert goes follows from its severity and the incident standard (section 2 of
+`apps/academorix/docs/src/internal/runbooks/incident-standard.md`), so a unit names a severity, not people: SEV1 pages the
+on-call by phone call and email, opens the Linear incident and tells the owner; SEV2 pages the on-call and opens the
+Linear incident; SEV3 emails the on-call and opens the Linear incident; SEV4 is the Linear issue only. A staging signal
+is never above SEV3 (the standard: "Staging is down" is SEV3); the generator caps it.
+
+#### 12.2 Runway generates `.generated/monitoring/`
+
+`pnpm academorix gen monitoring [--check]` reads every unit's block and writes `.generated/monitoring/plan.json`
+(per environment: the monitors and heartbeats with their resolved severity and routing; the Sentry projects; every
+opt-out with its reason; the secret names) and `manifest.json` (a version, a content hash, the owning unit of every
+monitor, heartbeat and project, and the Better Stack plan count). `--check` fails when the committed files are stale,
+like `.generated/edge/` (section 9.2). Gen reads the repository only: no network, no credential.
+
+#### 12.3 Reconcile is read-only; apply is a separate command
+
+- **Reconcile** (`pnpm academorix monitoring reconcile [--env staging|production] [--json]`) prints the difference
+  between the plan and Better Stack (monitors, heartbeats) and Sentry (projects, alert rules): missing, changed, and
+  unmanaged (in the tool, not in the plan). Its HTTP client is **GET-only**, and a unit test proves it: the client
+  throws on any other method before it sends. It reads the tokens from the existing environment path
+  (`BETTERSTACK_API_TOKEN`, as `infra/platform/scripts/betterstack-sync.mjs`; `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and
+  `SENTRY_URL`, as the mobile build's Sentry plugin) and never prints or stores one. Without a token it says which tool
+  it could not read and still prints the plan's side. Its `--json` output is what the hourly status reads for drift.
+- **Apply** (`pnpm academorix monitoring apply --env staging|production`) creates and updates Better Stack monitors and
+  heartbeats to match the plan. It never deletes or pauses anything, never prints a heartbeat URL (a new heartbeat's
+  URL is copied into the named secret by the owner's Infisical sync, never into a file), and lists the Sentry projects
+  and alert rules for a person to create. It is never run by CI or by a lane: staging only by an agent after the CTO's
+  go at apply time, production only with the owner's word (`--owner-approved`, refused without it). Without `--yes`
+  it prints what it would do and changes nothing.
+
+#### 12.4 Nothing unwatched: the opt-out rule
+
+`academorix check runway` fails (rules `O1` to `O3`):
+
+- `O1`: a unit with an endpoint (a host in a `staging*` or `production*` environment that is not `planned`) and no
+  `health` entry, unless `optOut.health` gives a written reason;
+- `O2`: a cron in the unit's code (an Encore `new CronJob("<name>", …)` under its own folders, a `triggers.crons`
+  entry of its `wrangler.jsonc`) with no heartbeat, unless an entry with `heartbeat: none` names it and gives a
+  written reason; an opt-out without a reason fails, and so does an entry naming a cron the code no longer has, or
+  one cron listed twice;
+- `O3`: a declaration that is wrong: a secret field that is not a bare name (a URL, a DSN, anything with `://` or
+  `@`), a health URL that is not `https://`, one monitor key or heartbeat secret claimed by two units, a keyword check
+  without its keyword;
+- `O4` (warning): the plan is over the Better Stack plan's monitor count (below).
+
+A written reason is a sentence: at least 12 characters, and never only `none`, `n/a`, `todo` or `tbd`.
+
+#### 12.5 The Better Stack plan count
+
+The free Better Stack plan allows 10 monitors (ACA-3026). Gen prints the plan's monitors and heartbeats against it,
+and when the plan is over, the order in which to keep them (severity first, production before staging) and which to
+drop or merge (a staging twin first; several checks of one host merged into one keyword check). An over-count is a
+warning, not a failure: a "needs Better Stack paid" line goes to the owner's list (the deferred subscriptions), and
+apply creates the top of the order first.
+
+The plan is held at the free plan (CTO ruling, 2 Dec 2026; Better Stack paid is deferred): 10 monitors, the 9
+production checks plus `staging/api`. The other 8 staging twins are not declared; each place they were declared carries
+the line `free plan limit 10; staging twins return if the plan is upgraded`, and an upgrade puts the `staging:` URL back.
+Every production monitor is in the state `maintenance` (the constant `PRODUCTION_MONITOR_STATE`; apply creates it with
+`paused: true`) until the AWS cutover runbook's step E3 (`gcp-to-aws-cutover.md`, phase 4, step 7): at E3 the constant
+becomes `active`, `pnpm academorix gen monitoring` is run again, and `apply --env production` unpauses them.
+
+#### 12.6 What does not change
+
+- `infra/platform/config/betterstack.json` and `betterstack-sync.mjs` stay until the plan has been applied once in
+  each environment and reconcile shows no drift; then the file is generated from the plan or deleted, in its own
+  change. Until then a parity test keeps the two the same.
+- The Encore `secret()` declarations of the heartbeats stay where they are; the plan only names them. A heartbeat
+  whose secret does not exist in an environment is not declared for that environment (no new secret without the
+  owner).
+- Log alerts (`logAlerts` in the same file) stay hand-written for now: they belong to the log pipeline, not to a unit.
 
 ## Alternatives considered
 

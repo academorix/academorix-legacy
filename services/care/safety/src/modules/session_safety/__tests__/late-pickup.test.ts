@@ -7,6 +7,7 @@ import {
   latePickupsFor,
   waitingAfterScheduledEnd,
   waitingBySession,
+  waitingChildren,
 } from "../actions/late-pickup.action";
 import { getOrm } from "../../../database/orm";
 
@@ -92,6 +93,29 @@ describe("waitingAfterScheduledEnd", () => {
       ago(15),
     );
     expect(r).toEqual([{ eventId: "evt_a", waiting: 2, endedAt: ago(20), endedBy: ["usr_c"] }]);
+  });
+});
+
+describe("waitingChildren (ACA-3101: whose nodes pick the leads to tell)", () => {
+  it("per session, every child with a mark and no picked_up mark", () => {
+    const m = (eventId: string, athleteId: string, stage: string) => ({
+      eventId,
+      athleteId,
+      stage,
+    });
+    const r = waitingChildren([
+      m("evt_a", "ath_2", "ended"),
+      m("evt_a", "ath_1", "ended"),
+      m("evt_a", "ath_3", "ended"),
+      m("evt_a", "ath_3", "picked_up"),
+      m("evt_b", "ath_4", "arrived"),
+      m("evt_b", "ath_4", "checked_in"),
+      m("evt_c", "ath_5", "picked_up"),
+    ]);
+    expect([...r]).toEqual([
+      ["evt_a", ["ath_1", "ath_2"]],
+      ["evt_b", ["ath_4"]],
+    ]);
   });
 });
 

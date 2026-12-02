@@ -10,10 +10,10 @@ import { test } from "node:test";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const D = "../../../../../packages/academorix/domain/src";
-const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/billing/academy-plans.ts`);
+const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/core/billing/academy-plans.ts`);
 const { priceBookVersionAt, quotableVersionAt, quotedMonthlyMinor, quotedPeriodMinor } =
-  await import(`${D}/billing/price-books.ts`);
-const { PLAN_CATALOGUE } = await import(`${D}/billing/pricing-catalogue.ts`);
+  await import(`${D}/core/billing/price-books.ts`);
+const { ADD_ONS, PLAN_CATALOGUE } = await import(`${D}/core/billing/pricing-catalogue.ts`);
 // The pricing documents of the 2026-11 redesign (/pricing and /pricing/add-ons): they replaced the
 // earlier docs/pricing.ts, so the guardrail reads them.
 const { PRICING_PAGES } =
@@ -146,7 +146,7 @@ test("Gulf yearly per month is ten months over twelve, rounded down to a whole u
 // credits and Video Analytics footage; the pricing comparison and the /ai page agree with the
 // figures `platform/ai` meters (`AI_TOKEN_CREDITS_PER_MONTH`, `VIDEO_ANALYSES_PER_MONTH`).
 const { AI_TOKEN_CREDITS_PER_MONTH, VIDEO_ANALYSES_PER_MONTH } = await import(
-  `${D}/billing/academy-plans.ts`
+  `${D}/core/billing/academy-plans.ts`
 );
 const AI_DOCS = (await import("../../src/constants/marketing/content/docs/land/ai.constant.ts"))
   .DOCS;
@@ -177,9 +177,13 @@ test("the AI credits row in the comparison matches the catalogue", () => {
 
 test("the Video Analytics row in the comparison shows footage hours from the catalogue (D5)", () => {
   const { row, planIds } = compareRow("Video analysis, footage hours");
+  // While the price book has video analysis Coming (ACA-754, CTO 2 Dec ACA-3144) no plan is said to
+  // include footage hours: every cell reads "Not on sale yet". On sale, the catalogue's hours.
   assert.deepEqual(
     shown(row.values),
-    planIds.map((id) => ({ text: `${VIDEO_ANALYSES_PER_MONTH[id] * 2}` })),
+    ADD_ONS.video_analysis.launchState === "live"
+      ? planIds.map((id) => ({ text: `${VIDEO_ANALYSES_PER_MONTH[id] * 2}` }))
+      : planIds.map(() => ({ text: "Not on sale yet" })),
   );
 });
 

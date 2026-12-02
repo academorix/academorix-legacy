@@ -4,6 +4,11 @@
  * translations. Product names, amounts, codes and addresses stay as they are.
  */
 export const STRINGS: Record<string, string> = {
+  "Shop will be an add-on in the Apps marketplace. It is not on sale yet, and nothing is charged before it opens. Family payments will run through Academorix Pay, as they do for fees.":
+    "Shop станет дополнением в магазине Apps. Пока оно не продаётся, и до открытия ничего не списывается. Платежи семей будут идти через Academorix Pay, как и оплата занятий.",
+  "An add-on, not on sale yet": "Дополнение, которое пока не продаётся",
+  "Sizes 6 to 13": "Размеры от 6 до 13",
+  "Your price": "Ваша цена",
   "You switch on Shop in Apps.": "Вы включаете магазин в «Приложениях».",
   "How do I get it, and what will it cost?": "Как его получить и сколько он будет стоить?",
   "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
@@ -125,7 +130,8 @@ export const STRINGS: Record<string, string> = {
   "Price, a month": "Цена в месяц",
   "How you get it": "Как это получить",
   "In the plan": "В тарифе",
-  "No VAT charged on Academorix prices.": "НДС на цены Academorix не начисляется.",
+  "Prices exclude VAT; VAT is added where the law requires it.":
+    "Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "Plain answers": "Ответы без обиняков",
   "Do I need to buy a domain?": "Нужно ли мне покупать домен?",
   "Yes, you bring your own. You buy it from a company of your choice, and it stays yours.":
@@ -704,8 +710,8 @@ export const STRINGS: Record<string, string> = {
   "Fixes and words reach your app the same day as the Academorix app, without a store review. A new icon or permission needs a new release and a new review.":
     "Исправления и тексты попадают в ваше приложение в тот же день, что и в приложение Academorix, без проверки магазином. Новый значок или разрешение требуют нового релиза и новой проверки.",
   "Video analysis: Footage turned into numbers": "Видеоанализ: Запись превращается в цифры",
-  "Match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.":
-    "Записи матчей и тренировок превращаются в цифры, которые утверждают ваши тренеры. Измерение идёт по номеру на футболке, а не по лицу.",
+  "Coming: match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.":
+    "Скоро: записи матчей и тренировок превращаются в цифры, которые утверждают ваши тренеры. Измерение по номеру на футболке, а не по лицу.",
   "Footage turned into numbers": "Запись превращается в цифры",
   "an hour of footage beyond your plan's allowance": "за час записи сверх лимита вашего тарифа",
   "Or {{plan:pack.video_10h.hours}} hours for {{price:pack.video_10h}}":
@@ -728,8 +734,8 @@ export const STRINGS: Record<string, string> = {
     "Футбольное поле сверху ночью. Четыре отслеживаемых игрока проводят один эпизод от центра до удара, каждый отмечен номером на футболке, а панель считает девять спринтов, 3.1 км и максимальную скорость 21.4 км/ч. Эпизод заканчивается отмеченными спринтом, прессингом и ударом.",
   Check: "Проверка",
   "A coach approves every number": "Тренер утверждает каждую цифру",
-  "Each player is matched by shirt number. The coach checks every number and confirms the player. Nothing reaches a player card before that.":
-    "Каждый игрок сопоставляется по номеру на футболке. Тренер проверяет каждую цифру и подтверждает игрока. До этого ничего не попадает в карточку игрока.",
+  "Each player will be matched by shirt number. The coach will check every number and confirm the player. Nothing reaches a player card before that.":
+    "Каждого игрока будут сопоставлять по номеру на футболке. Тренер проверит каждую цифру и подтвердит игрока. До этого ничего не попадает в карточку игрока.",
   "Match timeline": "Хронология матча",
   "U10 Boys v Gulf Stars FC · 1 h 04 min of footage":
     "Мальчики до 10 лет против Gulf Stars FC · 1 ч 04 мин записи",
@@ -763,8 +769,8 @@ export const STRINGS: Record<string, string> = {
   "Upload and share": "Загрузка и отправка семьям",
   Upload: "Загрузка",
   "Upload the match, we do the counting": "Загрузите матч, считаем мы",
-  "Add the recording to the match. You see where each analysis is, and you are told when it is ready.":
-    "Добавьте запись к матчу. Вы видите, на каком этапе каждый анализ, и получите уведомление, когда он будет готов.",
+  "You will add the recording to the match, see where each analysis is, and be told when it is ready.":
+    "Вы будете добавлять запись к матчу, видеть, на каком этапе каждый анализ, и получать уведомление, когда он готов.",
   "An analysis that does not finish is never counted against your footage hours":
     "Анализ, который не завершился, никогда не списывается с часов записи",
   "The raw video is deleted 30 days after the match":
@@ -819,11 +825,11 @@ export const STRINGS: Record<string, string> = {
   "Only players whose guardian has agreed to video analysis. Everyone else stays unidentified, and the other team's players and the referee stay anonymous.":
     "Только игроков, чей родитель согласился на видеоанализ. Все остальные остаются неопознанными, а игроки другой команды и судья остаются анонимными.",
   "How are footage hours counted?": "Как считаются часы записи?",
-  "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish is not counted.":
-    "В минутах по каждому матчу, с округлением вверх и минимумом 10 минут. Анализ, который не завершился, не считается.",
+  "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish will not be counted.":
+    "В минутах по каждому матчу, с округлением вверх и минимумом 10 минут. Анализ, который не завершился, не будет учитываться.",
   "What if I use all my hours?": "Что, если я использую все часы?",
-  "Analysis keeps running. Extra footage is {{price:meter.video.footage_minutes}} an hour, or you can buy 10 hours for {{price:pack.video_10h}}.":
-    "Анализ продолжается. Дополнительная запись стоит {{price:meter.video.footage_minutes}} за час, или можно купить 10 часов за {{price:pack.video_10h}}.",
+  "Extra footage and packs of hours will be priced when it opens. Nothing is charged before then.":
+    "Цены на дополнительную запись и пакеты часов появятся, когда он откроется. До этого ничего не списывается.",
   "What if a guardian withdraws consent?": "Что, если родитель отзовёт согласие?",
   "That player is unlinked. Their numbers, heat map and shirt number are deleted in all matches.":
     "Этот игрок отвязывается. Его цифры, тепловая карта и номер на футболке удаляются во всех матчах.",
@@ -1611,8 +1617,8 @@ export const STRINGS: Record<string, string> = {
     "Постер игрока, который собирается слоями: нарисованный вырезанный персонаж, табличка с именем «Мальчики до 10 лет», герб академии и лента «Игрок недели». Затем постер меняется между вертикальным, квадратным и горизонтальным.",
   Formats: "Форматы",
   "One piece, every shape": "Одна работа, любая форма",
-  "Render each piece in the formats you need, in English and Arabic, then choose where it goes.":
-    "Создавайте каждую работу в нужных форматах, на английском и арабском, затем выбирайте, куда её отправить.",
+  "You will render each piece in the formats you need, in English and Arabic, then choose where it goes.":
+    "Вы сможете создавать каждую работу в нужных форматах, на английском и арабском, и выбирать, куда её отправить.",
   "Vertical video": "Вертикальное видео",
   "9:16 · 1080 x 1920": "9:16 · 1080 x 1920",
   "Square video": "Квадратное видео",
@@ -1634,8 +1640,8 @@ export const STRINGS: Record<string, string> = {
   "A shelf of five formats: vertical video, square video shown in Arabic, landscape video, a collage and a photo set":
     "Полка из пяти форматов: вертикальное видео, квадратное видео на арабском, горизонтальное видео, коллаж и набор фото",
   "A yes opens the gate": "Согласие открывает шлюз",
-  "A picture is used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.":
-    "Снимок используется только тогда, когда родитель согласился им поделиться. Без согласия фигура не создаётся, и её заменяет нарисованный персонаж.",
+  "A picture will be used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.":
+    "Снимок будет использоваться только тогда, когда родитель согласился им поделиться. Без согласия фигура не создаётся, и её заменяет нарисованный персонаж.",
   "A photo of a child": "Фото ребёнка",
   "Used only with a guardian's yes": "Используется только с согласия родителя",
   "A guardian has said yes": "Родитель согласился",
@@ -1690,13 +1696,11 @@ export const STRINGS: Record<string, string> = {
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска магазина. До этого мы ничего не списываем.",
   Basket: "Корзина",
   "Training top": "Тренировочная футболка",
-  "Members AED 95.00": "Для участников AED 95.00",
+  "Member price": "Цена для участников",
   "Kit bag": "Сумка для формы",
-  "AED 140.00": "AED 140.00",
-  "Members AED 120.00": "Для участников AED 120.00",
+
   "One size": "Один размер",
   "Water bottle, 750 ml": "Бутылка для воды, 750 мл",
-  "AED 35.00": "AED 35.00",
   "Same price for everyone": "Одна цена для всех",
   "Add to basket": "В корзину",
   "In basket": "В корзине",
@@ -1704,11 +1708,11 @@ export const STRINGS: Record<string, string> = {
   "in the app.": "в приложении.",
   "Families pay by card. Families of the academy can also use wallet credit or add the order to their next invoice.":
     "Семьи платят картой. Семьи академии могут также использовать баланс кошелька или добавить заказ в следующий счёт.",
-  "A shop shelf in an academy's own green and gold. A training top at AED 120.00 has a size picker that moves from 6-7 to 10-11. A kit bag costs AED 140.00 and a water bottle AED 35.00. Each is added to the basket in turn and the basket count rises from 0 to 3.":
-    "Полка магазина в зелёном и золотом цветах академии. У тренировочной футболки за AED 120.00 переключатель размера движется с 6-7 до 10-11. Сумка для формы стоит AED 140.00, бутылка для воды AED 35.00. Каждый товар по очереди кладётся в корзину, и счётчик корзины растёт с 0 до 3.",
+  "A shop shelf in an academy's own green and gold. A training top has a size picker that moves from 6-7 to 10-11, beside a kit bag and a water bottle. Each is added to the basket in turn and the basket count rises from 0 to 3.":
+    "Полка магазина в зелёном и золотом цветах академии. У тренировочной футболки переключатель размера движется с 6-7 до 10-11, рядом сумка для формы и бутылка для воды. Каждый товар по очереди кладётся в корзину, и счётчик корзины растёт с 0 до 3.",
   "Paid, packed, collected at the desk": "Оплачен, собран, получен на стойке",
-  "Families pay in the app. The order is packed and the family is told. It is collected at a branch desk or at the child's training, with a one-time code.":
-    "Семьи платят в приложении. Заказ собирают, и семью уведомляют. Его получают на стойке филиала или на тренировке ребёнка по одноразовому коду.",
+  "Families will pay in the app. The order will be packed and the family told, then collected at a branch desk or at the child's training, with a one-time code.":
+    "Семьи будут платить в приложении. Заказ соберут и уведомят семью, а получить его можно будет на стойке филиала или на тренировке ребёнка по одноразовому коду.",
   "9 Nov, 20:15": "9 ноя, 20:15",
   "Paid in the app, by card or wallet credit.":
     "Оплачено в приложении, картой или балансом кошелька.",
@@ -1739,9 +1743,8 @@ export const STRINGS: Record<string, string> = {
     "Список выдачи формы у тренера мальчиков до 10 лет: выдано два заказа из четырёх, два ещё ждут.",
   "Sizes and stock": "Размеры и остатки",
   "A size that has run out says so": "Если размер закончился, так и написано",
-  "Each item lists its sizes and shows what is left at each collection desk.":
-    "У каждого товара перечислены размеры и показано, сколько осталось на каждой стойке выдачи.",
-  "AED 120.00 · Members AED 95.00": "AED 120.00 · для участников AED 95.00",
+  "Each item will list its sizes and show what is left at each collection desk.":
+    "У каждого товара будут перечислены размеры и показано, сколько осталось на каждой стойке выдачи.",
   "Ages 6 to 7": "6–7 лет",
   "In stock": "В наличии",
   "Ages 8 to 9": "8–9 лет",
@@ -1789,17 +1792,17 @@ export const STRINGS: Record<string, string> = {
     "Картой, а семьи академии — также балансом кошелька или следующим счётом",
   "Shop price by plan, in {{currency}} a month": "Цена магазина по тарифам, в {{currency}} в месяц",
   "How do families pay?": "Как платят семьи?",
-  "By card. Families of the academy can also use wallet credit or add the order to their next invoice.":
-    "Картой. Семьи академии могут также использовать баланс кошелька или добавить заказ в следующий счёт.",
+  "By card. Families of the academy will also be able to use wallet credit or add the order to their next invoice.":
+    "Картой. Семьи академии также смогут использовать баланс кошелька или добавить заказ в следующий счёт.",
   "Is there delivery?": "Есть ли доставка?",
-  "The shop is built for collection. Orders are collected at a branch desk or at the child's next training, with a one-time code.":
-    "Магазин рассчитан на самовывоз. Заказы получают на стойке филиала или на ближайшей тренировке ребёнка по одноразовому коду.",
+  "The shop is being built for collection. Orders will be collected at a branch desk or at the child's next training, with a one-time code.":
+    "Магазин создаётся для самовывоза. Заказы будут получать на стойке филиала или на ближайшей тренировке ребёнка по одноразовому коду.",
   "Do members pay less?": "Платят ли участники меньше?",
-  "Yes, when you set a member price. Families of the academy see it when they sign in.":
-    "Да, если вы задали цену для участников. Семьи академии видят её после входа.",
+  "Yes, when you set a member price. Families of the academy will see it when they sign in.":
+    "Да, если вы зададите цену для участников. Семьи академии увидят её после входа.",
   "What happens when a size runs out?": "Что происходит, когда размер заканчивается?",
-  "The size shows None left, and each desk shows its own stock, so a family never pays for a size you do not have there.":
-    "Размер показывается как «Закончился», а каждая стойка показывает свои остатки, поэтому семья никогда не платит за размер, которого там нет.",
+  "The size will show None left, and each desk its own stock, so a family never pays for a size you do not have there.":
+    "Размер будет отмечен как «Закончился», а каждая стойка покажет свои остатки, поэтому семья никогда не заплатит за размер, которого там нет.",
   "Shop is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "Магазин скоро появится. Даты пока нет. Он входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
   "The week, staffed": "Неделя, смены закрыты",
@@ -1876,8 +1879,8 @@ export const STRINGS: Record<string, string> = {
   "A person with an expired credential can't be assigned a duty that needs it":
     "Человека с просроченным документом нельзя назначить на дежурство, которое его требует",
   "Do staff need the app?": "Нужно ли сотрудникам приложение?",
-  "Staff use the Academorix app on their phone to tick items and add photos. It keeps working with no signal and sends when they are back online.":
-    "Сотрудники используют приложение Academorix на телефоне, чтобы отмечать пункты и добавлять фото. Оно работает без сигнала и отправляет данные, когда связь возвращается.",
+  "Staff will use the Academorix app on their phone to tick items and add photos. It will keep working with no signal and send when they are back online.":
+    "Сотрудники будут пользоваться приложением Academorix на телефоне, чтобы отмечать пункты и добавлять фото. Оно будет работать без сигнала и отправлять данные, когда связь вернётся.",
   "Who signs off a task?": "Кто подтверждает задачу?",
   "Someone other than the person who did it, such as an admin. They can sign it off or send it back with a reason.":
     "Не тот, кто её выполнил, а другой человек, например администратор. Он может подтвердить её или вернуть с причиной.",
@@ -1954,8 +1957,8 @@ export const STRINGS: Record<string, string> = {
   "Workforce: The week, staffed": "Персонал: Неделя, смены закрыты",
   "Tasks and sign-off": "Задачи и подтверждение",
   "Tick the list. Sign it off.": "Отметьте список. Подтвердите.",
-  "Give each task a checklist, a person and a time, and someone else signs it off. Stock and equipment are in Inventory, on every plan.":
-    "Дайте каждой задаче чек-лист, исполнителя и время, а подтверждает её другой человек. Склад и оборудование — в разделе «Инвентарь», на любом тарифе.",
+  "You will give each task a checklist, a person and a time, and someone else will sign it off. Stock and equipment are in Inventory, which comes with each plan.":
+    "Вы сможете дать каждой задаче чек-лист, исполнителя и время, а подтверждать её будет другой человек. Склад и оборудование — в разделе «Инвентарь», который входит в каждый тариф.",
   "Set out the cones for U10": "Расставить конусы для U10",
   "Al Ain · Pitch 2": "Al Ain · Поле 2",
   "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Set out the cones for U10 is due at 16:00 and close the pitches at 20:30":
@@ -1963,8 +1966,8 @@ export const STRINGS: Record<string, string> = {
   "You switch on Workforce in Apps.": "Вы включаете «Персонал» в «Приложениях».",
   "Workforce price by plan, in {{currency}} a month":
     "Цена «Персонала» по тарифам, в {{currency}} в месяц",
-  "The task shows Failed check and an issue is opened.":
-    "У задачи появляется статус «Проверка не пройдена» и открывается проблема.",
+  "The task will show Failed check and an issue will be opened.":
+    "У задачи появится статус «Проверка не пройдена», и откроется проблема.",
   "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "Дополнение «Персонал» уже доступно. Оно входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
   Records: "Записи",

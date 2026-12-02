@@ -212,7 +212,7 @@ test(
     assert.equal(readFileSync(join(root, FACTS_PATH), "utf8"), render(doc));
     assert.deepEqual(
       doc.addons.map((a) => a.id),
-      ["live_streaming", "payroll", "wearables"],
+      ["live_streaming", "payroll", "planner", "wearables"],
     );
     for (const a of doc.addons)
       for (const s of a.services) assert.ok(s.dir, `${a.id}: ${s.name} has a directory`);

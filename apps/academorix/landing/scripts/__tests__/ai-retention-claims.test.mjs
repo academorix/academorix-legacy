@@ -26,8 +26,8 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = resolve(WEB, "../../..");
-const C = "../lib/marketing/content";
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const C = "../../src/constants/marketing/content";
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 
@@ -160,7 +160,7 @@ const APPROVED = [
     ],
   },
   {
-    file: "apps/academorix/docs/src/content/docs/privacy-and-data/ai.mdx",
+    file: "apps/academorix/docs/src/content/docs/start/privacy/ai.mdx",
     lines: [
       "Amazon Bedrock, the default, does not pass the request to the company that makes the model.",
       "If your academy chooses the Claude API, Anthropic keeps requests for its standard retention period.",
@@ -168,9 +168,9 @@ const APPROVED = [
     ],
   },
   {
-    file: "apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.mdx",
+    file: "apps/academorix/docs/src/content/docs/start/privacy/where-data-is-stored.mdx",
     lines: [
-      "outside Qatar. How long the provider keeps a request is explained in [AI features and your data](/privacy-and-data/ai).",
+      "outside Qatar. How long the provider keeps a request is explained in [AI features and your data](/start/privacy/ai).",
     ],
   },
 ];

@@ -2921,6 +2921,15 @@ export namespace identity {
         aliasDays: number
         membershipsMoved: number
         passkeysMoved: number
+        /**
+         * ACA-3117: an operator seat is never carried over (account-merge-rule.ts). Always false.
+         */
+        operatorSeatCarried: boolean
+
+        /**
+         * The statement the screen shows with the result (`OPERATOR_SEAT_NOT_CARRIED`).
+         */
+        notice: string
     }
 
     export interface MergeProveRequest {
@@ -3007,6 +3016,11 @@ export namespace identity {
          * Presentation only (the server decides again): the caller may stop it now.
          */
         canCancel: boolean
+
+        /**
+         * ACA-3117: what the merge never carries over, shown before it runs (`OPERATOR_SEAT_NOT_CARRIED`).
+         */
+        notice: string
     }
 
     export interface MyOperatorRecoveryResponse {

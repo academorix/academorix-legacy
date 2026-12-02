@@ -40,6 +40,7 @@ export const ENGINE_FLAG_KEYS = [
   "ai.model.main",
   "ai.model.vision",
   "ai.promptCaching",
+  "ai.provider.anthropicAthleteData",
   "ai.provider.bedrock",
   "ai.provider.byCapability",
   "ai.provider.default",

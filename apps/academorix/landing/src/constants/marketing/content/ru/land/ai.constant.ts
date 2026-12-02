@@ -17,9 +17,12 @@ import { planValue } from "../../../prices/plan-tokens.constant";
 import { price as priceTok } from "../../../prices/tokens.constant";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { AI_PROCESSING } from "../../ai-processing.constant";
 
 const DL_EN = DATA_LOCATION.en;
 const DL_RU = DATA_LOCATION.ru;
+const AI_EN = AI_PROCESSING.en;
+const AI_RU = AI_PROCESSING.ru;
 
 /** The plan-value tokens the document prints: a plan's AI credits, a pack's size. */
 const credits = (p: AcademyPlanId) => planValue(`${p}.ai_credits`);
@@ -121,8 +124,7 @@ export const STRINGS: Record<string, string> = {
   "A child's data reaches Academorix AI only with a current yes in the Consent Centre. No decision means no.":
     "Данные ребёнка попадают в Academorix AI только при действующем «да» в Центре согласий. Нет решения — значит, нет.",
   "Not for athletes under 18": "Не для спортсменов младше 18 лет",
-  "An athlete under 18 gets no Assistant of their own. Coaches and guardians may still use it, with the family's yes.":
-    "У спортсмена младше 18 лет нет собственного Ассистента. Тренеры и родители по-прежнему могут им пользоваться — с согласия семьи.",
+  [AI_EN.under18]: AI_RU.under18,
   "Never a verdict on a child": "Никаких вердиктов о ребёнке",
   "It never selects, rates or ranks a child on its own. It suggests, and a person decides.":
     "Он сам никогда не отбирает, не оценивает и не ранжирует ребёнка. Он предлагает, а решает человек.",
@@ -146,8 +148,7 @@ export const STRINGS: Record<string, string> = {
     "Только то, что ваша академия уже записывает, и только фиксированный список фактов для каждого типа запроса: занятия, посещаемость, оценки, а для вопросов об оплате — балансы и счета. Тексты сообщений, данные по защите детей и медицинские записи он не читает никогда.",
   "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "Только тот, кто спросил. Действуют те же права доступа, что и во всём Academorix, поэтому сводка тренера охватывает только его команды.",
-  "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.":
-    "Нет. Ваши данные размещены в Google Cloud в Дохе (Катар). Если ваша академия включает функции ИИ, вопросы и записи, нужные для ответа, обрабатывает Claude API компании Anthropic в США. Контактные данные и номера документов предварительно удаляются.",
+  [`No. Your data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`]: `Нет. Ваши данные размещены в Google Cloud в Дохе (Катар). ${AI_RU.where} Передаются только вопросы и записи, нужные для ответа, а контактные данные и номера документов предварительно удаляются.`,
   "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
     "Английский, арабский и русский. Каждый получает черновики на том языке, на котором пользуется Academorix.",
   "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":
@@ -464,8 +465,8 @@ export const STRINGS: Record<string, string> = {
     "В каждый тариф входят ежемесячные кредиты Sidekick: Starter {credits.starter}, Pro {credits.pro}, Business {credits.business} и Enterprise {credits.enterprise}. У видео матчей свой лимит, в часах.",
   "{credits.trial} credits during the free trial":
     "Кредитов на бесплатный пробный период: {credits.trial}",
-  "Match video: {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan":
-    "Видео матчей: {video.starter}, {video.pro}, {video.business} или {video.enterprise} ч записи в месяц, в зависимости от тарифа",
+  "Coming: match video, with {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan":
+    "Скоро: видео матчей, {video.starter}, {video.pro}, {video.business} или {video.enterprise} ч записи в месяц, в зависимости от тарифа",
   "Alerts at 80% and 100%, in the app and by email":
     "Оповещения при 80% и 100%, в приложении и по электронной почте",
   "A monthly cap for the academy, and one for each member":
@@ -496,11 +497,11 @@ export const STRINGS: Record<string, string> = {
   "These hold on every plan, for every academy, in every step above.":
     "Это действует на каждом тарифе, для каждой академии и на каждом шаге выше.",
   "Where data lives": "Где хранятся данные",
-  "Hosted in Doha, Qatar, with one exception for AI processing":
-    "Данные размещены в Дохе (Катар), с одним исключением для обработки ИИ",
-  [`${DL_EN.long} ${DL_EN.processing} AI requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.`]: `${DL_RU.long} ${DL_RU.processing} Запросы ИИ идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.`,
-  "AI requests processed by Anthropic in the United States, the one exception":
-    "Запросы к ИИ обрабатывает Anthropic в США: это единственное исключение",
+  "Hosted in Doha, Qatar, with AI processed in the United States or the European Union":
+    "Данные размещены в Дохе (Катар), обработка ИИ — в США или Европейском союзе",
+  [`${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`]: `${DL_RU.long} ${DL_RU.processing} ${AI_RU.where}`,
+  "AI requests processed in the United States or the European Union":
+    "Запросы к ИИ обрабатываются в США или Европейском союзе",
   "Match video analysed on our own servers": "Видео матчей анализируется на наших серверах",
   Never: "Никогда",
   "What Academorix AI never does": "Чего Academorix AI не делает никогда",
@@ -669,8 +670,8 @@ export const STRINGS: Record<string, string> = {
   "Raw match video · 30 days": "Исходное видео матчей · 30 дней",
   "Usage counts · 13 months, then without names":
     "Счётчики использования · 13 месяцев, затем без имён",
-  "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.":
-    "Да. Все функции ИИ на этой странице входят в каждый тариф с первого дня. Владелец или администратор читает короткое уведомление и включает ИИ для академии, а выключить его можно в любой момент.",
+  "Yes. Every AI feature on this page is part of every plan and is on from day one. An owner or admin reads a short notice, and can switch it off for the academy at any time.":
+    "Да. Все функции ИИ на этой странице входят в каждый тариф и включены с первого дня. Владелец или администратор читает короткое уведомление и может выключить ИИ для академии в любой момент.",
   "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.":
     "Academorix AI — ассистент в сердце консоли: спросите его о вашей академии или скажите, что сделать. Он предлагает, вы утверждаете. Проследите одну тренировку: что он читает, что убирает, прежде чем что-либо уйдёт, что готово к утру и чего он не сделает никогда.",
   "At the heart of the console": "В сердце консоли",

@@ -24,8 +24,10 @@ import { price } from "../../../prices/tokens.constant";
 import type { AnyDoc, PageDoc } from "../../schema";
 import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { AI_PROCESSING } from "../../ai-processing.constant";
 
 const DL_EN = DATA_LOCATION.en;
+const AI_EN = AI_PROCESSING.en;
 
 /** A per-check price from the price book: a token the content loader fills in the visitor's currency. */
 const perCheck = (key: "checks.identity" | "checks.background") => price(`meter.${key}`);
@@ -160,7 +162,7 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is hosted in Doha, Qatar",
       titleMark: "Doha, Qatar",
-      lede: `${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.`,
+      lede: `${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. ${AI_EN.where}`,
       stores: [
         "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs",
       ],
@@ -195,8 +197,8 @@ const TRUST: PageDoc = {
           body: "The console, the apps and your academy website.",
           points: [
             "What you enter is hosted on Google Cloud in Doha, Qatar",
-            `Assistant questions leave ${DL_EN.country} only if your academy turns the Assistant on`,
-            "Switch the Assistant off at any time: all AI processing by Anthropic in the United States stops and everything else keeps working",
+            `Assistant questions leave ${DL_EN.country} only while the Assistant is on. It is on from day one, and one switch turns it off`,
+            "Switch the Assistant off at any time: all AI processing stops and everything else keeps working",
           ],
         },
         storedLabel: "Stored here",
@@ -244,7 +246,7 @@ const TRUST: PageDoc = {
             happens: `Processed only, not kept: the question is answered and the records stay ${DL_EN.short}.`,
             providerRegion: "Anthropic, through its API, United States",
             points: [
-              "Only when an academy turns AI on. Off until an owner or admin switches it on",
+              AI_EN.onFromDayOne,
               "Email addresses and ID numbers removed before sending; never medical or safeguarding records",
               "A child's data only with their family's AI consent",
               "Not used to train AI models",
@@ -252,7 +254,7 @@ const TRUST: PageDoc = {
             ],
             foot: `The answer comes back. Your academy's records stay stored ${DL_EN.short}. Turning the Assistant off stops all AI processing in the United States.`,
             listPoints: [
-              "Only when an academy turns the Assistant on",
+              AI_EN.onFromDayOne,
               "Contact details removed; never medical or safeguarding records",
               "Not used to train AI models",
               "Not used to train models by the provider",
@@ -546,7 +548,7 @@ const TRUST: PageDoc = {
           rows: [
             {
               purpose:
-                "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models",
+                "Academorix AI (the Claude API), on from day one until an academy switches it off. Not used to train AI models",
               data: "Contact details removed. Not used to train models",
               location: "United States",
               country: "US",
@@ -1048,7 +1050,7 @@ const DATA_RESIDENCY: PageDoc = {
       ],
       map: {
         label:
-          "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU only when an academy turns it on",
+          "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU while it is on",
         pins: [
           {
             key: "qa",
@@ -1080,7 +1082,7 @@ const DATA_RESIDENCY: PageDoc = {
             body: "The Assistant only, when it is on. Not used to train models.",
             providerRegion: "AI processing: Anthropic, through its API.",
             facts: [
-              "Only when an academy turns AI on. Off until an owner or admin switches it on",
+              AI_EN.onFromDayOne,
               "Email addresses and ID numbers removed before sending; never medical or safeguarding records",
               "A child's data only with their family's AI consent",
               "Not used to train AI models",
@@ -1219,7 +1221,7 @@ const DATA_RESIDENCY: PageDoc = {
       ],
       rows: [
         {
-          title: "The Assistant, when an academy turns it on",
+          title: "The Assistant, on from day one until an academy switches it off",
           body: "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back; Anthropic keeps the request for its standard retention period.",
           providers: ["Anthropic"],
           where: "United States",
@@ -1284,7 +1286,7 @@ const DATA_RESIDENCY: PageDoc = {
       split: true,
       eyebrow: "AI processing",
       title: "The Assistant thinks elsewhere. Your records stay put.",
-      lede: "AI is on from day one for every academy, and one switch turns it off. Processing runs in the US or EU, and is not used to train models.",
+      lede: `${AI_EN.onFromDayOne}. ${AI_EN.childConsent} ${AI_EN.where}`,
       items: [
         {
           title: "A question",
@@ -1311,7 +1313,7 @@ const DATA_RESIDENCY: PageDoc = {
           "A child's data only with the family's AI consent",
           "Under-18 athletes never use the Assistant",
           "Not used to train models, by us or by the provider",
-          "Switch it off and all processing by Anthropic in the United States stops",
+          "Switch it off and all AI processing stops",
         ],
       },
     },
@@ -1341,7 +1343,7 @@ const DATA_RESIDENCY: PageDoc = {
         {
           icon: "lock",
           title: "Close the academy",
-          body: "Close it and receive an erasure certificate once the retention periods end.",
+          body: "When an academy leaves, it can export in days 1 to 30; its data is archived in days 31 to 90 and deleted by day 90, apart from records the law keeps longer. An erasure certificate follows.",
         },
       ],
       note: "Messages are kept seven years for a child and two years for an adult, then purged.",
@@ -1360,7 +1362,7 @@ const DATA_RESIDENCY: PageDoc = {
         },
         {
           q: "What if we switch the Assistant off?",
-          a: `${DL_EN.long} If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.`,
+          a: `${DL_EN.long} Switch the Assistant off and all AI processing stops, while everything else keeps working. ${AI_EN.where}`,
         },
         {
           q: "Do you sign a data processing agreement?",
@@ -1382,7 +1384,7 @@ const DATA_RESIDENCY: PageDoc = {
         href: START_TRIAL_HREF,
         variant: "secondary",
       },
-      fine: "The trial needs no card. No VAT charged on Academorix prices.",
+      fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
     },
   ],
 };

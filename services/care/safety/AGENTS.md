@@ -14,7 +14,14 @@
   Designated Safeguarding Lead"), and the academy's owners and admins (holders of
   `settings.tenant.edit`) get `account.no_safeguarding_lead`: fixed wording, no child, no case, in-app
   and email only, repeated daily by the `safety-no-lead-reminder` cron while a case has no reader and
-  at once when the last lead is removed (`onGrantChanged`). Only a COUNT of open cases is read; owners
+  at once when the last lead is removed (`onGrantChanged`). The cron runs hourly (ACA-3101 s6): 07:00
+  UTC is the daily run for every academy; other hours rerun only academies whose run failed (retry
+  mark `noLeadRetries`, 26 h), and each failure alerts Ops (`safeguarding_reminder.check_failed`,
+  counts only, at most hourly). When the run can't list academies at all (ACA-3115), Ops gets one
+  platform-level `safeguarding_reminder.run_failed` (no academy; run time + error class; at most
+  hourly; via support's internal `opsPlatformAlert`) and the run mark `noLeadRunRetry` makes the next
+  hour the whole daily run again. A late-pickup or incident notice that falls back to the whole lead
+  rota alerts Ops too (`safeguarding_notice.sent_to_whole_rota`, the rota count only). Only a COUNT of open cases is read; owners
   and admins still cannot read a case. The operator console's "No safeguarding lead" attention item
   comes from `leadlessTenants` (ids only).
 - The read model is written only by the sync endpoints and event handlers — never from a
@@ -136,6 +143,18 @@
   `safety_alert_not_found` when opened. The list pages by (sent time, id), never by offset. The
   candidates' recipient counts come from the sessions in hand (one guardian and one staff lookup
   for every candidate, `recipientsBySession`), never a session re-read per candidate.
+- Staff under 18 and volunteers (ACA-1372, CTO ruling 27 Nov, final 2 Dec; `safety/actions/staff-standing.ts`, rule in
+  `@academorix/domain` `safety/staff-standing.ts`): `safety.manage` records a staff member's standing
+  (`PUT /safety/staff/:staffId/standing`: volunteer yes / no and a date of birth, kept ONLY as the day they turn 18,
+  `staff_standing`, migration 22). The flag `safety.staffStanding` (on in staging, off in development and production)
+  gates the WRITE only: a recorded standing keeps limiting after the flag is turned off (fails closed). From it:
+  (1) the credential gate is the same for everyone (`requiredCredentialsFor` has no exemption path; never add one);
+  (2) `staffClearance` answers `canLead` and scheduling refuses a session or private session whose staff would all be
+  under 18 or volunteers (`requireAdultInCharge`, `staff_no_adult_in_charge`); `advanceSession` refuses to start one
+  (`safety_session_needs_adult_in_charge`); (3) iam strips medical, safeguarding and payroll permissions from their
+  grants (`iam.setStaffLimits`, called inside the write's transaction), and safety never lists, opens or shares a
+  safeguarding case with them (`staff-standing.service.ts` `isLimitedUser` / `limitedUsers`). Raising a concern stays
+  open to them. Audit `staff.standing_set`: the two yes / no answers, never a date.
 - `staffCover` (internal, ACA-1358): for the Workforce insight board, by user id and at most 500 at
   once: a verified in-date first-aid credential (yes / no), a place on the safeguarding lead rota
   (yes / no) and which credentials are expiring or expired (kind, status word, date). Never a
@@ -199,6 +218,7 @@
 | Safeguarding cases (summary, notes, readers)            | `safeguarding_cases`             | **special**          | DSL rota only; restrictive RLS                                                                                                                                                            |
 | Incident reports, return-to-play plans                  | `incidents`                      | **special** (health) | guardian, coaches of the athlete, console                                                                                                                                                 |
 | Credential issuer + last 4 of the reference             | `credentials`                    | internal             | the certificate stays in documents                                                                                                                                                        |
+| Staff standing (ACA-1372): volunteer yes / no, the day they turn 18 while ahead (never the date of birth), who recorded it | `staff_standing` | pii | `safety.manage` reads and writes; pushed to iam as `grant_versions.volunteer` / `adult_on`; audit carries the two yes / no answers only; kept on member erasure (it only narrows access), removed on tenant erasure |
 | Training hours against a credential (minutes, course title, day, certificate file ref, who logged) — ACA-1507, flag `safety.trainingHours` | `credential_training` (+ `credentials.training_minutes_required`) | internal | the staff member for their own credential (`workforce.self`) and `safety.manage`; only the newest credential of its kind takes hours; the certificate is a private `staff_credential` file attached to the entry; audit carries minutes, day and ids, never the title; kept with the credential (deleted with it), as credentials are on account erasure |
 | Emergency recipients + acknowledgements                 | `emergency_recipients`           | pii                  |                                                                                                                                                                                           |
 | Academies that link one user to an athlete (ACA-2020)   | function `safety_tenants_of_user` | internal            | tenant ids only (one bypass statement, bypass off before it returns, `search_path` pinned); read by `memberErasureLinks`, which only medical's erasure handler may call (`member-erasure-callers.test.ts`)                                                                                                                                                                                                                                                   |

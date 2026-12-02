@@ -38,11 +38,11 @@ const CAPACITY = (() => {
   return `${parts.join(" and ")}, more as agreed`;
 })();
 
-/** "From <Enterprise price> a month, 12 months. No VAT charged": the price is a token. */
+/** "From <Enterprise price> a month, 12 months. Prices exclude VAT": the price is a token. */
 const PRICE = (() => {
   const from = ENTERPRISE.priceFrom ? "From " : "";
   const term = planValue("enterprise.term_months");
-  return `${from}${price("plan.enterprise.month")} a month, ${term} months. No VAT charged`;
+  return `${from}${price("plan.enterprise.month")} a month, ${term} months. Prices exclude VAT`;
 })();
 
 /**
@@ -451,7 +451,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           flag: true,
         },
         {
-          title: "The Assistant, when an academy turns it on",
+          title: "The Assistant, on from day one until an academy switches it off",
           body: "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.",
           where: "Processed in the US or EU",
           whereNote: "Not used to train models",

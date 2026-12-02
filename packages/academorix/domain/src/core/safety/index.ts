@@ -13,6 +13,7 @@ export * from "./safeguarding";
 export * from "./messaging";
 export * from "./credentials";
 export * from "./training-hours";
+export * from "./staff-standing";
 export * from "./ratio";
 export * from "./medical";
 export * from "./incident";

@@ -113,7 +113,10 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       why: "legal notice: a legal document under review, and the English version prevails",
     },
   ],
-  keys: {},
+  keys: {
+    "page.contact.sections[2:companyFacts].flight.privacy":
+      "privacy statement: what the opening-hours picker does with the visitor's time zone (it starts from the device's time zone and stays on the device), a promise about personal data",
+  },
   except: {},
   hosting: {
     match: "\\bDoha\\b",
@@ -220,6 +223,8 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       "page.integration-quickbooks.sections[2:integrationBody].steps.items[1].title": PROCESSED,
       "page.integration-xero.sections[2:integrationBody].steps.items[1].title": PROCESSED,
       "page.integration-odoo.sections[2:integrationBody].steps.items[1].title": PROCESSED,
+      // ACA-3153: the public help chat's notice line (AI processed in the US or EU).
+      "siteSettings.helpChat.notice": PROCESSED,
     },
   },
 };

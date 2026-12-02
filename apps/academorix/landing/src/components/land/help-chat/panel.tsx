@@ -5,6 +5,7 @@ import { Button, Input, Label, TextField } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-words.constant";
 import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { HelpChatCopy } from "@/src/constants/marketing/content/schema/site.constant";
 
@@ -23,6 +24,8 @@ import { turnstileToken } from "./turnstile";
  * stored in the browser and no analytics event carries a question. While the backend asks for a
  * Cloudflare Turnstile check (`siteKey`, ACA-2952), each question first gets a single-use token in
  * the panel's own box (shown only when Cloudflare needs the person to act); no token, no question.
+ * Above the field, from the first view, the notice line (ACA-3153): no personal details, answered by
+ * Academorix AI, processed in the US or EU, not used to train models.
  */
 
 type Turn =
@@ -56,6 +59,7 @@ export default function HelpChatPanel({
   const [turns, setTurns] = useState<Turn[]>([]);
   const [failed, setFailed] = useState(false);
   const titleId = useId();
+  const noticeId = useId();
   const panel = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -171,6 +175,7 @@ export default function HelpChatPanel({
 
   return (
     <section
+      aria-describedby={noticeId}
       aria-labelledby={titleId}
       aria-modal="true"
       className="hc-panel"
@@ -291,6 +296,12 @@ export default function HelpChatPanel({
       {siteKey ? <div className="hc-check" ref={check} /> : null}
 
       <form className="hc-f" onSubmit={ask}>
+        {/* ACA-3153: the notice line above the field, in view before the first question and named
+            as the dialog's and the field's description, so a screen reader says it on opening. */}
+        <p className="hc-fine" data-help-notice="" id={noticeId}>
+          <CircleInfo aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          <span {...legalLangAttrs(locale)}>{copy.notice}</span>
+        </p>
         <TextField
           className="flex flex-col gap-1.5"
           isDisabled={blocked !== null}
@@ -302,6 +313,7 @@ export default function HelpChatPanel({
           <Label>{copy.label}</Label>
           <div className="flex items-center gap-2">
             <Input
+              aria-describedby={noticeId}
               autoComplete="off"
               className="min-w-0 flex-1"
               placeholder={placeholder}

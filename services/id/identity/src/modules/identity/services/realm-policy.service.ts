@@ -1,9 +1,10 @@
-import { defaultSignInPolicy, type SignInPolicy } from "@academorix/domain";
+import { defaultSignInPolicy, ssoFloorBinds, type SignInPolicy } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { db } from "../../../infra/database";
 import { academySignInPolicy, signInFloor } from "../../sign_in/services/sign-in-policy.service";
+import { organizationSsoConnectionState } from "../../sso/services/sso-connection-state.service";
 import {
   academyHostPolicy,
   tightenToFloor,
@@ -38,13 +39,31 @@ export {
  * The policy is read from tenancy, cached here 30 seconds per realm; when tenancy can't answer,
  * the last value read (up to an hour old) or the realm kind's defaults apply. An organization's
  * policy is then held to the platform floor (Ops' `security.signIn.*`, sign-in-policy.ts): its
- * own values can only make it stricter (ACA-1463).
+ * own values can only make it stricter (ACA-1463). The floor's single sign-on requirement binds an
+ * organization only once its connection passed a test sign-in (ACA-2677 finding 1, CTO ruling
+ * 2 Dec 2026, `organizationHeldToFloor`).
  *
  * An academy's policy is its own `security.signIn.*` settings, applied on its hosts only once it
  * opted in (`academyRealmPolicy`); until then its older settings apply as before.
  */
 
 const TTL_MS = 30_000;
+
+/**
+ * An organization's (`acc_…`) saved policy held to the platform floor, as identity enforces it: the
+ * floor's single sign-on requirement only when its connection is tested (`ssoFloorBinds`). Throws
+ * when the connection can't be read (the callers fail closed as for tenancy).
+ */
+export async function organizationHeldToFloor(
+  accountId: string,
+  saved: SignInPolicy,
+): Promise<SignInPolicy> {
+  const [floor, connection] = await Promise.all([
+    signInFloor(),
+    organizationSsoConnectionState(accountId),
+  ]);
+  return tightenToFloor(saved, floor, ssoFloorBinds(connection));
+}
 const STALE_MS = 3_600_000;
 const cache = new Map<string, { at: number; policy: SignInPolicy }>();
 
@@ -54,7 +73,7 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
   if (hit && Date.now() - hit.at < TTL_MS) return hit.policy;
   try {
     const { policy: saved } = await tenancy.realmPolicy({ kind, id });
-    const policy = kind === "organization" ? tightenToFloor(saved, await signInFloor()) : saved;
+    const policy = kind === "organization" ? await organizationHeldToFloor(id, saved) : saved;
     if (cache.size > 5000) cache.clear();
     cache.set(key, { at: Date.now(), policy });
     return policy;
@@ -76,7 +95,7 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
  */
 export async function realmPolicyFresh(kind: string, id: string): Promise<SignInPolicy> {
   const { policy: saved } = await tenancy.realmPolicy({ kind, id });
-  const policy = kind === "organization" ? tightenToFloor(saved, await signInFloor()) : saved;
+  const policy = kind === "organization" ? await organizationHeldToFloor(id, saved) : saved;
   if (cache.size > 5000) cache.clear();
   cache.set(`${kind}:${id}`, { at: Date.now(), policy });
   return policy;

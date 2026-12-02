@@ -32,22 +32,24 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const C = "../../src/constants/marketing/content";
 const P = "../../src/constants/marketing/prices";
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
-const { codePriceTable } = await import(`${P}/book.ts`);
-const { resolvePrices, resolveText, currencyFor } = await import(`${P}/resolve.ts`);
-const { PRICE_KEY, PRICE_TOKEN, tokensIn, collectTokens } = await import(`${P}/tokens.ts`);
+const { codePriceTable } = await import(`${P}/book.constant.ts`);
+const { resolvePrices, resolveText, currencyFor } = await import(`${P}/resolve.constant.ts`);
+const { PRICE_KEY, PRICE_TOKEN, tokensIn, collectTokens } = await import(`${P}/tokens.constant.ts`);
 // a region's opening date is a token of its own (ACA-2318, `scripts/__tests__/region-rollout.test.mjs`)
 const { resolveRollout, rolloutTokensIn } =
   await import("../../src/constants/marketing/regions/rollout.constant.ts");
 // a plan value (trial days, limits, fees, founding terms) is a token too (`scripts/__tests__/plan-tokens.test.mjs`)
-const { planTokensIn, resolvePlanValues } = await import(`${P}/plan-tokens.ts`);
-const { codePlanValues } = await import(`${P}/plan-values.ts`);
+const { planTokensIn, resolvePlanValues } = await import(`${P}/plan-tokens.constant.ts`);
+const { codePlanValues } = await import(`${P}/plan-values.constant.ts`);
 const PLAN_VALUES = codePlanValues();
-const { formatAmount, formatPrice } = await import(`${P}/money.ts`);
-const { PRICE_CURRENCIES } = await import(`${P}/currency.ts`);
-const { formatFeeBps } = await import(`${P}/percent.ts`);
+const { formatAmount, formatPrice } = await import(`${P}/money.constant.ts`);
+const { PRICE_CURRENCIES } = await import(`${P}/currency.constant.ts`);
+const { formatFeeBps } = await import(`${P}/percent.constant.ts`);
 
 const TABLE = codePriceTable(new Date());
 
@@ -79,10 +81,6 @@ for (const amounts of Object.values(TABLE))
  * Anything else with a currency and digits fails, and a price-book amount fails even here.
  */
 const SAMPLES = [
-  [
-    /^page:add-on-shop\.sections\[(0|2)\]/,
-    "an invented academy's shop products and member prices, and their alt text",
-  ],
   [
     /\.(alt|kitAlt)$/,
     "alt text of a product frame: it describes the frame's invented sample figures",
@@ -411,6 +409,11 @@ SAMPLE_LITERALS.add("USD 100");
 // A stale key of the twelve asset dictionaries: Workforce no longer draws a kit room (owner, 16 Nov, D2:
 // inventory is core). Delete this line when the translation run rebuilds public/i18n without it.
 SAMPLE_LITERALS.add("AED 96.00");
+// Stale keys of the twelve asset dictionaries: the Shop page's sample shelf priced its kit (AED 140.00,
+// members AED 95.00, a water bottle at AED 35.00) until Shop read Coming (ACA-3144: a page of an
+// add-on not on sale names no amount). The English page no longer has them, so no visitor sees them.
+// Delete these lines when the translation run rebuilds public/i18n without those keys.
+for (const stale of ["AED 140.00", "AED 95.00", "AED 35.00"]) SAMPLE_LITERALS.add(stale);
 const literalOutsideSamples = (text) =>
   literals(text).filter((l) => !SAMPLE_LITERALS.has(l.text.replace(/ /g, " ")));
 

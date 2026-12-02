@@ -1,3 +1,5 @@
+import { NO_ADULT_IN_CHARGE_MESSAGE } from "@academorix/domain";
+
 import type { AuditInput } from "./audit";
 import { coded } from "./errors";
 
@@ -18,9 +20,18 @@ export interface BlockedStaff {
   reason: string;
 }
 
-export type ClearanceCall = (req: {
-  staffIds: string[];
-}) => Promise<{ staff: { staffId: string; ok: boolean; blockedReason: string | null }[] }>;
+export type ClearanceCall = (req: { staffIds: string[] }) => Promise<{
+  staff: {
+    staffId: string;
+    ok: boolean;
+    blockedReason: string | null;
+    /**
+     * ACA-1372: may be the adult in charge of a session (18 or over and not a volunteer). Absent
+     * from an older answer, which counts as no (fails closed).
+     */
+    canLead?: boolean;
+  }[];
+}>;
 
 /** The staff among `staffIds` safety won't clear today (deduped; no call for an empty list). */
 export async function blockedStaff(
@@ -51,6 +62,48 @@ export async function requireStaffCleared(
   if (blocked.length === 0) return;
   await onBlocked(blocked);
   throw coded.failedPrecondition("staff_not_cleared", blocked[0]!.reason);
+}
+
+/** The coded refusal when a session would be left without an adult in charge (ACA-1372). */
+export const NO_ADULT_IN_CHARGE_CODE = "staff_no_adult_in_charge";
+
+/**
+ * ACA-1372 (CTO ruling 27 Nov, final 2 Dec): staff under 18 and volunteers are never the only
+ * adult in charge of a session. Refuse when none of `staffIds` (the session's whole staff after
+ * the change) may be in charge, as safety answers it; `onRefused` records the attempt first. An
+ * empty list is left to the caller's own "a session needs a coach" rule. Safety unreachable =
+ * the call throws and nothing is written (fails closed).
+ */
+export async function requireAdultInCharge(
+  staffIds: readonly string[],
+  ask: ClearanceCall,
+  onRefused: (staffIds: string[]) => Promise<void>,
+): Promise<void> {
+  const ids = [...new Set(staffIds)];
+  if (ids.length === 0) return;
+  const { staff } = await ask({ staffIds: ids });
+  if (staff.some((s) => ids.includes(s.staffId) && s.canLead === true)) return;
+  await onRefused(ids);
+  throw coded.failedPrecondition(NO_ADULT_IN_CHARGE_CODE, NO_ADULT_IN_CHARGE_MESSAGE);
+}
+
+/** The `staff.assignment_blocked` audit for a session left without an adult in charge. */
+export function noAdultAudit(
+  scopePath: string,
+  assignment: "session" | "private_session",
+  staffIds: readonly string[],
+): AuditInput {
+  return {
+    action: "staff.assignment_blocked",
+    scopePath,
+    target: { type: "staff", id: staffIds[0]! },
+    changes: [
+      { field: "assignment", after: assignment, class: "public" },
+      { field: "blockedStaff", after: staffIds.length, class: "public" },
+      { field: "rule", after: "adult_in_charge", class: "public" },
+    ],
+    reason: NO_ADULT_IN_CHARGE_MESSAGE,
+  };
 }
 
 /** The `staff.assignment_blocked` audit for a refused attempt (kind + status, never a reference). */

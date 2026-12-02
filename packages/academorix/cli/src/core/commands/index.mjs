@@ -35,6 +35,27 @@ export const commands = [
     load: () => import("./gen/edge.command.mjs"),
   },
   {
+    group: "gen",
+    name: "monitoring",
+    summary:
+      "generate .generated/monitoring/ (Better Stack monitors and heartbeats, Sentry projects, opt-outs) from the units' runway.yaml monitoring: blocks; --check fails on drift or a hand edit (ADR 0084 section 12)",
+    load: () => import("./gen/monitoring.command.mjs"),
+  },
+  {
+    group: "monitoring",
+    name: "apply",
+    summary:
+      "make Better Stack match the committed monitoring plan for one environment (--env; dry run unless --yes; production also needs --owner-approved); never deletes; never run by CI (ADR 0084 section 12.3)",
+    load: () => import("./monitoring/apply.command.mjs"),
+  },
+  {
+    group: "monitoring",
+    name: "reconcile",
+    summary:
+      "compare the committed monitoring plan with Better Stack and Sentry, read-only (GET only; --env, --json, --fail-on-drift); tokens from the environment, never printed (ADR 0084 section 12.3)",
+    load: () => import("./monitoring/reconcile.command.mjs"),
+  },
+  {
     group: "check",
     name: "migration-order",
     summary:
@@ -61,6 +82,13 @@ export const commands = [
     summary:
       "scan every tracked lockfile for known vulnerabilities through OSV-Scanner (--check-ignores, --print)",
     load: () => import("./check/dependency-scan.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "public-help-eval",
+    summary:
+      "fail with the one eval command when the public help corpus moved too far from what the last retrieval eval measured (ACA-2994)",
+    load: () => import("./check/public-help-eval.command.mjs"),
   },
   {
     group: "check",

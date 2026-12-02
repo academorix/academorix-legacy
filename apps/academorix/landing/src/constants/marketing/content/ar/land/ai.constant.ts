@@ -18,9 +18,12 @@ import { planValue } from "../../../prices/plan-tokens.constant";
 import { price as priceTok } from "../../../prices/tokens.constant";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { AI_PROCESSING } from "../../ai-processing.constant";
 
 const DL_EN = DATA_LOCATION.en;
 const DL_AR = DATA_LOCATION.ar;
+const AI_EN = AI_PROCESSING.en;
+const AI_AR = AI_PROCESSING.ar;
 
 /** The plan-value tokens the document prints: a plan's AI credits, a pack's size. */
 const credits = (p: AcademyPlanId) => planValue(`${p}.ai_credits`);
@@ -118,8 +121,7 @@ export const STRINGS: Record<string, string> = {
   "A child's data reaches Academorix AI only with a current yes in the Consent Centre. No decision means no.":
     "لا تصل بيانات الطفل إلى ذكاء أكاديموريكس إلا بموافقة سارية في مركز الموافقات. وغياب القرار يعني الرفض.",
   "Not for athletes under 18": "ليس للرياضيين دون 18 سنة",
-  "An athlete under 18 gets no Assistant of their own. Coaches and guardians may still use it, with the family's yes.":
-    "لا يحصل الرياضي دون 18 سنة على مساعد خاص به. ويمكن للمدرّبين وأولياء الأمور استخدامه مع موافقة الأسرة.",
+  [AI_EN.under18]: AI_AR.under18,
   "Never a verdict on a child": "لا حكم على الطفل أبداً",
   "It never selects, rates or ranks a child on its own. It suggests, and a person decides.":
     "لا يختار طفلاً ولا يقيّمه ولا يرتّبه من تلقاء نفسه. هو يقترح، والقرار لشخص.",
@@ -143,8 +145,7 @@ export const STRINGS: Record<string, string> = {
     "فقط ما تسجّله أكاديميتك أصلاً، ومن قائمة ثابتة من المعلومات لكل نوع طلب: الحصص والحضور والتقييمات، وفي أسئلة الفواتير الأرصدة والفواتير. ولا يقرأ نص الرسائل ولا سجلات حماية الأطفال ولا السجلات الطبية أبداً.",
   "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "من سأل فقط. يعمل بالصلاحيات نفسها في بقية أكاديموريكس، فموجز المدرّب يغطي فرقه وحدها.",
-  "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.":
-    "لا. بياناتك مستضافة على Google Cloud في الدوحة، قطر. وإذا فعّلت أكاديميتك ميزات الذكاء الاصطناعي، تعالج واجهة Claude البرمجية من Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. وتُزال بيانات التواصل وأرقام الهوية أولاً.",
+  [`No. Your data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`]: `لا. بياناتك مستضافة على Google Cloud في الدوحة، قطر. ${AI_AR.where} ولا يُرسَل إلا الأسئلة والسجلات اللازمة للإجابة عنها، بعد إزالة بيانات التواصل وأرقام الهوية.`,
   "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
     "العربية والإنجليزية والروسية. يحصل كل شخص على المسودات باللغة التي يستخدم بها أكاديموريكس.",
   "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":
@@ -153,7 +154,7 @@ export const STRINGS: Record<string, string> = {
   Credits: "النقاط",
   "Message text": "نص الرسائل",
   // Computed from the price book, like the document.
-  [AI_PLANS_ANSWER]: `كل الخطط. في خطة البداية ${credits("starter")} نقطة شهرياً، وفي الاحترافية ${credits("pro")}، وفي الأعمال ${credits("business")}، وفي المؤسسات ${credits("enterprise")}. والنقاط غير المستخدمة لا تُرحَّل، ويمكن شراء باقات إضافية.`,
+  [AI_PLANS_ANSWER]: `كل الخطط. في خطة ${plan("starter")} ${credits("starter")} نقطة شهرياً، وفي ${plan("pro")} ${credits("pro")}، وفي ${plan("business")} ${credits("business")}، وفي ${plan("enterprise")} ${credits("enterprise")}. والنقاط غير المستخدمة لا تُرحَّل، ويمكن شراء باقات إضافية.`,
   [`Extra packs: ${enPacks}`]: `باقات إضافية: ${SIDEKICK_PACK_IDS.map((id, i) => (i === 0 ? `${packSize(id)} نقطة مقابل ${packPrice(id)}` : `${packSize(id)} مقابل ${packPrice(id)}`)).join("، ")}`,
   ...Object.fromEntries(
     ACADEMY_PLAN_IDS.map((p) => [
@@ -447,10 +448,10 @@ export const STRINGS: Record<string, string> = {
     "يقرّر المالك أو المدير مقدار ما تستخدمه الأكاديمية من الذكاء الاصطناعي، وأي أجزائه مفعّلة، ومن يستطيع استخدام ماذا. وتستطيع العائلات أن ترى كل مرة قرأ فيها الذكاء الاصطناعي سجلات طفلها.",
   "Credits on every plan, and a cap you choose": "نقاط في كل خطة، وسقف تختاره أنت",
   "Every plan includes Sidekick credits each month: {credits.starter} on Starter, {credits.pro} on Pro, {credits.business} on Business and {credits.enterprise} on Enterprise. Match video has its own allowance, in hours.":
-    "تشمل كل خطة نقاط Sidekick كل شهر: {credits.starter} في خطة البداية، و{credits.pro} في الاحترافية، و{credits.business} في الأعمال، و{credits.enterprise} في المؤسسات. ولفيديو المباريات رصيد مستقل، بالساعات.",
+    "تشمل كل خطة نقاط Sidekick كل شهر: {credits.starter} في خطة Starter، و{credits.pro} في Pro، و{credits.business} في Business، و{credits.enterprise} في Enterprise. ولفيديو المباريات رصيد مستقل، بالساعات.",
   "{credits.trial} credits during the free trial": "{credits.trial} نقطة خلال التجربة المجانية",
-  "Match video: {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan":
-    "فيديو المباريات: {video.starter} أو {video.pro} أو {video.business} أو {video.enterprise} ساعة من التصوير شهرياً، حسب الخطة",
+  "Coming: match video, with {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan":
+    "قريباً: فيديو المباريات، بـ {video.starter} أو {video.pro} أو {video.business} أو {video.enterprise} ساعة من التصوير شهرياً، حسب الخطة",
   "Alerts at 80% and 100%, in the app and by email":
     "تنبيهات عند 80% و100%، في التطبيق وبالبريد الإلكتروني",
   "A monthly cap for the academy, and one for each member": "سقف شهري للأكاديمية، وآخر لكل عضو",
@@ -480,11 +481,11 @@ export const STRINGS: Record<string, string> = {
   "These hold on every plan, for every academy, in every step above.":
     "تسري هذه على كل خطة، ولكل أكاديمية، في كل خطوة مما سبق.",
   "Where data lives": "أين تُحفظ البيانات",
-  "Hosted in Doha, Qatar, with one exception for AI processing":
-    "مستضافة في الدوحة، قطر، مع استثناء واحد لمعالجة الذكاء الاصطناعي",
-  [`${DL_EN.long} ${DL_EN.processing} AI requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.`]: `${DL_AR.long} ${DL_AR.processing} تذهب طلبات الذكاء الاصطناعي إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.`,
-  "AI requests processed by Anthropic in the United States, the one exception":
-    "طلبات الذكاء الاصطناعي تعالجها Anthropic في الولايات المتحدة، وهي الاستثناء الوحيد",
+  "Hosted in Doha, Qatar, with AI processed in the United States or the European Union":
+    "مستضافة في الدوحة، قطر، ومعالجة الذكاء الاصطناعي في الولايات المتحدة أو الاتحاد الأوروبي",
+  [`${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`]: `${DL_AR.long} ${DL_AR.processing} ${AI_AR.where}`,
+  "AI requests processed in the United States or the European Union":
+    "طلبات الذكاء الاصطناعي تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",
   "Match video analysed on our own servers": "يُحلَّل فيديو المباريات على خوادمنا",
   Never: "أبداً",
   "What Academorix AI never does": "ما لا يفعله ذكاء أكاديموريكس أبداً",
@@ -607,11 +608,11 @@ export const STRINGS: Record<string, string> = {
 
   // Stage: controls
   "Sidekick credits a month": "نقاط Sidekick شهرياً",
-  "Starter · {credits.starter}": "البداية · {credits.starter}",
-  "Pro · {credits.pro}": "الاحترافية · {credits.pro}",
-  "Business · {credits.business}": "الأعمال · {credits.business}",
-  "Enterprise · {credits.enterprise}": "المؤسسات · {credits.enterprise}",
-  "This month on Pro: 612 used": "هذا الشهر في خطة الاحترافية: استُخدمت 612",
+  "Starter · {credits.starter}": "Starter · {credits.starter}",
+  "Pro · {credits.pro}": "Pro · {credits.pro}",
+  "Business · {credits.business}": "Business · {credits.business}",
+  "Enterprise · {credits.enterprise}": "Enterprise · {credits.enterprise}",
+  "This month on Pro: 612 used": "هذا الشهر في خطة Pro: استُخدمت 612",
   "Alert at 80%": "تنبيه عند 80%",
   Chat: "المحادثة",
   "Billing answers for families": "إجابات الفوترة للعائلات",
@@ -647,8 +648,8 @@ export const STRINGS: Record<string, string> = {
   "Saved conversations · 90 days": "المحادثات المحفوظة · 90 يوماً",
   "Raw match video · 30 days": "فيديو المباريات الخام · 30 يوماً",
   "Usage counts · 13 months, then without names": "أعداد الاستخدام · 13 شهراً، ثم دون أسماء",
-  "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.":
-    "نعم. كل ميزة ذكاء اصطناعي في هذه الصفحة جزء من كل خطة منذ اليوم الأول. يقرأ المالك أو المدير إشعاراً قصيراً ويفعّلها للأكاديمية، ويستطيع إيقافها في أي وقت.",
+  "Yes. Every AI feature on this page is part of every plan and is on from day one. An owner or admin reads a short notice, and can switch it off for the academy at any time.":
+    "نعم. كل ميزة ذكاء اصطناعي في هذه الصفحة جزء من كل خطة، ومفعّلة منذ اليوم الأول. يقرأ المالك أو المدير إشعاراً قصيراً، ويستطيع إيقافها للأكاديمية في أي وقت.",
   "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.":
     "ذكاء أكاديموريكس هو المساعد في قلب لوحة التحكم: اسأله عن أكاديميتك، أو أخبره بما يجب فعله. هو يقترح وأنت توافق. تابع حصة تدريبية واحدة لترى ما يقرؤه، وما يزيله قبل أن يغادر أي شيء، وما يجهّزه بحلول الصباح، وما لن يفعله أبداً.",
   "At the heart of the console": "في قلب لوحة التحكم",

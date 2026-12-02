@@ -188,12 +188,17 @@ describe("the progress line of the carousel and the day rail", () => {
     assert.match(auto, /running: playing && !reduced && !focus && !hover && onScreen && visible/);
     const day = read("src", "components", "land", "sections", "home", "day-scene.tsx");
     assert.match(day, /<TabProgress/);
-    assert.match(day, /auto && !reduced && active >= 0 && steps\.length > 1/);
+    // The rail loops only while it is automatic, motion is allowed and there is a step to lift.
+    assert.match(day, /const looping = auto && !reduced && steps\.length > 1 && active >= 0;/);
     assert.match(day, /onDone=\{\(\) => setActive\(\(active \+ 1\) % steps\.length\)\}/);
-    assert.match(
-      day,
-      /auto && seen && !hidden && !hover && !focus && !reduced && steps\.length > 1 && active >= 0/,
-    );
+    // It moves only while the kit's in-view rule says so (ACA-2385: on screen, tab visible, no
+    // pointer or focus on it); `useDemoInView` keeps that rule, the rail only reads `running`.
+    assert.match(day, /const demo = useDemoInView\(box\);/);
+    assert.match(day, /const running = looping && moving;/);
+    assert.match(day, /run=\{running\}/);
+    const inView = read("src", "components", "land", "kit", "in-view.ts");
+    assert.match(inView, /visibilitychange/);
+    assert.match(inView, /document\.hidden/);
     // The hold is the standard's 5 to 7 s (ui.md 5g.11).
     const hold = (src) => Number(/const HOLD_MS = (\d+);/.exec(src)[1]);
     for (const ms of [hold(hero), hold(day)]) assert.ok(ms >= 5000 && ms <= 7000, `hold ${ms}`);
@@ -769,14 +774,15 @@ describe("the founding picker's icon-only search clear button has a localised na
 
 /** The picker's own imports, loaded up front (its source is transpiled and run below). */
 const categoryPickerImports = {
-  "./category-match": await import("../components/land/sections/integrations/category-match.ts"),
+  "./category-match":
+    await import("../../src/components/land/sections/integrations/category-match.ts"),
   "@heroui/react": await import("@heroui/react"),
   "react-aria-components": await import("react-aria-components"),
 };
 
 describe("the integrations category picker's icon-only open button has a localised name (WEB-T23, ACA-1322)", () => {
   const require = createRequire(import.meta.url);
-  const dir = ["components", "land", "sections", "integrations"];
+  const dir = ["src", "components", "land", "sections", "integrations"];
   const src = read(...dir, "category-picker.tsx");
   const out = ts.transpileModule(src, {
     compilerOptions: {
@@ -858,10 +864,15 @@ describe("the integrations category picker's icon-only open button has a localis
   });
 
   it("the word is in the English content, the schema, the Studio and Sanity types, and translated in ar and ru", () => {
-    assert.match(
-      read("src", "constants", "marketing", "content", "docs", "land", "integrations.constant.ts"),
-      /categoryTrigger: "Show categories"/,
-    );
+    // The English pages now show the store's apps (`integrationsApps`); the directory section is
+    // still renderable, so every page that uses it must carry the word.
+    const docsDir = resolve(WEB, "src", "constants", "marketing", "content", "docs");
+    for (const f of readdirSync(docsDir, { recursive: true })) {
+      if (!String(f).endsWith(".ts")) continue;
+      const en = readFileSync(resolve(docsDir, String(f)), "utf8");
+      if (!/_type: "integrationsDirectory"/.test(en)) continue;
+      assert.match(en, /categoryTrigger: "Show categories"/, `${f} uses the directory`);
+    }
     assert.match(
       read(
         "src",
@@ -897,7 +908,15 @@ describe("the integrations category picker's icon-only open button has a localis
       /str\("categoryTrigger", \{\s*required: true/,
     );
     for (const lang of ["ar", "ru"]) {
-      const text = read("lib", "marketing", "content", lang, "land", "integrations.ts");
+      const text = read(
+        "src",
+        "constants",
+        "marketing",
+        "content",
+        lang,
+        "land",
+        "integrations.constant.ts",
+      );
       assert.match(
         text,
         /"Show categories":\s*"[^"]+"/,

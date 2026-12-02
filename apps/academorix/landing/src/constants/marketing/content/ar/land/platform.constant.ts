@@ -111,8 +111,8 @@ export const STRINGS: Record<string, string> = {
   "Sync the ledger with the accounting tool you already use.":
     "زامن دفتر الحسابات مع أداة المحاسبة التي تستخدمها.",
   "Pricing by capacity": "الأسعار حسب السعة",
-  "Four plans by capacity, no VAT charged, and a card fee that falls as you grow.":
-    "أربع باقات حسب السعة، دون ضريبة قيمة مضافة، ورسوم بطاقة تنخفض كلما كبرت.",
+  "Four plans by capacity, excluding VAT, and a card fee that falls as you grow.":
+    "أربع باقات حسب السعة، بأسعار غير شاملة ضريبة القيمة المضافة، ورسوم بطاقة تنخفض كلما كبرت.",
   "Add-ons and estimator": "الإضافات وحاسبة التكلفة",
   "Own domain, white label and more, priced once and added when you need them.":
     "نطاقك الخاص والعلامة البيضاء وغيرهما، بسعر واضح وتضيفها عند الحاجة.",
@@ -205,7 +205,7 @@ export const STRINGS: Record<string, string> = {
     "هيكل واحد فوق كل المواقع، ومساعد واحد في كل المنتج، وتكاملات مفتوحة مع الأدوات التي تستخدمها.",
   "A scope tree, a branch switcher, branch-scoped roles and roll-ups.":
     "شجرة نطاقات ومبدّل فروع وأدوار لكل فرع وإجماليات.",
-  "Enterprise and organizations": "المؤسسات والمنظمات",
+  "Enterprise and organizations": "خطة Enterprise والمؤسسات",
   "An organization above academies, with members, roll-ups and shared rules.":
     "منظمة فوق الأكاديميات، بأعضاء وإجماليات وقواعد مشتركة.",
   "The Assistant in nine places, with sources, and drafts you confirm.":
@@ -302,7 +302,7 @@ export const STRINGS: Record<string, string> = {
   "sports built in, each with its own words": "رياضات مدمجة، ولكل منها مصطلحاتها",
   "languages in the app: Arabic right to left, English and Russian":
     "لغات في التطبيق: العربية من اليمين إلى اليسار، والإنجليزية والروسية",
-  "plans by capacity, no VAT charged": "باقات حسب السعة، دون احتساب ضريبة القيمة المضافة",
+  "plans by capacity, excluding VAT": "باقات حسب السعة، غير شامل ضريبة القيمة المضافة",
   "day free trial, no card needed": "يوماً من التجربة المجانية، دون بطاقة",
   "places where the Assistant works, with sources": "أماكن يعمل فيها المساعد، مع ذكر المصادر",
   "One calendar, registers that work offline": "تقويم واحد، وسجلات حضور تعمل دون اتصال",
@@ -333,8 +333,8 @@ export const STRINGS: Record<string, string> = {
   "Mansour family": "عائلة منصور",
   "Paid 14:10": "دُفعت 14:10",
   "Paid 11:25": "دُفعت 11:25",
-  "plans by capacity, no VAT charged, and a card fee that falls as you grow.":
-    "باقات حسب السعة، دون احتساب ضريبة القيمة المضافة، ورسوم بطاقة تنخفض كلما كبرت.",
+  "plans by capacity, excluding VAT, and a card fee that falls as you grow.":
+    "باقات حسب السعة، بأسعار غير شاملة ضريبة القيمة المضافة، ورسوم بطاقة تنخفض كلما كبرت.",
   "Sell team kit and equipment from your academy site and the app. Orders are paid with the rest of the family's account, and the front desk gets a pick-up list.":
     "بِع طقم الفريق والمعدات من موقع أكاديميتك والتطبيق. تُدفع الطلبات مع بقية حساب العائلة، ويحصل الاستقبال على قائمة استلام.",
   "The shop's items list: a match shirt for U10 Boys football, a swim cap and a karate gi, each with its sizes":

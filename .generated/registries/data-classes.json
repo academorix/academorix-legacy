@@ -2585,8 +2585,8 @@
       "service": "care/safety",
       "unit": "services/care/safety",
       "product": "care",
-      "entities": 22,
-      "fields": 245
+      "entities": 23,
+      "fields": 251
     },
     {
       "service": "community/community",
@@ -2691,7 +2691,7 @@
       "unit": "services/platform/iam",
       "product": "platform",
       "entities": 3,
-      "fields": 30
+      "fields": 32
     },
     {
       "service": "platform/notifications",

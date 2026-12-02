@@ -3,7 +3,7 @@ import { withTenant } from "@academorix/db";
 import type { SafeguardingScopeNode } from "@academorix/iam";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
-import { iam, tenancy } from "~encore/clients";
+import { iam, support, tenancy } from "~encore/clients";
 
 import { guard } from "#lib/errors";
 import { authAs } from "#lib/synthetic-auth";
@@ -12,7 +12,17 @@ import { CaseRow } from "../../../database/entities/entities";
 import { knownTenants } from "../../read_model/actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import { recordSystemAudit } from "../../safety/functions/audit-publish.function";
+import { noLeadRetries, noLeadRunRetry } from "../../../infra/cache";
 import { uncoveredCases } from "../functions/case-routing.function";
+import {
+  NoLeadCheckError,
+  runNoLeadFailSafe,
+  runNoLeadHour,
+  type NoLeadCheckFailedAlert,
+  type NoLeadRunFailedAlert,
+  type NoLeadRunResult,
+  type NoLeadSafeResult,
+} from "../functions/reminder-fail-safe.function";
 
 /*
  * "No safeguarding lead" (owner review 2026-11-15, B1). A concern routes to the safeguarding lead
@@ -30,6 +40,21 @@ import { uncoveredCases } from "../functions/case-routing.function";
  * rota member's grant in force covers its node (a root case needs a root lead; a branch case its
  * branch's lead or a root lead). A rota of only branch leads no longer hides an open root case, or
  * another branch's case. An empty rota stays as before: every open case counts, and iam isn't asked.
+ *
+ * ACA-3101 s6 (CTO ruling 2 Dec): the reminder run fails safe. When iam, tenancy, the database or
+ * telling the owners fails for an academy, Ops gets `safeguarding_reminder.check_failed` (the
+ * academy id, the attempt number and the uncovered count when known; at most once per academy per
+ * hour, #acx-alerts-prod) and the academy is marked for a retry (`noLeadRetries`, 26 h). The cron
+ * runs hourly: at 07:00 UTC it is the daily run for every academy, other hours rerun only marked
+ * academies; a finished run clears the mark (reminder-fail-safe.function.ts). A day never passes
+ * silently.
+ *
+ * ACA-3115: when the run can't list academies at all (`knownTenants()` throws: the safety database
+ * is down), no academy is reached, so Ops gets ONE platform-level alert,
+ * `safeguarding_reminder.run_failed` (no academy; the run time and the error class only; at most once
+ * per hour; through support's internal `opsPlatformAlert`, #acx-alerts-prod), and a platform run mark
+ * (`noLeadRunRetry`, 26 h) makes the next hourly run the whole daily run again. The run ends cleanly;
+ * a successful run sends nothing and clears the mark.
  *
  * The notice is fixed wording (`noSafeguardingLeadIntents`): no child, no case, no text; in-app and
  * email only. This service only COUNTS open cases (it reads each open case's id and child id to find
@@ -50,6 +75,18 @@ export const CASES_WITHOUT_LEAD = "safeguarding_case.left_without_lead";
 
 /** The check the Ops alert names as its target (the daily reminder; not a case, not a person). */
 export const NO_LEAD_REMINDER_CHECK = "safety-no-lead-reminder";
+
+/** The Ops alert (an audit action routed to #acx-alerts-prod): the reminder run itself failed. */
+export const REMINDER_CHECK_FAILED = "safeguarding_reminder.check_failed";
+
+/**
+ * The platform-level Ops alert (ACA-3115, catalogued in @academorix/audit, routed by support to
+ * #acx-alerts-prod): the run could not list academies. No academy, so not on the audit stream.
+ */
+export const REMINDER_RUN_FAILED = "safeguarding_reminder.run_failed" as const;
+
+/** The platform run mark's one key (`noLeadRunRetry`). */
+const RUN_MARK = { run: "daily" };
 
 const SYSTEM = "Safeguarding no-lead reminder";
 
@@ -103,8 +140,12 @@ export async function openCasesWithoutLead(
   return uncoveredCases(grants, nodes, now);
 }
 
-/** Tell owners and admins that `cases` open cases have no reader. Answers how many were told. */
-async function tellOwners(tenantId: string, now: Date, cases: number): Promise<number> {
+/**
+ * Tell owners and admins that `cases` open cases have no reader. Answers how many were told (0: no
+ * owner or admin to tell, logged). Throws a {@link NoLeadCheckError} ("tell", with the count) when
+ * the owner lookup or the hand-off fails, after logging it.
+ */
+async function tellOwnersOrThrow(tenantId: string, now: Date, cases: number): Promise<number> {
   if (cases === 0) return 0;
   const as = system(tenantId);
   let recipients: string[] = [];
@@ -119,7 +160,7 @@ async function tellOwners(tenantId: string, now: Date, cases: number): Promise<n
       tenant: tenantId,
       error: e instanceof Error ? e.message : String(e),
     });
-    return 0;
+    throw new NoLeadCheckError("tell", cases, "the owner lookup failed");
   }
   if (recipients.length === 0) {
     warn("safety: an academy has open cases, no safeguarding lead and no owner to tell", {
@@ -141,6 +182,15 @@ async function tellOwners(tenantId: string, now: Date, cases: number): Promise<n
       tenant: tenantId,
       error: e instanceof Error ? e.message : String(e),
     });
+    throw new NoLeadCheckError("tell", cases, "the notice was not handed off");
+  }
+}
+
+/** {@link tellOwnersOrThrow} that answers 0 instead of throwing (already logged). */
+async function tellOwners(tenantId: string, now: Date, cases: number): Promise<number> {
+  try {
+    return await tellOwnersOrThrow(tenantId, now, cases);
+  } catch {
     return 0;
   }
 }
@@ -199,8 +249,10 @@ async function alertOpsNoLead(tenantId: string, now: Date, cases: number): Promi
 
 /**
  * The daily reminder for one academy (ACA-3088 s4): any open case no lead covers tells the owners
- * and admins (counts only) and alerts Ops (a count only). Throws when the count can't be made, so
- * the sweep logs that academy and moves on (the next day tries again).
+ * and admins (counts only) and alerts Ops (a count only). Throws when the count can't be made (iam,
+ * tenancy or the database), or (ACA-3101 s6) when telling the owners failed, after the Ops alert,
+ * as a {@link NoLeadCheckError} carrying the count. {@link remindNoLeadSafely} turns a throw into
+ * the `safeguarding_reminder.check_failed` alert and an hourly retry.
  *
  * @returns the open cases no lead covers and how many owners and admins were told.
  */
@@ -210,38 +262,182 @@ export async function remindNoLead(
 ): Promise<{ cases: number; told: number }> {
   const cases = await openCasesWithoutLead(tenantId, now);
   if (cases === 0) return { cases: 0, told: 0 };
-  const told = await tellOwners(tenantId, now, cases);
+  let told = 0;
+  let failure: unknown = null;
+  try {
+    told = await tellOwnersOrThrow(tenantId, now, cases);
+  } catch (e) {
+    failure = e;
+  }
   await alertOpsNoLead(tenantId, now, cases);
+  if (failure) throw failure;
   return { cases, told };
 }
+
+/**
+ * Alert Ops that the reminder run failed for the academy (ACA-3101 s6): the attempt number and the
+ * uncovered count when known; once per academy per hour (dedupe key). Answers whether it was
+ * recorded; never throws.
+ */
+async function alertCheckFailed(tenantId: string, a: NoLeadCheckFailedAlert): Promise<boolean> {
+  try {
+    await recordSystemAudit(tenantId, SYSTEM, {
+      action: REMINDER_CHECK_FAILED,
+      scopePath: "",
+      target: { type: "consistency_check", id: NO_LEAD_REMINDER_CHECK, label: null },
+      changes: [
+        { field: "attempt", after: a.attempt, class: "internal" },
+        ...(a.uncovered === null
+          ? []
+          : [{ field: "uncovered", after: a.uncovered, class: "internal" as const }]),
+      ],
+      reason: "The no-lead reminder could not check this academy; it retries within the hour",
+      dedupeKey: `safety.no-lead-check-failed:${tenantId}:${a.hour}`,
+    });
+    return true;
+  } catch (e) {
+    error("safety: the no-lead check-failed Ops alert was not recorded", {
+      tenant: tenantId,
+      attempt: a.attempt,
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return false;
+  }
+}
+
+/**
+ * {@link remindNoLead} that never fails silently (ACA-3101 s6): a finished run clears the academy's
+ * retry mark; a failed run alerts Ops (`safeguarding_reminder.check_failed`, once per hour) and
+ * marks the academy so the next hour's run tries again. Never throws.
+ *
+ * @param tenantId - the academy.
+ * @param now - the run's moment.
+ */
+export async function remindNoLeadSafely(
+  tenantId: string,
+  now: Date = new Date(),
+): Promise<NoLeadSafeResult> {
+  const key = { tenant: tenantId };
+  return runNoLeadFailSafe(now, {
+    run: () => remindNoLead(tenantId, now),
+    readMark: () => noLeadRetries.get(key),
+    writeMark: (mark) => noLeadRetries.set(key, mark),
+    clearMark: async () => {
+      await noLeadRetries.delete(key);
+    },
+    alertCheckFailed: (a) => alertCheckFailed(tenantId, a),
+    log: (message, fields) => error(message, { tenant: tenantId, ...fields }),
+  });
+}
+
+/** Run the fail-safe reminder for these academies; how many academies were told, and how many people. */
+async function remindAll(
+  tenants: readonly string[],
+  now: Date,
+): Promise<{ academies: number; told: number }> {
+  let academies = 0;
+  let told = 0;
+  for (const t of tenants) {
+    const r = await remindNoLeadSafely(t, now);
+    if (r.ok && r.told > 0) {
+      academies += 1;
+      told += r.told;
+    }
+  }
+  return { academies, told };
+}
+
+/**
+ * The hourly retry (ACA-3101 s6): reruns the reminder only for the academies carrying a retry mark
+ * (a failed run since the mark was cleared). A mark that can't be read is skipped this hour (the
+ * daily run checks every academy anyway).
+ *
+ * @param now - the run's moment.
+ */
+export async function retryNoLeadChecks(
+  now: Date = new Date(),
+): Promise<{ academies: number; told: number }> {
+  const marked: string[] = [];
+  for (const t of await knownTenants())
+    if (await noLeadRetries.get({ tenant: t }).catch(() => undefined)) marked.push(t);
+  return remindAll(marked, now);
+}
+
+/**
+ * Alert Ops that the run could not list academies (ACA-3115): platform-level, through support's
+ * internal `opsPlatformAlert` (no academy; the run time and the error class only). Answers whether
+ * it was handed off; never throws.
+ */
+async function alertRunFailed(a: NoLeadRunFailedAlert): Promise<boolean> {
+  try {
+    await support.opsPlatformAlert({
+      action: REMINDER_RUN_FAILED,
+      check: NO_LEAD_REMINDER_CHECK,
+      errorClass: a.errorClass,
+      at: a.at,
+    });
+    return true;
+  } catch (e) {
+    error("safety: the no-lead run-failed Ops alert was not handed off", {
+      errorClass: a.errorClass,
+      error: e instanceof Error ? e.constructor.name : "NonError",
+    });
+    return false;
+  }
+}
+
+/**
+ * One hourly run (ACA-3115 over s6): lists academies, then the daily run for every academy (07:00
+ * UTC, `full`, or while the platform run mark stands) or the retry of the marked ones. A failed
+ * listing alerts Ops once per hour and marks the next hour's run as the daily one. Never throws on
+ * a failed listing.
+ *
+ * @param now - the run's moment.
+ * @param full - remind every academy whatever the hour (the manual run).
+ */
+export async function runNoLeadReminderHour(
+  now: Date = new Date(),
+  full = false,
+): Promise<NoLeadRunResult> {
+  return runNoLeadHour(
+    now,
+    {
+      listTenants: () => knownTenants(),
+      readRunMark: () => noLeadRunRetry.get(RUN_MARK),
+      writeRunMark: (mark) => noLeadRunRetry.set(RUN_MARK, mark),
+      clearRunMark: async () => {
+        await noLeadRunRetry.delete(RUN_MARK);
+      },
+      isMarked: async (t) => !!(await noLeadRetries.get({ tenant: t })),
+      remind: (tenants) => remindAll(tenants, now),
+      alertRunFailed,
+      log: (message, fields) => error(message, fields),
+    },
+    { full },
+  );
+}
+
+/** The run's answer as the endpoints' shape (a failed listing: nothing reminded). */
+const counts = (r: NoLeadRunResult): { academies: number; told: number } =>
+  r.listed ? { academies: r.academies, told: r.told } : { academies: 0, told: 0 };
 
 export const noLeadReminder = api(
   { expose: false, method: "POST", path: "/internal/safety/no-lead/run" },
   async (req: { at?: string }): Promise<{ academies: number; told: number }> =>
-    guard(async () => {
-      const now = req.at ? new Date(req.at) : new Date();
-      let academies = 0;
-      let told = 0;
-      for (const t of await knownTenants())
-        try {
-          const r = await remindNoLead(t, now);
-          if (r.told > 0) {
-            academies += 1;
-            told += r.told;
-          }
-        } catch (e) {
-          error("no-safeguarding-lead check failed for a tenant", {
-            tenant: t,
-            error: e instanceof Error ? e.message : "unknown",
-          });
-        }
-      return { academies, told };
-    }),
+    guard(async () =>
+      counts(await runNoLeadReminderHour(req.at ? new Date(req.at) : new Date(), true)),
+    ),
 );
 
+/**
+ * The `safety-no-lead-reminder` cron (hourly since ACA-3101 s6): at 07:00 UTC the daily run for
+ * every academy; every other hour only the academies whose last run failed, or the whole daily run
+ * again while the last run could not list academies (ACA-3115).
+ */
 export const noLeadReminderCron = api(
   { expose: false, method: "POST", path: "/internal/safety/no-lead/cron" },
-  async (): Promise<{ academies: number; told: number }> => noLeadReminder({}),
+  async (): Promise<{ academies: number; told: number }> =>
+    guard(async () => counts(await runNoLeadReminderHour(new Date()))),
 );
 
 /**

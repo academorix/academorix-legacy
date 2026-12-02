@@ -97,6 +97,12 @@ export interface OrganizationHome {
     /** Never summed across currencies. */
     money: { currency: string; overdueMinor: number; collected30dMinor: number }[];
   };
+  /**
+   * Show "finish single sign-on setup" (ACA-2677): the Ops floor requires single sign-on but the
+   * organization's connection hasn't passed a test sign-in yet. The server's answer: true only for
+   * a reader who manages the organization's single sign-on.
+   */
+  finishSsoSetup: boolean;
 }
 
 /** A member of an organization (`GET /organizations/:id/members`). */

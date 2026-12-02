@@ -107,7 +107,7 @@ describe("integrations hub: every connection of the catalogue, once", () => {
     assert.deepEqual(Object.keys(HUB_APPS).sort(), [...HUB_APP_KEYS].sort());
   });
 
-  it("draws all 18 connections, in the directory's order, and counts them", () => {
+  it("draws all 19 connections, in the directory's order, and counts them", () => {
     const all = hubConnections(dev);
     assert.equal(all.length, 19);
     assert.deepEqual(
@@ -132,6 +132,7 @@ describe("integrations hub: every connection of the catalogue, once", () => {
       "odoo",
       "xero",
       "quickbooks",
+      "xbotgo",
       "resend",
       "uae-pass",
       "tawk-to",

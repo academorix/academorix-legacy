@@ -12,7 +12,7 @@ export const STRINGS: Record<string, string> = {
   // Hero
   "Academorix for academy groups and authorities": "أكاديموريكس لمجموعات الأكاديميات والهيئات",
   [`One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record is stored ${DL_EN.short}.`]: `منظمة واحدة فوق كل أكاديمية وفرع تديره. الأرقام تُجمع عبرها، وتحتفظ كل أكاديمية بسجلاتها، وكل سجل مخزّن ${DL_AR.short}.`,
-  "Academorix for Enterprise": "أكاديموريكس للمؤسسات",
+  "Academorix for Enterprise": "أكاديموريكس لخطة Enterprise",
   "Groups, federations and authorities": "المجموعات والاتحادات والهيئات",
   "Security and residency": "الأمان وموقع البيانات",
   "Roll-up, sample data. Elite Sports Group: 616 active athletes and AED 18,682.00 collected, with SAR 7,950.00 on its own line. Under it three academies: Elite Sports Academy, UAE, 3 branches, 412 athletes, in AED; Elite Sports Riyadh, Saudi Arabia, 180 athletes, in its own currency, SAR; Elite Sports Abu Dhabi, in set-up mode, 24 athletes, not yet counted in money.":
@@ -167,7 +167,8 @@ export const STRINGS: Record<string, string> = {
   "For every academy in the group, in one region with its own databases, files and backups.":
     "لكل أكاديمية في المجموعة، في منطقة واحدة بقواعد بياناتها وملفاتها ونسخها الاحتياطية.",
   "Google Cloud me-central1": "Google Cloud me-central1",
-  "The Assistant, when an academy turns it on": "المساعد، عندما تشغّله الأكاديمية",
+  "The Assistant, on from day one until an academy switches it off":
+    "المساعد، مفعّل من اليوم الأول حتى توقفه الأكاديمية",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":
     "الوقائع التي يحتاجها الطلب فقط، بعد حذف بيانات التواصل. أوقفه فتتوقف هذه المعالجة، ويستمر كل شيء آخر.",
   "Processed in the US or EU": "تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",
@@ -234,13 +235,13 @@ export const STRINGS: Record<string, string> = {
     "عرض على المجموعة التجريبية، أو على هيئة خيالية للاتحادات.",
   "A set-up plan in the product's order: organization, academies, staff, imports, payments, website.":
     "خطة إعداد بترتيب المنتج: المنظمة، الأكاديميات، الفريق، الاستيراد، المدفوعات، الموقع.",
-  "The Enterprise plan in short": "خطة المؤسسات باختصار",
+  "The Enterprise plan in short": "خطة Enterprise باختصار",
   Capacity: "السعة",
   "{{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies}} academies, more as agreed":
     "{{plan:enterprise.athletes}} رياضي و{{plan:enterprise.academies}} أكاديميات، والمزيد حسب الاتفاق",
   Price: "السعر",
-  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. No VAT charged":
-    "من {{price:plan.enterprise.month}} شهرياً، لمدة {{plan:enterprise.term_months}} شهراً. دون ضريبة قيمة مضافة",
+  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. Prices exclude VAT":
+    "من {{price:plan.enterprise.month}} شهرياً، لمدة {{plan:enterprise.term_months}} شهراً. الأسعار لا تشمل ضريبة القيمة المضافة",
   "Own domain": "نطاق خاص",
   "Add-on, {{price:addon.own_domain.starter}} a month, on every plan":
     "إضافة بـ {{price:addon.own_domain.starter}} شهرياً، على كل خطة",

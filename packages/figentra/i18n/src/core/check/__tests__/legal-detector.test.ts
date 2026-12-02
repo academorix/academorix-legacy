@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { ACADEMORIX_LOCALES } from "../../definitions/locales";
+import { withPublicWords } from "../../definitions/public";
 import { machineTranslatedLocales } from "../../define-locales";
 import {
   LEGAL_KEY_PATTERN,
@@ -52,7 +53,13 @@ const missedMessage = (code: string, missed: readonly string[]) =>
     "Remove each from the catalogue and add it to check.config.json legalTexts (the reader sees the approved English),",
     "or clear it in legal-detector.json (allow, with the reason it is not legal text; reviewed, with the sign-off).",
   ].join("\n");
-const en = catalog("assets/lang/en.json");
+/** The flat English catalogue (assets/lang/en.json). */
+const flatEn = catalog("assets/lang/en.json");
+/**
+ * The English the detector judges: the flat catalogue plus the public namespaces' words under their old
+ * dotted keys (ACA-3070), as scripts/check.mjs reads it (`readCatalogue`), so a move changes no verdict.
+ */
+const en = withPublicWords("en", flatEn);
 const machine = machineTranslatedLocales(ACADEMORIX_LOCALES);
 
 /**
@@ -72,8 +79,9 @@ const REFUSAL_KEYS_MAIN_ONLY = [
 ] as const;
 /**
  * The age-unreadable refusals came to this train with the consent fail-closed tip (ACA-2584 R6,
- * 1481d3e46f): in en.json and allowed, in the error and validation group, so never on
- * legal-fallback.keys.
+ * 1481d3e46f): allowed, in the error and validation group, so never on legal-fallback.keys. ACA-3070
+ * moved them out of en.json into the public `errors` namespace (@academorix/domain); the detector
+ * still reads them under their old keys.
  */
 const AGE_UNREADABLE_KEYS = [
   "error.code.safety_consent_age_unreadable",
@@ -118,6 +126,7 @@ describe("the legal-text detector finds legal and consent text without the legal
   it("an allow-listed refusal key is not flagged", () => {
     for (const key of REFUSAL_KEYS_MAIN_ONLY) expect(key in en, key).toBe(false);
     for (const key of AGE_UNREADABLE_KEYS) {
+      expect(key in flatEn, `${key} left en.json for the errors namespace`).toBe(false);
       expect(key in en, key).toBe(true);
       expect(
         review.allow.some((g) => g.keys.includes(key)),

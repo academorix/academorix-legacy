@@ -488,9 +488,33 @@ describe("the delivery gate (refusal paths)", () => {
 });
 
 describe("channel transcripts: 90 days at most", () => {
-  async function seedThread(who: AuthData, channel: AssistantChannel | null, ageDays: number) {
+  /*
+   * ACA-3140: the fixture wrote a message before its thread. The foreign-key chain is
+   * known_tenants (the purge's list of academies; no FK) → assistant_threads →
+   * assistant_messages (thread_id REFERENCES assistant_threads ON DELETE CASCADE). thread_id is a
+   * plain column on the entity (no relation), so MikroORM can't order one flush holding both: the
+   * thread is flushed first, then its messages, as the product does (create, then append).
+   *
+   * Every test seeds its own rows (fresh ids) aged against one fixed `at` handed to the purge, so
+   * the 89 / 90 / 91-day edges are exact and nothing depends on another test, the clock or the run
+   * order. Assertions are per row id, never global counts: other files share the database.
+   */
+  interface Seeded {
+    thread: string;
+    messages: string[];
+  }
+
+  /** A conversation whose messages were written `ages` days before `at` (its last one = youngest). */
+  async function seedThread(
+    who: AuthData,
+    channel: AssistantChannel | null,
+    at: Date,
+    ages: number[],
+  ): Promise<Seeded> {
     const tenantID = tenantOf(who);
-    const at = new Date(Date.now() - ageDays * DAY);
+    const ago = (days: number) => new Date(at.getTime() - days * DAY);
+    const first = ago(Math.max(...ages));
+    const last = ago(Math.min(...ages));
     return withTenant(await getOrm(), { tenantID }, async (em) => {
       await em.execute(
         "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
@@ -504,47 +528,136 @@ describe("channel transcripts: 90 days at most", () => {
         titleSource: "user",
         sample: false,
         channel,
-        createdAt: at,
-        updatedAt: at,
-        lastMessageAt: at,
+        createdAt: first,
+        updatedAt: last,
+        lastMessageAt: last,
       });
-      em.create(AssistantMessageRow, {
-        id: newPublicId("aiMessage"),
-        tenantId: tenantID,
-        threadId: thread.id,
-        userId: who.userID,
-        role: "user",
-        kind: "message",
-        text: "Who is missing today?",
-        status: "done",
-        createdAt: at,
-      });
+      // The parent row first: one flush would not order the two inserts (thread_id is a plain column).
       await em.flush();
-      return thread.id;
+      const messages = ages.map(
+        (days) =>
+          em.create(AssistantMessageRow, {
+            id: newPublicId("aiMessage"),
+            tenantId: tenantID,
+            threadId: thread.id,
+            userId: who.userID,
+            role: "user",
+            kind: "message",
+            text: "Who is missing today?",
+            status: "done",
+            createdAt: ago(days),
+          }).id,
+      );
+      await em.flush();
+      return { thread: thread.id, messages };
     });
   }
 
-  const exists = async (who: AuthData, id: string) =>
+  const threadExists = async (who: AuthData, id: string) =>
     (await withTenant(await getOrm(), { tenantID: tenantOf(who) }, (em) =>
       em.count(AssistantThreadRow, { id }),
     )) === 1;
 
-  it("a channel conversation older than 90 days is purged, a younger one stays", async () => {
-    const old = await seedThread(A.guardian, "whatsapp", 95);
-    const young = await seedThread(A.guardian, "whatsapp", 60);
-    await purgeOldThreads({});
-    expect(await exists(A.guardian, old)).toBe(false);
-    expect(await exists(A.guardian, young)).toBe(true);
+  /** The ids among `ids` still stored in the caller's academy. */
+  const messagesLeft = async (who: AuthData, ids: string[]) =>
+    (
+      await withTenant(await getOrm(), { tenantID: tenantOf(who) }, (em) =>
+        em.find(AssistantMessageRow, { id: { $in: ids } }, { fields: ["id"] }),
+      )
+    )
+      .map((m) => m.id)
+      .sort();
+
+  const purgeAt = (at: Date) => purgeOldThreads({ at: at.toISOString() });
+
+  it("a channel conversation older than 90 days goes with its messages; 89 and exactly 90 days stay", async () => {
+    const at = new Date();
+    const d91 = await seedThread(A.guardian, "whatsapp", at, [91]);
+    const d90 = await seedThread(A.guardian, "whatsapp", at, [90]);
+    const d89 = await seedThread(A.guardian, "whatsapp", at, [89]);
+    const d95 = await seedThread(A.guardian, "telegram", at, [95]);
+    const r = await purgeAt(at);
+    expect(r.transcripts).toBeGreaterThanOrEqual(2);
+    expect(await threadExists(A.guardian, d91.thread)).toBe(false);
+    expect(await threadExists(A.guardian, d95.thread)).toBe(false);
+    expect(await messagesLeft(A.guardian, [...d91.messages, ...d95.messages])).toEqual([]);
+    expect(await threadExists(A.guardian, d90.thread)).toBe(true);
+    expect(await threadExists(A.guardian, d89.thread)).toBe(true);
+    expect(await messagesLeft(A.guardian, [...d90.messages, ...d89.messages])).toEqual(
+      [...d90.messages, ...d89.messages].sort(),
+    );
+  });
+
+  it("a channel conversation still in use loses only its messages older than 90 days", async () => {
+    const at = new Date();
+    const live = await seedThread(A.guardian, "email", at, [120, 91, 90, 10]);
+    const [m120, m91, m90, m10] = live.messages as [string, string, string, string];
+    await purgeAt(at);
+    expect(await threadExists(A.guardian, live.thread)).toBe(true);
+    expect(await messagesLeft(A.guardian, live.messages)).toEqual([m90, m10].sort());
+    expect(await messagesLeft(A.guardian, [m120, m91])).toEqual([]);
   });
 
   it("with the working-copy window set to 365 days, channel transcripts still go at 90; in-app threads stay", async () => {
     retentionWindowDays.setForTest({ "retention.ai.workingCopyDays": 365 });
-    const channel = await seedThread(A.coach, "telegram", 120);
-    const inApp = await seedThread(A.coach, null, 120);
-    const r = await purgeOldThreads({});
+    const at = new Date();
+    const channel = await seedThread(A.coach, "telegram", at, [120]);
+    const inApp = await seedThread(A.coach, null, at, [120]);
+    const inAppMixed = await seedThread(A.coach, null, at, [200, 91, 5]);
+    const r = await purgeAt(at);
     expect(r.transcripts).toBeGreaterThanOrEqual(1);
-    expect(await exists(A.coach, channel)).toBe(false);
-    expect(await exists(A.coach, inApp)).toBe(true);
+    expect(await threadExists(A.coach, channel.thread)).toBe(false);
+    expect(await messagesLeft(A.coach, channel.messages)).toEqual([]);
+    expect(await threadExists(A.coach, inApp.thread)).toBe(true);
+    expect(await threadExists(A.coach, inAppMixed.thread)).toBe(true);
+    const kept = [...inApp.messages, ...inAppMixed.messages];
+    expect(await messagesLeft(A.coach, kept)).toEqual(kept.sort());
+  });
+
+  it("each academy is purged inside its own scope: B's expired rows go, B's young rows stay, and neither academy sees the other's", async () => {
+    const at = new Date();
+    const aOld = await seedThread(A.guardian, "whatsapp", at, [91]);
+    const aYoung = await seedThread(A.guardian, "whatsapp", at, [30]);
+    const bOld = await seedThread(B.guardian, "whatsapp", at, [91]);
+    const bYoung = await seedThread(B.guardian, "whatsapp", at, [30]);
+    await purgeAt(at);
+    expect(await threadExists(A.guardian, aOld.thread)).toBe(false);
+    expect(await threadExists(B.guardian, bOld.thread)).toBe(false);
+    expect(await messagesLeft(B.guardian, bOld.messages)).toEqual([]);
+    expect(await threadExists(A.guardian, aYoung.thread)).toBe(true);
+    expect(await threadExists(B.guardian, bYoung.thread)).toBe(true);
+    expect(await messagesLeft(B.guardian, bYoung.messages)).toEqual(bYoung.messages);
+    // RLS: the survivors are read only inside their own academy.
+    expect(await threadExists(B.guardian, aYoung.thread)).toBe(false);
+    expect(await threadExists(A.guardian, bYoung.thread)).toBe(false);
+  });
+
+  it("links and consent records are not transcripts: the purge leaves them alone", async () => {
+    const at = new Date();
+    const link = await seedLink(A.otherGuardian, "telegram", uniqueSender("telegram"));
+    await seedConsent(A.otherGuardian, "telegram", true);
+    const consentsBefore = (await records(A.otherGuardian, "telegram")).map((c) => c.id);
+    const old = await seedThread(A.otherGuardian, "telegram", at, [91]);
+    await purgeAt(at);
+    expect(await threadExists(A.otherGuardian, old.thread)).toBe(false);
+    expect((await records(A.otherGuardian, "telegram")).map((c) => c.id)).toEqual(consentsBefore);
+    const links = await withTenant(await getOrm(), { tenantID: tenantOf(A.otherGuardian) }, (em) =>
+      em.count(AssistantChannelLinkRow, { id: link }),
+    );
+    expect(links).toBe(1);
+  });
+
+  it("idempotent: a second run at the same moment removes nothing more", async () => {
+    const at = new Date();
+    const old = await seedThread(A.headCoach, "apple", at, [100]);
+    const kept = await seedThread(A.headCoach, "apple", at, [120, 90, 1]);
+    await purgeAt(at);
+    const afterFirst = await messagesLeft(A.headCoach, kept.messages);
+    await purgeAt(at);
+    expect(await threadExists(A.headCoach, old.thread)).toBe(false);
+    expect(await threadExists(A.headCoach, kept.thread)).toBe(true);
+    expect(await messagesLeft(A.headCoach, kept.messages)).toEqual(afterFirst);
+    expect(afterFirst).toEqual([kept.messages[1]!, kept.messages[2]!].sort());
   });
 });
 

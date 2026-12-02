@@ -476,6 +476,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "a retried safeguarding lead refusal does not notify the owners again (ACA-2911): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
     removal: "services/platform/iam/AGENTS.md (Owner rank)",
   },
+  "files.careFiles.requireScanner": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "refuses every care-files write where no malware scanner runs (ACA-3142): off everywhere by default; a self-host behaves as if it were on whatever it says (staging only with its .env override) until the self-host scan path exists; then removed",
+    removal: "services/platform/files/AGENTS.md (Care-files writes refused without a scanner)",
+  },
   "care.safeguardingTypeMinimum": {
     owner: "safety",
     expires: "2027-03-31",
@@ -644,6 +651,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "ai",
     permanent: true,
     reason: "configuration value, not a rollout",
+  },
+  "ai.provider.anthropicAthleteData": {
+    owner: "owner",
+    expires: "2026-12-31",
+    reason:
+      "ACA-2554: master gate for athlete data on the Claude API (academy's own choice only); off in production until the CTO switches it on (counsel approves Anthropic standard retention + no-training for athlete data)",
+    removal: "apps/academorix/docs/src/internal/policies/ai-route-lineage.md section 1",
   },
   "ai.anthropic.inferenceGeo": {
     owner: "ai",
@@ -1191,6 +1205,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "F2: shift handover at clock-out, off until an operator turns it on per academy (needs the workforce module)",
     removal: "Linear ACA-1507",
+  },
+  "safety.staffStanding": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1372: recording staff under 18 and volunteers (safeguarding); off in production until the staging run, then on",
+    removal: "Linear ACA-1372",
   },
   "safety.trainingHours": {
     owner: "build-lane",

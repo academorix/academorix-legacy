@@ -47,6 +47,7 @@
 import { ACADEMY_PLANS, ADD_ONS } from "../../../../../functions/marketing/plan-facts.function";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { comingStatusOf } from "../../../../../functions/marketing/addon-coming.function";
 import { price } from "../../../prices/tokens.constant";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
@@ -59,7 +60,7 @@ const DL_EN = DATA_LOCATION.en;
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
 const TRIAL: Cta = { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
-const FINE = "The trial needs no card. No VAT on Academorix prices.";
+const FINE = "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.";
 const PLATFORM = { label: "Platform overview", href: "/product" };
 const PREVIOUS = "Previous";
 const NEXT = "Next";
@@ -1453,7 +1454,7 @@ const STAFF: PageDoc = {
   seo: {
     title: "Staff and workforce",
     description:
-      "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.",
+      "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.",
   },
   sections: [
     {
@@ -1463,7 +1464,7 @@ const STAFF: PageDoc = {
       title: "Is this coach cleared today?",
       titleMark: "cleared today",
       markStyle: "slab",
-      body: "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.",
+      body: "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.",
       ctas: [DEMO, { label: "See credentials and photos", href: "#credentials-and-verification" }],
       shot: shot(
         "staff-hero",
@@ -1649,6 +1650,7 @@ const STAFF: PageDoc = {
       figures: [
         {
           title: "Tasks with evidence",
+          ...comingStatusOf("operations"),
           body: "Opening and closing checklists with photos and readings, sign-off by a named person and a late alert.",
           shot: shot(
             "staff-workforce-1",
@@ -1660,6 +1662,7 @@ const STAFF: PageDoc = {
         {
           anchor: "rota",
           title: "A duty rota that knows credentials",
+          ...comingStatusOf("operations"),
           body: "Publish a week, cover open shifts and approve swaps. Nobody who cannot be assigned is offered a shift.",
           shot: shot(
             "staff-workforce-2",
@@ -1735,9 +1738,9 @@ const STAFF: PageDoc = {
           icon: "checklist",
           note: "The working day, signed off.",
           items: [
-            { text: "Workforce tasks with evidence and sign-off" },
-            { text: "Opening and closing checklists" },
-            { text: "Duty rota with swaps and open shifts" },
+            { text: "Workforce tasks with evidence and sign-off", ...comingStatusOf("operations") },
+            { text: "Opening and closing checklists", ...comingStatusOf("operations") },
+            { text: "Duty rota with swaps and open shifts", ...comingStatusOf("operations") },
             { text: "Inventory, equipment issue and stocktake" },
             { text: "Staff offline queue on the phone" },
             { text: "Payroll and payslips, see Finance" },
@@ -1817,7 +1820,7 @@ const branchWord = (plan: "starter" | "pro" | "business", n: number) =>
   `${planValue(`${plan}.branches`)} ${n === 1 ? "branch" : "branches"}`;
 const BRANCHES_OF = (plan: "pro" | "business") => planValue(`${plan}.branches`);
 const perMonth = (plan: "starter" | "pro" | "business" | "enterprise") =>
-  `${price(`plan.${plan}.month`)} a month · no VAT`;
+  `${price(`plan.${plan}.month`)} a month · excluding VAT`;
 /** The extra-branch add-on's price on Pro and on Business: price tokens. */
 const PRO_BRANCH_ADD_ON = price("addon.extra_branch.pro");
 const BUSINESS_BRANCH_ADD_ON = price("addon.extra_branch.business");
@@ -1984,7 +1987,7 @@ const BRANCHES: PageDoc = {
         },
       ],
       footnote:
-        "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices carry no VAT.",
+        "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices exclude VAT.",
     },
     {
       _type: "moduleOverview",

@@ -29,6 +29,9 @@ export const STRINGS: Record<string, string> = {
   "Contact us": "تواصل معنا",
   "Don't share personal details. For anything about a child, contact the academy.":
     "لا تشارك بيانات شخصية. لأي أمر يخص طفلًا، تواصل مع الأكاديمية.",
+  // ACA-3153: the notice line above the field (Arabic written first-hand; brand per the CTO's 2 Dec naming table).
+  "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models.":
+    "يُرجى عدم مشاركة أي بيانات شخصية. يُجيب ذكاء أكاديموريكس عن أسئلتك، وتُعالَج في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج.",
 };
 
 export const MARKS: Record<string, string> = {};

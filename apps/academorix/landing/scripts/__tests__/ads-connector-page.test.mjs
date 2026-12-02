@@ -13,12 +13,12 @@ import { test } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
-const P = "../lib/marketing/content/docs/land";
-const { DOCS } = await import(`${P}/addons.ts`);
-const { statusOf, statusSource } = await import(`${P}/addons-prices.ts`);
+const P = "../../src/constants/marketing/content/docs/land";
+const { DOCS } = await import(`${P}/addons.constant.ts`);
+const { statusOf, statusSource } = await import(`${P}/addons-prices.constant.ts`);
 const { applyAddOnStatuses } =
   await import("../../src/constants/marketing/content/addon-status-overlay.constant.ts");
-const { addOnChipKey } = await import(`${P}/addons-prices.ts`);
+const { addOnChipKey } = await import(`${P}/addons-prices.constant.ts`);
 const { translate } = await import("../../src/constants/marketing/content/translate.constant.ts");
 const { AR } = await import("../../src/constants/marketing/content/ar/index.ts");
 const { RU } = await import("../../src/constants/marketing/content/ru/index.ts");

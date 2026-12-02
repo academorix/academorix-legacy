@@ -1,0 +1,15 @@
+{
+  "docTitle": "Ang iyong account · Academorix",
+  "title": "Ang iyong account",
+  "subtitle": "Kung paano ka nagsa-sign in, at ang pagbura ng iyong account. Nananatili sa bawat akademya ang mga kagustuhan ng akademya.",
+  "loading": "Nilo-load ang iyong account…",
+  "linked": {
+    "title": "Mga naka-link na sign-in",
+    "body": "Ang mga paraan para mag-sign in sa Academorix.",
+    "empty": "Walang nahanap na paraan ng pag-sign in para sa account na ito.",
+    "unlinked": "Na-unlink ang paraan ng pag-sign in",
+    "onlyOne": "Ang tanging paraan mo ng pag-sign in",
+    "unlinkTitle": "I-unlink ang {method}?",
+    "unlinkBody": "Hindi ka na makakapag-sign in gamit ang {method}. Maaari mo itong i-link muli mamaya habang naka-sign in ka."
+  }
+}

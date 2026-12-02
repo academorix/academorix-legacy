@@ -59,6 +59,15 @@ const TOKEN_PAGES = [
   { address: "/documents/sign/sig_1", source: "src/components/join/join-route.tsx" },
   { address: "/s/share-token", source: "src/components/share/share-route.tsx" },
   { address: "/auth/magic", source: "src/components/auth/magic-link-route.tsx" },
+  // ACA-2952 u5: the live score link (the token in the fragment; an older path link redirects once).
+  {
+    address: "/live",
+    source: "src/components/scoreboard/scoreboard-route/scoreboard-route.tsx",
+  },
+  {
+    address: "/live/tok_123",
+    source: "src/components/scoreboard/scoreboard-route/scoreboard-route.tsx",
+  },
 ];
 
 /** How a source file says noindex in metadata. */
@@ -101,9 +110,11 @@ describe("token pages are noindex", () => {
       "documents/sign/[id]",
       "s/[token]",
       "auth/magic",
+      "live",
+      "live/[token]",
     ])
       assert.match(
-        read(`app/[locale]/${dir}/page.tsx`),
+        read(`src/app/[locale]/${dir}/page.tsx`),
         /export const generateMetadata = route\.generateMetadata;/,
         `${dir} does not export generateMetadata`,
       );
@@ -161,6 +172,14 @@ describe("marketing pages are not noindex", () => {
       "withdrawn until real content exists: the address redirects to /resources",
     ],
     ["/resources/help", "served by the Help Centre: the address redirects there"],
+    [
+      "/search",
+      "the website search (ACA-2482): a result list is a copy of the site's own pages, kept out of search engines",
+    ],
+    [
+      "/store",
+      "the Apps store home (ACA-2603): kept out of search until the store opens in production",
+    ],
   ]);
 
   it("only the documents on the allow list are noindex, each for its reason", () => {
@@ -242,6 +261,10 @@ describe("marketing pages are not noindex", () => {
         "the facts page in a language whose headings are a draft",
       ],
       [
+        "src/components/land/routes/compare-route.tsx",
+        "the compare pages while unpublished, or in a language reading the English (ACA-3094)",
+      ],
+      [
         "src/functions/marketing/seo.function.ts",
         "the shared metadata: non-production origins, and `docIndexing`",
       ],
@@ -252,12 +275,18 @@ describe("marketing pages are not noindex", () => {
       ["src/functions/marketing/indexing.function.ts", "the indexing rules (L2, L3)"],
     ]);
     const found = [];
-    for (const root of ["app", "components", "lib"]) {
+    // The landing's components live in `src/components` since the structure pass (a bare `components`
+    // folder no longer exists).
+    for (const root of ["src"]) {
       for (const entry of readdirSync(join(WEB, root), { recursive: true })) {
         const file = `${root}/${entry}`;
         if (!/\.(ts|tsx)$/.test(file)) continue;
         // Documents are data (checked above, by path); generated Sanity types are not code.
-        if (file.startsWith("lib/marketing/content/") || file.startsWith("lib/sanity/")) continue;
+        if (
+          file.startsWith("src/constants/marketing/content/") ||
+          file.startsWith("src/functions/sanity/")
+        )
+          continue;
         if (/\bindex:\s*false\b|\bnoIndex:\s*true\b/.test(read(file))) found.push(file);
       }
     }

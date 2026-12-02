@@ -159,8 +159,8 @@ export const STRINGS: Record<string, string> = {
   "See the clash before Thursday": "شاهد التعارض قبل يوم الخميس",
   "Book a demo and we'll build one of your weeks with you, with your own pitches, coaches and teams.":
     "احجز عرضاً توضيحياً وسنبني معك أحد أسابيعك، بملاعبك ومدرّبيك وفرقك أنت.",
-  "The trial needs no card. No VAT on Academorix prices.":
-    "التجربة لا تحتاج إلى بطاقة. لا ضريبة قيمة مضافة على أسعار أكاديموريكس.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "التجربة لا تحتاج إلى بطاقة. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "A desk board that shows who is arriving, who is waiting and what needs a decision; a check-in station locked to a PIN; visitors with a badge and an escort; and a till that counts itself.":
     "لوحة استقبال تُظهر من يصل ومن ينتظر وما يحتاج إلى قرار، ومحطة تسجيل وصول مقفلة برقم سري، وزوار ببطاقة ومرافق، وصندوق يعدّ نفسه.",
   "Stop running the door from a clipboard": "كفّ عن إدارة الباب من ورقة على لوح",
@@ -463,11 +463,11 @@ export const STRINGS: Record<string, string> = {
   "Give every enquiry a next step": "امنح كل استفسار خطوة تالية",
   "Book a demo and we will put your real enquiries on the board, from the website form to the front desk, with you.":
     "احجز عرضاً توضيحياً وسنضع استفساراتك الحقيقية على اللوحة معك، من نموذج الموقع إلى الاستقبال.",
-  "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.":
-    "كل سجل موظف ودور ومؤهل وصورة رسمية في مكان واحد. لا يُسنَد أبداً مدرّب انتهت شهادته؛ والمهام وقوائم التحقق وجدول المناوبات ضمن إضافة فريق العمل، والمخزون متاح في كل الخطط.",
+  "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.":
+    "كل سجل موظف ودور ومؤهل وصورة رسمية في مكان واحد. لا يُسنَد أبداً مدرّب انتهت شهادته؛ والمهام وقوائم التحقق وجدول المناوبات قادمة ضمن إضافة فريق العمل، والمخزون متاح مع كل خطة.",
   "Is this coach cleared today?": "هل هذا المدرّب مؤهَّل اليوم؟",
-  "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.":
-    "لا ينبغي أن يصل إسعاف أولي منتهٍ إلى حوض السباحة. يحتفظ أكاديموريكس بكل سجل موظف ودور ومؤهل وصورة رسمية في مكان واحد، ولن يُسنِد مدرّباً انتهت شهادته. والمهام وقوائم التحقق وجدول المناوبات ضمن إضافة فريق العمل، والمخزون متاح في كل الخطط.",
+  "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.":
+    "لا ينبغي أن يصل إسعاف أولي منتهٍ إلى حوض السباحة. يحتفظ أكاديموريكس بكل سجل موظف ودور ومؤهل وصورة رسمية في مكان واحد، ولن يُسنِد مدرّباً انتهت شهادته. والمهام وقوائم التحقق وجدول المناوبات قادمة ضمن إضافة فريق العمل، والمخزون متاح مع كل خطة.",
   "See credentials and photos": "شاهد المؤهلات والصور",
   "The credentials list in the console: each staff member with background check, coaching licence, first aid and safeguarding training, an official photo with the verified mark, and a Can't be assigned status where one has expired; beside it Omar Haddad's card, cleared today, and the opening checklist for Downtown Sports Park":
     "قائمة المؤهلات في لوحة التحكم: كل موظف مع فحص الخلفية ورخصة التدريب والإسعافات الأولية والتدريب على الحماية، وصورة رسمية بعلامة التوثيق، وحالة «لا يمكن إسناده» حيث انتهى مؤهل؛ وبجانبها بطاقة عمر حداد، مؤهَّل اليوم، وقائمة الافتتاح لداون تاون سبورتس بارك",
@@ -697,8 +697,8 @@ export const STRINGS: Record<string, string> = {
     "تُسعَّر خطط العضوية لكل برنامج وفرع، ويسري السعر الجديد في تاريخ محدد، مع رسم تسجيل لكل فرع.",
   "Membership plans by branch: football at Downtown Sports Park, swimming at Marina Aquatics Centre with a new price from 1 January, and a registration fee for all branches":
     "خطط العضوية بحسب الفرع: كرة القدم في داون تاون سبورتس بارك والسباحة في مركز مارينا للرياضات المائية بسعر جديد من 1 يناير، ورسم تسجيل لكل الفروع",
-  "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices carry no VAT.":
-    "بيانات نموذجية. أسعار العائلات هي أسعار الأكاديمية نفسها وتتبع وضعها الضريبي؛ وأسعار أكاديموريكس لا تتضمن ضريبة القيمة المضافة.",
+  "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices exclude VAT.":
+    "بيانات نموذجية. أسعار العائلات هي أسعار الأكاديمية نفسها وتتبع وضعها الضريبي؛ وأسعار أكاديموريكس لا تشمل ضريبة القيمة المضافة.",
   "The numbers add up. The names never do.": "الأرقام تجتمع. أما الأسماء فلا.",
   "Athletes, attendance, collected against billed, overdue and cover gaps for every branch in one table, with the academy total underneath. Safety shows as counts for owners and admins; a concern opens nothing here.":
     "الرياضيون والحضور والمحصَّل مقابل المفوتَر والمتأخر وثغرات التغطية لكل فرع في جدول واحد، والإجمالي للأكاديمية تحته. وتظهر السلامة أعداداً للمالكين والمسؤولين؛ ولا يفتح البلاغ شيئاً هنا.",
@@ -727,20 +727,20 @@ export const STRINGS: Record<string, string> = {
     "تعدد الفروع بخدمة ذاتية: اختر Pro لـ{{plan:pro.branches|word}} مواقع أو Business لـ{{plan:business.branches|word}}، وأضف فروعاً كلما فتحتها. وتواصل معنا حين يكون لديك مجموعة أكاديميات.",
   "{{plan:starter.branches|Word}} site, {{plan:starter.academies|word}} academy":
     "موقع {{plan:starter.branches|Word}}، وأكاديمية {{plan:starter.academies|word}}",
-  "{{price:plan.starter.month}} a month · no VAT":
-    "{{price:plan.starter.month}} شهرياً · دون ضريبة قيمة مضافة",
+  "{{price:plan.starter.month}} a month · excluding VAT":
+    "{{price:plan.starter.month}} شهرياً · غير شامل ضريبة القيمة المضافة",
   "{{plan:pro.branches}} branches": "{{plan:pro.branches}} فروع",
   "{{plan:pro.branches|Word}} sites, self-serve": "{{plan:pro.branches|Word}} مواقع، بخدمة ذاتية",
-  "{{price:plan.pro.month}} a month · no VAT":
-    "{{price:plan.pro.month}} شهرياً · دون ضريبة قيمة مضافة",
+  "{{price:plan.pro.month}} a month · excluding VAT":
+    "{{price:plan.pro.month}} شهرياً · غير شامل ضريبة القيمة المضافة",
   "{{plan:business.branches}} branches": "{{plan:business.branches}} فروع",
   "{{plan:business.branches|Word}} sites, with areas, and {{plan:business.academies}} academies":
     "{{plan:business.branches|Word}} مواقع، مع مناطق، و{{plan:business.academies}} أكاديميات",
-  "{{price:plan.business.month}} a month · no VAT":
-    "{{price:plan.business.month}} شهرياً · دون ضريبة قيمة مضافة",
+  "{{price:plan.business.month}} a month · excluding VAT":
+    "{{price:plan.business.month}} شهرياً · غير شامل ضريبة القيمة المضافة",
   "Groups and federations, through sales": "المجموعات والاتحادات، عبر المبيعات",
-  "from {{price:plan.enterprise.month}} a month · no VAT":
-    "من {{price:plan.enterprise.month}} شهرياً · دون ضريبة قيمة مضافة",
+  "from {{price:plan.enterprise.month}} a month · excluding VAT":
+    "من {{price:plan.enterprise.month}} شهرياً · غير شامل ضريبة القيمة المضافة",
   "Extra branch": "فرع إضافي",
   "An extra-branch add-on is next: {{price:addon.extra_branch.pro}} a month on Pro and {{price:addon.extra_branch.business}} on Business, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.":
     "إضافة الفرع الإضافي هي الخطوة التالية: {{price:addon.extra_branch.pro}} شهرياً في Pro و{{price:addon.extra_branch.business}} في Business، تُحتسب عن الأيام المتبقية من الشهر. وإلى أن تصدر، يُرفض أي فرع يتجاوز خطتك، فاختر الخطة المناسبة.",
@@ -789,7 +789,7 @@ export const STRINGS: Record<string, string> = {
   "Organization level": "مستوى المؤسسة",
   "One switcher for the organization and its academies, roll-ups per currency and roles with reach. Enterprise includes {{plan:enterprise.academies}} academies.":
     "مفتاح واحد للمؤسسة وأكاديمياتها، وإجماليات لكل عملة، وأدوار بنطاق. تشمل Enterprise {{plan:enterprise.academies}} أكاديميات.",
-  "Enterprise and organizations": "المؤسسات والمنظمات",
+  "Enterprise and organizations": "خطة Enterprise والمؤسسات",
   "Before you open a second site": "قبل أن تفتح موقعاً ثانياً",
   "The questions owners ask": "الأسئلة التي يطرحها المالكون",
   "The short answers, in the product's own words.": "إجابات قصيرة، بكلمات المنتج نفسه.",

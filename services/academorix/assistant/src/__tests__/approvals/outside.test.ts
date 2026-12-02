@@ -1,14 +1,17 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ai, assistant, config, safety, scheduling, settings } from "~encore/clients";
 
+import { AthleteRow as PeopleAthleteRow } from "../../../../people/src/database/entities/entities";
+import { getOrm as peopleOrm } from "../../../../people/src/database/orm";
 import { oneOff } from "../../../../scheduling/src/__tests__/test-world";
 import {
   careWorld,
   giveFamilyConsent,
   type CareWorld,
 } from "../../../../../care/safety/src/__tests__/test-world";
+import { sealSessionRef } from "../../../../../id/identity/src/modules/identity/actions/session-ref";
 import type { AuthData } from "../../../../../platform/service-kit/auth-data";
 import { authAs, idem } from "../../../../../platform/service-kit/testing";
 import { AssistantOutsideApprovalRow } from "../../database/entities/entities";
@@ -258,7 +261,48 @@ async function previewed(w: CareWorld, a: AuthData = asking(w), t: McpTransport 
   return { session, args, ask, token, row: await rowFor(w, token) };
 }
 
+/**
+ * ACA-3114: people's record of the guardian's child. The card names the child from people's family
+ * read (billing-tools.ts `bookingCard`), as in production; the care world registers its athletes in
+ * scheduling's roster and safety's read model only (people holds just the guardian link), so
+ * without this row the card falls back to "Book this session?". Written straight to people's
+ * table (no endpoint takes an athlete id), with the world's own name and team.
+ */
+async function seedPeopleChild(w: CareWorld): Promise<void> {
+  const id = first(w.u10.athletes);
+  await withTenant(await peopleOrm(), { tenantID: w.tenantId }, async (em) => {
+    const have = await em.findOne(
+      PeopleAthleteRow,
+      { id: id as never },
+      { filters: { scope: false } },
+    );
+    if (have) return;
+    const now = new Date();
+    em.create(PeopleAthleteRow, {
+      id: id as never,
+      tenantId: w.tenantId as never,
+      scopeId: toPublicId("scope", fromPublicId("team", w.u10.id)) as never,
+      scopePath: w.u10.path,
+      firstName: "Adam",
+      lastName: "Haddad",
+      dateOfBirth: "2017-03-01",
+      gender: "male",
+      photoUrl: null,
+      status: "active",
+      personId: null,
+      medicalNotes: null,
+      userId: null,
+      payerUserId: null,
+      createdBy: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await em.flush();
+  });
+}
+
 async function openAcademy(w: CareWorld) {
+  await seedPeopleChild(w);
   await giveFamilyConsent(w.guardian);
   // C9: the bookings are for the guardian's child, who has AI consent here.
   await safety.setConsent(
@@ -698,8 +742,16 @@ describe("the host's elicitation form", () => {
 describe("an OAuth grant asks (D2, ACA-2715's write step-up)", () => {
   /** An OAuth access token carries no session (identity's introspection AuthData). */
   const oauthCaller = (w: CareWorld): AuthData => ({ ...w.guardian, sessionRef: null });
+  // ACA-3114: an OAuth standing carries the client identity introspected (V2 of the ACA-2746
+  // verify): one without a client id is refused as an app no block list could hold (-32006,
+  // mcp/legacy.ts), so the fixture names a registered client, as identity's introspection does.
   const standing = (writeStepUp: McpOAuthStanding["writeStepUp"]): McpTransport => ({
-    oauth: { grantId: `oag_${"0".repeat(32)}`, clientName: "Claude", writeStepUp },
+    oauth: {
+      grantId: `oag_${"0".repeat(32)}`,
+      clientId: "https://claude.ai/oauth/client.json",
+      clientName: "Claude",
+      writeStepUp,
+    },
   });
 
   it("where the academy marks writes: no host form, and the press in Academorix goes through identity's step-up", async () => {
@@ -724,10 +776,15 @@ describe("an OAuth grant asks (D2, ACA-2715's write step-up)", () => {
     const read = await assistant.outsideApproval({ id: row.id }, { authData: consoleOf(A) });
     expect(read.approval.needsStepUp).toBe(true);
     // identity answers for the grant (this one is no grant of the person's): nothing is approved.
+    // ACA-3114: AuthData carries the session as identity's sealed handle (ACA-2952), and identity
+    // reads a made-up handle such as "sess-console" as no session at all (press-only refusal), so
+    // the press comes from a console session with a real handle; identity then judges the grant.
+    const sealed = sealSessionRef("outside-console-session");
+    if (!sealed) throw new Error("no session handle");
     await expect(
       assistant.approveOutsideApproval(
         { id: row.id, previewHash: await cardHash(A, row.id) },
-        { authData: consoleOf(A) },
+        { authData: consoleOf(A, sealed) },
       ),
     ).rejects.toMatchObject({ code: "not_found" });
     expect((await rowById(A, row.id)).state).toBe("pending");

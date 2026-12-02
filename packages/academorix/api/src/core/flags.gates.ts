@@ -553,6 +553,8 @@ export const MODULE_SERVER_GATES = {
     paths: [
       "care/safety/src/modules/safety_admin/actions/console.action.ts",
       "academorix/attendance/src/modules/attendance/actions/credentials.action.ts",
+      // ACA-1372: a staff member's standing (under 18, volunteer), next to their credentials.
+      "care/safety/src/modules/safety/actions/staff-standing.ts",
     ],
     calls: ["transition"],
     core: CORE.credentials,

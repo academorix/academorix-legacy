@@ -42,6 +42,10 @@ export const GrantVersion = defineEntity({
     tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     userId: publicIdPk("user").fieldName("user_id"),
     version: p.bigint("number"),
+    /** ACA-1372: a volunteer here (their grants lose medical, safeguarding and payroll). */
+    volunteer: p.boolean().default(false),
+    /** ACA-1372: the day they turn 18 while that is ahead (`YYYY-MM-DD`), never a date of birth. */
+    adultOn: p.text().nullable(),
   },
 });
 

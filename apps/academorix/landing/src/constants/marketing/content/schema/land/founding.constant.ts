@@ -76,7 +76,7 @@ export interface FoundingHeroSection extends SectionBase {
     badge: string;
     /** Beside the large figure (the free months): "months free on {plan}". */
     free: string;
-    /** Under it: "Then {list} a month, no VAT charged". */
+    /** Under it: "Then {list} a month, excluding VAT". */
     after: string;
     terms: FoundingTerm[];
     /** "{left} of {places} places left". Shown only when the server returns a number. */

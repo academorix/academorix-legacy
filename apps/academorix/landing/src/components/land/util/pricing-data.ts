@@ -32,7 +32,7 @@ export async function getPlanSummaries(
     featured: p.featured,
     cta: p.cta,
   }));
-  // The pricing page's footnote ("VAT is not currently charged …") goes wherever prices show.
+  // The pricing page's footnote ("Prices exclude VAT; VAT is added where the law requires it …") goes wherever prices show.
   return { plans: summaries, trialBand: plans.trialBand ?? null, priceNote: plans.note ?? null };
 }
 

@@ -1,6 +1,7 @@
 import { routeOf, routeRefusal } from "./bedrock-route-gate.function";
 import type { InferenceGeo } from "./inference-geo.function";
 import {
+  athleteDataMayUseAnthropic,
   carriesAthleteData,
   providerOf,
   type AiDataClass,
@@ -41,6 +42,16 @@ import {
  * zero data retention, so a call that carries athlete data (provider-policy.ts `dataClassOf`; an
  * unknown class counts) moves to the Claude API only for an academy that chose the Claude API
  * itself. A call without athlete data keeps the fallback as above.
+ *
+ * ACA-2554 (owner decision, 2 Dec 2026): the Claude API is the platform default and Amazon Bedrock
+ * its mapped fallback route (a Claude API call that failed on Anthropic's side runs once more on
+ * Bedrock, on the capability's Bedrock tier).
+ *
+ * ACA-2554 gate (CTO ruling, 2 Dec 2026, FIG-88): `ai.provider.anthropicAthleteData` is the master.
+ * While it is off, a call with athlete data never moves to the Claude API, whatever the academy
+ * chose: it fails closed (its Bedrock model fallback, or the failure stands). There is no retry
+ * and no fallback to the Claude API. While it is on, only an academy that chose the Claude API
+ * itself may have an athlete-data call move there (`athleteDataMayUseAnthropic`).
  */
 
 export type FallbackTrigger = "timeout" | "overload" | "server_error" | "throttle";
@@ -156,6 +167,11 @@ export interface FallbackInputs {
    * null = not known, read as "athlete" (fails closed).
    */
   dataClass?: AiDataClass | null;
+  /**
+   * The operator gate `ai.provider.anthropicAthleteData` (store only; absent = off), ACA-2554: the
+   * master for athlete data on the Claude API.
+   */
+  anthropicAthleteData?: boolean;
 }
 
 /**
@@ -166,15 +182,18 @@ export interface FallbackInputs {
  * (provider-policy.ts). An academy that follows the platform default was told about both (the
  * notice names both before Bedrock is allowed). Like a first call, the move needs the academy's AI
  * consent and a place the legal text in force names for the other provider; else null. A call that
- * carries athlete data never moves to the Claude API unless the academy chose it (ACA-2892).
+ * carries athlete data never moves to the Claude API while the ACA-2554 gate is off, whatever the
+ * academy chose, and while it is on only for an academy that chose the Claude API (ACA-2892).
  */
 export function fallbackProvider(i: FallbackInputs): AiProviderId | null {
   if (!i.crossProvider || !i.bedrockAllowed || !i.academyConsent) return null;
   const other: AiProviderId = i.primary === "anthropic" ? "bedrock" : "anthropic";
+  // ACA-2554 gate, checked first: athlete data never falls back to the Claude API while it is off.
+  if (other === "anthropic" && carriesAthleteData(i.dataClass) && i.anthropicAthleteData !== true)
+    return null;
   const chosen = providerOf(i.stored);
   if (chosen !== null && chosen !== other) return null;
-  if (other === "anthropic" && chosen !== "anthropic" && carriesAthleteData(i.dataClass))
-    return null;
+  if (other === "anthropic" && !athleteDataMayUseAnthropic(i)) return null;
   const route = routeOf(other, i.bedrockRegion, i.inferenceGeo);
   if (routeRefusal(route, i.legalVersion) !== null) return null;
   return other;

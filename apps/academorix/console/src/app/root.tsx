@@ -43,7 +43,7 @@ import { FormSkeleton, KpiSkeleton, RowsSkeleton, SkeletonBlock } from "@/compon
 import { ConsoleAnalytics } from "@/components/analytics/analytics";
 import { useAuthAcademy } from "@/functions/auth-branding.function";
 import { LocaleSync, useI18n, useT } from "@/components/i18n/i18n";
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import type { ConsoleMessageKey } from "@/components/i18n/message-key";
 import { CONFIG_ERROR } from "@/functions/config.function";
 import { useConsoleActivityBeacon } from "@/functions/desk-idle.function";
 import { signedOutTarget } from "@/functions/session-status.function";
@@ -471,7 +471,7 @@ export function RoutePage({
   shape,
   children,
 }: {
-  title?: AcademorixMessageKey;
+  title?: ConsoleMessageKey;
   fullScreen?: boolean;
   shape?: "list" | "kpi" | "form";
   children: ReactNode;

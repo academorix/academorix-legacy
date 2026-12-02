@@ -141,7 +141,7 @@ function capabilitiesIn(source: string): string[] {
 /** The GPU meters' closed lists in external.ts (never a model call, never a tier). */
 function gpuMeters(): Set<string> {
   const src = readFileSync(
-    join(SERVICES, "platform", "ai", "src/modules/ai/actions/external.ts"),
+    join(SERVICES, "platform", "ai", "src/modules/ai/actions/external.action.ts"),
     "utf8",
   );
   const out = new Set<string>();

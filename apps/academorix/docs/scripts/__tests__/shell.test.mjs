@@ -14,7 +14,7 @@
 import "../tsx-hooks.mjs";
 
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -297,8 +297,9 @@ test("the home asks nothing: no ask wording, AI note or AI card in en, ar and ru
   const gone =
     /Do it with your AI|Search, ask|or ask a question|Answers come from the Help Centre|اطرح سؤال|أو اسأل|تأتي الإجابات من مركز المساعدة|задать вопрос|спрашивайте|Ответы берутся из Центра помощи/;
   for (const dir of ["src/app", "src/components", "src/functions", "src/constants"]) {
-    const files = readdirSync(join(app, dir), { recursive: true }).filter((f) =>
-      /\.(tsx?|mjs|json)$/.test(String(f)),
+    // A route folder may carry a file's name (src/app/openapi.json/route.ts): read files only.
+    const files = readdirSync(join(app, dir), { recursive: true }).filter(
+      (f) => /\.(tsx?|mjs|json)$/.test(String(f)) && statSync(join(app, dir, String(f))).isFile(),
     );
     for (const f of files)
       assert.doesNotMatch(readFileSync(join(app, dir, String(f)), "utf8"), gone, `${dir}/${f}`);

@@ -221,19 +221,20 @@ function sportPattern(word: string, lang: DocLang): RegExp {
 
 /**
  * Whether the catalogue holds `label` word for word (a trailing ellipsis or colon aside). A path
- * through the menus, `**Settings → Security**`, is a label at every step.
+ * through the menus, `**Settings → Security**`, is a label at every step. Arabic pages write the
+ * product name as أكاديموريكس (owner, 30 Nov), while the console catalogue keeps the Latin
+ * "Academorix" in its labels: the two spellings are the same label.
  */
 export function isCatalogueLabel(label: string, labels: ReadonlySet<string>): boolean {
   const steps = label.split("→").map((s) => s.trim());
+  const held = (bare: string) =>
+    labels.has(bare) ||
+    labels.has(`${bare}…`) ||
+    labels.has(`${bare}...`) ||
+    labels.has(`${bare}:`);
   return steps.every((step) => {
     const bare = step.replace(/[:：]$/, "").trim();
-    return (
-      bare !== "" &&
-      (labels.has(bare) ||
-        labels.has(`${bare}…`) ||
-        labels.has(`${bare}...`) ||
-        labels.has(`${bare}:`))
-    );
+    return bare !== "" && (held(bare) || held(bare.replaceAll("أكاديموريكس", "Academorix")));
   });
 }
 

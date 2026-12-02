@@ -344,6 +344,14 @@ describe("the people a removed guardian added are suspended (ACA-2769)", () => {
     expect(await codeState(forPerson.codeId)).toBe("cancelled");
 
     const eventId = await sessionWith(child);
+    // Off the release list the coach and the desk read: no entry, no name (main hotfix #1135).
+    const listOf = async (id: string) =>
+      (await safety.sessionSafety({ eventId: id }, { authData: w.headCoach })).roster.find(
+        (r) => r.athleteId === child,
+      )!.pickupList;
+    const off = await listOf(eventId);
+    expect(off.map((p) => p.authorisationId)).not.toContain(person.id);
+    expect(JSON.stringify(off)).not.toContain("Zaid");
     const byList = await verify(eventId, child, { kind: "person", authorisationId: person.id });
     expect(byList).toMatchObject({
       outcome: "blocked",
@@ -369,7 +377,10 @@ describe("the people a removed guardian added are suspended (ACA-2769)", () => {
       { authData: stays },
     );
     const fresh = await issue(stays, child, person.id);
-    const ok = await verify(await sessionWith(child), child, { kind: "code", code: fresh.code });
+    const next = await sessionWith(child);
+    // Back on the list once re-confirmed.
+    expect((await listOf(next)).map((p) => p.authorisationId)).toContain(person.id);
+    const ok = await verify(next, child, { kind: "code", code: fresh.code });
     expect(ok).toMatchObject({ outcome: "released" });
     expect(ok.collector?.name).toBe("Driver Zaid");
   });

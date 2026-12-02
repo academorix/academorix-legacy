@@ -88,6 +88,7 @@ import {
   CaseRow,
   CodeRow,
   CounterRow,
+  GuardianRow,
   IncidentRow,
   MarkRow,
   PickupEventRow,
@@ -201,6 +202,27 @@ async function rosterViews(
   // Grouped once per athlete (a busy day lists the same children in many sessions).
   const authsOf = new Map<string, typeof auths>();
   for (const p of auths) authsOf.set(p.athleteId, [...(authsOf.get(p.athleteId) ?? []), p]);
+  // ACA-2769 (main hotfix #1135, `standingGuardians` / `isSuspendedPerson`): the guardians whose
+  // word still stands in safety's read model, per athlete: linked here AND their own pickup row
+  // unrevoked (an erased guardian keeps the link but not the row). A pickup person whose adder is
+  // not among them, or who is suspended, is off the release list the coach and the desk read (no
+  // name, no photo); the gate (verifyPickup) refuses them either way.
+  const linked = allIds.length
+    ? new Set(
+        (await em.find(GuardianRow, { athleteId: { $in: allIds as never[] } })).map(
+          (g) => `${g.athleteId}:${g.userId}`,
+        ),
+      )
+    : new Set<string>();
+  const standing = new Set(
+    auths
+      .filter((p) => p.isGuardian && p.guardianUserId)
+      .map((p) => `${p.athleteId}:${p.guardianUserId}`)
+      .filter((k) => linked.has(k)),
+  );
+  const onTheList = (p: (typeof auths)[number]) =>
+    authorisationState(toDomainAuth(p), now) !== "suspended" &&
+    (p.isGuardian || standing.has(`${p.athleteId}:${p.addedBy}`));
   const photoConsent = new Map<string, boolean>();
   const mediaConsent = (athleteId: string) => {
     let v = photoConsent.get(athleteId);
@@ -232,7 +254,7 @@ async function rosterViews(
             mediaConsent: mediaConsent(r.athleteId),
             declined: s.declined.includes(r.athleteId),
             // Names and state only — never phone numbers or codes.
-            pickupList: (authsOf.get(r.athleteId) ?? []).map((p) => ({
+            pickupList: (authsOf.get(r.athleteId) ?? []).filter(onTheList).map((p) => ({
               authorisationId: p.id as string,
               name: p.name,
               relationship: p.relationship,

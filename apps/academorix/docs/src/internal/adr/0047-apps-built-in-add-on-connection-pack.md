@@ -4,6 +4,8 @@
   price and the two new add-ons on 2026-11-15 (sections 1 to 3, 7 and 8). The catalogue index and the gate
   (sections 4 to 6) are a design; nothing in them is built.
 - Superseded by: ADR 0053 (sections 4 to 6), 2026-11-16
+- Amendment proposed: 2026-12-01 (ACA-2984), the inbound webhook standard for Connections and partner apps
+  (see "Amendment: inbound webhook standard" below). Proposed, not accepted: it waits for the owner or the CTO
 - Date: 2026-11-15
 - Deciders: the owner (decisions of 2026-11-13 to 2026-11-15); Claude (design)
 - Builds on: pricing decisions D1 to D29 (`packages/academorix/domain/src/pricing-catalogue.ts`), row 20.40
@@ -330,3 +332,56 @@ Decided, **not yet in `pricing-catalogue.ts`** (`AddOnId` has no `shop` or `oper
 
 Revisit when add-on purchase (D28) is designed, when the first partner app is proposed, or when the owner
 changes the never-gated list.
+
+## Amendment: inbound webhook standard (Proposed, 2026-12-01, ACA-2984)
+
+- Status: **Proposed**. Acceptance waits for the owner or the CTO (ledger: "needs owner/CTO: accept the ADR 0047
+  amendment"). Until then the verifier below exists in code but no Connection uses it.
+- Asked by: the owner, 1 Dec 2026: "should the Apps marketplace be the answer to Footbar not signing its webhooks?"
+- Builds on: ADR 0022 (outbound webhooks, Standard Webhooks signing), Footbar fixes F6 (`61ad118b0d`) and F1.
+
+### Context
+
+Each Connection that receives deliveries from a provider checks them its own way, and some providers (Footbar)
+do not sign at all. Partner apps, the later fifth kind in section 1, will send deliveries too. There is no one
+rule a sender must meet and no one place that checks it.
+
+### Decision (proposed)
+
+1. **One inbound standard.** A signed delivery to Academorix follows [Standard Webhooks](https://www.standardwebhooks.com)
+   v1, the scheme our own outbound deliveries already use (ADR 0022):
+   - headers `webhook-id`, `webhook-timestamp` (Unix seconds) and `webhook-signature`;
+   - `webhook-signature` is one or more space-separated `v1,<base64 HMAC-SHA256>` values;
+   - the MAC is HMAC-SHA256 over `<webhook-id>.<webhook-timestamp>.<raw body>`: it covers the timestamp and the
+     exact body bytes, and binds the id the receiver dedupes on.
+2. **A per-academy or per-app secret.** The key is a `whsec_<base64>` secret issued to one academy's Connection or
+   to one partner app, never shared across academies or apps. It is stored sealed by the owning service and is
+   never returned, logged or audited after it is shown once. During a rotation the current and the previous
+   secret both verify.
+3. **A 5-minute replay window.** A timestamp more than 300 seconds before or after the receiver's clock is refused.
+   Inside the window the receiver dedupes on `webhook-id`.
+4. **Published egress IPs, optional.** A sender may publish the address ranges it sends from. When it does, the
+   Connection lists them and a delivery from any other address is refused before the MAC is computed. The list is
+   a second control, never a replacement for the signature.
+5. **One verifier.** `verifyInboundDelivery` in `services/platform/webhooks`
+   (`src/modules/webhooks/functions/inbound-verify.function.ts`) checks a delivery once, in one place: secret
+   present, headers well formed, body at most 1 MiB, egress list, replay window, then the MAC in constant time.
+   It answers `{ ok: true, messageId, timestampSec }` or `{ ok: false, reason }` with a value-free code
+   (`no_secret`, `missing_header`, `malformed_header`, `stale_timestamp`, `body_too_large`,
+   `source_not_allowed`, `bad_signature`). It is pure: reading the secret, deduping and rate limiting stay with
+   the receiving endpoint.
+6. **Partner apps must meet it to be listed.** A partner app that sends deliveries is listed in Apps only when it
+   signs them to this standard.
+7. **Connections we build against a provider's own API** meet it where the provider allows. Where the provider
+   does not sign, the Connection keeps compensating controls: a secret path token, the replay window on any
+   timestamp the provider sends, rate limits, and confirming every destructive event through the provider's API
+   before acting on it (the F6 / F1 pattern for Footbar).
+
+### Consequences
+
+- No existing Connection moves onto the verifier with this amendment. Moving one (Footbar first, once it signs)
+  is a separate issue per Connection.
+- The Footbar email (F3) can become an invitation to list as a partner app, with signed deliveries as the
+  listing requirement.
+- The standard is the same one our outbound webhooks document, so an integrator who verifies ours already knows
+  how to sign theirs.

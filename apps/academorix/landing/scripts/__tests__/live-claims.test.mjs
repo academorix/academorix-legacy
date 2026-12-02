@@ -57,8 +57,10 @@
  *   4g. release notes (lt7, ACA-2971): a release note that names an app Coming in production carries
  *      a dated correction line that names it; the apps and their names are generated from the
  *      availability list (`comingInProduction`) and the catalogue's English names, never a hand list;
- *   4h. academies in a country (ACA-2945 re-merge, ACA-2946): nothing on the landing says where
- *      "our first academies train" with a country or region after it, in English, and no dictionary
+ *   4h. academies in a country (ACA-2945 re-merge, ACA-2946, ACA-2991): nothing on the landing says
+ *      "our first academies" with a country or region after it ("our first academies train in
+ *      Qatar", "building with our first academies in the Gulf"), nor a bare "in / across the Gulf"
+ *      or "the Middle East" region claim, in English, and no dictionary
  *      (Arabic, Russian, the twelve) keeps such a line or the Contact page's dropped title ("From
  *      the Emirates to the Gulf's academies"); on the About and Contact pages no served string, in
  *      English, Arabic or Russian, puts academies in a country or region ("academies in Saudi
@@ -84,21 +86,25 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = resolve(WEB, "../../..");
-const C = "../lib/marketing/content";
+const C = "../../src/constants/marketing/content";
 const P = `${C}/docs/land`;
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { CHANGELOG } = await import(`${C}/library/changelog/index.ts`);
-const { WORDS } = await import(`${P}/addons.ts`);
-const { ADDON_OF, ADDON_SLUGS, statusOf, titleFor } = await import(`${P}/addons-prices.ts`);
+const { WORDS } = await import(`${P}/addons.constant.ts`);
+const { ADDON_OF, ADDON_SLUGS, statusOf, titleFor } = await import(
+  `${P}/addons-prices.constant.ts`
+);
 const { ADD_ONS } = await import("../../src/functions/marketing/plan-facts.function.ts");
 const { NOT_CONFIGURED_ADD_ONS, NOT_CONFIGURED_CHANNELS } =
   await import("../../src/functions/marketing/production-config.ts");
 const { integrationBySlug } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
-const { addOnChipKey } = await import(`${P}/addons-prices.ts`);
+const { addOnChipKey } = await import(`${P}/addons-prices.constant.ts`);
 const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.ts");
 const { STORE_APP_SOURCES } = await import("../../src/functions/apps-store/catalogue-source.ts");
 const { storeAppId } = await import("../../src/functions/apps-store/catalogue.ts");
@@ -915,11 +921,23 @@ const COUNTRY_RU = [
   .sort((a, b) => b.length - a.length)
   .join("|");
 
-/** "Our first academies train in <country>", anywhere on the landing (lt6's dropped line). */
+/**
+ * "Our first academies train in <country>" (lt6's dropped line) and every other wording that puts
+ * "our first academies" in a country or region, anywhere on the landing ("building with our first
+ * academies in the Gulf", ACA-2991): the same sentence, "first academies" … "in / across /
+ * throughout" a country or region.
+ */
 const FIRST_ACADEMIES_IN = new RegExp(
-  `\\bfirst academ(?:y|ies)\\s+(?:train|trains|play|plays|are|is|work|works|run|runs|based)\\b[^.!?;]*?\\b(?:in|across|throughout)\\s+(?:the\\s+)?(?:${COUNTRY_EN})\\b`,
+  `\\bfirst academ(?:y|ies)\\b[^.!?;]*?\\b(?:in|across|throughout)\\s+(?:the\\s+)?(?:${COUNTRY_EN})\\b`,
   "i",
 );
+/**
+ * A bare region-first claim, with no "academies" next to it: "across the Gulf", "in the Middle
+ * East" (ACA-2991). The site speaks to academies worldwide; the Gulf is named only as a local
+ * option ("Local options for the UAE and Saudi Arabia", "Gulf time, GMT+4").
+ */
+const REGION_CLAIM = /\b(?:in|across|throughout)\s+the\s+(?:Gulf|Middle East)\b/i;
+const regionClaim = (text) => FIRST_ACADEMIES_IN.test(text) || REGION_CLAIM.test(text);
 /** Academies put in a country, per language (sentence by sentence). */
 const ACADEMIES_IN = {
   en: [
@@ -956,8 +974,7 @@ function firstAcademiesClaims(roots = ROOTS) {
   const out = [];
   for (const doc of roots)
     for (const { path, text } of wordsOf(doc))
-      if (FIRST_ACADEMIES_IN.test(text))
-        out.push(`en ${doc?._id ?? doc?.path ?? "?"} ${path}: ${text}`);
+      if (regionClaim(text)) out.push(`en ${doc?._id ?? doc?.path ?? "?"} ${path}: ${text}`);
   return out;
 }
 
@@ -968,7 +985,7 @@ const DROPPED_LINES = new Set(["From the Emirates to the Gulf's academies"]);
 const dictionaryClaims = (dict, lang) =>
   ["strings", "marks"].flatMap((part) =>
     Object.keys(dict?.[part] ?? {})
-      .filter((en) => FIRST_ACADEMIES_IN.test(en) || DROPPED_LINES.has(en))
+      .filter((en) => regionClaim(en) || DROPPED_LINES.has(en))
       .map((en) => `${lang} ${part}: ${en}`),
   );
 
@@ -1793,6 +1810,37 @@ test("academies in a country: the guard fails on planted lines and passes the wo
   assert.equal(firstAcademiesClaims([about("Our first academies train in Qatar.")]).length, 1);
   assert.equal(firstAcademiesClaims([about("Our first academies play in the Gulf.")]).length, 1);
   assert.equal(firstAcademiesClaims([about("Where our first academies train.")]).length, 0);
+  // ACA-2991: "first academies in <region>" in any wording, and the bare region claim.
+  const lt91 =
+    "We're building with our first academies in the Gulf, in English and Arabic from day one.";
+  for (const text of [
+    lt91,
+    "Building with our first academies in the Gulf",
+    "Our first academies are in Qatar.",
+    "Working with our first academies across the Middle East.",
+    "Across the Gulf",
+    "Trusted in the Gulf.",
+  ])
+    assert.equal(firstAcademiesClaims([about(text)]).length, 1, text);
+  for (const text of [
+    "Built in the UAE, for academies everywhere",
+    "Our first academies shape what we build next. Start a free trial, or see it in a demo.",
+    "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.",
+    "Gulf time, GMT+4",
+    "Local options for the UAE and Saudi Arabia: billed in AED or SAR.",
+    "Every plan in every Gulf currency",
+  ])
+    assert.equal(firstAcademiesClaims([about(text)]).length, 0, text);
+  assert.equal(dictionaryClaims({ strings: { [lt91]: "x" } }, "ar").length, 1);
+  assert.equal(
+    dictionaryClaims({ strings: {}, marks: { "Across the Gulf": "x" } }, "ru").length,
+    1,
+  );
+  assert.equal(
+    dictionaryClaims({ strings: { "Built in the UAE, for academies everywhere": "x" } }, "ar")
+      .length,
+    0,
+  );
   assert.equal(dictionaryClaims({ strings: { [lt6]: "x" } }, "de").length, 1);
   assert.equal(
     dictionaryClaims({ strings: { "Where our first academies train.": "x" } }, "de").length,

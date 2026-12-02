@@ -87,8 +87,8 @@ export const ABOUT: PageDoc = {
       },
       regions: {
         heading: "Where we operate",
-        body: "We're building with our first academies in the Gulf, in English and Arabic from day one, with prices in UAE dirhams, Saudi riyals or US dollars.",
-        places: ["United Arab Emirates", "Saudi Arabia", "Across the Gulf"],
+        body: "Built in the UAE, for academies everywhere, in English and Arabic from day one, with prices in UAE dirhams, Saudi riyals or US dollars.",
+        places: ["Built in the UAE", "For academies everywhere"],
         languages: ["English", "Arabic"],
       },
       contact: {

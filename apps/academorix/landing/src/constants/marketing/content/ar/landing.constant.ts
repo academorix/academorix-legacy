@@ -68,9 +68,8 @@ export const STRINGS: Record<string, string> = {
   "Figentra Technologies FZ-LLC": "Figentra Technologies FZ-LLC",
   "Registered in": "مسجّلة في",
   "Where we operate": "أين نعمل",
-  "We're building with our first academies in the Gulf, in English and Arabic from day one, with prices in UAE dirhams, Saudi riyals or US dollars.":
-    "نبني مع أولى أكاديمياتنا في الخليج، بالعربية والإنجليزية منذ اليوم الأول، وبأسعار بالدرهم الإماراتي أو الريال السعودي أو الدولار الأمريكي.",
-  "Across the Gulf": "في أنحاء الخليج",
+  "Built in the UAE, for academies everywhere, in English and Arabic from day one, with prices in UAE dirhams, Saudi riyals or US dollars.":
+    "بُني في الإمارات، لأكاديميات في كل مكان، بالعربية والإنجليزية منذ اليوم الأول، وبأسعار بالدرهم الإماراتي أو الريال السعودي أو الدولار الأمريكي.",
   English: "English",
   Arabic: "العربية",
   "Questions about Academorix, a partnership or your data — write to us and a person replies.":

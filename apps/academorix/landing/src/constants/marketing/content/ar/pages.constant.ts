@@ -267,8 +267,6 @@ export const STRINGS: Record<string, string> = {
     "السلامة يفرضها المنتج، لا سياسة مكتوبة لا يقرؤها أحد",
   "Families never pay to use the app": "العائلات لا تدفع أبداً مقابل استخدام التطبيق",
   "Where we are": "أين نحن اليوم",
-  "We're building with our first academies in the Gulf, in English and Arabic from day one. If you'd like to be one of them, book a demo.":
-    "نبني مع أولى أكاديمياتنا في الخليج، بالعربية والإنجليزية من اليوم الأول. إن أردت أن تكون منها، احجز عرضاً توضيحياً.",
   "Help shape Academorix": "ساهم في تشكيل Academorix",
   "Our first academies shape what we build next.": "أكاديمياتنا الأولى تحدّد ما نبنيه بعد ذلك.",
   "Work on software that keeps children's sport safe and well run.":

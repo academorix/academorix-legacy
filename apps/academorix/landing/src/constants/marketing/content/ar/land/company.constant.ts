@@ -37,11 +37,11 @@ export const STRINGS: Record<string, string> = {
   "English, Arabic, Russian": "الإنجليزية والعربية والروسية",
   "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't: a missed pickup, a lost medical note, a term of unpaid invoices. We think the people responsible for children's sport deserve software made for exactly that.":
     "تُدار الأكاديميات اليوم بجداول بيانات ومجموعات دردشة وروابط دفع متفرقة. وينجح ذلك إلى أن يحدث الخطأ: طفل لم يُستلم في موعده، أو ملاحظة طبية ضاعت، أو فصل كامل من الفواتير غير المدفوعة. نؤمن بأن من يتحمّل مسؤولية رياضة الأطفال يستحق برنامجاً صُمّم لهذا الغرض تحديداً.",
-  "Building with our first academies in the Gulf": "نبني المنصة مع أولى أكاديمياتنا في الخليج",
   "In English, Arabic and Russian from day one, with prices in UAE dirhams, Saudi riyals or US dollars.":
     "بالإنجليزية والعربية والروسية منذ اليوم الأول، وبأسعار بالدرهم الإماراتي أو الريال السعودي أو الدولار الأمريكي.",
-  "United Arab Emirates, Saudi Arabia, across the Gulf":
-    "الإمارات العربية المتحدة والسعودية وعموم الخليج",
+  "Built in the UAE, for academies everywhere": "بُني في الإمارات، لأكاديميات في كل مكان",
+  "Built in the UAE": "بُني في الإمارات",
+  "For academies everywhere": "لأكاديميات في كل مكان",
   "The app, the console and this site, right to left in Arabic.":
     "التطبيق ولوحة التحكم وهذا الموقع، من اليمين إلى اليسار بالعربية.",
   "AED, SAR or USD": "AED أو SAR أو USD",
@@ -628,7 +628,6 @@ export const STRINGS: Record<string, string> = {
 export const MARKS: Record<string, string> = {
   "From the Emirates to academies everywhere": "الإمارات",
   "Safety and privacy, whatever you asked": "أياً كان",
-  "Building with our first academies in the Gulf": "الخليج",
   "As parents, we felt it first": "أولياء أمور",
   "One academy, five tools and a group chat": "مجموعة دردشة",
   "The worry was never the sport": "الرياضة",

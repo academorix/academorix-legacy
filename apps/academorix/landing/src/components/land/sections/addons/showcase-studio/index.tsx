@@ -278,7 +278,8 @@ export function ShowcaseGate({ section: s }: SectionProps<AoShowcaseGateSection>
                   </div>
                   <div className="ao-ss-out">
                     <div className={cn("art", i > 0 && "no")}>
-                      {i === 0 ? <span className="ao-ss-fig" /> : <Silhouette />}
+                      {/* No yes on file: a cast character stands in, never a grey placeholder (ACA-2814). */}
+                      <span className={cn("ao-ss-fig", i > 0 && "ao-ss-char")} />
                     </div>
                     <b>{ln.title}</b>
                     <p>{ln.text}</p>

@@ -241,9 +241,10 @@ cases"), a bigger picture with less white space, motion inside the pictures (loc
 switches), sport-related shapes "like the matrix", and a hero that rotates through sports with a
 progress bar. What changed:
 
-- **Hero: a sport carousel** (`hero-carousel.tsx`, `hero-field.tsx`). Six sports with a cast photo
-  each: football (img-004), swimming (img-009), karate (img-020), tennis (img-016), athletics
-  (img-028), gymnastics (img-024). Judo has no cast photo yet; a slide is added in content when one
+- **Hero: a sport carousel** (`hero-carousel.tsx`, `hero-field.tsx`). Six sports, each with its
+  athlete's drawn 3D character (ACA-2814: never a realistic photo of a child): football (char-zayd),
+  swimming (char-lina), karate (char-hana), volleyball (char-layla), athletics (char-idris),
+  gymnastics (char-maya). A sport without a character of its own gets a slide when one
   exists (at most six, apps/academorix/docs/src/internal/standards/ui.md 5g.11 Carousels). Each slide pairs the photo with one real AI
   output for that sport (session notes, a family's weekly summary, assessment wording the coach
   decides on, a coach brief, a player summary) on a card. React Aria tabs name the sports (arrow

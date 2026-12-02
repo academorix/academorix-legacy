@@ -85,10 +85,11 @@ const FOUNDING: PageDoc = {
         apply: { label: "Start as a founding academy", href: START_TRIAL_HREF },
         note: "No card needed. We ask for one {noticeDays} days before the first charge.",
       },
+      // Places and adult staff only: never a realistic photo of a child (ACA-2814).
       photos: [
-        { photo: "img-131", caption: "Evening session" },
-        { photo: "img-012", caption: "Swim school lanes" },
-        { photo: "img-032", caption: "Indoor court" },
+        { photo: "img-175", caption: "Evening session" },
+        { photo: "img-068", caption: "Swim school lanes" },
+        { photo: "img-047", caption: "Front desk" },
       ],
       photosLabel: "Academies like yours",
       closed: {

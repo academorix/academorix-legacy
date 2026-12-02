@@ -17,7 +17,7 @@ import {
 } from "../cron-gate.function";
 
 vi.mock("node:crypto", async (importOriginal) => {
-  const real = await importOriginal<typeof import("node:crypto")>();
+  const real = await importOriginal<typeof crypto>();
   return { ...real, timingSafeEqual: vi.fn(real.timingSafeEqual) };
 });
 
@@ -42,17 +42,20 @@ function world(configuredKey: string | undefined, overrides: Partial<CronGateDep
 }
 
 describe("cron gateway: no configured key (Encore Cloud default)", () => {
-  it.each([undefined, ""])("refuses every call when the key is %j, and never dispatches", async (configured) => {
-    const w = world(configured);
-    for (const key of [undefined, "", KEY, "anything"]) {
-      const r = await runCronGate({ name: "ocr-sweep", key }, w.deps);
-      expect(r).toEqual({ outcome: "disabled" });
-    }
-    expect(w.ocrSweep).not.toHaveBeenCalled();
-    expect(w.lines).toEqual(
-      Array.from({ length: 4 }, () => ({ cron: UNCHECKED_CRON, outcome: "disabled" })),
-    );
-  });
+  it.each([undefined, ""])(
+    "refuses every call when the key is %j, and never dispatches",
+    async (configured) => {
+      const w = world(configured);
+      for (const key of [undefined, "", KEY, "anything"]) {
+        const r = await runCronGate({ name: "ocr-sweep", key }, w.deps);
+        expect(r).toEqual({ outcome: "disabled" });
+      }
+      expect(w.ocrSweep).not.toHaveBeenCalled();
+      expect(w.lines).toEqual(
+        Array.from({ length: 4 }, () => ({ cron: UNCHECKED_CRON, outcome: "disabled" })),
+      );
+    },
+  );
 });
 
 describe("cron gateway: the key", () => {

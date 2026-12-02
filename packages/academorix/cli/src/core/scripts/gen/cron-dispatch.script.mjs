@@ -129,9 +129,9 @@ export const clientOf = (service) => service.replace(/-/g, "_");
 
 /** Whether `text` (comments stripped) defines `const <name> = api(` (optionally exported, optionally typed). */
 function definesEndpoint(text, name) {
-  return new RegExp(`\\bconst\\s+${name.replace(/\$/g, "\\$")}\\s*(?::[^=]+)?=\\s*api\\s*[(<.]`).test(
-    text,
-  );
+  return new RegExp(
+    `\\bconst\\s+${name.replace(/\$/g, "\\$")}\\s*(?::[^=]+)?=\\s*api\\s*[(<.]`,
+  ).test(text);
 }
 
 /** The local binding `ident` of an `import { a as ident } from "./x"`: { exported, from } or null. */
@@ -217,7 +217,9 @@ export function scanCrons(root = REPO_ROOT) {
         if (found.length === 1) endpointFile = found[0];
       }
       if (!endpointFile) {
-        problems.push(`${where}: endpoint ${ident} is no \`const ${endpoint} = api(\` of a service`);
+        problems.push(
+          `${where}: endpoint ${ident} is no \`const ${endpoint} = api(\` of a service`,
+        );
         continue;
       }
       const folder = serviceFolderOf(root, endpointFile);
@@ -259,7 +261,7 @@ export function render(rows) {
   lines.push("export const CRON_DISPATCH = {");
   for (const r of rows) lines.push(`  "${r.name}": () => ${r.client}.${r.endpoint}(),`);
   lines.push("} as const satisfies Readonly<Record<string, () => Promise<unknown>>>;", "");
-  lines.push("/** A cron job's name, as its `new CronJob(\"<name>\", …)` declares it. */");
+  lines.push('/** A cron job\'s name, as its `new CronJob("<name>", …)` declares it. */');
   lines.push("export type CronName = keyof typeof CRON_DISPATCH;", "");
   lines.push("/** How many cron jobs the table covers. */");
   lines.push(`export const CRON_COUNT = ${rows.length};`, "");

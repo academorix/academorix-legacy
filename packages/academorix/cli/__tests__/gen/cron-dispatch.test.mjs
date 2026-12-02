@@ -80,7 +80,10 @@ test("scan: an endpoint that is no api( export, or a name declared twice, stops 
     "services/platform/ocr/src/infra/cron2.ts":
       'export const _x = new CronJob("ocr-orphan", { schedule: "1 * * * *", endpoint: nowhere });\nexport const _y = new CronJob("ocr-sweep", { every: "1h", endpoint: nowhere });\n',
   });
-  assert.throws(() => scanCrons(broken), /ocr-orphan.*endpoint nowhere[\s\S]*ocr-sweep.*also declared/);
+  assert.throws(
+    () => scanCrons(broken),
+    /ocr-orphan.*endpoint nowhere[\s\S]*ocr-sweep.*also declared/,
+  );
 });
 
 test("render: deterministic, sorted, one import per client, the count", () => {
@@ -105,22 +108,33 @@ test("check: names a missing and an extra cron and fails; passes once regenerate
   // a new cron is declared, an old one is removed: the committed table is stale both ways
   writeFileSync(
     join(dir, "services/vision/video-analysis/src/modules/video/actions/tick.ts"),
-    readFileSync(join(dir, "services/vision/video-analysis/src/modules/video/actions/tick.ts"), "utf8")
-      .replace('"video-batch-poll"', '"video-batch-poll-v2"'),
+    readFileSync(
+      join(dir, "services/vision/video-analysis/src/modules/video/actions/tick.ts"),
+      "utf8",
+    ).replace('"video-batch-poll"', '"video-batch-poll-v2"'),
   );
   errs.length = 0;
   assert.equal(main(["--check"], quiet), 1);
-  assert.ok(errs.some((e) => e.includes("missing from the table: video-batch-poll-v2")), errs.join("\n"));
-  assert.ok(errs.some((e) => e.includes("declared nowhere: video-batch-poll")), errs.join("\n"));
+  assert.ok(
+    errs.some((e) => e.includes("missing from the table: video-batch-poll-v2")),
+    errs.join("\n"),
+  );
+  assert.ok(
+    errs.some((e) => e.includes("declared nowhere: video-batch-poll")),
+    errs.join("\n"),
+  );
   const { missing, extra, stale } = compare(
     scanCrons(dir),
     readFileSync(join(dir, OUTPUT_PATH), "utf8"),
   );
-  assert.deepEqual({ missing, extra, stale }, {
-    missing: ["video-batch-poll-v2"],
-    extra: ["video-batch-poll"],
-    stale: true,
-  });
+  assert.deepEqual(
+    { missing, extra, stale },
+    {
+      missing: ["video-batch-poll-v2"],
+      extra: ["video-batch-poll"],
+      stale: true,
+    },
+  );
 });
 
 test("helpers: a hyphen in a service name is an underscore in ~encore/clients; comments are blanked, strings kept", () => {

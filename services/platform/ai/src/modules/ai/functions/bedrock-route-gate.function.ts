@@ -15,6 +15,12 @@
  * that text names (for example a text with "the EU or the US" wording lists those Regions then);
  * until then that version has no entry and every AI call fails closed.
  *
+ * Status of the "1.0.2" entry (CTO ruling 2 Dec, ACA-3034): counsel has not signed the v1.0.2 text
+ * yet, so the entry stays INACTIVE. It is there so LEGAL_VERSION has a row (legal-route-order.test.ts)
+ * and nothing more: no provider switch, flag or residency rule is changed on the strength of it
+ * until counsel signs, and support triage under residency stays refused (fail closed, tested in
+ * residency-gate.test.ts). Counsel's sign-off is recorded in the commit that activates it.
+ *
  * The legal version in force is the server's one source of truth for the legal text: `LEGAL_VERSION`
  * in @academorix/domain (requirements.ts). It is the version academies accept, its hashes are the
  * approved `apps/academorix/docs/src/internal/policies/legal/v<version>/SHA256SUMS`, and the website serves the same text (today

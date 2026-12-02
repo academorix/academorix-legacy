@@ -8,6 +8,7 @@ import { authAs, grant, idem, testSlug } from "../../../../../service-kit/testin
 import { AiPlatformUsageRow, AiUsageRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { residencyGateReads, resetResidencyGateCache } from "../functions/residency-gate";
+import { PLATFORM_PEOPLE_TEXT_REFUSED } from "../functions/platform-rule.function";
 import { RESIDENCY_MESSAGE } from "../functions/residency-rule";
 
 /*
@@ -168,17 +169,43 @@ describe("a platform call about one academy (ai.generatePlatform, tenantId)", ()
   const platformAuth = () => ({
     authData: authAs({ tenantID: null, name: "Academorix operator assist" }),
   });
-  const triage = (tenantId: string | undefined) =>
+  // ACA-2896: support text runs on Bedrock, or on the Claude API only when its caller removed
+  // people's details (`redacted`). Bedrock is off here, so the region checks below use a redacted ticket.
+  const triage = (tenantId: string | undefined, redacted = true) =>
     ai.generatePlatform(
       {
         bucket: "operator",
         capability: "operator.ticket-triage",
         system: "Triage.",
         prompt: "A ticket",
+        redacted,
         ...(tenantId === undefined ? {} : { tenantId }),
       },
       platformAuth(),
     );
+
+  it("stays refused for support text that is not redacted while Bedrock is off (fail closed): the region is never read, nothing metered", async () => {
+    const before = await platformRows("operator.ticket-triage");
+    const spy = vi.spyOn(residencyGateReads, "tenantRegion");
+    await expect(triage(A.tenantId, false)).rejects.toMatchObject(
+      refusedWith(PLATFORM_PEOPLE_TEXT_REFUSED),
+    );
+    // No claim at all is the same refusal.
+    await expect(
+      ai.generatePlatform(
+        {
+          bucket: "operator",
+          capability: "operator.ticket-triage",
+          system: "Triage.",
+          prompt: "A ticket",
+          tenantId: A.tenantId,
+        },
+        platformAuth(),
+      ),
+    ).rejects.toMatchObject(refusedWith(PLATFORM_PEOPLE_TEXT_REFUSED));
+    expect(spy).not.toHaveBeenCalled();
+    expect(await platformRows("operator.ticket-triage")).toBe(before);
+  });
 
   it("checks the named academy's region: served in its own region", async () => {
     await expect(triage(A.tenantId)).resolves.toMatchObject({ aiGenerated: true });

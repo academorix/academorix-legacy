@@ -9,7 +9,7 @@
  * States: no words yet (the form only); one letter (a quiet hint); nothing matched (a mark, the
  * words searched, what to try and the way home); the pages that matched, with how many (a status
  * a screen reader hears once). The route (`components/land/routes/search-route.tsx`) reads `?q=`
- * and searches the site's documents (`lib/marketing/search.ts`); registered in the page builder it
+ * and searches the site's documents (`src/functions/marketing/search.function.ts`); registered in the page builder it
  * draws the form on its own (`SiteSearchSection`).
  */
 import { Magnifier } from "@gravity-ui/icons";
@@ -18,7 +18,7 @@ import { SITE_SEARCH_LIMITS } from "@academorix/domain";
 import { localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import type { SiteSearchSection as SiteSearchContent } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";
-import { SEARCH_PATH, type WebSearchResult } from "@/src/functions/marketing/search";
+import { SEARCH_PATH, type WebSearchResult } from "@/src/functions/marketing/search.function";
 
 import { Eyebrow, Title } from "../../kit/base";
 import { Cta } from "../../kit/cta";

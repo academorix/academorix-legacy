@@ -25,7 +25,7 @@ import {
   storeRedirects,
   storeRewrites,
   storeUrl,
-} from "../../src/functions/apps-store/hosts.mjs";
+} from "../../src/functions/apps-store/hosts.function.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = resolve(WEB, "..", "..", "..");

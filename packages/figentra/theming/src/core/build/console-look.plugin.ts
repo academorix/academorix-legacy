@@ -325,15 +325,30 @@ const AGENDA_RULES = `/* Agenda: readable today, month and all-day pills (colour
 /**
  * `isPending` only blocks presses in HeroUI v3; it draws nothing. A pending button shows a spinner, unless it already
  * draws its own (`@stackra/ui`'s Button with `isLoading`, or a `<Spinner>` child): one loader, never two (ACA-2448).
+ *
+ * ACA-3100 (ui.md states table, "Loading"): the spinner takes the label's place and the button keeps its size, in every
+ * variant. The label stays in the layout and in the accessible name (React Aria names a pending button from its own
+ * content) but is not painted: its text through `-webkit-text-fill-color` (so `currentColor` still tints the spinner),
+ * its elements (icons, label spans, key hints) through `opacity`. Never `display: none` or `visibility: hidden`: both
+ * drop the label from the layout or the accessible name. The spinner is centred over the label (HeroUI's `.button` is
+ * already `position: relative`), never beside it, so nothing shifts and nothing is drawn over a visible label.
  */
-const BUTTON_RULES = `/* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon),
-   unless it already holds a spinner of its own (@stackra/ui's Button with isLoading): one loader, never two. */
+const BUTTON_RULES = `/* Loading (ACA-3100): the spinner takes the label's place and the button keeps its size, in every variant.
+   The label stays in the layout and the accessible name but is not painted; the spinner is centred over it.
+   A button that already holds a spinner of its own (@stackra/ui's Button with isLoading, a <Spinner> child)
+   shows that one, centred the same way: one loader, never two. */
 .button[data-pending] {
   cursor: progress;
+  -webkit-text-fill-color: transparent;
 }
-.button[data-pending]:not(:has(.spinner))::before {
+.button[data-pending] > :not(.spinner) {
+  opacity: 0;
+}
+.button[data-pending]:not(:has(> .spinner))::before {
   content: "";
-  flex: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 1em;
   height: 1em;
   border: 2px solid currentColor;
@@ -341,11 +356,13 @@ const BUTTON_RULES = `/* Press feedback: a button with isPending shows a spinner
   border-radius: var(--radius-pill);
   animation: button-pending-spin 0.7s linear infinite;
 }
-.button--icon-only[data-pending] > :not(.spinner) {
-  display: none;
+.button[data-pending] > .spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 @media (prefers-reduced-motion: reduce) {
-  .button[data-pending]:not(:has(.spinner))::before {
+  .button[data-pending]:not(:has(> .spinner))::before {
     animation-duration: 2s;
   }
 }`;

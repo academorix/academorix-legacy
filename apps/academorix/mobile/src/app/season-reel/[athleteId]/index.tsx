@@ -8,12 +8,14 @@ import {
 import type { Id } from "@academorix/domain";
 import { pendingReviewLine } from "@academorix/i18n";
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import type { ReactNode } from "react";
 import { Button } from "heroui-native";
 import { Alert, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { SeasonReelMaking } from "@/src/components/app-error-screen/season-reel/making";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
+import { FallbackText } from "@/src/components/ui/fallback-text";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { Notice } from "@/src/components/ui/notice";
 import { Pill } from "@/src/components/ui/pill";
@@ -25,7 +27,7 @@ import { DataNum, Eyebrow, Title } from "@/src/components/ui/typography";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { longDate, time } from "@/src/functions/format.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useToast } from "@/src/functions/toast.function";
 
 /**
@@ -87,8 +89,11 @@ function SeasonReelBody({ s, refresh }: { s: SeasonReelState; refresh: () => Pro
         illustration="sample-data"
         testID="seasonReel.failed"
         title={t("mobile.seasonReel.failed.title")}
-        description={withPending(
-          t("mobile.seasonReel.failed.body"),
+        description={withPendingNode(
+          <FallbackText
+            k="mobile.seasonReel.failed.body"
+            text={t("mobile.seasonReel.failed.body")}
+          />,
           pendingReviewLine(t, ["mobile.seasonReel.failed.body"]),
         )}
         action={
@@ -257,6 +262,7 @@ function StatLine({ label, value }: { label: string; value: string }) {
 /** Frame 11 and 12: who agreed and when, what goes in, and withdrawing (it deletes the reel). */
 function ManageConsent({ s }: { s: SeasonReelState }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const online = useIsOnline();
   const withdraw = useWithdrawSeasonReel();
@@ -291,19 +297,27 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
       ],
     );
   return (
-    <Section title={t("mobile.seasonReel.consent.manageTitle", { name })} pictogram="athlete">
+    <Section
+      title={t("mobile.seasonReel.consent.manageTitle", { name })}
+      titleKey="mobile.seasonReel.consent.manageTitle"
+      pictogram="athlete"
+    >
       <Card className="gap-3">
         <View className="flex-row items-center justify-between gap-3">
           <Text className="font-body-semibold text-base text-foreground">
-            {t("mobile.seasonReel.consent.given")}
+            {tn("mobile.seasonReel.consent.given")}
           </Text>
-          <Pill label={t("mobile.seasonReel.consent.on")} tone="success" />
+          <Pill
+            label={t("mobile.seasonReel.consent.on")}
+            labelKey="mobile.seasonReel.consent.on"
+            tone="success"
+          />
         </View>
         {when ? (
           <Text className="font-body text-sm text-muted">
             {s.consent.agreedByYou
-              ? t("mobile.seasonReel.consent.byYou", { date: longDate(when), time: time(when) })
-              : t("mobile.seasonReel.consent.byName", {
+              ? tn("mobile.seasonReel.consent.byYou", { date: longDate(when), time: time(when) })
+              : tn("mobile.seasonReel.consent.byName", {
                   name: s.consent.agreedByName ?? "",
                   date: longDate(when),
                   time: time(when),
@@ -311,7 +325,7 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
           </Text>
         ) : null}
         <Text className="font-body text-sm text-muted">
-          {t("mobile.seasonReel.consent.drawn", { name })}
+          {tn("mobile.seasonReel.consent.drawn", { name })}
         </Text>
         {pending ? (
           <Text testID="seasonReel.consent.pending" className="font-body text-xs text-muted">
@@ -319,7 +333,8 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
           </Text>
         ) : null}
         {s.canDecide ? (
-          <Button
+          <BusyButton
+            busy={withdraw.isPending}
             testID="seasonReel.withdraw"
             variant="ghost"
             className="self-start"
@@ -327,14 +342,28 @@ function ManageConsent({ s }: { s: SeasonReelState }) {
             onPress={ask}
             accessibilityLabel={t("mobile.seasonReel.withdraw.button")}
           >
-            {withdraw.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold text-danger">
-              {t("mobile.seasonReel.withdraw.button")}
+              {tn("mobile.seasonReel.withdraw.button")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
       </Card>
     </Section>
+  );
+}
+
+/**
+ * `withPending` for a message drawn as a node (marked in the approved English, ACA-3020): the
+ * pending-review line stays plain text in the reader's language.
+ */
+function withPendingNode(text: ReactNode, pending: string | null): ReactNode {
+  return pending ? (
+    <>
+      {text}
+      {`\n\n${pending}`}
+    </>
+  ) : (
+    text
   );
 }
 

@@ -1,6 +1,6 @@
 import { APP_STORE_CATEGORIES, appStoreCategoryBySlug } from "@academorix/domain";
 
-import { APPS_STORE_HOSTS } from "@/src/functions/apps-store/hosts.mjs";
+import { APPS_STORE_HOSTS } from "@/src/functions/apps-store/hosts.function.mjs";
 import { PRERENDERED_LOCALES, copyLocale } from "@/src/functions/i18n/locale.function";
 import { getPage, type AppsStoreHomeSection } from "@/src/constants/marketing/content";
 import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg, renderOgCard } from "@/src/functions/marketing/og";

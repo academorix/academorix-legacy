@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AppsStoreHome } from "@/src/components/land/sections/apps-store/home";
-import { storeOpen, storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.mjs";
+import { storeOpen, storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.function.mjs";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   getPage,
@@ -14,7 +14,7 @@ import { docMetadata } from "@/src/functions/marketing/seo.function";
 /**
  * The Apps store home (ACA-2603). The route group `(apps-store)` holds the store's pages under
  * `/<locale>/store`; on the store host (apps.academorix.com, apps-staging.academorix.com) every
- * address is rewritten here (`lib/apps-store/hosts.mjs`, next.config.mjs), so the store's own
+ * address is rewritten here (`src/functions/apps-store/hosts.function.mjs`, next.config.mjs), so the store's own
  * addresses carry no `/store`. Public and read only: no session, no tenant, nothing written.
  *
  * Production answers 404 until the owner opens the store (`APPS_STORE_IN_PRODUCTION`); the page

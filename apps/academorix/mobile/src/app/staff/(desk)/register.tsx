@@ -9,7 +9,7 @@ import { Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { FilterChip } from "@/src/components/coach/filter-chip";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { OpenInConsoleRow } from "@/src/components/staff/open-in-console-row";
 import { FormField } from "@/src/components/ui/form-field";
@@ -293,7 +293,8 @@ export default function DeskRegisterScreen() {
           </Button>
         ) : null}
         {step === "review" ? (
-          <Button
+          <BusyButton
+            busy={add.isPending}
             className="flex-1"
             size="lg"
             isDisabled={add.isPending || !online}
@@ -301,11 +302,10 @@ export default function DeskRegisterScreen() {
             testID="desk.register.submit"
             onPress={submit}
           >
-            {add.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.desk.register.submit")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : (
           <Button
             className="flex-1"

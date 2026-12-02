@@ -4,17 +4,18 @@
  * wraps with the words (`.ld-hl[data-wrap]` in src/styles/land/addons.css). A single word keeps the kit's
  * slanted slab and its sweep. The kit is not edited.
  */
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
+
 export function AoMarked({ title, mark }: { title: string; mark?: string }) {
-  if (!mark) return title;
-  const i = title.indexOf(mark);
-  if (i < 0) return title;
+  const m = splitMark(title, mark);
+  if (!m) return title;
   return (
     <>
-      {title.slice(0, i)}
-      <span className="ld-hl" data-wrap={/\s/.test(mark.trim()) ? "" : undefined}>
-        {mark}
+      {m.before}
+      <span className="ld-hl" data-wrap={/\s/.test(m.mark.trim()) ? "" : undefined}>
+        {m.mark}
       </span>
-      {title.slice(i + mark.length)}
+      {m.after}
     </>
   );
 }

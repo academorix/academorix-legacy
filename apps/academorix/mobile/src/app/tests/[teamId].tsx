@@ -12,7 +12,7 @@ import { ReadNotice } from "@/src/components/development/read-notice";
 import { recordAccess } from "@/src/components/development/state-model";
 import { TeamSuggestions } from "@/src/components/development/suggestion-queue";
 import { TestAthleteRow } from "@/src/components/development/test-athlete-row";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ChoiceChip } from "@/src/components/ui/choice-chip";
 import { Empty } from "@/src/components/ui/empty";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
@@ -341,7 +341,8 @@ function Entry({
           );
         }}
         footer={
-          <Button
+          <BusyButton
+            busy={saving}
             testID="tests.save"
             size="lg"
             isDisabled={entered.length === 0 || hasInvalid || saving || !canRecord}
@@ -349,11 +350,10 @@ function Entry({
             accessibilityLabel={t("mobile.tests.saveA11y", { count: entered.length })}
             className="min-h-12"
           >
-            {saving ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.tests.save", { count: entered.length })}
             </Button.Label>
-          </Button>
+          </BusyButton>
         }
       />
     </View>

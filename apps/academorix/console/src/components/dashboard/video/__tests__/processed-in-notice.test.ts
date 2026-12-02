@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { createI18n, isolateAs, unwrapIsolate } from "@academorix/i18n";
+import { createI18n } from "@academorix/i18n";
 import {
   ACADEMORIX_LOCALES,
   type AcademorixLocale,
@@ -60,8 +60,15 @@ describe("ProcessedInNotice", () => {
       /rtl:|-scale-x-|\bmirror/,
       "the pin points down; it is never flipped",
     );
-    // `Notice` draws the icon it is given decorative, so the words carry the place.
-    const shared = read("../../../platform/notice.tsx");
+    // `Notice` draws the icon it is given decorative, so the words carry the place. The console's
+    // platform/notice.tsx is a re-export of the shared feedback Notice (ACA-3124), so read that.
+    assert.match(
+      read("../../../platform/notice.tsx"),
+      /^export \* from "@academorix\/web-ui\/feedback";\s*$/,
+    );
+    const shared = read(
+      "../../../../../../../../packages/platform/web-ui/src/core/feedback/notice.tsx",
+    );
     assert.match(shared, /<IconCmp aria-hidden className="size-5" \/>/);
   });
 
@@ -198,10 +205,11 @@ describe("the disclosure's words", () => {
       locale: lang,
     }).t(key);
   /**
-   * The words the reader sees. An English fallback inside a right-to-left page comes back isolated
-   * left-to-right (LRI … PDI); the words are the text inside.
+   * The words the reader sees. An English fallback comes back as plain text in every language: the
+   * screen marks it `lang="en" dir="ltr"` where it draws it (`<T>` / `useTn`), and the translator
+   * never adds a bidi control character (CTO, ACA-3020).
    */
-  const shown = (lang: AcademorixLocale, key: string) => unwrapIsolate(translate(lang, key));
+  const shown = (lang: AcademorixLocale, key: string) => translate(lang, key);
 
   it("name Qatar (Doha) in en and ar, never a vague region word (CTO 28 Nov)", () => {
     for (const lang of ["en", ...REVIEWED]) {
@@ -243,10 +251,8 @@ describe("the disclosure's words", () => {
       assert.equal(BODY in c, false, `${lang}: ${BODY} falls back to English`);
       assert.equal(METERING in c, false, `${lang}: ${METERING} falls back to English`);
       assert.equal(shown(lang, BODY), en[BODY], `${lang}: reads the English body`);
-      // Inside a right-to-left page the English is isolated left-to-right.
-      const english = en[BODY] ?? "";
-      const rtl = ACADEMORIX_LOCALES.get(lang).dir === "rtl";
-      assert.equal(translate(lang, BODY), rtl ? isolateAs(english, "ltr") : english, lang);
+      // Plain text in every direction: the screen marks it (ACA-3020), never an isolate character.
+      assert.doesNotMatch(translate(lang, BODY), /[\u2066-\u2069]/, lang);
       assert.equal(shown(lang, METERING), en[METERING], `${lang}: reads the English metering text`);
     }
   });

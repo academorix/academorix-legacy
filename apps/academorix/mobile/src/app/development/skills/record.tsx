@@ -22,7 +22,7 @@ import {
   useFamilyConsentLocked,
 } from "@/src/components/family-consent/child-consent-notice";
 import { AiThinking } from "@/src/components/ui/ai-thinking";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CountUp } from "@/src/components/ui/count-up";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { Icon } from "@/src/components/ui/icon";
@@ -40,7 +40,7 @@ import { DataNum } from "@/src/components/ui/typography";
 import * as Haptics from "@/src/functions/haptics.function";
 import { formatNumber } from "@/src/functions/format.function";
 import { useIsOnline } from "@/src/functions/connectivity.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { memberText } from "@/src/functions/member-text.function";
 import { programmeOf } from "@/src/functions/programme.function";
 import { useToast } from "@/src/functions/toast.function";
@@ -59,6 +59,7 @@ import { uploadsUnavailableText } from "@/src/functions/uploads-unavailable.func
  */
 export default function RecordSkillAttempt() {
   const { t } = useI18n();
+  const tn = useTn();
   const { challengeId, athleteId } = useLocalSearchParams<{
     challengeId: string;
     athleteId: string;
@@ -198,18 +199,18 @@ export default function RecordSkillAttempt() {
                     ))}
                   </Card>
                 </Section>
-                <Button
+                <BusyButton
+                  busy={record.isPending}
                   size="lg"
                   testID="skills.camera"
                   isDisabled={record.isPending || !who?.consented || !online}
                   onPress={film}
                   accessibilityLabel={t("mobile.skills.film")}
                 >
-                  {record.isPending ? <ButtonSpinner /> : null}
                   <Button.Label className="font-body-semibold">
                     {t("mobile.skills.film")}
                   </Button.Label>
-                </Button>
+                </BusyButton>
                 <Button
                   variant="secondary"
                   testID="skills.library"
@@ -266,7 +267,7 @@ export default function RecordSkillAttempt() {
             <View className="flex-row items-start gap-2 px-1" testID="skills.privacy">
               <Icon as={ShieldCheck} size={14} color="muted" />
               <Text className="flex-1 font-body text-xs text-muted">
-                {t("mobile.skills.privacyNote")}
+                {tn("mobile.skills.privacyNote")}
               </Text>
             </View>
             {result ? (

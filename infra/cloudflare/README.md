@@ -45,7 +45,7 @@ form or on another host:
 | Console password sign-in (`POST /auth/sign-in/email`), wave 2 | `password-sign-in` | `services/id/identity/src/modules/identity/services/turnstile.service.ts` `requirePasswordTurnstile` (rules: `password-turnstile-rule.ts`) | flag `identity.turnstile.passwordForms` |
 | Console "Forgot password?" (`POST /identity/password/forgot`; Better Auth's own `/auth/request-password-reset`, `/auth/forget-password`), wave 2 | `password-reset` | the same | the same |
 | Console reset page (`POST /identity/password/reset`; Better Auth's own `/auth/reset-password`), wave 2 | `password-reset-confirm` | the same | the same |
-| Landing contact form (`POST /api/forms/contact`), wave 2 | `contact` | `apps/academorix/landing/src/functions/forms/turnstile.ts` (the landing Worker itself) | Worker var `CONTACT_TURNSTILE=on` |
+| Landing contact form (`POST /api/forms/contact`), wave 2 | `contact` | `apps/academorix/landing/src/functions/forms/turnstile.function.ts` (the landing Worker itself) | Worker var `CONTACT_TURNSTILE=on` |
 
 **Wave 2 (ACA-2952, promoted).** No new host: the password forms run on the console hosts and the contact
 form on the landing hosts, which the widget already covers. The password forms are asked only of a browser

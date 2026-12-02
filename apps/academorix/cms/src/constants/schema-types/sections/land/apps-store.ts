@@ -1,6 +1,6 @@
 /**
  * Section types of the Apps store at apps.academorix.com (ACA-2603) — mirrors
- * `apps/academorix/landing/src/constants/marketing/content/schema/land/apps-store.ts` field for field.
+ * `apps/academorix/landing/src/constants/marketing/content/schema/land/apps-store.constant.ts` field for field.
  *
  * Words only: which apps a shelf holds, their status and their price come from the product's
  * catalogue when the page renders, never from here. `{plan}`, `{price}`, `{setup}`, `{unit}`,
@@ -784,7 +784,7 @@ export const appsStoreHome = defineSection(
 
 /**
  * The landing's Apps page at /product/apps (ACA-2608; boards AppsStoreLanding, Dark and Phone P1-P2)
- * — mirrors `AppsLandingSection` in `apps/academorix/landing/src/constants/marketing/content/schema/land/apps-store.ts`. Words
+ * — mirrors `AppsLandingSection` in `apps/academorix/landing/src/constants/marketing/content/schema/land/apps-store.constant.ts`. Words
  * only: the shelf's prices and total, the cards' fragments, the partners and the counts come from the
  * catalogue and the price book when the page renders; the apps' names, status words, plan names,
  * price lines and the strip's words are the store home's (`appsStoreHome`). The links to the store are

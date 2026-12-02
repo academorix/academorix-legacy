@@ -9,7 +9,7 @@ export const STRINGS: Record<string, string> = {
     "الجدولة والرد على الدعوات، وحضور دون اتصال مع NFC، وبطاقات تقدّم لكل رياضة، والدفع عبر Stripe، والحماية، والوصول متعدد الفروع، والعربية.",
   "From the first reminder to the last receipt": "من أول تذكير حتى آخر إيصال",
   "Academorix runs the academy week end to end — sessions, attendance, progress, safeguarding and fees — for every sport, every branch and everyone involved.":
-    "يدير Academorix أسبوع الأكاديمية من أوله إلى آخره — الحصص والحضور والتقدّم والحماية والرسوم — لكل رياضة، وكل فرع، وكل المعنيين.",
+    "يدير أكاديموريكس أسبوع الأكاديمية من أوله إلى آخره — الحصص والحضور والتقدّم والحماية والرسوم — لكل رياضة، وكل فرع، وكل المعنيين.",
   "Feature areas": "مجالات الميزات",
   Schedule: "الجدولة",
   Development: "التطوير",
@@ -42,7 +42,7 @@ export const STRINGS: Record<string, string> = {
     "مسوّدة، مُرسلة، مؤكّدة. يمكن للمدرّبين المساعدين تسجيلها؛ والمدرّب الرئيسي يؤكّدها. ويُبلَّغ أولياء الأمور بالغياب المتكرّر.",
   "Progress people can see": "تقدّم يراه الجميع",
   "Every sport measures progress differently. Academorix lets each one do it its own way.":
-    "كل رياضة تقيس التقدّم بطريقتها. وAcademorix يتيح لكل منها أن تفعل ذلك على طريقتها.",
+    "كل رياضة تقيس التقدّم بطريقتها. وأكاديموريكس يتيح لكل منها أن تفعل ذلك على طريقتها.",
   "Rating cards, time trials and belt gradings, built from each sport's attribute set and shared with the athlete and family.":
     "بطاقات تقييم وتجارب زمنية واختبارات أحزمة، مبنية من مجموعة سمات كل رياضة، ومشتركة مع الرياضي وعائلته.",
   "Timed and tested": "مُوقَّت ومُختبَر",
@@ -91,7 +91,7 @@ export const STRINGS: Record<string, string> = {
   "Terminology, scoring and progress come from each sport's profile in the registry. Add a sport we haven't coded yet and it runs on the universal profile from day one.":
     "المصطلحات وطريقة التسجيل والتقدّم تأتي من ملف كل رياضة في السجل. أضِف رياضة لم نبرمجها بعد، وستعمل على الملف العام من اليوم الأول.",
   "See Academorix with your own sports, branches and squads in a 30-minute demo with our team.":
-    "شاهد Academorix برياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة مع فريقنا.",
+    "شاهد أكاديموريكس برياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة مع فريقنا.",
   "See it with your academy": "شاهده مع أكاديميتك",
   "Tell us a little about your academy and we'll set up a walkthrough with your own sports and structure.":
     "أخبرنا قليلاً عن أكاديميتك، وسنجهّز جولة برياضاتك وهيكلك أنت.",

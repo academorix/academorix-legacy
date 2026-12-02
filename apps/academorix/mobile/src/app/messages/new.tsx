@@ -20,7 +20,7 @@ import { FormatBar, useTextFormat } from "@/src/components/keyboard-format-bar/k
 import { MemberFace } from "@/src/components/messages/faces";
 import { memberRoleLine, viewerIsStaff } from "@/src/components/messages/member-role-line";
 import { errorText } from "@/src/functions/error-text.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Rise } from "@/src/components/ui/rise";
@@ -339,18 +339,18 @@ export default function NewMessage() {
             {t("mobile.offline.needsConnection")}
           </Text>
         ) : null}
-        <Button
+        <BusyButton
+          busy={pending}
           size="lg"
           isDisabled={!ready || pending || !online}
           onPress={() => void submit()}
           testID="messagesNew.send"
           accessibilityLabel={t("mobile.messages.sendMessage")}
         >
-          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {pending ? t("mobile.messages.sending") : t("mobile.messages.send")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       </ScrollView>
       {/* Formatting bar attached to the keyboard while the message body has focus (row 4.23). */}
       {bodyFocused ? (

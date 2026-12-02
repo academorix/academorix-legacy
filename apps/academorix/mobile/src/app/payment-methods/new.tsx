@@ -15,7 +15,7 @@ import {
 } from "@/src/components/commerce/card-failure-model";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { Callout } from "@/src/components/safety/callout";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { heroPressAnimation } from "@/src/components/ui/press";
 import { ProductLockup } from "@/src/components/ui/product-lockup";
@@ -23,7 +23,7 @@ import { Rise } from "@/src/components/ui/rise";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Title } from "@/src/components/ui/typography";
 import { useIsOnline } from "@/src/functions/connectivity.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
 import { saveCardWithSheet } from "@/src/functions/stripe.function";
 import { useCardPayments } from "@/src/components/stripe-provider/stripe-provider";
@@ -68,6 +68,7 @@ function CardsNotSetUp() {
  */
 function AddCardWithSheet() {
   const { t } = useI18n();
+  const tn = useTn();
   const setup = useCreateCardSetup();
   const { key: publishableKey, wallet } = useCardPayments();
   const qc = useQueryClient();
@@ -158,7 +159,8 @@ function AddCardWithSheet() {
         </Callout>
       </Rise>
       <Rise index={2} className="gap-3">
-        <Button
+        <BusyButton
+          busy={busy}
           testID="addCard.open"
           size="lg"
           animation={heroPressAnimation(reduced)}
@@ -166,7 +168,6 @@ function AddCardWithSheet() {
           onPress={() => void start()}
           accessibilityLabel={failure !== null ? t("mobile.payments.addCard.tryAgain") : title}
         >
-          {busy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {busy
               ? t("mobile.payments.addCard.opening")
@@ -174,7 +175,7 @@ function AddCardWithSheet() {
                 ? t("mobile.payments.addCard.tryAgain")
                 : title}
           </Button.Label>
-        </Button>
+        </BusyButton>
         {online ? null : (
           <Text
             testID="addCard.offline"
@@ -187,7 +188,7 @@ function AddCardWithSheet() {
         <View className="flex-row items-center gap-2 px-1">
           <Icon as={Lock} size={14} color="muted" />
           <Text className="flex-1 font-body text-xs text-muted">
-            {t("mobile.paymentMethods.privacy")}
+            {tn("mobile.paymentMethods.privacy")}
           </Text>
         </View>
       </Rise>

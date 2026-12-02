@@ -19393,7 +19393,7 @@
   "mobile.ai.approval.approveA11y": "Подтвердить: {title}",
   "mobile.ai.approval.approved": "Вы подтвердили: {title}",
   "mobile.ai.approval.cancel": "Отмена",
-  "mobile.ai.approval.cancelA11y": "Отменить: {title}",
+  "mobile.ai.approval.cancelA11y": "Отмена: {title}",
   "mobile.ai.approval.declined": "Вы отменили: {title}",
   "mobile.ai.approval.expires": "Подтвердите до {time}",
   "mobile.ai.approval.label": "Нужно подтверждение",

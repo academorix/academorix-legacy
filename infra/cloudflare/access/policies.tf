@@ -1,10 +1,15 @@
 # The reusable Access policies (made once per account, shared by the applications). A policy is made only when an
 # application that is not off uses it: with every application off, nothing is made.
 #
-#   staff   Allow: every address of staff_email_domains (figentra.com, academorix.com; owner, 26 Nov).
+#   staff   Allow: every address of staff_email_domains, whatever the login method (the Figentra account's identity
+#           providers are the One-time PIN and the built-in Cloudflare login, so an address is proved by a one-time
+#           code). The figentra scope lists figentra.com only (CTO, 2 Dec); the Academorix scopes figentra.com and
+#           academorix.com (owner, 26 Nov).
 #   admins  Allow: the named admins only (TF_VAR_named_admin_emails, never in a file), a second factor required
 #           (`mfa`: passes only when the identity provider reports one), session 1h. Its applications offer the
-#           Zoho provider only (zoho_only), never the one-time PIN (CTO, 28 Nov).
+#           Zoho provider only (zoho_only), never the one-time PIN (CTO, 28 Nov). The Figentra account has no Zoho
+#           provider (CTO read it, 2 Dec 2026), so its two admins applications stay off until an owner adds one;
+#           a validation refuses to switch an admins application on without it.
 #   bypass  Everyone, no sign-in: only the machine paths of an otherwise protected host (an error SDK's ingest,
 #           a public API the apps call, a vendor's webhooks), never a whole tool.
 #   breakglass  Allow (ACA-2981): the named break-glass addresses only (TF_VAR_break_glass_emails, one to three

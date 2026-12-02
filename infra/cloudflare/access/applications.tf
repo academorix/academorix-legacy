@@ -10,8 +10,8 @@
 # allow applications; no automatic redirect to one provider; no CORS (each tool calls its own host).
 #
 # Login methods: zoho_only offers the Zoho provider only; otp_only offers the One-time PIN only (the break-glass
-# applications, ACA-2981: they must work when the usual sign-in is what failed); otherwise every provider of the
-# account.
+# applications, ACA-2981: they must work when the usual sign-in is what failed); with neither, allowed_idps stays
+# unset: every login method of the account is offered (Figentra account: One-time PIN and Cloudflare).
 
 locals {
   guarded_apps   = { for k, a in local.live_apps : k => a if !a.temporary }

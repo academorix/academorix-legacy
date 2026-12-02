@@ -171,7 +171,7 @@ Turning a switch off again is the rollback; nothing else changes.
 Cloudflare counts and refuses floods on the auth and public AI paths before they reach a Worker or the API.
 It is a coarse per-address backstop in front of the server's own limits, which stay the real control
 (`services/id/identity/src/modules/identity/services/auth-rate-limit.service.ts` per address, Better Auth's per network,
-`services/insights/assistant` per visitor, Turnstile from f1). Nothing personal is stored: a rule holds
+`services/academorix/assistant` per visitor, Turnstile from f1). Nothing personal is stored: a rule holds
 hosts, paths and numbers; Cloudflare counts addresses in transit, as its proxy and firewall already do.
 
 **Why a script, not Terraform.** A zone has one entry point per rule phase. `academorix.com` carries staging
@@ -583,9 +583,11 @@ terraform plan -var-file=envs/academorix-staging.tfvars.json -out=access.tfplan
 ```
 
 The plan must show "import" and only in-place changes the CTO accepts (the cookie settings above, a name). A
-"must be replaced" line means a new AUD tag: stop. The figentra scope also needs `TF_VAR_zoho_idp_id` (the Zoho
-provider's id in the Figentra account) and `TF_VAR_named_admin_emails` (the owner's and the CTO's addresses) for
-its two admin applications.
+"must be replaced" line means a new AUD tag: stop. The figentra scope's account has the One-time PIN and the built-in
+Cloudflare login and **no Zoho identity provider** (CTO, 2 Dec, ACA-2957), so `zoho_only` is false and `TF_VAR_zoho_idp_id`
+stays empty. Its two admin applications need MFA, which neither provider reports, so they stay `off` until an
+MFA-capable provider is added to the account (an owner step; then `TF_VAR_zoho_idp_id` and `zoho_only`);
+`TF_VAR_named_admin_emails` (the owner's and the CTO's addresses) is needed once they go on.
 
 **Switch on the gaps** (staging scope, in this order, each its own pull request and apply):
 

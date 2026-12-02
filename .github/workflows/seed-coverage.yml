@@ -13,20 +13,10 @@
 name: seed coverage
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - services/**
-      - packages/**
-      - apps/**
-      - apps/academorix/docs/src/internal/**
-      - tests/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - .npmrc
-      - .github/workflows/seed-coverage.yml
-      - .github/actions/**
+  # CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers"; FIG-88;
+  # apps/academorix/docs/src/internal/runbooks/ci.md §0): by hand only, on our self-hosted runners
+  # only. Was: pull requests into main touching the seed or a migration. Hours of Encore on a pull request is exactly
+  # what the owner took off GitHub; the box runs the seed suite (runbooks/ci.md §0 says where).
   workflow_dispatch:
 
 permissions:
@@ -39,7 +29,7 @@ concurrency:
 jobs:
   seed-coverage:
     name: encore test (seed)
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7

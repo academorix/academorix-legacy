@@ -8,7 +8,17 @@ import { test } from "node:test";
  * They now compare with the value they last saw and reset while rendering, so the first render after
  * the change already shows the reset state. Same behaviour, one render fewer.
  */
-const read = (p) => readFileSync(new URL(`../../src/components/${p}`, import.meta.url), "utf8");
+// "@ui/..." is a file of @academorix/web-ui (a moved part), anything else is under the console's components.
+const read = (p) =>
+  readFileSync(
+    new URL(
+      p.startsWith("@ui/")
+        ? `../../../../../packages/platform/web-ui/src/core/${p.slice(4)}`
+        : `../../src/components/${p}`,
+      import.meta.url,
+    ),
+    "utf8",
+  );
 
 const CASES = [
   ["dashboard/notifications/settings-page.tsx", "initial", "setDraft(initial)"],
@@ -40,7 +50,7 @@ const GUARDED = [
     "dashboard/schedule/session-drawer.tsx",
     "if (session && session !== lastSession) setLastSession(session);",
   ],
-  ["platform/shell/phone-sheet.tsx", "if (isOpen) setSnap(start);"],
+  ["@ui/overlays/phone-sheet.tsx", "if (isOpen) setSnap(start);"],
   ["dashboard/footbar/team-load-view.tsx", "if (!teamId && options[0]) setTeamId(options[0].id);"],
   ["dashboard/settings/forms/forms-page.tsx", "if (!doc && source) setDoc(source);"],
   [
@@ -106,7 +116,7 @@ for (const [file, seenInit, formInit] of SEEDED)
   });
 
 test("hold-to-confirm clears the typed name and the hold on each opening, while rendering", () => {
-  const src = read("platform/actions/hold-confirm-dialog.action.tsx");
+  const src = read("platform/actions/hold-confirm-dialog.tsx");
   assert.match(
     src,
     /if \(wasOpen !== isOpen\) \{[^}]*if \(isOpen\) \{\s*setTyped\(""\);\s*setFraction\(0\);/,

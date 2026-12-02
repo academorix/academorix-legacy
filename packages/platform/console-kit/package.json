@@ -2,6 +2,7 @@
   "name": "@academorix/console-kit",
   "version": "0.1.0",
   "private": true,
+  "sideEffects": false,
   "type": "module",
   "description": "Product-neutral console parts shared by the web consoles (console, Oversight, Ops): list order and the record pager, media queries, icon buttons, empty states, status chips, inline help, the page frame and headers, and (moving in one part at a time) the table, filter and state parts. HeroUI v3 + HeroUI Pro with @academorix/theming tokens; no routing, no product API, no product words (text comes through props and ConsoleKitProvider).",
   "main": "./dist/index.mjs",
@@ -11,6 +12,31 @@
       "academorix-source": "./src/index.ts",
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
+    },
+    "./toolbar-toggle": {
+      "academorix-source": "./src/core/toolbar-toggle.tsx",
+      "types": "./dist/core/toolbar-toggle.d.mts",
+      "default": "./dist/core/toolbar-toggle.mjs"
+    },
+    "./datetime": {
+      "academorix-source": "./src/core/datetime.ts",
+      "types": "./dist/core/datetime.d.mts",
+      "default": "./dist/core/datetime.mjs"
+    },
+    "./number-format": {
+      "academorix-source": "./src/core/number-format.ts",
+      "types": "./dist/core/number-format.d.mts",
+      "default": "./dist/core/number-format.mjs"
+    },
+    "./page-crumb": {
+      "academorix-source": "./src/core/page-crumb.ts",
+      "types": "./dist/core/page-crumb.d.mts",
+      "default": "./dist/core/page-crumb.mjs"
+    },
+    "./use-persistent-flag": {
+      "academorix-source": "./src/core/use-persistent-flag.ts",
+      "types": "./dist/core/use-persistent-flag.d.mts",
+      "default": "./dist/core/use-persistent-flag.mjs"
     }
   },
   "scripts": {

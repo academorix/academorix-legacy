@@ -57,6 +57,11 @@ stay the same.
 | List foot and page size | `src/load-more-foot.tsx` | `apps/oversight/oversight/src/components/kit-console/load-more-foot.tsx` |
 | Fixed read-only table | `src/summary-table.tsx` | `apps/oversight/oversight/src/components/kit-console/summary-table.tsx` |
 | List of records | `src/resource-table.tsx` | `apps/oversight/oversight/src/components/kit-console/resource-table.tsx` |
+| Date and time words, the format locale (`formatTime`, `formatTimeRange`, `setFormatLocale`; ACA-2653) | `src/core/datetime.ts` (own subpath `@academorix/console-kit/datetime`) | `apps/academorix/console/src/components/dashboard/datetime.ts` (now a re-export) |
+| Personal number style (`numberLocaleFor`, `numberExample`, `plainNumber`) | `src/core/number-format.ts` (own subpath `/number-format`) | `apps/academorix/console/src/functions/number-format.function.ts` (now a re-export) |
+| The record crumb store and `usePageCrumb` | `src/core/page-crumb.ts` (own subpath `/page-crumb`) | `apps/academorix/console/src/components/platform/shell/page-crumb.ts` (now a re-export) |
+| `usePersistentFlag`, a boolean remembered in localStorage | `src/core/use-persistent-flag.ts` (own subpath `/use-persistent-flag`) | inside `apps/academorix/console/src/components/dashboard/layout/page-shell.tsx` |
+| `ToolbarToggle`, a switch and its label on one line (own subpath `@academorix/console-kit/toolbar-toggle`, so a node test importing the root never loads a `.tsx`) | `src/core/toolbar-toggle.tsx` | `apps/academorix/console/src/components/platform/toolbar-toggle.tsx` (now a re-export) |
 
 All 17 Oversight kit-console copies have moved; `apps/oversight/oversight/src/components/kit-console/`
 is gone. The console's own inline help, page shell, sub-page header, resource table, summary

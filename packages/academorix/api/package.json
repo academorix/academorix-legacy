@@ -30,6 +30,11 @@
       "academorix-source": "./src/core/generated/fixture-client.ts",
       "types": "./dist/core/generated/fixture-client.d.mts",
       "default": "./dist/core/generated/fixture-client.mjs"
+    },
+    "./http/web": {
+      "academorix-source": "./src/core/http/web.ts",
+      "types": "./dist/core/http/web.d.mts",
+      "default": "./dist/core/http/web.mjs"
     }
   },
   "scripts": {

@@ -65,7 +65,9 @@
       "academorix-source": "./src/web/fallback.tsx",
       "types": "./dist/src/web/fallback.d.mts",
       "default": "./dist/src/web/fallback.mjs"
-    }
+    },
+    "./locales/parts.json": "./locales/parts.json",
+    "./locales/*/venue.json": "./locales/*/venue.json"
   },
   "scripts": {
     "build": "tsdown",

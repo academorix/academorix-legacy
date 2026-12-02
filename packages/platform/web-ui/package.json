@@ -16,6 +16,81 @@
       "academorix-source": "./src/core/lock/index.ts",
       "types": "./dist/core/lock/index.d.mts",
       "default": "./dist/core/lock/index.mjs"
+    },
+    "./feedback": {
+      "academorix-source": "./src/core/feedback/index.ts",
+      "types": "./dist/core/feedback/index.d.mts",
+      "default": "./dist/core/feedback/index.mjs"
+    },
+    "./feedback/*": {
+      "academorix-source": "./src/core/feedback/*.ts",
+      "types": "./dist/core/feedback/*.d.mts",
+      "default": "./dist/core/feedback/*.mjs"
+    },
+    "./states": {
+      "academorix-source": "./src/core/states/index.ts",
+      "types": "./dist/core/states/index.d.mts",
+      "default": "./dist/core/states/index.mjs"
+    },
+    "./segment": {
+      "academorix-source": "./src/core/segment/index.ts",
+      "types": "./dist/core/segment/index.d.mts",
+      "default": "./dist/core/segment/index.mjs"
+    },
+    "./pickers": {
+      "academorix-source": "./src/core/pickers/index.ts",
+      "types": "./dist/core/pickers/index.d.mts",
+      "default": "./dist/core/pickers/index.mjs"
+    },
+    "./pickers/*": {
+      "academorix-source": "./src/core/pickers/*.ts",
+      "types": "./dist/core/pickers/*.d.mts",
+      "default": "./dist/core/pickers/*.mjs"
+    },
+    "./parts": {
+      "academorix-source": "./src/core/parts/index.ts",
+      "types": "./dist/core/parts/index.d.mts",
+      "default": "./dist/core/parts/index.mjs"
+    },
+    "./overlays": {
+      "academorix-source": "./src/core/overlays/index.ts",
+      "types": "./dist/core/overlays/index.d.mts",
+      "default": "./dist/core/overlays/index.mjs"
+    },
+    "./overlays/*": {
+      "academorix-source": "./src/core/overlays/*.ts",
+      "types": "./dist/core/overlays/*.d.mts",
+      "default": "./dist/core/overlays/*.mjs"
+    },
+    "./use-latest": {
+      "academorix-source": "./src/core/use-latest.ts",
+      "types": "./dist/core/use-latest.d.mts",
+      "default": "./dist/core/use-latest.mjs"
+    },
+    "./ai": {
+      "academorix-source": "./src/core/ai/index.ts",
+      "types": "./dist/core/ai/index.d.mts",
+      "default": "./dist/core/ai/index.mjs"
+    },
+    "./ai/*": {
+      "academorix-source": "./src/core/ai/*.ts",
+      "types": "./dist/core/ai/*.d.mts",
+      "default": "./dist/core/ai/*.mjs"
+    },
+    "./mark": {
+      "academorix-source": "./src/core/mark.tsx",
+      "types": "./dist/core/mark.d.mts",
+      "default": "./dist/core/mark.mjs"
+    },
+    "./kpi": {
+      "academorix-source": "./src/core/kpi/index.ts",
+      "types": "./dist/core/kpi/index.d.mts",
+      "default": "./dist/core/kpi/index.mjs"
+    },
+    "./kpi/*": {
+      "academorix-source": "./src/core/kpi/*.ts",
+      "types": "./dist/core/kpi/*.d.mts",
+      "default": "./dist/core/kpi/*.mjs"
     }
   },
   "scripts": {
@@ -30,25 +105,32 @@
   "dependencies": {
     "@academorix/api": "workspace:^",
     "@academorix/brand": "workspace:^",
+    "@academorix/console-kit": "workspace:^",
+    "@academorix/domain": "workspace:^",
     "@academorix/i18n": "workspace:^",
     "@academorix/ui": "workspace:^",
     "@gravity-ui/icons": "catalog:",
     "clsx": "catalog:"
   },
   "peerDependencies": {
+    "@heroui-pro/react": "catalog:",
     "@heroui/react": "catalog:",
     "@tanstack/react-query": "catalog:",
-    "react": "catalog:"
+    "react": "catalog:",
+    "react-router": "catalog:"
   },
   "devDependencies": {
+    "@heroui-pro/react": "catalog:",
     "@heroui/react": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-router": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  }
+  },
+  "sideEffects": false
 }

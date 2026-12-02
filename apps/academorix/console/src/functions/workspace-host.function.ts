@@ -1,4 +1,15 @@
-import { workspaceSlugProblem } from "@academorix/domain";
+import {
+  currentWorkspaceHint as hintFor,
+  isWorkspaceSlug,
+  movedWorkspaceUrl as movedUrl,
+  PRODUCTION_WORKSPACE_APEX,
+  resolveWorkspaceApex,
+  workspaceAddress as addressFor,
+  workspaceAddressForms as addressFormsFor,
+  workspaceFromHost as fromHostFor,
+  workspaceFromLocation as fromLocationFor,
+  workspaceHostOf,
+} from "@academorix/tenancy/host";
 
 import { isCustomHost } from "../worker/custom-host";
 import { afterSignInOrigin, authHost, consoleHost } from "../worker/hosts";
@@ -7,32 +18,17 @@ import { afterSignInOrigin, authHost, consoleHost } from "../worker/hosts";
  * Workspace hint from the URL: `<slug>.<apex>`, `?workspace=<slug>` in dev, or a verified
  * custom domain the academy connected (Settings → Domains).
  *
- * A HINT only — it pre-brands the sign-in page and preselects that academy. The active
- * tenant always comes from the session after a membership check (identity's
- * `switchTenant`), never from the host: someone on `elite.academorix.com` who isn't a member
- * of Elite simply can't pick it.
+ * The host rules (the slug under the apex, the `?workspace=` hint, a moved slug, the address forms) live in
+ * `@academorix/tenancy` since ACA-2653 R1, so the Venue app reads the host the same way; this file binds
+ * them to this build's apex and keeps what needs the console Worker's host map: the sign-in host, the
+ * hand-off after sign-in and the custom-domain test.
  *
- * The apex (ADR 0014 §1–3): one label under the registrable domain — `<slug>.academorix.com` —
- * so the free `*.academorix.com` certificate covers it. Staging has no tenant hosts on its
- * current hosts and uses `?workspace=`; the staging-aws build names its own apex,
- * `academorix.online` (apps/academorix/docs/src/internal/runbooks/review-loop.md). `VITE_CONSOLE_APEX` overrides the apex per
- * build; set but empty means no workspace hosts (dev and previews on workers.dev).
+ * A HINT only — it pre-brands the sign-in page and preselects that academy. The active tenant always
+ * comes from the session after a membership check (identity's `switchTenant`), never from the host.
  */
 
-const DEFAULT_APEX: Record<string, string> = {
-  production: "academorix.com",
-  staging: "",
-  development: "academorix.com",
-};
-
 /** The apex workspaces live under; "" = this environment offers no workspace hosts. */
-export const CONSOLE_APEX: string =
-  // `??`, not `||`: an empty VITE_CONSOLE_APEX (workers.dev builds) means "no workspace hosts".
-  (
-    (import.meta.env?.VITE_CONSOLE_APEX as string | undefined)?.trim() ??
-    DEFAULT_APEX[(import.meta.env?.VITE_APP_ENV as string | undefined) ?? "development"] ??
-    DEFAULT_APEX.development!
-  ).toLowerCase();
+export const CONSOLE_APEX: string = resolveWorkspaceApex(import.meta.env);
 
 /**
  * The console's sign-in page on its own host (`https://console.<apex>/sign-in`), or this host's own
@@ -42,88 +38,51 @@ export const consoleSignInUrl = (apex: string = CONSOLE_APEX): string =>
   apex ? `https://${consoleHost(apex)}/sign-in` : "/sign-in";
 
 /** The workspace address for a slug (`elite.academorix.com`), or null without workspace hosts. */
-export const workspaceHost = (slug: string): string | null =>
-  CONSOLE_APEX ? `${slug}.${CONSOLE_APEX}` : null;
+export const workspaceHost = (slug: string): string | null => workspaceHostOf(slug, CONSOLE_APEX);
+
+const pageOrigin = () => (typeof window === "undefined" ? "" : window.location.origin);
 
 /**
  * The address an academy is reached at, from sign-up on: its workspace host where this
  * environment has one, else this console with `?workspace=<slug>` (dev and previews on
  * workers.dev). `label` drops the scheme for display.
  */
-export function workspaceAddress(
+export const workspaceAddress = (
   slug: string,
-  origin: string = typeof window === "undefined" ? "" : window.location.origin,
+  origin: string = pageOrigin(),
   apex: string = CONSOLE_APEX,
-): { url: string; label: string } {
-  const url = apex ? `https://${slug}.${apex}` : `${origin}/?workspace=${slug}`;
-  return { url, label: url.replace(/^https?:\/\//, "") };
-}
+): { url: string; label: string } => addressFor(slug, apex, origin);
 
 /** The apex production serves workspaces under (`<slug>.academorix.com`). */
-export const PRODUCTION_APEX: string = DEFAULT_APEX.production!;
+export const PRODUCTION_APEX: string = PRODUCTION_WORKSPACE_APEX;
 
-/**
- * ACA-2155: the workspace address in this environment's real form, for Settings. `subdomain` is
- * false where the environment has no workspace hosts (staging needs a two-level wildcard
- * certificate for `<slug>.staging.…`), so the address is this console with `?workspace=`;
- * `production` is the production-style address it stands for (`<slug>.academorix.com`).
- */
-export function workspaceAddressForms(
+/** ACA-2155: the workspace address in this environment's real form, for Settings. */
+export const workspaceAddressForms = (
   slug: string,
-  origin: string = typeof window === "undefined" ? "" : window.location.origin,
+  origin: string = pageOrigin(),
   apex: string = CONSOLE_APEX,
-): { current: { url: string; label: string }; subdomain: boolean; production: string } {
-  return {
-    current: workspaceAddress(slug, origin, apex),
-    subdomain: apex !== "",
-    production: `${slug}.${PRODUCTION_APEX}`,
-  };
-}
+): { current: { url: string; label: string }; subdomain: boolean; production: string } =>
+  addressFormsFor(slug, apex, origin);
 
-/** Same rules as sign-up: format plus the reserved list (`www`, `app`, `auth`, `ops` …). */
-export function isWorkspaceSlug(s: string): boolean {
-  return workspaceSlugProblem(s) === null;
-}
+export { isWorkspaceSlug };
 
 /** The workspace slug named by the host itself (`kouta.<apex>`), or null. */
-export function workspaceFromHost(host: string, apex: string = CONSOLE_APEX): string | null {
-  const h = host.toLowerCase().replace(/:\d+$/, "");
-  if (!apex || !h.endsWith(`.${apex}`)) return null;
-  const label = h.slice(0, -(apex.length + 1));
-  return !label.includes(".") && isWorkspaceSlug(label) ? label : null;
-}
+export const workspaceFromHost = (host: string, apex: string = CONSOLE_APEX): string | null =>
+  fromHostFor(host, apex);
 
 /** The workspace slug hinted by `host` / `search`, or null. */
-export function workspaceFromLocation(
+export const workspaceFromLocation = (
   host: string,
   search: string,
   apex: string = CONSOLE_APEX,
-): string | null {
-  const fromHost = workspaceFromHost(host, apex);
-  if (fromHost) return fromHost;
-  const q = new URLSearchParams(search).get("workspace")?.trim().toLowerCase();
-  return q && isWorkspaceSlug(q) ? q : null;
-}
+): string | null => fromLocationFor(host, search, apex);
 
-/**
- * Where a page reached by an old workspace slug moves (ADR 0014 §2: a changed slug keeps leading
- * to the academy for 90 days, and the branding answer carries the new one): the same path on
- * `<current>.<apex>`, or `?workspace=` swapped. Null when the page already uses `current` or
- * names no workspace.
- */
-export function movedWorkspaceUrl(
+/** Where a page reached by an old workspace slug moves (ADR 0014 §2), or null. */
+export const movedWorkspaceUrl = (
   href: string,
   current: string,
   apex: string = CONSOLE_APEX,
-): string | null {
-  const url = new URL(href);
-  const hinted = workspaceFromLocation(url.host, url.search, apex);
-  if (!hinted || hinted === current || !isWorkspaceSlug(current)) return null;
-  if (apex && url.hostname.toLowerCase() === `${hinted}.${apex}`)
-    url.hostname = `${current}.${apex}`;
-  else url.searchParams.set("workspace", current);
-  return url.toString();
-}
+): string | null => movedUrl(href, current, apex);
 
 /** The page's host when it is a custom domain (the server checks it is verified), else null. */
 export function customDomainFromLocation(host: string): string | null {
@@ -134,10 +93,7 @@ export function customDomainFromLocation(host: string): string | null {
 }
 
 /** The hint for the current page (browser only). */
-export function currentWorkspaceHint(): string | null {
-  if (typeof window === "undefined") return null;
-  return workspaceFromLocation(window.location.host, window.location.search);
-}
+export const currentWorkspaceHint = (): string | null => hintFor(CONSOLE_APEX);
 
 /**
  * Where a finished sign-in continues (ADR 0014 §1): on the sign-in host it is the academy host

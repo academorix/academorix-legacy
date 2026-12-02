@@ -41,3 +41,4 @@ export {
   type ScopeTypeSet,
   type TenantScopeConfig,
 } from "@academorix/domain";
+export * from "./core/host";

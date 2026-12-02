@@ -1,3 +1,4 @@
+import { PRODUCT_LOCAL_STORES } from "@academorix/domain";
 import type { VenueModel } from "@academorix/venue";
 
 /*
@@ -7,7 +8,7 @@ import type { VenueModel } from "@academorix/venue";
  * blocked or missing store means the edits stay in memory only.
  */
 
-export const MIRROR_PREFIX = "academorix.venue-draft";
+export const MIRROR_PREFIX = PRODUCT_LOCAL_STORES.venue.localStoragePrefix;
 
 export interface Mirror {
   /** The server draft version the edits sit on. */

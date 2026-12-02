@@ -129,3 +129,26 @@ Never in the console either. Each becomes its own Venue issue after the move; no
 - **Vision and cameras** (product boundary): `VenueCamera*`, `LightVenueCamera*`, `SessionRecording`,
   `VenueRecordSetting`, `VenueSignsConsent`, `SponsorBoards*`.
 - **Landing:** `LandModuleVenue*`.
+
+## 7. R1 status (29 Nov 2026): where each part landed
+
+R1 moved the parts below, mechanically, with the console re-exporting each old path. Numbers are the rows of §1 and §2.
+
+| Rows | Part | Now |
+| --- | --- | --- |
+| 1 | `useT`, `useI18n` | `@academorix/web-ui` `src/core/i18n.ts`: the one typed instance the shared parts read (the app's own provider fills the same context); the console's `lib/i18n.tsx` keeps its catalogue loader |
+| 2, 17 | `ViewSegment`, `useUrlView`, `FitSegment`, `EnumCombobox`, `SelectField` | `@academorix/web-ui` `core/segment/`, `core/pickers/` |
+| 3, 14, 15, 16, 19 | `useMediaQuery`, `formatTime`, `ToolbarToggle`, the crumb store, `usePersistentFlag` | `@academorix/console-kit` |
+| 4, 5, 6, 7 | `notify`, `ErrorState`, `Notice`, `EmptyState` (and `pictogram`, `spot-illustration`) | `@academorix/web-ui` `core/feedback/`, `core/states/` (the `EmptyState` is the kit's with the brand pictures) |
+| 8 to 12 | `AiMark`, `AiThinking`, `AiDraftLabel`, `AiAction`, `ai-errors` | `@academorix/web-ui` `core/ai/`, `core/mark.tsx` |
+| 13 | `MetricKpi`, the tile model, the metric formatter | `@academorix/web-ui` `core/kpi/` (the formatter keeps money through `@academorix/domain`) |
+| 18 | `useLeaveGuard`, `ConfirmDialog`, `PhoneSheet`, the phone rules | `@academorix/web-ui` `core/overlays/`: the guard takes the dialog as a parameter and the dialog takes the confirm key (and its tooltip) and the sheet rule as props, so the console passes its shortcut system and its drawer layer stays in the console |
+| 20 | `useShellChrome` | not moved (replaced in R3, as planned) |
+| §2 | API client factory, support session | `@academorix/api/http/web` (`createWebHttpClient`, `usesSameOriginApi`, `webApiBaseURL`, the support-session credential); the desktop bearer, Dev tools and the live streams stay in the console and are passed in |
+| §2 | host tenant hint, workspace host rules | `@academorix/tenancy` (`src/core/host/`); the console binds its apex and keeps what needs its Worker's host map |
+| §2 | product local stores | `PRODUCT_LOCAL_STORES` in `@academorix/domain` (the editor reads it; the housekeeping still deletes by the same names until R4) |
+| strings | `console.venue*` (430 keys in en, ar, ru, fr, es, pt-BR, hi, ur, de, tr, fa, fil; 365 in bn; 1 in ml, zh-Hans) | the `venue` catalogue part, `packages/figentra/i18n/assets/lang/<lang>/venue.json`, moved by `scripts/move-part.mjs`; the shared loader is `@academorix/web-ui/parts` (`createPartLoader`, `PartStrings`), which the Website editor uses too |
+
+Not in R1 (the plan puts them later): the rail primitives and the scope switcher (§2), the `@stackra/ui` theme bridge,
+and moving the other parts' keys out of `console.*` into shared namespaces (a moved part still reads its `console.*`
+keys from the catalogue the app loads; R2's Venue provider loads the `venue` part and those namespaces).

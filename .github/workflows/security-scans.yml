@@ -1,4 +1,4 @@
-# security-scans — the scans mise.toml installed but nothing ran (docs/plans/repo-tidy-2026-11-17.md; Legal v2.2 T15,
+# security-scans — the scans mise.toml installed but nothing ran (cbc6fc6270:docs/plans/repo-tidy-2026-11-17.md; Legal v2.2 T15,
 # ACA-2562). gitleaks already runs elsewhere (lefthook, full-checks.yml, secrets-all-refs.yml).
 #
 #   dependencies  OSV-Scanner over every tracked lockfile (Stackra ADR 0174, the shape of the Stackra template's

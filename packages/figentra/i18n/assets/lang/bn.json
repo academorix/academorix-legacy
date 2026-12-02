@@ -6959,7 +6959,7 @@
   "console.assistant.settings.retention.claudeApi": "Claude API (Anthropic) অনুরোধগুলো তার নিয়মিত সংরক্ষণকাল পর্যন্ত রাখে।",
   "console.assistant.settings.retention.amazonBedrock": "Amazon Bedrock অনুরোধগুলো মডেল তৈরি করা কোম্পানির কাছে পাঠায় না।",
   "console.assistant.settings.retention.athleteData": "Requests that use athlete information run on Amazon Bedrock. When it isn't available, they're refused.",
-  "console.assistant.settings.athleteDataInRegion": "Requests that use athlete information stay on the in-region models on Amazon Bedrock, even with the Claude API chosen.",
+  "console.assistant.settings.provider.athleteDataNote": "Athlete data stays on Amazon Bedrock in Sweden (EU), whichever provider you choose.",
   "error.code.ai_athlete_data_needs_bedrock": "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock.",
   "console.assistant.settings.retention.subProcessors": "সাব-প্রসেসরের তালিকা",
   "error.code.identity_step_up_code_not_for_enrolled": "আপনার অথেনটিকেটর অ্যাপ বা পাসকি আছে, তাই সেটি দিয়ে বা ব্যাকআপ কোড দিয়ে নিশ্চিত করুন। ইমেলে আসা কোড এর বিকল্প নয়।",

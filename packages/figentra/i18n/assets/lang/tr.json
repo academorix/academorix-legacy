@@ -10028,7 +10028,7 @@
   "console.assistant.settings.retention.claudeApi": "Claude API (Anthropic), istekleri standart saklama süresi boyunca saklar.",
   "console.assistant.settings.retention.amazonBedrock": "Amazon Bedrock, istekleri modeli geliştiren şirkete iletmez.",
   "console.assistant.settings.retention.athleteData": "Requests that use athlete information run on Amazon Bedrock. When it isn't available, they're refused.",
-  "console.assistant.settings.athleteDataInRegion": "Requests that use athlete information stay on the in-region models on Amazon Bedrock, even with the Claude API chosen.",
+  "console.assistant.settings.provider.athleteDataNote": "Athlete data stays on Amazon Bedrock in Sweden (EU), whichever provider you choose.",
   "error.code.ai_athlete_data_needs_bedrock": "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock.",
   "console.assistant.settings.retention.subProcessors": "Alt işleyiciler listesi",
   "console.myProfile.website.description": "Akademiniz antrenörlerini herkese açık web sitesinde listeleyebilir. Görünüp görünmeyeceğinize siz karar verirsiniz.",

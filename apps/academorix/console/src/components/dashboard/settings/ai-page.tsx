@@ -59,7 +59,8 @@ import { ReadOnlyNote, SettingsPage } from "./kit";
  * ACA-2892) with a link to the published sub-processor list.
  * ACA-2554 gate (CTO, 2 Dec 2026): while the operator gate `ai.provider.anthropicAthleteData` is off
  * (the server's Member Config says so; nothing here decides it), a line under the Claude API choice
- * says athlete data stays on the in-region models: the choice still steers every other request.
+ * says athlete data stays on Amazon Bedrock in Sweden (EU) whichever provider is chosen; the choice
+ * still steers every other request (`console.assistant.settings.provider.athleteDataNote`).
  */
 
 export function AiSettingsPage() {
@@ -318,8 +319,8 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
                   </Label>
                   {info ? <Description>{statusText(t, info)}</Description> : null}
                   {c === "anthropic" && !athleteDataOnClaude ? (
-                    <Description data-testid="ai-athlete-data-in-region">
-                      {t("console.assistant.settings.athleteDataInRegion")}
+                    <Description data-testid="ai-athlete-data-note">
+                      {t("console.assistant.settings.provider.athleteDataNote")}
                     </Description>
                   ) : null}
                 </Radio.Content>

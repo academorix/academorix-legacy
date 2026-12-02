@@ -15,14 +15,14 @@
 // The runtime (the store, the Suspense gate) and the pure build helpers (the cut, the loaders module, the
 // `import()` wrap, the preload list) are shared with the console: @academorix/i18n/strings and
 // @academorix/i18n/strings/split. This file is Oversight's part: what is the core, which lazy modules read the
-// rest, and the Vite plugin that wires them. Which module reads which key comes from the console's static scan
-// (apps/academorix/console/src/build/shell-keys.plugin.ts) pointed at this app's sources.
+// rest, and the Vite plugin that wires them. Which module reads which key comes from the shared static scan
+// (packages/figentra/i18n/src/core/strings/scan.ts, ACA-3049) pointed at this app's sources.
 //
 // A key the scan cannot see (one built from a variable with no literal head) is never shown raw: the app shows
 // nothing for it and loads every part (src/components/i18n/i18n.tsx `missingText`).
 //
 // English's parts are shipped as a trie of the dotted keys, and a translation's as values in English's key order
-// (the console's catalog-trie.plugin.ts and catalog-index.plugin.ts, which this imports): the keys, a third of the
+// (packages/figentra/i18n/src/core/strings/trie.ts and indexed.ts, shared with the console): the keys, a third of the
 // gzip size of a catalogue, are not repeated per language. Both decode to the exact object the part was cut as.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38,14 +38,7 @@ import {
   splitCatalog,
   type OutputLike,
 } from "../../../../../packages/figentra/i18n/src/core/strings/split.ts";
-import {
-  indexCatalog,
-  indexedModule,
-} from "../../../../academorix/console/src/build/catalog-index.plugin.ts";
-import {
-  trieModule,
-  trieOrder,
-} from "../../../../academorix/console/src/build/catalog-trie.plugin.ts";
+import { indexCatalog, indexedModule } from "@academorix/i18n/strings/indexed";
 import {
   referencedKeys,
   resolveImport,
@@ -53,7 +46,8 @@ import {
   sourceReader,
   workspacePackages,
   type SourceReader,
-} from "../../../../academorix/console/src/build/shell-keys.plugin.ts";
+} from "@academorix/i18n/strings/scan";
+import { trieModule, trieOrder } from "@academorix/i18n/strings/trie";
 import { catalogueForMode } from "../../scripts/mode-catalogue.mjs";
 
 export { SHELL, preloadFiles, rewriteImports, splitCatalog, type OutputLike };
@@ -248,10 +242,10 @@ export function oversightStrings({
       const m = names.parseNamespaceId(id);
       if (!m) return null;
       const strings = partsOf(m.lang).get(m.ns) ?? {};
-      // English as a trie of its keys, flattened on load (the console's catalog-trie.plugin.ts): the prefixes
+      // English as a trie of its keys, flattened on load (packages/figentra/i18n/src/core/strings/trie.ts): the prefixes
       // every key repeats were a third of its size.
       if (m.lang === SOURCE_LANGUAGE) return trieModule(strings);
-      // A translation's values in the order English's same part yields its keys in (catalog-index.plugin.ts):
+      // A translation's values in the order English's same part yields its keys in (packages/figentra/i18n/src/core/strings/indexed.ts):
       // English is always loaded first (every key's fallback), so the keys are not shipped twice.
       const enKeys = trieOrder(partsOf(SOURCE_LANGUAGE).get(m.ns) ?? {});
       return indexedModule(namespaceId(m.ns, SOURCE_LANGUAGE), indexCatalog(strings, enKeys));

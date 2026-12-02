@@ -1,4 +1,5 @@
-// Catalogues shipped as a trie of their dotted keys (bundle budget, console bundle diet 22c).
+// Catalogues shipped as a trie of their dotted keys (bundle budget, console bundle diet 22c). Shared by the console
+// and Oversight builds; moved here from the console's build folder (ACA-3049).
 //
 // A flat catalogue repeats every key's prefix: `console.settings.billing.title`,
 // `console.settings.billing.body` … The keys were about a third of the English catalogue's gzip
@@ -9,7 +10,7 @@
 //
 // The flattened object's key ORDER is not the source file's: a JS object puts integer-like keys
 // first (`overview.1`, `overview.2` …) and the trie groups keys by prefix. A translation laid out
-// against English's keys (src/build/catalog-index.plugin.ts) must use the order the trie module produces at
+// against English's keys (indexed.ts) must use the order the trie module produces at
 // runtime, so callers take it from `trieOrder`, which runs the same flattening in Node.
 
 /** A node of the trie: a leaf string, or more segments. `""` holds the value of a key that is also a prefix. */
@@ -61,7 +62,7 @@ export function toTrie(catalog: Readonly<Record<string, unknown>>): TrieCatalog 
 
 /**
  * The decoder the module runs (plain JS: it is inlined into the bundle as text). `fromTrie` below is
- * its twin in TypeScript; scripts/__tests__/catalog-trie.test.mjs checks the two agree on every catalogue.
+ * its twin in TypeScript; apps/academorix/console/scripts/__tests__/catalog-trie.test.mjs checks the two agree on every catalogue.
  */
 const FROM_TRIE =
   '(t, x) => { const o = {}; const walk = (n, p) => { for (const k of Object.keys(n)) { const v = n[k]; if (typeof v === "string") o[k === "" ? p.slice(0, -1) : p + k] = v; else walk(v, p + k + "."); } }; walk(t, ""); return Object.assign(o, x); }';

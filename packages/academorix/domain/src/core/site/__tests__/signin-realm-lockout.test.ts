@@ -13,6 +13,7 @@ import {
   leavesNoVerifiedDomain,
   policyWithoutSsoRequired,
   privilegedHolders,
+  ssoFloorLockoutProblem,
   ssoRequiredDomainProblem,
   type OrgLockoutMember,
 } from "../../platform/signin-realm";
@@ -320,5 +321,34 @@ describe("requiring single sign-on needs a verified domain (CTO ruling, r5)", ()
     const a = member("A", "a@d1.com", "admin");
     expect(guestLockout([a], [], null)).toEqual([]);
     expect(ssoRequiredDomainProblem([])).not.toBeNull();
+  });
+});
+
+describe("the Ops floor's single sign-on requirement (ACA-2677 item 2)", () => {
+  it("allows it when no organization would lock anybody out", () => {
+    expect(ssoFloorLockoutProblem([])).toBeNull();
+    expect(ssoFloorLockoutProblem([{ accountId: "acc_a", lockedOut: 0, noDomain: false }])).toBe(
+      null,
+    );
+  });
+
+  it("refuses it and counts the people and organizations, ids only", () => {
+    const problem = ssoFloorLockoutProblem([
+      { accountId: "acc_b", lockedOut: 2, noDomain: false },
+      { accountId: "acc_a", lockedOut: 1, noDomain: true },
+      { accountId: "acc_c", lockedOut: 0, noDomain: true },
+    ]);
+    expect(problem).toContain("would lock out 3 owners or admins in 2 organizations: acc_a, acc_b");
+    expect(problem).toContain("1 has no verified domain");
+    expect(problem).not.toContain("acc_c");
+  });
+
+  it("names five organizations at most", () => {
+    const orgs = Array.from({ length: 7 }, (_, i) => ({
+      accountId: `acc_${i}`,
+      lockedOut: 1,
+      noDomain: false,
+    }));
+    expect(ssoFloorLockoutProblem(orgs)).toContain("acc_4 and 2 more");
   });
 });

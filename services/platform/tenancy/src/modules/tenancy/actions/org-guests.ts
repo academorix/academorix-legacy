@@ -80,9 +80,17 @@ export const setSignInFloorForTests = (f: FloorHold | null) => {
  * when the floor can't be read (the guest checks then refuse: never fail open).
  */
 export async function organizationRequiresSso(accountId: string): Promise<boolean> {
-  const { policy } = await profileOf("organization", fromPublicId("account", accountId));
-  const held = await holdToFloor(policy);
+  const held = await organizationHeldPolicy(accountId);
   return held.sso.required || !!held.methods.required?.includes("sso");
+}
+
+/**
+ * The organization's (`acc_…`) saved policy held to the platform floor, as identity enforces it
+ * (the Ops floor check reads its methods too). Throws when the floor can't be read.
+ */
+export async function organizationHeldPolicy(accountId: string): Promise<SignInPolicy> {
+  const { policy } = await profileOf("organization", fromPublicId("account", accountId));
+  return holdToFloor(policy);
 }
 
 export const liveOrgGuestDeps: OrgGuestDeps = {

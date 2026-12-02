@@ -511,6 +511,49 @@ export function guestLockoutProblem(
 }
 
 /**
+ * One organization the Ops floor's "single sign-on required" would lock out (ACA-2677 item 2):
+ * ids and counts only, never a name or an address (the operator sees no member).
+ */
+export interface SsoFloorLockout {
+  /** The organization, `acc_…`. */
+  accountId: string;
+  /** Owners and admins (organization- or academy-level) it would lock out. */
+  lockedOut: number;
+  /** The organization has no verified domain, so every owner and admin is locked out. */
+  noDomain: boolean;
+}
+
+/** How many organizations the floor refusal names by id before it only counts the rest. */
+export const SSO_FLOOR_LOCKOUT_NAMED = 5;
+
+/**
+ * The refusal for turning the platform floor's "single sign-on required" on (Ops sets
+ * `security.signIn.sso.required` at the platform scope; identity holds every organization's
+ * policy to it), or null when no organization would lock out an owner or admin. The floor turns
+ * single sign-on on for every organization that allows it at once, so the same owner-lockout rule
+ * as an organization's own switch applies to each of them (CTO ruling, 28 Nov 2026). Organizations
+ * with nobody locked out are left out.
+ */
+export function ssoFloorLockoutProblem(orgs: readonly SsoFloorLockout[]): string | null {
+  const hit = orgs
+    .filter((o) => o.lockedOut > 0)
+    .sort((a, b) => a.accountId.localeCompare(b.accountId));
+  if (hit.length === 0) return null;
+  const people = hit.reduce((n, o) => n + o.lockedOut, 0);
+  const noDomain = hit.filter((o) => o.noDomain).length;
+  const counted = people === 1 ? "1 owner or admin" : `${people} owners or admins`;
+  const where = hit.length === 1 ? "1 organization" : `${hit.length} organizations`;
+  const named = hit.slice(0, SSO_FLOOR_LOCKOUT_NAMED).map((o) => o.accountId);
+  const more = hit.length - named.length;
+  const ids = more > 0 ? `${named.join(", ")} and ${more} more` : named.join(", ");
+  const why =
+    noDomain > 0
+      ? ` (${noDomain === 1 ? "1 has" : `${noDomain} have`} no verified domain, so single sign-on would sign nobody in there)`
+      : "";
+  return `Requiring single sign-on for every organization would lock out ${counted} in ${where}: ${ids}${why}. Single sign-on signs in only addresses on a verified domain, and a guest can't hold an owner or admin role. Have each of them verify a domain and give its owners and admins an address on it, or leave the floor off and let each organization require it itself.`;
+}
+
+/**
  * A privileged holder as the lockout checks count them (auth realm r3): an organization's owners
  * and admins AND the academy-level holders of a grant a guest may not hold (the academy's owner or
  * admin role, a custom role ranking at admin or holding a management permission, a management

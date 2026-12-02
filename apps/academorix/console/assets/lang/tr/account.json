@@ -1,0 +1,15 @@
+{
+  "docTitle": "Hesabınız · Academorix",
+  "title": "Hesabınız",
+  "subtitle": "Nasıl giriş yaptığınız ve hesabınızı silme. Akademi tercihleri her akademide kalır.",
+  "loading": "Hesabınız yükleniyor…",
+  "linked": {
+    "title": "Bağlı girişler",
+    "body": "Academorix'e giriş yapabileceğiniz yollar.",
+    "empty": "Bu hesap için giriş yöntemi bulunamadı.",
+    "unlinked": "Giriş yönteminin bağlantısı kaldırıldı",
+    "onlyOne": "Tek giriş yönteminiz",
+    "unlinkTitle": "{method} bağlantısı kaldırılsın mı?",
+    "unlinkBody": "Artık {method} ile giriş yapamazsınız. Giriş yapmışken daha sonra yeniden bağlayabilirsiniz."
+  }
+}

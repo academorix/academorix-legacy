@@ -21,6 +21,7 @@ import {
   type CONSOLE_LANGUAGES,
 } from "./src/build/aria-locales.plugin.ts";
 import { indexCatalog, indexedModule } from "@academorix/i18n/strings/indexed";
+import { moduleStringFiles, withModuleStrings } from "./src/build/catalog-modules.plugin.ts";
 import { consoleStrings } from "./src/build/catalog-namespaces.plugin.ts";
 import { catalogParts, withoutParts } from "./src/build/catalog-parts.plugin.ts";
 import { trieModule, trieOrder } from "@academorix/i18n/strings/trie";
@@ -72,8 +73,18 @@ const localeFile = (lang: string) =>
   fileURLToPath(
     new URL(`../../../packages/figentra/i18n/assets/lang/${lang}.json`, import.meta.url),
   );
+/** The repo root: the catalogue index and the module namespaces' files are repo-relative. */
+const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+/**
+ * A language's shared catalogue with the words modules moved into their own namespaces added back under their
+ * old keys (src/build/catalog-modules.plugin.ts, ACA-3070): the console reads the same keys as before a move.
+ */
 const readLocale = (lang: string) =>
-  JSON.parse(readFileSync(localeFile(lang), "utf8")) as Record<string, string>;
+  withModuleStrings(
+    JSON.parse(readFileSync(localeFile(lang), "utf8")) as Record<string, string>,
+    REPO_ROOT,
+    lang,
+  );
 
 let consoleReach: ReturnType<typeof reachableForeign> | null = null;
 /** The mobile / operator keys console code can reach (computed once per process). */
@@ -119,15 +130,22 @@ function consoleCatalogs(devTools: boolean): Plugin {
       const lang = CATALOG_FILE.exec(id)?.[1];
       if (!lang) return null;
       const reach = reachable();
+      // The words modules moved into their own namespaces come back under their old keys
+      // (src/build/catalog-modules.plugin.ts).
+      for (const file of moduleStringFiles(REPO_ROOT, lang)) this.addWatchFile(file);
       // The help and story strings ride in their own chunks (`virtual:console-i18n/*`); a
       // production build carries no Dev tools strings (src/build/dev-tools.plugin.ts).
       const catalog = withoutDevTools(
-        withoutDeferred(pruneCatalog(JSON.parse(code), reach)),
+        withoutDeferred(pruneCatalog(withModuleStrings(JSON.parse(code), REPO_ROOT, lang), reach)),
         devTools,
       );
       if (lang === "en") return { code: JSON.stringify(catalog), map: null };
       // A translation drops what is word for word the English text: English is every key's fallback.
-      en ??= JSON.parse(readFileSync(id.replace(TRANSLATION_SUFFIX, "en.json"), "utf8"));
+      en ??= withModuleStrings(
+        JSON.parse(readFileSync(id.replace(TRANSLATION_SUFFIX, "en.json"), "utf8")),
+        REPO_ROOT,
+        "en",
+      );
       return { code: JSON.stringify(dropSameAsSource(catalog, en!)), map: null };
     },
   };

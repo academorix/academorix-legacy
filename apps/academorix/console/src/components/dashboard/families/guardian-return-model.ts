@@ -9,7 +9,8 @@
  * Boundary: pure; no permission, name or reason.
  */
 import type { GuardianReturnConfirmTier } from "@academorix/api";
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+
+import type { ConsoleMessageKey } from "@/components/i18n/message-key";
 
 /** Settings → Safeguarding: where a safeguarding lead is assigned (as the community card links). */
 export const SAFEGUARDING_SETTINGS_PATH = "/settings/safeguarding";
@@ -18,9 +19,9 @@ export const SAFEGUARDING_SETTINGS_PATH = "/settings/safeguarding";
 export interface GuardianReturnTierNotice {
   kind: "info" | "warning";
   /** Catalogue key of the one sentence. */
-  messageKey: AcademorixMessageKey;
+  messageKey: ConsoleMessageKey;
   /** The one action: a link and its catalogue key, when there is something to do elsewhere. */
-  action: { to: string; labelKey: AcademorixMessageKey } | null;
+  action: { to: string; labelKey: ConsoleMessageKey } | null;
 }
 
 /**

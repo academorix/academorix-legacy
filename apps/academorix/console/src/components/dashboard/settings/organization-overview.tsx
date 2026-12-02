@@ -9,6 +9,7 @@ import { Chip } from "@heroui/react";
 
 import { DataRegionHostingLabel, DataRegionLabel } from "@/components/platform/data-region";
 import { EmptyState } from "@/components/platform/empty-state";
+import { Notice } from "@/components/platform/notice";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 import { useI18n, useT } from "@/components/i18n/i18n";
 
@@ -23,6 +24,11 @@ import { SettingsCard } from "./kit";
  * Each academy row names two facts in their own columns, as the academies table does (ACA-2872 r3,
  * r4): its region (flag + the country's full name) and where its personal data is hosted (map pin
  * + the place). The visible words are each cell's accessible text; no combined chip or label.
+ *
+ * "Finish setting up single sign-on" (ACA-2677 finding 1, CTO ruling 2 Dec 2026): when the server
+ * says so (`finishSsoSetup`: the Ops floor requires single sign-on, the organization's connection
+ * hasn't passed a test sign-in, and the reader manages its single sign-on), a warning notice (icon +
+ * word, warning soft) sits above the figures. The console never works it out itself.
  */
 
 type RollupRow = OrganizationAcademyRollup;
@@ -116,6 +122,17 @@ export function OrganizationOverviewCard({
       helper={t("console.settings.organization.overview.helper")}
       title={t("console.settings.organization.overview.title")}
     >
+      {data?.finishSsoSetup ? (
+        <div className="px-4 pt-4 sm:px-5">
+          <Notice
+            data-testid="organization.ssoSetup"
+            kind="warning"
+            title={t("console.settings.organization.ssoSetup.title")}
+          >
+            {t("console.settings.organization.ssoSetup.body")}
+          </Notice>
+        </div>
+      ) : null}
       {home.isError && !data ? (
         <ErrorNote error={home.error} onRetry={() => void home.refetch()} />
       ) : !data ? (

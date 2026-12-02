@@ -134,7 +134,11 @@ function gated(): Record<string, (a: AuthData) => Promise<unknown>> {
 /** Exposed endpoints whose path is about expenses, categories, vendors, recurring templates or mileage. */
 function declaredGatedEndpoints(): { name: string; body: string }[] {
   const out: { name: string; body: string }[] = [];
-  for (const f of ["api.ts", "recurring.ts", "mileage.ts"]) {
+  for (const f of [
+    "../actions/api.action.ts",
+    "../../expense_planning/actions/recurring.action.ts",
+    "../functions/mileage.ts",
+  ]) {
     const src = readFileSync(join(__dirname, f), "utf8");
     const parts = src.split(/\nexport const (\w+) = api/).slice(1);
     for (let i = 0; i < parts.length; i += 2) {

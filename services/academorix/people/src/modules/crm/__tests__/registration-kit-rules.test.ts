@@ -218,7 +218,7 @@ describe("kit_state defaults to NULL; a create sets none explicitly (CTO ruling,
   });
 
   it("migration 26 leaves the column default NULL (no default of none)", () => {
-    const sql = source("../migrations/26_registration_kit_guard.up.sql")
+    const sql = source("../../../database/migrations/26_registration_kit_guard.up.sql")
       .split("\n")
       .filter((l) => !l.trimStart().startsWith("--"))
       .join("\n");

@@ -1,7 +1,10 @@
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { AI_PROCESSING } from "../../ai-processing.constant";
 
 const DL_EN = DATA_LOCATION.en;
 const DL_AR = DATA_LOCATION.ar;
+const AI_EN = AI_PROCESSING.en;
+const AI_AR = AI_PROCESSING.ar;
 
 /**
  * Arabic for the "trust" area of the 2026-11 redesign. See `../index.ts` for the voice and the
@@ -48,7 +51,7 @@ export const STRINGS: Record<string, string> = {
   [`Data is backed up automatically ${DL_EN.short}, with point-in-time recovery, and restores are rehearsed rather than assumed.`]: `تُنسخ البيانات احتياطياً تلقائياً ${DL_AR.short} مع استعادة إلى أي لحظة، ونتدرب على الاستعادة بدل أن نفترض نجاحها.`,
   "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.":
     "تدعم الحسابات تسجيل الدخول بخطوتين ومفاتيح المرور، ويمكن للأكاديميات إلزام كل إداري بالخطوتين.",
-  [`${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.`]: `${DL_AR.long} ونُقدّم للأكاديميات إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى. وإذا فعلت الأكاديمية المساعد، تعالج أسئلته في الولايات المتحدة أو الاتحاد الأوروبي، ولا تستخدم لتدريب النماذج.`,
+  [`${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. ${AI_EN.where}`]: `${DL_AR.long} ونُقدّم للأكاديميات إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى. ${AI_AR.where}`,
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs":
     "سجلات اللاعبين والعائلات والموظفين، والملفات والصور والوسائط، والفيديو وتحليله، والنسخ الاحتياطية، وسجلات النشاط",
   "No silent moves.": "لا نقل خفيا.",
@@ -64,9 +67,9 @@ export const STRINGS: Record<string, string> = {
   "The console, the apps and your academy website.": "لوحة التحكم والتطبيقات وموقع أكاديميتك.",
   "What you enter is hosted on Google Cloud in Doha, Qatar":
     "ما تدخله يُستضاف على Google Cloud في الدوحة، قطر",
-  [`Assistant questions leave ${DL_EN.country} only if your academy turns the Assistant on`]: `أسئلة المساعد لا تغادر ${DL_AR.country} إلا إذا فعلت أكاديميتك المساعد`,
-  "Switch the Assistant off at any time: all AI processing by Anthropic in the United States stops and everything else keeps working":
-    "أوقف المساعد في أي وقت: تتوقف كل معالجة Anthropic للذكاء الاصطناعي في الولايات المتحدة ويستمر كل شيء آخر بالعمل",
+  [`Assistant questions leave ${DL_EN.country} only while the Assistant is on. It is on from day one, and one switch turns it off`]: `أسئلة المساعد لا تغادر ${DL_AR.country} إلا والمساعد مفعّل. وهو مفعّل من اليوم الأول، ومفتاح واحد يوقفه`,
+  "Switch the Assistant off at any time: all AI processing stops and everything else keeps working":
+    "أوقف المساعد في أي وقت: تتوقف كل معالجة الذكاء الاصطناعي ويستمر كل شيء آخر بالعمل",
   "Stored here": "مخزنة هنا",
   UAE: "الإمارات",
   "Encrypted in transit and at rest": "مشفرة أثناء النقل وعند التخزين",
@@ -81,15 +84,13 @@ export const STRINGS: Record<string, string> = {
     "تنشر Encore Cloud التطبيق داخل مشروع Google Cloud الخاص بنا",
   "AI processing: Anthropic, through its API":
     "معالجة الذكاء الاصطناعي: Anthropic، عبر واجهتها البرمجية",
-  "Only when an academy turns AI on. Off until an owner or admin switches it on":
-    "فقط حين تفعل الأكاديمية الذكاء الاصطناعي. يبقى مغلقا إلى أن يفعله المالك أو الإداري",
+  [AI_EN.onFromDayOne]: AI_AR.onFromDayOne,
   "Email addresses and ID numbers removed before sending; never medical or safeguarding records":
     "تحذف عناوين البريد وأرقام الهوية قبل الإرسال؛ ولا ترسل السجلات الطبية ولا سجلات الحماية أبدا",
   "A child's data only with their family's AI consent":
     "بيانات الطفل فقط بموافقة عائلته على الذكاء الاصطناعي",
   "Not used to train models by the provider": "لا يستخدمها المزود لتدريب النماذج",
   [`The answer comes back. Your academy's records stay stored ${DL_EN.short}. Turning the Assistant off stops all AI processing in the United States.`]: `تعود الإجابة. وتبقى سجلات أكاديميتك مخزنة ${DL_AR.short}. وإيقاف المساعد يوقف كل معالجة الذكاء الاصطناعي في الولايات المتحدة.`,
-  "Only when an academy turns the Assistant on": "فقط حين تفعل الأكاديمية المساعد",
   "Contact details removed; never medical or safeguarding records":
     "تحذف بيانات التواصل؛ ولا ترسل السجلات الطبية ولا سجلات الحماية أبدا",
   Sweden: "السويد",
@@ -405,8 +406,8 @@ export const STRINGS: Record<string, string> = {
   "For procurement and data protection officers": "لفرق المشتريات ومسؤولي حماية البيانات",
   [`Your data is stored ${DL_EN.short}. Records, files, video and backups stay there. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`]: `تُخزَّن بياناتك ${DL_AR.short}. وتبقى السجلات والملفات والفيديو والنسخ الاحتياطية هناك. ${DL_AR.processing} وتسمّي هذه الصفحة كل ما يغادر ${DL_AR.country}، ولماذا.`,
   "Read the security page": "اقرأ صفحة الأمان",
-  "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU only when an academy turns it on":
-    "خريطة توضح أين تعيش البيانات: الدوحة، قطر تعمل، والسعودية تُفتح {{opensOn:ksa}}، ويعالج المساعد في الولايات المتحدة أو الاتحاد الأوروبي فقط حين تفعله الأكاديمية",
+  "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU while it is on":
+    "خريطة توضح أين تعيش البيانات: الدوحة، قطر تعمل، والسعودية تُفتح {{opensOn:ksa}}، ويعالج المساعد في الولايات المتحدة أو الاتحاد الأوروبي ما دام مفعّلاً",
   "Google Cloud me-central1. Records, files, video and backups.":
     "Google Cloud me-central1. السجلات والملفات والفيديو والنسخ الاحتياطية.",
   "Its own cell.": "خلية خاصة بها.",
@@ -483,8 +484,7 @@ export const STRINGS: Record<string, string> = {
     "تستطيع العائلات قراءة من اطلع على بيانات طفلها",
   "The Assistant thinks elsewhere. Your records stay put.":
     "المساعد يفكر في مكان آخر. وسجلاتك تبقى في مكانها.",
-  "AI is on from day one for every academy, and one switch turns it off. Processing runs in the US or EU, and is not used to train models.":
-    "الذكاء الاصطناعي مفعل من اليوم الأول لكل أكاديمية، ومفتاح واحد يوقفه. تجري المعالجة في الولايات المتحدة أو الاتحاد الأوروبي، ولا تستخدم لتدريب النماذج.",
+  [`${AI_EN.onFromDayOne}. ${AI_EN.childConsent} ${AI_EN.where}`]: `${AI_AR.onFromDayOne}. ${AI_AR.childConsent} ${AI_AR.where}`,
   "A question": "سؤال",
   "Someone asks the Assistant something in the app, in one of nine places.":
     "يسأل أحدهم المساعد شيئا في التطبيق، في واحد من تسعة أماكن.",
@@ -505,8 +505,7 @@ export const STRINGS: Record<string, string> = {
   "Under-18 athletes never use the Assistant": "اللاعبون دون 18 سنة لا يستخدمون المساعد أبدا",
   "Not used to train models, by us or by the provider":
     "لا تستخدم لتدريب النماذج، لا منا ولا من المزود",
-  "Switch it off and all processing by Anthropic in the United States stops":
-    "أوقفه فتتوقف كل معالجة Anthropic في الولايات المتحدة",
+  "Switch it off and all AI processing stops": "أوقفه فتتوقف كل معالجة الذكاء الاصطناعي",
   "Your data, your tools": "بياناتك وأدواتك",
   "Take it, check it, or close it": "خذها، أو تحقق منها، أو أغلقها",
   "After an academy closes, records are kept only for the periods the law and good practice ask: money records five years, safeguarding seven years, the audit log seven years.":
@@ -521,8 +520,8 @@ export const STRINGS: Record<string, string> = {
   "The access log for the academy, and the family's view of its own child.":
     "سجل الوصول للأكاديمية، وعرض العائلة لسجلات طفلها.",
   "Close the academy": "أغلق الأكاديمية",
-  "Close it and receive an erasure certificate once the retention periods end.":
-    "أغلقها واستلم شهادة محو بعد انتهاء مدد الاحتفاظ.",
+  "When an academy leaves, it can export in days 1 to 30; its data is archived in days 31 to 90 and deleted by day 90, apart from records the law keeps longer. An erasure certificate follows.":
+    "عند مغادرة الأكاديمية، يمكنها التصدير في الأيام من 1 إلى 30، ثم تُؤرشَف بياناتها في الأيام من 31 إلى 90 وتُحذف بحلول اليوم 90، باستثناء السجلات التي يُلزم القانون بالاحتفاظ بها مدة أطول. وتليها شهادة محو.",
   "Messages are kept seven years for a child and two years for an adult, then purged.":
     "تحفظ الرسائل سبع سنوات للطفل وسنتين للبالغ، ثم تمحى.",
   "What procurement teams ask first": "ما تسأل عنه فرق المشتريات أولا",
@@ -530,7 +529,7 @@ export const STRINGS: Record<string, string> = {
   "The region is chosen at sign-up by the owner. Moving later is a migration we do with you, and we tell you before any data moves.":
     "يختار المالك المنطقة عند التسجيل. والانتقال لاحقا نقل نجريه معك، ونبلغك قبل أن تتحرك أي بيانات.",
   "What if we switch the Assistant off?": "ماذا لو أوقفنا المساعد؟",
-  [`${DL_EN.long} If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.`]: `${DL_AR.long} وإذا فعّلت أكاديميتك ميزات الذكاء الاصطناعي، تعالج Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. مفتاح واحد في إعداداتك يوقفه، ولا تستخدم بياناتك لتدريب النماذج.`,
+  [`${DL_EN.long} Switch the Assistant off and all AI processing stops, while everything else keeps working. ${AI_EN.where}`]: `${DL_AR.long} أوقف المساعد فتتوقف كل معالجة الذكاء الاصطناعي، ويستمر كل شيء آخر بالعمل. ${AI_AR.where}`,
   "Do you sign a data processing agreement?": "هل توقعون اتفاقية معالجة بيانات؟",
   "Yes, on request during onboarding. We also answer residency questionnaires, and if your authority has its own rules we show how we meet them.":
     "نعم، عند الطلب أثناء الانضمام. ونجيب أيضا عن استبيانات الإقامة، وإن كانت لدى جهتك قواعدها الخاصة فنبين كيف نلتزم بها.",
@@ -609,8 +608,8 @@ export const STRINGS: Record<string, string> = {
   "Crash and error reports from our apps and websites, without names, email addresses or academy records":
     "تقارير الأعطال والأخطاء من تطبيقاتنا ومواقعنا الإلكترونية، دون أسماء أو عناوين بريد إلكتروني أو سجلات أكاديميات",
   "Crash and error reports, no personal data": "تقارير الأعطال والأخطاء، دون بيانات شخصية",
-  "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models":
-    "Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
+  "Academorix AI (the Claude API), on from day one until an academy switches it off. Not used to train AI models":
+    "Academorix AI (واجهة Claude البرمجية)، مفعّل من اليوم الأول حتى توقفه الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
   "Where is your children's data? In Doha, Qatar.": "أين بيانات أطفالكم؟ في الدوحة، قطر.",
   "Where data is stored": "مكان تخزين البيانات",
   "Doha, Qatar": "الدوحة، قطر",
@@ -619,7 +618,6 @@ export const STRINGS: Record<string, string> = {
     "نُقدّم للأكاديمية إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى.",
   // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
   [`Data is backed up automatically ${DL_EN.short}.`]: `تُنسخ البيانات احتياطياً تلقائياً ${DL_AR.short}.`,
-  [`Academy records, files and backups are stored ${DL_EN.short}. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.`]: `تُخزَّن سجلات الأكاديمية وملفاتها ونسخها الاحتياطية ${DL_AR.short}. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تعالج واجهة Claude البرمجية من Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.`,
   "Doha, Qatar (me-central1)": "الدوحة، قطر (me-central1)",
   "Planned hosting, after at least 14 days' written notice":
     "استضافة مخطّط لها، بعد إشعار كتابي قبل 14 يوماً على الأقل",

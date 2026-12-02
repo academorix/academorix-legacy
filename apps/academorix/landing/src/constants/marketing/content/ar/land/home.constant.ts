@@ -268,8 +268,6 @@ export const STRINGS: Record<string, string> = {
   "Every answer shows where it came from": "كل إجابة تُظهر مصدرها",
   "Anything it would send or change is a draft you confirm":
     "كل ما سيرسله أو يغيّره مسودة تؤكدها أنت",
-  "Only for a child whose guardian said yes, never for athletes under 18":
-    "فقط لطفل وافق ولي أمره، ولا يُتاح أبداً للرياضيين دون 18 سنة",
   "Where your data lives": "أين تُحفظ بياناتك",
   "AI processing only": "معالجة الذكاء الاصطناعي فقط",
   "Visit the Trust centre map": "زُر خريطة مركز الثقة",

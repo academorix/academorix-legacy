@@ -4,9 +4,12 @@
  * translations.
  */
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { AI_PROCESSING } from "../../ai-processing.constant";
 
 const DL_EN = DATA_LOCATION.en;
 const DL_AR = DATA_LOCATION.ar;
+const AI_EN = AI_PROCESSING.en;
+const AI_AR = AI_PROCESSING.ar;
 
 export const STRINGS: Record<string, string> = {
   "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Doha, Qatar.":
@@ -147,8 +150,7 @@ export const STRINGS: Record<string, string> = {
     "يقول الرياضي إن كان قادماً. ويبقى أولياء الأمور على اطلاع.",
   "Own replies and reminders": "ردود وتذكيرات خاصة به",
   "A guardian copied on staff messages until 18": "ولي أمر مضاف إلى رسائل الموظفين حتى سن 18",
-  "Age bands are defaults. Each academy can adjust them to match local law. Academorix AI is never used for an athlete under 18.":
-    "الفئات العمرية قيم افتراضية. تستطيع كل أكاديمية تعديلها بما يوافق القانون المحلي. ولا يُستخدم Academorix AI أبداً مع رياضي دون 18 عاماً.",
+  [`Age bands are defaults. Each academy can adjust them to match local law. ${AI_EN.under18}`]: `الفئات العمرية قيم افتراضية. تستطيع كل أكاديمية تعديلها بما يوافق القانون المحلي. ${AI_AR.under18}`,
   "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Google Cloud in Doha, Qatar, it never feeds analytics, and families can take it or erase it.":
     "سجل الطفل يحمل ما تحتاجه الأكاديمية لإدارة الحصة بأمان، ولا شيء غيره. البيانات الشخصية مستضافة على Google Cloud في الدوحة، قطر، ولا تغذي التحليلات أبداً، ويمكن للعائلات أخذها أو محوها.",
   Kept: "محفوظ",
@@ -158,7 +160,7 @@ export const STRINGS: Record<string, string> = {
   "Data sold to anyone": "بيانات تُباع لأي جهة",
   "First name, age group, guardians, consents and medical notes. No home address unless billing needs it.":
     "الاسم الأول والفئة العمرية وأولياء الأمور والموافقات والملاحظات الطبية. ولا عنوان منزل إلا إذا احتاجته الفوترة.",
-  [`Records, files and backups are stored ${DL_EN.short}. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.`]: `تُخزَّن السجلات والملفات والنسخ الاحتياطية ${DL_AR.short}. وإذا فعّلت أكاديمية Academorix AI، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج.`,
+  [`Records, files and backups are stored ${DL_EN.short}. ${AI_EN.where}`]: `تُخزَّن السجلات والملفات والنسخ الاحتياطية ${DL_AR.short}. ${AI_AR.where}`,
   "No child data in analytics": "لا بيانات أطفال في التحليلات",
   "Product analytics never receive a child's name, face or medical details.":
     "تحليلات المنتج لا تستلم اسم الطفل ولا وجهه ولا تفاصيله الطبية.",
@@ -176,7 +178,7 @@ export const STRINGS: Record<string, string> = {
     "هل سيظهر طفلي في صور مشتركة إن لم أعط موافقتي؟",
   "No. Sharing a photo or player card checks photo consent first, and you can withdraw it at any time.":
     "لا. مشاركة الصورة أو بطاقة اللاعب تفحص موافقة الصور أولاً، ويمكنك سحبها في أي وقت.",
-  [`${DL_EN.long} If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.`]: `${DL_AR.long} وإذا فعّلت أكاديميتك Academorix AI، تُعالج الطلبات في الولايات المتحدة أو الاتحاد الأوروبي ولا تُستخدم لتدريب النماذج. ولا تُرسل بيانات الأطفال إلى أدوات التحليلات أبداً.`,
+  [`${DL_EN.long} ${AI_EN.where} Child data is never sent to analytics tools.`]: `${DL_AR.long} ${AI_AR.where} ولا تُرسل بيانات الأطفال إلى أدوات التحليلات أبداً.`,
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

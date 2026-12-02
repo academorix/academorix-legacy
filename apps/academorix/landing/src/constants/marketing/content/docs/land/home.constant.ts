@@ -40,6 +40,9 @@ import type {
 } from "../../schema";
 import { SPORTS_FAQ_ANSWER } from "../../sport-counts.constant";
 import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { AI_PROCESSING } from "../../ai-processing.constant";
+
+const AI_EN = AI_PROCESSING.en;
 
 /** The console's host, as the boards draw it. */
 const URL = "console.academorix.com";
@@ -1243,10 +1246,7 @@ const SECTIONS: Section[] = [
     promises: [
       { text: "Every answer shows where it came from", icon: "book" },
       { text: "Anything it would send or change is a draft you confirm", icon: "checklist" },
-      {
-        text: "Only for a child whose guardian said yes, never for athletes under 18",
-        icon: "shield",
-      },
+      { text: AI_EN.under18, icon: "shield" },
     ],
     link: { label: "Explore Academorix AI", href: "/ai" },
   },

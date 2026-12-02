@@ -3,6 +3,12 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+
+import { AI_PROCESSING } from "../../ai-processing.constant";
+
+const AI_EN = AI_PROCESSING.en;
+const AI_AR = AI_PROCESSING.ar;
+
 export const STRINGS: Record<string, string> = {
   "Academorix for academy owners, coaches, front desk, medical staff, families and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.":
     "Academorix لأصحاب الأكاديميات والمدرّبين والاستقبال والطاقم الطبي والعائلات والرياضيين، وللأكاديميات الرياضية والأندية والمدارس ومدارس السباحة ومراكز الرياضات المتعددة والصالات.",
@@ -622,8 +628,7 @@ export const STRINGS: Record<string, string> = {
   "You, the academy's medical staff, and your child's coach while on duty for a session with your child, from 30 minutes before to 30 minutes after. Every open is recorded and shown to you in the app. Families never see other children's details.":
     "أنت، والطاقم الطبي في الأكاديمية، ومدرّب طفلك أثناء مناوبته في حصة مع طفلك، من 30 دقيقة قبلها إلى 30 دقيقة بعدها. كل فتح يُسجَّل ويُعرض لك في التطبيق. ولا ترى العائلات تفاصيل أطفال آخرين أبداً.",
   "Where is our data kept?": "أين تُحفظ بياناتنا؟",
-  "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو Academorix AI: إذا فعّلته أكاديميتك ومنحت موافقتك لطفلك، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  [`Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Your child's data goes to AI only with your consent.`]: `تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. ${AI_AR.where} ولا تصل بيانات طفلك إلى الذكاء الاصطناعي إلا بموافقتك.`,
   "Athletes follow their own card, rated from real assessments, set goals with their coach and see their week, with accounts their academy turns on and a guardian in the loop for younger athletes.":
     "يتابع الرياضيون بطاقتهم الخاصة المقيَّمة من اختبارات حقيقية، ويضعون الأهداف مع مدرّبهم ويرون أسبوعهم، بحسابات تفعّلها أكاديميتهم، ومعهم وليّ أمر للأصغر سناً.",
   "Feedback you can finally see: your own card, rated from real assessments. Goals you set with your coach. Your week in one calendar. Your academy turns athlete accounts on, and a guardian stays in the loop for younger athletes.":
@@ -781,7 +786,8 @@ export const STRINGS: Record<string, string> = {
     "المساعد للرياضيين البالغين الذين يوافقون عليه",
   "Medical details open only to the people who need them, and every look is logged":
     "التفاصيل الطبية لا يفتحها إلا من يحتاج إليها، وكل اطلاع يُسجَّل",
-  "Export your data or delete your account": "صدّر بياناتك أو احذف حسابك",
+  "Export your data, or delete your account and have it erased within 30 days":
+    "صدّر بياناتك، أو احذف حسابك ليُمحى خلال 30 يوماً",
   "Three steps to your card": "ثلاث خطوات إلى بطاقتك",
   "Your academy turns it on": "تفعّلها أكاديميتك",
   "Athlete accounts are an academy choice. Ask yours, or send them this page.":
@@ -966,8 +972,7 @@ export const STRINGS: Record<string, string> = {
   "Each school keeps its own terms and breaks, and each coach sees only the schools and classes they deliver.":
     "تحتفظ كل مدرسة بفصولها وإجازاتها، ويرى كل مدرّب المدارس والفصول التي يقدّمها فقط.",
   "Where is pupil data stored?": "أين تُخزَّن بيانات التلاميذ؟",
-  "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. والاستثناء الوحيد هو Academorix AI: عندما تفعّله الأكاديمية، تُعالَج طلبات الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  [`Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where}`]: `تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر. ${AI_AR.where}`,
   "Run a swim school: lanes and sets by level, personal best times from every gala and level badges families can follow.":
     "أدِر مدرسة سباحة: مسارات ومجموعات حسب المستوى، وأفضل الأوقات الشخصية من كل بطولة، وشارات مستويات تتابعها العائلات.",
   "A laminated lane plan that's wrong by week three. Plan the pool by lane and level, record times from every gala, and sign off skills so families see the next badge coming.":

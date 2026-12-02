@@ -172,7 +172,8 @@ export const STRINGS: Record<string, string> = {
   "For every academy in the group, in one region with its own databases, files and backups.":
     "Для каждой академии группы, в одном регионе, со своими базами данных, файлами и резервными копиями.",
   "Google Cloud me-central1": "Google Cloud me-central1",
-  "The Assistant, when an academy turns it on": "Ассистент, если академия его включила",
+  "The Assistant, on from day one until an academy switches it off":
+    "Ассистент, включён с первого дня, пока академия его не выключит",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":
     "Только факты, нужные для запроса, без контактных данных. Выключите его, и эта обработка прекратится, а всё остальное продолжит работать.",
   "Processed in the US or EU": "Обрабатываются в США или ЕС",

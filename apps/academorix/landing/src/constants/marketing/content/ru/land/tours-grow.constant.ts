@@ -907,7 +907,8 @@ export const STRINGS: Record<string, string> = {
   "Read-only if you stop paying, with all data kept":
     "Только чтение, если вы перестали платить, все данные сохраняются",
   "Academy close, with an erasure certificate": "Закрытие академии с сертификатом об удалении",
-  "Delete your account whenever you decide": "Удалите аккаунт, когда решите",
+  "Delete your account whenever you decide, and it is erased within 30 days":
+    "Удалите аккаунт, когда решите, и он будет стёрт в течение 30 дней",
   "The Assistant": "Ассистент",
   "Old exports tidied by a draft you confirm":
     "Старые выгрузки приводятся в порядок черновиком, который вы подтверждаете",

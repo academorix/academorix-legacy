@@ -887,7 +887,8 @@ export const STRINGS: Record<string, string> = {
   "Read-only if you stop paying, with all data kept":
     "للقراءة فقط إن توقفت عن الدفع، مع حفظ كل البيانات",
   "Academy close, with an erasure certificate": "إغلاق الأكاديمية مع شهادة محو",
-  "Delete your account whenever you decide": "احذف حسابك متى قررت",
+  "Delete your account whenever you decide, and it is erased within 30 days":
+    "احذف حسابك متى قررت، ويُمحى خلال 30 يوماً",
   "The Assistant": "المساعد",
   "Old exports tidied by a draft you confirm": "تصدير قديم يُرتَّب بمسودة تؤكدها",
   "Exports from an older system rarely line up. The Assistant reads your column names, drafts the fixes for dates of birth, duplicates and spellings, and shows them as a draft. You read it, then confirm.":

@@ -7,10 +7,12 @@
 #   FE_ENV=<staging|prod> academorix-deploy-frontends <full sha> <target> [--dry-run]
 #   sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-staging-launch <full sha> <target> [--dry-run]
 #
-# It is a THIN wrapper: it checks the sha out of the hub, reads its keys from Infisical, installs and calls
-# packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh <env> <target> from that checkout, so every step of that script (the Oversight
-# target, the edge target with its route step, the host routes) takes effect here exactly as it does in
-# frontends.yml.
+# It is a THIN wrapper: it checks the sha out of the hub into a checkout that holds that commit's tracked tree and
+# nothing else (git clean -ffdx: no ignored .env*, build output or node_modules of an earlier run; see checkout_sha),
+# reads its keys from Infisical, installs and calls
+# packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh <env> <target> from that checkout, so every step
+# of that script (the Oversight target, the edge target with its route step, the host routes) takes effect here
+# exactly as it does in frontends.yml.
 #
 # Targets (what each one runs, in this order; "all" and "sites" are what the old wrapper logged as {all,sites}):
 #   all         deploy-frontends.sh <env> all, then <env> sites   (console, ops console, oversight [staging only],
@@ -68,8 +70,8 @@
 # (GITHUB_ACTIONS, npm_config_*, GIT_*) changes a deploy; the install runs with an empty environment too, so no
 # dependency script sees a key.
 #
-# --dry-run: the plan, the checkout and the list of steps deploy-frontends.sh would take (its --plan); no install,
-# no Infisical call, no key read, nothing deployed.
+# --dry-run: the plan, the checkout (cleaned like a real run's) and the list of steps deploy-frontends.sh would take
+# (its --plan); no install, no Infisical call, no key read, nothing deployed.
 set -euo pipefail
 umask 077
 
@@ -163,18 +165,84 @@ else
 fi
 PLACEHOLDER=__unset__ # deploy-frontends.sh's "not set" value (Infisical rejects empty values)
 
-# The sha, checked out clean in the deploy checkout (a clone of the hub, as academorix-deploy reads the hub: the
-# hub belongs to another user, so safe.directory names it). Ignored files (node_modules, build caches) stay.
+# The sha, checked out in the deploy checkout with NOTHING else in it (CTO, 30 Nov; ACA-2864): every tracked file
+# exactly as the commit has it and no untracked or ignored file left behind, so no ignored
+# apps/academorix/landing/.env.production.local (nor any other .env*, .npmrc, build output or node_modules leftover)
+# of an earlier run, or of anyone, reaches a build. The checkout is a clone of the hub, as academorix-deploy reads the
+# hub (the hub belongs to another user, so safe.directory names it). Why `git clean -ffdx` on this clone and not a
+# fresh worktree per deploy: `git worktree add` writes into the hub's own worktrees/ folder, which the deploy user may
+# not write, and a fresh clone per deploy copies every object again; the clean gives the same tree. -x drops every
+# ignore rule (.gitignore, info/exclude, core.excludesFile), -d takes directories, the second -f takes nested
+# repositories too. Nothing is excluded, not even node_modules: the frozen install relinks it from the pnpm store (the
+# one install cache a build may use, checked by its integrity hashes) in seconds, so no leftover package and no .env
+# under node_modules can reach a build either. A nested .git, which no git command removes or reports, is removed by
+# the wrapper itself.
 checkout_sha() {
+  # No GIT_* name of the caller steers git here (the empty-environment restart drops them, but a caller that set
+  # FE_CLEAN itself skipped it): every git command below acts on this checkout, its own index and its own config.
+  local exported
+  while IFS= read -r exported; do
+    case "$exported" in GIT_*) unset "$exported" ;; esac
+  done < <(compgen -e)
   local g=(git -c "safe.directory=$HUB" -C "$WT")
+  # DELETE GUARD: the clean removes every file git does not track, so it only ever runs in the deploy checkout
+  # itself: exactly <state>/wt-frontends, a real folder (never a link to one elsewhere), the top level of its own
+  # repository (never a repository around it). The path is checked before anything (clone, fetch, checkout, clean)
+  # touches the folder, so a folder elsewhere is left exactly as it was.
+  local state_real clean_target top
+  state_real="$(cd "$STATE" && pwd -P)" || die "cannot enter $STATE"
+  if [ -e "$WT" ] || [ -L "$WT" ]; then
+    clean_target="$(cd "$WT" && pwd -P)" || die "cannot enter $WT"
+    [ "$clean_target" = "$state_real/wt-frontends" ] ||
+      die "refusing to clean '${clean_target}': not $state_real/wt-frontends"
+  fi
   if [ ! -d "$WT/.git" ]; then
     git -c "safe.directory=$HUB" clone --quiet --no-checkout "$HUB" "$WT" || die "cannot clone the hub into $WT"
   fi
+  clean_target="$(cd "$WT" && pwd -P)" || die "cannot enter $WT"
+  [ "$clean_target" = "$state_real/wt-frontends" ] ||
+    die "refusing to clean '${clean_target}': not $state_real/wt-frontends"
+  top="$("${g[@]}" rev-parse --show-toplevel 2>/dev/null)" || top=""
+  [ -n "$top" ] && [ "$top" = "$clean_target" ] || die "$WT is not the top level of its own checkout: nothing cleaned"
+  # git never lists, cleans or reports a path named .git, so a nested one (a folder or a "gitdir:" file) in a tracked
+  # folder would survive the clean and make that folder another repository: wrangler reads `git rev-parse HEAD` and
+  # `git log` there for the deploy's metadata, and any git command run there runs that repository's config (its
+  # core.fsmonitor, its hooks). Each one is removed before git runs again here; only this checkout's own .git stays.
+  local nested_git_path
+  while IFS= read -r -d '' nested_git_path; do
+    case "$nested_git_path" in
+      "$state_real"/wt-frontends/.git) die "the checkout's own .git came up as a nested one: nothing removed" ;;
+      "$state_real"/wt-frontends/?*/.git) rm -rf -- "$nested_git_path" || die "cannot remove a nested .git in $WT" ;;
+      *) die "refusing to remove a .git outside $state_real/wt-frontends" ;;
+    esac
+  done < <(find "$clean_target" -mindepth 1 -path "$clean_target/.git" -prune -o -name .git -prune -print0)
   "${g[@]}" fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*' || die "cannot fetch the hub"
   "${g[@]}" cat-file -e "$SHA^{commit}" 2>/dev/null || die "$SHA is not in the hub"
+  # An index entry marked assume-unchanged or skip-worktree would hide a changed tracked file from the checkout:
+  # every mark is cleared first (the entries' contents are not touched). One call per mark: given both options in
+  # one call, git (2.43) clears only the assume-unchanged mark.
+  "${g[@]}" ls-files -z | "${g[@]}" update-index --no-assume-unchanged -z --stdin ||
+    die "cannot clear the assume-unchanged marks in $WT"
+  "${g[@]}" ls-files -z | "${g[@]}" update-index --no-skip-worktree -z --stdin ||
+    die "cannot clear the skip-worktree marks in $WT"
   "${g[@]}" checkout --quiet --force --detach "$SHA" || die "cannot check out $SHA"
   [ "$("${g[@]}" rev-parse HEAD)" = "$SHA" ] || die "the checkout is not at $SHA"
-  "${g[@]}" clean --quiet -fd
+  case "$clean_target" in
+    "$state_real"/wt-frontends) git -c "safe.directory=$HUB" -C "$clean_target" clean --quiet -ffdx || die "cannot clean $WT" ;;
+    *) die "refusing to clean '${clean_target}': not $state_real/wt-frontends" ;;
+  esac
+  # Proof, not trust: nothing untracked or ignored is left, no nested .git (which git status cannot see), no tracked
+  # file differs from the commit and no index entry is marked; else the run stops here, before any key is read or
+  # anything is installed or built. Counts only, never a path's name or content.
+  local left nested marks
+  left="$("${g[@]}" status --porcelain --ignored=matching --untracked-files=all)" || die "cannot read the status of $WT"
+  [ -z "$left" ] || die "$WT is not exactly $SHA after the clean: $(printf '%s\n' "$left" | wc -l) path(s) left"
+  nested="$(find "$clean_target" -mindepth 1 -path "$clean_target/.git" -prune -o -name .git -prune -print)" ||
+    die "cannot search $WT for a nested .git"
+  [ -z "$nested" ] || die "$WT holds $(printf '%s\n' "$nested" | wc -l) nested .git path(s) after the clean"
+  marks="$("${g[@]}" ls-files -v)" || die "cannot read the index of $WT"
+  if printf '%s\n' "$marks" | grep -qv '^H '; then die "$WT has marked index entries after the checkout"; fi
+  flog "checkout $SHA: exact (git clean -ffdx, nothing untracked or ignored left)"
 }
 
 # wanted NAME: is NAME one this target takes from the folder?

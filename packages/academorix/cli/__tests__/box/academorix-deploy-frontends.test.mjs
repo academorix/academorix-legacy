@@ -9,6 +9,13 @@
 //   - no value reaches a log, a command line or a file; only the names the target takes reach the steps;
 //   - prod edge is a deploy with zero route commands; prod everything is refused; staging edge keeps check-only plus
 //     routes; staging all never carries the edge;
+//   - the deploy checkout holds the sha's tracked tree and nothing else (CTO, 30 Nov; ported from
+//     fix/box-wrapper-clean-checkout-2026-11-30): `git clean -ffdx` leaves no ignored
+//     apps/academorix/landing/.env.production.local, other .env*, build output, nested repository or node_modules
+//     behind, every tracked file matches the commit, a nested .git in a tracked folder (which git never removes) is
+//     removed, skip-worktree and assume-unchanged marks are cleared, the clean never runs outside the deploy checkout
+//     (nor touches a folder a linked checkout points to), and the run stops before any key or install when the
+//     checkout is not exact (mutants of the clean step fail these tests);
 // and that the wrapper is still the thin layer the deploy tool needs (checkout, lock, empty environment, log lines).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -16,12 +23,15 @@ import {
   chmodSync,
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -41,6 +51,9 @@ const DEPLOY_SCRIPT = join(
   "deploy",
   "deploy-frontends.sh",
 );
+// The repository's own ignore rules: the fixture commits carry them, so the files planted below are really IGNORED
+// (git check-ignore says so), the kind the old `git clean -fd` left in place.
+const GITIGNORE = join(here, "..", "..", "..", "..", "..", ".gitignore");
 
 // Fake values only. The identity's, the access token the fake login hands out, and the folder's.
 const FAKE_CLIENT_ID = "fake-box-client-id-for-tests";
@@ -88,11 +101,41 @@ function git(cwd, ...args) {
   return r.stdout.trim();
 }
 
+// What an earlier run, a hand-made file or a hostile leftover could leave in the deploy checkout. Every value is fake.
+const LANDING = "apps/academorix/landing";
+const CONSOLE = "apps/academorix/console";
+const PLANTED_VALUE = "fake-planted-leftover-value-for-tests";
+const PLANTED_FILES = [
+  [`${LANDING}/.env.production.local`, `NEXT_PUBLIC_META_PIXEL_ID=${PLANTED_VALUE}\n`], // .env.*.local
+  [`${CONSOLE}/.env.production`, `VITE_POSTHOG_KEY=${PLANTED_VALUE}\n`], // .env.*
+  [".env", `CLOUDFLARE_API_TOKEN=${PLANTED_VALUE}\n`], // .env
+  [`${LANDING}/.next/BUILD_ID`, "planted-build\n"], // build output
+  [`${CONSOLE}/dist/index.html`, "<!-- planted build -->\n"],
+  [`${CONSOLE}/.turbo/cache.json`, "{}\n"],
+  ["node_modules/.env", `NEXT_PUBLIC_GA_ID=${PLANTED_VALUE}\n`], // node_modules leftovers
+  ["node_modules/leftover-pkg/index.js", "module.exports = 'planted';\n"],
+  [`${LANDING}/node_modules/.env`, `NEXT_PUBLIC_GA_ID=${PLANTED_VALUE}\n`],
+  [`${LANDING}/.open-next/nested/worker.js`, "// planted, inside a nested repository\n"], // second -f or .git removal
+  [`${LANDING}/stray-untracked.txt`, "planted\n"], // untracked, not ignored
+];
+const IGNORED = PLANTED_FILES.map(([rel]) => rel).filter(
+  (rel) => rel !== `${LANDING}/stray-untracked.txt`,
+);
+const PLANTED_LIST = PLANTED_FILES.map(([rel]) => rel).join(" ");
+
 // A stub logs "<cwd basename> <name> <args>" and, beside it, which environment it was started with (names and "set",
-// never a value). It fails (rc 1) when that line matches the pattern in fail.txt.
+// never a value). It also records which planted leftovers its checkout held when it ran (calls.log.leftover: its cwd,
+// name and first argument only, so no argv value lands there). It fails (rc 1) when that line matches the pattern in
+// fail.txt.
 const stub = (calls, failFile) => `#!/usr/bin/env bash
 line="$(basename "$PWD") $(basename "$0") $*"
 printf '%s\\n' "$line" >> ${calls}
+top="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -n "$top" ]; then
+  left=""
+  for rel in ${PLANTED_LIST}; do if [ -e "$top/$rel" ]; then left="$left $rel"; fi; done
+  printf '%s %s %s leftovers:%s\\n' "$(basename "$PWD")" "$(basename "$0")" "\${1:-}" "\${left:- none}" >> ${calls}.leftover
+fi
 printf '%s token=%s ga=%s dsie=%s sentry=%s gaid=%s posthog=%s aud=%s account=%s seed=%s encore=%s inftoken=%s idsecret=%s crm=%s vitex=%s ldp=%s nodeopt=%s path=%s\\n' \\
   "$(basename "$0")" "\${CLOUDFLARE_API_TOKEN:+set}" "\${GITHUB_ACTIONS:-unset}" "\${DEPLOY_SECRETS_IN_ENV:-unset}" \\
   "\${VITE_SENTRY_DSN:+set}" "\${NEXT_PUBLIC_GA_ID:+set}" "\${VITE_POSTHOG_KEY:+set}" "\${CF_ACCESS_AUD:+set}" \\
@@ -186,6 +229,7 @@ before(() => {
   );
   mkdirSync(join(repo, "apps/academorix/landing/public/i18n"), { recursive: true });
   writeFileSync(join(repo, "apps/academorix/landing/public/i18n/en.json"), "{}\n");
+  copyFileSync(GITIGNORE, join(repo, ".gitignore"));
   git(repo, "init", "--quiet");
   git(repo, "add", "-A");
   git(repo, "commit", "--quiet", "--no-gpg-sign", "-m", "fixture one");
@@ -302,12 +346,15 @@ function run({
   fail = "",
   infisicalFail = "",
   callerEnv = {},
+  wrapperPath = wrapper,
+  state = paths.state,
 } = {}) {
   writeFileSync(paths.calls, "");
   writeFileSync(`${paths.calls}.env`, "");
+  writeFileSync(`${paths.calls}.leftover`, "");
   writeFileSync(paths.fail, fail);
   writeFileSync(paths.infisicalFail, infisicalFail);
-  writeFileSync(join(paths.state, "staging.log"), "");
+  writeFileSync(join(state, "staging.log"), "");
   rmSync(paths.marker, { force: true });
   const args = [sha, target, ...(dry ? ["--dry-run"] : [])];
   const opening =
@@ -325,13 +372,13 @@ function run({
     encoding: "utf8",
     env: {
       PATH: process.env.PATH,
-      LOCKFILE: join(paths.state, ".lock"),
+      LOCKFILE: join(state, ".lock"),
       FEENV: env,
-      WRAPPER: wrapper,
+      WRAPPER: wrapperPath,
       ...callerEnv,
     },
   });
-  const log = readFileSync(join(paths.state, "staging.log"), "utf8");
+  const log = readFileSync(join(state, "staging.log"), "utf8");
   const lines = log
     .split("\n")
     .map((l) => /^\d{4}-\d\d-\d\dT[\d:]+Z \S+ (frontends.*)$/.exec(l))
@@ -344,6 +391,7 @@ function run({
     lines,
     calls: readFileSync(paths.calls, "utf8"),
     callEnv: readFileSync(`${paths.calls}.env`, "utf8"),
+    leftover: readFileSync(`${paths.calls}.leftover`, "utf8"),
   };
 }
 
@@ -417,6 +465,8 @@ const STAGING_KEYS =
   "frontends[staging] keys from Infisical staging:/box/deploy (box deploy identity; names only): CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_ACCESS_AUD VITE_SENTRY_DSN NEXT_PUBLIC_GA_ID";
 const PROD_KEYS =
   "frontends[prod] keys from Infisical prod:/box/deploy (box deploy identity; names only): CLOUDFLARE_API_TOKEN";
+const CHECKOUT_LINE = (env, sha = sha1) =>
+  `frontends[${env}] checkout ${sha}: exact (git clean -ffdx, nothing untracked or ignored left)`;
 const PROD_NOTE =
   "frontends[prod] note: no public build keys in Infisical prod:/box/deploy: building without the optional public keys (Sentry, Google sign-in, analytics)";
 
@@ -539,6 +589,591 @@ test("the checkout follows the sha asked for, in both directions", () => {
   );
 });
 
+// --- the clean checkout (CTO, 30 Nov; ACA-2864) ----------------------------------------------------------------------
+
+const WT = () => join(paths.state, "wt-frontends");
+// The wrapper's code without its comment lines, continuation lines joined.
+const wrapperCode = () =>
+  readFileSync(WRAPPER_SRC, "utf8")
+    .split("\n")
+    .filter((l) => !l.trimStart().startsWith("#"))
+    .join("\n")
+    .replace(/\\\n\s*/g, " ");
+
+// Plants every leftover of PLANTED_FILES in the deploy checkout (one of them inside a nested repository), changes a
+// tracked file, and hides a change to another behind an assume-unchanged mark. Proves the planted files are really
+// ignored by the repository's rules (so `git clean -fd` without -x would leave them).
+function plantLeftovers() {
+  const wt = WT();
+  for (const [rel, text] of PLANTED_FILES) {
+    mkdirSync(dirname(join(wt, rel)), { recursive: true });
+    writeFileSync(join(wt, rel), text);
+  }
+  git(join(wt, "apps/academorix/landing/.open-next/nested"), "init", "--quiet");
+  writeFileSync(join(wt, "apps/academorix/landing/public/i18n/en.json"), '{"planted": true}\n');
+  writeFileSync(join(wt, "apps/academorix/landing/wrangler.jsonc"), '{"planted": true}\n');
+  git(wt, "update-index", "--assume-unchanged", "apps/academorix/landing/wrangler.jsonc");
+  for (const rel of IGNORED) {
+    const r = spawnSync("git", ["check-ignore", "-q", "--", rel], { cwd: wt, env: gitEnv });
+    assert.equal(r.status, 0, `${rel} is ignored by the repository's rules`);
+  }
+  const untracked = spawnSync(
+    "git",
+    ["check-ignore", "-q", "--", "apps/academorix/landing/stray-untracked.txt"],
+    {
+      cwd: wt,
+      env: gitEnv,
+    },
+  );
+  assert.equal(untracked.status, 1, "the stray file is untracked, not ignored");
+}
+
+// Every way the deploy checkout differs from the commit sha: HEAD, a missing, extra or changed file, an empty
+// directory left behind, a marked index entry. An empty list is an exact checkout.
+function differencesFrom(sha) {
+  const wt = WT();
+  const problems = [];
+  if (git(wt, "rev-parse", "HEAD") !== sha) problems.push(`HEAD is not ${sha}`);
+  const tree = new Map();
+  for (const l of git(wt, "ls-tree", "-r", "--full-tree", sha).split("\n").filter(Boolean)) {
+    const [meta, path] = l.split("\t");
+    tree.set(path, meta.split(" ")[2]);
+  }
+  const onDisk = [];
+  const walk = (dir, rel) => {
+    for (const name of readdirSync(dir)) {
+      if (rel === "" && name === ".git") continue;
+      const p = join(dir, name);
+      const r = rel ? `${rel}/${name}` : name;
+      if (lstatSync(p).isDirectory()) {
+        const filesBefore = onDisk.length;
+        walk(p, r);
+        if (onDisk.length === filesBefore) problems.push(`directory with no tracked file: ${r}`);
+      } else onDisk.push(r);
+    }
+  };
+  walk(wt, "");
+  for (const r of onDisk) if (!tree.has(r)) problems.push(`not in ${sha}: ${r}`);
+  for (const r of tree.keys()) if (!onDisk.includes(r)) problems.push(`missing: ${r}`);
+  const present = [...tree.keys()].filter((r) => onDisk.includes(r));
+  const hashed = spawnSync("git", ["hash-object", "--stdin-paths"], {
+    cwd: wt,
+    env: gitEnv,
+    encoding: "utf8",
+    input: `${present.join("\n")}\n`,
+  });
+  assert.equal(hashed.status, 0, hashed.stderr);
+  hashed.stdout
+    .trim()
+    .split("\n")
+    .forEach((id, i) => {
+      if (id !== tree.get(present[i])) problems.push(`differs from ${sha}: ${present[i]}`);
+    });
+  for (const l of git(wt, "ls-files", "-v").split("\n"))
+    if (!l.startsWith("H ")) problems.push(`marked index entry: ${l}`);
+  return problems;
+}
+const plantedLeft = () =>
+  PLANTED_FILES.map(([rel]) => rel).filter((rel) => existsSync(join(WT(), rel)));
+
+test("the checkout leaves no ignored file behind: .env.production.local, other .env*, build output, node_modules", () => {
+  setup();
+  assert.equal(run({ target: "sites", dry: true }).rc, 0, "the checkout exists");
+  for (const sha of [sha2, sha1]) {
+    plantLeftovers();
+    assert.ok(existsSync(join(WT(), "apps/academorix/landing/.env.production.local")));
+    const r = run({ sha, target: "sites", dry: true });
+    assert.equal(r.rc, 0, r.out);
+    assert.deepEqual(plantedLeft(), [], "every planted file is gone");
+    assert.equal(existsSync(join(WT(), "apps/academorix/landing/.env.production.local")), false);
+    assert.equal(existsSync(join(WT(), "apps/academorix/console/.env.production")), false);
+    assert.equal(
+      existsSync(join(WT(), "node_modules")),
+      false,
+      "node_modules is not kept: the install relinks it",
+    );
+    assert.equal(existsSync(join(WT(), "apps/academorix/landing/node_modules")), false);
+    assert.equal(
+      existsSync(join(WT(), "apps/academorix/landing/.open-next")),
+      false,
+      "the nested repository is gone too",
+    );
+    assert.deepEqual(differencesFrom(sha), [], "tracked files and HEAD are exactly the sha");
+    assert.ok(r.lines.includes(CHECKOUT_LINE("staging", sha)), r.out);
+    noValueIn(r.out + r.log, "the run's output or log", [PLANTED_VALUE]);
+  }
+});
+
+test("a real run: the install and every step find the checkout already clean, and no planted value reaches a log", () => {
+  setup();
+  assert.equal(run({ target: "sites", dry: true }).rc, 0);
+  plantLeftovers();
+  const r = run({ env: "prod", target: "all" });
+  assert.equal(r.rc, 0, r.out);
+  assert.match(r.leftover, /^wt-frontends pnpm install leftovers: none$/m, r.leftover);
+  const seen = r.leftover.split("\n").filter(Boolean);
+  assert.ok(seen.length > 1, r.leftover);
+  for (const l of seen) assert.match(l, / leftovers: none$/, l);
+  assert.deepEqual(r.lines.slice(0, 2), [
+    `frontends[prod] plan ${sha1} target=all secrets=infisical (PRODUCTION UNTESTED LAUNCH, rollback fc4ede79)`,
+    CHECKOUT_LINE("prod"),
+  ]);
+  assert.deepEqual(differencesFrom(sha1), []);
+  noValueIn(r.out + r.log + r.calls + r.callEnv, "the run's output, log or commands", [
+    PLANTED_VALUE,
+  ]);
+});
+
+// The wrapper under test with one exact change; the change must be there.
+function mutant(name, edits) {
+  let text = readFileSync(wrapper, "utf8");
+  for (const [from, to] of edits) {
+    assert.equal(text.split(from).length, 2, `${name}: '${from}' is in the wrapper exactly once`);
+    text = text.replace(from, to);
+  }
+  const p = join(tmp, `mutant-${name}`);
+  writeFileSync(p, text);
+  chmodSync(p, 0o755);
+  return p;
+}
+const CLEAN = "clean --quiet -ffdx ||";
+const CLEAN_CMD = 'git -c "safe.directory=$HUB" -C "$clean_target" clean --quiet -ffdx ||';
+const UNMARK_AU =
+  '"${g[@]}" ls-files -z | "${g[@]}" update-index --no-assume-unchanged -z --stdin ||';
+const UNMARK_SW = '"${g[@]}" ls-files -z | "${g[@]}" update-index --no-skip-worktree -z --stdin ||';
+const NESTED_RM = 'rm -rf -- "$nested_git_path" || die "cannot remove a nested .git in $WT"';
+const NESTED_CHECK = '[ -z "$nested" ] || die';
+const VERIFY = '[ -z "$left" ] || die';
+const MARKS = "if printf '%s\\n' \"$marks\" | grep -qv '^H '; then";
+
+test("mutants of the clean step fail: without -x, without the second -f and the .git removal, the clean, the checks or the unmarking", () => {
+  setup();
+  const mutants = [
+    mutant("no-x", [[CLEAN, "clean --quiet -ffd ||"]]),
+    // The nested repository of plantLeftovers is in an untracked folder: the .git removal makes it plain files that
+    // `clean -fdx` takes, so the second -f is belt and braces; without both it stays.
+    mutant("one-f-no-nested-rm", [
+      [CLEAN, "clean --quiet -fdx ||"],
+      [NESTED_RM, "true"],
+    ]),
+    mutant("no-clean", [[CLEAN_CMD, "true ||"]]),
+    mutant("no-x-no-check", [
+      [CLEAN, "clean --quiet -ffd ||"],
+      [VERIFY, "true || die"],
+    ]),
+    mutant("no-unmark", [
+      [UNMARK_AU, "true ||"],
+      [UNMARK_SW, "true ||"],
+    ]),
+    mutant("no-unmark-no-check", [
+      [UNMARK_AU, "true ||"],
+      [UNMARK_SW, "true ||"],
+      [MARKS, "if false; then"],
+    ]),
+  ];
+  for (const m of mutants) {
+    assert.equal(run({ target: "sites", dry: true }).rc, 0, "the real wrapper resets the checkout");
+    plantLeftovers();
+    const r = run({ target: "sites", dry: true, wrapperPath: m });
+    const exact = r.rc === 0 && plantedLeft().length === 0 && differencesFrom(sha1).length === 0;
+    assert.equal(exact, false, `${m}: the clean-checkout test must fail (rc ${r.rc})`);
+  }
+  // The real wrapper passes the same test.
+  assert.equal(run({ target: "sites", dry: true }).rc, 0);
+  plantLeftovers();
+  const r = run({ target: "sites", dry: true });
+  assert.equal(
+    r.rc === 0 && plantedLeft().length === 0 && differencesFrom(sha1).length === 0,
+    true,
+    r.out,
+  );
+});
+
+test("a checkout that is not exact after the clean stops the run before any key, install or step", () => {
+  setup();
+  assert.equal(run({ target: "sites", dry: true }).rc, 0);
+  plantLeftovers();
+  // Without -x the ignored files stay: the wrapper's own check must refuse, naming no path's content.
+  const r = run({
+    target: "all",
+    wrapperPath: mutant("refuse-no-x", [[CLEAN, "clean --quiet -ffd ||"]]),
+  });
+  assert.equal(r.rc, 1, r.out);
+  assert.ok(
+    r.lines.some((l) =>
+      /^frontends\[staging\] REFUSED .*is not exactly [0-9a-f]{40} after the clean: \d+ path\(s\) left$/.test(
+        l,
+      ),
+    ),
+    r.out,
+  );
+  assert.equal(r.calls, "", "no Infisical call, no install, no step");
+  noValueIn(r.out + r.log, "the refusal", [PLANTED_VALUE]);
+});
+
+test("the clean runs only in the deploy checkout: a checkout inside another repository is refused, nothing cleaned", () => {
+  setup();
+  // An outer repository (its origin the hub) holds the state folder; the deploy checkout's .git is not a repository,
+  // so git would find the outer one. Without the guard the wrapper would check the sha out there and clean it.
+  const outer = join(tmp, "outer");
+  rmSync(outer, { recursive: true, force: true });
+  mkdirSync(join(outer, "state", "wt-frontends", ".git"), { recursive: true });
+  writeFileSync(join(outer, ".gitignore"), "*.local\nstate/\n");
+  writeFileSync(join(outer, "README"), "outer\n");
+  git(outer, "init", "--quiet");
+  git(outer, "add", "-A");
+  git(outer, "commit", "--quiet", "--no-gpg-sign", "-m", "outer");
+  git(outer, "remote", "add", "origin", paths.hub);
+  const outerHead = git(outer, "rev-parse", "HEAD");
+  writeFileSync(join(outer, "keep.local"), "an ignored file of the outer repository\n");
+  writeFileSync(join(outer, "state", ".lock"), "");
+  const src = readFileSync(wrapper, "utf8");
+  assert.equal(src.split(`STATE=${paths.state}\n`).length, 2);
+  const guarded = join(tmp, "wrapper-outer");
+  writeFileSync(guarded, src.replace(`STATE=${paths.state}\n`, `STATE=${join(outer, "state")}\n`));
+  chmodSync(guarded, 0o755);
+  const r = run({ target: "sites", dry: true, wrapperPath: guarded, state: join(outer, "state") });
+  assert.equal(r.rc, 1, r.out);
+  assert.ok(
+    r.lines.some((l) =>
+      /REFUSED .*wt-frontends is not the top level of its own checkout: nothing cleaned$/.test(l),
+    ),
+    r.out,
+  );
+  assert.ok(
+    existsSync(join(outer, "keep.local")),
+    "the outer repository's ignored file is still there",
+  );
+  assert.equal(
+    git(outer, "rev-parse", "HEAD"),
+    outerHead,
+    "the outer repository's HEAD did not move",
+  );
+  assert.equal(readFileSync(join(outer, "README"), "utf8"), "outer\n");
+});
+
+test("a caller's GIT_* settings never steer the checkout, even when it skipped the empty-environment restart", () => {
+  setup();
+  const decoy = join(tmp, "decoy-index");
+  rmSync(decoy, { force: true });
+  assert.equal(run({ target: "sites", dry: true }).rc, 0);
+  plantLeftovers();
+  const r = run({
+    target: "sites",
+    dry: true,
+    callerEnv: { FE_CLEAN: "1", GIT_INDEX_FILE: decoy, GIT_CEILING_DIRECTORIES: tmp },
+  });
+  assert.equal(r.rc, 0, r.out);
+  assert.equal(existsSync(decoy), false, "git used the checkout's own index");
+  assert.deepEqual(plantedLeft(), []);
+  assert.deepEqual(differencesFrom(sha1), []);
+});
+
+// A nested .git in two tracked folders: a whole repository in apps/academorix/landing whose config runs a command on any git status
+// there (core.fsmonitor), and a "gitdir:" file in apps/academorix/console naming a repository outside the checkout. git never
+// lists, cleans or reports either. Proves both folders are repositories of their own before the run.
+function plantNestedGit() {
+  const wt = WT();
+  const fsmonitorRan = join(tmp, "fsmonitor-ran");
+  rmSync(fsmonitorRan, { force: true });
+  const hook = join(tmp, "fsmonitor-hook.sh");
+  writeFileSync(hook, `#!/bin/sh\ntouch ${fsmonitorRan}\n`);
+  chmodSync(hook, 0o755);
+  rmSync(join(wt, "apps/academorix/landing/.git"), { recursive: true, force: true });
+  git(join(wt, "apps/academorix/landing"), "init", "--quiet");
+  git(join(wt, "apps/academorix/landing"), "config", "core.fsmonitor", hook);
+  const foreign = join(tmp, "foreign-repo");
+  rmSync(foreign, { recursive: true, force: true });
+  mkdirSync(foreign);
+  git(foreign, "init", "--quiet");
+  writeFileSync(join(wt, "apps/academorix/console/.git"), `gitdir: ${join(foreign, ".git")}\n`);
+  for (const app of [LANDING, CONSOLE])
+    assert.equal(
+      realpathSync(git(join(wt, app), "rev-parse", "--show-toplevel")),
+      realpathSync(join(wt, app)),
+      `${app} is a repository of its own before the run`,
+    );
+  return { fsmonitorRan, foreign };
+}
+const nestedGitLeft = () =>
+  ["apps/academorix/landing/.git", "apps/academorix/console/.git"].filter((rel) => {
+    try {
+      lstatSync(join(WT(), rel));
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
+test("a nested .git in a tracked folder (a repository or a gitdir file) is removed, which no git clean does", () => {
+  setup();
+  assert.equal(run({ target: "sites", dry: true }).rc, 0);
+  for (const sha of [sha2, sha1]) {
+    const { fsmonitorRan, foreign } = plantNestedGit();
+    writeFileSync(
+      join(WT(), "apps/academorix/landing/.env.production.local"),
+      `NEXT_PUBLIC_GA_ID=${PLANTED_VALUE}\n`,
+    );
+    const r = run({ sha, target: "sites", dry: true });
+    assert.equal(r.rc, 0, r.out);
+    assert.deepEqual(nestedGitLeft(), [], "both nested .git paths are gone");
+    assert.equal(existsSync(join(WT(), "apps/academorix/landing/.env.production.local")), false);
+    for (const app of [LANDING, CONSOLE])
+      assert.equal(
+        realpathSync(git(join(WT(), app), "rev-parse", "--show-toplevel")),
+        realpathSync(WT()),
+        `${app} belongs to the deploy checkout again`,
+      );
+    assert.ok(
+      existsSync(join(foreign, ".git", "HEAD")),
+      "the repository a gitdir file named is untouched",
+    );
+    assert.equal(existsSync(fsmonitorRan), false, "no command of the planted config ran");
+    assert.deepEqual(differencesFrom(sha), []);
+    assert.ok(r.lines.includes(CHECKOUT_LINE("staging", sha)), r.out);
+    noValueIn(r.out + r.log, "the run's output or log", [PLANTED_VALUE, foreign]);
+  }
+});
+
+test("mutants of the nested .git step fail: without the removal the run is refused, without the check too it is not exact", () => {
+  setup();
+  // Without the removal, the check after the clean refuses before any key, install or step, by a count only.
+  assert.equal(run({ target: "sites", dry: true }).rc, 0);
+  const { foreign } = plantNestedGit();
+  const noRemoval = run({
+    target: "all",
+    wrapperPath: mutant("no-nested-rm", [[NESTED_RM, "true"]]),
+  });
+  assert.equal(noRemoval.rc, 1, noRemoval.out);
+  assert.ok(
+    noRemoval.lines.some((l) =>
+      /^frontends\[staging\] REFUSED .*wt-frontends holds 2 nested \.git path\(s\) after the clean$/.test(
+        l,
+      ),
+    ),
+    noRemoval.out,
+  );
+  assert.equal(noRemoval.calls, "", "no Infisical call, no install, no step");
+  noValueIn(noRemoval.out + noRemoval.log, "the refusal", [foreign]);
+  // Without the removal and the check, the run passes with the nested .git still there: the test above fails.
+  const r = run({
+    target: "sites",
+    dry: true,
+    wrapperPath: mutant("no-nested-rm-no-check", [
+      [NESTED_RM, "true"],
+      [NESTED_CHECK, "true || die"],
+    ]),
+  });
+  assert.equal(r.rc, 0, r.out);
+  assert.deepEqual(nestedGitLeft(), [
+    "apps/academorix/landing/.git",
+    "apps/academorix/console/.git",
+  ]);
+  assert.notDeepEqual(differencesFrom(sha1), []);
+  // The real wrapper clears what the mutants left.
+  assert.equal(run({ target: "sites", dry: true }).rc, 0);
+  assert.deepEqual(nestedGitLeft(), []);
+});
+
+// A changed tracked file hidden behind skip-worktree, a deleted one behind skip-worktree and a changed one behind
+// assume-unchanged.
+function plantMarks() {
+  const wt = WT();
+  writeFileSync(
+    join(wt, "apps/academorix/landing/wrangler.jsonc"),
+    '{"planted": "skip-worktree"}\n',
+  );
+  git(wt, "update-index", "--skip-worktree", "apps/academorix/landing/wrangler.jsonc");
+  rmSync(join(wt, "apps/academorix/docs/wrangler.jsonc"));
+  git(wt, "update-index", "--skip-worktree", "apps/academorix/docs/wrangler.jsonc");
+  writeFileSync(
+    join(wt, "apps/academorix/console/wrangler.jsonc"),
+    '{"planted": "assume-unchanged"}\n',
+  );
+  git(wt, "update-index", "--assume-unchanged", "apps/academorix/console/wrangler.jsonc");
+  const marks = git(wt, "ls-files", "-v");
+  assert.match(marks, /^S apps\/academorix\/landing\/wrangler\.jsonc$/m);
+  assert.match(marks, /^S apps\/academorix\/docs\/wrangler\.jsonc$/m);
+  assert.match(marks, /^h apps\/academorix\/console\/wrangler\.jsonc$/m);
+}
+
+test("skip-worktree and assume-unchanged marks are both cleared, run after run (one update-index call per mark)", () => {
+  setup();
+  assert.equal(run({ target: "sites", dry: true }).rc, 0);
+  for (const sha of [sha2, sha1, sha1]) {
+    plantMarks();
+    const r = run({ sha, target: "sites", dry: true });
+    assert.equal(r.rc, 0, r.out);
+    assert.deepEqual(
+      differencesFrom(sha),
+      [],
+      "no mark left, every tracked file exactly the sha's",
+    );
+    assert.ok(r.lines.includes(CHECKOUT_LINE("staging", sha)), r.out);
+  }
+  // Both options in one call (git clears only assume-unchanged then): the skip-worktree marks stay, the run is refused.
+  plantMarks();
+  const r = run({
+    target: "all",
+    wrapperPath: mutant("one-unmark-call", [
+      [
+        UNMARK_AU,
+        '"${g[@]}" ls-files -z | "${g[@]}" update-index --no-assume-unchanged --no-skip-worktree -z --stdin ||',
+      ],
+      [UNMARK_SW, "true ||"],
+    ]),
+  });
+  assert.equal(r.rc, 1, r.out);
+  assert.ok(
+    r.lines.some((l) =>
+      /REFUSED .*wt-frontends has marked index entries after the checkout$/.test(l),
+    ),
+    r.out,
+  );
+  assert.equal(r.calls, "", "no Infisical call, no install, no step");
+  // The real wrapper recovers the checkout on its next run, with no hand repair.
+  const next = run({ target: "sites", dry: true });
+  assert.equal(next.rc, 0, next.out);
+  assert.deepEqual(differencesFrom(sha1), []);
+});
+
+test("a deploy checkout that links to a folder elsewhere is refused before anything touches that folder", () => {
+  setup();
+  // A clone of the hub outside the state folder, at sha1, with an ignored file and a changed tracked file of its own.
+  const elsewhere = join(tmp, "elsewhere-clone");
+  rmSync(elsewhere, { recursive: true, force: true });
+  git(tmp, "clone", "--quiet", "--no-checkout", paths.hub, elsewhere);
+  git(elsewhere, "checkout", "--quiet", "--detach", sha1);
+  writeFileSync(
+    join(elsewhere, "apps/academorix/landing/.env.production.local"),
+    `NEXT_PUBLIC_GA_ID=${PLANTED_VALUE}\n`,
+  );
+  writeFileSync(join(elsewhere, "apps/academorix/landing/wrangler.jsonc"), '{"elsewhere": true}\n');
+  const headBefore = git(elsewhere, "rev-parse", "HEAD");
+  // A state folder whose wt-frontends is a link to that clone.
+  const linked = join(tmp, "state-linked");
+  rmSync(linked, { recursive: true, force: true });
+  mkdirSync(linked);
+  writeFileSync(join(linked, ".lock"), "");
+  symlinkSync(elsewhere, join(linked, "wt-frontends"));
+  const src = readFileSync(wrapper, "utf8");
+  assert.equal(src.split(`STATE=${paths.state}\n`).length, 2);
+  const forState = (text, name) => {
+    const p = join(tmp, name);
+    writeFileSync(p, text.replace(`STATE=${paths.state}\n`, `STATE=${linked}\n`));
+    chmodSync(p, 0o755);
+    return p;
+  };
+  const untouched = () =>
+    existsSync(join(elsewhere, "apps/academorix/landing/.env.production.local")) &&
+    readFileSync(join(elsewhere, "apps/academorix/landing/wrangler.jsonc"), "utf8") ===
+      '{"elsewhere": true}\n' &&
+    git(elsewhere, "rev-parse", "HEAD") === headBefore &&
+    !existsSync(join(elsewhere, ".git", "FETCH_HEAD"));
+  const refusal = new RegExp(
+    `REFUSED refusing to clean '${realpathSync(elsewhere)}': not ${realpathSync(linked)}/wt-frontends$`,
+  );
+
+  const r = run({
+    sha: sha2,
+    target: "all",
+    wrapperPath: forState(src, "wrapper-linked"),
+    state: linked,
+  });
+  assert.equal(r.rc, 1, r.out);
+  assert.ok(
+    r.lines.some((l) => refusal.test(l)),
+    r.out,
+  );
+  assert.equal(r.calls, "", "no Infisical call, no install, no step");
+  assert.equal(untouched(), true, "no fetch, checkout or clean in the folder the link names");
+
+  // Mutants: without the path check before the clone and fetch, the case guard of the clean still refuses and keeps
+  // the planted file, but the folder was fetched and force-checked-out first; with the guard's refusal turned into a
+  // clean as well, the planted file is gone. Both fail the test above.
+  const early = [
+    ['[ "$clean_target" = "$state_real/wt-frontends" ] ||\n      die', "true ||\n      die"],
+    ['[ "$clean_target" = "$state_real/wt-frontends" ] ||\n    die', "true ||\n    die"],
+  ];
+  const noEarly = run({
+    sha: sha2,
+    target: "sites",
+    dry: true,
+    wrapperPath: forState(
+      readFileSync(mutant("linked-no-early-check", early), "utf8"),
+      "wrapper-linked-no-early",
+    ),
+    state: linked,
+  });
+  assert.equal(noEarly.rc, 1, noEarly.out);
+  assert.ok(
+    noEarly.lines.some((l) => refusal.test(l)),
+    "the case guard of the clean refuses on its own",
+  );
+  assert.ok(
+    existsSync(join(elsewhere, "apps/academorix/landing/.env.production.local")),
+    "the case guard cleaned nothing",
+  );
+  assert.equal(
+    untouched(),
+    false,
+    "without the early check the folder was fetched and checked out",
+  );
+  const cleanAnyway = run({
+    sha: sha2,
+    target: "sites",
+    dry: true,
+    wrapperPath: forState(
+      readFileSync(
+        mutant("linked-clean-anyway", [
+          ...early,
+          [
+            `*) die "refusing to clean '\${clean_target}': not $state_real/wt-frontends" ;;`,
+            '*) git -c "safe.directory=$HUB" -C "$clean_target" clean --quiet -ffdx ;;',
+          ],
+        ]),
+        "utf8",
+      ),
+      "wrapper-linked-clean-anyway",
+    ),
+    state: linked,
+  });
+  assert.equal(
+    existsSync(join(elsewhere, "apps/academorix/landing/.env.production.local")),
+    false,
+    cleanAnyway.out,
+  );
+});
+
+test("the clean step as written: -ffdx with no exclusion, guarded by the exact checkout path, checked after", () => {
+  const code = wrapperCode();
+  assert.equal(code.split(CLEAN).length, 2, "one clean, with -ffdx");
+  assert.doesNotMatch(
+    code,
+    /\bclean\b[^\n]*(\s-e\b|--exclude)/,
+    "nothing is excluded from the clean",
+  );
+  assert.doesNotMatch(code, /\bclean --quiet -fd\b(?!x)/);
+  assert.match(
+    code,
+    /"\$state_real"\/wt-frontends\) git -c "safe\.directory=\$HUB" -C "\$clean_target" clean --quiet -ffdx/,
+  );
+  assert.match(code, /status --porcelain --ignored=matching --untracked-files=all/);
+  // One update-index call per mark (both options in one call clear only assume-unchanged).
+  assert.equal(code.split(UNMARK_AU).length, 2);
+  assert.equal(code.split(UNMARK_SW).length, 2);
+  assert.doesNotMatch(
+    code,
+    /--no-assume-unchanged --no-skip-worktree|--no-skip-worktree --no-assume-unchanged/,
+  );
+  // Nested .git: removed only under the exact checkout path, and checked for after the clean.
+  assert.match(code, /"\$state_real"\/wt-frontends\/\?\*\/\.git\) rm -rf -- "\$nested_git_path"/);
+  assert.equal(code.split(NESTED_CHECK).length, 2);
+  // Called by every path that checks out: the dry run, seed and the deploy targets; each before the keys are read.
+  const lines = code.split("\n").map((l) => l.trim());
+  assert.equal(lines.filter((l) => l === "checkout_sha").length, 3);
+});
+
 // --- real runs ----------------------------------------------------------------------------------------------------
 
 test("staging edge: keys from Infisical, then bindings check, deploy, route check-only and the real route run", () => {
@@ -547,6 +1182,7 @@ test("staging edge: keys from Infisical, then bindings check, deploy, route chec
   assert.equal(r.rc, 0, r.out);
   assert.deepEqual(r.lines, [
     `frontends[staging] plan ${sha1} target=edge secrets=infisical (UNTESTED LAUNCH, staging)`,
+    CHECKOUT_LINE("staging"),
     STAGING_KEYS,
     "frontends[staging] install all",
     "frontends[staging] edge wrangler deploy (staging)",
@@ -582,6 +1218,7 @@ test("production edge: a deploy with ZERO route commands, through the same keys 
   assert.equal(r.rc, 0, r.out);
   assert.deepEqual(r.lines, [
     `frontends[prod] plan ${sha1} target=edge secrets=infisical (PRODUCTION UNTESTED LAUNCH, rollback fc4ede79)`,
+    CHECKOUT_LINE("prod"),
     PROD_KEYS,
     PROD_NOTE,
     "frontends[prod] install all",
@@ -609,6 +1246,7 @@ test("staging everything: all, sites, then the edge; Oversight before it; public
   assert.equal(r.rc, 0, r.out);
   assert.deepEqual(r.lines, [
     `frontends[staging] plan ${sha1} target=everything secrets=infisical (UNTESTED LAUNCH, staging)`,
+    CHECKOUT_LINE("staging"),
     STAGING_KEYS,
     "frontends[staging] install all",
     "frontends[staging] deploy-frontends staging all",
@@ -659,6 +1297,7 @@ test("production all: no oversight, no edge, no route step of the edge", () => {
   assert.equal(r.rc, 0, r.out);
   assert.deepEqual(r.lines, [
     `frontends[prod] plan ${sha1} target=all secrets=infisical (PRODUCTION UNTESTED LAUNCH, rollback fc4ede79)`,
+    CHECKOUT_LINE("prod"),
     PROD_KEYS,
     PROD_NOTE,
     "frontends[prod] install all",
@@ -846,6 +1485,7 @@ test("seed, staging only: no install; SEED_KEY and SEED_API_URL from the folder,
   assert.equal(r.rc, 0, r.out);
   assert.deepEqual(r.lines, [
     `frontends[staging] plan ${sha1} target=seed secrets=infisical (UNTESTED LAUNCH, staging)`,
+    CHECKOUT_LINE("staging"),
     "frontends[staging] keys from Infisical staging:/box/deploy (box deploy identity; names only): SEED_KEY SEED_API_URL",
     "frontends[staging] seed-env.sh staging (POST /ops/seed-demo, key on stdin only)",
     "frontends[staging] seed end rc=0",
@@ -1039,6 +1679,7 @@ test("deploy split: production edge-maintenance deploys academorix-edge alone, w
   assert.equal(r.rc, 0, r.out);
   assert.deepEqual(r.lines, [
     `frontends[prod] plan ${sha1} target=edge-maintenance secrets=infisical (PRODUCTION UNTESTED LAUNCH, rollback fc4ede79)`,
+    CHECKOUT_LINE("prod"),
     PROD_KEYS,
     PROD_NOTE,
     "frontends[prod] install all",

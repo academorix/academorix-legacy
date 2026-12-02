@@ -103,7 +103,7 @@ test("no placeholder is left", () => {
 test("each environment has its own public Turnstile site key", () => {
   const prod = config.vars.TURNSTILE_SITE_KEY;
   const staging = config.env.staging.vars.TURNSTILE_SITE_KEY;
-  for (const key of [prod, staging]) assert.match(key, /^0x4[A-Za-z0-9_-]{20,}$/);
+  for (const key of [prod, staging]) assert.match(key ?? "", /^0x4[A-Za-z0-9_-]{20,}$/);
   assert.notEqual(prod, staging);
 });
 

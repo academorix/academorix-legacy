@@ -30,6 +30,7 @@ import { copyChain, noticeHideOn, sourcePhotoRow } from "./notice-holds";
 import { copyRefusedForNotice, copySourceOf, familyVisibleTarget } from "./notice-hold";
 import { getOrm } from "../../../database/orm";
 import { sha256Of } from "../functions/reuse.function";
+import { assertCareCopiesOpen } from "./scan.action";
 import { hashRecordingAllowed } from "./staff-photo-hash";
 import { refuseStaffPhotoCopy, refuseStaffPhotoCopyRow } from "./staff-photo-hashes";
 import {
@@ -595,6 +596,8 @@ export const copyLibraryMedia = api(
               "files_media_staff_photo_notice_pending",
               "This photo can't go where families see it until the staff member in it acknowledges the photo notice.",
             );
+          // Care-files writes refused by the flag (ACA-3142): no copy.
+          await assertCareCopiesOpen();
           const bytes = Buffer.from(await careFiles.download(variantKey(src.objectKey, variant)));
           const mime = variantMime(variant);
           // ACA-683 #8d d3: what the copy carries is compared with the staff photos like an
@@ -1072,6 +1075,8 @@ export const copyShowcaseOutput = api(
           "files_media_cannot_be_used_here",
           "Only pictures go to the academy community.",
         );
+      // Care-files writes refused by the flag (ACA-3142): no copy.
+      await assertCareCopiesOpen();
       const bytes = Buffer.from(await careFiles.download(src.objectKey));
       const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const newId = newPublicId("file");

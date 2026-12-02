@@ -1137,6 +1137,27 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Care-files writes refused where no malware scanner runs (ACA-3142, CTO ruling 2 Dec;
+   * `services/platform/files/src/modules/files/actions/scan.action.ts`, `careUploadGate`). ON refuses
+   * every write of new content into the private `care-files` bucket (an upload link, the bytes, a
+   * completed upload, a generated file, a reuse or media copy, a staff photo copy) with
+   * `files_scanning_unavailable`, before any row, link or object exists. Read per request by files.
+   * OFF by default everywhere, so Encore Cloud is unchanged (a read that fails is open there, whose
+   * scanner gate already fails closed). On a self-hosted environment the files service's self-host
+   * guard behaves as if it were ON whatever it says (OFF or unreadable refuses too, and the boot
+   * check logs an error naming this key), so a production self-host never depends on a runbook step
+   * to turn it on; a staging self-host follows it only with
+   * `ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER=staging` in its `.env`. Global only.
+   */
+  "files.careFiles.requireScanner": {
+    label: "Refuse care-file uploads where no malware scanner runs (self-host)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The safeguarding minimum of document types and incident kinds (ACA-2708, carried from ACA-1938;
    * `services/academorix/people/src/modules/athletes/actions/document-type-gate.ts`, `services/care/safety/src/modules/safety/listeners/incident-kind-gate.ts`).
    * With it on: an academy's `documents.hiddenTypes` can no longer hide the medical form, the photo

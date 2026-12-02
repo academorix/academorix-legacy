@@ -8263,7 +8263,7 @@
     "Safety and privacy": "الأمان والخصوصية",
     "Credits": "النقاط",
     "Message text": "نص الرسائل",
-    "Every plan. Starter has {{plan:starter.ai_credits}} credits a month, Pro {{plan:pro.ai_credits}}, Business {{plan:business.ai_credits}} and Enterprise {{plan:enterprise.ai_credits}}. Unused credits don't roll over, and extra packs can be bought.": "كل الخطط. في خطة البداية {{plan:starter.ai_credits}} نقطة شهرياً، وفي الاحترافية {{plan:pro.ai_credits}}، وفي الأعمال {{plan:business.ai_credits}}، وفي المؤسسات {{plan:enterprise.ai_credits}}. والنقاط غير المستخدمة لا تُرحَّل، ويمكن شراء باقات إضافية.",
+    "Every plan. Starter has {{plan:starter.ai_credits}} credits a month, Pro {{plan:pro.ai_credits}}, Business {{plan:business.ai_credits}} and Enterprise {{plan:enterprise.ai_credits}}. Unused credits don't roll over, and extra packs can be bought.": "كل الخطط. في خطة Starter {{plan:starter.ai_credits}} نقطة شهرياً، وفي Pro {{plan:pro.ai_credits}}، وفي Business {{plan:business.ai_credits}}، وفي Enterprise {{plan:enterprise.ai_credits}}. والنقاط غير المستخدمة لا تُرحَّل، ويمكن شراء باقات إضافية.",
     "Extra packs: {{plan:pack.sidekick_500.units}} credits for {{price:pack.sidekick_500}}, {{plan:pack.sidekick_2000.units}} for {{price:pack.sidekick_2000}}, {{plan:pack.sidekick_10000.units}} for {{price:pack.sidekick_10000}}": "باقات إضافية: {{plan:pack.sidekick_500.units}} نقطة مقابل {{price:pack.sidekick_500}}، {{plan:pack.sidekick_2000.units}} مقابل {{price:pack.sidekick_2000}}، {{plan:pack.sidekick_10000.units}} مقابل {{price:pack.sidekick_10000}}",
     "{{price:plan.starter.month}}": "{{price:plan.starter.month}}",
     "{{price:plan.pro.month}}": "{{price:plan.pro.month}}",

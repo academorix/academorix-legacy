@@ -154,7 +154,7 @@ export const STRINGS: Record<string, string> = {
   Credits: "النقاط",
   "Message text": "نص الرسائل",
   // Computed from the price book, like the document.
-  [AI_PLANS_ANSWER]: `كل الخطط. في خطة البداية ${credits("starter")} نقطة شهرياً، وفي الاحترافية ${credits("pro")}، وفي الأعمال ${credits("business")}، وفي المؤسسات ${credits("enterprise")}. والنقاط غير المستخدمة لا تُرحَّل، ويمكن شراء باقات إضافية.`,
+  [AI_PLANS_ANSWER]: `كل الخطط. في خطة ${plan("starter")} ${credits("starter")} نقطة شهرياً، وفي ${plan("pro")} ${credits("pro")}، وفي ${plan("business")} ${credits("business")}، وفي ${plan("enterprise")} ${credits("enterprise")}. والنقاط غير المستخدمة لا تُرحَّل، ويمكن شراء باقات إضافية.`,
   [`Extra packs: ${enPacks}`]: `باقات إضافية: ${SIDEKICK_PACK_IDS.map((id, i) => (i === 0 ? `${packSize(id)} نقطة مقابل ${packPrice(id)}` : `${packSize(id)} مقابل ${packPrice(id)}`)).join("، ")}`,
   ...Object.fromEntries(
     ACADEMY_PLAN_IDS.map((p) => [

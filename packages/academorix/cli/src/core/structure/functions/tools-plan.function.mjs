@@ -61,7 +61,7 @@ export function kindOf(path) {
   if (ext === ".md") return "doc";
   if (!CODE.has(ext) && ext !== "") return "data";
   if (
-    /\/lib\/|\/checks\/|^tools\/runway\/src\/|^tools\/bots\/linear-bridge\/(?!cli\.)|^tools\/scripts\/codemods\/(rules|conversions|to-declaration|move-plans)\/|^tools\/ci\/runway-lib\.mjs$/.test(
+    /\/lib\/|\/checks\/|^tools\/runway\/src\/|^tools\/bots\/linear-bridge\/(?!cli\.)|^tools\/scripts\/codemods\/(rules|conversions|move-plans)\/|^tools\/ci\/runway-lib\.mjs$/.test(
       path,
     )
   )

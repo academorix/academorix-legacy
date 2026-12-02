@@ -111,7 +111,6 @@ export const rootScripts = {
   "structure:inventory": "structure inventory",
   tidy: "structure tidy",
   "new:package": "new package",
-  "codemod:to-declaration": "codemod to-declaration",
   // ci, release, hooks, mobile, e2e, bots
   "ci:local": "ci local",
   changeset: "release changeset",
@@ -137,7 +136,6 @@ export const rootScripts = {
   "residency:list:test": "test gen",
   "api:catalogue:test": "test api",
   "api:compat:test": "test api",
-  "codemod:to-declaration:test": "test codemod",
   "flags:expiry:test": "test check",
   "ids:types:test": "test gen",
   "measures:test": "test gen",

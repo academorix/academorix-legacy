@@ -126,7 +126,7 @@ export interface PricingEstimatorLand {
   };
   /** Add-ons switched on when the page opens (ids of `addOns.items`). */
   initialAddOns?: string[];
-  /** The result's rows: "Extra athletes", "VAT", "None charged", "A month, no VAT charged". */
+  /** The result's rows: "Extra athletes", "VAT", "None charged", "A month, excluding VAT". */
   extraAthletes?: string;
   vat?: string;
   vatValue?: string;
@@ -281,7 +281,7 @@ export interface PricingBestPriceSection extends SectionBase {
   example: {
     /** "An example month on Pro". */
     title: string;
-    /** Beside the title: "No VAT charged". */
+    /** Beside the title: "Prices exclude VAT". */
     note?: string;
     rows: { label: string; value: string; strong?: boolean }[];
     /** Under the rows. */
@@ -347,7 +347,7 @@ export interface PricingHeroPicker {
   bill: {
     /** "Bill preview". */
     title: string;
-    /** "{billing}, {currency}, no VAT charged". */
+    /** "{billing}, {currency}, excluding VAT". */
     sub: string;
     /** "{plan} plan". */
     planLine: string;
@@ -386,7 +386,7 @@ export interface PricingFoundingSection extends SectionBase {
     price: string;
     /** Beside it: "months free". */
     perMonth: string;
-    /** "Then {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice. No VAT charged." */
+    /** "Then {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice. Prices exclude VAT." */
     note: string;
     rows: { label: string; value: string }[];
   };

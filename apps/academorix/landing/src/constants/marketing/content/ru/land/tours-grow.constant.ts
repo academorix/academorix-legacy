@@ -182,8 +182,8 @@ export const STRINGS: Record<string, string> = {
   "See your academy online": "Посмотрите свою академию в сети",
   "We show you your own site, built from a practice academy set up with your sports and branches.":
     "Мы покажем ваш сайт, собранный в учебной академии с вашими видами спорта и филиалами.",
-  "The trial needs no card. No VAT on Academorix prices.":
-    "Для пробного периода карта не нужна. НДС с цен Academorix не взимается.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "Для пробного периода карта не нужна. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "Stop messaging families who never said yes": "Хватит писать семьям, которые не соглашались",
   "Campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
     "Рассылки по почте, push, СМС и в приложении только опекунам и взрослым спортсменам, которые согласились, и никогда детям: каждое «да» и «нет» хранится в журнале, а согласие проверяется дважды.",
@@ -691,8 +691,8 @@ export const STRINGS: Record<string, string> = {
   "Never metered, never counted against a plan": "Никогда не измеряются и не учитываются в тарифе",
   Free: "Бесплатно",
   "Your provider bills you for its own service": "Поставщик выставляет вам счёт за свой сервис",
-  "Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
-    "Цены указаны в месяц в дирхамах, если в строке не сказано иначе. НДС на цены Academorix не начисляется. Свой домен стоит {{price:addon.own_domain.starter}} в месяц на Starter и входит в Pro, Business и Enterprise.",
+  "Prices are a month in AED unless a row says otherwise. Prices exclude VAT; VAT is added where the law requires it. Own domain is {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
+    "Цены указаны в месяц в дирхамах, если в строке не сказано иначе. Цены указаны без НДС; НДС добавляется там, где этого требует закон. Свой домен стоит {{price:addon.own_domain.starter}} в месяц на Starter и входит в Pro, Business и Enterprise.",
   "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.":
     "«Входит» значит, что это часть тарифа. «Скоро» значит, что оно спроектировано и оценено и включится в Apps, когда выйдет.",
   "Included means it is part of the plan.": "«Входит» значит, что это часть тарифа.",
@@ -1184,10 +1184,10 @@ export const STRINGS: Record<string, string> = {
     "Новая продажа на кассе Downtown: матчевые шорты и бутылка для воды по цене для участников, через терминал или в следующий счёт",
   "Price and first version": "Цена и первая версия",
   "An add-on, priced plainly": "Дополнение с понятной ценой",
-  "Shop comes after launch as an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
-    "Shop появится после запуска как дополнение в магазине Apps. НДС на цены Academorix не начисляется. Платежи семей идут через Academorix Pay, как и оплата занятий.",
-  "Shop is an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
-    "Shop — дополнение в магазине Apps. НДС на цены Academorix не начисляется. Платежи семей идут через Academorix Pay, как и оплата занятий.",
+  "Shop comes after launch as an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.":
+    "Shop появится после запуска как дополнение в магазине Apps. Цены указаны без НДС; НДС добавляется там, где этого требует закон. Платежи семей идут через Academorix Pay, как и оплата занятий.",
+  "Shop is an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.":
+    "Shop — дополнение в магазине Apps. Цены указаны без НДС; НДС добавляется там, где этого требует закон. Платежи семей идут через Academorix Pay, как и оплата занятий.",
   "An add-on.": "Дополнение.",
   "No extra charge": "Без доплаты",
   "No courier in the first version": "В первой версии нет курьера",

@@ -5,7 +5,9 @@
  * `assets/lang/parts.json` lists the parts, which keys belong to each (a prefix) and how many keys each language has in it.
  *
  * Every tool that needs "all the keys of a language" (the check, the readiness and tracker scripts) reads it here:
- * `readCatalogue` is the main file plus its parts.
+ * `readCatalogue` is the main file plus its parts, plus the words a module moved into its own locale namespace
+ * (ADR 0084 section 10.2, ACA-3070): each namespace the catalogue index lists with a `movedFrom` prefix, under its
+ * old dotted keys, so a move never changes a language's keys or its coverage numbers.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -37,8 +39,42 @@ export function readParts(pkgDir, lang) {
   return out;
 }
 
-/** The whole catalogue of a language: the main file and every part's keys. */
+/** The catalogue index `academorix gen contributions` writes (ADR 0084 section 10.2), repo-relative. */
+export const LOCALE_INDEX = join(".generated", "registries", "locale-namespaces.json");
+
+/** The leaves of a namespace file, nested by path: `{ "a.b": "message" }`, each under `prefix.`. */
+export function flattenNamespace(value, prefix, out = {}) {
+  if (value && typeof value === "object" && !Array.isArray(value))
+    for (const k of Object.keys(value)) flattenNamespace(value[k], `${prefix}.${k}`, out);
+  else out[prefix] = value;
+  return out;
+}
+
+/**
+ * One language's words that modules moved out of the shared catalogue: every namespace of the catalogue index
+ * with a `movedFrom` prefix, under its old dotted keys (`account` with `movedFrom: "auth.account"` gives
+ * `auth.account.<path>`). Empty when the index is absent (a copy of this package on its own).
+ */
+export function readModuleNamespaces(pkgDir, lang) {
+  const root = join(pkgDir, "..", "..", "..");
+  const index = join(root, LOCALE_INDEX);
+  if (!existsSync(index)) return {};
+  const out = {};
+  for (const n of JSON.parse(readFileSync(index, "utf8")).namespaces ?? []) {
+    const file = n.movedFrom ? n.locales?.[lang]?.path : null;
+    if (file)
+      flattenNamespace(JSON.parse(readFileSync(join(root, file), "utf8")), n.movedFrom, out);
+  }
+  return out;
+}
+
+/** The whole catalogue of a language: the main file, every part's keys and the module namespaces' moved keys. */
 export function readCatalogue(pkgDir, lang) {
   const main = JSON.parse(readFileSync(mainPath(pkgDir, lang), "utf8"));
-  return Object.assign({}, main, ...Object.values(readParts(pkgDir, lang)));
+  return Object.assign(
+    {},
+    main,
+    ...Object.values(readParts(pkgDir, lang)),
+    readModuleNamespaces(pkgDir, lang),
+  );
 }

@@ -159,8 +159,8 @@ export const STRINGS: Record<string, string> = {
   "Your tools, connected.": "أدواتك، مترابطة.",
   "Start the trial, connect Stripe and your own text and WhatsApp accounts, and add the rest as it arrives.":
     "ابدأ التجربة، واربط Stripe وحساباتك للرسائل النصية وWhatsApp، وأضف الباقي عند توفره.",
-  "The trial needs no card. No VAT is charged on Academorix prices.":
-    "التجربة لا تحتاج إلى بطاقة. لا تفرض ضريبة قيمة مضافة على أسعار أكاديموريكس.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "التجربة لا تحتاج إلى بطاقة. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "Stripe integration: Get paid by card, straight to your bank":
     "تكامل Stripe: استلم المدفوعات بالبطاقة مباشرة في حسابك البنكي",
   "Take card payments from families and get paid out to your bank. What it does with your data, how to connect it, and the questions academies ask.":
@@ -609,8 +609,8 @@ export const STRINGS: Record<string, string> = {
     "تدفع العائلات من هواتفها، وتحوّل Stripe رصيدك إلى بنكك وفق جدولها.",
   "Connecting Stripe is free on every plan and never metered. On each family card payment, Stripe takes its card processing fee and Academorix Pay keeps a small fee, lower on larger plans.":
     "ربط Stripe مجاني في كل الباقات ولا يُحتسب بالاستخدام. ومن كل دفعة بطاقة من عائلة تأخذ Stripe رسوم معالجة البطاقة ويحتفظ Academorix Pay برسوم صغيرة، أقل في الباقات الأكبر.",
-  "Both fees appear on your payout statement, each on its own line. No VAT is charged on Academorix prices.":
-    "تظهر الرسوم في كشف التحويل، كلٌّ في سطره. لا تُفرض ضريبة القيمة المضافة على أسعار أكاديموريكس.",
+  "Both fees appear on your payout statement, each on its own line. Prices exclude VAT; VAT is added where the law requires it.":
+    "تظهر الرسوم في كشف التحويل، كلٌّ في سطره. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "Connecting is free on every plan. Each card payment carries Stripe's processing fee and the Academorix Pay fee of your plan, shown above.":
     "الربط مجاني في كل الباقات. وتحمل كل دفعة بطاقة رسوم معالجة Stripe ورسوم Academorix Pay لباقتك، الموضحة أعلاه.",
   "Who is the seller?": "من هو البائع؟",
@@ -672,7 +672,8 @@ export const STRINGS: Record<string, string> = {
   "Pro or higher, when it opens": "الاحترافية أو أعلى، عند إطلاقه",
   "The Ads connector is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.":
     "موصّل الإعلانات غير معروض للبيع بعد، ولا نحتسب أي رسوم قبل إطلاقه. والروابط المتاحة اليوم موجودة في الدليل.",
-  "No VAT is charged on Academorix prices.": "لا تفرض ضريبة قيمة مضافة على أسعار أكاديموريكس.",
+  "Prices exclude VAT; VAT is added where the law requires it.":
+    "الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   // The integrations hub (ACA-2609, boards AppsStoreHub v94). Drafted MSA, in the native-review queue.
   "{count} connections": "الروابط: {count}",
   "Yes, and each connection says what it does with your data. Connect your own accounts inside the apps, free on every plan, and see what is live today and what is coming.":

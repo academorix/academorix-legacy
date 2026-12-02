@@ -120,12 +120,24 @@ export function policyFromSignInValues(
  * the stricter second factor; the shorter session, idle time and step-up window; records step-up
  * and "single sign-on required" when either says so; just-in-time accounts only when both do.
  * Invitations stay the realm's own.
+ *
+ * `floorSsoBinds` (ACA-2677 finding 1, CTO ruling 2 Dec 2026): the floor's single sign-on
+ * requirement (its `sso.required` and `sso` among its required methods) binds only a realm whose
+ * connection passed a test sign-in (`ssoFloorBinds`). An organization with no connection, or one
+ * not yet tested, keeps its own ways in under the floor; it sees a "finish setup" notice instead.
+ * Its own "single sign-on required" is untouched (tenancy refuses it before a tested connection).
  */
-export function tightenToFloor(policy: SignInPolicy, floor: SignInPolicy): SignInPolicy {
+export function tightenToFloor(
+  policy: SignInPolicy,
+  floor: SignInPolicy,
+  floorSsoBinds = true,
+): SignInPolicy {
   const both = policy.methods.allowed.filter((m) => floor.methods.allowed.includes(m));
   const allowed = both.length ? both : [...floor.methods.allowed];
   const own = policy.methods.required?.filter((m) => allowed.includes(m)) ?? [];
-  const floors = floor.methods.required?.filter((m) => allowed.includes(m)) ?? [];
+  const floors =
+    floor.methods.required?.filter((m) => allowed.includes(m) && (floorSsoBinds || m !== "sso")) ??
+    [];
   const meet = own.length && floors.length ? own.filter((m) => floors.includes(m)) : [];
   const required = meet.length ? meet : own.length ? own : floors;
   const absoluteHours = Math.min(policy.session.absoluteHours, floor.session.absoluteHours);
@@ -146,7 +158,8 @@ export function tightenToFloor(policy: SignInPolicy, floor: SignInPolicy): SignI
       forRecords: policy.stepUp.forRecords || floor.stepUp.forRecords,
     },
     sso: {
-      required: (policy.sso.required || floor.sso.required) && allowed.includes("sso"),
+      required:
+        (policy.sso.required || (floorSsoBinds && floor.sso.required)) && allowed.includes("sso"),
       jit: policy.sso.jit && floor.sso.jit,
     },
   };

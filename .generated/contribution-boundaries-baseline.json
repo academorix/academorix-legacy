@@ -1,8 +1,10 @@
 {
  "version": 1,
  "note": "ADR 0084 section 7: the allowed findings of `academorix check contribution-boundaries`, per rule, with their counts. A finding not listed, or a count above its line, fails; a count may only go down: --update-baseline rewrites this file in a commit that lowers a count.",
- "total": 660928,
+ "total": 660505,
  "rules": {
+  "ai-dpia": [],
+  "ai-never-line": [],
   "assistant-imports-domain": [
    {
     "path": "services/academorix/assistant/src/modules/agent/functions/ask-options.function.ts",
@@ -452,6 +454,382 @@
    {
     "path": "services/academorix/assistant/src/modules/workflows/actions/term-reports.action.ts",
     "detail": "~encore/clients",
+    "count": 1
+   }
+  ],
+  "central-list": [
+   {
+    "path": "apps/academorix/console/src/app/router.tsx",
+    "detail": "row 4",
+    "count": 375
+   },
+   {
+    "path": "apps/academorix/console/src/components/dashboard/help/registry.ts",
+    "detail": "row 7",
+    "count": 95
+   },
+   {
+    "path": "apps/academorix/console/src/components/dashboard/nav.ts",
+    "detail": "row 3",
+    "count": 156
+   },
+   {
+    "path": "apps/academorix/console/src/components/dashboard/settings/registry.ts",
+    "detail": "row 2",
+    "count": 42
+   },
+   {
+    "path": "apps/academorix/mobile/src/app",
+    "detail": "row 39",
+    "count": 254
+   },
+   {
+    "path": "apps/academorix/ops/src/functions/nav.function.ts",
+    "detail": "row 25",
+    "count": 56
+   },
+   {
+    "path": "apps/desktop/src/constants/menu.constant.ts",
+    "detail": "row 6",
+    "count": 35
+   },
+   {
+    "path": "packages/academorix/domain/src/core/integrations.ts",
+    "detail": "row 21",
+    "count": 10
+   },
+   {
+    "path": "packages/academorix/domain/src/core/platform/requirements.ts",
+    "detail": "row 11",
+    "count": 13
+   },
+   {
+    "path": "packages/academorix/domain/src/core/reports/catalog.ts",
+    "detail": "row 8",
+    "count": 7
+   },
+   {
+    "path": "packages/academorix/domain/src/core/ui/search.ts",
+    "detail": "row 10",
+    "count": 9
+   },
+   {
+    "path": "packages/academorix/domain/src/core/ui/ui-routes.ts",
+    "detail": "row 20",
+    "count": 23
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
+    "detail": "row 16",
+    "count": 44
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts",
+    "detail": "row 19",
+    "count": 5
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/actions/whatsapp-assistant-templates.ts",
+    "detail": "row 15",
+    "count": 3
+   },
+   {
+    "path": "services/platform/notifications/src/modules/notifications/functions/templates.function.ts",
+    "detail": "row 13",
+    "count": 84
+   },
+   {
+    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
+    "detail": "row 1",
+    "count": 28
+   }
+  ],
+  "contribution-duplicate-id": [
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
+    "detail": "tool book_session (services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts)",
+    "count": 2
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
+    "detail": "tool booking_quote (services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts)",
+    "count": 2
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
+    "detail": "tool cancel_booking (services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts)",
+    "count": 2
+   }
+  ],
+  "contribution-foreign-data": [],
+  "contribution-unowned": [],
+  "locale-foreign-namespace": [],
+  "locale-undeclared": [
+   {
+    "path": "apps/academorix/docs/src/functions/i18n.function.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/ar.json",
+    "detail": "landing catalogue",
+    "count": 13310,
+    "reason": "ACA-2793 parity fill, CTO 2 Dec, FIG-88"
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/bn.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/de.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/es.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/fa.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/fil.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/fr.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/hi.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/ml.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/pt-br.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/ru.json",
+    "detail": "landing catalogue",
+    "count": 12510,
+    "reason": "ACA-2793 parity fill, CTO 2 Dec, FIG-88"
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/tr.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/ur.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/landing/public/i18n/zh-hans.json",
+    "detail": "landing catalogue",
+    "count": 9906
+   },
+   {
+    "path": "apps/academorix/ops/src/functions/website/catalogue-words.function.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "apps/sites/sites/src/functions/words.function.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "packages/academorix/emails/src/core/i18n.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ar.json",
+    "detail": "flat catalogue",
+    "count": 38903
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ar/oversight.json",
+    "detail": "namespace oversight (ar) has no declaration",
+    "count": 9658
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ar/venue.json",
+    "detail": "namespace venue (ar) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/bn.json",
+    "detail": "flat catalogue",
+    "count": 25537
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/bn/venue.json",
+    "detail": "namespace venue (bn) has no declaration",
+    "count": 365
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/de.json",
+    "detail": "flat catalogue",
+    "count": 35170
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/de/venue.json",
+    "detail": "namespace venue (de) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/en.json",
+    "detail": "flat catalogue",
+    "count": 38908
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/en/oversight.json",
+    "detail": "namespace oversight (en) has no declaration",
+    "count": 9658
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/en/venue.json",
+    "detail": "namespace venue (en) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/es.json",
+    "detail": "flat catalogue",
+    "count": 38399
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/es/venue.json",
+    "detail": "namespace venue (es) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fa.json",
+    "detail": "flat catalogue",
+    "count": 35170
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fa/venue.json",
+    "detail": "namespace venue (fa) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fil.json",
+    "detail": "flat catalogue",
+    "count": 35170
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fil/venue.json",
+    "detail": "namespace venue (fil) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fr.json",
+    "detail": "flat catalogue",
+    "count": 38381
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/fr/venue.json",
+    "detail": "namespace venue (fr) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/hi.json",
+    "detail": "flat catalogue",
+    "count": 38200
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/hi/venue.json",
+    "detail": "namespace venue (hi) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ml.json",
+    "detail": "flat catalogue",
+    "count": 7561
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ml/venue.json",
+    "detail": "namespace venue (ml) has no declaration",
+    "count": 1
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/pt-BR.json",
+    "detail": "flat catalogue",
+    "count": 38399
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/pt-BR/venue.json",
+    "detail": "namespace venue (pt-BR) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ru.json",
+    "detail": "flat catalogue",
+    "count": 38498
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ru/oversight.json",
+    "detail": "namespace oversight (ru) has no declaration",
+    "count": 291
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ru/venue.json",
+    "detail": "namespace venue (ru) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/tr.json",
+    "detail": "flat catalogue",
+    "count": 35170
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/tr/venue.json",
+    "detail": "namespace venue (tr) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ur.json",
+    "detail": "flat catalogue",
+    "count": 38200
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/ur/venue.json",
+    "detail": "namespace venue (ur) has no declaration",
+    "count": 430
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/zh-Hans.json",
+    "detail": "flat catalogue",
+    "count": 7548
+   },
+   {
+    "path": "packages/figentra/i18n/assets/lang/zh-Hans/venue.json",
+    "detail": "namespace venue (zh-Hans) has no declaration",
+    "count": 1
+   },
+   {
+    "path": "services/academorix/assistant/src/modules/ai_consent/functions/approvals/words.ts",
+    "detail": "word table",
+    "count": 1
+   },
+   {
+    "path": "workers/platform/edge/src/functions/state-page.function.ts",
+    "detail": "word table",
     "count": 1
    }
   ],
@@ -952,384 +1330,6 @@
     "count": 2
    }
   ],
-  "central-list": [
-   {
-    "path": "apps/academorix/console/src/app/router.tsx",
-    "detail": "row 4",
-    "count": 375
-   },
-   {
-    "path": "apps/academorix/console/src/components/dashboard/help/registry.ts",
-    "detail": "row 7",
-    "count": 95
-   },
-   {
-    "path": "apps/academorix/console/src/components/dashboard/nav.ts",
-    "detail": "row 3",
-    "count": 156
-   },
-   {
-    "path": "apps/academorix/console/src/components/dashboard/settings/registry.ts",
-    "detail": "row 2",
-    "count": 42
-   },
-   {
-    "path": "apps/academorix/mobile/src/app",
-    "detail": "row 39",
-    "count": 254
-   },
-   {
-    "path": "apps/academorix/ops/src/functions/nav.function.ts",
-    "detail": "row 25",
-    "count": 56
-   },
-   {
-    "path": "apps/desktop/src/constants/menu.constant.ts",
-    "detail": "row 6",
-    "count": 35
-   },
-   {
-    "path": "packages/academorix/domain/src/core/integrations.ts",
-    "detail": "row 21",
-    "count": 10
-   },
-   {
-    "path": "packages/academorix/domain/src/core/platform/requirements.ts",
-    "detail": "row 11",
-    "count": 13
-   },
-   {
-    "path": "packages/academorix/domain/src/core/reports/catalog.ts",
-    "detail": "row 8",
-    "count": 7
-   },
-   {
-    "path": "packages/academorix/domain/src/core/ui/search.ts",
-    "detail": "row 10",
-    "count": 9
-   },
-   {
-    "path": "packages/academorix/domain/src/core/ui/ui-routes.ts",
-    "detail": "row 20",
-    "count": 23
-   },
-   {
-    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
-    "detail": "row 16",
-    "count": 44
-   },
-   {
-    "path": "services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts",
-    "detail": "row 19",
-    "count": 5
-   },
-   {
-    "path": "services/platform/notifications/src/modules/notifications/actions/whatsapp-assistant-templates.ts",
-    "detail": "row 15",
-    "count": 3
-   },
-   {
-    "path": "services/platform/notifications/src/modules/notifications/functions/templates.function.ts",
-    "detail": "row 13",
-    "count": 84
-   },
-   {
-    "path": "services/platform/settings/src/modules/settings/functions/definitions.function.ts",
-    "detail": "row 1",
-    "count": 28
-   }
-  ],
-  "contribution-duplicate-id": [
-   {
-    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
-    "detail": "tool book_session (services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts)",
-    "count": 2
-   },
-   {
-    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
-    "detail": "tool booking_quote (services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts)",
-    "count": 2
-   },
-   {
-    "path": "services/academorix/assistant/src/modules/agent/functions/names.function.ts",
-    "detail": "tool cancel_booking (services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts)",
-    "count": 2
-   }
-  ],
-  "contribution-foreign-data": [],
-  "contribution-unowned": [],
-  "ai-never-line": [],
-  "ai-dpia": [],
-  "template-variable-line": [],
-  "locale-foreign-namespace": [],
-  "locale-undeclared": [
-   {
-    "path": "apps/academorix/docs/src/functions/i18n.function.ts",
-    "detail": "word table",
-    "count": 1
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/ar.json",
-    "detail": "landing catalogue",
-    "count": 13310,
-    "reason": "ACA-2793 parity fill, CTO 2 Dec, FIG-88"
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/bn.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/de.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/es.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/fa.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/fil.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/fr.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/hi.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/ml.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/pt-br.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/ru.json",
-    "detail": "landing catalogue",
-    "count": 12510,
-    "reason": "ACA-2793 parity fill, CTO 2 Dec, FIG-88"
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/tr.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/ur.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/landing/public/i18n/zh-hans.json",
-    "detail": "landing catalogue",
-    "count": 9909
-   },
-   {
-    "path": "apps/academorix/ops/src/functions/website/catalogue-words.function.ts",
-    "detail": "word table",
-    "count": 1
-   },
-   {
-    "path": "apps/sites/sites/src/functions/words.function.ts",
-    "detail": "word table",
-    "count": 1
-   },
-   {
-    "path": "packages/academorix/emails/src/core/i18n.ts",
-    "detail": "word table",
-    "count": 1
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ar.json",
-    "detail": "flat catalogue",
-    "count": 38929
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ar/oversight.json",
-    "detail": "namespace oversight (ar) has no declaration",
-    "count": 9658
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ar/venue.json",
-    "detail": "namespace venue (ar) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/bn.json",
-    "detail": "flat catalogue",
-    "count": 25562
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/bn/venue.json",
-    "detail": "namespace venue (bn) has no declaration",
-    "count": 365
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/de.json",
-    "detail": "flat catalogue",
-    "count": 35196
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/de/venue.json",
-    "detail": "namespace venue (de) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/en.json",
-    "detail": "flat catalogue",
-    "count": 38934
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/en/oversight.json",
-    "detail": "namespace oversight (en) has no declaration",
-    "count": 9658
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/en/venue.json",
-    "detail": "namespace venue (en) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/es.json",
-    "detail": "flat catalogue",
-    "count": 38425
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/es/venue.json",
-    "detail": "namespace venue (es) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/fa.json",
-    "detail": "flat catalogue",
-    "count": 35196
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/fa/venue.json",
-    "detail": "namespace venue (fa) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/fil.json",
-    "detail": "flat catalogue",
-    "count": 35196
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/fil/venue.json",
-    "detail": "namespace venue (fil) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/fr.json",
-    "detail": "flat catalogue",
-    "count": 38407
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/fr/venue.json",
-    "detail": "namespace venue (fr) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/hi.json",
-    "detail": "flat catalogue",
-    "count": 38226
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/hi/venue.json",
-    "detail": "namespace venue (hi) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ml.json",
-    "detail": "flat catalogue",
-    "count": 7586
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ml/venue.json",
-    "detail": "namespace venue (ml) has no declaration",
-    "count": 1
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/pt-BR.json",
-    "detail": "flat catalogue",
-    "count": 38425
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/pt-BR/venue.json",
-    "detail": "namespace venue (pt-BR) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ru.json",
-    "detail": "flat catalogue",
-    "count": 38524
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ru/oversight.json",
-    "detail": "namespace oversight (ru) has no declaration",
-    "count": 291
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ru/venue.json",
-    "detail": "namespace venue (ru) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/tr.json",
-    "detail": "flat catalogue",
-    "count": 35196
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/tr/venue.json",
-    "detail": "namespace venue (tr) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ur.json",
-    "detail": "flat catalogue",
-    "count": 38226
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/ur/venue.json",
-    "detail": "namespace venue (ur) has no declaration",
-    "count": 430
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/zh-Hans.json",
-    "detail": "flat catalogue",
-    "count": 7573
-   },
-   {
-    "path": "packages/figentra/i18n/assets/lang/zh-Hans/venue.json",
-    "detail": "namespace venue (zh-Hans) has no declaration",
-    "count": 1
-   },
-   {
-    "path": "services/academorix/assistant/src/modules/ai_consent/functions/approvals/words.ts",
-    "detail": "word table",
-    "count": 1
-   },
-   {
-    "path": "workers/platform/edge/src/functions/state-page.function.ts",
-    "detail": "word table",
-    "count": 1
-   }
-  ]
+  "template-variable-line": []
  }
 }

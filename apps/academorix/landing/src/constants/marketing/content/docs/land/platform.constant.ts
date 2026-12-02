@@ -156,7 +156,7 @@ const AREAS: {
       },
       {
         title: "Pricing by capacity",
-        body: "plans by capacity, no VAT charged, and a card fee that falls as you grow.",
+        body: "plans by capacity, excluding VAT, and a card fee that falls as you grow.",
         href: "/pricing",
         icon: "tag",
       },
@@ -537,7 +537,7 @@ const PRODUCT: PageDoc = {
         {
           _key: "plans",
           value: planValue("plans.count"),
-          label: "plans by capacity, no VAT charged",
+          label: "plans by capacity, excluding VAT",
         },
         { _key: "trial", value: TRIAL_DAYS_TOKEN, label: "day free trial, no card needed" },
         {

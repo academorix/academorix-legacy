@@ -1,0 +1,15 @@
+{
+  "docTitle": "你的账号 · Academorix",
+  "title": "你的账号",
+  "subtitle": "你如何登录，以及删除账号。学院的偏好设置保留在各个学院中。",
+  "loading": "正在加载你的账号…",
+  "linked": {
+    "title": "已关联的登录方式",
+    "body": "你可以用来登录 Academorix 的方式。",
+    "empty": "此账号没有找到任何登录方式。",
+    "unlinked": "已取消关联登录方式",
+    "onlyOne": "你唯一的登录方式",
+    "unlinkTitle": "取消关联 {method}？",
+    "unlinkBody": "你将无法再使用 {method} 登录。登录状态下，你之后可以重新关联。"
+  }
+}

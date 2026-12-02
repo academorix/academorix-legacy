@@ -52,6 +52,8 @@ const root = resolve(here, "../../../../../../..");
 const CHECK = "api-compat";
 const INVENTORY = "apps/e2e/src/__tests__/api/inventory.json";
 const CATALOGUE = "apps/academorix/docs/src/internal/api/actions.json";
+/** Where the inventory lived before the structure transplant; a baseline cut before it still holds it here (ACA-3145). */
+export const LEGACY_INVENTORY = "tests/e2e/api/inventory.json";
 export const BASELINE = "apps/academorix/docs/src/internal/api/baseline/release.json";
 /** The public OpenAPI document (ACA-2743, scripts/deploy/openapi.mjs). */
 export const PUBLIC_OPENAPI = "apps/academorix/docs/src/content/api/openapi.public.generated.json";
@@ -480,7 +482,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       }
       ref = JSON.parse(readFileSync(p, "utf8")).ref;
     }
-    baseText = gitShow(ref, INVENTORY);
+    baseText = gitShow(ref, INVENTORY) ?? gitShow(ref, LEGACY_INVENTORY);
     if (baseText === null) {
       console.error(`api-compat: cannot read ${INVENTORY} at ${ref} (is the commit fetched?)`);
       process.exit(2);

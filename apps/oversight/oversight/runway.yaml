@@ -106,3 +106,13 @@ notes:
   - wrangler.jsonc also defines env staging (academorix-oversight-staging) and production (academorix-oversight) with routes [] and placeholder vars for the build lane to confirm; they are not listed here because nothing deploys them.
   - EDGE_WORKER_SHARED_SECRET is an optional Worker secret for an authority host (the owner sets it); the demo needs none.
   - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/academorix/console/scripts/check-notices.mjs and check-toggles.mjs through scripts/check-console-rules.mjs, packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs, check-query-keys.mjs, check-illustrations.mjs). They gate lint and build nothing, so they are not in paths.extra."
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  sentry:
+    project: academorix-oversight
+    platform: web
+    dsn: VITE_OVERSIGHT_SENTRY_DSN
+    tracesSampleRate: 0
+    pii: none

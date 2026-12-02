@@ -42,7 +42,7 @@ const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
 const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 const TRIAL: Cta = { label: TRIAL_LABEL, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
-const FINE = "The trial needs no card. No VAT on Academorix prices.";
+const FINE = "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.";
 
 const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 
@@ -2011,7 +2011,7 @@ const SHOP: PageDoc = {
       title: SHOP_COMING ? "An add-on, not on sale yet" : "An add-on, priced plainly",
       lede: SHOP_COMING
         ? "Shop will be an add-on in the Apps marketplace. It is not on sale yet, and nothing is charged before it opens. Family payments will run through Academorix Pay, as they do for fees."
-        : "Shop is an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.",
+        : "Shop is an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.",
       plans: [
         shopPlan("starter", starter.name),
         shopPlan("pro", pro.name),
@@ -2118,7 +2118,7 @@ const SHOP: PageDoc = {
           ),
           primary: SHOP_NOTIFY,
           secondary: { label: "Talk to sales", href: "/contact", variant: "secondary" },
-          fine: "No VAT charged on Academorix prices.",
+          fine: "Prices exclude VAT; VAT is added where the law requires it.",
         }
       : closing(
           "Shop",

@@ -404,7 +404,7 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
   const columns = ACADEMY_PLAN_IDS.map(NAME);
   const rows: AoPriceTable["rows"] = [];
   let caption = `${titleFor(slug)} price by plan, in ${CURRENCY} a month`;
-  const note = "No VAT charged on Academorix prices.";
+  const note = "Prices exclude VAT; VAT is added where the law requires it.";
 
   if (coming) {
     // Off sale: no price on any plan, only which plans it will need.

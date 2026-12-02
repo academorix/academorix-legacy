@@ -246,8 +246,8 @@ export const STRINGS: Record<string, string> = {
   "{{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies}} academies, more as agreed":
     "{{plan:enterprise.athletes}} спортсменов и {{plan:enterprise.academies}} академий, больше по договорённости",
   Price: "Цена",
-  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. No VAT charged":
-    "От {{price:plan.enterprise.month}} в месяц, на {{plan:enterprise.term_months}} месяцев. НДС не взимается",
+  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. Prices exclude VAT":
+    "От {{price:plan.enterprise.month}} в месяц, на {{plan:enterprise.term_months}} месяцев. Цены указаны без НДС",
   "Own domain": "Собственный домен",
   "Add-on, {{price:addon.own_domain.starter}} a month, on every plan":
     "Дополнение, {{price:addon.own_domain.starter}} в месяц, на любом тарифе",

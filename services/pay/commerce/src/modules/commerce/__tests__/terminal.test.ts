@@ -122,7 +122,8 @@ async function product(w: World) {
         name: "Training top",
         description: "",
         priceMinor: 9_000,
-        currency: "GBP",
+        // The branch bills in AED: an order refuses a product priced in another currency.
+        currency: "AED",
         returnWindowDays: null,
         variants: [],
         sessions: null,
@@ -449,7 +450,7 @@ describe("the card-present payment", () => {
     );
     expect(Object.keys(started).sort()).toEqual(["amount", "clientSecret", "intentId", "status"]);
     expect(started.amount).toEqual(due);
-    expect(started.intentId).toMatch(/^pi_/);
+    expect(started.intentId).toMatch(/^pit?_/);
     expect(started.clientSecret).toMatch(/_secret_fake$/);
     expect(started.status).toBe("requires_payment_method");
     const intent = stripe.calls("createPaymentIntent").at(-1);

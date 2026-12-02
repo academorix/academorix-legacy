@@ -1,6 +1,6 @@
 /*
  * The console's look on HeroUI and HeroUI Pro parts, as the rules of the generated component layer
- * (R1-38a; theming.md rule 6). They used to live in apps/academorix/console/src/styles/styles.css, where Ops never saw
+ * (R1-38a; the theming standard rule 6). They used to live in apps/academorix/console/src/styles/styles.css, where Ops never saw
  * them. Plain text, no `!important`, no doubled selector: roles.css is imported after HeroUI and Pro
  * and its rules sit in the same layer, so an equal selector wins by order; a selector that needs
  * more weight takes a real ancestor (`.sidebar .sidebar__menu-label`), never a repeated class.
@@ -50,7 +50,7 @@ ${DENSE} :is([data-slot="sheet-body"], [data-density-stack]) {
 
 /**
  * Sidebar rhythm, to the approved rail board (Rail.dc.html): 264px wide, a 56px folded rail, 32px rows
- * with 14px labels and 18px icons, 28px pages under a section. ui.md keeps a 4px gap between rows
+ * with 14px labels and 18px icons, 28px pages under a section. The UI standard keeps a 4px gap between rows
  * ("Stacked items never touch") and 44px targets on touch, so rows shrink to 32px only with a fine
  * pointer from 768px up. The gap sits on the menu element itself: Pro sets `--sidebar-menu-row-gap`
  * on `.sidebar__menu`, which shadows a value set on `.sidebar`.
@@ -135,7 +135,7 @@ const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by
   margin-top: 0;
 }
 /* The current page is lit: the accent tint with its 1 px inset ring in the tint (--lit-edge), its own
-   foreground, weight 600 (above). No bar beside it (ui.md "Selected / current"). The ring would hide
+   foreground, weight 600 (above). No bar beside it (the UI standard "Selected / current"). The ring would hide
    Pro's keyboard ring (a box-shadow too), so a focused current item draws both (K1). */
 .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
   background-color: var(--accent-soft);
@@ -284,7 +284,7 @@ const COMMAND_RULES = `/* Command center: a roomier dialog, a larger search fiel
  * The today rule comes after the in-month date rule and repeats its in-month selector, so it is at least as specific (0,4,0 against 0,3,0) and wins for today's date.
  * Today's date and the now line take the accent pair (the brand lime, or an academy's own accent), never the danger
  * red, which reads as a fault (Calendar board, ACA-2646); the pill and the time label keep colour from being the
- * only signal. Weekend columns and cells stay on the surface: no grey bands (ui.md 5e "Surfaces").
+ * only signal. Weekend columns and cells stay on the surface: no grey bands (the UI standard 5e "Surfaces").
  */
 const AGENDA_RULES = `/* Agenda: readable today, month and all-day pills (colour is not the only signal: the edge and the dash stay). */
 .agenda {
@@ -376,7 +376,7 @@ const TABLE_RULES = `/* Tables (secondary): body rows round like the header, and
 }`;
 
 /**
- * Toasts (spec 056 section 9; the feedback family, ui.md 5g.8). HeroUI colours only the title and
+ * Toasts (spec 056 section 9; the feedback family, the UI standard 5g.8). HeroUI colours only the title and
  * icon per variant on a plain surface, so a warning read as a neutral card: success, warning and
  * danger tint the card with their soft pair and ONE fine edge all the way round, never a bar on one
  * side. Info (HeroUI's accent toast) is neutral: there is no info colour, never lime. The close
@@ -451,7 +451,7 @@ export const COMPONENT_RULES: readonly string[] = [
  * Rules of the base layer: they give a part its baseline and any component rule or utility wins.
  * Figures line up in cells and description lists; an icon beside a label never shrinks and sits a
  * hair closer to the text; every field in a form or drawer shows the focus ring, including ones
- * HeroUI renders without its own; and the cursor block (ui.md section 4).
+ * HeroUI renders without its own; and the cursor block (the UI standard section 4).
  *
  * Cursors. HeroUI v3 and Pro set their own on every component (`--cursor-interactive` and
  * `--cursor-disabled`, grab on slider thumbs and drag handles, resize on table columns, panels and
@@ -486,7 +486,7 @@ kbd,
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-/* Cursors (apps/academorix/docs/src/internal/standards/ui.md section 4): the hand on real controls, the stop sign when disabled. */
+/* Cursors (the UI standard section 4): the hand on real controls, the stop sign when disabled. */
 :where(
     button,
     summary,

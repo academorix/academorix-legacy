@@ -89,6 +89,37 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "the Doha face-blur pass (ADR 0073 phase B) is made only before a GPU job reads a stored file; the demo top-up analyses its one match on the local fake runner, which never blurs or starts a GPU job",
   ),
   ...videoTables(
+    ["video_match_periods", "video_period_metrics"],
+    "match data from the real runner (flag video.analysis.matchData, off in production until the Vision pilot); the top-up's local fake runner result does not write it (TOP_UP_FILLED_TABLES lists what it does)",
+  ),
+  ...videoTables(
+    ["video_tags", "video_tag_marks", "video_playlists", "video_playlist_items"],
+    "a coach's own tags and playlists on an analysed match (flag video.analysis.matchData); the demo top-up makes none",
+  ),
+  ...videoTables(
+    [
+      "video_agg_player_match",
+      "video_agg_player_window",
+      "video_agg_season",
+      "video_agg_team_match",
+      "video_network_metrics",
+      "video_pass_edges",
+      "video_search_entries",
+      "video_together_edges",
+      "video_tracking_stores",
+      "video_window_metrics",
+    ],
+    "the Vision data platform (flag video.analysis.dataPlatform, off in production): written only by a tracking job on the Doha CPU runner or by the match-data recompute behind it; the demo top-up runs the local fake runner and starts neither",
+  ),
+  ...videoTables(
+    ["video_season_reels", "video_season_reel_consents"],
+    "the season-in-review reel (flag video.seasonReel) is made for a family from approved highlight reels and a guardian's own decision; not part of the demo",
+  ),
+  ...videoTables(
+    ["video_match_notes"],
+    "a coach's spoken match note (flag video.matchNote, off everywhere): a recording in a private file slot; the demo has no audio",
+  ),
+  ...videoTables(
     [
       "video_trial_sessions",
       "video_trial_tracks",
@@ -139,6 +170,26 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "which video pack paid which video job, after the carve (ACA-2796); written only when a paid pack is spent (see video-allowance.video_top_ups)",
   "video-allowance.video_allowance_copies":
     "one bookkeeping row per academy once its packs were copied from tenancy (ACA-2796); written only with carve.video_allowance.enabled on",
+  "payroll.pay_profiles":
+    "pay profiles carved out of finance (ACA-2800): filled only by a saved profile or the per-academy copy, both behind carve.payroll.enabled (off everywhere)",
+  "payroll.pay_runs":
+    "pay runs carved out of finance (ACA-2800): written only by a prepared run or the per-academy copy, both behind carve.payroll.enabled (off everywhere)",
+  "payroll.payroll_copies":
+    "one bookkeeping row per academy once its pay profiles and runs were copied from finance (ACA-2800); written only with carve.payroll.enabled on",
+  "payroll.payroll_idempotency":
+    "durable idempotency rows of payroll's writes (ACA-2800); written only with carve.payroll.enabled on",
+  "payroll.event_outbox":
+    "audit events staged by payroll's writes (ACA-2800); written only with carve.payroll.enabled on",
+  "payroll.ledger_postings":
+    "payroll accrual and payment postings staged for commerce's ledger (ACA-2800); written only by an approved or paid run, behind carve.payroll.enabled",
+  "video-allowance.video_usage":
+    "the Video Analytics jobs' videos carved out of ai (ACA-2797): written only by a metered video job or the per-academy copy, both behind carve.ai_video_usage.enabled (off everywhere) and ai.video.allowance",
+  "video-allowance.video_usage_alerts":
+    "the Video Analytics 80% / 100% notices already sent (ACA-2797); written only when a carved academy crosses a threshold",
+  "video-allowance.video_usage_copies":
+    "one bookkeeping row per academy once its video jobs were copied from ai (ACA-2797); written only with carve.ai_video_usage.enabled on",
+  "video-allowance.video_usage_tenants":
+    "global index (ids only) of academies with carved video jobs (ACA-2797); written only with carve.ai_video_usage.enabled on",
   "tenancy.tenant_subscriptions":
     "a Stripe Billing subscription from self-serve checkout; Elite's plan is arranged by sales (choosePlan)",
   "finance.finance_settings":

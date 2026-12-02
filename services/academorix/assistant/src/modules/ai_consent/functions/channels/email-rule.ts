@@ -674,8 +674,11 @@ const EMAIL_WORDS: Readonly<Record<ReplyLocale, { attachments: string }>> = {
   ru: { attachments: "Вложения не читаются: ассистент получает только текст вашего письма." },
 };
 
-/** The first https link in a server line (the sign-in or step-up link): the email's button. */
-const serverLink = (text: string): string | null => /https:\/\/[^\s<>"]+/.exec(text)?.[0] ?? null;
+/**
+ * The first link in a server line (the sign-in or step-up link): the email's button. https in every
+ * deployed environment; a local one serves the sign-in host over http, and its button must still lead there.
+ */
+const serverLink = (text: string): string | null => /https?:\/\/[^\s<>"]+/.exec(text)?.[0] ?? null;
 
 export interface EmailReplyOptions {
   locale?: string | null;

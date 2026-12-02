@@ -18826,6 +18826,11 @@ export type Testimonials = {
     quote: string;
     name: string;
     role: string;
+    illustrative?: boolean;
+    consent?: {
+      reference?: string;
+      signedOn?: string;
+    };
     _type: "testimonial";
     _key: string;
   }>;

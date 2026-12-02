@@ -661,9 +661,13 @@ export const MODULE_SERVER_GATES = {
     open: financeShared,
   },
   // Pay profiles, the payroll preview and pay runs; the staff file is `staff`.
+  // The payroll service's internal endpoints (workforce/payroll `payroll.action.ts`, called by the
+  // finance endpoints above) gate through `requirePayrollModule`, so they are named by `calls`, not
+  // by a path (the file exposes no endpoint of its own).
   payroll: {
     gate: "server",
     paths: ["pay/finance/src/modules/finance/actions/api.action.ts"],
+    calls: ["requirePayrollModule"],
     open: financeShared,
   },
   // The P&L, budget edits, disputes, cases (staff and family), wallets admin, discounts, payment
@@ -757,6 +761,10 @@ export const MODULE_SERVER_GATES = {
       "pay/finance/src/modules/expense_planning/actions/budgets.action.ts",
     ],
     core: CORE.reports,
+    open: {
+      savedReportSummary:
+        "The layout overview's shared-report count: behind the console.layoutOverview capability flag (closed unless the flag store says on) and settings.tenant.edit; the core reports module is on everywhere, so it has no module gate call.",
+    },
   },
   // Every exposed front-desk endpoint, by business type (makeTypeGate, CTO ruling 2).
   frontDesk: { gate: "server", paths: ["desk/front-desk"] },

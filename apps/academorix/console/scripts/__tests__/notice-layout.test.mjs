@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 const src = readFileSync(
-  new URL("../../src/components/platform/notice.tsx", import.meta.url),
+  new URL("../../../../../packages/platform/web-ui/src/core/feedback/notice.tsx", import.meta.url),
   "utf8",
 );
 

@@ -26,6 +26,11 @@ Nothing reads `app.tenant_id`.
 | `getOversightMapTiles` | GET | `/oversight/map/tiles` | official: chairman, head of licensing, inspector, safeguarding lead, analyst (the `map` section) | whether the map has tiles, the provider the next style load will use, the two same-origin style addresses and the attribution to show; `available: false` when neither Esri nor the cell's tiles can serve |
 | `getOversightMapTileStyle` | GET (raw) | `/oversight/map/tiles/style/:theme` | the map roles | the provider's style with every tile, sprite and glyph address rewritten to the routes below, no token; `X-Tile-Provider` names who served it |
 | `getOversightMapTile` / `getOversightMapTileSprite` / `getOversightMapTileGlyphs` | GET (raw) | `/oversight/map/tiles/{tile,sprite,glyphs}/:provider/:theme/...` | the map roles | one proxied piece; the upstream address comes only from the provider's own style; 1 200 requests a minute per authority (`resource_exhausted` with Retry-After) |
+| `listApprovalRules` | GET | `/oversight/access/approval-rules` | official: chairman, head of licensing (`viewAccess`); flag `oversightApprovals` | which action which chain governs: one rule per governed action with who proposes, who decides and in which order; `expiresAfterDays` (7) |
+| `listApprovals` | GET | `/oversight/approvals?scope=&state=&subjectKind=&subjectId=&cursor=&limit=` | official with the `approvals` section (chairman, head of licensing, inspector, analyst); flag `oversightApprovals` | approvals newest first, 1 to 100 a page (25 by default), opaque cursor, `total` and the tabs' `counts`; `scope` `mine` (waiting for the caller: the default), `requested` or `all` (`viewAccess`, else `missing_permission`); only approvals the caller asked, may decide or (with `viewAccess`) may see, inside their reach |
+| `getApproval` | GET | `/oversight/approvals/:approvalId` | the same | one approval with its steps, `revision` and `can { decide, withdraw }`; `oversight_not_found` for one the caller may not see (another authority's, outside reach, not their section) |
+| `decideApproval` | POST | `/oversight/approvals/:approvalId/decision` | the same, and a step-up (a second factor in the last ten minutes) | approve or decline the current step: `not_your_step`, `same_approver`, `approval_closed`, `approval_expired`, `stale_revision`, a decline needs 20 to 500 characters, never a person; the last approval applies the original action once; a replay of the `Idempotency-Key` answers the first result |
+| `withdrawApproval` | POST | `/oversight/approvals/:approvalId/withdrawal` | the same | the official who asked takes it back while pending: `not_requester`, `approval_closed`, `approval_expired`, `stale_revision`; nothing is applied |
 
 ## The figures (figures.ts)
 
@@ -147,6 +152,49 @@ The Esri key is the Encore secret `EsriApiKey` (shared with the venue maps), rea
 `readAppSecret`. The Unifonic and Twilio webhook credentials become secrets when the call desk's webhook
 is wired and the owner opens the account; no value lives in this repo.
 
+## The approvals engine (approvals*.ts; ACA-1539, OV-P6; HIGH, flag `oversightApprovals`)
+
+The contract's `ApprovalsEngineApi` (spec 9) on the real store. A governed write (a case step, a request's
+approval, a change to a standard, the publication of a standards pack) is not applied when it is asked for:
+the domain that owns it calls `holdForApproval` (approvals-engine.ts) inside its own transaction, after its
+own checks, and answers `pending_approval`; the approval waits for the steps of the chain that governs it
+(`rulesOf`, approvals.ts), decided one at a time by different officials. When the last step approves, the
+original action is applied once by the applier its domain registered (`registerApplier`), in the same
+transaction as the decision and its audit lines.
+
+- **Tables** (migration 5): `authority_approvals` and `authority_approval_steps`, `authority_id` under RLS
+  ENABLE + FORCE on `app.authority_id`; SELECT, INSERT and UPDATE policies only (never DELETE); a partial
+  unique index holds one pending approval per record (`approval_pending`).
+- **The rules** are the state machine of `@academorix/oversight-api/approvals`, copied into approvals.ts
+  (services do not import that package) and held to it by approvals.test.ts: the asker decides no step, no
+  official decides two steps of one approval, an approval waits seven days and then is `expired` (a write
+  closes it; a read works the state out from the clock), the action is applied once.
+- **The chains** are the built-in ones (warning, fine, measure, suspension, standards pack), read strictly
+  until the authority's own are stored: every fine takes the large chain (the small one needs the fine
+  threshold of the authority's profile, OV-P3) and a warning needs a second person. The extra roles
+  `reviewer` and `approver` are not on the principal, so no official fills them; no built-in chain counts
+  on one in its deciding half. A named approver (a case's second approver) waits for the members port.
+- **Who sees what**: the asker and anyone who decided a step; otherwise an official in the section the
+  record lives in (`cases`, `requests`, `standards`) and inside their reach, whose role fills a step, or who
+  holds `viewAccess` (chairman, head of licensing). The auditor is refused until the granted-window store
+  exists (as in the audit log). Never reach-free except the asker's own request.
+- **Words**: a decline needs 20 to 500 characters, an approval or a withdrawal up to 500; every word is
+  screened for a person (`holdsAPerson`, text-guard.ts, a copy held to the package's) and refused with
+  `oversight_person_in_text`. A withdrawal's words are screened and dropped (the line carries codes only).
+- **Idempotency and revision**: every decision stores a hash of the official and the `Idempotency-Key` on
+  its step (a withdrawal on the approval): a replay by the same official answers the first result and
+  applies nothing again; `revision` is sent back with the write, a stale one is `stale_revision`; the row is
+  locked (`FOR UPDATE`) while it is decided.
+- **Audit**: `approval_requested`, `approval_step_approved`, `approval_declined`, `approval_withdrawn`,
+  `approval_applied`, `approval_not_applied` and (a system line) `approval_expired`, kind `decision`, the
+  governed word as the only parameter, the approval's id as the reference; the catalogue keys exist in
+  en, ar and ru.
+- **Wire**: official references are `{ officialId, role }` (names are joined by the reader, as for the audit
+  entries); the payload and the key hashes never leave the service.
+- **Flag**: `oversightApprovals` (services/platform/service-kit/env-config.ts): on locally, in tests and in staging, always off in
+  production, where the five routes answer `oversight_not_found` and nothing is held (a governed write
+  applies at once, as before).
+
 ## Not built yet (ACA-845 follow-ups)
 
 The live counters (sessions now, athletes now) and the figures fed by the academies' own figures jobs
@@ -156,3 +204,9 @@ contract; the audit log's options, export and the auditor's access window (`getA
 `recordAuditExport`, `setAuditAccessEnd`, the workspace), the mirror lines into the academy's audit and
 the family's access log (ADR 0065 point 5), retention, files, exports and the Assistant (checklist
 rows 6 to 18). The parked M1 (visit rules, `land/oversight/hr-13` / `hr-14`) moves onto `withAuthority` here.
+
+OV-P6 (ACA-1539) is built in part: the approvals engine above. Still to build on the real service: the
+pack builder (standards packs and checklist packs, `requestPackPublication` and its applier), the reports
+(schedules, runs, deliveries), the Ops screens' calls, `getApprovals`, `listApprovalChains` and
+`addApprovalChain` (the authority's own chains and the fine threshold), `listMyApprovals` (the phone's
+inbox, the phone app stays NOW), and the domains that call `holdForApproval` (cases, requests, standards).

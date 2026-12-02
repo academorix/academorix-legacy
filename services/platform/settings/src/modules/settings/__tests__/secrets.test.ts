@@ -1,5 +1,5 @@
 import { serviceSources } from "#lib/source-tree";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { withTenant } from "@academorix/db";

@@ -1,5 +1,5 @@
 import { confinedRole, tryFromPublicId, withTenant } from "@academorix/db";
-import { foundingOffer, isFoundingOfferKey, offerLockedUntil } from "@academorix/domain";
+import { isFoundingOfferKey, offerLockedUntil } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 

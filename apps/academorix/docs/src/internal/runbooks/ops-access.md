@@ -298,8 +298,15 @@ can't sign in at all; ask the academy for a support grant instead.
 
 ## Step 7. Maintenance break-glass application (ACA-2928)
 
+**As code (ACA-2981).** This application and its policy are now declared in `infra/cloudflare/access`
+(`academorix-production` / `ops-break-glass`, policy `breakglass`; shipped `off`): the named addresses come from
+`TF_VAR_break_glass_emails` only, the One-time PIN is required, a reason is asked at every sign-in and kept in the
+Access log, and the session is 1 hour. An application already made by hand with the bodies below is adopted there
+(it keeps its AUD tag); the apply is in [waf-enterprise.md](./waf-enterprise.md) section 5. Once adopted, change it
+in that code, not with these bodies.
+
 **Who does it.** The CTO (Idris), in the **Academorix** Cloudflare account, through the Cloudflare API with the
-bodies below (the repository does not manage Access in code; agents make no Cloudflare writes). The owner then
+bodies below (or the code above; agents make no Cloudflare writes). The owner then
 signs in once on staging (`apps/academorix/docs/src/internal/runbooks/incident.md` section 5, "Setting up break-glass").
 
 **What it is.** Turning maintenance mode ON from Ops while the API is down (`apps/academorix/docs/src/internal/runbooks/incident.md` section 5)

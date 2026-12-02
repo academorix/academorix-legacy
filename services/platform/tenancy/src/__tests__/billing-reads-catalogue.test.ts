@@ -1,6 +1,5 @@
 import { serviceSources } from "#lib/source-tree";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /*
@@ -81,7 +80,7 @@ describe("tenancy charges from the billing catalogue", () => {
   it("no founding-offer, price-book or trial constant is read straight from the code", () => {
     const bad: string[] = [];
     for (const f of files) {
-      if (f.endsWith("/plans.ts")) continue; // the code's trial length is the fallback for a trial made without one
+      if (f.endsWith("/plans.action.ts")) continue; // the code's trial length is the fallback for a trial made without one
       const src = strip(readFileSync(f, "utf8"));
       for (const name of [
         "FOUNDING_OFFERS",
@@ -93,7 +92,7 @@ describe("tenancy charges from the billing catalogue", () => {
         if (new RegExp(`\\b${name}\\b`).test(src))
           bad.push(`${f.slice(f.lastIndexOf("/") + 1)}: ${name}`);
     }
-    // founding-terms.ts falls back to the code's terms only when the settings can't be read.
-    expect(bad).toEqual(["founding-terms.ts: FOUNDING_OFFER_DEFAULTS"]);
+    // founding-terms.service.ts falls back to the code's terms only when the settings can't be read.
+    expect(bad).toEqual(["founding-terms.service.ts: FOUNDING_OFFER_DEFAULTS"]);
   });
 });

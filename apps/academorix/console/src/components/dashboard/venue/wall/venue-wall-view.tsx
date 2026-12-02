@@ -1,3 +1,4 @@
+import { VenueStrings } from "../venue-strings";
 import { useVenueLive, useVenueModel, useVenues } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { choosableSpaces } from "@academorix/venue";
@@ -56,7 +57,7 @@ function useNow(ms: number): number {
   return now;
 }
 
-export function VenueWallView() {
+function VenueWallBody() {
   const t = useT();
   const { branding } = useTenant();
   const [params] = useSearchParams();
@@ -270,5 +271,14 @@ export function VenueWallView() {
         </p>
       ) : null}
     </main>
+  );
+}
+
+/** The view, with the Venue strings (`console.venue*`, a catalogue part) loaded for its language first. */
+export function VenueWallView() {
+  return (
+    <VenueStrings>
+      <VenueWallBody />
+    </VenueStrings>
   );
 }

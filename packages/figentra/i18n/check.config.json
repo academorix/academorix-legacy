@@ -316,7 +316,8 @@
   "shellDirs": [
     "apps/academorix/mobile/src/app",
     "apps/academorix/mobile/src",
-    "apps/academorix/console/src"
+    "apps/academorix/console/src",
+    "apps/academorix/venue/src"
   ],
   "keyDirs": [
     {

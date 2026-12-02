@@ -248,7 +248,10 @@ describe("the dev seed's Encore test (dev-seed.test.ts)", () => {
 
   it("registers safety's subscribers before it seeds (encore test loads them only when imported)", () => {
     const seeded = test.indexOf("await tenancy.seed(");
-    for (const mod of ["../../care/safety/internal", "../../care/safety/wiring"]) {
+    for (const mod of [
+      "../../../../care/safety/src/modules/read_model/actions/internal.action",
+      "../../../../care/safety/src/modules/read_model/listeners/wiring.listener",
+    ]) {
       const at = test.indexOf(`await import("${mod}")`);
       expect(at).toBeGreaterThan(-1);
       expect(at).toBeLessThan(seeded);

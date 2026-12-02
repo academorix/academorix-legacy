@@ -1,3 +1,4 @@
+import { lateStanding, toIsoDate, type LateInvoiceInput } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
@@ -13,14 +14,29 @@ import { getOrm } from "../../../database/orm";
  * total − payments posted to the ledger (never a stored balance). People's household read
  * (`GET /people/households`) composes it; that endpoint has already decided which athletes
  * the caller may see, so this answers only for the ids it is given, inside the caller's tenant.
+ * ACA-2678: each answer also says how late the family is (`late`: the oldest payable invoice past
+ * its due day that still has something owed, in whole days, and the late total), which the athletes
+ * list shows as its "N days late" chip; `late` is null when nothing is past due.
  */
 
 const MAX_ATHLETES = 500;
+
+/** How late an athlete's payable invoices are (`lateStanding`); integer minor units. */
+export interface AthleteLateWire {
+  /** The due day (YYYY-MM-DD) of the oldest invoice that is past due and still owed. */
+  oldestDueOn: string;
+  /** Whole calendar days from `oldestDueOn` to today; at least 1. */
+  daysLate: number;
+  /** Still owed across the late invoices, integer minor units. */
+  overdueMinor: number;
+}
 
 export interface AthleteBalanceWire {
   athleteId: string;
   amountMinor: number;
   currency: string;
+  /** Null when no payable invoice is past due. */
+  late: AthleteLateWire | null;
 }
 
 export const athleteBalances = api(
@@ -40,7 +56,9 @@ export const athleteBalances = api(
           athleteId: { $in: req.athleteIds as never[] },
           status: { $in: [...PAYABLE] },
         });
+        const day = toIsoDate(new Date());
         const owed = new Map<string, AthleteBalanceWire>();
+        const dues = new Map<string, LateInvoiceInput[]>();
         for (const inv of invoices) {
           if (!inv.athleteId) continue;
           const paid = await invoicePayments(em, inv.id);
@@ -51,7 +69,16 @@ export const athleteBalances = api(
             athleteId: inv.athleteId,
             amountMinor: (prev?.amountMinor ?? 0) + due,
             currency: inv.currency,
+            late: null,
           });
+          const list = dues.get(inv.athleteId) ?? [];
+          list.push({ dueOn: inv.dueOn as string, dueMinor: due });
+          dues.set(inv.athleteId, list);
+        }
+        for (const [athleteId, list] of dues) {
+          const late = lateStanding(list, day);
+          const row = owed.get(athleteId);
+          if (late && row) row.late = late;
         }
         return { balances: [...owed.values()] };
       });

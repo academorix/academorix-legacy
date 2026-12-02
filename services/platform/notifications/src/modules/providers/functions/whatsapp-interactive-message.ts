@@ -185,7 +185,7 @@ export interface MetaInboundMessage {
     list_reply?: { id?: string; title?: string; description?: string };
   };
   button?: { text?: string; payload?: string };
-  context?: { id?: string };
+  context?: { id?: string; forwarded?: boolean; frequently_forwarded?: boolean };
 }
 
 const replyId = (id: string | undefined): id is string =>
@@ -213,6 +213,14 @@ export function replyOf(m: MetaInboundMessage): WhatsAppReply | null {
   if (m.type === "button" && button && replyId(button.payload))
     return { kind: "quick_reply", id: button.payload, title: button.text ?? "" };
   return null;
+}
+
+/**
+ * ACA-2735: whether Meta marked the message forwarded (`context.forwarded`, or
+ * `frequently_forwarded`): someone else's words, so the assistant offers that turn no write.
+ */
+export function forwardedOf(m: MetaInboundMessage): boolean {
+  return m.context?.forwarded === true || m.context?.frequently_forwarded === true;
 }
 
 /** The id of the message a reply answers (Meta's `context.id`), when it names one. */

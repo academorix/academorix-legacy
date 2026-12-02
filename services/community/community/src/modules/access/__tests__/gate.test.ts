@@ -78,6 +78,9 @@ function everyEndpoint(
     communityHome: (a) => community.communityHome(as(a)),
     communityFeed: (a) => community.communityFeed({}, as(a)),
     communityAlbum: (a) => community.communityAlbum({ scopePath: W.u10.path }, as(a)),
+    communitySpaces: (a) => community.communitySpaces(as(a)),
+    communitySpace: (a) => community.communitySpace({ scopePath: W.u10.path }, as(a)),
+    setPostPin: (a) => community.setPostPin({ idempotencyKey: k(), postId, on: true }, as(a)),
     communityPost: (a) => community.communityPost({ postId }, as(a)),
     communityStories: (a) => community.communityStories(as(a)),
     communityTaggable: (a) => community.communityTaggable({ scopePath: W.u10.path }, as(a)),
@@ -144,6 +147,14 @@ function everyEndpoint(
         as(a),
       ),
     communityExternalPublications: (a) => community.communityExternalPublications(as(a)),
+    // L3 (ACA-1839): the quick reactions and the crest reaction answer behind the same gate.
+    communityQuickReactions: (a) => community.communityQuickReactions(as(a)),
+    updateCommunityQuickReactions: (a) =>
+      community.updateCommunityQuickReactions(
+        { idempotencyKey: k(), reactions: ["👍", "❤️", "😂"] },
+        as(a),
+      ),
+    communityCrestReaction: (a) => community.communityCrestReaction(as(a)),
   };
 }
 

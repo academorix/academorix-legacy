@@ -74,10 +74,12 @@ describe("verification policy settings", () => {
       ].sort(),
     );
     expect(definitions["verification.kyc.childContactStaff"]?.scopes).toEqual(["tenant"]);
-    for (const [key, def] of Object.entries(definitions))
-      if (key !== "verification.kyc.childContactStaff") {
-        expect(def.scopes).toEqual(["platform"]);
-        expect(def.operatorOnly).toBe(true);
-      }
+    const rest = Object.entries(definitions).filter(
+      ([key]) => key !== "verification.kyc.childContactStaff",
+    );
+    for (const [, def] of rest) {
+      expect(def.scopes).toEqual(["platform"]);
+      expect(def.operatorOnly).toBe(true);
+    }
   });
 });

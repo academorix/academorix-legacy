@@ -26,6 +26,14 @@ paths:
     - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
     - packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs
     - packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs
+    - packages/academorix/api/src/core/flags.ts
+    - packages/academorix/domain/src/core/integrations.ts
+    - packages/academorix/domain/src/core/onboarding/guide-anchors.ts
+    - packages/academorix/domain/src/core/platform/data-regions.ts
+    - packages/academorix/domain/src/core/ui/ui-routes.ts
+    - packages/academorix/iam/src/core/access/api-keys.ts
+    - packages/academorix/iam/src/core/permissions/permissions.ts
+    - services/platform/support/src/modules/support/functions/help-articles.function.ts
 
 ci:
   stages: [typecheck, lint, test, format, build]
@@ -45,7 +53,7 @@ environments:
     region: edge
     data: none
     state: legacy
-    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=production-aws are both set, so the AWS variants carry every deploy
     approval: none
   staging-aws:
     trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws (zone route on academorix.online)

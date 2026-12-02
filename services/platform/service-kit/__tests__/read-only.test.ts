@@ -147,6 +147,7 @@ describe("SAFETY_ALWAYS", () => {
         "care/safety/src/modules/session_safety/actions/coach.action.ts reportIncident",
         "care/safety/src/modules/session_safety/actions/coach.action.ts verifyPickup",
         "care/safety/src/modules/safety_admin/actions/console.action.ts closeEmergencyBroadcast",
+        "care/safety/src/modules/safety_admin/actions/console.action.ts confirmEmergencyReached",
         "care/safety/src/modules/safety_admin/actions/console.action.ts discardEmergencyBroadcast",
         "care/safety/src/modules/safety_admin/actions/console.action.ts recordRtpClearance",
         "care/safety/src/modules/safety_admin/actions/console.action.ts resendEmergencyBroadcast",
@@ -165,8 +166,7 @@ describe("SAFETY_ALWAYS", () => {
         "platform/notifications/src/modules/notifications/actions/api.action.ts markNotifications",
         "platform/notifications/src/modules/notifications/actions/api.action.ts registerPushDevice",
         "platform/notifications/src/modules/notifications/actions/api.action.ts unregisterPushDevice",
-        "care/safety/console.ts confirmEmergencyReached",
-        "platform/notifications/api.ts unregisterPushDeviceByPath",
+        "platform/notifications/src/modules/notifications/actions/api.action.ts unregisterPushDeviceByPath",
       ].sort(),
     );
   });

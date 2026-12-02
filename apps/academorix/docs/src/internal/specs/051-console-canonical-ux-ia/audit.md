@@ -67,7 +67,7 @@ breadcrumbs, user preferences and the command center are in place. What is left 
 
 ## Coach Studio against plan §70–77 (task 3.1, audited 2026-10-18)
 
-Code read: `apps/academorix/console/src/components/studio/*`, `packages/academorix/domain/src/studio/*`.
+Code read: `apps/academorix/console/src/components/studio/*`, `packages/academorix/domain/src/core/studio/*`.
 
 | Plan § | Capability | Status | Where it lives today | Gap |
 | --- | --- | --- | --- | --- |

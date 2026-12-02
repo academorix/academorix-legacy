@@ -2469,7 +2469,7 @@ mobile lane (ACA-2333), which reuses the piece model rather than copying it.
 ## 5d. Full-screen editors with a live preview (the Website editor)
 
 The academy Website editor (`/website`, behind `sites.builder`; `apps/academorix/console/src/components/website/`,
-moving to its own app `apps/website-editor` on the same path, 5k; plan `docs/plans/sites-builder-2026-11-12.md` §3)
+moving to its own app `apps/website-editor` on the same path, 5k; plan `cbc6fc6270:docs/plans/sites-builder-2026-11-12.md` §3)
 is the pattern for any editor whose result is a
 whole surface (a site, later an email or a form). It reuses the primitives above; these are the
 parts it adds, and the next editor of the kind reuses them rather than drawing its own.
@@ -5169,7 +5169,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 ## 7. How it is enforced
 
 - AGENTS.md rule 11 points every agent here.
-- Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
+- Builder agents (`.agents/claude/agents/{console,mobile}-builder.md`, generated into `.claude/agents`) and workflow prompts list this file first.
 - Console lint: `apps/academorix/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
   (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
   console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;

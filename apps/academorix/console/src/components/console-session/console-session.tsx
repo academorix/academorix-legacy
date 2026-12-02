@@ -109,6 +109,8 @@ const SIGN_IN_PAGES = new Set([
   // An Oversight invitation (ACA-2998 F22): the invited official signs in and accepts on this host.
   AUTHORITY_INVITE_PATH,
   AUTHORITY_INVITATION_PATH,
+  // The person's own account (ACA-2852): it stays put for someone in no academy yet.
+  "/account",
 ]);
 
 /**

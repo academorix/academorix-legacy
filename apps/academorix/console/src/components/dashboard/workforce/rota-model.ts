@@ -28,7 +28,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
  *   roleChoice(role) / roleOf(choice, other)   the cover role words the plan check looks for
  */
 
-/** The cover roles the plan check looks for on each venue-day (services/academy/workforce rules-plan.ts). */
+/** The cover roles the plan check looks for on each venue-day (services/workforce/workforce rules-plan.ts). */
 export type CoverRole = "first_aider" | "safeguarding_lead";
 export const COVER_ROLES: readonly CoverRole[] = ["first_aider", "safeguarding_lead"];
 /** The role picker's choices: a cover role, or the academy's own word. */

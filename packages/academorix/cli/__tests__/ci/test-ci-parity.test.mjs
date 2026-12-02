@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves `academorix test ci` (the blocking Repository checks step of ci.yml) runs every test development's step ran: the 88 files of development's `ci:scripts:test` (ci/scripts/*.test.mjs and eleven named tools/scripts tests, 35ac9f5f30: its s2 fold replaced credential-body-sensitive with sensitive-credential-fields), each found at its Window B path (ACA-2958 wb2, gate-files item 3).
+// Purpose: proves `academorix test ci` (the blocking Repository checks step of ci.yml) runs every test development's step ran: the 88 files of development's `ci:scripts:test` (35ac9f5f30:ci/scripts/*.test.mjs and eleven named tools/scripts tests, 35ac9f5f30: its s2 fold replaced credential-body-sensitive with sensitive-credential-fields), each found at its Window B path (ACA-2958 wb2, gate-files item 3).
 // Boundary: reads the CLI's test folder and ci.yml; runs no test.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (CI tools); .github/workflows/ci.yml (Repository checks)

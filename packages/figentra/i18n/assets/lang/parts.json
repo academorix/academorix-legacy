@@ -1,0 +1,30 @@
+{
+  "$comment": "Catalogue parts (ACA-2653 R1, scripts/catalogue-parts.mjs). A part is a slice of the catalogue stored per language in assets/lang/<lang>/<part>.json, so a product app loads it without the rest. Keys keep their full dotted names. `prefixes` say which keys belong to the part; `keys` is how many each language has in it (written by scripts/move-part.mjs, pinned by src/core/check/__tests__/parts.test.ts).",
+  "parts": {
+    "venue": {
+      "prefixes": [
+        "console.venue.",
+        "console.venueBench.",
+        "console.venueEditor.",
+        "console.venueWall."
+      ],
+      "keys": {
+        "en": 430,
+        "ar": 430,
+        "ru": 430,
+        "fr": 430,
+        "es": 430,
+        "pt-BR": 430,
+        "ur": 430,
+        "hi": 430,
+        "de": 430,
+        "tr": 430,
+        "fa": 430,
+        "fil": 430,
+        "bn": 365,
+        "ml": 1,
+        "zh-Hans": 1
+      }
+    }
+  }
+}

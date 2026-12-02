@@ -24,6 +24,11 @@ import { toolKey } from "./blocks-model";
  * Approve / Edit / Cancel (plan ai-full-scope §4): Edit cancels the token (a deny, so it can never
  * be used) and opens the owning flow the server named (`approval.edit.mobile`) for the person to
  * finish there themselves.
+ *
+ * Accessibility (ACA-2713): each button's spoken label starts with its visible word, then the
+ * title; the buttons grow with the text size (`h-auto`, at least 48 pt) instead of clipping; the
+ * status chip carries words and an icon; layout is start/end only, so it mirrors in Arabic; money
+ * and the expiry time are written in the app's language (`formatMoney`, `time`).
  */
 export function ApprovalCard({
   approval,
@@ -78,14 +83,20 @@ export function ApprovalCard({
         {t("mobile.ai.approval.expires", { time: time(approval.expiresAt) })}
       </Text>
       {approval.error ? (
-        <Text accessibilityLiveRegion="assertive" className="font-body text-sm text-danger">
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+          className="font-body text-sm text-danger"
+        >
           {approval.error}
         </Text>
       ) : null}
       <View className="flex-row flex-wrap gap-2">
         <Button
           size="md"
+          className="h-auto min-h-12 py-2"
           isDisabled={sending !== null}
+          accessibilityState={{ disabled: sending !== null, busy: sending === "approve" }}
           accessibilityLabel={t("mobile.ai.approval.approveA11y", { title: p.title })}
           testID="ai-approval-approve"
           onPress={() => {
@@ -102,6 +113,7 @@ export function ApprovalCard({
           <Button
             size="md"
             variant="secondary"
+            className="h-auto min-h-12 py-2"
             isDisabled={sending !== null}
             accessibilityLabel={t("mobile.ai.approval.editA11y", { title: p.title })}
             testID="ai-approval-edit"
@@ -118,6 +130,7 @@ export function ApprovalCard({
         <Button
           size="md"
           variant="ghost"
+          className="h-auto min-h-12 py-2"
           isDisabled={sending !== null}
           accessibilityLabel={t("mobile.ai.approval.cancelA11y", { title: p.title })}
           testID="ai-approval-cancel"

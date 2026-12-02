@@ -1329,7 +1329,7 @@ describe("ACA-2718: linking, step-up and the link's limits through the brain", (
     return runChannelMessage(whatsapp, msg, p);
   }
 
-  const withoutUrl = (text: string) => text.replace(/https:\/\/\S+/g, "<url>");
+  const withoutUrl = (text: string) => text.replace(/https?:\/\/\S+/g, "<url>");
 
   it("an unknown sender gets the one linking reply (a sign-in link), no model call, no data", async () => {
     const r = freshRig();

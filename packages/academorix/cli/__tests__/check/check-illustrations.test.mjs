@@ -2,7 +2,7 @@
 /* Tests for check-illustrations.mjs using node:test, temp dirs and a temp allow-list. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
@@ -103,21 +103,26 @@ test("fails on a listed file that no longer draws", () => {
   assert.match(r.out, /no longer draws an SVG/);
 });
 
-test("the repository's apps and shared packages pass with the committed allow-list", () => {
+test("the repository's apps and shared packages pass with the committed allow-list", async () => {
+  // The folders each app's `lint` reads (`check illustrations <dirs>` in its package.json) and the shared packages
+  // the repository check reads (`sharedSourceDirs`: the CLI and the brand set's own package stay out).
+  const { sharedSourceDirs } =
+    await import("../../src/core/commands/check/illustrations.command.mjs");
   const dirs = [
-    "apps/academorix/landing/src/app",
-    "apps/academorix/landing/src",
     "apps/academorix/console/src",
-    "apps/academorix/mobile/src/app",
-    "apps/academorix/mobile/src",
-    "apps/academorix/ops/src",
-    "apps/sites/sites/src/app",
-    "apps/sites/sites/src",
-    // The shared packages (`pnpm academorix check illustrations`).
-    ...["packages/academorix", "packages/figentra", "packages/oversight", "packages/venue"].flatMap(
-      (root) => readdirSync(join(repo, root)).map((name) => `${root}/${name}/src`),
+    "apps/academorix/docs/src",
+    "apps/academorix/landing/src",
+    ...["app", "components", "constants", "functions", "hooks", "types"].map(
+      (d) => `apps/academorix/mobile/src/${d}`,
     ),
-  ].map((d) => join(repo, d));
+    "apps/academorix/ops/src",
+    "apps/oversight/oversight/src",
+    ...["app", "components", "constants", "functions", "types"].map(
+      (d) => `apps/sites/sites/src/${d}`,
+    ),
+  ]
+    .map((d) => join(repo, d))
+    .concat(sharedSourceDirs(repo));
   const r = spawnSync(process.execPath, [script, ...dirs], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr + r.stdout);
 });

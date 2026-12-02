@@ -31,6 +31,7 @@ export const DEVELOPMENT_CHECK_TESTS = [
   "packages/academorix/cli/__tests__/gen/id-types.test.mjs",
   "packages/academorix/cli/__tests__/gen/locale-coverage-baseline.test.mjs",
   "packages/academorix/cli/__tests__/gen/mcp-manifest.test.mjs",
+  "packages/academorix/cli/__tests__/gen/openapi.test.mjs",
   "packages/academorix/cli/__tests__/gen/measure.test.mjs",
   "packages/academorix/cli/__tests__/gen/store-disclosures.test.mjs",
   "packages/academorix/cli/__tests__/gen/stripe-test-set.test.mjs",

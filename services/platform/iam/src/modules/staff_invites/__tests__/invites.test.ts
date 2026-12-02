@@ -456,9 +456,9 @@ describe("staff invites", () => {
       ).userId;
 
     it("the email carries only the #code=<code> link, never the token or a code in the path or query", async () => {
-      const { code, token } = await invite("mail");
-      expect(code).toMatch(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{8}$/);
-      const link = inviteLink(code);
+      const { code: inviteCode, token } = await invite("mail");
+      expect(inviteCode).toMatch(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{8}$/);
+      const link = inviteLink(inviteCode);
       // ACA-2952: the code is in the fragment only.
       expect(link).toMatch(/\/invite\/accept#code=[0-9A-Z]{4}-[0-9A-Z]{4}$/);
       expect(new URL(link).search).toBe("");
@@ -472,7 +472,7 @@ describe("staff invites", () => {
         locale: "en",
       });
       const all = JSON.stringify(mail);
-      expect(all).toContain(`/invite/accept#code=${code.slice(0, 4)}-${code.slice(4)}`);
+      expect(all).toContain(`/invite/accept#code=${inviteCode.slice(0, 4)}-${inviteCode.slice(4)}`);
       expect(all).not.toContain(token);
       expect(all).not.toContain(token.split(".")[1]!);
       expect(all).not.toContain("token=");
@@ -480,15 +480,15 @@ describe("staff invites", () => {
     });
 
     it("exchange: single-use, the code and token never echoed, accept reads only the cookie", async () => {
-      const { email, inv, code, token } = await invite("once");
+      const { email, inv, code: inviteCode, token } = await invite("once");
       // Case, the display dash and look-alike letters don't matter.
-      const typed = `${code.slice(0, 4)}-${code.slice(4)}`.toLowerCase();
+      const typed = `${inviteCode.slice(0, 4)}-${inviteCode.slice(4)}`.toLowerCase();
       const r = await iam.exchangeStaffInvite({ code: typed });
       expect(r.academy).toMatchObject({ id: A.tenantId });
       const { setCookie, ...body } = r;
       // The body names the academy only: no code, token, marker or address.
       const echoed = JSON.stringify(body);
-      for (const secret of [code, typed, token, token.split(".")[1]!, email])
+      for (const secret of [inviteCode, typed, token, token.split(".")[1]!, email])
         expect(echoed).not.toContain(secret);
       expect(echoed).not.toContain(setCookie!.split(";")[0]!.split("=")[1]!);
       // An httpOnly, Secure, same-site cookie on this host only, capped at an hour.
@@ -501,7 +501,7 @@ describe("staff invites", () => {
       expect(age).toBeLessThanOrEqual(3600);
 
       // Single-use: the same code, or the old link's token, is refused the same way.
-      expect(await code_(iam.exchangeStaffInvite({ code }))).toBe("not_found");
+      expect(await code_(iam.exchangeStaffInvite({ code: inviteCode }))).toBe("not_found");
       expect(await code_(iam.exchangeStaffInvite({ token }))).toBe("not_found");
 
       const cookie = setCookie!.split(";")[0]!;
@@ -538,11 +538,11 @@ describe("staff invites", () => {
     });
 
     it("an older email's token is exchanged once too, and then its code is spent", async () => {
-      const { code, token } = await invite("legacy");
+      const { code: inviteCode, token } = await invite("legacy");
       const r = await iam.exchangeStaffInvite({ token });
       expect(r.setCookie).toMatch(/^__Host-academorix-invite=/);
       expect(await code_(iam.exchangeStaffInvite({ token }))).toBe("not_found");
-      expect(await code_(iam.exchangeStaffInvite({ code }))).toBe("not_found");
+      expect(await code_(iam.exchangeStaffInvite({ code: inviteCode }))).toBe("not_found");
     });
 
     it("an unknown, malformed, revoked or expired code answers the same not_found", async () => {
@@ -577,14 +577,14 @@ describe("staff invites", () => {
     it("rate limits: per code from anywhere, and per address", async () => {
       overrideRateLimitClock(() => Date.UTC(2026, 10, 26, 12, 0, 0));
       try {
-        const { code } = await invite("limit");
+        const { code: inviteCode } = await invite("limit");
         // Wrong guesses at one code value are counted against it, then refused before any read.
-        const guess = `${code.slice(0, 7)}${code.endsWith("Z") ? "Y" : "Z"}`;
+        const guess = `${inviteCode.slice(0, 7)}${inviteCode.endsWith("Z") ? "Y" : "Z"}`;
         for (let i = 0; i < INVITE_OPEN_CODE.max; i++)
           expect(await code_(iam.exchangeStaffInvite({ code: guess }))).toBe("not_found");
         expect(await code_(iam.exchangeStaffInvite({ code: guess }))).toBe("resource_exhausted");
         // The real code is its own counter: still opens.
-        expect((await iam.exchangeStaffInvite({ code })).setCookie).toBeTruthy();
+        expect((await iam.exchangeStaffInvite({ code: inviteCode })).setCookie).toBeTruthy();
         // Per address (tests carry no client address, so the rule is driven directly).
         const ip = "203.0.113.44";
         for (let i = 0; i < INVITE_OPEN_IP.max; i++) await countInviteOpen(ip, `v${i}`);

@@ -211,7 +211,7 @@ is already declared. Record what the questionnaire returns: `Rating shown: _____
 - The guardian can read, react, comment, report and block. It can't post unless the review academy
   switches guardian posting on (`community.posting.guardians`); leave it off and say so if asked.
 - Live and clips appear only if `CloudflareStream` is set in the production environment (`prod`,
-  or `prod-aws` once production runs there; see `apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md`). With
+  or `production-aws` once production runs there; see `apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md`). With
   it `off`, the clients hide "Go live" and clip upload; say so in the notes rather than promising
   video. Video stays `off` for launch (owner, 2026-11-12), and for an academy whose data must stay
   in the UAE it stays off unless Cloudflare confirms in writing that Stream video can be kept

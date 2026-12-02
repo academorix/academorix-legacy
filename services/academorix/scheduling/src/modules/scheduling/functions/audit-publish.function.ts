@@ -3,8 +3,6 @@
 
 import { makeAuditRecorders } from "../../../../../../platform/service-kit/kit/audit";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
-import { auditMessage, type AuditInput } from "#lib/audit";
-import type { AuthData } from "#lib/auth-data";
 
 const recorders = makeAuditRecorders((m) => auditRecorded.publish(m));
 

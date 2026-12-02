@@ -9,7 +9,7 @@ import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "be
 import { appMeta } from "encore.dev";
 import { info, warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
-import pg from "pg";
+import { Pool } from "pg";
 
 import { ALL_SITE_APEXES, envConfig } from "#lib/env-config";
 import { lazyRequire } from "#lib/lazy-require";
@@ -329,7 +329,7 @@ function create(
     baseURL,
     basePath: plan.basePath,
     secret: authSecret(),
-    database: new pg.Pool({ connectionString: db.connectionString, max: 5 }),
+    database: new Pool({ connectionString: db.connectionString, max: 5 }),
     trustedOrigins: authTrustedOrigins(),
     // ACA-2197: the phone-number password reset is off (no client uses it; reset is by email, password-reset.ts).
     // ACA-2246: of the email-code plugin only the sign-in route is wanted (identity/sign-in-code.ts).

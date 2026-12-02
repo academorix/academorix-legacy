@@ -21,6 +21,7 @@ import {
   type CONSOLE_LANGUAGES,
 } from "./src/build/aria-locales.plugin.ts";
 import { indexCatalog, indexedModule } from "./src/build/catalog-index.plugin.ts";
+import { consoleStrings } from "./src/build/catalog-namespaces.plugin.ts";
 import { catalogParts, withoutParts } from "./src/build/catalog-parts.plugin.ts";
 import { trieModule, trieOrder } from "./src/build/catalog-trie.plugin.ts";
 import {
@@ -78,10 +79,14 @@ let consoleReach: ReturnType<typeof reachableForeign> | null = null;
 /** The mobile / operator keys console code can reach (computed once per process). */
 function reachable() {
   consoleReach ??= reachableForeign(
-    readSources([
-      fileURLToPath(new URL("./src", import.meta.url)),
-      fileURLToPath(new URL("../../../packages", import.meta.url)),
-    ]),
+    readSources(
+      [
+        fileURLToPath(new URL("./src", import.meta.url)),
+        fileURLToPath(new URL("../../../packages", import.meta.url)),
+      ],
+      // The build plugins name keys in their comments: they are not console code (readSources).
+      [fileURLToPath(new URL("./src/build", import.meta.url))],
+    ),
   );
   return consoleReach;
 }
@@ -129,6 +134,19 @@ function consoleCatalogs(devTools: boolean): Plugin {
 }
 
 /**
+ * A language's catalogue as the console reads it: the same steps as consoleCatalogs then
+ * catalogParts (no unreachable mobile / operator keys, no help / story / Website-editor strings, no
+ * Dev tools strings in production, a translation without what is word for word English).
+ */
+function finalCatalog(lang: string, devTools: boolean): Record<string, string> {
+  const catalog = withoutDevTools(
+    withoutDeferred(pruneCatalog(readLocale(lang), reachable())),
+    devTools,
+  );
+  return withoutParts(lang === "en" ? catalog : dropSameAsSource(catalog, readLocale("en")));
+}
+
+/**
  * The translated catalogues as values in the English key order (build only; `src/build/catalog-index.plugin.ts`):
  * the keys were over a third of each file (~110 KiB gzip apiece). An import of `ar.json` /
  * `ru.json` resolves to a module that imports the English catalogue (loaded with every language) and
@@ -140,14 +158,7 @@ function consoleCatalogs(devTools: boolean): Plugin {
 function indexedCatalogs(devTools: boolean): Plugin {
   // The chunk is named after the last segment: `ar-<hash>.js`, as before.
   const PREFIX = "\0virtual:console-catalog/";
-  const final = (lang: (typeof CONSOLE_LANGUAGES)[number]) => {
-    // The same steps as consoleCatalogs then catalogParts.
-    const catalog = withoutDevTools(
-      withoutDeferred(pruneCatalog(readLocale(lang), reachable())),
-      devTools,
-    );
-    return withoutParts(lang === "en" ? catalog : dropSameAsSource(catalog, readLocale("en")));
-  };
+  const final = (lang: (typeof CONSOLE_LANGUAGES)[number]) => finalCatalog(lang, devTools);
   let laidOut: string[] | null = null;
   let built: string[] | null = null;
   let enId: string | null = null;
@@ -358,8 +369,8 @@ function sharedTailwindVariants(): string | undefined {
  * group of `output.codeSplitting`; it was `manualChunks` until the route sections joined it).
  */
 function vendorChunk(id: string): string | undefined {
-  // The English catalogue (≈1 MB, the fallback for every key) loads on demand like every language
-  // (lib/i18n.tsx), and every translation's chunk imports it (indexedCatalogs): one shared chunk.
+  // A whole English catalogue (≈1 MB), if anything imports one, is one chunk every translation's
+  // shares (indexedCatalogs). The console itself loads its strings by namespace (functions/strings.function.ts).
   if (/[\\/]i18n[\\/]assets[\\/]lang[\\/]en\.json$/.test(id)) return "catalog-en";
   if (!id.includes("node_modules")) return undefined;
   // Match on the package path after the LAST node_modules/ — pnpm's store directory
@@ -435,6 +446,12 @@ export default defineConfig(({ mode }) => {
       ),
       // After catalogParts: it reads the English module as catalogParts leaves it.
       indexedCatalogs(devTools),
+      // The strings the console loads, by namespace: a small shell (English's preloaded with the
+      // page) and route namespaces each lazy module waits for (src/build/catalog-namespaces.plugin.ts).
+      consoleStrings({
+        root: fileURLToPath(new URL("../../..", import.meta.url)),
+        catalog: (lang) => finalCatalog(lang, devTools),
+      }),
       // Which chunks are one language's strings, for packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs (never deployed),
       // and which of the deploy's public build variables this build had (booleans only; the budget fails
       // a keyless measurement in CI). The list is read for its NAMES only: the build never fills a value.
@@ -603,6 +620,19 @@ export default defineConfig(({ mode }) => {
                 // Raw bytes: about 60 KiB gzip a group. A module this large is a feature of its own.
                 maxSize: 240 * 1024,
                 maxModuleSize: 48 * 1024,
+              },
+              // The small modules the shared packages give the console (web-ui, console-kit: the states,
+              // notices, KPI parts, AI labels ...) that two or more chunks share, in one chunk. Left to the
+              // default split each is a file of its own (about two dozen of 0.1 to 2 KiB gzip, each with its
+              // own header and import lines, after the ACA-2653 R1 move out of the console's src, where
+              // Rolldown had put them with the rest of `platform`). A module one chunk uses stays in that
+              // chunk; only modules of these two packages' src move (no dependency, no React vendor code).
+              {
+                name: "shared-parts",
+                test: /[\\/]packages[\\/](platform[\\/](web-ui|console-kit))[\\/]src[\\/]/,
+                minShareCount: 2,
+                includeDependenciesRecursively: false,
+                debugName: "shared-parts",
               },
             ],
           },

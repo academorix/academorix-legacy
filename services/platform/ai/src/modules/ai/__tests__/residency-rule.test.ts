@@ -162,7 +162,7 @@ function body(src: string, signature: string): string {
 }
 
 describe("the generate path asks residency before anything is spent or sent", () => {
-  const api = source("api.ts");
+  const api = source("../actions/api.action.ts");
 
   it("admit and admitPriced check the route picked, before any credit, hold or limit", () => {
     for (const fn of ["export async function admit(", "async function admitPriced("]) {
@@ -182,7 +182,9 @@ describe("the generate path asks residency before anything is spent or sent", ()
     expect(generate.slice(0, 600)).toContain("await prepare(req)");
     const stream = api.slice(api.indexOf("export const stream = api.streamInOut"));
     expect(stream.slice(0, 2400)).toContain("prepare(req)");
-    expect(body(source("step.ts"), "async function runStep(")).toContain("admit(a, {");
+    expect(body(source("../actions/step.action.ts"), "async function runStep(")).toContain(
+      "admit(a, {",
+    );
   });
 
   it("a provider fallback must be allowed by the academy's region too", () => {
@@ -197,7 +199,7 @@ describe("the generate path asks residency before anything is spent or sent", ()
   });
 
   it("a platform call about an academy checks that academy before any spend", () => {
-    const p = source("platform-generate.ts");
+    const p = source("../actions/platform-generate.action.ts");
     // The route that will run: Bedrock's Region for support text on Bedrock (ACA-2896), else the
     // Claude API's inference location.
     const check = p.indexOf("await assertTenantResidency(req.tenantId, route)");

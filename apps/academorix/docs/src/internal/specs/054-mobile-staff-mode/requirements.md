@@ -103,7 +103,7 @@ engine: a mutation queue only); `.agents/rules/secrets.md` (no key or token in a
 | `apps/academorix/mobile/src/components/session/session.tsx`, `lib/persona.ts`, `app/index.tsx`, `app/switch-profile.tsx` | persona choice and the console-only refusal |
 | `packages/figentra/identity/src/core/policy.ts`, `services/id/identity/src/modules/identity/actions/me.action.ts` | `isConsoleOnly`, `consoleRole`, where `personas` come from |
 | `packages/figentra/iam/src/academorix/roles.ts` | role bundles, `CONSOLE_ROLE_KEYS`, `STAFF_ROLE_KEYS` |
-| `packages/academorix/api/src/react/*.tsx`, `packages/academorix/api/src/http/routes*.ts` | the hooks and endpoints each task needs (design.md § Screen inventory) |
+| `packages/academorix/api/src/core/react/*.tsx`, `packages/academorix/api/src/core/http/routes*.ts` | the hooks and endpoints each task needs (design.md § Screen inventory) |
 | `services/desk/front-desk/src/modules/front_desk/actions/reception.action.ts`, `services/pay/finance/src/modules/finance/services/present.service.ts`, `services/care/medical/src/modules/medical/actions/api.action.ts`, `services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts` | server flags, idempotency, desk payment methods |
 | `packages/academorix/api/src/core/flags.ts` | which modules are off in staging and production |
 | `packages/academorix/domain/src/core/comms/notifications.ts`, `services/platform/notifications/src/modules/notifications/services/channels.service.ts` | notification kinds, Expo push |

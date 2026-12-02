@@ -1,8 +1,8 @@
 import { defineConfig } from "tsdown";
 
 // Structure Wave D (assets/docs/plans/structure-v2.md): builds resolve dist/; dev tools resolve src/ through the
-// `academorix-source` export condition. Unbundled: one output file per source file. The entries span the
-// package root, so dist/ mirrors it (dist/<path from the package root>).
+// `academorix-source` export condition. Unbundled: one output file per source file. Every entry sits under
+// src/core/, so dist/ mirrors that folder (dist/<name>.mjs).
 export default defineConfig({
   entry: [
     "src/core/pictograms.ts",
@@ -16,7 +16,7 @@ export default defineConfig({
     "src/core/ai-mark.ts",
     "src/core/ai-states.ts",
     "src/core/key-green.ts",
-    "app-icons.ts",
+    "src/core/app-icons.ts",
   ],
   format: "esm",
   platform: "neutral",

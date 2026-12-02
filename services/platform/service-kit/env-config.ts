@@ -23,12 +23,12 @@ import { isPreview } from "./seed/policy";
  *   anything else on a cloud -> "staging"     (staging, staging-aws, dev, previews)
  *
  * The AWS environments (apps/academorix/docs/src/internal/runbooks/aws-migration.md) follow their type: `staging-aws`
- * (development) gets the staging values, `prod-aws` (production) the production values.
+ * (development) gets the staging values, `production-aws` (production) the production values.
  *
  * HOSTS are chosen apart from the values (`hostSetFor`, owner direction 2026-11-13,
  * apps/academorix/docs/src/internal/runbooks/review-loop.md), by the Encore environment's NAME:
  *
- *   production   prod-aws / production     academorix.com host map (ADR 0014)
+ *   production   production-aws / production     academorix.com host map (ADR 0014)
  *   staging      `staging` (Encore Cloud)  today's staging hosts, unchanged: staging.console.,
  *                and any other name        staging.ops., staging.api., staging.academorix.com
  *   stagingAws   `staging-aws` (UAE)       the production host map on academorix.online: app.,
@@ -272,6 +272,13 @@ export interface EnvConfig {
    */
   readonly kybPartySources: boolean;
   /**
+   * Oversight's approvals engine (ACA-1539, OV-P6, HIGH, flag key `oversightApprovals`): the five approval
+   * routes of `services/oversight` and the governing of an authority's writes. false = off: every route
+   * answers `not_found` and nothing is held for approval (a governed write applies at once, as before).
+   * On locally, in tests and in staging; always off in production until the owner turns it on.
+   */
+  readonly oversightApprovals: boolean;
+  /**
    * Which service sends email (`channels.ts`), per environment: `resend` | `ses`. Not a secret and
    * not a code path: this one value is the switch. Default `resend` everywhere until the owner has
    * verified the sending domain in SES and moved the account out of the sandbox
@@ -314,12 +321,12 @@ export type EmailProviderId = "resend" | "ses";
 // --- Email provider (owner switch, one line per environment) -------------------------------
 /**
  * The email switch is keyed on the ENCORE ENVIRONMENT NAME, so the AWS environments move alone:
- * `staging-aws` and `prod-aws` each have a line of their own, apart from Encore Cloud's `staging`
+ * `staging-aws` and `production-aws` each have a line of their own, apart from Encore Cloud's `staging`
  * and `production` (and dev / preview, which follow `staging`). Local and test are never keyed
  * here: they stay on "resend" with nothing set (test never reaches a provider; local uses Mailpit).
  */
 export type EmailEnvKey = "staging" | "production" | "stagingAws" | "prodAws";
-const PROD_AWS_ENCORE_ENV = "prod-aws";
+const PROD_AWS_ENCORE_ENV = "production-aws";
 export function emailEnvKey(name: EnvName, encoreEnvName: string): EmailEnvKey {
   const env = encoreEnvName.trim().toLowerCase();
   if (env === STAGING_AWS_ENCORE_ENV) return "stagingAws";
@@ -804,6 +811,12 @@ const STRIPE_SANDBOX_ROUTING = { staging: false, production: false } as const;
  */
 const KYB_PARTY_SOURCES = { staging: false, production: false } as const;
 
+/**
+ * Oversight's approvals engine (ACA-1539, HIGH, flag key `oversightApprovals`): on in staging, OFF in
+ * production. The routes and the governing stay dark there until the owner says go.
+ */
+const OVERSIGHT_APPROVALS = { staging: true, production: false } as const;
+
 interface Origins {
   consoleUrl: string;
   authUrl: string;
@@ -982,11 +995,11 @@ export interface EnvironmentLike {
 }
 
 /** Environment names that are production whatever their Encore type says (fail safe). */
-const PRODUCTION_NAMES = new Set(["prod", "prod-aws", "production"]);
+const PRODUCTION_NAMES = new Set(["prod", "production-aws", "production"]);
 
 /**
  * Which configuration an Encore environment gets. Production is recognised by type and by name,
- * so an environment named `prod-aws` never reads the staging column even if its type were not
+ * so an environment named `production-aws` never reads the staging column even if its type were not
  * `production`.
  */
 export function selectEnvName(env: EnvironmentLike): EnvName {
@@ -1009,7 +1022,7 @@ export function androidApkKeyHashOrigin(fingerprint: string): string {
  * its configuration — a preview (one per pull request, row 14.25) mints links, OAuth callbacks and
  * the URL a provider signs (Twilio) on its own `pr<N>-….encr.app` host, never staging's, and
  * its links open its own `pr-<N>` console alias. The dev environment (DEV_ENCORE_ENV) serves on
- * its own origin too; `staging` keeps staging.api.academorix.com. `prod-aws` takes over `api.academorix.com` at the cutover.
+ * its own origin too; `staging` keeps staging.api.academorix.com. `production-aws` takes over `api.academorix.com` at the cutover.
  */
 export function configFor(
   name: EnvName,
@@ -1109,6 +1122,8 @@ export function configFor(
     stripeSandboxRouting:
       sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
     kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
+    oversightApprovals:
+      sandbox || OVERSIGHT_APPROVALS[name === "production" ? "production" : "staging"],
     email: {
       provider: sandbox ? "resend" : EMAIL_PROVIDER[emailKey],
       from: {
@@ -1141,7 +1156,7 @@ export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl"
 /**
  * ADR 0046 (regional cells, Phase 0): the data region an Encore environment serves, from the
  * region registry in `@academorix/domain` (`DATA_REGION_REGISTRY`). Every UAE environment
- * (`staging-aws`, `prod-aws`, and Encore Cloud's `staging` demo and `prod` legacy ones) is the
+ * (`staging-aws`, `production-aws`, and Encore Cloud's `staging` demo and `prod` legacy ones) is the
  * UAE; local runs, `encore test` and previews resolve to the default region, so with one region
  * every value is today's. `registry` is for tests (a two-region registry).
  */

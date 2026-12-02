@@ -60,6 +60,11 @@ Events: subscribes `attendance-submitted`; publishes `audit-recorded` (`expense.
 `pay_profile.saved`, `pay_run.*`, `settings.updated`, `staff_record.saved` / `staff_record.archived`). Crons: `finance-deliver` (5 min).
 Secrets: none.
 
+
+> **Payroll carve (ACA-2800).** Behind `carve.payroll.enabled` (global, off everywhere) the pay-profile,
+> payroll-preview, pay-run, export and mark-paid endpoints above forward to `services/workforce/payroll`
+> (one release, deprecation logged); with the flag off nothing changes. See that service's README.
+
 ## Finance overview (OPS, 2026-10-03) — `overview.ts`
 
 `GET /finance/overview?from&to&branchId` (`financeOverview`, finance.manage): P&L from commerce's

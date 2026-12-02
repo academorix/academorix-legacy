@@ -1570,6 +1570,15 @@ export const endpointSpecs = {
       invalidates: ["community", "notifications", "audit"],
       idempotent: true,
     },
+    /** `PUT /community/posts/:postId/pin` (community.setPostPin) */
+    setPostPin: {
+      resource: "community",
+      op: "action",
+      method: "PUT",
+      params: ["postId", "on", "until"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
     /** `PUT /community/reactions` (community.setReaction) */
     setReaction: {
       resource: "community",
@@ -1584,7 +1593,14 @@ export const endpointSpecs = {
       resource: "community",
       op: "update",
       method: "PATCH",
-      params: ["postId", "body", "commentsOff", "noAthletesConfirmed", "taggedAthleteIds"],
+      params: [
+        "postId",
+        "body",
+        "commentsOff",
+        "noAthletesConfirmed",
+        "posterTitle",
+        "taggedAthleteIds",
+      ],
       invalidates: ["community", "notifications", "audit"],
       idempotent: true,
     },

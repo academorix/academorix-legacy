@@ -1,0 +1,234 @@
+/*
+ * The app base every product app on the academy host draws with (ACA-2653 R2): the corner roles screens write, the
+ * brand colours and motions as utilities, the named collapse motion of the sidebar, the brand's type roles as
+ * `type-*` utilities, and the bidi rules that keep names, numbers and links in order inside right-to-left text.
+ * It is the console's own block (apps/academorix/console/src/styles/styles.css), which still carries its copy
+ * until the console imports this file (the ratchet and typography tests read that stylesheet today). Import it
+ * after the theme layer: `@academorix/theming/theme.css`, `roles.css`, `controls.css`, `surfaces.css`.
+ */
+
+/*
+ * The corner roles screens write (the UI standard's "Radius roles": control 4 px, surface 6 px; `rounded-full`
+ * is the pill). Declared here only until `packages/figentra/theming` generates css/roles.css
+ * (the R1-01 plan), the same two values the Ops stylesheet declares; no screen writes another corner.
+ */
+@theme inline {
+  --radius-control: 4px;
+  --radius-surface: 6px;
+}
+
+@theme inline {
+  /* THEME-W (ACA-1011, lead's ruling 19 Nov 2026): the top bar spans the whole width beside the
+     rail; the page under it is capped at 1600 px (`max-w-content`). One value for every framed
+     page (`page`, `document`, `list`); a `document` page narrows its own column to 720. */
+  --container-content: 1600px;
+
+  --color-volt: var(--volt);
+  --color-volt-100: var(--volt-100);
+  --color-volt-300: var(--volt-300);
+  --color-volt-700: var(--volt-700);
+  --color-volt-900: var(--volt-900);
+  --color-grass-volt: var(--grass-volt);
+  --color-amber: var(--amber);
+  --color-amber-100: var(--amber-100);
+  --color-amber-900: var(--amber-900);
+  --color-signal: var(--signal);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-night: var(--night);
+  --color-chalk: var(--chalk);
+  --color-graphite: var(--graphite);
+
+  --color-programme-team: var(--programme-team);
+  --color-programme-aquatic: var(--programme-aquatic);
+  --color-programme-individual: var(--programme-individual);
+  --color-programme-academic: var(--programme-academic);
+  --color-programme-combat: var(--programme-combat);
+  --color-programme-youth: var(--programme-youth);
+  --color-programme-elite: var(--programme-elite);
+  --color-programme-community: var(--programme-community);
+
+  --ease-burst: var(--ease-burst);
+  --ease-press: var(--ease-press);
+  --ease-collapse: var(--ease-collapse);
+}
+
+/*
+ * The named collapse motion (THEME-C, ACA-970; UI standard 5g.11): HeroUI Pro's sidebar (the rail folding
+ * to its strip, its labels fading) and the app layout's side panel collapse on the brand's
+ * `--motion-collapse` / `--ease-collapse` instead of their own 0.2 s `ease`. Same layer as HeroUI
+ * Pro's, later in the file, so this one wins; a utility (the panel edge's 0 s while dragged) still
+ * wins over it. The aside's curve is fixed by HeroUI Pro (`ease`); only its duration is a variable.
+ */
+@layer components {
+  .sidebar,
+  .sidebar__offcanvas-wrapper {
+    --sidebar-duration: var(--motion-collapse);
+    --sidebar-ease: var(--ease-collapse);
+  }
+  .app-layout__aside {
+    --app-layout-aside-duration: var(--motion-collapse);
+  }
+}
+
+body {
+  font: var(--body);
+  font-family: var(--font-sans);
+}
+
+/* Brand type roles as utilities: display/title in Barlow Condensed, UI in Barlow. */
+@utility type-display-xl {
+  font: var(--display-xl);
+  letter-spacing: var(--display-xl-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-display {
+  font: var(--display);
+  letter-spacing: var(--display-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic and every other non-Latin script (the fifteen-language standard): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-title {
+  font: var(--title);
+  letter-spacing: var(--title-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic and every other non-Latin script (the fifteen-language standard): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-h1 {
+  font: var(--h1);
+  letter-spacing: var(--h1-letter-spacing);
+}
+@utility type-h2 {
+  font: var(--h2);
+  letter-spacing: var(--h2-letter-spacing);
+}
+@utility type-h3 {
+  font: var(--h3);
+  letter-spacing: var(--h3-letter-spacing);
+}
+@utility type-body-lg {
+  font: var(--body-lg);
+}
+@utility type-body {
+  font: var(--body);
+}
+@utility type-small {
+  font: var(--small);
+}
+@utility type-data {
+  font: var(--data);
+  font-variant-numeric: tabular-nums;
+}
+@utility type-label {
+  font: var(--label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-caption {
+  font: var(--caption);
+}
+
+/* No page-level horizontal scroll: flex/grid children of the page frame may shrink below their
+   content (wide tables scroll inside their own overflow-x-auto wrapper). The same rule for the
+   children of a Card is in the theme's component layer. */
+[data-shell-chrome] > *,
+[data-shell-chrome] > * > * {
+  min-width: 0;
+}
+
+/* Visually-hidden text (sr-only) and hidden inputs are absolutely positioned; without a
+   positioned scroll container they escape it and widen the page. */
+.overflow-x-auto,
+.overflow-auto {
+  position: relative;
+}
+
+/*
+ * Bidi (the console conventions' RTL rules). Content that is inherently left-to-right keeps its own order
+ * inside Arabic: keyboard shortcuts (⌘K, not K⌘; the Kbd rule is in the theme's base layer), phone numbers (digit groups would otherwise
+ * run right-to-left), emails and URLs — in inputs and in links. `unicode-bidi: isolate` keeps
+ * each one from reordering the Arabic sentence around it. Labels, placeholders' fields and
+ * everything else stay in the page direction.
+ */
+@layer base {
+  a[href^="tel:"],
+  a[href^="mailto:"],
+  .bidi-ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  input:is([type="email"], [type="tel"], [type="url"]) {
+    direction: ltr;
+  }
+  :root[dir="rtl"] input:is([type="email"], [type="tel"], [type="url"]) {
+    /* rtl-physical: an LTR value in an RTL form lines up with the form's start edge (right) */
+    text-align: right;
+  }
+  bdi,
+  .bidi-isolate {
+    unicode-bidi: isolate;
+  }
+}
+
+/*
+ * A user-entered name (academy, workspace, scope) that may be Latin inside Arabic or the
+ * reverse carries dir="auto" + .bidi-name: it truncates at its own end ("Elite Sports Ac…",
+ * not "…ports Academy") while still lining up with the page's start edge.
+ */
+:root[dir="rtl"] .bidi-name {
+  /* rtl-physical: dir="auto" resolves a Latin name to LTR; keep it on the RTL start edge */
+  text-align: right;
+}
+
+/*
+ * Truncated labels in Arabic. Much of the console's data is Latin (team, venue, person names)
+ * and a Latin run clipped in an RTL line loses its BEGINNING ("…ced Swim Squad"). Each
+ * `truncate` label takes its paragraph direction from its own first strong character, so a
+ * Latin name ellipsises at its end, an Arabic one at its end — and stays on the RTL start edge.
+ */
+@layer base {
+  :root[dir="rtl"] .truncate:not([dir]) {
+    unicode-bidi: plaintext;
+    /* rtl-physical: plaintext can resolve a Latin label to LTR; keep it on the RTL start edge */
+    text-align: right;
+  }
+}
+
+/*
+ * An inline suffix/prefix span with a logical margin ("Reem Aziz <span class=ms-2>Owner</span>",
+ * "Active <span class=ms-1>3</span>"): without isolation a Latin name and a Latin suffix merge
+ * into one LTR run inside the Arabic line, and the margin lands on the far side ("Reem
+ * AzizOwner "). Isolated, the suffix follows the page direction and the gap stays between.
+ */
+@layer base {
+  :root[dir="rtl"]
+    span:is([class^="ms-"], [class*=" ms-"], [class^="me-"], [class*=" me-"]):not([dir]) {
+    unicode-bidi: isolate;
+  }
+  /* Inline data (times, ranges, amounts, counts): its own direction, isolated — "06:00–22:00"
+     stays in order, not "22:00–06:00". Inline only, so the cell's alignment is untouched. */
+  :root[dir="rtl"]
+    span:is(.type-data, .tabular-nums):not(
+      [dir],
+      [class*="block"],
+      [class*="flex"],
+      [class*="grid"],
+      .text-end,
+      .text-start,
+      .text-center
+    ) {
+    unicode-bidi: plaintext;
+  }
+}

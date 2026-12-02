@@ -136,6 +136,13 @@ export const commands = [
     load: () => import("./gen/ai-tool-table.command.mjs"),
   },
   {
+    group: "gen",
+    name: "openapi",
+    summary:
+      "the public OpenAPI 3.1 document from the public-marked actions, no internal, operator or sensitive row (--check, ACA-2743)",
+    load: () => import("./gen/openapi.command.mjs"),
+  },
+  {
     group: "db",
     name: "seed",
     summary:
@@ -166,6 +173,13 @@ export const commands = [
     summary:
       "fail on a root package.json script that is not a standard entry point (repo tasks are CLI commands)",
     load: () => import("./check/root-scripts.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "package-exports",
+    summary:
+      "fail when a package.json exports target is missing (source file) or built by no tsdown entry (dist target), ACA-2958",
+    load: () => import("./check/package-exports.command.mjs"),
   },
   {
     group: "meta",
@@ -213,6 +227,19 @@ export const commands = [
     summary:
       "fail on a new cross-product import; the existing ones are the baseline in .generated/",
     load: () => import("./check/product-boundaries.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "contribution-boundaries",
+    summary:
+      "fail on a new central-list entry, module-internal import, duplicate id or undeclared catalogue (ADR 0084)",
+    load: () => import("./check/contribution-boundaries.command.mjs"),
+  },
+  {
+    group: "gen",
+    name: "contributions",
+    summary: "generate the module contribution registries (ADR 0084); --check fails on drift",
+    load: () => import("./gen/contributions.command.mjs"),
   },
   {
     group: "check",

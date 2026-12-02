@@ -5,7 +5,7 @@
 // Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import type { FootageMinutePrice } from "../../video_analysis/functions/metering-rules.function";
-import type { VideoFootageWire } from "../../../../../../platform/ai/src/modules/ai/functions/video-pool.function";
+import type { VideoFootageWire } from "../../../../../video-allowance/src/modules/video_allowance/functions/video-pool.function";
 
 /** One academy's runs in the window. */
 export interface VideoRunsAcademyWire {

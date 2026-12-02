@@ -31,7 +31,7 @@
 //          invocation logs and traces are off in every environment (wrangler.jsonc), so the
 //          platform keeps no per-request record of the address or headers either.
 //
-// Support reads the answers with the Analytics Engine SQL API (apps/academorix/docs/src/internal/runbooks/help-centre.md).
+// Support reads the answers with the Analytics Engine SQL API (the Help Centre runbook).
 import known from "./feedback-pages.generated.json" with { type: "json" };
 
 /** Where the widget sends its answer (the Worker answers it; no Next route exists there). */

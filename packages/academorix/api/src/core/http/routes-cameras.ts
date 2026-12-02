@@ -3,7 +3,7 @@ import type { HttpRoute } from "./routes";
 
 /*
  * Venue cameras, the venue recorder, the coach live view and cameras that stream themselves (ACA-2832, ACA-2833,
- * ACA-2830; `../cameras`, services/academy/facilities `recorder-staff.ts`, `stream-staff.ts`, `phone-device.ts`,
+ * ACA-2830; `../cameras`, services/venue/facilities `recorder-staff.ts`, `stream-staff.ts`, `phone-device.ts`,
  * `cameras-overview.ts`) —
  * spread into `HTTP_ROUTES`. Path ids go in the path only; the body is built field by field so nothing else is sent.
  * The contract's shapes are the endpoints' wire shapes (plain ids, the same unions), so each answer is returned as it

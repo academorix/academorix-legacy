@@ -764,6 +764,66 @@ export const sessionsBetween = api(
     }),
 );
 
+/** The most teams one `nextSessions` read answers for (a list page's teams, deduplicated). */
+export const NEXT_SESSIONS_MAX_TEAMS = 200;
+
+/** One team's next scheduled session, as the athletes list shows it (ACA-2678). */
+export interface NextSessionWire {
+  teamId: string;
+  eventId: string;
+  title: string;
+  /** The session kind word (training, match …); wording is the caller's, from the sport's terminology. */
+  kind: string;
+  startsAt: string;
+  endsAt: string;
+}
+
+/**
+ * Each of these teams' next scheduled session (ACA-2678: the athletes list's "Next session" column;
+ * people composes it for the athletes on one page, after it has decided which athletes the caller
+ * may see). One answer per team that has an upcoming session: the earliest one that has not started
+ * yet and is still scheduled (a cancelled or finished one never counts). A team
+ * with none, or one outside the caller's view, is left out, never an error. At most
+ * `NEXT_SESSIONS_MAX_TEAMS` teams per call (more is refused, the caller batches). Tenant from
+ * AuthData; the caller's active scope view applies as everywhere else.
+ */
+export const nextSessions = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/next-sessions" },
+  async (req: { teamIds: string[] }): Promise<{ sessions: NextSessionWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.teamIds)];
+      if (ids.length > NEXT_SESSIONS_MAX_TEAMS)
+        throw coded.invalidArgument(
+          "scheduling_ask_for_at_most_200_teams",
+          `Ask for at most ${NEXT_SESSIONS_MAX_TEAMS} teams at a time`,
+        );
+      for (const id of ids) fromPublicId("team", id);
+      if (!ids.length) return { sessions: [] };
+      const now = new Date();
+      return withTenant(await getOrm(), a, async (em) => {
+        const sessions: NextSessionWire[] = [];
+        for (const teamId of ids) {
+          const e = await em.findOne(
+            EventRow,
+            { teamId: teamId as never, status: "scheduled", startsAt: { $gte: now } },
+            { orderBy: [{ startsAt: "asc" }, { id: "asc" }] },
+          );
+          if (!e) continue;
+          sessions.push({
+            teamId,
+            eventId: e.id as string,
+            title: e.title,
+            kind: e.kind,
+            startsAt: e.startsAt.toISOString(),
+            endsAt: e.endsAt.toISOString(),
+          });
+        }
+        return { sessions };
+      });
+    }),
+);
+
 export interface TeamInfo {
   id: string;
   name: string;

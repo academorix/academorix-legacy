@@ -318,8 +318,9 @@ describe("website control", () => {
       expect(p.text).toContain(`Pro at ${price} a month for ${offer.lockMonths} months.`);
       expect(price).toMatch(/\.00$/);
       expect(p.text).not.toContain("{");
-      if (left && left > 0) expect(p.text).toContain(`${left} places left.`);
-      else expect(p.text).not.toContain("places left");
+      const hasPlaces = Boolean(left && left > 0);
+      expect(p.text.includes(`${left} places left.`)).toBe(hasPlaces);
+      expect(p.text.includes("places left")).toBe(hasPlaces);
       expect(p.href).toBe("/founding");
       expect(p.dismissKey).toMatch(/:1$/);
       // Another page sees nothing.
@@ -606,8 +607,9 @@ describe("website control", () => {
       expect(r.values.price).toMatch(/(^|\D)0\.00$/);
       expect(r.values.months).toBe("12");
       const left = (await tenancy.foundingPlaces({ key: "founding_2026" })).left;
-      if (left && left > 0) expect(r.values.placesLeft).toBe(String(left));
-      else expect(r.values).not.toHaveProperty("placesLeft");
+      const hasPlaces = Boolean(left && left > 0);
+      expect(r.values.placesLeft).toBe(hasPlaces ? String(left) : undefined);
+      expect("placesLeft" in r.values).toBe(hasPlaces);
       expect(
         await outcome(website.websitePlaceholders({ offerKey: "nope" }, { authData: W.reader })),
       ).toBe(INVALID);

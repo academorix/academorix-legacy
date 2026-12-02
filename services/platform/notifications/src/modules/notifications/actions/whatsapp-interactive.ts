@@ -297,6 +297,7 @@ export async function handleAssistantInbound(
     sentAt?: number;
     reply?: WhatsAppReply;
     contextMessageId?: string;
+    forwarded?: boolean;
   },
   creds: WhatsAppCredentials,
   now = new Date(),
@@ -354,6 +355,7 @@ export async function handleAssistantInbound(
       control,
       reply,
       contextMessageId: ev.contextMessageId ?? null,
+      forwarded: ev.forwarded === true,
       sentAt: new Date(ev.sentAt ?? now.getTime()).toISOString(),
       receivedAt: now.toISOString(),
     });

@@ -1,30 +1,39 @@
 {
-  "$schema-doc": "infra/cloudflare/README.md, wave f2. Thresholds are per client address per Cloudflare data centre, POST only. Change a number here, never in the dashboard.",
+  "$schema-doc": "infra/cloudflare/README.md, wave f2 (ACA-2952) and its Enterprise build (ACA-2981). Thresholds are per client address per Cloudflare data centre, POST only. Change a number or a switch here, never in the dashboard.",
+  "ownerChoices": {
+    "proxyApiHosts": "after the AWS move (owner, 2 Dec 2026, FIG-88): api.academorix.com and staging.api.academorix.com stay DNS-only until then, so the api rate limits of staging and prod see no traffic; staging-aws (api.academorix.online, proxied) is covered now",
+    "clientSideSecurityAddOn": "no (owner, 2 Dec 2026, FIG-88): see waf.json ownerChoices"
+  },
   "modes": {
-    "staging": "off",
-    "staging-aws": "off",
-    "prod": "off"
+    "staging": "log",
+    "staging-aws": "log",
+    "prod": "log"
   },
   "botScore": {
+    "$why": "off (CTO, 2 Dec 2026, checked via the Cloudflare API): Bot Management is not entitled on the Enterprise zones, so cf.bot_management.score is refused. Sign-up is covered by Turnstile (setting security.turnstile.enforce, README wave f1) and the sign-up rate limit (groups.sign-up). below and groups stay as documented for the day the entitlement exists.",
     "enabled": false,
-    "below": 2
+    "below": 30,
+    "groups": ["sign-up"]
   },
   "environments": {
     "staging": {
       "zone": "academorix.com",
       "api": ["staging.api.academorix.com"],
+      "auth": ["staging.console.academorix.com"],
       "landing": ["staging.academorix.com"],
       "help": ["staging.help.academorix.com"]
     },
     "staging-aws": {
       "zone": "academorix.online",
       "api": ["api.academorix.online"],
+      "auth": ["auth.academorix.online"],
       "landing": ["academorix.online", "www.academorix.online"],
       "help": ["help.academorix.online"]
     },
     "prod": {
       "zone": "academorix.com",
       "api": ["api.academorix.com"],
+      "auth": ["auth.academorix.com"],
       "landing": ["academorix.com", "www.academorix.com", "apps.academorix.com"],
       "help": ["help.academorix.com", "docs.academorix.com"]
     }
@@ -81,6 +90,14 @@
       "requests": 20,
       "period": 600,
       "blockFor": 600
+    },
+    "oauth": {
+      "on": "auth",
+      "paths": ["/oauth/token", "/oauth/register", "/oauth/revoke"],
+      "requests": 300,
+      "period": 60,
+      "blockFor": 60,
+      "bots": false
     },
     "public-ai-landing": {
       "on": "landing",

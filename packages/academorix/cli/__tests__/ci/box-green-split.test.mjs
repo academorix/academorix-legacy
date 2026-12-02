@@ -641,6 +641,16 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
     calls[2].startsWith(`pnpm ${resolve(w)} run --silent academorix check migrations`),
     calls[2],
   );
+  assert.ok(
+    calls[3].startsWith(`pnpm ${resolve(w)} run --silent academorix gen openapi --check`),
+    calls[3],
+  );
+  // ACA-3052: the contribution-boundaries step is ratchet-only, it never rewrites the baseline.
+  assert.equal(
+    calls[4],
+    `pnpm ${resolve(w)} run --silent academorix check contribution-boundaries`,
+    calls[4],
+  );
   // Shard 2 in the same worktree: refused before anything runs.
   const r2 = spawnSync(
     process.execPath,
@@ -666,7 +676,13 @@ const repo = resolve(here, "../../../../..");
 test("gate steps: every plan carries legal:check and the frozen v1.0 hash test, as the runner defines them", () => {
   assert.deepEqual(
     GATE_STEPS.map((g) => g.id),
-    ["legal:check", "legal-v1 frozen v1.0 hash test", "migrations:check", "openapi"],
+    [
+      "legal:check",
+      "legal-v1 frozen v1.0 hash test",
+      "migrations:check",
+      "openapi",
+      "contribution-boundaries",
+    ],
   );
   const p = plan2();
   assert.deepEqual(p.gates, GATE_STEPS);
@@ -732,6 +748,7 @@ test("gate steps must fail: a plan without legal:check is not sound, run refuses
     "gate step legal-v1 frozen v1.0 hash test is missing from the plan",
     "gate step migrations:check is missing from the plan",
     "gate step openapi is missing from the plan",
+    "gate step contribution-boundaries is missing from the plan",
   ]);
   // A changed command (the frozen filter widened to every test) is not the runner's either.
   const widened = structuredClone(p);
@@ -841,6 +858,8 @@ test("gate steps: runGates runs each step to its end and reports a failing legal
       ["migrations:check", false, "exit 1"],
       // ACA-2743 r2: the public OpenAPI check fails the same way.
       ["openapi", false, "exit 1"],
+      // ACA-3052: the contribution-boundaries ratchet fails the same way.
+      ["contribution-boundaries", false, "exit 1"],
     ],
   );
   assert.ok(said.includes("box-green-split: gate legal:check FAILED (exit 1)"), said.join("\n"));

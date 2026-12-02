@@ -54,7 +54,7 @@ export function ApiColumns({ children }: { children: ReactNode }) {
 }
 
 /**
- * The Night code panel (MDX `<ApiSample>`; apps/academorix/docs/src/internal/standards/ui.md "Code panel"): request and response
+ * The Night code panel (MDX `<ApiSample>`; the UI standard "Code panel"): request and response
  * in one panel in both themes (the raised dark surface in dark). It holds Fumadocs' own code blocks
  * and code tabs (curl, JavaScript), coloured by the token theme (lib/code-theme.ts).
  */

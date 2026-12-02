@@ -43,7 +43,26 @@ export const APPS = {
     dirs: ["src"],
     renderers: ["SpotIllustration"],
     states: [
-      { name: "StatePage", prop: "illustration", def: "src/components/platform/state-page.tsx" },
+      // The component moved to the shared parts package (ACA-2653 R2); the console keeps a re-export.
+      {
+        name: "StatePage",
+        prop: "illustration",
+        def: "../../../packages/platform/web-ui/src/core/states/state-page.tsx",
+      },
+    ],
+    calls: [],
+  },
+  venue: {
+    root: "apps/academorix/venue",
+    alias: "src",
+    dirs: ["src"],
+    renderers: ["SpotIllustration"],
+    states: [
+      {
+        name: "StatePage",
+        prop: "illustration",
+        def: "../../../packages/platform/web-ui/src/core/states/state-page.tsx",
+      },
     ],
     calls: [],
   },

@@ -191,6 +191,27 @@ export function tenancyPermissionCheck(
   };
 }
 
+/**
+ * `useCan(permission, scope)` for an app's TenantProvider (ACA-2653 R2, moved from the console so the product apps
+ * ask the same way): the console role granted on each path the caller holds, checked at the scope (or anywhere for
+ * "All"). A UI mirror of the server, which decides; unknown permissions and a caller with no console role answer
+ * false.
+ */
+export function consoleCan(
+  permission: string,
+  scope: { path: string } | null,
+  model: { consoleRole: string | null | undefined; grantedPaths: readonly string[] },
+): boolean {
+  const role = model.consoleRole ? fromDomainRole(model.consoleRole) : null;
+  const grants: AcademorixGrant[] = role
+    ? model.grantedPaths.map((path, i) => ({ id: `g${i}`, subjectId: "me", role, scopePath: path }))
+    : [];
+  return tenancyPermissionCheck(() => (role ? { grants, subject: { id: "me" } } : null))(
+    permission,
+    scope,
+  );
+}
+
 export {
   ACADEMORIX_CONDITIONS,
   type AcademorixCondition,

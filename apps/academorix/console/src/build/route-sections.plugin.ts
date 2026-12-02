@@ -121,6 +121,16 @@ const NO_SECTION = new Set([
 
 const SRC = "/apps/academorix/console/src/";
 
+/**
+ * The shared packages the console's parts moved to (ACA-2653 R1): their lazy modules are grouped by section like the
+ * console's own were (the moved KPI tile, date words, confirm dialog ...), else each one a section shares with no
+ * other would be a chunk of its own again. Only these two; any other package keeps the shape its build gives it.
+ */
+const SHARED_SRC = ["/packages/platform/web-ui/src/", "/packages/platform/console-kit/src/"];
+
+/** Whether a module is the console's own source or one of the shared packages' (never a dependency). */
+const isOwnSource = (id: string) => id.includes(SRC) || SHARED_SRC.some((dir) => id.includes(dir));
+
 /** The section a lazy entry module belongs to, or null (plumbing, a feature, or not a route). */
 export function sectionOf(id: string): string | null {
   const path = id.split("?")[0]!.replace(/\\/g, "/");
@@ -205,7 +215,7 @@ export function sectionsReaching(
 export function routeSectionChunks(entry: string, router: string) {
   let reaching: Map<string, Set<string | null>> | null = null;
   const name = (id: string, graph: ModuleGraph): string | null => {
-    if (id.includes("/node_modules/") || id.startsWith("\0") || !id.includes(SRC)) return null;
+    if (id.includes("/node_modules/") || id.startsWith("\0") || !isOwnSource(id)) return null;
     if (!reaching) {
       const firstLoad = staticClosure(graph, [entry]);
       reaching = sectionsReaching(graph, firstLoad, router);

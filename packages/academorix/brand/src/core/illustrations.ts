@@ -1,5 +1,5 @@
 /**
- * The Academorix illustration set (owner decision, 2026-11-11; rule in `apps/academorix/docs/src/internal/standards/ui.md`,
+ * The Academorix illustration set (owner decision, 2026-11-11; rule in the UI standard,
  * "Illustrations"). This file is the only source: the console and the site draw it inline, the
  * mobile app draws it with react-native-svg, and `illustrations.css`, `assets/illustrations/*.svg`
  * and `assets/docs/generated/illustrations.html` are generated from it (README, "Illustrations").

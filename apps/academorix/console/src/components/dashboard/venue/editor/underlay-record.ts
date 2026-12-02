@@ -1,3 +1,5 @@
+import { indexedKeyPerson, keysOfOthers } from "@academorix/domain";
+
 import type { Segment } from "@academorix/venue";
 
 /*
@@ -50,8 +52,7 @@ export function underlayKey(
 
 /** The person a key names (its middle part), or null for a key with no person (an older or damaged one). */
 export function underlayPersonOf(key: string): string | null {
-  const parts = key.split(":");
-  return parts.length === 3 && parts[1] ? parts[1] : null;
+  return indexedKeyPerson(key);
 }
 
 /**
@@ -62,7 +63,7 @@ export function underlayKeysOfOthers(
   keys: readonly string[],
   userId: string | null | undefined,
 ): string[] {
-  return keys.filter((k) => !userId || underlayPersonOf(k) !== userId);
+  return keysOfOthers(keys, userId, underlayPersonOf);
 }
 
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);

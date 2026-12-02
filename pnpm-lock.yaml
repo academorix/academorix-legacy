@@ -1884,6 +1884,130 @@ importers:
         specifier: 'catalog:'
         version: 4.163.0(@types/node@20.19.43)
 
+  apps/academorix/venue:
+    dependencies:
+      '@academorix/api':
+        specifier: workspace:^
+        version: link:../../../packages/academorix/api
+      '@academorix/brand':
+        specifier: workspace:^
+        version: link:../../../packages/academorix/brand
+      '@academorix/chunk-reload':
+        specifier: workspace:^
+        version: link:../../../packages/figentra/chunk-reload
+      '@academorix/console-kit':
+        specifier: workspace:^
+        version: link:../../../packages/platform/console-kit
+      '@academorix/domain':
+        specifier: workspace:^
+        version: link:../../../packages/academorix/domain
+      '@academorix/i18n':
+        specifier: workspace:^
+        version: link:../../../packages/figentra/i18n
+      '@academorix/iam':
+        specifier: workspace:^
+        version: link:../../../packages/academorix/iam
+      '@academorix/identity':
+        specifier: workspace:^
+        version: link:../../../packages/figentra/identity
+      '@academorix/logic':
+        specifier: workspace:^
+        version: link:../../../packages/figentra/logic
+      '@academorix/tenancy':
+        specifier: workspace:^
+        version: link:../../../packages/figentra/tenancy
+      '@academorix/theming':
+        specifier: workspace:^
+        version: link:../../../packages/figentra/theming
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../../packages/platform/ui
+      '@academorix/web-ui':
+        specifier: workspace:^
+        version: link:../../../packages/platform/web-ui
+      '@fontsource-variable/noto-sans-arabic':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-bengali':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-devanagari':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-malayalam':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-sc':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource-variable/vazirmatn':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/barlow':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/barlow-condensed':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@gravity-ui/icons':
+        specifier: 'catalog:'
+        version: 2.23.1(react@19.3.1)
+      '@heroui-pro/react':
+        specifier: 'catalog:'
+        version: 1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
+      '@heroui/react':
+        specifier: 'catalog:'
+        version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+      '@heroui/styles':
+        specifier: 'catalog:'
+        version: 3.2.8(tailwindcss@4.3.5)
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
+      clsx:
+        specifier: 'catalog:'
+        version: 2.1.1
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-aria-components:
+        specifier: ^1.22.1
+        version: 1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      react-router:
+        specifier: 'catalog:'
+        version: 8.5.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    devDependencies:
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.5(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 6.3.0(@rolldown/plugin-babel@0.3.1(@babel/core@7.29.7(supports-color@8.1.1))(@babel/plugin-transform-runtime@7.29.7(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@babel/runtime@7.29.10)(rolldown@1.3.2)(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))(babel-plugin-react-compiler@1.0.0)(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
+      wrangler:
+        specifier: 'catalog:'
+        version: 4.163.0(@types/node@20.19.43)
+
   apps/academorix/pitch:
     devDependencies:
       cspell:
@@ -3007,9 +3131,18 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../academorix/brand
+      '@academorix/console-kit':
+        specifier: workspace:^
+        version: link:../console-kit
+      '@academorix/domain':
+        specifier: workspace:^
+        version: link:../../academorix/domain
       '@academorix/i18n':
         specifier: workspace:^
         version: link:../../figentra/i18n
+      '@academorix/logic':
+        specifier: workspace:^
+        version: link:../../figentra/logic
       '@academorix/ui':
         specifier: workspace:^
         version: link:../ui
@@ -3020,6 +3153,9 @@ importers:
         specifier: 'catalog:'
         version: 2.1.1
     devDependencies:
+      '@heroui-pro/react':
+        specifier: 'catalog:'
+        version: 1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
       '@heroui/react':
         specifier: 'catalog:'
         version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
@@ -3038,6 +3174,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      react-router:
+        specifier: 'catalog:'
+        version: 8.5.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(typescript@6.0.3)

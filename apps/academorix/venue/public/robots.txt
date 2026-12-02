@@ -1,0 +1,3 @@
+# Venue is an app behind sign-in: nothing here belongs in search or in an AI index.
+User-agent: *
+Disallow: /

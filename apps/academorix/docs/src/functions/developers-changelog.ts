@@ -2,7 +2,7 @@
  * The Developers changelog (the HelpChangelog board, ACA-2680): each change to the public API, the
  * day its commit landed and what it points at. The day is the commit's, read from git
  * (scripts/developers.test.mjs checks both), and every operation it names is in the generated
- * catalogue (apps/academorix/docs/src/internal/api/actions.json), so an entry never points at an endpoint that does not exist.
+ * catalogue (the actions catalogue), so an entry never points at an endpoint that does not exist.
  * The words are in lib/developers-copy.ts, by `id`.
  *
  * Plain TypeScript a Node test can run as it is.

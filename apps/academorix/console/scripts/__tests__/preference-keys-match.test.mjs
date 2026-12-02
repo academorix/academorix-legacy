@@ -12,7 +12,7 @@ import { test } from "node:test";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const generated = read("../../../../../packages/academorix/api/src/core/generated/settings.ts");
 const model = read("../../src/components/platform/preferences-model.ts");
-const numbers = read("../../src/functions/number-format.function.ts");
+const numbers = read("../../../../../packages/platform/console-kit/src/core/number-format.ts");
 
 /** The values of a key's enum in the generated value types: `"key": "a" | "b";`. */
 function serverValues(key) {

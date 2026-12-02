@@ -36,6 +36,15 @@ test("AI components are recognised by path", () => {
   assert.equal(isAiComponent("components/platform/notice.tsx"), false);
 });
 
+test("the shared AI parts in web-ui are recognised and scanned", () => {
+  assert.equal(isAiComponent("ai/ai-mark.tsx"), true);
+  assert.equal(isAiComponent("ai/ai-errors.ts"), true);
+  assert.equal(isAiComponent("states/empty-state.tsx"), false);
+  const r = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /AI files, no stock sparkle/);
+});
+
 test("the console tree passes", () => {
   const r = spawnSync(process.execPath, [script], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);

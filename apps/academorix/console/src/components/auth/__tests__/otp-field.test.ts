@@ -9,8 +9,21 @@ import { describe, it } from "node:test";
  * sign-in field goes through them and that no Latin-only filter sits in front of them.
  */
 const otp = readFileSync(new URL("../otp-field.tsx", import.meta.url), "utf8");
-const field = readFileSync(new URL("../../platform/code-field.tsx", import.meta.url), "utf8");
-const model = readFileSync(new URL("../../platform/code-field-model.ts", import.meta.url), "utf8");
+// The code field moved to `@academorix/web-ui/code-field` (ACA-2653 R2); the console keeps a re-export.
+const field = readFileSync(
+  new URL(
+    "../../../../../../../packages/platform/web-ui/src/core/code-field/code-field.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
+const model = readFileSync(
+  new URL(
+    "../../../../../../../packages/platform/web-ui/src/core/code-field/code-field-model.ts",
+    import.meta.url,
+  ),
+  "utf8",
+);
 
 describe("OtpField digits", () => {
   it("renders a TOTP through the shared CodeField", () => {

@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { badgeViolations, readiness } from "../src/core/check/readiness.ts";
+import { readCatalogue } from "./catalogue-parts.mjs";
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -17,9 +18,8 @@ const i = args.indexOf("--state");
 const state = i === -1 ? "/work/state/i18n-tracker" : args[i + 1];
 const strict = args.includes("--strict");
 const config = JSON.parse(readFileSync(join(pkg, "readiness.config.json"), "utf8"));
-const sourceKeys = Object.keys(
-  JSON.parse(readFileSync(join(pkg, "locales", "en.json"), "utf8")),
-).length;
+// English's keys: its main file and its parts (scripts/catalogue-parts.mjs).
+const sourceKeys = Object.keys(readCatalogue(pkg, "en")).length;
 const langs = ["ar", ...config.beta.filter((l) => l !== "ar")];
 
 const results = langs.map((lang) => {

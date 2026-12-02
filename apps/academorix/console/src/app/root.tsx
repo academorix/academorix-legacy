@@ -69,25 +69,11 @@ import { startSessionBootLimit } from "@/functions/boot/session-boot.function";
 import { useLiveModulesVersion } from "@/functions/remote-config.function";
 import { BOOT_ACADEMY } from "@/functions/boot/boot-academy.function";
 import { ConsoleTenancy } from "@/components/tenancy/tenancy";
-import {
-  useAppActivityPing,
-  useFlag,
-  useLockSession,
-  useSessionLockState,
-} from "@academorix/api/react";
+import { useAppActivityPing, useFlag } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { clearAcademyBrand, storedBrandTenant } from "@/components/theme/theme";
 import { ThemeSync } from "@/components/theme-sync/theme-sync";
-import {
-  CONSOLE_IDLE_LOCK_MINUTES,
-  learnLockSession,
-  LockGate,
-  useClearSensitiveOnLock,
-  useIdleLock,
-  useLocked,
-  useLockShortcut,
-} from "@academorix/web-ui/lock";
-import { useQueryClient } from "@tanstack/react-query";
+import { LockGate, useSessionLock as useSharedSessionLock } from "@academorix/web-ui/lock";
 import { ConsoleLockScreen } from "@/components/security/lock-screen";
 import { StepUpPrompt } from "@/components/security/step-up-prompt";
 import { sessionLock } from "@/functions/session-lock.function";
@@ -233,44 +219,14 @@ function useSignedOutRedirect() {
 }
 
 /**
- * The session lock (ui.md "Lock screen (console and Ops)"): locked here, in another tab, or by the
- * server. The moment it locks, sensitive caches go; an unlock (here or elsewhere) refetches the
- * page's reads. `idle`: the console's idle lock and ⌘L run here (not on the check-in station,
- * which keeps its own PIN lock). Returns whether the page is locked.
+ * The session lock (ui.md "Lock screen (console and Ops)"): locked here, in another tab, or by the server. The wiring
+ * is `useSessionLock` in `@academorix/web-ui/lock` (ACA-2653 R2), shared with the product apps. `idle`: the
+ * console's idle lock and the shortcut run here (not on the check-in station, which keeps its own PIN lock).
+ * Returns whether the page is locked.
  */
+const readSession = () => identity.session();
 function useSessionLock(ready: boolean, idle: boolean): boolean {
-  const qc = useQueryClient();
-  const locked = useLocked(sessionLock);
-  useClearSensitiveOnLock(sessionLock, qc);
-  useEffect(
-    () =>
-      sessionLock.subscribe(() => {
-        if (!sessionLock.locked()) void qc.invalidateQueries();
-      }),
-    [qc],
-  );
-  // A lock made in this tab tells the server (the mutation hook adds the idempotency key).
-  const { mutateAsync: lockOnServer } = useLockSession();
-  useEffect(() => {
-    sessionLock.bindServer((reason) => lockOnServer({ reason }));
-    return () => sessionLock.bindServer(null);
-  }, [lockOnServer]);
-  // A signed-in tab names its session to the lock store, if it does not know it yet (ACA-2901).
-  useEffect(() => {
-    if (ready) void learnLockSession(sessionLock, () => identity.session());
-  }, [ready]);
-  // The page follows the server both ways (ACA-2901): locked locks every tab of this session; not
-  // locked opens this tab, unless it has only just locked and the server may not know yet.
-  const state = useSessionLockState(ready);
-  const serverLocked = state.data?.locked;
-  const answeredAt = state.dataUpdatedAt;
-  useEffect(() => {
-    // Every answer counts (`answeredAt`), not only a change: a tab opens on the next "not locked".
-    if (serverLocked !== undefined && answeredAt > 0) sessionLock.followServer(serverLocked);
-  }, [serverLocked, answeredAt]);
-  useIdleLock(sessionLock, state.data?.idleLockMinutes ?? CONSOLE_IDLE_LOCK_MINUTES, ready && idle);
-  useLockShortcut(sessionLock, ready && idle && !locked);
-  return locked;
+  return useSharedSessionLock({ store: sessionLock, ready, idle, readSession });
 }
 
 /** Every route except /sign-in requires a console session. */

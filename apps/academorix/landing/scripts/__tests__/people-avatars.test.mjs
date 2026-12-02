@@ -226,7 +226,8 @@ describe("no landing picture draws a person's letters, in any spelling", () => {
   });
 
   test("the pay link's crest is the academy's: its letters come from the academy's name only", () => {
-    for (const p of Object.keys(ACADEMY_CREST_DRAWN)) assert.ok(files.includes(p), `${p}: not read`);
+    for (const p of Object.keys(ACADEMY_CREST_DRAWN))
+      assert.ok(files.includes(p), `${p}: not read`);
     // The answer the page draws carries the academy and the invoice, no person (commerce: "the
     // amount and the academy only — no names, no lines").
     const api = read("src/functions/pay/api.function.ts");

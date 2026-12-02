@@ -129,6 +129,13 @@ export const commands = [
     load: () => import("./gen/ai-tool-table.command.mjs"),
   },
   {
+    group: "gen",
+    name: "openapi",
+    summary:
+      "the public OpenAPI 3.1 document from the public-marked actions, no internal, operator or sensitive row (--check, ACA-2743)",
+    load: () => import("./gen/openapi.command.mjs"),
+  },
+  {
     group: "db",
     name: "seed",
     summary:

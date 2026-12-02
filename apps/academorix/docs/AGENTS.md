@@ -46,6 +46,10 @@ internal documents, `source.config.ts` builds only `src/content/docs/`, and `scr
   size cut: every article goes in whole, and the assistant sends a question only the sections relevant
   to it (`help-retrieval.ts`, ACA-2879). A clear title and plain words in the first lines are what make
   an article found.
+- `/openapi.json` (ACA-2743, `src/app/openapi.json/route.ts`) serves the public API's OpenAPI 3.1 document from
+  `src/constants/openapi.public.generated.json`, a copy of `src/internal/api/openapi.public.json` that
+  `pnpm academorix gen openapi` writes at the repository root (from the endpoints marked `meta.public` and the guide
+  `src/internal/api/public-api-guide.md`). Never edit it here; `pnpm academorix gen openapi --check` fails when it is stale.
 - The Worker entry drops the visitor's Cookie and Authorization and every Set-Cookie
   (`custom-worker.mjs`, `src/functions/edge.function.mjs`); keep it that way.
 - The Help Centre Assistant (ACA-2732, `apps/academorix/docs/src/internal/standards/ui.md` "Help Centre Assistant") lives in the search dialog and

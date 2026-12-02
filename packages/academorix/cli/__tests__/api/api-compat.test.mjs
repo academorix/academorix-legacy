@@ -4,6 +4,10 @@ import { test } from "node:test";
 import {
   compareApi,
   compareCatalogueRows,
+  comparePublic,
+  escalatePublic,
+  PUBLIC_OPENAPI,
+  publicOperations,
   CONVERSION_FILLABLE_FIELDS,
   CONVERSION_FREE_FIELDS,
   riskFilled,
@@ -390,4 +394,67 @@ test("riskUnknown and riskFilled", () => {
     ),
     false,
   );
+});
+
+// ---- the public API (ACA-2743) -------------------------------------------------------------
+
+const publicDoc = (ops) => ({
+  openapi: "3.1.0",
+  paths: Object.fromEntries(
+    ops.map(([id, method, path, security = [{ academyApiKey: [] }]]) => [
+      path,
+      { [method]: { operationId: id, security } },
+    ]),
+  ),
+});
+const publicRules = (base, head) =>
+  comparePublic({ base, head })
+    .map((f) => `${f.severity} ${f.rule}`)
+    .sort();
+
+test("public API: an unchanged or grown document has zero findings", () => {
+  const base = publicDoc([["things.thing", "get", "/things/{id}"]]);
+  assert.deepEqual(publicRules(base, clone(base)), []);
+  const grown = publicDoc([
+    ["things.thing", "get", "/things/{id}"],
+    ["things.list", "get", "/things"],
+  ]);
+  assert.deepEqual(publicRules(base, grown), []);
+});
+
+test("public API: a published operation removed, moved or re-secured is an error", () => {
+  const base = publicDoc([["things.thing", "get", "/things/{id}"]]);
+  assert.deepEqual(publicRules(base, publicDoc([])), ["error public-operation-removed"]);
+  assert.deepEqual(publicRules(base, null), ["error public-operation-removed"]);
+  assert.deepEqual(publicRules(base, publicDoc([["things.thing", "get", "/thing/{id}"]])), [
+    "error public-operation-moved",
+  ]);
+  assert.deepEqual(publicRules(base, publicDoc([["things.thing", "post", "/things/{id}"]])), [
+    "error public-operation-moved",
+  ]);
+  assert.deepEqual(
+    publicRules(base, publicDoc([["things.thing", "get", "/things/{id}", [{ other: [] }]]])),
+    ["error public-security-changed"],
+  );
+  assert.equal(publicOperations(base).get("things.thing").method, "GET");
+});
+
+test("public API: a warning about a published endpoint becomes an error, others stay as they are", () => {
+  const base = publicDoc([["things.create", "post", "/things"]]);
+  const e = clone(endpoint());
+  e.fields = e.fields.filter((f) => f.name !== "note"); // request-field-removed: a warning
+  const findings = compareApi({ base: inv(endpoint()), head: inv(e) });
+  assert.deepEqual(
+    findings.map((f) => f.severity),
+    ["warn"],
+  );
+  assert.deepEqual(
+    escalatePublic(findings, base).map((f) => `${f.severity} ${f.rule}`),
+    ["error request-field-removed"],
+  );
+  assert.deepEqual(
+    escalatePublic(findings, publicDoc([["things.other", "get", "/other"]])).map((f) => f.severity),
+    ["warn"],
+  );
+  assert.equal(PUBLIC_OPENAPI, "apps/academorix/docs/src/internal/api/openapi.public.json");
 });

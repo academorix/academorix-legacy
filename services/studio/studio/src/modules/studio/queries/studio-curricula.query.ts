@@ -19,5 +19,5 @@ the level / age group when set); drafts are listed for academy editors only.`,
   output: "{ curricula: CurriculumSummaryWire[] }",
   typeImports: [{ from: "../functions/wire.function", names: ["CurriculumSummaryWire"] }],
   handler: { file: "../../library/actions/curricula.action", export: "studioCurriculaHandler" },
-  meta: { module: "studio", risk: "L0", app: null, sensitive: false },
+  meta: { module: "studio", risk: "L0", app: null, sensitive: false, public: true },
 });

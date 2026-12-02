@@ -356,14 +356,14 @@ test("in Sanity, only the terms, privacy and DPA documents may hold legal text v
   assert.equal(documentViolations(cookies, LEGAL).length, 1);
 });
 
-test("the legal text we serve (v1.0.2, and the archived v1.0.1) holds no company form: only its governing-law emirate is left", () => {
+test("the legal text we serve (v1.0.3, and the archived v1.0.1 and v1.0.2) holds no company form: only its governing-law emirate is left", () => {
   assert.ok(LEGAL.size > 500, "the legal modules are read");
   const formed = [...LEGAL].filter((s) => COMPANY_FORMS.test(s));
   assert.deepEqual(formed, [], "a served legal string names a former company form");
   const mentionsCompany = [...LEGAL].filter((s) => s.includes(COMPANY_NAME));
   assert.ok(mentionsCompany.length >= 10, `the text names ${COMPANY_NAME}`);
   // Its sources, in both languages, hold no company form on any line (the emirate may stay).
-  for (const version of ["v1.0.1", "v1.0.2"]) {
+  for (const version of ["v1.0.1", "v1.0.2", "v1.0.3"]) {
     const dir = resolve(ROOT, `apps/academorix/docs/src/internal/policies/legal/${version}`);
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".md"))) {
       const text = readFileSync(resolve(dir, f), "utf8");
@@ -468,6 +468,14 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
   assert.equal(
     isEmirateOnly("apps/academorix/docs/src/internal/policies/legal/v1.0.2/terms.ar.md"),
     true,
+  );
+  assert.equal(
+    isEmirateOnly("apps/academorix/docs/src/internal/policies/legal/v1.0.3/terms.ar.md"),
+    true,
+  );
+  assert.equal(
+    isAllowlisted("apps/academorix/docs/src/internal/policies/legal/v1.0.3/terms.en.md"),
+    false,
   );
   assert.equal(
     isAllowlisted("apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md"),
@@ -821,6 +829,8 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
     "apps/academorix/docs/src/internal/policies/legal/v1.0.1/CHANGES.md",
     "apps/academorix/docs/src/internal/policies/legal/v1.0.2/terms.en.md",
     "apps/academorix/docs/src/internal/policies/legal/v1.0.2/CHANGES.md",
+    "apps/academorix/docs/src/internal/policies/legal/v1.0.3/terms.en.md",
+    "apps/academorix/docs/src/internal/policies/legal/v1.0.3/CHANGES.md",
     "apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md",
     // Living documents are not history (CTO ruling, option a: exact paths only).
     "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
@@ -1185,8 +1195,8 @@ test("r2a: a name split over two lines is read as one", () => {
  * b22's names or through `violations`. What a b22 ruling contradicts is left out, named in place.
  */
 const UNREGISTERED = UNREGISTERED_NAME;
-/** The served legal text (v1.0.2) and the frozen one production served (v1.0). */
-const SERVED = "apps/academorix/docs/src/internal/policies/legal/v1.0.2";
+/** The served legal text (v1.0.3) and the frozen one production served (v1.0). */
+const SERVED = "apps/academorix/docs/src/internal/policies/legal/v1.0.3";
 const FROZEN = "apps/academorix/docs/src/internal/policies/legal/v1.0";
 /** The rule's own two files: skipped whole because they hold the patterns. */
 const RULE_FILES = [

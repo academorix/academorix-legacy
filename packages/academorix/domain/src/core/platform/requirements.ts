@@ -335,16 +335,17 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
  * (`apps/academorix/docs/src/internal/policies/legal/v<version>/SHA256SUMS`); the server records it with the acceptance, so the record
  * names the exact text. Every version stays listed, so a recorded acceptance keeps naming the version
  * and hash the person accepted: v1.0 (frozen, what production served), v1.0.1 (only the company's
- * registered name corrected, a non-material correction) and v1.0.2 (current: the Terms' trial clause and
- * the "pilot agreement" naming, a non-material change, so a v1.0 or v1.0.1 acceptance still counts;
- * `LEGAL_VERSIONS` in `./legal-acceptance.ts`). v1.0.2's privacy notice and DPA are the v1.0.1 files
- * byte for byte, so their hashes repeat; only the Terms' hashes are new. The founding agreement (the
+ * registered name corrected, a non-material correction), v1.0.2 (the Terms' trial clause and the
+ * "pilot agreement" naming, a non-material change) and v1.0.3 (current: the AI route in the privacy
+ * notice and the DPA, 2 Dec 2026, ACA-3058, a MATERIAL change, so every academy is asked to accept
+ * again; `LEGAL_VERSIONS` in `./legal-acceptance.ts`). v1.0.2's privacy notice and DPA are the v1.0.1
+ * files byte for byte, and v1.0.3's Terms are the v1.0.2 files, so those hashes repeat. The founding agreement (the
  * order form) is not in the repository: its version, hash and link are platform settings
  * (`legal.foundingAgreement.*`) the owner sets when the signed-off text is published; until then it
  * cannot be accepted (`requirements_agreement_unavailable`).
  */
 /** The version an academy accepts now (the last of `LEGAL_VERSIONS`; the site serves it alone). */
-export const LEGAL_VERSION = "1.0.2";
+export const LEGAL_VERSION = "1.0.3";
 export type LegalLocale = "en" | "ar";
 export const LEGAL_LOCALES: readonly LegalLocale[] = ["en", "ar"];
 export const isLegalLocale = (l: string): l is LegalLocale =>
@@ -446,7 +447,7 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "1559b02d9ebbee1ad1da0655da332a7c7cd014a779e2e65ec1281083414a5e45",
     "/legal/privacy",
   ),
-  // v1.0.2 (apps/academorix/docs/src/internal/policies/legal/v1.0.2/SHA256SUMS): current. The privacy notice and the DPA are the v1.0.1 files.
+  // v1.0.2 (apps/academorix/docs/src/internal/policies/legal/v1.0.2/SHA256SUMS): the archive. The privacy notice and the DPA are the v1.0.1 files.
   doc(
     "terms",
     "1.0.2",
@@ -487,6 +488,50 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "1.0.2",
     "ar",
     "1559b02d9ebbee1ad1da0655da332a7c7cd014a779e2e65ec1281083414a5e45",
+    "/legal/privacy",
+  ),
+  // v1.0.3 (apps/academorix/docs/src/internal/policies/legal/v1.0.3/SHA256SUMS): current, the AI route
+  // (ACA-3058, material). The Terms are the v1.0.2 files.
+  doc(
+    "terms",
+    "1.0.3",
+    "en",
+    "e83a1eca36cd2a1983576c57eaa525941e0b8444e300201df06d4f9c50150f8a",
+    "/legal/terms",
+  ),
+  doc(
+    "terms",
+    "1.0.3",
+    "ar",
+    "5c218f4b31f3c2aaa017a6ff3685cb3328bb17cc7cef660f6822dbe7e00ea275",
+    "/legal/terms",
+  ),
+  doc(
+    "dpa",
+    "1.0.3",
+    "en",
+    "b505c604e35e1f58d6edc729f85af38a8f6fce697a7c9496ffb4ec8f7335032b",
+    "/legal/dpa",
+  ),
+  doc(
+    "dpa",
+    "1.0.3",
+    "ar",
+    "a9ea7cd61cc5b4d094fa9c1b30024b7c5da62a5c9283bc8a6b64e87896fe99db",
+    "/legal/dpa",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.3",
+    "en",
+    "b3a408c3b9a2c89a51ad9801217dde8eca707b58988aa1a699beb5781df64631",
+    "/legal/privacy",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.3",
+    "ar",
+    "a885ee6fed8bb75f34fdd78b6b5a763ada89993367622abb25e077550f554c87",
     "/legal/privacy",
   ),
 ];

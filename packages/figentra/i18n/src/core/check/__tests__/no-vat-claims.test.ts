@@ -246,6 +246,8 @@ const HISTORICAL: Readonly<Record<string, string>> = {
     "a published legal version: a change is a new version",
   "apps/academorix/docs/src/internal/policies/legal/v2.2/":
     "a published legal version: a change is a new version",
+  "apps/academorix/docs/src/internal/policies/legal/v2.2.1/":
+    "a published legal version (v2.2 as corrected, ACA-3058): a change is a new version",
   "apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md":
     "the pilot agreement v1.7, a contract text for signature: its VAT clause (4.5) changes only in a new version through the legal lane",
   "apps/academorix/docs/src/internal/runbooks/owner-decisions-": "the owner's dated decision logs",

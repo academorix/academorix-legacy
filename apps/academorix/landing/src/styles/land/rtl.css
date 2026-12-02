@@ -17,8 +17,10 @@
 [dir="rtl"] .ld-hl {
   display: inline-block;
   box-sizing: border-box;
-  /* the box is the word's own height, as the inline slab was (not the heading's roomy line) */
-  line-height: normal;
+  /* the box is about the word's own height, as the inline slab was: a set line, not the face's
+     "normal" one (Changa's is about 1.55, which made the band ~110 px tall at hero size and pushed
+     the lines of an Arabic display heading apart: ACA-2822) */
+  line-height: 1.3;
   vertical-align: baseline;
   white-space: normal;
   text-wrap: balance;
@@ -33,7 +35,7 @@
   white-space: normal;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  line-height: normal;
+  line-height: 1.3;
   padding-inline: 0.06em;
 }
 
@@ -52,4 +54,12 @@
       line up whatever the figure's width (the Arabic figure is wider than the Latin display one) ── */
 [lang="ar"] .ld-plan .ld-price .ld-price-w {
   flex-basis: 100%;
+}
+
+/* ── a live screen drawn right to left (components/land/kit/live-shot-direction.ts, ACA-2822): its
+      directional icons (`.ic.dir`, a back or an "open" chevron) point the way the screen reads; the
+      frame's own `dir` decides, never the page's, so a left-to-right console on /ar keeps its
+      chevrons; the hardware and the other icons stay as drawn ─────────────────────────────────────── */
+[data-ld-frame][dir="rtl"] .axl .ic.dir {
+  transform: scaleX(-1);
 }

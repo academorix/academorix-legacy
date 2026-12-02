@@ -42,7 +42,7 @@ export const STRINGS: Record<string, string> = {
   "A card shaped by your sport": "بطاقة على مقاس رياضتك",
   "Attendance streaks and gradings": "سلاسل الحضور واختبارات الترقية",
   "What to work on next, from your coach": "ما تعمل عليه بعد ذلك، من مدرّبك",
-  "Academorix at a glance": "Academorix في لمحة",
+  "Academorix at a glance": "أكاديموريكس في لمحة",
   "sports coded in the registry, plus a universal profile for any other":
     "رياضات مبرمجة في السجل، إضافة إلى ملف عام لأي رياضة أخرى",
   "personas: owner, coach, family and athlete": "أدوار: المالك، والمدرّب، والعائلة، والرياضي",
@@ -79,7 +79,7 @@ export const STRINGS: Record<string, string> = {
   "Explore every sport": "استكشف كل الرياضات",
   "Families know the moment training ends": "تعرف العائلات لحظة انتهاء التمرين",
   "Academorix tells guardians who collected their child, and when. Safety that runs on its own, without adding a single job for your coaches.":
-    "يُخبر Academorix أولياء الأمور بمن استلم طفلهم ومتى. سلامة تعمل من تلقاء نفسها، دون أن تضيف مهمة واحدة على مدرّبيك.",
+    "يُخبر أكاديموريكس أولياء الأمور بمن استلم طفلهم ومتى. سلامة تعمل من تلقاء نفسها، دون أن تضيف مهمة واحدة على مدرّبيك.",
   Lina: "لينا",
   Dad: "بابا",
   "QR scanned by Coach Dana": "رمز QR مسحته المدرّبة دانة",
@@ -108,10 +108,10 @@ export const STRINGS: Record<string, string> = {
   "Answers in plain language": "إجابات بلغة بسيطة",
   "One thing to work on next": "أمر واحد للعمل عليه لاحقاً",
   "A weekly digest, EN or AR": "ملخّص أسبوعي، بالعربية أو الإنجليزية",
-  "Explore Academorix AI": "استكشف ذكاء Academorix",
+  "Explore Academorix AI": "استكشف ذكاء أكاديموريكس",
   AED: "AED",
   "Why switch": "لماذا الانتقال",
-  "Academorix vs the usual toolkit": "Academorix مقابل الأدوات المعتادة",
+  "Academorix vs the usual toolkit": "أكاديموريكس مقابل الأدوات المعتادة",
   "Most academies run on spreadsheets and group chats, or on gym software built for memberships rather than athletes.":
     "تعمل معظم الأكاديميات على جداول البيانات ومجموعات الدردشة، أو على برامج صالات رياضية صُمّمت للاشتراكات لا للرياضيين.",
   "Spreadsheets + WhatsApp": "جداول البيانات + واتساب",
@@ -151,12 +151,12 @@ export const STRINGS: Record<string, string> = {
   "Athlete progress screen with a rating card": "شاشة تقدّم الرياضي مع بطاقة تقييم",
   Questions: "أسئلة",
   "Before you book a demo": "قبل أن تحجز عرضاً توضيحياً",
-  "What is Academorix?": "ما هو Academorix؟",
+  "What is Academorix?": "ما هو أكاديموريكس؟",
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform — a mobile app for coaches, families and athletes, and a web console for owners and admins.":
     "نظام التشغيل للأكاديميات الرياضية: الجدولة والحضور وتطوير اللاعبين والحماية والمدفوعات في منصة واحدة — تطبيق جوال للمدرّبين والعائلات والرياضيين، ولوحة تحكم على الويب للمالكين والإداريين.",
   "Which sports does it support?": "ما الرياضات التي يدعمها؟",
   // 2026-11-14: counted from the registry and the sport pages (../sport-counts.ts). DRAFT for a native read.
-  [SPORTS_FAQ_ANSWER]: `${arSportsCoded(REGISTRY_SPORT_COUNT)} في سجل الرياضات لدى Academorix، لكلٍّ منها مصطلحاتها الخاصة، ولـ ${SPORT_PAGE_COUNT} منها صفحات على هذا الموقع. وأي رياضة أخرى تعمل اليوم على الملف العام.`,
+  [SPORTS_FAQ_ANSWER]: `${arSportsCoded(REGISTRY_SPORT_COUNT)} في سجل الرياضات لدى أكاديموريكس، لكلٍّ منها مصطلحاتها الخاصة، ولـ ${SPORT_PAGE_COUNT} منها صفحات على هذا الموقع. وأي رياضة أخرى تعمل اليوم على الملف العام.`,
   "How is children's data protected?": "كيف تُحمى بيانات الأطفال؟",
   "Access is scoped to each person's role, medical details are shown only to the right coaches, families can see who viewed their child's data, and child data stays out of product analytics. The Trust center has the detail.":
     "الوصول محدود بدور كل شخص، والتفاصيل الطبية لا تظهر إلا للمدرّبين المعنيين، وترى العائلات من اطّلع على بيانات أطفالها، وتبقى بيانات الأطفال خارج تحليلات المنتج. ستجد التفاصيل في مركز الثقة.",
@@ -168,7 +168,7 @@ export const STRINGS: Record<string, string> = {
     "نعم. الفروع والأقسام والفرق تشكّل شجرة واحدة؛ وكل شخص يرى الجزء الذي يسمح به دوره.",
   "Bring your whole academy with you": "أحضِر أكاديميتك كاملة",
   "See Academorix with your own sports, branches and squads in a 30-minute demo.":
-    "شاهد Academorix برياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
+    "شاهد أكاديموريكس برياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
   "Football, swimming, tennis, basketball and martial arts — each with its own words, assessments and player card. Any other sport runs on the universal profile.":
     "كرة القدم والسباحة والتنس وكرة السلة والفنون القتالية — لكل منها مصطلحاتها وتقييماتها وبطاقة لاعبها. وأي رياضة أخرى تعمل على الملف العام.",
   "Speaks your sport": "يتحدّث لغة رياضتك",
@@ -176,7 +176,7 @@ export const STRINGS: Record<string, string> = {
     "مدرّب كرة القدم يدير مباراة على الملعب، ومدرّب الكاراتيه يدير اختبار ترقية في الدوجو. كل رياضة تأتي بمصطلحاتها وتقييماتها وبطاقتها — من سجل واحد، دون نسخ منفصلة.",
   "See the cards": "شاهد البطاقات",
   "Pick a sport": "اختر رياضة",
-  "Sports in Academorix": "الرياضات في Academorix",
+  "Sports in Academorix": "الرياضات في أكاديموريكس",
   "Squads, positions, matches and a rating card every player wants to level up.":
     "فرق ومراكز ومباريات، وبطاقة تقييم يريد كل لاعب أن يرفع مستواها.",
   "Lanes, sets, personal bests and meets — progress measured in hundredths.":
@@ -211,7 +211,7 @@ export const STRINGS: Record<string, string> = {
   "Multi-sport academies run every programme in one place — one family account, one invoice, every card.":
     "الأكاديميات متعددة الرياضات تدير كل برامجها في مكان واحد — حساب عائلي واحد، وفاتورة واحدة، وكل البطاقات.",
   "Guides, templates, help and the changelog for academies running on Academorix.":
-    "أدلة وقوالب ومساعدة وسجل تغييرات للأكاديميات التي تعمل على Academorix.",
+    "أدلة وقوالب ومساعدة وسجل تغييرات للأكاديميات التي تعمل على أكاديموريكس.",
   "Learn, plan, get help": "تعلّم، خطّط، واحصل على المساعدة",
   "Playbooks and templates for running an academy, help for every persona, and a public record of what shipped.":
     "كتيّبات عمل وقوالب لإدارة الأكاديمية، ومساعدة لكل دور، وسجل علني لما أطلقناه.",
@@ -221,7 +221,7 @@ export const STRINGS: Record<string, string> = {
   "Session plans, waivers and consent forms you can adapt.":
     "خطط حصص ونماذج إعفاء ونماذج موافقة يمكنك تكييفها.",
   "How academies run on Academorix — published with their permission.":
-    "كيف تعمل الأكاديميات على Academorix — تُنشر بإذنها.",
+    "كيف تعمل الأكاديميات على أكاديموريكس — تُنشر بإذنها.",
   "Live walkthroughs and Q&A with the team.": "جولات مباشرة وأسئلة وأجوبة مع الفريق.",
   "Answers for owners, coaches, families and athletes.":
     "إجابات للمالكين والمدرّبين والعائلات والرياضيين.",
@@ -231,31 +231,31 @@ export const STRINGS: Record<string, string> = {
     "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط.",
   // ACA-2326: the /legal intro.
   "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026. If a translation differs from the English version, the English version prevails.":
-    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط من شركة Figentra Technologies FZ-LLC المشغّلة لـ Academorix. الشروط وسياسة الخصوصية واتفاقية معالجة البيانات في إصدارها 1.0 الساري اعتباراً من 1 ديسمبر 2026. وإذا اختلفت أي ترجمة عن النص الإنجليزي، يسود النص الإنجليزي.",
+    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط من شركة Figentra Technologies FZ-LLC المشغّلة لأكاديموريكس. الشروط وسياسة الخصوصية واتفاقية معالجة البيانات في إصدارها 1.0 الساري اعتباراً من 1 ديسمبر 2026. وإذا اختلفت أي ترجمة عن النص الإنجليزي، يسود النص الإنجليزي.",
   // Legal Framework v2.2: the /legal intro while `legal.version` is "2.2" (not served on v1.0).
   "Terms, privacy, data processing and our other policies from Figentra Technologies FZ-LLC, which operates Academorix. They are version 2.2; each document shows when it takes effect. If a translation differs from the English version, the English version prevails.":
-    "الشروط والخصوصية ومعالجة البيانات وسائر سياساتنا من شركة Figentra Technologies FZ-LLC المشغّلة لـ Academorix. وهي في إصدارها 2.2، ويبيّن كل مستند موعد سريانه. وإذا اختلفت أي ترجمة عن النص الإنجليزي، يسود النص الإنجليزي.",
+    "الشروط والخصوصية ومعالجة البيانات وسائر سياساتنا من شركة Figentra Technologies FZ-LLC المشغّلة لأكاديموريكس. وهي في إصدارها 2.2، ويبيّن كل مستند موعد سريانه. وإذا اختلفت أي ترجمة عن النص الإنجليزي، يسود النص الإنجليزي.",
   "Terms of service": "شروط الخدمة",
   "The agreement between Academorix and the academies that use it.":
-    "الاتفاقية بين Academorix والأكاديميات التي تستخدمه.",
+    "الاتفاقية بين أكاديموريكس والأكاديميات التي تستخدمه.",
   Draft: "مسوّدة",
   "Privacy policy": "سياسة الخصوصية",
   "How personal data — including children's data — is collected, used and protected.":
     "كيف تُجمع البيانات الشخصية — بما فيها بيانات الأطفال — وتُستخدم وتُحمى.",
   "Data processing agreement": "اتفاقية معالجة البيانات",
   "The data processing terms between Academorix (processor) and your academy (controller).":
-    "شروط معالجة البيانات بين Academorix (المعالِج) وأكاديميتك (المتحكّم).",
+    "شروط معالجة البيانات بين أكاديموريكس (المعالِج) وأكاديميتك (المتحكّم).",
   "Cookie policy": "سياسة ملفات تعريف الارتباط",
   "Which cookies this site and the console use, and why.":
     "ملفات تعريف الارتباط التي يستخدمها هذا الموقع ولوحة التحكم، ولماذا.",
   "Security practices, data residency, sub-processors and the certification roadmap.":
     "الممارسات الأمنية، وإقامة البيانات، والمعالِجون الفرعيون، وخارطة طريق الشهادات.",
-  "About Academorix": "عن Academorix",
+  "About Academorix": "عن أكاديموريكس",
   "Why we're building the operating system for sports academies.":
     "لماذا نبني نظام التشغيل للأكاديميات الرياضية.",
   "Built for the people who run the session": "صُمّم لمن يديرون الحصة",
   "Academorix exists so coaches coach, families know what's happening, athletes see their progress, and owners run a calm, safe, solvent academy.":
-    "وُجد Academorix ليتفرّغ المدرّبون للتدريب، وتعرف العائلات ما يجري، ويرى الرياضيون تقدّمهم، ويدير المالكون أكاديمية هادئة وآمنة وسليمة مالياً.",
+    "وُجد أكاديموريكس ليتفرّغ المدرّبون للتدريب، وتعرف العائلات ما يجري، ويرى الرياضيون تقدّمهم، ويدير المالكون أكاديمية هادئة وآمنة وسليمة مالياً.",
   "Why sports academies": "لماذا الأكاديميات الرياضية",
   "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't — a missed pickup, a lost medical note, a term of unpaid invoices. We think the people responsible for children's sport deserve software made for exactly that.":
     "تعمل الأكاديميات على خليط من جداول البيانات ومجموعات الدردشة وروابط الدفع. ينجح ذلك إلى أن يفشل — استلام فائت، أو ملاحظة طبية ضائعة، أو فصل كامل من الفواتير غير المدفوعة. نؤمن بأن المسؤولين عن رياضة الأطفال يستحقون برنامجاً صُنع لهذا تحديداً.",
@@ -269,7 +269,7 @@ export const STRINGS: Record<string, string> = {
   "Where we are": "أين نحن اليوم",
   "We're building with our first academies in the Gulf, in English and Arabic from day one. If you'd like to be one of them, book a demo.":
     "نبني مع أولى أكاديمياتنا في الخليج، بالعربية والإنجليزية من اليوم الأول. إن أردت أن تكون منها، احجز عرضاً توضيحياً.",
-  "Help shape Academorix": "ساهم في تشكيل Academorix",
+  "Help shape Academorix": "ساهم في تشكيل أكاديموريكس",
   "Our first academies shape what we build next.": "أكاديمياتنا الأولى تحدّد ما نبنيه بعد ذلك.",
   "Work on software that keeps children's sport safe and well run.":
     "اعمل على برنامج يحافظ على رياضة الأطفال آمنة وحسنة الإدارة.",
@@ -279,9 +279,9 @@ export const STRINGS: Record<string, string> = {
   "Every role we open is posted here with its description, location and salary range. Until one fits, tell us about yourself through the contact page — we read every message.":
     "ننشر هنا كل وظيفة نفتحها مع وصفها وموقعها ونطاق راتبها. وإلى أن تجد ما يناسبك، عرّفنا بنفسك عبر صفحة التواصل — فنحن نقرأ كل رسالة.",
   "Get the app": "احصل على التطبيق",
-  "Get the Academorix app": "احصل على تطبيق Academorix",
+  "Get the Academorix app": "احصل على تطبيق أكاديموريكس",
   "The Academorix app for families, athletes and coaches on iPhone and Android. Join the beta through TestFlight or Google Play testing.":
-    "تطبيق Academorix للعائلات والرياضيين والمدربين على iPhone وAndroid. انضم إلى النسخة التجريبية عبر TestFlight أو اختبار Google Play.",
+    "تطبيق أكاديموريكس للعائلات والرياضيين والمدربين على iPhone وAndroid. انضم إلى النسخة التجريبية عبر TestFlight أو اختبار Google Play.",
   "Your academy in your pocket": "أكاديميتك في جيبك",
   pocket: "جيبك",
   "Schedules, attendance, progress and messages from your academy, on iPhone and Android. The app is free for families and athletes; your academy invites you.":
@@ -308,7 +308,7 @@ export const STRINGS: Record<string, string> = {
     "لا حاجة إلى تنزيل: ثبّت لوحة التحكم من متصفحك لتفتح في نافذتها الخاصة مثل التطبيق. سجّل الدخول أولاً، ثم:",
   "Chrome or Edge": "Chrome أو Edge",
   "On a computer or Android phone, choose Install in the address bar (or the menu → Install Academorix), then Install.":
-    "على الكمبيوتر أو هاتف Android، اختر «تثبيت» في شريط العنوان (أو القائمة ← تثبيت Academorix)، ثم «تثبيت».",
+    "على الكمبيوتر أو هاتف Android، اختر «تثبيت» في شريط العنوان (أو القائمة ← تثبيت أكاديموريكس)، ثم «تثبيت».",
   "Safari on a Mac": "Safari على Mac",
   "Choose File → Add to Dock (macOS Sonoma or later), then Add.":
     "اختر «ملف» ← «إضافة إلى Dock» (macOS Sonoma أو أحدث)، ثم «إضافة».",
@@ -338,10 +338,10 @@ export const STRINGS: Record<string, string> = {
     "كيف تصل المخاوف إلى مسؤول الحماية المعيّن في الأكاديمية.",
   "Solutions by role and organisation": "الحلول حسب الدور والمؤسسة",
   "Academorix for academy owners, coaches, families and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.":
-    "Academorix لمالكي الأكاديميات والمدرّبين والعائلات والرياضيين، وللأكاديميات الرياضية والأندية والمدارس ومدارس السباحة والمراكز متعددة الرياضات والصالات.",
+    "أكاديموريكس لمالكي الأكاديميات والمدرّبين والعائلات والرياضيين، وللأكاديميات الرياضية والأندية والمدارس ومدارس السباحة والمراكز متعددة الرياضات والصالات.",
   "Built for everyone on the team": "صُمّم لكل من في الفريق",
   "Start with who you are, or with the kind of organisation you run. Each page shows the jobs Academorix takes off your plate, with the screens you'll use.":
-    "ابدأ بمن أنت، أو بنوع المؤسسة التي تديرها. كل صفحة تعرض المهام التي يرفعها Academorix عن كاهلك، مع الشاشات التي ستستخدمها.",
+    "ابدأ بمن أنت، أو بنوع المؤسسة التي تديرها. كل صفحة تعرض المهام التي يرفعها أكاديموريكس عن كاهلك، مع الشاشات التي ستستخدمها.",
   "Browse by organisation": "تصفّح حسب المؤسسة",
   "Find your role": "اعثر على دورك",
   "Owners run the console; coaches, families and athletes use the app.":
@@ -358,21 +358,21 @@ export const STRINGS: Record<string, string> = {
   "See pricing and compare plans": "اطّلع على الأسعار وقارِن الخطط",
   "Who we are": "من نحن",
   "Academorix is a brand of Figentra Technologies FZ-LLC, a software company in the United Arab Emirates.":
-    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة برمجيات في الإمارات العربية المتحدة.",
+    "أكاديموريكس علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة برمجيات في الإمارات العربية المتحدة.",
   "Which cookies and similar storage the Academorix website and console use, why, and how to change your choices.":
-    "ما ملفات تعريف الارتباط ووسائل التخزين المماثلة التي يستخدمها موقع Academorix ولوحة التحكم، ولماذا، وكيف تغيّر خياراتك.",
+    "ما ملفات تعريف الارتباط ووسائل التخزين المماثلة التي يستخدمها موقع أكاديموريكس ولوحة التحكم، ولماذا، وكيف تغيّر خياراتك.",
   Download: "التنزيل",
   "Download Academorix for Mac, Windows, iPhone and Android":
-    "نزّل Academorix لأجهزة Mac وWindows وiPhone وAndroid",
+    "نزّل أكاديموريكس لأجهزة Mac وWindows وiPhone وAndroid",
   "Get the Academorix apps: the console for academy staff on Mac and Windows, and the app for coaches, families and athletes on iPhone, iPad and Android.":
-    "احصل على تطبيقات Academorix: لوحة التحكم لفريق الأكاديمية على Mac وWindows، والتطبيق للمدرّبين والعائلات والرياضيين على iPhone وiPad وAndroid.",
-  "Academorix on every device": "Academorix على كل جهاز",
+    "احصل على تطبيقات أكاديموريكس: لوحة التحكم لفريق الأكاديمية على Mac وWindows، والتطبيق للمدرّبين والعائلات والرياضيين على iPhone وiPad وAndroid.",
+  "Academorix on every device": "أكاديموريكس على كل جهاز",
   "The console for academy staff on Mac and Windows. The app for coaches, families and athletes on iPhone, iPad and Android. Free to download; you sign in with the account your academy invited.":
     "لوحة التحكم لفريق الأكاديمية على Mac وWindows. والتطبيق للمدرّبين والعائلات والرياضيين على iPhone وiPad وAndroid. التنزيل مجاني، وتسجّل الدخول بالحساب الذي دعته أكاديميتك.",
   "All downloads": "كل التنزيلات",
   "Choose your device": "اختر جهازك",
-  "Get Academorix for {platform}": "احصل على Academorix لـ {platform}",
-  "Get the Academorix apps": "احصل على تطبيقات Academorix",
+  "Get Academorix for {platform}": "احصل على أكاديموريكس لـ {platform}",
+  "Get the Academorix apps": "احصل على تطبيقات أكاديموريكس",
   "Choose your device below. Each app signs in with the same account.":
     "اختر جهازك أدناه. تسجّل الدخول في كل تطبيق بالحساب نفسه.",
   Mac: "Mac",
@@ -398,7 +398,7 @@ export const STRINGS: Record<string, string> = {
     "التحديثات تُثبَّت تلقائياً، فيعمل كل جهاز بأحدث إصدار.",
   "Your first launch": "التشغيل الأول",
   "On a Mac, open the download and drag Academorix to Applications. The Mac app is signed with our Apple Developer ID and notarised by Apple, so it opens like any other app. On Windows, run the installer; it is not code signed yet, so Windows may warn about an unknown publisher: choose More info, then Run anyway.":
-    "على Mac، افتح الملف الذي نزّلته واسحب Academorix إلى مجلد التطبيقات. تطبيق Mac موقّع بمعرّف المطوّر الخاص بنا لدى Apple وموثّق من Apple، فيفتح مثل أي تطبيق آخر. على Windows، شغّل برنامج التثبيت؛ وهو غير موقّع رقمياً بعد، فقد يحذّرك Windows من ناشر غير معروف: اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».",
+    "على Mac، افتح الملف الذي نزّلته واسحب أكاديموريكس إلى مجلد التطبيقات. تطبيق Mac موقّع بمعرّف المطوّر الخاص بنا لدى Apple وموثّق من Apple، فيفتح مثل أي تطبيق آخر. على Windows، شغّل برنامج التثبيت؛ وهو غير موقّع رقمياً بعد، فقد يحذّرك Windows من ناشر غير معروف: اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».",
   "Then sign in with the email or phone your academy invited. On a computer, the app opens your browser to confirm it is you, once.":
     "ثم سجّل الدخول بالبريد الإلكتروني أو رقم الهاتف الذي دعته أكاديميتك. على الكمبيوتر، يفتح التطبيق متصفحك مرة واحدة للتأكد من أنه أنت.",
   "We're testing the apps with our first academies. Join the beta and we'll email you an invitation: TestFlight on iPhone and iPad, Google Play testing on Android. Choose Mac or Windows and we'll email you the day the desktop app is ready.":

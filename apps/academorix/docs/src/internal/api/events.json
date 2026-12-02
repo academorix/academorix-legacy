@@ -4391,7 +4391,7 @@
   {
    "name": "safety-no-lead-reminder",
    "service": "safety",
-   "schedule": "0 7 * * *",
+   "schedule": "0 * * * *",
    "every": null,
    "source": "services/care/safety/src/infra/cron.ts"
   },

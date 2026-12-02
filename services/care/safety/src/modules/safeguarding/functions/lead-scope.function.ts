@@ -142,3 +142,27 @@ export function visibleAccessRows<T extends { resource: string; athleteId: strin
 ): T[] {
   return rows.filter((r) => r.resource !== SAFEGUARDING_CASE_READ || leadsChild(r.athleteId));
 }
+
+/** What a node-scoped notice is (a fixed word for the log and the Ops alert's target). */
+export type NoticePurpose = "late_pickup" | "incident";
+
+/**
+ * The check the Ops alert `safeguarding_notice.sent_to_whole_rota` names as its target, per notice
+ * (ACA-3101 s6): the late-pickup cron, or the incident notice. Not a case, not a person.
+ */
+export const WHOLE_ROTA_NOTICE_CHECK: Readonly<Record<NoticePurpose, string>> = {
+  late_pickup: "safety-late-pickups",
+  incident: "safety-incident-notice",
+};
+
+/**
+ * The whole-rota alert's dedupe key (ACA-3101 s6): at most once per academy, notice type and UTC
+ * hour.
+ *
+ * @param tenantId - the academy.
+ * @param purpose - the notice.
+ * @param now - the moment the notice fell back.
+ */
+export function wholeRotaDedupeKey(tenantId: string, purpose: NoticePurpose, now: Date): string {
+  return `safety.notice-whole-rota:${tenantId}:${purpose}:${now.toISOString().slice(0, 13)}`;
+}

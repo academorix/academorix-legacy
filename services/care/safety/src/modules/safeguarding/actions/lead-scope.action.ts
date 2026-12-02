@@ -8,7 +8,9 @@
  *     child's node and the root's leads. If iam or tenancy can't answer, the whole rota is told, as
  *     before ACA-3101 (never a wider audience; the notices carry a count or a kind only, never a
  *     child), so a waiting child or an incident never reaches nobody because of an outage; logged
- *     with counts only.
+ *     with counts only, and (ACA-3101 s6) Ops is alerted: `safeguarding_notice.sent_to_whole_rota`
+ *     (the rota count only; target `safety-late-pickups` / `safety-incident-notice`; once per
+ *     academy, notice type and hour; #acx-alerts-prod).
  *   - `leadNamesWithin` (`dslNames`, a case's readers) and `rootLeadCount` (requirement facts):
  *     fail closed: no names and a count of 0 when iam or tenancy can't answer; logged.
  *
@@ -23,7 +25,46 @@ import { error } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
 import { academyRootPath } from "../../dsl_rota/actions/dsl-rota-check";
-import { leadsOfNodes, leadsWithin, type RotaGrants } from "../functions/lead-scope.function";
+import { recordSystemAudit } from "../../safety/functions/audit-publish.function";
+import {
+  WHOLE_ROTA_NOTICE_CHECK,
+  leadsOfNodes,
+  leadsWithin,
+  wholeRotaDedupeKey,
+  type NoticePurpose,
+  type RotaGrants,
+} from "../functions/lead-scope.function";
+
+/** The Ops alert (an audit action routed to #acx-alerts-prod): a notice went to the whole rota. */
+export const SENT_TO_WHOLE_ROTA = "safeguarding_notice.sent_to_whole_rota";
+
+/**
+ * Alert Ops that a notice fell back to the whole lead rota (ACA-3101 s6): the rota count only; at
+ * most once per academy, notice type and hour (dedupe key). Never throws: the notice still goes.
+ */
+async function alertWholeRota(
+  tenantId: string,
+  purpose: NoticePurpose,
+  rota: number,
+  now: Date,
+): Promise<void> {
+  try {
+    await recordSystemAudit(tenantId, "Safeguarding notice routing", {
+      action: SENT_TO_WHOLE_ROTA,
+      scopePath: "",
+      target: { type: "consistency_check", id: WHOLE_ROTA_NOTICE_CHECK[purpose], label: null },
+      changes: [{ field: "rota", after: rota, class: "internal" }],
+      reason: "The child's safeguarding leads could not be read, so the whole lead rota was told",
+      dedupeKey: wholeRotaDedupeKey(tenantId, purpose, now),
+    });
+  } catch (e) {
+    error("safety: the whole-rota Ops alert was not recorded", {
+      tenant: tenantId,
+      purpose,
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
 
 /**
  * Each rota member's grants in force, from iam's own resolve. Throws when iam can't answer.
@@ -61,7 +102,7 @@ export async function rotaGrants(
 export async function noticeLeads(
   tenantId: string,
   rota: readonly string[],
-  purpose: "late_pickup" | "incident",
+  purpose: NoticePurpose,
 ): Promise<(childPaths: readonly (string | null | undefined)[]) => string[]> {
   const everyone = [...new Set(rota)].sort();
   if (everyone.length === 0) return () => [];
@@ -78,6 +119,7 @@ export async function noticeLeads(
       rota: everyone.length,
       error: e instanceof Error ? e.message : String(e),
     });
+    await alertWholeRota(tenantId, purpose, everyone.length, new Date());
     return () => everyone;
   }
 }

@@ -31,11 +31,13 @@ import { writeDslGrantAt } from "../../../../platform/iam/src/modules/grants/act
 import { getOrm } from "../database/orm";
 import { checkRotaFor } from "../modules/dsl_rota/actions/dsl-rota-check";
 import {
+  SENT_TO_WHOLE_ROTA,
   leadNamesWithin,
   noticeLeads,
   rootLeadCount,
   rotaLeadsOf,
 } from "../modules/safeguarding/actions/lead-scope.action";
+import * as auditPublish from "../modules/safety/functions/audit-publish.function";
 import { dslRota } from "../modules/read_model/services/core.service";
 import { incidentStaffRecipients } from "../modules/session_safety/services/incident-staff.service";
 import { careWorld, code, type CareWorld } from "./test-world";
@@ -128,6 +130,41 @@ describe("notices go to the leads of the child's node plus the root's (ACA-3101)
     const rota = (await rotaNow()).map((r) => r.userId);
     const leads = await noticeLeads(w.tenantId, rota, "incident");
     expect(leads([w.u12.path])).toEqual([...rota].sort());
+  });
+
+  it("iam down: Ops hears the notice went to the whole rota, the rota count only (s6)", async () => {
+    vi.spyOn(iam, "resolve").mockRejectedValue(new Error("iam unavailable"));
+    const audit = vi.spyOn(auditPublish, "recordSystemAudit");
+    const rota = (await rotaNow()).map((r) => r.userId);
+    for (const purpose of ["late_pickup", "incident"] as const) {
+      const leads = await noticeLeads(w.tenantId, rota, purpose);
+      expect(leads([w.u10.path])).toEqual([...rota].sort()); // the notice still goes
+    }
+    const alerts = audit.mock.calls
+      .map((c) => c[2] as { action: string; target: { id: string }; dedupeKey?: string })
+      .filter((a) => a.action === SENT_TO_WHOLE_ROTA);
+    expect(alerts.map((a) => a.target.id).sort()).toEqual([
+      "safety-incident-notice",
+      "safety-late-pickups",
+    ]);
+    for (const a of alerts) {
+      expect(a).toMatchObject({
+        target: { type: "consistency_check" },
+        changes: [{ field: "rota", after: rota.length, class: "internal" }],
+      });
+      expect(a.dedupeKey).toContain(w.tenantId);
+    }
+    // Counts only: no person, child or case anywhere in the alerts.
+    expect(JSON.stringify(alerts)).not.toMatch(/usr_|ath_|sgc_|Uma|Ola|Dana/);
+  });
+
+  it("iam answering: no whole-rota alert (s6)", async () => {
+    const audit = vi.spyOn(auditPublish, "recordSystemAudit");
+    const rota = (await rotaNow()).map((r) => r.userId);
+    await noticeLeads(w.tenantId, rota, "late_pickup");
+    expect(
+      audit.mock.calls.filter((c) => (c[2] as { action: string }).action === SENT_TO_WHOLE_ROTA),
+    ).toEqual([]);
   });
 });
 

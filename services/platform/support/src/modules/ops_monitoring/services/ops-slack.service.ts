@@ -34,12 +34,20 @@ export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
   // ACA-3088 s4: the daily no-lead reminder found open concerns no safeguarding lead covers. The
   // count only (`uncovered`), never a case.
   "safeguarding_case.left_without_lead": "#acx-alerts-prod",
+  // ACA-3101 s6: the no-lead reminder run failed for an academy (retried hourly). The attempt number
+  // and the uncovered count when known.
+  "safeguarding_reminder.check_failed": "#acx-alerts-prod",
+  // ACA-3101 s6: a late-pickup or incident notice fell back to the whole lead rota (iam or tenancy
+  // did not answer). The rota count only.
+  "safeguarding_notice.sent_to_whole_rota": "#acx-alerts-prod",
 };
 
 /**
  * Change fields safe to show: plan / status words, country code, money, and the consistency
  * checks' counts (ACA-2929: how many were added / removed / taken down; ACA-3088: how many root
- * safeguarding leads a branch's concern went to, and how many open concerns no lead covers).
+ * safeguarding leads a branch's concern went to, and how many open concerns no lead covers;
+ * ACA-3101 s6: a failed reminder run's attempt number, and the lead rota's size a notice fell back
+ * to).
  * Nothing personal.
  */
 const SAFE_FIELDS = new Set([
@@ -53,6 +61,8 @@ const SAFE_FIELDS = new Set([
   "left",
   "rootLeads",
   "uncovered",
+  "attempt",
+  "rota",
 ]);
 
 const scalar = (v: unknown): string | null =>

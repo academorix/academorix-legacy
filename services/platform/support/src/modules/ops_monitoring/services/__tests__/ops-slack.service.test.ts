@@ -153,6 +153,62 @@ describe("ops slack (row 20.41)", () => {
     expect(m?.text).not.toContain("child");
   });
 
+  it("ACA-3101 s6: a failed no-lead reminder run reaches the alerts channel with counts only", () => {
+    const m = opsSlackMessage(
+      {
+        ...base,
+        target: {
+          type: "consistency_check",
+          id: "safety-no-lead-reminder",
+          label: null,
+          athleteId: null,
+          eventId: null,
+          parent: null,
+        },
+        action: "safeguarding_reminder.check_failed",
+        changes: [
+          { field: "attempt", after: 2, class: "internal" },
+          { field: "uncovered", after: 1, class: "internal" },
+          { field: "summary", after: "a child's words", class: "special" },
+        ],
+      },
+      "prod",
+    );
+    expect(m?.channel).toBe("#acx-alerts-prod");
+    expect(m?.text).toContain("consistency_check safety-no-lead-reminder");
+    expect(m?.text).toContain("attempt: 2");
+    expect(m?.text).toContain("uncovered: 1");
+    expect(m?.text).not.toContain("child");
+  });
+
+  it("ACA-3101 s6: a notice sent to the whole lead rota reaches the alerts channel with the rota count only", () => {
+    for (const check of ["safety-late-pickups", "safety-incident-notice"]) {
+      const m = opsSlackMessage(
+        {
+          ...base,
+          target: {
+            type: "consistency_check",
+            id: check,
+            label: null,
+            athleteId: null,
+            eventId: null,
+            parent: null,
+          },
+          action: "safeguarding_notice.sent_to_whole_rota",
+          changes: [
+            { field: "rota", after: 3, class: "internal" },
+            { field: "summary", after: "a child's words", class: "special" },
+          ],
+        },
+        "prod",
+      );
+      expect(m?.channel).toBe("#acx-alerts-prod");
+      expect(m?.text).toContain(`consistency_check ${check}`);
+      expect(m?.text).toContain("rota: 3");
+      expect(m?.text).not.toContain("child");
+    }
+  });
+
   it("routes only catalogued actions", () => {
     const known = new Set(Object.keys(AUDIT_ACTIONS));
     const missing = Object.keys(OPS_SLACK_ROUTES).filter((a) => !known.has(a));

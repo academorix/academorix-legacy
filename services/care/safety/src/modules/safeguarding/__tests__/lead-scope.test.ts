@@ -9,7 +9,9 @@
  *   child, an empty node nobody · the access log hides a south child's case read from the north
  *   lead and shows it to the root lead; other reads are untouched · lead names: a north view names
  *   the north lead and the root lead, never the south lead; a root view names everyone · a lead
- *   outside its window, revoked, conditioned or not a `dsl` grant (owner / admin) leads nothing.
+ *   outside its window, revoked, conditioned or not a `dsl` grant (owner / admin) leads nothing ·
+ *   (s6) the whole-rota Ops alert names the late-pickup cron or the incident notice as its check and
+ *   dedupes per academy, notice type and UTC hour.
  *
  * Purpose: pin the rules lead-scope.action.ts, late-pickup, incidents, athleteBasics, the access
  * log, dslNames and the requirement facts apply.
@@ -22,11 +24,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   SAFEGUARDING_CASE_READ,
+  WHOLE_ROTA_NOTICE_CHECK,
   leadsNode,
   leadsOfNodes,
   leadsWithin,
   ownLeadNodes,
   visibleAccessRows,
+  wholeRotaDedupeKey,
 } from "../functions/lead-scope.function";
 
 const ROOT = "t_root";
@@ -201,5 +205,24 @@ describe("lead names and counts are scoped to the node asked about (dslNames, le
       ),
     ).toEqual([NORTH]);
     expect(ownLeadNodes([g("admin", ROOT)], "usr_admin", NOW)).toEqual([]);
+  });
+});
+
+describe("the whole-rota Ops alert (ACA-3101 s6)", () => {
+  it("names the notice's check, never a case or a person", () => {
+    expect(WHOLE_ROTA_NOTICE_CHECK).toEqual({
+      late_pickup: "safety-late-pickups",
+      incident: "safety-incident-notice",
+    });
+  });
+
+  it("dedupes once per academy, notice type and UTC hour", () => {
+    const at = (iso: string) => new Date(iso);
+    const k = wholeRotaDedupeKey("t_1", "late_pickup", at("2026-12-02T07:05:00.000Z"));
+    expect(k).toBe("safety.notice-whole-rota:t_1:late_pickup:2026-12-02T07");
+    expect(wholeRotaDedupeKey("t_1", "late_pickup", at("2026-12-02T07:55:00.000Z"))).toBe(k);
+    expect(wholeRotaDedupeKey("t_1", "late_pickup", at("2026-12-02T08:00:00.000Z"))).not.toBe(k);
+    expect(wholeRotaDedupeKey("t_1", "incident", at("2026-12-02T07:05:00.000Z"))).not.toBe(k);
+    expect(wholeRotaDedupeKey("t_2", "late_pickup", at("2026-12-02T07:05:00.000Z"))).not.toBe(k);
   });
 });

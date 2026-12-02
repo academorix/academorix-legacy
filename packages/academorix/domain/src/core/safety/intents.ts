@@ -188,13 +188,13 @@ export function concernRaisedIntents(input: {
 
 /**
  * The fixed wording of the "no safeguarding lead" notice (owner review 2026-11-15, B1): a concern
- * was raised, or cases are still open, and the academy has nobody on the safeguarding lead rota.
- * No child, no case, no text: owners and admins can't read cases and must not be able to infer
- * one from the notice.
+ * was raised, or cases are still open, and no safeguarding lead covers it. ACA-3101 s6 (CTO ruling
+ * 2 Dec): "no lead who covers it", not "no lead is set", since branch leads may exist yet not cover
+ * the case. No child, no case, no text: owners and admins can't read cases and must not be able to
+ * infer one from the notice.
  */
-export const NO_LEAD_TITLE = "No safeguarding lead is set";
-export const NO_LEAD_BODY =
-  "A safeguarding concern was raised and no safeguarding lead is set. Name a lead now.";
+export const NO_LEAD_TITLE = "A safeguarding case has no lead who covers it";
+export const NO_LEAD_BODY = "A safeguarding case has no lead who covers it. Name a lead now.";
 
 /**
  * Owners and admins hear that a concern has nobody to read it, once a day while that stays true.

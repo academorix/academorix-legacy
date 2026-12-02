@@ -745,8 +745,8 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
     name: "safety-no-lead-reminder",
     title:
-      "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily)",
-    schedule: "0 7 * * *",
+      "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily at 07:00 UTC; hourly retry after a failed run)",
+    schedule: "0 * * * *",
     service: "care/safety",
   },
   {

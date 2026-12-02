@@ -78,6 +78,8 @@ export const communityBlocksFixture: Res<community.ServiceClient, "communityBloc
     {
       userId: "userId",
       at: "at",
+      name: null,
+      kind: null,
     },
   ],
 };
@@ -310,6 +312,10 @@ export const communityOversightFixture: Res<community.ServiceClient, "communityO
       canDelete: false,
       canModerate: false,
       removedReason: null,
+      pinned: false,
+      pinnedUntil: null,
+      posterTitle: null,
+      canPin: false,
     },
   ],
   nextCursor: null,
@@ -388,6 +394,10 @@ export const communityOversightPostFixture: Res<community.ServiceClient, "commun
     canDelete: false,
     canModerate: false,
     removedReason: null,
+    pinned: false,
+    pinnedUntil: null,
+    posterTitle: null,
+    canPin: false,
   },
   comments: [
     {
@@ -454,6 +464,7 @@ export const communityOversightPostFixture: Res<community.ServiceClient, "commun
   versions: [
     {
       body: "body",
+      posterTitle: null,
       taggedAthletes: 1,
       state: "state",
       replacedAt: "replacedAt",
@@ -533,6 +544,10 @@ export const communityPostFixture: Res<community.ServiceClient, "communityPost">
   canDelete: false,
   canModerate: false,
   removedReason: null,
+  pinned: false,
+  pinnedUntil: null,
+  posterTitle: null,
+  canPin: false,
 };
 
 /** `GET /community/readiness` (community.communityReadiness) */
@@ -623,6 +638,10 @@ export const communityStoriesFixture: Res<community.ServiceClient, "communitySto
           canDelete: false,
           canModerate: false,
           removedReason: null,
+          pinned: false,
+          pinnedUntil: null,
+          posterTitle: null,
+          canPin: false,
         },
       ],
       unseen: 1,
@@ -821,8 +840,88 @@ export const setBlockFixture: Res<community.ServiceClient, "setBlock"> = {
     {
       userId: "userId",
       at: "at",
+      name: null,
+      kind: null,
     },
   ],
+};
+
+/** `PUT /community/posts/:postId/pin` (community.setPostPin) */
+export const setPostPinFixture: Res<community.ServiceClient, "setPostPin"> = {
+  id: "id",
+  kind: "kind",
+  state: "state",
+  holdReason: null,
+  author: {
+    userId: "userId",
+    name: "name",
+    kind: "kind",
+  },
+  mine: false,
+  body: "body",
+  media: [
+    {
+      kind: "kind",
+      url: null,
+      expiresAt: null,
+      ready: false,
+      durationSeconds: null,
+    },
+  ],
+  audience: {
+    kind: "kind",
+    scopePath: "scopePath",
+    label: "label",
+    sportKey: null,
+  },
+  taggedAthletes: [
+    {
+      id: "id",
+      name: "name",
+    },
+  ],
+  noAthletesConfirmed: false,
+  sharedPost: null,
+  commentsOff: false,
+  commentCount: 1,
+  reactions: [
+    {
+      emoji: "emoji",
+      count: 1,
+      mine: false,
+    },
+  ],
+  createdAt: "createdAt",
+  editedAt: null,
+  expiresAt: null,
+  stickers: [
+    {
+      kind: "emoji",
+      emoji: null,
+      label: null,
+      ours: null,
+      theirs: null,
+      x: 1,
+      y: 1,
+      rotation: 1,
+      scale: 1,
+    },
+  ],
+  seen: false,
+  viewCount: null,
+  canComment: false,
+  commentBlocked: null,
+  canReact: false,
+  canShare: false,
+  canReport: false,
+  canEdit: false,
+  canDelete: false,
+  canModerate: false,
+  removedReason: null,
+  pinned: false,
+  pinnedUntil: null,
+  posterTitle: null,
+  canPin: false,
 };
 
 /** `PUT /community/reactions` (community.setReaction) */
@@ -908,6 +1007,10 @@ export const updatePostFixture: Res<community.ServiceClient, "updatePost"> = {
   canDelete: false,
   canModerate: false,
   removedReason: null,
+  pinned: false,
+  pinnedUntil: null,
+  posterTitle: null,
+  canPin: false,
 };
 
 /** Every fixture of the domain by registry name, with the route that returns it. */
@@ -937,6 +1040,7 @@ export const communityFixtures = {
   "community.reportContent": { method: "POST", path: "/community/reports", response: reportContentFixture },
   "community.requestClipUpload": { method: "POST", path: "/community/clips", response: requestClipUploadFixture },
   "community.setBlock": { method: "PUT", path: "/community/blocks", response: setBlockFixture },
+  "community.setPostPin": { method: "PUT", path: "/community/posts/:postId/pin", response: setPostPinFixture },
   "community.setReaction": { method: "PUT", path: "/community/reactions", response: communitySetReactionFixture },
   "community.updatePost": { method: "PATCH", path: "/community/posts/:postId", response: updatePostFixture },
 } as const;

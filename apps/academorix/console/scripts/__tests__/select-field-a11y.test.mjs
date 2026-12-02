@@ -21,7 +21,18 @@ import { createServer, defaultServerConditions } from "vite";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SRC = join(ROOT, "src");
-const FIELD = join(SRC, "components", "dashboard", "pickers", "select-field.tsx");
+const FIELD = join(
+  ROOT,
+  "..",
+  "..",
+  "..",
+  "packages",
+  "platform",
+  "web-ui",
+  "src",
+  "pickers",
+  "select-field.tsx",
+);
 
 const LABEL = "Show the layout for";
 const LONG = "Academy overview (your home), every branch and every programme this season";

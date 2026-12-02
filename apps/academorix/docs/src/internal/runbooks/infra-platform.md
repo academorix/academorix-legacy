@@ -402,6 +402,35 @@ token it carries. The `ci/affected-tests` branch wires these into `ci.yml`. Arti
   (any second in the last 14 days) or AWS Backup → vault `academorix-ops-production` (daily for 35 days,
   monthly for a year) → restore to a new instance, then point the app at it in a PR.
 
+## 12. Backend logs to Better Stack (ACA-2954, off until you set it)
+
+Encore's logs live on Encore's platform; this section copies a stage's error and warn lines into a Better
+Stack logs source so log alerts (`logAlerts` in `infra/platform/config/betterstack.json`) can fire. It is
+**off**: the stack `AcademorixLogForwarding-<stage>` exists only when all three values below are set.
+
+```text
+CloudWatch log groups of the Encore environment
+  -> subscription filter (levels only, JSON lines, default error + warn)
+  -> Amazon Data Firehose (HTTP endpoint = the Better Stack source, gzip)
+  -> Better Stack logs source      (a batch it refuses: private bucket, 14 days)
+```
+
+| What | Where | Notes |
+| --- | --- | --- |
+| Better Stack source token | a Secrets Manager entry you create, name under `academorix/` (the deploy role reads only that prefix) | the stack reads it as a `{{resolve:secretsmanager:…}}` reference: never in a template, log or output. The name is config; **a new name needs the CTO's yes before it is created** |
+| Source endpoint | SSM `/academorix/infra/<stage>/logs-betterstack/endpoint` | `https://<ingesting host>/aws-firehose` (public, no token in it) |
+| Log groups | SSM `/academorix/infra/<stage>/logs-betterstack/groups` | comma separated; the groups Encore's AWS environment writes (ADR 0088 Q3: confirm them first, `aws logs describe-log-groups` read-only) |
+| Token secret name | SSM `/academorix/infra/<stage>/logs-betterstack/secret` | the name, never the value |
+| Levels (optional) | SSM `/academorix/infra/<stage>/logs-betterstack/levels` | default `error,warn`; `info` only after a privacy check |
+
+`scripts/ci-context.sh` turns those SSM values into `-c logs.betterStack.<stage>.…`. Before the first real
+deploy: (1) the sub-processor list and the DPA name Better Stack for backend logs (today it is listed for the
+status page only, and it sits outside the UAE); (2) the services' warn and error lines carry ids and counts
+only (AGENTS.md "PII"): sample a day of them; (3) the stack's name is added to the deploy lists in
+`infra-platform.yml` (staging and production jobs), which is a gate-file change for the CI trim to make.
+Cost: component tag `log-forwarding`, budget US$20 a month (`config.ts`); Firehose bills per GB ingested and
+the level filter keeps the volume small. Turn it off by deleting the SSM `groups` value and destroying the stack.
+
 ## Troubleshooting
 
 | Symptom | Cause / fix |

@@ -29,7 +29,7 @@ variable "account_id_guard" {
 }
 
 variable "staff_email_domains" {
-  description = "The staff policy's include: every address of these email domains (owner, 26 Nov: \"@figentra or @academorix\")."
+  description = "The staff policy's include: every address of these email domains, signed in with the One-time PIN or the Cloudflare login (figentra scope: figentra.com only, CTO 2 Dec; the Academorix scopes: figentra.com and academorix.com, owner 26 Nov)."
   type        = list(string)
   validation {
     condition = length(var.staff_email_domains) >= 1 && alltrue([
@@ -70,9 +70,10 @@ variable "named_admin_emails" {
 }
 
 variable "zoho_idp_id" {
-  description = "The id of the Zoho identity provider in the scope's account (Zero Trust > Integrations > Identity providers > Zoho). Not a secret. Needed only by an application with zoho_only = true that is not off; passed as TF_VAR_zoho_idp_id."
+  description = "The id of a Zoho identity provider in the scope's account (Zero Trust > Integrations > Identity providers). Empty: the account has none (the Figentra account has the One-time PIN and the built-in Cloudflare provider only, CTO 2 Dec), so no application may be zoho_only. Not a secret. Needed only by an application with zoho_only = true that is not off; passed as TF_VAR_zoho_idp_id once an owner adds the provider."
   type        = string
-  default     = null
+  default     = ""
+  nullable    = false
 }
 
 variable "access_applications" {
@@ -89,7 +90,9 @@ variable "access_applications" {
                         matches any subdomain; the most specific application on a path wins;
       session_duration  e.g. "24h", "8h", "1h";
       launcher          shown in the App Launcher;
-      zoho_only         offer only the Zoho identity provider (allowed_idps), never the one-time PIN;
+      zoho_only         offer only the Zoho identity provider (allowed_idps), never the one-time PIN; false (the
+                        default) leaves allowed_idps unset, so every login method of the account is offered
+                        (One-time PIN and the Cloudflare login); true needs zoho_idp_id;
       temporary         may be removed by switching it off (a setup window); every other application is
                         protected against deletion, because deleting one opens or locks out its host;
       needs             keys of applications that must not be off while this one is (the bypass of its
@@ -145,8 +148,12 @@ variable "access_applications" {
     error_message = "An admins application that is not off needs TF_VAR_named_admin_emails."
   }
   validation {
-    condition     = alltrue([for k, a in var.access_applications : a.mode == "off" || !a.zoho_only || var.zoho_idp_id != null])
-    error_message = "A zoho_only application that is not off needs TF_VAR_zoho_idp_id."
+    condition     = alltrue([for k, a in var.access_applications : a.mode == "off" || !a.zoho_only || var.zoho_idp_id != ""])
+    error_message = "A zoho_only application that is not off needs TF_VAR_zoho_idp_id (the Figentra account has no Zoho identity provider yet)."
+  }
+  validation {
+    condition     = alltrue([for k, a in var.access_applications : a.mode == "off" || a.policy != "admins" || a.zoho_only])
+    error_message = "An admins application that is not off needs the Zoho identity provider (zoho_only): its policy requires MFA, which the One-time PIN never reports, so the named admins could not sign in."
   }
 }
 

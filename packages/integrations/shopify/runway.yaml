@@ -1,0 +1,33 @@
+# runway.yaml (version 2): the deploy description of Academorix for Shopify (@academorix/shopify-app), as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: Academorix for Shopify (@academorix/shopify-app): the embedded app Worker and the theme app extension
+# Scope: packages/integrations/shopify.
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value. It has none in the repository.
+# yaml-language-server: $schema=../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: shopify-app
+kind: external
+owner:
+  lane: build-lane
+
+paths:
+  own: [packages/integrations/shopify]
+
+ci:
+  stages: [test]
+
+environments:
+  dev:
+    trigger: "manual: the app is released through the Shopify CLI into the Partner dashboard; no workflow deploys it"
+    target: "the Shopify Partner app (embedded app Worker and theme app extension)"
+    region: none
+    data: none
+    approval: none
+
+legacy:
+  deploy:
+    by: manual
+    manual: "release through the Shopify CLI as packages/integrations/shopify/README.md says"
+
+notes:
+  - "On the existing external driver (an integration ships into someone else's platform); the tool plans and checks this unit and runs nothing for it."

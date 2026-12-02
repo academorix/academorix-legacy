@@ -112,6 +112,7 @@ export * from "./core/module-install";
 export * from "./core/platform/attestations";
 export * from "./core/platform/bedrock-offers";
 export * from "./core/config";
+export * from "./core/contributions";
 export * from "./core/academy/family-invites";
 export * from "./core/academy/history-import";
 export * from "./core/platform/shares";

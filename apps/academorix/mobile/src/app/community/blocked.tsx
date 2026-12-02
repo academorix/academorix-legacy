@@ -11,9 +11,13 @@ import { useIsOnline } from "@/src/functions/connectivity.function";
 import { relativeFromNow } from "@/src/functions/format.function";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text.function";
 import { useToast } from "@/src/functions/toast.function";
 
-/** Members I blocked. The server returns ids only, so rows say "Blocked member" with an Unblock. */
+/**
+ * Members I blocked, each named as they were last shown in this academy (the server's answer, my
+ * own list only); a member who never posted or commented here reads "Blocked member".
+ */
 export default function BlockedMembers() {
   const { t } = useI18n();
   const { toast } = useToast();
@@ -61,7 +65,7 @@ export default function BlockedMembers() {
           </View>
           <View className="flex-1">
             <Text className="font-body-semibold text-base text-foreground">
-              {t("mobile.community.blocked.member")}
+              {b.name ? memberText(b.name) : t("mobile.community.blocked.member")}
             </Text>
             <Text className="font-body text-xs text-muted">{relativeFromNow(b.at)}</Text>
           </View>
@@ -71,7 +75,11 @@ export default function BlockedMembers() {
             className="min-h-11"
             isDisabled={set.isPending || !online}
             testID={`community.blocked.${b.userId}.unblock`}
-            accessibilityLabel={t("mobile.community.blocked.unblock")}
+            accessibilityLabel={
+              b.name
+                ? t("mobile.community.blocked.unblockName", { name: b.name })
+                : t("mobile.community.blocked.unblock")
+            }
             onPress={() =>
               set
                 .mutateAsync({ userId: b.userId, on: false })

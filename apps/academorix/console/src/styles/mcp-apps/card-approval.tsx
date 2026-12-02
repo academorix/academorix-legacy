@@ -1,6 +1,6 @@
-import { Alert, Chip, Heading, Text } from "@stackra/ui/react";
 import type { ReactElement } from "react";
 
+import { Chip, Heading, Notice, Text } from "./card-parts";
 import type { CardBodyProps } from "./card-shell";
 
 /*
@@ -11,7 +11,7 @@ import type { CardBodyProps } from "./card-shell";
  */
 export function ApprovalBody({ i18n, card }: CardBodyProps<"approval">): ReactElement {
   if (card.state === "done")
-    return <Alert tone="success" title={i18n.t("ai.mcpCard.approval.done")} />;
+    return <Notice tone="success" title={i18n.t("ai.mcpCard.approval.done")} />;
   const title = card.title ?? i18n.t("ai.mcpCard.approval.heading");
   return (
     <>
@@ -34,7 +34,7 @@ export function ApprovalBody({ i18n, card }: CardBodyProps<"approval">): ReactEl
           ))}
         </ul>
       ) : null}
-      <Alert tone="accent" title={i18n.t("ai.mcpCard.approval.notice")} />
+      <Notice tone="accent" title={i18n.t("ai.mcpCard.approval.notice")} />
       <Text type="caption" tone="muted">
         {i18n.t("ai.mcpCard.source")}
       </Text>

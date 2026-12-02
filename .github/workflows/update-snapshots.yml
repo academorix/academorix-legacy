@@ -50,7 +50,7 @@ jobs:
   snapshots:
     name: snapshots (${{ inputs.project }})
     if: ${{ inputs.project != '' }}
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }} # CI trim t5: our self-hosted runners only
     # Setup + the seed (up to ~45 min for a backend project) + the run + the upload.
     timeout-minutes: 120
     env:
@@ -262,7 +262,7 @@ jobs:
   measure-3d:
     name: measure the Venue 3D chunk
     if: ${{ inputs.measure-3d }}
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }} # CI trim t5: our self-hosted runners only
     timeout-minutes: 45
     env:
       CI: "1"

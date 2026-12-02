@@ -76,6 +76,18 @@ const NOT_READ = [
   `${CLI}/__tests__/ci/no-chatwoot-in-code.test.mjs`,
   // the cast baseline's re-key test feeds the tool the paths of the layout before the move, on purpose
   `${CLI}/__tests__/check/cast-baseline.test.mjs`,
+  // fixtures and readers of development's layout on purpose (ACA-2958): the Encore selection parity reads development's tree, the migration
+  // folder key reads either layout, the API compatibility gate reads a production commit from before Window B, the catalogue gate measures
+  // development's catalogue folders, and the assistant's corpus, safety-line and SSO fixtures name the sources by development's service folders
+  `${CLI}/__tests__/ci/encore-affected-parity.test.mjs`,
+  `${CLI}/__tests__/ci/migration-service-keys.test.mjs`,
+  `${CLI}/src/core/scripts/check/migration-order-lib.mjs`,
+  `${CLI}/src/core/scripts/check/api-compat-gate.mjs`,
+  `${CLI}/__tests__/ci/api-compat-gate.test.mjs`,
+  `${CLI}/src/core/scripts/ci/catalogue-gate.script.mjs`,
+  "services/academorix/assistant/src/__tests__/security/safety-lines.test.ts",
+  "services/academorix/assistant/src/modules/ai_consent/functions/security/red-team-corpus.ts",
+  "services/platform/service-kit/__tests__/oversight-sso-tripwire.test.ts",
   // the legal generator writes the v1.0 header production served with the frozen v1.0 text, old paths and all (36066facf5)
   `${CLI}/src/core/scripts/gen/legal-v1.script.mjs`,
 ];

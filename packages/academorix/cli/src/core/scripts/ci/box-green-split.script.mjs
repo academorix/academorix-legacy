@@ -221,6 +221,13 @@ export const GATE_STEPS = [
     args: ["run", "--silent", "academorix", "check", "migrations"],
     cwd: ".",
   },
+  // ACA-2743 r2 (owner yes, 2 Dec): the public OpenAPI document matches the catalogue.
+  {
+    id: "openapi",
+    tool: "pnpm",
+    args: ["run", "--silent", "academorix", "gen", "openapi", "--check"],
+    cwd: ".",
+  },
 ];
 
 /** The shard whose `run` runs the gate steps (every plan has a shard 1), and its result file. */

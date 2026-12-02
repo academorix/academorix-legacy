@@ -1,7 +1,7 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * Shift handover at clock-out (services/academy/workforce, ACA-1507) — spread into `HTTP_ROUTES`.
+ * Shift handover at clock-out (services/workforce/workforce, ACA-1507) — spread into `HTTP_ROUTES`.
  * The wire is the contract field for field (`routes.fit.ts`), so the generated client's answer is
  * returned as it comes.
  */

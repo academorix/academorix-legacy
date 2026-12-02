@@ -55,25 +55,40 @@ const AI_FILES = new Set([
   "components/onboarding/academy-journey.tsx",
 ]);
 
+/** Shared source trees scanned beside the console's own (path from this file, label for the report). */
+const SHARED_ROOTS = [
+  { path: "../../../../packages/platform/web-ui/src", label: "packages/platform/web-ui/src" },
+];
+
 function main() {
   const at = process.argv.indexOf("--root");
   const custom = at > 0 ? process.argv[at + 1] : undefined;
   const src = custom ?? fileURLToPath(new URL("../src", import.meta.url));
+  // The AI parts the apps share live in @academorix/web-ui (ACA-2653): the same rule reads them.
+  const roots = custom
+    ? [{ dir: src, label: "src" }]
+    : [
+        { dir: src, label: "src" },
+        ...SHARED_ROOTS.map((r) => ({
+          dir: fileURLToPath(new URL(r.path, import.meta.url)),
+          label: r.label,
+        })),
+      ].filter((r) => existsSync(r.dir));
   const files = [];
-  const walk = (d) => {
+  const walk = (root, d) => {
     for (const name of readdirSync(d)) {
       const p = join(d, name);
-      if (statSync(p).isDirectory()) walk(p);
-      else if (/\.(tsx?|jsx?)$/.test(name) && !/\.test\./.test(name)) files.push(p);
+      if (statSync(p).isDirectory()) walk(root, p);
+      else if (/\.(tsx?|jsx?)$/.test(name) && !/\.test\./.test(name))
+        files.push({ root, path: p, rel: relative(root.dir, p).split(sep).join("/") });
     }
   };
-  walk(src);
+  for (const root of roots) walk(root, root.dir);
   const problems = [];
   for (const f of files) {
-    const rel = relative(src, f).split(sep).join("/");
-    if (!isAiComponent(rel)) continue;
-    for (const p of findSparkles(readFileSync(f, "utf8")))
-      problems.push(`src/${rel}:${p.line} ${p.what}`);
+    if (!isAiComponent(f.rel)) continue;
+    for (const p of findSparkles(readFileSync(f.path, "utf8")))
+      problems.push(`${f.root.label}/${f.rel}:${p.line} ${p.what}`);
   }
   if (!custom)
     for (const f of AI_FILES)
@@ -86,7 +101,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    `check-ai-mark: ${files.filter((f) => isAiComponent(relative(src, f).split(sep).join("/"))).length} AI files, no stock sparkle.`,
+    `check-ai-mark: ${files.filter((f) => isAiComponent(f.rel)).length} AI files, no stock sparkle.`,
   );
 }
 

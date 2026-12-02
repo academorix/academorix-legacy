@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the Oversight phone and tablet app, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the Oversight phone and tablet app, as it is TODAY (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: Academorix Oversight on the phone and the tablet (Expo, sample data first; REMAINING-TASKS 21.6).
 # Scope: apps/oversight/oversight-mobile.
 # Owner: oversight (proposed; no CODEOWNERS file exists)
@@ -18,6 +18,7 @@ paths:
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/bin/academorix.mjs
 
 ci:
   stages: [typecheck, lint, test, format]

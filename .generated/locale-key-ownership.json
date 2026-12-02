@@ -1,0 +1,6377 @@
+{
+  "version": 1,
+  "note": "Read-only (ADR 0084 wave 0): flat catalogue keys by their first two segments and the units#modules whose code names them. Written by `pnpm academorix gen contributions --key-ownership`; keys built at run time are not seen.",
+  "catalogue": "packages/figentra/i18n/assets/lang/en.json",
+  "prefixes": {
+    "academy.suspended": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 4,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "accountDeletion.confirmHint": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "accountDeletion.confirmLabel": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "accountDeletion.deleteButton": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "accountDeletion.deleting": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "accountDeletion.error": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "accountDeletion.explanation": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "accountDeletion.openConsole": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "accountDeletion.ownerRefused": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "accountDeletion.placeholder": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "accountDeletion.retention": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "accountDeletion.title": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "ai.attach": {
+      "keys": 28,
+      "read": 11,
+      "readers": {
+        "apps/academorix/console#-": 7,
+        "apps/academorix/mobile#-": 7,
+        "packages/academorix/api#-": 2
+      }
+    },
+    "ai.draftLabel": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 4,
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "ai.mcpCard": {
+      "keys": 55,
+      "read": 14,
+      "readers": {
+        "apps/academorix/console#-": 17
+      }
+    },
+    "ai.notForRole": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 2,
+        "packages/academorix/api#-": 1
+      }
+    },
+    "ai.status": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 6,
+        "apps/academorix/mobile#-": 6,
+        "packages/academorix/brand#-": 5
+      }
+    },
+    "assistant.outsideApprovals": {
+      "keys": 33,
+      "read": 33,
+      "readers": {
+        "apps/academorix/console#-": 31,
+        "apps/academorix/mobile#-": 38
+      }
+    },
+    "assistant.tool": {
+      "keys": 30,
+      "read": 30,
+      "readers": {
+        "apps/academorix/console#-": 44,
+        "apps/academorix/mobile#-": 44,
+        "packages/academorix/domain#-": 45
+      }
+    },
+    "assistant.ui": {
+      "keys": 46,
+      "read": 20,
+      "readers": {
+        "packages/academorix/domain#-": 20
+      }
+    },
+    "auth.aiApprove": {
+      "keys": 14,
+      "read": 14,
+      "readers": {
+        "apps/academorix/console#-": 23
+      }
+    },
+    "auth.aiBriefStop": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "apps/academorix/console#-": 9
+      }
+    },
+    "auth.authorityInvite": {
+      "keys": 19,
+      "read": 19,
+      "readers": {
+        "apps/academorix/console#-": 24
+      }
+    },
+    "auth.carousel": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 11,
+        "apps/academorix/mobile#-": 7
+      }
+    },
+    "auth.chatLink": {
+      "keys": 56,
+      "read": 53,
+      "readers": {
+        "apps/academorix/console#-": 61
+      }
+    },
+    "auth.customHost": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 8
+      }
+    },
+    "auth.desktop": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "apps/academorix/console#-": 19
+      }
+    },
+    "auth.emailUndo": {
+      "keys": 15,
+      "read": 15,
+      "readers": {
+        "apps/academorix/console#-": 18
+      }
+    },
+    "auth.error": {
+      "keys": 5,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 23,
+        "apps/academorix/ops#-": 10
+      }
+    },
+    "auth.field": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 15,
+        "apps/academorix/ops#-": 6
+      }
+    },
+    "auth.frame": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 4,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "auth.handoff": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "auth.invite": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "apps/academorix/console#-": 19
+      }
+    },
+    "auth.oauth": {
+      "keys": 52,
+      "read": 52,
+      "readers": {
+        "apps/academorix/console#-": 64,
+        "apps/academorix/mobile#-": 42
+      }
+    },
+    "auth.offer": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/console#-": 11
+      }
+    },
+    "auth.offline": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "auth.panel": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "auth.passkeyOffer": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "auth.password": {
+      "keys": 18,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 13,
+        "apps/academorix/ops#-": 1,
+        "services/id/identity#identity": 1
+      }
+    },
+    "auth.realm": {
+      "keys": 122,
+      "read": 105,
+      "readers": {
+        "apps/academorix/console#-": 126
+      }
+    },
+    "auth.recovery": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 10
+      }
+    },
+    "auth.security": {
+      "keys": 137,
+      "read": 124,
+      "readers": {
+        "apps/academorix/console#-": 187,
+        "apps/academorix/mobile#-": 134,
+        "apps/academorix/ops#-": 16
+      }
+    },
+    "auth.sessionExpired": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 5
+      }
+    },
+    "auth.signIn": {
+      "keys": 45,
+      "read": 37,
+      "readers": {
+        "apps/academorix/console#-": 70,
+        "apps/academorix/mobile#-": 3,
+        "apps/academorix/ops#-": 9
+      }
+    },
+    "auth.signedOut": {
+      "keys": 5,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "auth.slide": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "apps/academorix/console#-": 12,
+        "apps/academorix/mobile#-": 8
+      }
+    },
+    "auth.snippet": {
+      "keys": 21,
+      "read": 18,
+      "readers": {
+        "apps/academorix/console#-": 20
+      }
+    },
+    "auth.tipLine": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "auth.twoFactor": {
+      "keys": 14,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 24,
+        "apps/academorix/mobile#-": 18,
+        "apps/academorix/ops#-": 11,
+        "packages/academorix/domain#-": 1
+      }
+    },
+    "auth.uaePass": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 17
+      }
+    },
+    "auth.wasntMe": {
+      "keys": 15,
+      "read": 15,
+      "readers": {
+        "apps/academorix/console#-": 19
+      }
+    },
+    "avatar.builder": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 9,
+        "apps/academorix/mobile#-": 9
+      }
+    },
+    "avatar.characters": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "apps/academorix/console#-": 9,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "avatar.child": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "avatar.field": {
+      "keys": 14,
+      "read": 0,
+      "readers": {}
+    },
+    "avatar.option": {
+      "keys": 62,
+      "read": 1,
+      "readers": {
+        "packages/academorix/domain#-": 2
+      }
+    },
+    "avatar.outfit": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "avatar.picker": {
+      "keys": 9,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 4,
+        "apps/academorix/mobile#-": 6
+      }
+    },
+    "avatar.step": {
+      "keys": 5,
+      "read": 0,
+      "readers": {}
+    },
+    "boot.settingUp": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "common.academy": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 7,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "common.applyingLanguage": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "common.cancel": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 20
+      }
+    },
+    "common.comingSoon": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "common.consoleNotice": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/console-notice#-": 3
+      }
+    },
+    "common.digits": {
+      "keys": 4,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 2,
+        "packages/academorix/api#-": 4,
+        "services/id/identity#identity": 2
+      }
+    },
+    "common.language": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "common.languageBeta": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 5,
+        "apps/academorix/mobile#-": 1,
+        "apps/academorix/ops#-": 2
+      }
+    },
+    "common.languageCurrent": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "common.ok": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "common.onb": {
+      "keys": 18,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "common.password": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 2,
+        "apps/academorix/ops#-": 2
+      }
+    },
+    "common.price": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "common.restart": {
+      "keys": 6,
+      "read": 2,
+      "readers": {
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "common.sending": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "common.toast": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3,
+        "apps/academorix/ops#-": 3
+      }
+    },
+    "consent.acceptAll": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.alwaysOn": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.analytics": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.analyticsDescription": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.back": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "consent.body": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "packages/figentra/i18n#-": 1
+      }
+    },
+    "consent.choose": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "consent.close": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "consent.necessary": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.necessaryDescription": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.preferencesBody": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.preferencesTitle": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "consent.regionLabel": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.rejectAll": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.replay": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.replayDescription": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "consent.save": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "consent.title": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 5
+      }
+    },
+    "console.academy": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "console.actions": {
+      "keys": 19,
+      "read": 19,
+      "readers": {
+        "apps/academorix/console#-": 33
+      }
+    },
+    "console.activity": {
+      "keys": 49,
+      "read": 49,
+      "readers": {
+        "apps/academorix/console#-": 63
+      }
+    },
+    "console.activityPanel": {
+      "keys": 30,
+      "read": 30,
+      "readers": {
+        "apps/academorix/console#-": 36
+      }
+    },
+    "console.ai": {
+      "keys": 179,
+      "read": 155,
+      "readers": {
+        "apps/academorix/console#-": 174
+      }
+    },
+    "console.analytics": {
+      "keys": 216,
+      "read": 180,
+      "readers": {
+        "apps/academorix/console#-": 310
+      }
+    },
+    "console.announcements": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "console.apps": {
+      "keys": 308,
+      "read": 208,
+      "readers": {
+        "apps/academorix/console#-": 232
+      }
+    },
+    "console.appsPage": {
+      "keys": 54,
+      "read": 42,
+      "readers": {
+        "apps/academorix/console#-": 50
+      }
+    },
+    "console.area": {
+      "keys": 73,
+      "read": 0,
+      "readers": {}
+    },
+    "console.arrange": {
+      "keys": 34,
+      "read": 34,
+      "readers": {
+        "apps/academorix/console#-": 39
+      }
+    },
+    "console.assistant": {
+      "keys": 488,
+      "read": 350,
+      "readers": {
+        "apps/academorix/console#-": 407
+      }
+    },
+    "console.athletes": {
+      "keys": 691,
+      "read": 626,
+      "readers": {
+        "apps/academorix/console#-": 981
+      }
+    },
+    "console.attendance": {
+      "keys": 28,
+      "read": 18,
+      "readers": {
+        "apps/academorix/console#-": 19
+      }
+    },
+    "console.audience": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 9
+      }
+    },
+    "console.audit": {
+      "keys": 7,
+      "read": 7,
+      "readers": {
+        "apps/academorix/console#-": 7
+      }
+    },
+    "console.billing": {
+      "keys": 107,
+      "read": 82,
+      "readers": {
+        "apps/academorix/console#-": 89
+      }
+    },
+    "console.branch": {
+      "keys": 47,
+      "read": 46,
+      "readers": {
+        "apps/academorix/console#-": 52
+      }
+    },
+    "console.brand": {
+      "keys": 109,
+      "read": 61,
+      "readers": {
+        "apps/academorix/console#-": 67
+      }
+    },
+    "console.branding": {
+      "keys": 16,
+      "read": 12,
+      "readers": {
+        "apps/academorix/console#-": 12
+      }
+    },
+    "console.bulk": {
+      "keys": 44,
+      "read": 42,
+      "readers": {
+        "apps/academorix/console#-": 63
+      }
+    },
+    "console.care": {
+      "keys": 1069,
+      "read": 902,
+      "readers": {
+        "apps/academorix/console#-": 1091
+      }
+    },
+    "console.coach360": {
+      "keys": 35,
+      "read": 35,
+      "readers": {
+        "apps/academorix/console#-": 47
+      }
+    },
+    "console.coachNotes": {
+      "keys": 46,
+      "read": 46,
+      "readers": {
+        "apps/academorix/console#-": 54
+      }
+    },
+    "console.commands": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "console.commerce": {
+      "keys": 1339,
+      "read": 1107,
+      "readers": {
+        "apps/academorix/console#-": 1313
+      }
+    },
+    "console.common": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "apps/academorix/console#-": 22
+      }
+    },
+    "console.community": {
+      "keys": 327,
+      "read": 252,
+      "readers": {
+        "apps/academorix/console#-": 308
+      }
+    },
+    "console.competition": {
+      "keys": 39,
+      "read": 8,
+      "readers": {
+        "apps/academorix/console#-": 9
+      }
+    },
+    "console.configGate": {
+      "keys": 18,
+      "read": 18,
+      "readers": {
+        "apps/academorix/console#-": 20
+      }
+    },
+    "console.confirmPress": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 5
+      }
+    },
+    "console.connectedChats": {
+      "keys": 18,
+      "read": 18,
+      "readers": {
+        "apps/academorix/console#-": 20
+      }
+    },
+    "console.curricula": {
+      "keys": 54,
+      "read": 54,
+      "readers": {
+        "apps/academorix/console#-": 58
+      }
+    },
+    "console.customFields": {
+      "keys": 38,
+      "read": 38,
+      "readers": {
+        "apps/academorix/console#-": 42
+      }
+    },
+    "console.dev": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/console#-": 12
+      }
+    },
+    "console.development": {
+      "keys": 625,
+      "read": 611,
+      "readers": {
+        "apps/academorix/console#-": 717
+      }
+    },
+    "console.drawer": {
+      "keys": 23,
+      "read": 19,
+      "readers": {
+        "apps/academorix/console#-": 44
+      }
+    },
+    "console.empty": {
+      "keys": 20,
+      "read": 20,
+      "readers": {
+        "apps/academorix/console#-": 20
+      }
+    },
+    "console.enrollment": {
+      "keys": 854,
+      "read": 751,
+      "readers": {
+        "apps/academorix/console#-": 884,
+        "apps/academorix/docs#-": 2
+      }
+    },
+    "console.entitlements": {
+      "keys": 84,
+      "read": 76,
+      "readers": {
+        "apps/academorix/console#-": 98
+      }
+    },
+    "console.error": {
+      "keys": 33,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 24
+      }
+    },
+    "console.eventRow": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "console.events": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "console.exceptions": {
+      "keys": 77,
+      "read": 32,
+      "readers": {
+        "apps/academorix/console#-": 39
+      }
+    },
+    "console.facilities": {
+      "keys": 503,
+      "read": 501,
+      "readers": {
+        "apps/academorix/console#-": 625
+      }
+    },
+    "console.families": {
+      "keys": 14,
+      "read": 14,
+      "readers": {
+        "apps/academorix/console#-": 15
+      }
+    },
+    "console.familyConsent": {
+      "keys": 21,
+      "read": 20,
+      "readers": {
+        "apps/academorix/console#-": 24
+      }
+    },
+    "console.finance": {
+      "keys": 909,
+      "read": 803,
+      "readers": {
+        "apps/academorix/console#-": 986,
+        "apps/academorix/mobile#-": 4
+      }
+    },
+    "console.flow": {
+      "keys": 15,
+      "read": 15,
+      "readers": {
+        "apps/academorix/console#-": 20
+      }
+    },
+    "console.flows": {
+      "keys": 48,
+      "read": 48,
+      "readers": {
+        "apps/academorix/console#-": 66
+      }
+    },
+    "console.focus": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 16
+      }
+    },
+    "console.form": {
+      "keys": 15,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 12
+      }
+    },
+    "console.frontDesk": {
+      "keys": 20,
+      "read": 20,
+      "readers": {
+        "apps/academorix/console#-": 21
+      }
+    },
+    "console.goals": {
+      "keys": 166,
+      "read": 126,
+      "readers": {
+        "apps/academorix/console#-": 162
+      }
+    },
+    "console.gradings": {
+      "keys": 78,
+      "read": 77,
+      "readers": {
+        "apps/academorix/console#-": 98
+      }
+    },
+    "console.guardians": {
+      "keys": 18,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 5
+      }
+    },
+    "console.guides": {
+      "keys": 27,
+      "read": 27,
+      "readers": {
+        "apps/academorix/console#-": 13,
+        "packages/academorix/domain#-": 27
+      }
+    },
+    "console.home": {
+      "keys": 206,
+      "read": 149,
+      "readers": {
+        "apps/academorix/console#-": 179
+      }
+    },
+    "console.import": {
+      "keys": 137,
+      "read": 109,
+      "readers": {
+        "apps/academorix/console#-": 141
+      }
+    },
+    "console.importUndo": {
+      "keys": 39,
+      "read": 39,
+      "readers": {
+        "apps/academorix/console#-": 39
+      }
+    },
+    "console.installNudge": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "console.inventory": {
+      "keys": 66,
+      "read": 66,
+      "readers": {
+        "apps/academorix/console#-": 73
+      }
+    },
+    "console.jobs": {
+      "keys": 36,
+      "read": 32,
+      "readers": {
+        "apps/academorix/console#-": 44
+      }
+    },
+    "console.kiosk": {
+      "keys": 99,
+      "read": 96,
+      "readers": {
+        "apps/academorix/console#-": 115
+      }
+    },
+    "console.kpi": {
+      "keys": 22,
+      "read": 17,
+      "readers": {
+        "apps/academorix/console#-": 17
+      }
+    },
+    "console.labels": {
+      "keys": 13,
+      "read": 11,
+      "readers": {
+        "apps/academorix/console#-": 13
+      }
+    },
+    "console.ladders": {
+      "keys": 87,
+      "read": 87,
+      "readers": {
+        "apps/academorix/console#-": 106
+      }
+    },
+    "console.language": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "console.layout": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "console.list": {
+      "keys": 37,
+      "read": 37,
+      "readers": {
+        "apps/academorix/console#-": 56
+      }
+    },
+    "console.lists": {
+      "keys": 27,
+      "read": 27,
+      "readers": {
+        "apps/academorix/console#-": 29
+      }
+    },
+    "console.map": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "apps/academorix/console#-": 12
+      }
+    },
+    "console.marketing": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 8
+      }
+    },
+    "console.match": {
+      "keys": 81,
+      "read": 53,
+      "readers": {
+        "apps/academorix/console#-": 61
+      }
+    },
+    "console.matches": {
+      "keys": 53,
+      "read": 50,
+      "readers": {
+        "apps/academorix/console#-": 96,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "console.me": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/console#-": 22
+      }
+    },
+    "console.media": {
+      "keys": 17,
+      "read": 17,
+      "readers": {
+        "apps/academorix/console#-": 19
+      }
+    },
+    "console.money": {
+      "keys": 404,
+      "read": 298,
+      "readers": {
+        "apps/academorix/console#-": 346
+      }
+    },
+    "console.myProfile": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 15
+      }
+    },
+    "console.notFound": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 4,
+        "apps/academorix/docs#-": 1
+      }
+    },
+    "console.notice": {
+      "keys": 8,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "console.notify": {
+      "keys": 41,
+      "read": 38,
+      "readers": {
+        "apps/academorix/console#-": 39
+      }
+    },
+    "console.ocr": {
+      "keys": 41,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 10,
+        "apps/academorix/mobile#-": 13
+      }
+    },
+    "console.onb": {
+      "keys": 568,
+      "read": 385,
+      "readers": {
+        "apps/academorix/console#-": 504
+      }
+    },
+    "console.onboarding": {
+      "keys": 23,
+      "read": 12,
+      "readers": {
+        "apps/academorix/console#-": 14
+      }
+    },
+    "console.opening": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "console.ops": {
+      "keys": 930,
+      "read": 787,
+      "readers": {
+        "apps/academorix/console#-": 979
+      }
+    },
+    "console.outage": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "console.palette": {
+      "keys": 80,
+      "read": 75,
+      "readers": {
+        "apps/academorix/console#-": 90
+      }
+    },
+    "console.paperForm": {
+      "keys": 36,
+      "read": 31,
+      "readers": {
+        "apps/academorix/console#-": 43
+      }
+    },
+    "console.parts": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "console.passwordReset": {
+      "keys": 30,
+      "read": 27,
+      "readers": {
+        "apps/academorix/console#-": 35
+      }
+    },
+    "console.pay": {
+      "keys": 44,
+      "read": 36,
+      "readers": {
+        "apps/academorix/console#-": 44
+      }
+    },
+    "console.people360": {
+      "keys": 36,
+      "read": 36,
+      "readers": {
+        "apps/academorix/console#-": 51
+      }
+    },
+    "console.personCard": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "console.picker": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "apps/academorix/console#-": 14
+      }
+    },
+    "console.plan": {
+      "keys": 71,
+      "read": 66,
+      "readers": {
+        "apps/academorix/console#-": 110
+      }
+    },
+    "console.planned": {
+      "keys": 5,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "console.plans": {
+      "keys": 62,
+      "read": 62,
+      "readers": {
+        "apps/academorix/console#-": 75
+      }
+    },
+    "console.platform": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "console.player-card": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "console.playerCard": {
+      "keys": 151,
+      "read": 139,
+      "readers": {
+        "apps/academorix/console#-": 155
+      }
+    },
+    "console.policies": {
+      "keys": 48,
+      "read": 36,
+      "readers": {
+        "apps/academorix/console#-": 43
+      }
+    },
+    "console.practice": {
+      "keys": 24,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "console.prefs": {
+      "keys": 25,
+      "read": 19,
+      "readers": {
+        "apps/academorix/console#-": 29
+      }
+    },
+    "console.presence": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 13
+      }
+    },
+    "console.pricing": {
+      "keys": 123,
+      "read": 92,
+      "readers": {
+        "apps/academorix/console#-": 136
+      }
+    },
+    "console.rail": {
+      "keys": 35,
+      "read": 29,
+      "readers": {
+        "apps/academorix/console#-": 54
+      }
+    },
+    "console.reasonDialog": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "console.record": {
+      "keys": 46,
+      "read": 46,
+      "readers": {
+        "apps/academorix/console#-": 48
+      }
+    },
+    "console.records": {
+      "keys": 31,
+      "read": 30,
+      "readers": {
+        "apps/academorix/console#-": 43
+      }
+    },
+    "console.regions": {
+      "keys": 89,
+      "read": 86,
+      "readers": {
+        "apps/academorix/console#-": 103
+      }
+    },
+    "console.registers": {
+      "keys": 53,
+      "read": 49,
+      "readers": {
+        "apps/academorix/console#-": 54
+      }
+    },
+    "console.reports": {
+      "keys": 112,
+      "read": 108,
+      "readers": {
+        "apps/academorix/console#-": 120
+      }
+    },
+    "console.rest": {
+      "keys": 557,
+      "read": 519,
+      "readers": {
+        "apps/academorix/console#-": 689
+      }
+    },
+    "console.richText": {
+      "keys": 45,
+      "read": 45,
+      "readers": {
+        "apps/academorix/console#-": 56
+      }
+    },
+    "console.route": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "console.routeError": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 8
+      }
+    },
+    "console.routeGate": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "apps/academorix/console#-": 10
+      }
+    },
+    "console.routeTitle": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 9
+      }
+    },
+    "console.safety": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 5
+      }
+    },
+    "console.sandbox": {
+      "keys": 21,
+      "read": 21,
+      "readers": {
+        "apps/academorix/console#-": 44
+      }
+    },
+    "console.schedule": {
+      "keys": 46,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "console.schemaForm": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "console.scope": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "console.search": {
+      "keys": 14,
+      "read": 14,
+      "readers": {
+        "apps/academorix/console#-": 15
+      }
+    },
+    "console.seasonDetail": {
+      "keys": 47,
+      "read": 47,
+      "readers": {
+        "apps/academorix/console#-": 56
+      }
+    },
+    "console.seasons": {
+      "keys": 32,
+      "read": 30,
+      "readers": {
+        "apps/academorix/console#-": 34
+      }
+    },
+    "console.security": {
+      "keys": 21,
+      "read": 11,
+      "readers": {
+        "apps/academorix/console#-": 11
+      }
+    },
+    "console.senders": {
+      "keys": 42,
+      "read": 23,
+      "readers": {
+        "apps/academorix/console#-": 26
+      }
+    },
+    "console.settings": {
+      "keys": 1611,
+      "read": 1242,
+      "readers": {
+        "apps/academorix/console#-": 1500,
+        "packages/academorix/api#-": 14,
+        "services/academorix/marketing#campaigns": 7
+      }
+    },
+    "console.settingsBanner": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "console.setup": {
+      "keys": 296,
+      "read": 184,
+      "readers": {
+        "apps/academorix/console#-": 216
+      }
+    },
+    "console.shell": {
+      "keys": 65,
+      "read": 50,
+      "readers": {
+        "apps/academorix/console#-": 97
+      }
+    },
+    "console.shop": {
+      "keys": 43,
+      "read": 43,
+      "readers": {
+        "apps/academorix/console#-": 63
+      }
+    },
+    "console.shortcuts": {
+      "keys": 50,
+      "read": 29,
+      "readers": {
+        "apps/academorix/console#-": 35,
+        "packages/academorix/domain#-": 1
+      }
+    },
+    "console.showcase": {
+      "keys": 139,
+      "read": 139,
+      "readers": {
+        "apps/academorix/console#-": 186
+      }
+    },
+    "console.signIn": {
+      "keys": 10,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 15
+      }
+    },
+    "console.signup": {
+      "keys": 135,
+      "read": 111,
+      "readers": {
+        "apps/academorix/console#-": 134,
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "console.siteReferences": {
+      "keys": 3,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "console.skills": {
+      "keys": 82,
+      "read": 61,
+      "readers": {
+        "apps/academorix/console#-": 77
+      }
+    },
+    "console.social": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "apps/academorix/console#-": 13
+      }
+    },
+    "console.sportsMap": {
+      "keys": 26,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 13
+      }
+    },
+    "console.sportsSettings": {
+      "keys": 87,
+      "read": 57,
+      "readers": {
+        "apps/academorix/console#-": 62
+      }
+    },
+    "console.staff": {
+      "keys": 375,
+      "read": 323,
+      "readers": {
+        "apps/academorix/console#-": 373,
+        "apps/academorix/mobile#-": 9
+      }
+    },
+    "console.staffPhoto": {
+      "keys": 59,
+      "read": 59,
+      "readers": {
+        "apps/academorix/console#-": 83,
+        "apps/academorix/mobile#-": 3,
+        "packages/academorix/domain#-": 2,
+        "services/platform/tenancy#staff": 1
+      }
+    },
+    "console.state": {
+      "keys": 7,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 30,
+        "apps/academorix/mobile#-": 7
+      }
+    },
+    "console.stories": {
+      "keys": 56,
+      "read": 32,
+      "readers": {
+        "apps/academorix/console#-": 37
+      }
+    },
+    "console.structure": {
+      "keys": 61,
+      "read": 46,
+      "readers": {
+        "apps/academorix/console#-": 54
+      }
+    },
+    "console.structureKit": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "console.studio": {
+      "keys": 993,
+      "read": 947,
+      "readers": {
+        "apps/academorix/console#-": 1245,
+        "apps/academorix/mobile#-": 29
+      }
+    },
+    "console.subPage": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "console.success": {
+      "keys": 9,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 5
+      }
+    },
+    "console.support": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "apps/academorix/console#-": 17
+      }
+    },
+    "console.switcher": {
+      "keys": 7,
+      "read": 7,
+      "readers": {
+        "apps/academorix/console#-": 10
+      }
+    },
+    "console.table": {
+      "keys": 73,
+      "read": 55,
+      "readers": {
+        "apps/academorix/console#-": 89
+      }
+    },
+    "console.teams": {
+      "keys": 126,
+      "read": 77,
+      "readers": {
+        "apps/academorix/console#-": 96
+      }
+    },
+    "console.timeline": {
+      "keys": 13,
+      "read": 8,
+      "readers": {
+        "apps/academorix/console#-": 8
+      }
+    },
+    "console.trialVideo": {
+      "keys": 88,
+      "read": 75,
+      "readers": {
+        "apps/academorix/console#-": 80,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "console.turnstile": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 19
+      }
+    },
+    "console.update": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "console.users": {
+      "keys": 15,
+      "read": 14,
+      "readers": {
+        "apps/academorix/console#-": 16
+      }
+    },
+    "console.vat": {
+      "keys": 23,
+      "read": 20,
+      "readers": {
+        "apps/academorix/console#-": 23
+      }
+    },
+    "console.venue": {
+      "keys": 74,
+      "read": 60,
+      "readers": {
+        "apps/academorix/console#-": 84
+      }
+    },
+    "console.venueBench": {
+      "keys": 91,
+      "read": 83,
+      "readers": {
+        "apps/academorix/console#-": 108
+      }
+    },
+    "console.venueCameras": {
+      "keys": 153,
+      "read": 153,
+      "readers": {
+        "apps/academorix/console#-": 224
+      }
+    },
+    "console.venueEditor": {
+      "keys": 262,
+      "read": 200,
+      "readers": {
+        "apps/academorix/console#-": 239
+      }
+    },
+    "console.venueWall": {
+      "keys": 3,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "console.verification": {
+      "keys": 61,
+      "read": 38,
+      "readers": {
+        "apps/academorix/console#-": 42,
+        "apps/academorix/mobile#-": 11
+      }
+    },
+    "console.video": {
+      "keys": 361,
+      "read": 275,
+      "readers": {
+        "apps/academorix/console#-": 304,
+        "packages/academorix/domain#-": 1
+      }
+    },
+    "console.visionHome": {
+      "keys": 43,
+      "read": 43,
+      "readers": {
+        "apps/academorix/console#-": 47
+      }
+    },
+    "console.website": {
+      "keys": 2516,
+      "read": 1824,
+      "readers": {
+        "apps/academorix/console#-": 2102
+      }
+    },
+    "console.welcome": {
+      "keys": 14,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 7,
+        "services/academorix/assistant#assistant": 6
+      }
+    },
+    "console.workSurface": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "console.workforce": {
+      "keys": 351,
+      "read": 351,
+      "readers": {
+        "apps/academorix/console#-": 418
+      }
+    },
+    "console.workspace": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/console#-": 17
+      }
+    },
+    "dataRegion.chipLabel": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 1
+      }
+    },
+    "dataRegion.comingSoon": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "dataRegion.helpLink": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "dataRegion.personalDataHostedIn": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "dataRegion.storedIn": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "edge.page": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/sites/sites#-": 3,
+        "workers/platform/edge#-": 102
+      }
+    },
+    "error.code": {
+      "keys": 309,
+      "read": 7,
+      "readers": {
+        "apps/academorix/console#-": 8,
+        "apps/academorix/mobile#-": 8,
+        "packages/academorix/api#-": 1,
+        "services/platform/files#files": 1
+      }
+    },
+    "error.commerce": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/academorix/domain#-": 1
+      }
+    },
+    "factor.cantUseAny": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 2
+      }
+    },
+    "factor.otherWays": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "factor.passkey": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "factor.useAnotherWay": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "factor.way": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "familyConsent.agree": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 5,
+        "apps/academorix/mobile#-": 7
+      }
+    },
+    "familyConsent.child": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/mobile#-": 6
+      }
+    },
+    "familyConsent.document": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3,
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "familyConsent.documents": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "familyConsent.given": {
+      "keys": 4,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "familyConsent.outdated": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "familyConsent.point": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "apps/academorix/console#-": 6,
+        "apps/academorix/mobile#-": 6,
+        "packages/academorix/domain#-": 2
+      }
+    },
+    "familyConsent.readOnly": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "familyConsent.settings": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/mobile#-": 5
+      }
+    },
+    "familyConsent.step": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 6,
+        "apps/academorix/mobile#-": 6
+      }
+    },
+    "familyConsent.withdraw": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/mobile#-": 6
+      }
+    },
+    "files.action": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 8
+      }
+    },
+    "files.card": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "files.document": {
+      "keys": 3,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "files.dropzone": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 9
+      }
+    },
+    "files.error": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 9
+      }
+    },
+    "files.library": {
+      "keys": 8,
+      "read": 7,
+      "readers": {
+        "apps/academorix/console#-": 12
+      }
+    },
+    "files.link": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "files.preview": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "files.register": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "files.scan": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 9
+      }
+    },
+    "files.status": {
+      "keys": 7,
+      "read": 7,
+      "readers": {
+        "apps/academorix/console#-": 7
+      }
+    },
+    "help.field": {
+      "keys": 114,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/docs#-": 1
+      }
+    },
+    "help.page": {
+      "keys": 1177,
+      "read": 8,
+      "readers": {
+        "apps/academorix/cms#-": 2,
+        "apps/academorix/console#-": 6
+      }
+    },
+    "help.related": {
+      "keys": 210,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "identity.uaePass": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 6,
+        "apps/academorix/mobile#-": 4
+      }
+    },
+    "lock.announce": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 2
+      }
+    },
+    "lock.backupLabel": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.badCode": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 2
+      }
+    },
+    "lock.chooseWay": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.codeLabel": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.emailCodeLabel": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.emailCodeSent": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.loadError": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.loading": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.network": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.noOtherWayOperator": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 2
+      }
+    },
+    "lock.now": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/ops#-": 3
+      }
+    },
+    "lock.operatorRole": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 2
+      }
+    },
+    "lock.opsProduct": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 1
+      }
+    },
+    "lock.passkeyNotHere": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.passkeyNotUsedChoose": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "lock.rateLimited": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.retry": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.screenLabel": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.sendEmailCode": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.shortcut": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "lock.signOut": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.unlock": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 2
+      }
+    },
+    "lock.useAnotherWay": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.useAppCode": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.useBackup": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.useCode": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "lock.usePasskey": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.waitingPasskey": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/platform/web-ui#-": 1
+      }
+    },
+    "lock.way": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/platform/web-ui#-": 4
+      }
+    },
+    "marketing.ab": {
+      "keys": 29,
+      "read": 25,
+      "readers": {
+        "apps/academorix/console#-": 31
+      }
+    },
+    "marketing.ads": {
+      "keys": 277,
+      "read": 212,
+      "readers": {
+        "apps/academorix/console#-": 266
+      }
+    },
+    "marketing.audience": {
+      "keys": 43,
+      "read": 43,
+      "readers": {
+        "apps/academorix/console#-": 56
+      }
+    },
+    "marketing.automation": {
+      "keys": 50,
+      "read": 43,
+      "readers": {
+        "apps/academorix/console#-": 53
+      }
+    },
+    "marketing.campaign": {
+      "keys": 42,
+      "read": 42,
+      "readers": {
+        "apps/academorix/console#-": 49
+      }
+    },
+    "marketing.channel": {
+      "keys": 4,
+      "read": 0,
+      "readers": {}
+    },
+    "marketing.common": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 14
+      }
+    },
+    "marketing.confirm": {
+      "keys": 8,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "marketing.consent": {
+      "keys": 55,
+      "read": 40,
+      "readers": {
+        "apps/academorix/console#-": 39,
+        "apps/academorix/docs#-": 9,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "marketing.content": {
+      "keys": 15,
+      "read": 15,
+      "readers": {
+        "apps/academorix/console#-": 21
+      }
+    },
+    "marketing.error": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "marketing.field": {
+      "keys": 6,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "marketing.household": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3,
+        "apps/academorix/docs#-": 1
+      }
+    },
+    "marketing.import": {
+      "keys": 36,
+      "read": 25,
+      "readers": {
+        "apps/academorix/console#-": 30
+      }
+    },
+    "marketing.inApp": {
+      "keys": 112,
+      "read": 101,
+      "readers": {
+        "apps/academorix/console#-": 116
+      }
+    },
+    "marketing.kpi": {
+      "keys": 15,
+      "read": 15,
+      "readers": {
+        "apps/academorix/console#-": 15
+      }
+    },
+    "marketing.locale": {
+      "keys": 3,
+      "read": 0,
+      "readers": {}
+    },
+    "marketing.overview": {
+      "keys": 24,
+      "read": 23,
+      "readers": {
+        "apps/academorix/console#-": 26
+      }
+    },
+    "marketing.persona": {
+      "keys": 2,
+      "read": 0,
+      "readers": {}
+    },
+    "marketing.preview": {
+      "keys": 13,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 9
+      }
+    },
+    "marketing.provider": {
+      "keys": 4,
+      "read": 0,
+      "readers": {}
+    },
+    "marketing.referrals": {
+      "keys": 33,
+      "read": 28,
+      "readers": {
+        "apps/academorix/console#-": 31
+      }
+    },
+    "marketing.report": {
+      "keys": 24,
+      "read": 14,
+      "readers": {
+        "apps/academorix/console#-": 16
+      }
+    },
+    "marketing.results": {
+      "keys": 20,
+      "read": 15,
+      "readers": {
+        "apps/academorix/console#-": 22
+      }
+    },
+    "marketing.schedule": {
+      "keys": 19,
+      "read": 16,
+      "readers": {
+        "apps/academorix/console#-": 21
+      }
+    },
+    "marketing.sendStatus": {
+      "keys": 7,
+      "read": 0,
+      "readers": {}
+    },
+    "marketing.settings": {
+      "keys": 39,
+      "read": 39,
+      "readers": {
+        "apps/academorix/console#-": 35,
+        "apps/academorix/docs#-": 3,
+        "packages/academorix/api#-": 18,
+        "services/academorix/marketing#campaigns": 9
+      }
+    },
+    "marketing.shortLinks": {
+      "keys": 65,
+      "read": 57,
+      "readers": {
+        "apps/academorix/console#-": 65
+      }
+    },
+    "marketing.sms": {
+      "keys": 38,
+      "read": 28,
+      "readers": {
+        "apps/academorix/console#-": 35,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "marketing.state": {
+      "keys": 6,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "marketing.template": {
+      "keys": 20,
+      "read": 20,
+      "readers": {
+        "apps/academorix/console#-": 27
+      }
+    },
+    "marketing.validation": {
+      "keys": 17,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 13
+      }
+    },
+    "marketing.wizard": {
+      "keys": 48,
+      "read": 40,
+      "readers": {
+        "apps/academorix/console#-": 53
+      }
+    },
+    "mobile.ai": {
+      "keys": 381,
+      "read": 268,
+      "readers": {
+        "apps/academorix/mobile#-": 331
+      }
+    },
+    "mobile.announcements": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 13
+      }
+    },
+    "mobile.appIcon": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "apps/academorix/mobile#-": 8
+      }
+    },
+    "mobile.arrival": {
+      "keys": 84,
+      "read": 78,
+      "readers": {
+        "apps/academorix/mobile#-": 85
+      }
+    },
+    "mobile.athlete": {
+      "keys": 22,
+      "read": 22,
+      "readers": {
+        "apps/academorix/mobile#-": 25
+      }
+    },
+    "mobile.athleteProfile": {
+      "keys": 54,
+      "read": 54,
+      "readers": {
+        "apps/academorix/mobile#-": 58
+      }
+    },
+    "mobile.athleteProgress": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "mobile.attendance": {
+      "keys": 26,
+      "read": 26,
+      "readers": {
+        "apps/academorix/mobile#-": 28
+      }
+    },
+    "mobile.auth": {
+      "keys": 51,
+      "read": 51,
+      "readers": {
+        "apps/academorix/mobile#-": 84
+      }
+    },
+    "mobile.availability": {
+      "keys": 16,
+      "read": 13,
+      "readers": {
+        "apps/academorix/mobile#-": 15
+      }
+    },
+    "mobile.biometrics": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "apps/academorix/mobile#-": 10
+      }
+    },
+    "mobile.brand": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3,
+        "apps/academorix/mobile#-": 5
+      }
+    },
+    "mobile.calendar": {
+      "keys": 22,
+      "read": 22,
+      "readers": {
+        "apps/academorix/mobile#-": 23
+      }
+    },
+    "mobile.camera": {
+      "keys": 40,
+      "read": 40,
+      "readers": {
+        "apps/academorix/mobile#-": 46
+      }
+    },
+    "mobile.cardPhoto": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "apps/academorix/mobile#-": 19,
+        "services/academorix/development#development": 1
+      }
+    },
+    "mobile.care": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "apps/academorix/mobile#-": 12
+      }
+    },
+    "mobile.cases": {
+      "keys": 55,
+      "read": 55,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 60
+      }
+    },
+    "mobile.character": {
+      "keys": 29,
+      "read": 27,
+      "readers": {
+        "apps/academorix/mobile#-": 30
+      }
+    },
+    "mobile.checklist": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "apps/academorix/mobile#-": 14
+      }
+    },
+    "mobile.checkout": {
+      "keys": 19,
+      "read": 18,
+      "readers": {
+        "apps/academorix/mobile#-": 25
+      }
+    },
+    "mobile.clips": {
+      "keys": 18,
+      "read": 18,
+      "readers": {
+        "apps/academorix/mobile#-": 21
+      }
+    },
+    "mobile.coach": {
+      "keys": 155,
+      "read": 150,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 164
+      }
+    },
+    "mobile.coachDev": {
+      "keys": 33,
+      "read": 33,
+      "readers": {
+        "apps/academorix/mobile#-": 35
+      }
+    },
+    "mobile.coachNotes": {
+      "keys": 15,
+      "read": 15,
+      "readers": {
+        "apps/academorix/mobile#-": 21
+      }
+    },
+    "mobile.comingSoon": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "mobile.commerce": {
+      "keys": 21,
+      "read": 21,
+      "readers": {
+        "apps/academorix/mobile#-": 24
+      }
+    },
+    "mobile.community": {
+      "keys": 287,
+      "read": 273,
+      "readers": {
+        "apps/academorix/mobile#-": 400
+      }
+    },
+    "mobile.competition": {
+      "keys": 65,
+      "read": 65,
+      "readers": {
+        "apps/academorix/mobile#-": 74
+      }
+    },
+    "mobile.configGate": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/mobile#-": 14
+      }
+    },
+    "mobile.consent": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "apps/academorix/mobile#-": 18
+      }
+    },
+    "mobile.contact": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/mobile#-": 11
+      }
+    },
+    "mobile.createAcademy": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/mobile#-": 4
+      }
+    },
+    "mobile.credentials": {
+      "keys": 25,
+      "read": 25,
+      "readers": {
+        "apps/academorix/mobile#-": 25
+      }
+    },
+    "mobile.dataExport": {
+      "keys": 7,
+      "read": 7,
+      "readers": {
+        "apps/academorix/mobile#-": 9
+      }
+    },
+    "mobile.dateField": {
+      "keys": 8,
+      "read": 7,
+      "readers": {
+        "apps/academorix/mobile#-": 7
+      }
+    },
+    "mobile.desk": {
+      "keys": 221,
+      "read": 212,
+      "readers": {
+        "apps/academorix/mobile#-": 260
+      }
+    },
+    "mobile.development": {
+      "keys": 56,
+      "read": 56,
+      "readers": {
+        "apps/academorix/mobile#-": 71
+      }
+    },
+    "mobile.documents": {
+      "keys": 64,
+      "read": 63,
+      "readers": {
+        "apps/academorix/mobile#-": 76
+      }
+    },
+    "mobile.domain": {
+      "keys": 60,
+      "read": 60,
+      "readers": {
+        "apps/academorix/mobile#-": 64
+      }
+    },
+    "mobile.empty": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/mobile#-": 6
+      }
+    },
+    "mobile.enrollment": {
+      "keys": 77,
+      "read": 76,
+      "readers": {
+        "apps/academorix/mobile#-": 98
+      }
+    },
+    "mobile.event": {
+      "keys": 112,
+      "read": 112,
+      "readers": {
+        "apps/academorix/mobile#-": 145
+      }
+    },
+    "mobile.eventCard": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "mobile.extras": {
+      "keys": 33,
+      "read": 32,
+      "readers": {
+        "apps/academorix/mobile#-": 42
+      }
+    },
+    "mobile.facilities": {
+      "keys": 31,
+      "read": 31,
+      "readers": {
+        "apps/academorix/console#-": 6,
+        "apps/academorix/mobile#-": 33
+      }
+    },
+    "mobile.family": {
+      "keys": 167,
+      "read": 156,
+      "readers": {
+        "apps/academorix/mobile#-": 196
+      }
+    },
+    "mobile.feedback": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/mobile#-": 38
+      }
+    },
+    "mobile.files": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "mobile.findAcademy": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "apps/academorix/mobile#-": 11
+      }
+    },
+    "mobile.footbar": {
+      "keys": 62,
+      "read": 62,
+      "readers": {
+        "apps/academorix/mobile#-": 69,
+        "packages/academorix/domain#-": 1
+      }
+    },
+    "mobile.forgotPassword": {
+      "keys": 14,
+      "read": 14,
+      "readers": {
+        "apps/academorix/mobile#-": 20
+      }
+    },
+    "mobile.format": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/mobile#-": 13
+      }
+    },
+    "mobile.forms": {
+      "keys": 31,
+      "read": 31,
+      "readers": {
+        "apps/academorix/docs#-": 2,
+        "apps/academorix/mobile#-": 31
+      }
+    },
+    "mobile.frontDesk": {
+      "keys": 27,
+      "read": 27,
+      "readers": {
+        "apps/academorix/mobile#-": 41
+      }
+    },
+    "mobile.gate": {
+      "keys": 19,
+      "read": 19,
+      "readers": {
+        "apps/academorix/mobile#-": 22
+      }
+    },
+    "mobile.goals": {
+      "keys": 170,
+      "read": 170,
+      "readers": {
+        "apps/academorix/mobile#-": 202
+      }
+    },
+    "mobile.gradings": {
+      "keys": 38,
+      "read": 38,
+      "readers": {
+        "apps/academorix/mobile#-": 47
+      }
+    },
+    "mobile.guides": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/mobile#-": 16,
+        "packages/academorix/domain#-": 4
+      }
+    },
+    "mobile.haveInvite": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/mobile#-": 7
+      }
+    },
+    "mobile.header": {
+      "keys": 66,
+      "read": 66,
+      "readers": {
+        "apps/academorix/mobile#-": 126
+      }
+    },
+    "mobile.help": {
+      "keys": 2,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "mobile.idLink": {
+      "keys": 58,
+      "read": 55,
+      "readers": {
+        "apps/academorix/console#-": 10,
+        "apps/academorix/mobile#-": 58
+      }
+    },
+    "mobile.invite": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "mobile.invoice": {
+      "keys": 14,
+      "read": 14,
+      "readers": {
+        "apps/academorix/mobile#-": 22
+      }
+    },
+    "mobile.join": {
+      "keys": 25,
+      "read": 25,
+      "readers": {
+        "apps/academorix/mobile#-": 34
+      }
+    },
+    "mobile.keyboardBar": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/mobile#-": 4
+      }
+    },
+    "mobile.kit": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/mobile#-": 20
+      }
+    },
+    "mobile.labels": {
+      "keys": 267,
+      "read": 260,
+      "readers": {
+        "apps/academorix/mobile#-": 366
+      }
+    },
+    "mobile.ladders": {
+      "keys": 35,
+      "read": 35,
+      "readers": {
+        "apps/academorix/mobile#-": 40
+      }
+    },
+    "mobile.language": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/mobile#-": 8
+      }
+    },
+    "mobile.list": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "mobile.loyalty": {
+      "keys": 18,
+      "read": 18,
+      "readers": {
+        "apps/academorix/mobile#-": 18
+      }
+    },
+    "mobile.marketing": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "apps/academorix/docs#-": 4,
+        "apps/academorix/mobile#-": 13
+      }
+    },
+    "mobile.match": {
+      "keys": 126,
+      "read": 103,
+      "readers": {
+        "apps/academorix/mobile#-": 143
+      }
+    },
+    "mobile.matchDay": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "apps/academorix/mobile#-": 10
+      }
+    },
+    "mobile.me": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/mobile#-": 18
+      }
+    },
+    "mobile.medical": {
+      "keys": 27,
+      "read": 27,
+      "readers": {
+        "apps/academorix/mobile#-": 33
+      }
+    },
+    "mobile.messages": {
+      "keys": 166,
+      "read": 164,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 229
+      }
+    },
+    "mobile.money": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "mobile.myRole": {
+      "keys": 19,
+      "read": 19,
+      "readers": {
+        "apps/academorix/mobile#-": 22
+      }
+    },
+    "mobile.notifications": {
+      "keys": 122,
+      "read": 122,
+      "readers": {
+        "apps/academorix/docs#-": 2,
+        "apps/academorix/mobile#-": 136
+      }
+    },
+    "mobile.ocr": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/mobile#-": 5
+      }
+    },
+    "mobile.offline": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/mobile#-": 97
+      }
+    },
+    "mobile.onb": {
+      "keys": 56,
+      "read": 48,
+      "readers": {
+        "apps/academorix/mobile#-": 59
+      }
+    },
+    "mobile.orders": {
+      "keys": 48,
+      "read": 48,
+      "readers": {
+        "apps/academorix/mobile#-": 55
+      }
+    },
+    "mobile.packs": {
+      "keys": 25,
+      "read": 25,
+      "readers": {
+        "apps/academorix/mobile#-": 28
+      }
+    },
+    "mobile.passkeyNudge": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/mobile#-": 9
+      }
+    },
+    "mobile.pay": {
+      "keys": 63,
+      "read": 62,
+      "readers": {
+        "apps/academorix/mobile#-": 82
+      }
+    },
+    "mobile.paymentMethods": {
+      "keys": 28,
+      "read": 28,
+      "readers": {
+        "apps/academorix/mobile#-": 30
+      }
+    },
+    "mobile.payments": {
+      "keys": 35,
+      "read": 35,
+      "readers": {
+        "apps/academorix/mobile#-": 38
+      }
+    },
+    "mobile.photoField": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/mobile#-": 29
+      }
+    },
+    "mobile.picker": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/mobile#-": 9
+      }
+    },
+    "mobile.playerCard": {
+      "keys": 68,
+      "read": 68,
+      "readers": {
+        "apps/academorix/console#-": 19,
+        "apps/academorix/mobile#-": 77
+      }
+    },
+    "mobile.players": {
+      "keys": 18,
+      "read": 18,
+      "readers": {
+        "apps/academorix/mobile#-": 22
+      }
+    },
+    "mobile.presence": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "apps/academorix/mobile#-": 10
+      }
+    },
+    "mobile.primer": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/mobile#-": 14
+      }
+    },
+    "mobile.privateSessions": {
+      "keys": 64,
+      "read": 64,
+      "readers": {
+        "apps/academorix/mobile#-": 69
+      }
+    },
+    "mobile.progressCard": {
+      "keys": 14,
+      "read": 0,
+      "readers": {}
+    },
+    "mobile.queryState": {
+      "keys": 117,
+      "read": 115,
+      "readers": {
+        "apps/academorix/mobile#-": 272
+      }
+    },
+    "mobile.queueGuard": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/mobile#-": 5
+      }
+    },
+    "mobile.referral": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "apps/academorix/mobile#-": 16
+      }
+    },
+    "mobile.refund": {
+      "keys": 44,
+      "read": 43,
+      "readers": {
+        "apps/academorix/mobile#-": 45
+      }
+    },
+    "mobile.reports": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/mobile#-": 12
+      }
+    },
+    "mobile.return": {
+      "keys": 35,
+      "read": 35,
+      "readers": {
+        "apps/academorix/mobile#-": 38
+      }
+    },
+    "mobile.safety": {
+      "keys": 637,
+      "read": 630,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 737,
+        "packages/academorix/domain#-": 3
+      }
+    },
+    "mobile.sandbox": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "mobile.schedule": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/mobile#-": 16
+      }
+    },
+    "mobile.seasonReel": {
+      "keys": 98,
+      "read": 98,
+      "readers": {
+        "apps/academorix/mobile#-": 126,
+        "packages/academorix/domain#-": 1
+      }
+    },
+    "mobile.security": {
+      "keys": 29,
+      "read": 29,
+      "readers": {
+        "apps/academorix/mobile#-": 42
+      }
+    },
+    "mobile.settings": {
+      "keys": 47,
+      "read": 41,
+      "readers": {
+        "apps/academorix/mobile#-": 50
+      }
+    },
+    "mobile.share": {
+      "keys": 27,
+      "read": 27,
+      "readers": {
+        "apps/academorix/mobile#-": 31
+      }
+    },
+    "mobile.shareAcademy": {
+      "keys": 7,
+      "read": 7,
+      "readers": {
+        "apps/academorix/mobile#-": 11
+      }
+    },
+    "mobile.sharedDesk": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/mobile#-": 11
+      }
+    },
+    "mobile.shell": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/mobile#-": 4
+      }
+    },
+    "mobile.shop": {
+      "keys": 66,
+      "read": 66,
+      "readers": {
+        "apps/academorix/mobile#-": 99
+      }
+    },
+    "mobile.skills": {
+      "keys": 101,
+      "read": 81,
+      "readers": {
+        "apps/academorix/mobile#-": 111
+      }
+    },
+    "mobile.sport": {
+      "keys": 99,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "mobile.staff": {
+      "keys": 273,
+      "read": 262,
+      "readers": {
+        "apps/academorix/mobile#-": 316
+      }
+    },
+    "mobile.staffId": {
+      "keys": 35,
+      "read": 35,
+      "readers": {
+        "apps/academorix/mobile#-": 35
+      }
+    },
+    "mobile.staffPhoto": {
+      "keys": 15,
+      "read": 15,
+      "readers": {
+        "apps/academorix/mobile#-": 25
+      }
+    },
+    "mobile.stories": {
+      "keys": 55,
+      "read": 32,
+      "readers": {
+        "apps/academorix/mobile#-": 45
+      }
+    },
+    "mobile.story": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/mobile#-": 8
+      }
+    },
+    "mobile.studio": {
+      "keys": 86,
+      "read": 85,
+      "readers": {
+        "apps/academorix/mobile#-": 96
+      }
+    },
+    "mobile.switch": {
+      "keys": 18,
+      "read": 18,
+      "readers": {
+        "apps/academorix/mobile#-": 24
+      }
+    },
+    "mobile.switchAcademy": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/mobile#-": 4
+      }
+    },
+    "mobile.switchProfile": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "mobile.sync": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "apps/academorix/mobile#-": 26
+      }
+    },
+    "mobile.tab": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 45
+      }
+    },
+    "mobile.tests": {
+      "keys": 25,
+      "read": 25,
+      "readers": {
+        "apps/academorix/mobile#-": 30
+      }
+    },
+    "mobile.tours": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/mobile#-": 18
+      }
+    },
+    "mobile.trialVideo": {
+      "keys": 18,
+      "read": 18,
+      "readers": {
+        "apps/academorix/mobile#-": 19
+      }
+    },
+    "mobile.ui": {
+      "keys": 14,
+      "read": 14,
+      "readers": {
+        "apps/academorix/mobile#-": 33
+      }
+    },
+    "mobile.units": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/mobile#-": 8
+      }
+    },
+    "mobile.validation": {
+      "keys": 75,
+      "read": 75,
+      "readers": {
+        "apps/academorix/mobile#-": 77
+      }
+    },
+    "mobile.verification": {
+      "keys": 5,
+      "read": 1,
+      "readers": {
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "mobile.verify": {
+      "keys": 7,
+      "read": 7,
+      "readers": {
+        "apps/academorix/mobile#-": 10
+      }
+    },
+    "mobile.video": {
+      "keys": 140,
+      "read": 103,
+      "readers": {
+        "apps/academorix/mobile#-": 143
+      }
+    },
+    "mobile.visitors": {
+      "keys": 41,
+      "read": 40,
+      "readers": {
+        "apps/academorix/mobile#-": 44
+      }
+    },
+    "mobile.viz": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "apps/academorix/mobile#-": 25
+      }
+    },
+    "mobile.wallet": {
+      "keys": 59,
+      "read": 59,
+      "readers": {
+        "apps/academorix/mobile#-": 68
+      }
+    },
+    "mobile.walletPass": {
+      "keys": 63,
+      "read": 61,
+      "readers": {
+        "apps/academorix/mobile#-": 70
+      }
+    },
+    "mobile.walletTicket": {
+      "keys": 35,
+      "read": 35,
+      "readers": {
+        "apps/academorix/mobile#-": 36
+      }
+    },
+    "mobile.wearables": {
+      "keys": 45,
+      "read": 45,
+      "readers": {
+        "apps/academorix/mobile#-": 49
+      }
+    },
+    "mobile.websiteProfile": {
+      "keys": 25,
+      "read": 25,
+      "readers": {
+        "apps/academorix/mobile#-": 38
+      }
+    },
+    "mobile.websiteQuote": {
+      "keys": 38,
+      "read": 34,
+      "readers": {
+        "apps/academorix/mobile#-": 39
+      }
+    },
+    "mobile.welcome": {
+      "keys": 16,
+      "read": 10,
+      "readers": {
+        "apps/academorix/mobile#-": 14
+      }
+    },
+    "mobile.workforce": {
+      "keys": 125,
+      "read": 125,
+      "readers": {
+        "apps/academorix/mobile#-": 141
+      }
+    },
+    "nav.create": {
+      "keys": 8,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "nav.desc": {
+      "keys": 118,
+      "read": 0,
+      "readers": {}
+    },
+    "nav.group": {
+      "keys": 18,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "nav.item": {
+      "keys": 121,
+      "read": 97,
+      "readers": {
+        "apps/academorix/console#-": 134,
+        "apps/academorix/mobile#-": 1,
+        "packages/academorix/domain#-": 1
+      }
+    },
+    "nav.section": {
+      "keys": 12,
+      "read": 0,
+      "readers": {}
+    },
+    "notifications.account": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "notifications.category": {
+      "keys": 26,
+      "read": 2,
+      "readers": {
+        "apps/academorix/docs#-": 2
+      }
+    },
+    "notifications.safeguarding": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "notifications.staff": {
+      "keys": 42,
+      "read": 0,
+      "readers": {}
+    },
+    "ops.about": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 1
+      }
+    },
+    "ops.access": {
+      "keys": 9,
+      "read": 4,
+      "readers": {
+        "apps/academorix/ops#-": 6
+      }
+    },
+    "ops.addOns": {
+      "keys": 42,
+      "read": 40,
+      "readers": {
+        "apps/academorix/ops#-": 49
+      }
+    },
+    "ops.ai": {
+      "keys": 199,
+      "read": 176,
+      "readers": {
+        "apps/academorix/ops#-": 191
+      }
+    },
+    "ops.announce": {
+      "keys": 21,
+      "read": 21,
+      "readers": {
+        "apps/academorix/ops#-": 22
+      }
+    },
+    "ops.app": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 2
+      }
+    },
+    "ops.auth": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 1
+      }
+    },
+    "ops.billing": {
+      "keys": 8,
+      "read": 4,
+      "readers": {
+        "apps/academorix/ops#-": 11
+      }
+    },
+    "ops.calculator": {
+      "keys": 55,
+      "read": 48,
+      "readers": {
+        "apps/academorix/ops#-": 92
+      }
+    },
+    "ops.code": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/ops#-": 3
+      }
+    },
+    "ops.confirm": {
+      "keys": 16,
+      "read": 8,
+      "readers": {
+        "apps/academorix/ops#-": 16
+      }
+    },
+    "ops.dash": {
+      "keys": 73,
+      "read": 73,
+      "readers": {
+        "apps/academorix/ops#-": 88
+      }
+    },
+    "ops.desc": {
+      "keys": 18,
+      "read": 18,
+      "readers": {
+        "apps/academorix/ops#-": 32
+      }
+    },
+    "ops.detail": {
+      "keys": 242,
+      "read": 168,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/ops#-": 209
+      }
+    },
+    "ops.drawer": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/ops#-": 4
+      }
+    },
+    "ops.enrol": {
+      "keys": 19,
+      "read": 15,
+      "readers": {
+        "apps/academorix/ops#-": 26
+      }
+    },
+    "ops.erasure": {
+      "keys": 49,
+      "read": 45,
+      "readers": {
+        "apps/academorix/ops#-": 48
+      }
+    },
+    "ops.flags": {
+      "keys": 52,
+      "read": 52,
+      "readers": {
+        "apps/academorix/ops#-": 95
+      }
+    },
+    "ops.gate": {
+      "keys": 7,
+      "read": 7,
+      "readers": {
+        "apps/academorix/ops#-": 8
+      }
+    },
+    "ops.health": {
+      "keys": 75,
+      "read": 56,
+      "readers": {
+        "apps/academorix/ops#-": 66
+      }
+    },
+    "ops.help": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 1
+      }
+    },
+    "ops.history": {
+      "keys": 19,
+      "read": 15,
+      "readers": {
+        "apps/academorix/ops#-": 22
+      }
+    },
+    "ops.incidents": {
+      "keys": 64,
+      "read": 40,
+      "readers": {
+        "apps/academorix/ops#-": 53
+      }
+    },
+    "ops.invites": {
+      "keys": 65,
+      "read": 58,
+      "readers": {
+        "apps/academorix/ops#-": 85
+      }
+    },
+    "ops.jobs": {
+      "keys": 27,
+      "read": 24,
+      "readers": {
+        "apps/academorix/ops#-": 51
+      }
+    },
+    "ops.language": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 2
+      }
+    },
+    "ops.leads": {
+      "keys": 17,
+      "read": 9,
+      "readers": {
+        "apps/academorix/ops#-": 15
+      }
+    },
+    "ops.lifecycle": {
+      "keys": 10,
+      "read": 8,
+      "readers": {
+        "apps/academorix/ops#-": 12
+      }
+    },
+    "ops.limits": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/ops#-": 4
+      }
+    },
+    "ops.list": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/ops#-": 5
+      }
+    },
+    "ops.maint": {
+      "keys": 19,
+      "read": 19,
+      "readers": {
+        "apps/academorix/ops#-": 20
+      }
+    },
+    "ops.menu": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/ops#-": 9
+      }
+    },
+    "ops.module": {
+      "keys": 7,
+      "read": 7,
+      "readers": {
+        "apps/academorix/ops#-": 10
+      }
+    },
+    "ops.more": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/ops#-": 11
+      }
+    },
+    "ops.nav": {
+      "keys": 52,
+      "read": 50,
+      "readers": {
+        "apps/academorix/ops#-": 64
+      }
+    },
+    "ops.notificationCopy": {
+      "keys": 74,
+      "read": 62,
+      "readers": {
+        "apps/academorix/ops#-": 63
+      }
+    },
+    "ops.offer": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/ops#-": 8
+      }
+    },
+    "ops.operators": {
+      "keys": 41,
+      "read": 25,
+      "readers": {
+        "apps/academorix/ops#-": 32
+      }
+    },
+    "ops.pay": {
+      "keys": 48,
+      "read": 44,
+      "readers": {
+        "apps/academorix/ops#-": 58
+      }
+    },
+    "ops.picker": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/ops#-": 8
+      }
+    },
+    "ops.policies": {
+      "keys": 78,
+      "read": 59,
+      "readers": {
+        "apps/academorix/ops#-": 72
+      }
+    },
+    "ops.prices": {
+      "keys": 53,
+      "read": 49,
+      "readers": {
+        "apps/academorix/ops#-": 53
+      }
+    },
+    "ops.proposals": {
+      "keys": 80,
+      "read": 56,
+      "readers": {
+        "apps/academorix/ops#-": 65
+      }
+    },
+    "ops.recovery": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/ops#-": 12
+      }
+    },
+    "ops.recoveryRequests": {
+      "keys": 19,
+      "read": 13,
+      "readers": {
+        "apps/academorix/ops#-": 17
+      }
+    },
+    "ops.releases": {
+      "keys": 59,
+      "read": 38,
+      "readers": {
+        "apps/academorix/ops#-": 46
+      }
+    },
+    "ops.requirements": {
+      "keys": 160,
+      "read": 108,
+      "readers": {
+        "apps/academorix/ops#-": 119
+      }
+    },
+    "ops.reset": {
+      "keys": 3,
+      "read": 0,
+      "readers": {}
+    },
+    "ops.sales": {
+      "keys": 64,
+      "read": 49,
+      "readers": {
+        "apps/academorix/ops#-": 64
+      }
+    },
+    "ops.salesPath": {
+      "keys": 82,
+      "read": 18,
+      "readers": {
+        "apps/academorix/ops#-": 20
+      }
+    },
+    "ops.section": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "apps/academorix/ops#-": 9
+      }
+    },
+    "ops.settings": {
+      "keys": 62,
+      "read": 41,
+      "readers": {
+        "apps/academorix/ops#-": 56
+      }
+    },
+    "ops.shell": {
+      "keys": 31,
+      "read": 30,
+      "readers": {
+        "apps/academorix/ops#-": 40
+      }
+    },
+    "ops.signIn": {
+      "keys": 32,
+      "read": 28,
+      "readers": {
+        "apps/academorix/ops#-": 32
+      }
+    },
+    "ops.signOut": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/ops#-": 8
+      }
+    },
+    "ops.starter": {
+      "keys": 45,
+      "read": 42,
+      "readers": {
+        "apps/academorix/ops#-": 51
+      }
+    },
+    "ops.state": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/ops#-": 30
+      }
+    },
+    "ops.statusEmail": {
+      "keys": 46,
+      "read": 33,
+      "readers": {
+        "apps/academorix/ops#-": 34
+      }
+    },
+    "ops.stepUp": {
+      "keys": 42,
+      "read": 25,
+      "readers": {
+        "apps/academorix/ops#-": 28
+      }
+    },
+    "ops.subs": {
+      "keys": 42,
+      "read": 33,
+      "readers": {
+        "apps/academorix/ops#-": 51
+      }
+    },
+    "ops.support": {
+      "keys": 17,
+      "read": 15,
+      "readers": {
+        "apps/academorix/ops#-": 19
+      }
+    },
+    "ops.templates": {
+      "keys": 202,
+      "read": 125,
+      "readers": {
+        "apps/academorix/ops#-": 160
+      }
+    },
+    "ops.tenants": {
+      "keys": 56,
+      "read": 55,
+      "readers": {
+        "apps/academorix/ops#-": 185
+      }
+    },
+    "ops.theme": {
+      "keys": 6,
+      "read": 1,
+      "readers": {
+        "apps/academorix/ops#-": 1
+      }
+    },
+    "ops.tickets": {
+      "keys": 33,
+      "read": 26,
+      "readers": {
+        "apps/academorix/ops#-": 38
+      }
+    },
+    "ops.tours": {
+      "keys": 79,
+      "read": 76,
+      "readers": {
+        "apps/academorix/ops#-": 96
+      }
+    },
+    "ops.trail": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/ops#-": 4
+      }
+    },
+    "ops.typeModules": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/ops#-": 14
+      }
+    },
+    "ops.verify": {
+      "keys": 103,
+      "read": 56,
+      "readers": {
+        "apps/academorix/ops#-": 65
+      }
+    },
+    "ops.video": {
+      "keys": 80,
+      "read": 71,
+      "readers": {
+        "apps/academorix/ops#-": 85
+      }
+    },
+    "ops.website": {
+      "keys": 11,
+      "read": 10,
+      "readers": {
+        "apps/academorix/ops#-": 11
+      }
+    },
+    "ops.words": {
+      "keys": 262,
+      "read": 215,
+      "readers": {
+        "apps/academorix/ops#-": 255
+      }
+    },
+    "ops.workbench": {
+      "keys": 55,
+      "read": 55,
+      "readers": {
+        "apps/academorix/ops#-": 61
+      }
+    },
+    "pageInfo.actions": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "pageInfo.guide": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "pageInfo.tour": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "pageInfo.video": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "pageState.noAccess": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "pageState.offline": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "passkey.failure": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "packages/academorix/domain#-": 22
+      }
+    },
+    "platform.help": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 8
+      }
+    },
+    "retention.period": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "scope.academy": {
+      "keys": 2,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 3
+      }
+    },
+    "scope.all": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/figentra/tenancy#-": 5
+      }
+    },
+    "scope.branch": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 10
+      }
+    },
+    "scope.count": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "scope.organization": {
+      "keys": 2,
+      "read": 0,
+      "readers": {}
+    },
+    "scope.region": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 5
+      }
+    },
+    "scope.team": {
+      "keys": 2,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "setting.accessibility": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/platform/config#flags": 2
+      }
+    },
+    "setting.ai": {
+      "keys": 49,
+      "read": 49,
+      "readers": {
+        "apps/academorix/console#-": 6,
+        "packages/academorix/api#-": 52,
+        "packages/academorix/domain#-": 1,
+        "services/academorix/assistant#sidekick": 29,
+        "services/platform/ai#ai": 22
+      }
+    },
+    "setting.appearance": {
+      "keys": 31,
+      "read": 29,
+      "readers": {
+        "apps/academorix/console#-": 25,
+        "apps/academorix/mobile#-": 2,
+        "packages/academorix/api#-": 29,
+        "services/id/identity#identity": 29
+      }
+    },
+    "setting.attendance": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "packages/academorix/api#-": 12,
+        "services/academorix/attendance#attendance": 12
+      }
+    },
+    "setting.avatars": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "packages/academorix/api#-": 8,
+        "services/academorix/people#athletes": 8
+      }
+    },
+    "setting.billing": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "packages/academorix/api#-": 17,
+        "services/platform/tenancy#tenancy": 7
+      }
+    },
+    "setting.booking": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "packages/academorix/api#-": 8,
+        "services/academorix/scheduling#scheduling": 2,
+        "services/pay/commerce#settings": 6
+      }
+    },
+    "setting.branding": {
+      "keys": 24,
+      "read": 24,
+      "readers": {
+        "packages/academorix/api#-": 24,
+        "services/platform/tenancy#tenancy": 14
+      }
+    },
+    "setting.calendar": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "packages/academorix/api#-": 8,
+        "services/academorix/calendar-sync#calendar_sync": 2,
+        "services/academorix/scheduling#scheduling": 6
+      }
+    },
+    "setting.coach": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "packages/academorix/api#-": 6,
+        "services/academorix/scheduling#scheduling": 6
+      }
+    },
+    "setting.commerce": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "packages/academorix/api#-": 10
+      }
+    },
+    "setting.community": {
+      "keys": 26,
+      "read": 26,
+      "readers": {
+        "packages/academorix/api#-": 26,
+        "services/community/community#community": 12
+      }
+    },
+    "setting.consent": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/care/safety#safety_admin": 2
+      }
+    },
+    "setting.console": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/id/identity#identity": 4
+      }
+    },
+    "setting.credits": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "packages/academorix/api#-": 8,
+        "services/pay/commerce#settings": 6
+      }
+    },
+    "setting.currency": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2
+      }
+    },
+    "setting.dashboard": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "packages/academorix/api#-": 1,
+        "services/id/identity#identity": 1
+      }
+    },
+    "setting.development": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/academorix/development#development": 4
+      }
+    },
+    "setting.documentExpiry": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/care/documents#documents": 2
+      }
+    },
+    "setting.documents": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "packages/academorix/api#-": 6,
+        "services/academorix/people#athletes": 2
+      }
+    },
+    "setting.domains": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/platform/tenancy#tenancy": 2
+      }
+    },
+    "setting.emails": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/platform/notifications#notifications": 4
+      }
+    },
+    "setting.extras": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/pay/commerce#settings": 2
+      }
+    },
+    "setting.facilities": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "packages/academorix/api#-": 6,
+        "services/venue/facilities#bookings": 6
+      }
+    },
+    "setting.files": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/platform/files#files": 4
+      }
+    },
+    "setting.finance": {
+      "keys": 14,
+      "read": 14,
+      "readers": {
+        "packages/academorix/api#-": 14,
+        "services/pay/finance#finance": 14
+      }
+    },
+    "setting.foundingOffer": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "packages/academorix/api#-": 10,
+        "services/platform/tenancy#tenancy": 2
+      }
+    },
+    "setting.frontDesk": {
+      "keys": 26,
+      "read": 26,
+      "readers": {
+        "packages/academorix/api#-": 26,
+        "services/desk/front-desk#reception": 26
+      }
+    },
+    "setting.funding": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/pay/commerce#settings": 2
+      }
+    },
+    "setting.identity": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "packages/academorix/api#-": 8,
+        "services/id/identity#identity": 8
+      }
+    },
+    "setting.incidents": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/care/safety#safety_admin": 2
+      }
+    },
+    "setting.invoicing": {
+      "keys": 22,
+      "read": 22,
+      "readers": {
+        "packages/academorix/api#-": 22
+      }
+    },
+    "setting.legal": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "packages/academorix/api#-": 16,
+        "services/platform/tenancy#tenancy": 12
+      }
+    },
+    "setting.locale": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "apps/academorix/console#-": 19,
+        "packages/academorix/api#-": 12,
+        "services/id/identity#identity": 12
+      }
+    },
+    "setting.marketing": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "packages/academorix/api#-": 6,
+        "services/academorix/marketing#campaigns": 6
+      }
+    },
+    "setting.markets": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/pay/commerce#settings": 2
+      }
+    },
+    "setting.memberships": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "packages/academorix/api#-": 8
+      }
+    },
+    "setting.messaging": {
+      "keys": 8,
+      "read": 8,
+      "readers": {
+        "packages/academorix/api#-": 8,
+        "services/academorix/messaging#messaging": 8
+      }
+    },
+    "setting.minor": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "packages/academorix/api#-": 6,
+        "services/academorix/messaging#messaging": 4,
+        "services/academorix/people#athletes": 2
+      }
+    },
+    "setting.modules": {
+      "keys": 53,
+      "read": 53,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "packages/academorix/api#-": 53
+      }
+    },
+    "setting.notifications": {
+      "keys": 36,
+      "read": 36,
+      "readers": {
+        "apps/academorix/mobile#-": 3,
+        "packages/academorix/api#-": 46,
+        "services/platform/notifications#notifications": 42
+      }
+    },
+    "setting.ops": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/platform/config#flags": 4
+      }
+    },
+    "setting.option": {
+      "keys": 237,
+      "read": 234,
+      "readers": {
+        "apps/academorix/console#-": 12,
+        "apps/academorix/mobile#-": 2,
+        "packages/academorix/api#-": 489,
+        "packages/academorix/domain#-": 4,
+        "services/academorix/assistant#sidekick": 11,
+        "services/academorix/attendance#attendance": 3,
+        "services/academorix/people#athletes": 3,
+        "services/academorix/scheduling#scheduling": 2,
+        "services/desk/front-desk#reception": 6,
+        "services/id/identity#identity": 56,
+        "services/pay/commerce#settings": 12,
+        "services/platform/config#flags": 2,
+        "services/platform/forms#forms": 2,
+        "services/platform/notifications#notifications": 3,
+        "services/platform/support#support_chat": 1,
+        "services/platform/tenancy#tenancy": 7,
+        "services/workforce/workforce#workforce": 6
+      }
+    },
+    "setting.pages": {
+      "keys": 18,
+      "read": 18,
+      "readers": {
+        "packages/academorix/api#-": 35,
+        "services/platform/tenancy#tenancy": 1
+      }
+    },
+    "setting.payg": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/pay/commerce#settings": 4
+      }
+    },
+    "setting.payments": {
+      "keys": 16,
+      "read": 16,
+      "readers": {
+        "packages/academorix/api#-": 16,
+        "services/pay/commerce#settings": 8
+      }
+    },
+    "setting.people": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/academorix/people#athletes": 2
+      }
+    },
+    "setting.platform": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "packages/academorix/api#-": 9,
+        "services/platform/config#flags": 5,
+        "services/platform/tenancy#tenancy": 4
+      }
+    },
+    "setting.policies": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/platform/tenancy#tenancy": 2
+      }
+    },
+    "setting.pricing": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "packages/academorix/api#-": 10,
+        "services/pay/commerce#settings": 8
+      }
+    },
+    "setting.privacy": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "packages/academorix/api#-": 12,
+        "services/academorix/marketing#campaigns": 2,
+        "services/academorix/people#athletes": 4,
+        "services/id/identity#identity": 6
+      }
+    },
+    "setting.privateSessions": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/academorix/scheduling#scheduling": 4
+      }
+    },
+    "setting.reception": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/desk/front-desk#reception": 2
+      }
+    },
+    "setting.recommendations": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2
+      }
+    },
+    "setting.refunds": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4
+      }
+    },
+    "setting.reporting": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2
+      }
+    },
+    "setting.retention": {
+      "keys": 26,
+      "read": 26,
+      "readers": {
+        "packages/academorix/api#-": 26,
+        "services/platform/tenancy#tenancy": 10
+      }
+    },
+    "setting.revenue": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/pay/commerce#settings": 2
+      }
+    },
+    "setting.rsvp": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/academorix/scheduling#scheduling": 2
+      }
+    },
+    "setting.safeguarding": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "packages/academorix/api#-": 9,
+        "services/care/safety#safety_admin": 1
+      }
+    },
+    "setting.safety": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "packages/academorix/api#-": 6,
+        "services/care/safety#safety_admin": 6
+      }
+    },
+    "setting.security": {
+      "keys": 40,
+      "read": 40,
+      "readers": {
+        "packages/academorix/api#-": 40,
+        "services/id/identity#identity": 40
+      }
+    },
+    "setting.showcase": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/comms/showcase#showcase": 4
+      }
+    },
+    "setting.signup": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/id/identity#identity": 2
+      }
+    },
+    "setting.sites": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/platform/forms#forms": 2
+      }
+    },
+    "setting.skills": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/vision/video-analysis#skills_challenges": 4
+      }
+    },
+    "setting.staff": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 5,
+        "packages/academorix/api#-": 6,
+        "services/platform/tenancy#tenancy": 6
+      }
+    },
+    "setting.stories": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/academorix/assistant#sidekick": 2
+      }
+    },
+    "setting.studio": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "packages/academorix/api#-": 4,
+        "services/studio/studio#event_maps": 4
+      }
+    },
+    "setting.support": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "packages/academorix/api#-": 10,
+        "services/platform/support#support_chat": 10
+      }
+    },
+    "setting.tables": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/id/identity#identity": 2
+      }
+    },
+    "setting.tax": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "packages/academorix/api#-": 10
+      }
+    },
+    "setting.tenancy": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "packages/academorix/api#-": 12,
+        "services/platform/tenancy#tenancy": 12
+      }
+    },
+    "setting.tours": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/mobile#-": 3,
+        "packages/academorix/api#-": 3,
+        "services/id/identity#identity": 3
+      }
+    },
+    "setting.trial": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2
+      }
+    },
+    "setting.ui": {
+      "keys": 11,
+      "read": 11,
+      "readers": {
+        "packages/academorix/api#-": 11,
+        "services/id/identity#identity": 3
+      }
+    },
+    "setting.unit": {
+      "keys": 13,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "packages/academorix/api#-": 98,
+        "services/academorix/attendance#attendance": 4,
+        "services/academorix/messaging#messaging": 1,
+        "services/academorix/people#athletes": 2,
+        "services/academorix/scheduling#scheduling": 4,
+        "services/care/safety#safety_admin": 1,
+        "services/community/community#community": 1,
+        "services/desk/front-desk#reception": 4,
+        "services/id/identity#identity": 13,
+        "services/pay/commerce#settings": 16,
+        "services/platform/ai#ai": 1,
+        "services/platform/config#flags": 1,
+        "services/platform/notifications#notifications": 2,
+        "services/platform/support#support_chat": 2,
+        "services/platform/tenancy#tenancy": 11,
+        "services/studio/studio#event_maps": 1,
+        "services/venue/facilities#bookings": 1,
+        "services/vision/video-analysis#skills_challenges": 1,
+        "services/workforce/workforce#workforce": 6
+      }
+    },
+    "setting.units": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/platform/tenancy#tenancy": 2
+      }
+    },
+    "setting.verification": {
+      "keys": 12,
+      "read": 12,
+      "readers": {
+        "packages/academorix/api#-": 12,
+        "services/platform/verification#cases": 8
+      }
+    },
+    "setting.video": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "packages/academorix/api#-": 6,
+        "services/vision/video-analysis#skills_challenges": 6
+      }
+    },
+    "setting.website": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "packages/academorix/api#-": 2,
+        "services/academorix/marketing#campaigns": 2
+      }
+    },
+    "setting.workforce": {
+      "keys": 28,
+      "read": 28,
+      "readers": {
+        "packages/academorix/api#-": 28,
+        "services/workforce/workforce#workforce": 28
+      }
+    },
+    "settingGroup.academy": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.accessibility": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.analytics": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.assistant": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.attendance": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.autonomy": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.autopay": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.avatars": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.billing": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.billingPaused": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.booking": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.boost": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.brand": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.calendar": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.catalogue": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.channels": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.chat": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.clock": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.coaching": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.community": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.consent": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.copies": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.credits": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.currency": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.dashboards": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.dataExport": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.delivery": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.deliveryLimits": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.desk": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.dismissed": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.documentExpiry": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.documents": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.domains": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.due": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.dunning": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.editorLayout": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.email": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.engine": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.expenses": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.factor": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.family": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.familyInvites": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.feedback": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.formats": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.foundingOffer": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.freeze": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.goals": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.help": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.hire": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.icon": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.kiosk": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.language": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.lateFee": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.layout": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.leave": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.legal": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.markets": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.match": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.memberships": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.messaging": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.methods": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.minors": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.notices": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.numbering": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.operators": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.password": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.payroll": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.pdf": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.pickup": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.platform": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.playerCard": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.policies": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.policy": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.preferences": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.profile": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.programme": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.push": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.ratios": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.receipts": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.refunds": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.release": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.residency": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.residents": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.retention": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.revenue": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.rota": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.rsvp": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.savedPages": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.security": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.senders": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.session": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.sharedDesk": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.sibling": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.signIn": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.signup": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.skills": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.sms": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.staffIdentity": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.staffPhotos": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.status": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.stories": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.swaps": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.tables": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.tax": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.theme": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.till": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.tours": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.triage": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.trustedDevice": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.units": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.urgentNotices": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.verification": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.video": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.website": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.websiteForms": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.websitePhoto": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.websites": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingGroup.weeklyDigest": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.ai": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.appearance": {
+      "keys": 2,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.assistant": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.billing": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.branding": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.currency": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.development": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.documents": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.facilities": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.finance": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.financeEmails": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.frontDesk": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.general": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.invoices": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.marketing": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.messaging": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.modules": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.notifications": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.payments": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.platform": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.privacy": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.privateSessions": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.referrals": {
+      "keys": 2,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.refunds": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.safety": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.security": {
+      "keys": 2,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.support": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.tax": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.ui": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.website": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settingPage.workforce": {
+      "keys": 1,
+      "read": 0,
+      "readers": {}
+    },
+    "settings.fw": {
+      "keys": 56,
+      "read": 47,
+      "readers": {
+        "apps/academorix/console#-": 86,
+        "apps/academorix/mobile#-": 4
+      }
+    },
+    "settings.item": {
+      "keys": 84,
+      "read": 12,
+      "readers": {
+        "apps/academorix/console#-": 14
+      }
+    },
+    "settings.memberDefaults": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "apps/academorix/console#-": 7
+      }
+    },
+    "settings.salesBilling": {
+      "keys": 9,
+      "read": 9,
+      "readers": {
+        "apps/academorix/console#-": 9
+      }
+    },
+    "settings.security": {
+      "keys": 19,
+      "read": 17,
+      "readers": {
+        "apps/academorix/console#-": 17
+      }
+    },
+    "settingsWindow.close": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "settingsWindow.found": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "settingsWindow.fullPages": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "settingsWindow.item": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "settingsWindow.nav": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "settingsWindow.page": {
+      "keys": 18,
+      "read": 0,
+      "readers": {}
+    },
+    "settingsWindow.sections": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "settingsWindow.switch": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 7
+      }
+    },
+    "settingsWindow.title": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "setupChip.aria": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "setupChip.heading": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "setupChip.label": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "staffPhoto.needed": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 5,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "staffPhoto.status": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 11,
+        "apps/academorix/mobile#-": 5
+      }
+    },
+    "staffPhoto.verifiedA11y": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 4,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "status.attention": {
+      "keys": 4,
+      "read": 2,
+      "readers": {
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "status.banner": {
+      "keys": 24,
+      "read": 10,
+      "readers": {
+        "apps/academorix/mobile#-": 17,
+        "packages/academorix/domain#-": 1
+      }
+    },
+    "status.eligibility": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/mobile#-": 4
+      }
+    },
+    "status.lifecycle": {
+      "keys": 9,
+      "read": 0,
+      "readers": {}
+    },
+    "story.console": {
+      "keys": 194,
+      "read": 194,
+      "readers": {
+        "apps/academorix/console#-": 194,
+        "services/academorix/assistant#assistant": 194
+      }
+    },
+    "story.mobile": {
+      "keys": 101,
+      "read": 101,
+      "readers": {
+        "services/academorix/assistant#assistant": 101
+      }
+    },
+    "support.banner": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 9,
+        "apps/academorix/mobile#-": 8
+      }
+    },
+    "support.chat": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "support.console": {
+      "keys": 10,
+      "read": 10,
+      "readers": {
+        "apps/academorix/console#-": 11
+      }
+    },
+    "support.error": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "support.grant": {
+      "keys": 18,
+      "read": 17,
+      "readers": {
+        "apps/academorix/console#-": 25,
+        "apps/academorix/mobile#-": 19
+      }
+    },
+    "support.grants": {
+      "keys": 16,
+      "read": 13,
+      "readers": {
+        "apps/academorix/console#-": 24,
+        "apps/academorix/mobile#-": 19
+      }
+    },
+    "support.help": {
+      "keys": 15,
+      "read": 15,
+      "readers": {
+        "apps/academorix/console#-": 21,
+        "apps/academorix/docs#-": 2,
+        "apps/academorix/mobile#-": 19,
+        "apps/academorix/ops#-": 2
+      }
+    },
+    "support.mobile": {
+      "keys": 11,
+      "read": 10,
+      "readers": {
+        "apps/academorix/mobile#-": 20
+      }
+    },
+    "support.notice": {
+      "keys": 3,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 5
+      }
+    },
+    "support.operator": {
+      "keys": 18,
+      "read": 17,
+      "readers": {
+        "apps/academorix/console#-": 33
+      }
+    },
+    "support.premium": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "support.requests": {
+      "keys": 18,
+      "read": 14,
+      "readers": {
+        "apps/academorix/console#-": 18
+      }
+    },
+    "support.ticket": {
+      "keys": 15,
+      "read": 7,
+      "readers": {
+        "apps/academorix/console#-": 9,
+        "apps/academorix/mobile#-": 12
+      }
+    },
+    "theming.appearance": {
+      "keys": 4,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "theming.branding": {
+      "keys": 81,
+      "read": 66,
+      "readers": {
+        "apps/academorix/console#-": 93,
+        "apps/academorix/mobile#-": 4
+      }
+    },
+    "theming.colour": {
+      "keys": 10,
+      "read": 0,
+      "readers": {}
+    },
+    "theming.finding": {
+      "keys": 10,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "theming.findings": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "theming.handover": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "theming.health": {
+      "keys": 15,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 5
+      }
+    },
+    "theming.mode": {
+      "keys": 6,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 14,
+        "apps/academorix/docs#-": 4,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "theming.poweredBy": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 6
+      }
+    },
+    "theming.preset": {
+      "keys": 13,
+      "read": 3,
+      "readers": {
+        "apps/academorix/console#-": 5,
+        "apps/academorix/mobile#-": 3
+      }
+    },
+    "theming.replyTo": {
+      "keys": 23,
+      "read": 23,
+      "readers": {
+        "apps/academorix/console#-": 25
+      }
+    },
+    "theming.script": {
+      "keys": 3,
+      "read": 0,
+      "readers": {}
+    },
+    "theming.semantic": {
+      "keys": 3,
+      "read": 0,
+      "readers": {}
+    },
+    "theming.statusNote": {
+      "keys": 7,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "theming.textSize": {
+      "keys": 6,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 4,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "tours.coach": {
+      "keys": 4,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "tours.dialog": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "tours.done": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "tours.getStarted": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "tours.info": {
+      "keys": 2,
+      "read": 0,
+      "readers": {}
+    },
+    "tours.learnMore": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "tours.next": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "tours.prefs": {
+      "keys": 5,
+      "read": 5,
+      "readers": {
+        "apps/academorix/console#-": 6
+      }
+    },
+    "tours.previous": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "tours.progress": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "tours.reset": {
+      "keys": 4,
+      "read": 4,
+      "readers": {
+        "apps/academorix/console#-": 4
+      }
+    },
+    "tours.skip": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1
+      }
+    },
+    "tours.slide": {
+      "keys": 2,
+      "read": 2,
+      "readers": {
+        "apps/academorix/console#-": 2
+      }
+    },
+    "whatsNew.changelog": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "whatsNew.console": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "services/academorix/assistant#assistant": 6
+      }
+    },
+    "whatsNew.done": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 2,
+        "apps/academorix/mobile#-": 2
+      }
+    },
+    "whatsNew.mobile": {
+      "keys": 6,
+      "read": 6,
+      "readers": {
+        "services/academorix/assistant#assistant": 6
+      }
+    },
+    "whatsNew.subtitle": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 1,
+        "apps/academorix/mobile#-": 1
+      }
+    },
+    "whatsNew.title": {
+      "keys": 1,
+      "read": 1,
+      "readers": {
+        "apps/academorix/console#-": 3,
+        "apps/academorix/mobile#-": 2
+      }
+    }
+  }
+}

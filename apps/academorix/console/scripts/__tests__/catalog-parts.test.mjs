@@ -56,12 +56,16 @@ test("only the editor's route reads the lazy part, and it wraps the whole route"
   assert.match(strings, /^import en from "virtual:catalog-part\/website\/en";$/m);
   for (const lang of ["ar", "ru"])
     assert.match(strings, new RegExp(`import\\("virtual:catalog-part/website/${lang}"\\)`));
+  // The loader is the shared one (ACA-2653 R1: the Venue views use it too).
+  assert.match(strings, /createPartLoader\("website"/);
+  assert.match(strings, /<PartStrings en=\{en\} load=\{load\}>/);
+  const shared = read("../../../../../packages/platform/web-ui/src/core/parts/part-strings.tsx");
   // Held until the language's part is in (Suspense via use()), re-asked on a language change.
-  assert.match(strings, /useI18n\(\)\.definition\.catalog/);
-  assert.match(strings, /use\(part\(code\)\)/);
+  assert.match(shared, /useI18n\(\)\.definition\.catalog/);
+  assert.match(shared, /use\(load\(code\)\)/);
   // A failed part is an error with Retry (and is asked for again), never raw keys.
-  assert.match(strings, /loading\.delete\(catalog\)/);
-  assert.match(strings, /<ErrorState error=\{error\.cause\} onRetry=/);
+  assert.match(shared, /loading\.delete\(catalog\)/);
+  assert.match(shared, /<ErrorState error=\{error\.cause\} onRetry=/);
 });
 
 test("every language has the same editor keys, but the texts it leaves to English", () => {

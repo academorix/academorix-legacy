@@ -2,7 +2,7 @@
 /*
  * Which Encore test files a change needs: one selection, two users.
  *
- *   - the local pre-push hook (ci/scripts/pre-push.mjs): the NEAREST tests, under a cap
+ *   - the local pre-push run (`academorix ci encore-affected`): the NEAREST tests, under a cap
  *     (planEncoreTests: changed tests, x.test.ts next to a changed x.ts, the test files importing a
  *     changed file, then the changed services' tests while they fit);
  *   - CI (backend.yml, the `changes` job of a pull request into development, staging, integrate/** or
@@ -80,15 +80,20 @@ export const SHARD_TARGET_MS = 5 * 60_000;
 /**
  * backend.yml's `test` matrix for `shards` shards: shard n (1-based) runs on `selfRunner` (vars.CI_TEST_RUNNER) while
  * n <= SELF_HOSTED_SHARDS, else on HOSTED_RUNNER. Read as `strategy.matrix`, so `include` keeps the order.
+ * With `selfHostedOnly` (CI trim t5, FIG-88: no test on a GitHub-hosted runner; backend.yml sets
+ * ENCORE_SELF_HOSTED_ONLY=true) EVERY shard runs on `selfRunner`, and an empty `selfRunner` stays empty (the job
+ * then fails at start) instead of falling back to HOSTED_RUNNER.
  * @param {number} shards
  * @param {string} selfRunner
+ * @param {{ selfHostedOnly?: boolean }} [options]
  */
-export function shardMatrix(shards, selfRunner) {
-  const self = String(selfRunner ?? "").trim() || HOSTED_RUNNER;
+export function shardMatrix(shards, selfRunner, { selfHostedOnly = false } = {}) {
+  const named = String(selfRunner ?? "").trim();
+  const self = named || (selfHostedOnly ? "" : HOSTED_RUNNER);
   return {
     include: Array.from({ length: shards }, (_, i) => ({
       shard: i + 1,
-      runner: i < SELF_HOSTED_SHARDS ? self : HOSTED_RUNNER,
+      runner: selfHostedOnly || i < SELF_HOSTED_SHARDS ? self : HOSTED_RUNNER,
     })),
   };
 }
@@ -106,7 +111,7 @@ export const SMOKE_TEST = "platform/service-kit/__tests__/errors.test.ts";
  */
 export const AUTH_HANDLER = "services/id/identity/src/modules/identity/services/auth.service.ts";
 /**
- * The services' shared code (development's services/lib): it has no encore.service.ts and sits under
+ * The services' shared code (development's services/platform/service-kit): it has no encore.service.ts and sits under
  * platform/, so its tests group as one unit of their own, never under "platform"; services import it
  * as `#lib/<file>` (services/tsconfig.json paths), which the import scan reads as that folder
  * (Window B, ACA-2958).
@@ -732,7 +737,7 @@ export function foundationReason(path, backendPackages) {
     path === "package.json" ||
     path === "pnpm-workspace.yaml" ||
     path === ".npmrc" ||
-    path === "tsconfig.base.json"
+    path === "packages/academorix/typescript-config/base.json"
   )
     return `${path} (dependencies or workspace config)`;
   if (path === ".github/workflows/backend.yml" || path.startsWith(".github/actions/"))
@@ -1030,11 +1035,13 @@ export function servicePlan(files, weights, serviceOf) {
  * row goes to a GitHub-hosted runner unless no runner variable is set at all, as backend.yml's own fallback). Each row
  * carries its own file list (`files`, read as ENCORE_TEST_FILES), its Vitest shard within the service (`part`, read as
  * VITEST_SHARD) and the `label` shown in the job name.
+ * With `selfHostedOnly` (CI trim t5) an empty `selfRunner` stays empty instead of falling back to HOSTED_RUNNER.
  * @param {{ service: string, files: string[], part: string }[]} rows
  * @param {string} selfRunner
+ * @param {{ selfHostedOnly?: boolean }} [options]
  */
-export function serviceMatrix(rows, selfRunner) {
-  const self = String(selfRunner ?? "").trim() || HOSTED_RUNNER;
+export function serviceMatrix(rows, selfRunner, { selfHostedOnly = false } = {}) {
+  const self = String(selfRunner ?? "").trim() || (selfHostedOnly ? "" : HOSTED_RUNNER);
   return {
     include: rows.map((r, i) => ({
       shard: i + 1,
@@ -1054,8 +1061,9 @@ export function serviceMatrix(rows, selfRunner) {
  * @param {Record<string, number>} weights
  * @param {(rel: string) => string | null} serviceOf
  * @param {string} selfRunner
+ * @param {{ selfHostedOnly?: boolean }} [options] CI trim t5: every row on `selfRunner`, never HOSTED_RUNNER
  */
-export function testMatrix(selection, weights, serviceOf, selfRunner) {
+export function testMatrix(selection, weights, serviceOf, selfRunner, options = {}) {
   const plan = shardPlan(selection, weights);
   if (selection.mode === "affected") {
     const rows = servicePlan(selection.files, weights, serviceOf);
@@ -1064,10 +1072,10 @@ export function testMatrix(selection, weights, serviceOf, selfRunner) {
         ...plan,
         split: "service",
         shards: rows.length,
-        matrix: serviceMatrix(rows, selfRunner),
+        matrix: serviceMatrix(rows, selfRunner, options),
       };
   }
-  return { ...plan, split: "duration", matrix: shardMatrix(plan.shards, selfRunner) };
+  return { ...plan, split: "duration", matrix: shardMatrix(plan.shards, selfRunner, options) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1104,12 +1112,14 @@ async function main() {
       : gate
         ? { mode: "full", reason: `full suite: ${gate}`, files: [], services: [] }
         : selectEncoreTests(changed, scanRepo(repo));
-  // ENCORE_SELF_RUNNER: backend.yml passes vars.CI_TEST_RUNNER (or its fallbacks).
+  // ENCORE_SELF_RUNNER: backend.yml passes vars.CI_TEST_RUNNER || vars.CI_RUNNER; ENCORE_SELF_HOSTED_ONLY=true
+  // (CI trim t5) keeps every shard on it.
   const { matrix, ...plan } = testMatrix(
     selection,
     loadWeights(join(repo, "services/scripts/test-weights.json")),
     serviceOfFactory(join(repo, "services")),
     process.env.ENCORE_SELF_RUNNER,
+    { selfHostedOnly: process.env.ENCORE_SELF_HOSTED_ONLY === "true" },
   );
   const result = { ...selection, changed: changed.length, ...plan, jobs: matrix.include };
   console.log(JSON.stringify(result, null, 2));

@@ -130,8 +130,10 @@ describe("the selected ring is an accent tint (ui.md Selected / current)", () =>
           // Stronger than the fill: more colour.
           expect(edge.c, `${at}: stronger than the fill`).toBeGreaterThan(fill.c);
           // Never dark: on a light page a light tint, on a dark page lighter than its fill.
-          if (mode === "light") expect(edge.l, `${at}: never dark`).toBeGreaterThanOrEqual(0.6);
-          else expect(edge.l, `${at}: lighter than the fill`).toBeGreaterThan(fill.l);
+          expect(
+            mode === "light" ? edge.l >= 0.6 : edge.l > fill.l,
+            `${at}: ${mode === "light" ? "never dark" : "lighter than the fill"}`,
+          ).toBe(true);
         }
     });
 
@@ -178,8 +180,11 @@ describe("a colour preset keeps the selected segment pair (C2/C3, NOT_NEUTRAL)",
           // The focus edge is the focus colour that came out, never the preset's neutral edge.
           expect(t["field-border-focus"], `${at} field-border-focus`).toBe(t.focus);
           const presetEdge = preset?.[mode]["field-border-focus"];
-          if (presetEdge !== undefined && presetEdge !== t.focus)
-            expect(t["field-border-focus"], `${at} not the preset's neutral`).not.toBe(presetEdge);
+          const compared = presetEdge !== undefined && presetEdge !== t.focus;
+          expect(
+            compared ? t["field-border-focus"] : null,
+            `${at} not the preset's neutral`,
+          ).not.toBe(presetEdge);
         }
       }
     });

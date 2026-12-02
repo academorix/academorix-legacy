@@ -1,3 +1,4 @@
+import { VenueStrings } from "./venue-strings";
 import {
   usePublishVenue,
   useSaveVenueDraft,
@@ -101,7 +102,7 @@ const isQuality = (v: string | null): v is QualityChoice => QUALITIES.includes(v
 const hhmm = (h: number) =>
   `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 
-export function VenueBenchView() {
+function VenueBenchBody() {
   const t = useT();
   const wide = useMediaQuery("(min-width: 1024px)");
   useShellChrome("canvas", wide);
@@ -1111,5 +1112,14 @@ function ModelPanel(p: {
         </Button>
       </section>
     </div>
+  );
+}
+
+/** The view, with the Venue strings (`console.venue*`, a catalogue part) loaded for its language first. */
+export function VenueBenchView() {
+  return (
+    <VenueStrings>
+      <VenueBenchBody />
+    </VenueStrings>
   );
 }

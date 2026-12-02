@@ -62,10 +62,12 @@
     "./locales/oversight-coverage.json": "./assets/lang/oversight-coverage.json",
     "./locales/*/oversight.json": "./assets/lang/*/oversight.json",
     "./web/fallback": {
-      "academorix-source": "./src/web/fallback.tsx",
-      "types": "./dist/src/web/fallback.d.mts",
-      "default": "./dist/src/web/fallback.mjs"
-    }
+      "academorix-source": "./src/core/web/fallback.tsx",
+      "types": "./dist/core/web/fallback.d.mts",
+      "default": "./dist/core/web/fallback.mjs"
+    },
+    "./locales/parts.json": "./assets/lang/parts.json",
+    "./locales/*/venue.json": "./assets/lang/*/venue.json"
   },
   "scripts": {
     "build": "tsdown",

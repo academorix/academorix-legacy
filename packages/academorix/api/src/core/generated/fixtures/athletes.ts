@@ -641,6 +641,8 @@ export const listAthletesFixture: Res<people.ServiceClient, "listAthletes"> = {
       openTransfer: null,
       balance: null,
       lastAttendedOn: null,
+      nextSession: null,
+      feeLate: null,
     },
   ],
   nextCursor: null,

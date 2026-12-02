@@ -39,12 +39,14 @@ import {
   iam,
   identity,
   notifications,
+  payroll,
   scheduling,
   tenancy,
 } from "~encore/clients";
 import { assertClaimPayeeAllowed } from "../functions/claim-payees.function";
 import { attachDocuments, nextDocuments } from "../functions/documents.function";
 import { expenseOutcomeIntents } from "../functions/expense-notices.function";
+import { logDeprecatedAlias, payrollCarved } from "../functions/payroll-carve.function";
 
 import { can, requirePermission, tenantCaller } from "#lib/authz";
 import { guard, coded, withCode } from "#lib/errors";
@@ -978,6 +980,11 @@ export const payProfiles = api(
   { expose: true, auth: true, method: "GET", path: "/finance/pay-profiles", sensitive: true },
   async (): Promise<{ profiles: PayProfileViewWire[] }> =>
     guard(async () => {
+      // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
+      if (await payrollCarved()) {
+        logDeprecatedAlias({ alias: "finance.payProfiles", target: "payroll.payProfiles" });
+        return payroll.payProfiles();
+      }
       const a = me();
       await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.view", null);
@@ -1029,6 +1036,11 @@ export const savePayProfile = api(
   },
   async (req: SavePayProfileRequest): Promise<PayProfileViewWire> =>
     guard(async () => {
+      // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
+      if (await payrollCarved()) {
+        logDeprecatedAlias({ alias: "finance.savePayProfile", target: "payroll.savePayProfile" });
+        return payroll.savePayProfile(req);
+      }
       const a = me();
       await gate.requireModule("payroll", a.tenantID);
       fromPublicId("staff", req.staffId);
@@ -1286,6 +1298,11 @@ export const payrollPreview = api(
   { expose: true, auth: true, method: "GET", path: "/finance/payroll/preview", sensitive: true },
   async (req: { month: Query<"month"> }): Promise<{ payslips: PayslipViewWire[] }> =>
     guard(async () => {
+      // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
+      if (await payrollCarved()) {
+        logDeprecatedAlias({ alias: "finance.payrollPreview", target: "payroll.payrollPreview" });
+        return payroll.payrollPreview({ month: req.month });
+      }
       const a = me();
       await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.view", null);
@@ -1306,6 +1323,11 @@ export const payRuns = api(
   { expose: true, auth: true, method: "GET", path: "/finance/pay-runs" },
   async (): Promise<{ runs: PayRunSummaryWire[] }> =>
     guard(async () => {
+      // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
+      if (await payrollCarved()) {
+        logDeprecatedAlias({ alias: "finance.payRuns", target: "payroll.payRuns" });
+        return payroll.payRuns();
+      }
       const a = me();
       await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.view", null);
@@ -1322,6 +1344,11 @@ export const payRun = api(
   { expose: true, auth: true, method: "GET", path: "/finance/pay-runs/:id", sensitive: true },
   async ({ id }: { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
+      // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
+      if (await payrollCarved()) {
+        logDeprecatedAlias({ alias: "finance.payRun", target: "payroll.payRun" });
+        return payroll.payRun({ id });
+      }
       const a = me();
       await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.view", null);
@@ -1342,6 +1369,11 @@ export const preparePayRun = api(
   },
   async (req: Idem & { month: string; currency?: string }): Promise<PayRunViewWire> =>
     guard(async () => {
+      // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
+      if (await payrollCarved()) {
+        logDeprecatedAlias({ alias: "finance.preparePayRun", target: "payroll.preparePayRun" });
+        return payroll.preparePayRun(req);
+      }
       const a = me();
       await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.prepare", null);
@@ -1432,6 +1464,11 @@ export const adjustPayRun = api(
     },
   ): Promise<PayRunViewWire> =>
     guard(async () => {
+      // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
+      if (await payrollCarved()) {
+        logDeprecatedAlias({ alias: "finance.adjustPayRun", target: "payroll.adjustPayRun" });
+        return payroll.adjustPayRun(req);
+      }
       const a = me();
       await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.prepare", null);
@@ -1541,6 +1578,11 @@ export const approvePayRun = api(
   },
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
+      // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
+      if (await payrollCarved()) {
+        logDeprecatedAlias({ alias: "finance.approvePayRun", target: "payroll.approvePayRun" });
+        return payroll.approvePayRun(req);
+      }
       const a = me();
       await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.approve", null);
@@ -1688,7 +1730,14 @@ export const exportPayRun = api(
           "idempotency_key_required",
           "Idempotency-Key header is required",
         );
-      const run = await read(a, (em) => em.findOne(PayRunRow, { id: req.id as never }));
+      // ACA-2800: with carve.payroll.enabled on, the run lives in the payroll service; this
+      // endpoint keeps the queued job (finance's worker) and asks payroll for the run's state.
+      const carved = await payrollCarved();
+      if (carved)
+        logDeprecatedAlias({ alias: "finance.exportPayRun", target: "payroll.payRunExportState" });
+      const run = carved
+        ? await payroll.payRunExportState({ id: req.id })
+        : await read(a, (em) => em.findOne(PayRunRow, { id: req.id as never }));
       if (!run) throw coded.notFound("finance_pay_run_not_found", "pay run not found");
       if (!exportReady(run.status))
         throw coded.failedPrecondition(
@@ -1727,6 +1776,7 @@ export async function runPayRunExport(
   // Checked again: the member's role or the run may have changed since the request.
   requirePermission(a, "payroll.export", null);
   fromPublicId("payRun", input.id);
+  if (await payrollCarved()) return runCarvedPayRunExport(a, jobId, input, progress);
   const d = await loadDirectory();
   const built = await read(a, async (em) => {
     const r = await em.findOne(PayRunRow, { id: input.id as never });
@@ -1787,6 +1837,38 @@ export async function runPayRunExport(
   return { fileId };
 }
 
+/**
+ * The carved run of a queued pay-run export (ACA-2800): the payroll service builds the file (the
+ * only call that carries full bank values, in memory, as the same member), this worker stores it
+ * in platform/files for that member alone and then has payroll record the export (status moves to
+ * exported; the audit keeps who, format and headcount only). A failed record removes the stored
+ * file, exactly as the local path does.
+ */
+async function runCarvedPayRunExport(
+  a: Caller,
+  jobId: string,
+  input: { id: string; format: "bank_csv" | "wps_sif"; idempotencyKey: string },
+  progress?: JobProgress,
+): Promise<JobOutcome> {
+  const built = await payroll.buildPayRunExport({ id: input.id, format: input.format });
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(exportFiles, jobId, built.file, progress);
+  try {
+    await payroll.recordPayRunExport({
+      id: input.id,
+      format: input.format,
+      filename: built.file.filename,
+      people: built.people,
+      idempotencyKey: input.idempotencyKey,
+    });
+  } catch (e) {
+    // The export wasn't recorded, so its file (full bank details) must not stay behind.
+    await files.removeOwnedFiles({ ownerId: jobId, purpose: "export" }).catch(() => undefined);
+    throw e;
+  }
+  return { fileId };
+}
+
 /** `PUT /finance/pay-runs/:id/paid` — after the bank confirms: Dr wages_payable, Cr bank (per branch). */
 export const markPayRunPaid = api(
   {
@@ -1799,6 +1881,11 @@ export const markPayRunPaid = api(
   },
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
+      // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
+      if (await payrollCarved()) {
+        logDeprecatedAlias({ alias: "finance.markPayRunPaid", target: "payroll.markPayRunPaid" });
+        return payroll.markPayRunPaid(req);
+      }
       const a = me();
       await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.export", null);

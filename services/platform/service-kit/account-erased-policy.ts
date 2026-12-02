@@ -34,6 +34,7 @@ export const ACCOUNT_ERASED_SUBSCRIPTIONS = [
   "tenancy-domain-account-erased",
   "tenancy-requirements-account-erased",
   "tenancy-staff-photo-account-erased",
+  "video-allowance-account-erased",
 ] as const;
 
 /**

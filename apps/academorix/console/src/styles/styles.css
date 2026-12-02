@@ -25,8 +25,6 @@
 @import "@academorix/brand/avatars.css";
 /* Academorix AI tokens, the thinking streak and the AiAction edge: apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI". */
 @import "@academorix/brand/ai.css";
-/* The Stackra tokens @stackra/ui's components read, given Academorix values (ACA-2378, ADR 0071). */
-@import "./stackra-bridge.css";
 /* PersonAvatar (apps/academorix/docs/src/internal/standards/ui.md "J PersonAvatar"): a person is their photo or cast character, never
    initials. Its own file, without the rest of the shared parts (the landing takes those). */
 @import "@academorix/ui/person-avatar.css";

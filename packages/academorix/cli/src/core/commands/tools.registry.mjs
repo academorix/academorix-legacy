@@ -475,12 +475,6 @@ export const toolCommands = [
     load: () => import("./codemod/replay-conversion.command.mjs"),
   },
   {
-    group: "codemod",
-    name: "theme-bridge",
-    summary: "codemod theme-bridge (runs theme-bridge.mjs)",
-    load: () => import("./codemod/theme-bridge.command.mjs"),
-  },
-  {
     group: "deploy",
     name: "ai-tier-smoke",
     summary: "deploy ai-tier-smoke (runs ai-tier-smoke.mjs)",

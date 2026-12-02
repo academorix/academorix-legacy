@@ -44,6 +44,8 @@ paths:
     - packages/integrations/wordpress/src/core/academorix-widgets/includes/widgets.php
     - services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts
     - apps/e2e/src/__tests__/support/sites-revamp/matrix.ts
+    - apps/academorix/landing/scripts/company-name-rule.mjs
+    - apps/academorix/landing/src/functions/apps-store/catalogue.generated.json
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]
@@ -86,6 +88,58 @@ environments:
     region: edge
     data: none
     approval: approve-production
+
+# What the edge Worker needs from this unit (ADR 0084 section 9, ACA-3024). Literals only. `pnpm academorix gen edge` turns every unit's block into .generated/edge/; the edge's tables are never hand-written once an environment is switched.
+edge:
+  app: console
+  maintenance: switch
+  staging:
+    hosts:
+      exact: [staging.console.academorix.com]
+    routes:
+      - { pattern: "staging.console.academorix.com/*", fallback: custom_domain, state: owned }
+  production:
+    hosts:
+      exact: [auth.academorix.com, console.academorix.com, go.academorix.com]
+      slug: true
+      customDomains: true
+    # Not served yet (support: Zoho Desk, crm, errors): the edge answers its branded 404, never the catch-all.
+    reserved: [support.academorix.com, crm.academorix.com, errors.academorix.com]
+    routes:
+      # ACA-2928, the maintenance move: console., auth. and go. are the edge's first production hosts.
+      - { pattern: "auth.academorix.com/*", fallback: custom_domain, state: owned }
+      - { pattern: "console.academorix.com/*", fallback: custom_domain, state: owned }
+      # go. has no Custom Domain: the console's catch-all serves it, so it falls back to the console.
+      - { pattern: "go.academorix.com/*", fallback: academorix-console, state: owned }
+      - { pattern: "support.academorix.com/*", fallback: academorix-console, expect: "404", state: declared }
+      - { pattern: "crm.academorix.com/*", fallback: academorix-console, expect: "404", state: declared }
+      - { pattern: "errors.academorix.com/*", fallback: academorix-console, expect: "404", state: declared }
+      # The two catch-alls, last: academy slug hosts and academies' own domains (Cloudflare for SaaS).
+      - { pattern: "*.academorix.com/*", fallback: academorix-console, probe: edge-check.academorix.com, state: declared }
+      - { pattern: "*/*", fallback: academorix-console, probe: console.academorix.com, state: declared }
+    # Declared on purpose (ADR 0084 section 9.2): each host below belongs to another unit and is more specific than a
+    # catch-all of this unit, so Cloudflare's most specific route sends it there. A new host of another unit in the
+    # zone fails `gen edge` until it is listed here.
+    except:
+      - "backend:api.academorix.com"
+      - "backend:staging.api.academorix.com"
+      - "desktop:downloads.academorix.com"
+      - "docs:docs.academorix.com"
+      - "docs:help.academorix.com"
+      - "edge:assets.academorix.com"
+      - "edge:investors.academorix.com"
+      - "operator:ops.academorix.com"
+      - "oversight:oversight.academorix.com"
+      - "oversight:oversight-demo.academorix.com"
+      - "oversight:oversight-staging.academorix.com"
+      - "pitch:pitch.academorix.com"
+      - "sites:*.academorix.site"
+      - "sites:*.sites.academorix.com"
+      - "web:academorix.com"
+      - "web:apps.academorix.com"
+      - "web:apps-staging.academorix.com"
+      - "web:staging.academorix.com"
+      - "web:www.academorix.com"
 
 secrets:
   ci:

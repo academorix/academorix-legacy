@@ -68,7 +68,7 @@ beforeAll(async () => {
 }, 60_000);
 
 // A test that times out never reaches its `finally`; restoring here keeps its spy from leaking into the next
-// test (which would capture the spy as the "original" and recurse until the stack overflows).
+// one (which would capture the spy as the "original" and recurse until the stack overflows).
 afterEach(() => vi.restoreAllMocks());
 
 /**

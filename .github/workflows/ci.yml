@@ -2,19 +2,15 @@
 # (`pnpm verify` minus the Encore suite, which backend.yml runs), including apps/academorix/mobile's spec-050
 # checks (route inventory, no hard-coded strings) through its `lint` script.
 #
-#   pull_request into development, staging or integrate/** → verify the AFFECTED workspaces (turbo
-#                               --affected against the base the merge commit sits on, HEAD^1) when every
-#                               non-note change sits in apps/, packages/, services/ or tests/; anything
-#                               else (tools/**, .github/**, ci/**, root manifests, docs data) verifies
-#                               everything, because turbo maps those paths to no package.
-#   pull_request into main     → verify EVERYTHING.
-#   push to main, development or integrate/** → verify EVERYTHING, on the runner named in the repository
-#                               variable CI_RUNNER (ubuntu-latest when it is unset). development (ACA-2356
-#                               step 3): every merge into it is verified in full after the narrowed pull
-#                               request run; nothing deploys from this file, and no merge waits on this run.
-# "verify" is the gate check (listed as required in main's ruleset, which GitHub Free does NOT enforce
-# on this private repo: never merge on red); backend.yml's staging deploy waits for it on the commit
-# it rolls out.
+# CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers";
+# FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): BY HAND ONLY, on our self-hosted runners only
+# (vars.CI_TEST_RUNNER / vars.CI_RUNNER, no GitHub-hosted fallback). No pull request, push or merge group starts it.
+# Every step of `verify` runs on the build box instead, on every change, in the box gate checks
+# (packages/academorix/cli/src/core/scripts/box/box-gate-checks.sh, step verify); the backend's typecheck in
+# train-gates. "verify" is still a required check of the ruleset "main" (id 27145495, on development): until the owner
+# replaces it with `box-gate/green`, a pull request into development lands through his Repository-admin bypass, and
+# a run by hand here can still report "verify" on a commit. No deploy waits for it any more (they wait for the box
+# gate, .github/workflows/box-gate.yml).
 #
 # Turbo remote cache (apps/academorix/docs/src/internal/runbooks/ci.md §5): our own S3-backed cache server in our AWS account. OFF:
 # used only when the owner has set the repository variable TURBO_REMOTE_CACHE=true AND the secrets
@@ -32,17 +28,8 @@
 name: ci
 
 on:
-  pull_request:
-  push:
-    # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
-    # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
-    # development (ACA-2356 step 3, CI speed): pull requests verify only the affected workspaces, so the full verify runs
-    # on every merge into it. packages/academorix/cli/__tests__/ci/ci-speed.test.mjs pins it. This file deploys nothing.
-    branches: [main, development, "integrate/**", "!integrate/train-*"]
-  # The merge queue (not available on our plan yet: it needs Enterprise Cloud for a private repository): a merge group is the
-  # exact tree that would land on main, so it verifies everything (the scope step narrows only for a pull request), never
-  # cancels (concurrency below: cancel only for pull_request, one group per queue ref) and never reads the remote Turbo cache.
-  merge_group:
+  # t5: by hand only (was: every pull request, pushes to main / development / integrate/**, the merge queue).
+  # packages/academorix/cli/__tests__/ci/github-deploy-only.test.mjs pins it. This file deploys nothing.
   workflow_dispatch:
 
 permissions:
@@ -58,7 +45,7 @@ concurrency:
 jobs:
   verify:
     name: verify
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     timeout-minutes: 60
     permissions:
       contents: read
@@ -235,48 +222,16 @@ jobs:
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend' "${scope[@]}"
 
-  hosted-production-path:
-    # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (packages/academorix/cli/src/core/scripts/ci/prod-jobs-hosted.script.mjs).
-    # On a pull request that changes the CI setup, prove that a hosted runner still installs the Pro packages
-    # (HeroUI Pro, Uniwind Pro) and builds the console and checks the mobile app, as a production deploy would.
-    # Watched: the workflows and actions, deploy-frontends.sh and its CLI caller (frontends.yml runs `academorix deploy
-    # frontends`: frontends.command.mjs, then runSteps, which spawns the script).
-    # Nothing deploys and no production secret is read here.
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Only when the CI setup changed
-        id: touched
-        shell: bash
-        run: |
-          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -qE '^(\.github/(workflows|actions)/|packages/academorix/cli/src/core/scripts/deploy/deploy-frontends\.sh$|packages/academorix/cli/src/core/commands/deploy/frontends\.command\.mjs$|packages/academorix/cli/src/core/functions/run-steps\.function\.mjs$)'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "CI setup unchanged in this pull request: nothing to prove on a hosted runner"
-          fi
-      - if: steps.touched.outputs.run == 'true'
-        uses: ./.github/actions/setup
-        with:
-          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
-          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
-      - if: steps.touched.outputs.run == 'true'
-        name: Build the console and check the mobile app on a hosted runner (no deploy)
-        # Deploy-like, as verify builds it (inert public variables; packages/academorix/cli/src/config/ci/console-deploy-env.json).
-        run: |
-          eval "$(node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --sh)"
-          pnpm turbo run build --filter=@academorix/console
-          pnpm --filter @academorix/mobile typecheck
+  # t5: the job `hosted-production-path` (pull requests that changed the CI setup built the console on a GitHub-hosted
+  # runner) is gone: no pull request runs here, and no test runs on a GitHub-hosted runner. The deploys themselves
+  # still run hosted (ACA-2115) and show any break in their own run.
 
   # ACA-1990: jobs on the self-hosted label land on either runner host, and only box 2 has the GitHub
   # CLI. Proof on whichever host this lands on, with NO gh reachable: the deploys' wait for "verify"
   # reads a real commit's check run, and the gh installer fetches, checks and runs its pinned release.
   runner-tools:
     name: runner tools without gh
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     timeout-minutes: 10
     permissions:
       contents: read

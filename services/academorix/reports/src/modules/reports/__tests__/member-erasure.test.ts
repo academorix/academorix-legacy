@@ -6,6 +6,7 @@ import { safety } from "~encore/clients";
 import { applyAthleteRegistered, applyPerson } from "../../read_models/actions/internal.action";
 import { ERASED_NAME, onAccountErased } from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
+import type * as AuditPublish from "../functions/audit-publish.function";
 
 /*
  * Account erased (ACA-2104), reports' part: in every academy that holds the member, their
@@ -20,7 +21,7 @@ const audits: {
   changes?: { field: string; after?: unknown }[];
 }[] = [];
 vi.mock("../functions/audit-publish.function", async (orig) => {
-  const m = await orig<typeof import("../functions/audit-publish.function")>();
+  const m = await orig<typeof AuditPublish>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {

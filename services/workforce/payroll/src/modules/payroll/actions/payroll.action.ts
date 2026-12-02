@@ -35,7 +35,7 @@ import {
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { requireCarve } from "../functions/copy.function";
-import { gate } from "../functions/gate.function";
+import { requirePayrollModule } from "../functions/gate.function";
 import {
   loadDirectory,
   loadPayrollSettings,
@@ -120,7 +120,7 @@ export const payProfiles = api(
   async (): Promise<{ profiles: PayProfileViewWire[] }> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.view", null);
       await requireCarve(a);
       const rows = await readScoped(a, (em) =>
@@ -172,7 +172,7 @@ export const savePayProfile = api(
   async (req: SavePayProfileRequest): Promise<PayProfileViewWire> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       fromPublicId("staff", req.staffId);
       fromPublicId("scope", req.branchScopeId);
       parseIsoDate(req.startsOn, "startsOn");
@@ -424,7 +424,7 @@ export const payrollPreview = api(
   async (req: { month: Query<"month"> }): Promise<{ payslips: PayslipViewWire[] }> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.view", null);
       await requireCarve(a);
       const period = monthOk(req.month);
@@ -444,7 +444,7 @@ export const payRuns = api(
   async (): Promise<{ runs: PayRunSummaryWire[] }> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.view", null);
       await requireCarve(a);
       const rows = await read(a, (em) =>
@@ -467,7 +467,7 @@ export const payRun = api(
   async ({ id }: { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.view", null);
       await requireCarve(a);
       fromPublicId("payRun", id);
@@ -488,7 +488,7 @@ export const preparePayRun = api(
   async (req: Idem & { month: string; currency?: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.prepare", null);
       await requireCarve(a);
       const period = monthOk(req.month);
@@ -576,7 +576,7 @@ export const adjustPayRun = api(
   ): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.prepare", null);
       await requireCarve(a);
       fromPublicId("payRun", req.id);
@@ -685,7 +685,7 @@ export const approvePayRun = api(
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.approve", null);
       await requireCarve(a);
       fromPublicId("payRun", req.id);
@@ -819,7 +819,7 @@ export const payRunExportState = api(
   async ({ id }: { id: string }): Promise<{ number: string; status: string }> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.export", null);
       await requireCarve(a);
       fromPublicId("payRun", id);
@@ -852,7 +852,7 @@ export const buildPayRunExport = api(
   }): Promise<{ file: PayrollExportFileWire; people: number }> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       // Checked again: the member's role or the run may have changed since the request.
       requirePermission(a, "payroll.export", null);
       await requireCarve(a);
@@ -891,7 +891,7 @@ export const recordPayRunExport = api(
   ): Promise<void> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.export", null);
       await requireCarve(a);
       fromPublicId("payRun", req.id);
@@ -944,7 +944,7 @@ export const markPayRunPaid = api(
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
-      await gate.requireModule("payroll", a.tenantID);
+      await requirePayrollModule(a.tenantID);
       requirePermission(a, "payroll.export", null);
       await requireCarve(a);
       fromPublicId("payRun", req.id);

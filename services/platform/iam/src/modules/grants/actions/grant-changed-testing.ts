@@ -71,12 +71,15 @@ export async function loadGrantChangedSubscribers(): Promise<string[]> {
 
 /**
  * Test only: a `dsl` grant on the academy root written straight into iam's table, with no event
- * (nothing staged in the outbox). Returns the grant's public id.
+ * (nothing staged in the outbox). Returns the grant's public id. `opts.root` is a provisioned
+ * academy's root node (`rootScopeId`, `rootPath`): only a grant on that path is a holder for
+ * `safeguardingLeadHolders` (ACA-2910), which reads the root from tenancy. Without it the grant
+ * sits on a stand-in node `root`, enough for the event path (iam's resolve).
  */
 export async function writeDslGrantRow(
   tenantId: string,
   userId: string,
-  opts: { expiresAt?: Date | null } = {},
+  opts: { expiresAt?: Date | null; root?: { id: string; path: string } } = {},
 ): Promise<string> {
   const id = newPublicId("grant");
   const now = new Date();
@@ -84,8 +87,8 @@ export async function writeDslGrantRow(
     em.create(GrantRow, {
       id: id as never,
       tenantId: tenantId as never,
-      scopeId: newPublicId("scope") as never,
-      scopePath: "root",
+      scopeId: (opts.root?.id ?? newPublicId("scope")) as never,
+      scopePath: opts.root?.path ?? "root",
       subjectUserId: userId as never,
       role: "dsl",
       permission: null,

@@ -183,7 +183,6 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   settings: ["/settings", ["structure", "sports", "plans"]],
   // Venue in 3D (help-content.test: every live top-level page has a help page).
   venue: ["/venue", ["calendar", "facilities", "bookings"]],
-  "venue-bench": ["/academy/facilities/venue-bench", ["facilities", "venue", "bookings"]],
   // Workforce (ACA-1364, help-content.test: every live top-level page has a help page).
   "workforce-overview": ["/workforce", ["workforce-rota", "payroll", "staff"]],
   "workforce-rota": [

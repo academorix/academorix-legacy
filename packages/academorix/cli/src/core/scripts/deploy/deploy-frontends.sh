@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy the console, the landing, the help centre (apps/academorix/docs), the ops console (apps/academorix/ops) and/or Oversight (apps/oversight) to Cloudflare. .github/workflows/frontends.yml
+# Deploy Venue (the /venue app of ADR 0079), the console, the landing, the help centre (apps/academorix/docs), the ops console (apps/academorix/ops) and/or Oversight (apps/oversight) to Cloudflare. .github/workflows/frontends.yml
 # (staging, dev, prod) and previews.yml (pull requests) run it in CI; by hand, a HUMAN runs it
 # (apps/academorix/docs/src/internal/runbooks/staging.md → "Manual deploy (Actions down)"). Which URL shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 #
@@ -17,6 +17,11 @@
 #
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging            # console + landing
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging console    # console only
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging venue      # Venue only (ACA-2653 R4, ADR 0079): its own Worker
+#                                                             #   academorix-venue[-staging|-staging-aws|-dev], no route and no host; the
+#                                                             #   console Worker forwards /venue to it by service binding, so `all` deploys
+#                                                             #   Venue BEFORE the console (a console bound to a Worker that does not exist
+#                                                             #   fails at Cloudflare); previews have no venue deploy
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging web        # landing only
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging docs       # help centre only (help.academorix.com)
 #   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging operator   # ops console only (ops. host, ADR-0015)
@@ -56,7 +61,7 @@
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
 
-env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|oversight|sites|edge|all] [--pr <n>] [--ensure-keys] [--plan]}"
+env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|venue|web|docs|operator|oversight|sites|edge|all] [--pr <n>] [--ensure-keys] [--plan]}"
 target="${2:-all}"
 [[ "$target" == --* ]] && target=all
 root="$(git rev-parse --show-toplevel)"
@@ -247,6 +252,24 @@ ensure_worker() {
   [[ "$code" == 200 ]] && return 0
   echo "== $name: first deploy (no routes; only its preview aliases answer)"
   (cd "$dir" && "$@")
+}
+
+# Venue by Academorix (ADR 0079 decision 2, ACA-2653 R4): a Vite SPA built under /venue/ (dist/venue) and served by its
+# own Worker, which has no route and no address: the console Worker forwards /venue and /venue/* to it through the
+# service binding VENUE, so it must be deployed BEFORE the console of the same environment (`all` does). The build
+# takes the console's VITE_* names (public build-time values; one environment configures both builds) and no
+# optional key: Venue holds no secret and no variable. Never a preview (the console's preview env binds no Venue
+# Worker: the dev one may not exist), so this step runs for staging, staging-aws, dev and prod only.
+deploy_venue() {
+  echo "== venue: build"
+  VITE_APP_ENV="$app_env" VITE_APP_VERSION="venue-$sha" \
+  VITE_API_URL="$api" VITE_COOKIE_DOMAIN="$cookie_domain" \
+  VITE_CONSOLE_APEX="$console_apex" VITE_CONSOLE_URL="$web_console" \
+  VITE_API_SAME_ORIGIN="$same_origin" \
+    vault pnpm --filter @academorix/venue-app build
+  echo "== venue: deploy"
+  # prod has no --env (empty array): guard it, as in deploy_console, or macOS bash 3.2 stops on "unbound variable".
+  (cd apps/academorix/venue && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
 }
 
 deploy_console() {
@@ -487,6 +510,7 @@ step_work() {
   shift
   case "$name" in
     console) deploy_console ;;
+    venue) deploy_venue ;;
     operator) deploy_operator ;;
     oversight) deploy_oversight ;;
     landing) deploy_web ;;
@@ -532,11 +556,12 @@ run_step() {
 }
 
 case "$target" in
-  console | web | docs | operator | oversight | sites | edge | all) ;;
-  *) echo "target must be console, web, docs, operator, oversight, sites, edge or all" >&2; exit 1 ;;
+  console | venue | web | docs | operator | oversight | sites | edge | all) ;;
+  *) echo "target must be console, venue, web, docs, operator, oversight, sites, edge or all" >&2; exit 1 ;;
 esac
 case "$target" in
   console) run_step console ;;
+  venue) run_step venue ;;
   web) run_step landing ;;
   docs) run_step "help centre" ;;
   operator) run_step operator ;;
@@ -544,6 +569,8 @@ case "$target" in
   sites) run_step sites ;;
   edge) run_step edge ;;
   all)
+    # Venue first: the console Worker binds it (ADR 0079 decision 9). Previews carry the console and the landing only.
+    if [[ $env_name != preview ]]; then run_step venue; fi
     run_step console
     if [[ $env_name != preview ]]; then run_step operator; fi
     # Oversight (ACA-2864): staging only. Production is deliberately NOT here (off until the owner turns it on).

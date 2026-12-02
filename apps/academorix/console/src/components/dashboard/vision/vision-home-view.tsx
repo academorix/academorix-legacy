@@ -25,7 +25,7 @@ import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { formatInZone } from "../datetime";
 import { PageShell } from "../layout";
-import { stateChip, type ChipIcon, type StateChip } from "../venue/cameras/camera-words";
+import { stateChip, type ChipIcon, type StateChip } from "./cameras/camera-words";
 import {
   cameraWay,
   consentWords,
@@ -33,7 +33,7 @@ import {
   nextSessionChip,
   visionLayout,
   type CameraWay,
-} from "../venue/cameras/stream-words";
+} from "./cameras/stream-words";
 
 /*
  * The Vision home's camera part (ACA-2830, board VisionAddStream: dark empty, light running, Arabic right to left; the
@@ -70,7 +70,7 @@ export function VisionHomeView() {
   const o = q.data;
   const firstVenue = venues.data?.venues[0]?.venueId ?? null;
   const addStream = (venueId: string | null) =>
-    void navigate(venueId ? `/venue/cameras?venue=${venueId}&add=1` : "/venue/cameras?add=1");
+    void navigate(venueId ? `/vision/cameras?venue=${venueId}&add=1` : "/vision/cameras?add=1");
   const uploadMatch = () => void navigate("/competition/fixtures");
 
   const title = t("console.visionHome.title");
@@ -117,7 +117,7 @@ export function VisionHomeView() {
         <RunningHome
           overview={o}
           onAddThere={(venueId) => addStream(venueId)}
-          onOpenCameras={() => void navigate("/venue/cameras")}
+          onOpenCameras={() => void navigate("/vision/cameras")}
           onOpenSchedule={() => void navigate("/schedule")}
         />
       ) : null}

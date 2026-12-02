@@ -60,6 +60,16 @@
     },
     {
       "kind": "locale",
+      "from": "console.settings.organization.ssoSetup.body",
+      "to": "academorix.organization.sso::body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.organization.ssoSetup.title",
+      "to": "academorix.organization.sso::title"
+    },
+    {
+      "kind": "locale",
       "from": "console.video.upload.unavailable",
       "to": "academorix.video::upload.unavailable"
     }

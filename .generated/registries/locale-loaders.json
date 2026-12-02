@@ -25,6 +25,26 @@
           }
         },
         {
+          "id": "academorix.organization.sso",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/organization.sso.json",
+            "bn": "apps/academorix/console/assets/lang/bn/organization.sso.json",
+            "de": "apps/academorix/console/assets/lang/de/organization.sso.json",
+            "en": "apps/academorix/console/assets/lang/en/organization.sso.json",
+            "es": "apps/academorix/console/assets/lang/es/organization.sso.json",
+            "fa": "apps/academorix/console/assets/lang/fa/organization.sso.json",
+            "fil": "apps/academorix/console/assets/lang/fil/organization.sso.json",
+            "fr": "apps/academorix/console/assets/lang/fr/organization.sso.json",
+            "hi": "apps/academorix/console/assets/lang/hi/organization.sso.json",
+            "ml": "apps/academorix/console/assets/lang/ml/organization.sso.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/organization.sso.json",
+            "ru": "apps/academorix/console/assets/lang/ru/organization.sso.json",
+            "tr": "apps/academorix/console/assets/lang/tr/organization.sso.json",
+            "ur": "apps/academorix/console/assets/lang/ur/organization.sso.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/organization.sso.json"
+          }
+        },
+        {
           "id": "academorix.video",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/video.json",
@@ -140,6 +160,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/account.json",
             "ur": "apps/academorix/console/assets/lang/ur/account.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/account.json"
+          }
+        },
+        {
+          "id": "academorix.organization.sso",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/organization.sso.json",
+            "bn": "apps/academorix/console/assets/lang/bn/organization.sso.json",
+            "de": "apps/academorix/console/assets/lang/de/organization.sso.json",
+            "en": "apps/academorix/console/assets/lang/en/organization.sso.json",
+            "es": "apps/academorix/console/assets/lang/es/organization.sso.json",
+            "fa": "apps/academorix/console/assets/lang/fa/organization.sso.json",
+            "fil": "apps/academorix/console/assets/lang/fil/organization.sso.json",
+            "fr": "apps/academorix/console/assets/lang/fr/organization.sso.json",
+            "hi": "apps/academorix/console/assets/lang/hi/organization.sso.json",
+            "ml": "apps/academorix/console/assets/lang/ml/organization.sso.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/organization.sso.json",
+            "ru": "apps/academorix/console/assets/lang/ru/organization.sso.json",
+            "tr": "apps/academorix/console/assets/lang/tr/organization.sso.json",
+            "ur": "apps/academorix/console/assets/lang/ur/organization.sso.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/organization.sso.json"
           }
         },
         {

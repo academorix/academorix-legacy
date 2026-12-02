@@ -22,6 +22,24 @@
       }
     },
     {
+      "key": "organization.sso",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "organization",
+      "source": "apps/academorix/console/src/modules/organization/organization.sso.locale.ts",
+      "declaration": {
+        "id": "organization.sso",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.settings.organization.ssoSetup"
+      }
+    },
+    {
       "key": "video",
       "kind": "locale_namespace",
       "product": "academorix",

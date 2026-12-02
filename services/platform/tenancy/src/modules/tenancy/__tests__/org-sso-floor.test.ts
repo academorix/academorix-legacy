@@ -8,7 +8,7 @@
 import type { SsoFloorLockout } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { ssoFloorLockout } from "../actions/org-sso-floor";
+import { ssoFloorLockout, ssoFloorNotice, type SsoFloorNoticeDeps } from "../actions/org-sso-floor";
 
 /*
  * Turning the floor's "single sign-on required" on binds every organization that allows it and
@@ -55,5 +55,45 @@ describe("the Ops floor's owner lockout (ACA-2677 item 2)", () => {
         throw new Error("identity down");
       }),
     ).rejects.toThrow("identity down");
+  });
+});
+
+// ACA-2677 finding 1 (CTO ruling 2 Dec 2026): the floor binds only a tested connection; an
+// organization with an untested one sees "finish single sign-on setup" instead.
+describe("the finish-setup notice (ACA-2677 finding 1)", () => {
+  const deps = (
+    connection: "none" | "untested" | "tested",
+    floorRequiresSso = true,
+    allowsSso = true,
+  ): SsoFloorNoticeDeps => ({
+    state: async () => ({ floorRequiresSso, connection }),
+    allowsSso: async () => allowsSso,
+  });
+
+  it("untested connection under the floor: the notice shows", async () => {
+    expect(await ssoFloorNotice("acc_a", deps("untested"))).toBe(true);
+  });
+
+  it("tested connection: bound by the floor, no notice", async () => {
+    expect(await ssoFloorNotice("acc_a", deps("tested"))).toBe(false);
+  });
+
+  it("no connection: unchanged, no notice", async () => {
+    expect(await ssoFloorNotice("acc_a", deps("none"))).toBe(false);
+  });
+
+  it("no floor, or single sign-on not allowed: no notice", async () => {
+    expect(await ssoFloorNotice("acc_a", deps("untested", false))).toBe(false);
+    expect(await ssoFloorNotice("acc_a", deps("untested", true, false))).toBe(false);
+  });
+
+  it("a read that fails hides the notice (it is never a gate)", async () => {
+    const down: SsoFloorNoticeDeps = {
+      state: async () => {
+        throw new Error("identity down");
+      },
+      allowsSso: async () => true,
+    };
+    expect(await ssoFloorNotice("acc_a", down)).toBe(false);
   });
 });

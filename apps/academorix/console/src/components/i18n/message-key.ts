@@ -11,6 +11,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import type enAccount from "../../../assets/lang/en/account.json";
 import type enVideo from "../../../assets/lang/en/video.json";
+import type enOrganizationSso from "../../../assets/lang/en/organization.sso.json";
 
 /** The dotted leaf paths of a namespace file nested by path, each under `P.`. */
 export type NamespaceKeys<T, P extends string> = {
@@ -21,4 +22,5 @@ export type NamespaceKeys<T, P extends string> = {
 export type ConsoleMessageKey =
   | AcademorixMessageKey
   | NamespaceKeys<typeof enAccount, "auth.account">
-  | NamespaceKeys<typeof enVideo, "console.video">;
+  | NamespaceKeys<typeof enVideo, "console.video">
+  | NamespaceKeys<typeof enOrganizationSso, "console.settings.organization.ssoSetup">;

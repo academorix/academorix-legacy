@@ -13,6 +13,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "organization.sso",
+      "product": "academorix",
+      "module": "organization",
+      "source": "apps/academorix/console/src/modules/organization/organization.sso.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "video",
       "product": "academorix",
       "module": "video",

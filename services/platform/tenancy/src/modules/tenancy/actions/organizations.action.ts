@@ -5,6 +5,7 @@ import {
   isOrgRole,
   memberChangeProblem,
   orgCan,
+  orgMayTake,
   reachProblem,
   rollupTotals,
   validateAcademySignup,
@@ -49,6 +50,7 @@ import { foundAcademy, foundAndEnter, RULES, type CreatedAcademyWire } from "./s
 import { academyWire } from "../services/tree.service";
 import { profileOf } from "./realms.action";
 import { assertGuestMayHold, assertMoveMakesNoGuests } from "./org-guests";
+import { ssoFloorNotice } from "./org-sso-floor";
 import type {
   AcademyRollupWire,
   OrganizationHomeWire,
@@ -855,10 +857,14 @@ export const organizationHome = api(
           refreshedAt: r.refreshedAt?.toISOString() ?? null,
         });
       }
+      // ACA-2677 finding 1: the "finish single sign-on setup" notice, for whoever manages it only.
+      const finishSsoSetup =
+        orgMayTake(reachOf(me), "manage_sso") && (await ssoFloorNotice(org.id));
       return {
         organization: { id: org.id, name: org.name, role: me.role as OrgRoleWire },
         academies,
         totals: rollupTotals(academies),
+        finishSsoSetup,
       };
     }),
 );

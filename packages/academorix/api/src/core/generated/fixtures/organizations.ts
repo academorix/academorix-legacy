@@ -76,6 +76,7 @@ export const organizationHomeFixture: Res<tenancy.ServiceClient, "organizationHo
       },
     ],
   },
+  finishSsoSetup: false,
 };
 
 /** `GET /organizations/:id/members` (tenancy.organizationMembersList) */

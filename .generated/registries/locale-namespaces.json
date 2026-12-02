@@ -110,6 +110,113 @@
       }
     },
     {
+      "id": "academorix.organization.sso",
+      "namespace": "organization.sso",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "organization",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.settings.organization.ssoSetup",
+      "source": "apps/academorix/console/src/modules/organization/organization.sso.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:684a9bb10e1c32d496732e15ffae376776371ddb180de4c3dc74bbf62aa0be27",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:160cd946fefd56767f94fd2abaf33f81ddd54ee18ea19de2668022861bca5636",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:549d6198d128b6dc29bb0c5f66d3500f4f10c22ec5cff7d428a341fbcf32af47",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:624aba74f73df86abfe13072fe480423b4d57f39b86a171a792cd2bd813ccdb0",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:1575784ce1562e0292507247b13d288fa4fa7812ef7ddf9410312efc6f9303ab",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:ebcabe3722f247ee5d9f46e46a8013ca2c6a70e31dd8ac77eee68730f1834268",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:930624007547df7d8b4279bee51c2de986151d82e35fc2ee44f8727f986a6cd4",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:19ca700820486d2f2fb99279d265b9c321caa6c2e06b63533e6e30da6a8ab9ff",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:3a5ce126628bb27796cd995f1d2630bac72ba954fe495f44224e724cd2009de2",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:9c1f1fbddfbf00a61a16b80d7fc0408aab75a79fe5da8549c47d2715e5500557",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:6dfecf6717dbed2c711d126c6351624f5c5f86db75898d2c1e518d29d29a2a5c",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:e834abcd435c894451f55097b597516f6a24d017d341b5700c238a1707291ca8",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:e1a65db4a9e461af9b7bdcba39bf4bf1df3de4e5683bf9412df34f2a005d24f3",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:d6a4ddbefbd35e020f532f5b178db5c46c7c72be6db50cc1881392b6259a260c",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/organization.sso.json",
+          "entries": 2,
+          "hash": "sha256:5f1b50114626326983b99cdd982859c0f20ff01bcc51b8bee4cddee78c73ec6e",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.video",
       "namespace": "video",
       "product": "academorix",

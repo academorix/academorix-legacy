@@ -61,11 +61,15 @@ export interface OrgGuestDeps {
   verifiedDomains(accountId: string): Promise<string[]>;
 }
 
-/** A saved policy held to the platform floor (identity's `tightenToFloor`); tests pin it. */
-type FloorHold = (policy: SignInPolicy) => Promise<SignInPolicy>;
+/**
+ * An organization's (`acc_…`) saved policy held to the platform floor (identity's
+ * `tightenToFloor`; the floor's single sign-on binds only a tested connection, ACA-2677 finding 1);
+ * tests pin it.
+ */
+type FloorHold = (policy: SignInPolicy, accountId: string) => Promise<SignInPolicy>;
 
-const liveFloorHold: FloorHold = async (policy) =>
-  (await identity.signInFloorInternal({ policy })).policy;
+const liveFloorHold: FloorHold = async (policy, accountId) =>
+  (await identity.signInFloorInternal({ policy, accountId })).policy;
 
 let holdToFloor: FloorHold = liveFloorHold;
 
@@ -90,7 +94,7 @@ export async function organizationRequiresSso(accountId: string): Promise<boolea
  */
 export async function organizationHeldPolicy(accountId: string): Promise<SignInPolicy> {
   const { policy } = await profileOf("organization", fromPublicId("account", accountId));
-  return holdToFloor(policy);
+  return holdToFloor(policy, accountId);
 }
 
 export const liveOrgGuestDeps: OrgGuestDeps = {

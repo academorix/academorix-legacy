@@ -13,7 +13,10 @@ import {
   leavesNoVerifiedDomain,
   policyWithoutSsoRequired,
   privilegedHolders,
+  SSO_CONNECTION_STATES,
+  ssoFloorBinds,
   ssoFloorLockoutProblem,
+  ssoFloorSetupPending,
   ssoRequiredDomainProblem,
   type OrgLockoutMember,
 } from "../../platform/signin-realm";
@@ -350,5 +353,33 @@ describe("the Ops floor's single sign-on requirement (ACA-2677 item 2)", () => {
       noDomain: false,
     }));
     expect(ssoFloorLockoutProblem(orgs)).toContain("acc_4 and 2 more");
+  });
+});
+
+// ACA-2677 finding 1 (CTO ruling 2 Dec 2026): the Ops floor binds only a tested connection.
+describe("the Ops floor binds only organizations with a tested connection", () => {
+  it("binds a tested connection only", () => {
+    expect(SSO_CONNECTION_STATES.filter(ssoFloorBinds)).toEqual(["tested"]);
+  });
+
+  it("an untested connection under the floor shows the finish-setup notice", () => {
+    expect(
+      ssoFloorSetupPending({ floorRequiresSso: true, allowsSso: true, connection: "untested" }),
+    ).toBe(true);
+  });
+
+  it("no notice without the floor, without single sign-on, with no connection or a tested one", () => {
+    expect(
+      ssoFloorSetupPending({ floorRequiresSso: false, allowsSso: true, connection: "untested" }),
+    ).toBe(false);
+    expect(
+      ssoFloorSetupPending({ floorRequiresSso: true, allowsSso: false, connection: "untested" }),
+    ).toBe(false);
+    expect(
+      ssoFloorSetupPending({ floorRequiresSso: true, allowsSso: true, connection: "none" }),
+    ).toBe(false);
+    expect(
+      ssoFloorSetupPending({ floorRequiresSso: true, allowsSso: true, connection: "tested" }),
+    ).toBe(false);
   });
 });

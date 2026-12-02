@@ -8,9 +8,12 @@
  */
 import {
   guestLockout,
+  ssoFloorBinds,
   ssoFloorLockoutProblem,
+  ssoFloorSetupPending,
   ssoRequiredDomainProblem,
   type SignInPolicy,
+  type SsoConnectionState,
   type SsoFloorLockout,
 } from "@academorix/domain";
 import { toPublicId, withGlobal } from "@academorix/db";
@@ -29,6 +32,9 @@ import { lockoutMembers, privilegedMembersOf } from "./org-lockout";
  * no owner-lockout check of its own until now. This runs the organization switch's check
  * (`assertSsoKeepsOwners`) for each of them:
  *
+ *   - an organization whose connection hasn't passed a test sign-in (or that has none) is not
+ *     bound by the floor (ACA-2677 finding 1, CTO ruling 2 Dec 2026): skipped; it sees a
+ *     "finish single sign-on setup" notice on its home instead (`ssoFloorNotice`);
  *   - an organization that already requires single sign-on (its own switch or its required
  *     methods, held to today's floor) was checked when it turned it on: skipped;
  *   - one whose policy doesn't allow single sign-on is not bound by the floor: skipped;
@@ -82,6 +88,8 @@ async function allOrganizationIds(): Promise<string[]> {
  * lockout (zero people when nobody would be locked out).
  */
 export async function floorLockoutOf(accountId: string): Promise<SsoFloorLockout | null> {
+  const { connection } = await identity.ssoFloorState({ accountId });
+  if (!ssoFloorBinds(connection)) return null;
   const held = await organizationHeldPolicy(accountId);
   if (requiresSso(held) || !held.methods.allowed.includes("sso")) return null;
   const { domains } = await identity.organizationVerifiedDomains({ accountId });
@@ -124,3 +132,43 @@ export const ssoFloorLockoutCheck = api(
   { expose: false, method: "POST", path: "/internal/tenancy/sso-floor-lockout" },
   async (): Promise<SsoFloorLockoutWire> => guard(() => ssoFloorLockout()),
 );
+
+/* ------------------------------------------------- the "finish single sign-on setup" notice */
+
+/** The reads the notice needs (tests inject them). */
+export interface SsoFloorNoticeDeps {
+  /** Whether the Ops floor requires single sign-on, and the organization's connection (identity). */
+  state(accountId: string): Promise<{ floorRequiresSso: boolean; connection: SsoConnectionState }>;
+  /** Whether the organization's policy, held to the floor, allows single sign-on. */
+  allowsSso(accountId: string): Promise<boolean>;
+}
+
+const liveNoticeDeps: SsoFloorNoticeDeps = {
+  state: (accountId) => identity.ssoFloorState({ accountId }),
+  allowsSso: async (accountId) =>
+    (await organizationHeldPolicy(accountId)).methods.allowed.includes("sso"),
+};
+
+/**
+ * Whether the organization's (`acc_…`) owners and admins see "finish single sign-on setup" (ACA-2677
+ * finding 1, CTO ruling 2 Dec 2026): the Ops floor requires single sign-on, the organization allows
+ * it, and its connection hasn't passed a test sign-in, so the floor doesn't bind it yet
+ * (`ssoFloorSetupPending`). No connection: nothing changes. It is a notice, not a gate: a read that
+ * fails answers false (the home still loads) and the sign-in rules don't depend on it.
+ */
+export async function ssoFloorNotice(
+  accountId: string,
+  d: SsoFloorNoticeDeps = liveNoticeDeps,
+): Promise<boolean> {
+  try {
+    const { floorRequiresSso, connection } = await d.state(accountId);
+    if (!floorRequiresSso || connection !== "untested") return false;
+    return ssoFloorSetupPending({
+      floorRequiresSso,
+      connection,
+      allowsSso: await d.allowsSso(accountId),
+    });
+  } catch {
+    return false;
+  }
+}

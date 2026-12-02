@@ -17,6 +17,8 @@ import {
   optInCopy,
   tightenToFloor,
 } from "../functions/sign-in-policy-rules.function";
+import { organizationHeldToFloor } from "../../identity/services/realm-policy.service";
+import { organizationSsoConnectionState } from "../../sso/services/sso-connection-state.service";
 
 /* The `security.signIn.*` endpoints (ACA-1463, ID-D13); the readers are in sign-in-policy.ts. */
 
@@ -68,14 +70,49 @@ export const academySignInPolicyInternal = api(
     guard(() => academySignInPolicy(req.tenantId)),
 );
 
-/** A realm's saved policy held to the platform floor (internal; tenancy's organizations). */
+/**
+ * A realm's saved policy held to the platform floor (internal; tenancy's organizations). With the
+ * organization's `accountId`, the floor's single sign-on requirement binds it only while its
+ * connection is tested (ACA-2677 finding 1, CTO ruling 2 Dec 2026), exactly as identity enforces
+ * it; without one, the floor binds as before.
+ */
 export const signInFloorInternal = api(
   { expose: false, method: "POST", path: "/internal/identity/sign-in-floor" },
-  async (req: { policy: SignInPolicy }): Promise<{ policy: SignInPolicy }> =>
+  async (req: { policy: SignInPolicy; accountId?: string }): Promise<{ policy: SignInPolicy }> =>
     guard(async () => {
       const parsed = parseSignInPolicy(req.policy, "organization");
       if (!parsed.ok)
         throw coded.invalidArgument("identity_sign_in_policy_invalid", "not a sign-in policy");
+      if (req.accountId)
+        return { policy: await organizationHeldToFloor(req.accountId, parsed.policy) };
       return { policy: tightenToFloor(parsed.policy, await signInFloor()) };
     }),
 );
+
+/**
+ * What the Ops floor asks of an organization's single sign-on (internal; tenancy's organization
+ * home shows the "finish setup" notice from it): whether the floor requires single sign-on, and
+ * the organization's connection state. Ids only; no domain, label or person.
+ */
+export const ssoFloorState = api(
+  { expose: false, method: "POST", path: "/internal/identity/sso-floor-state" },
+  async (req: { accountId: string }): Promise<SsoFloorStateWire> =>
+    guard(async () => {
+      const [floor, connection] = await Promise.all([
+        signInFloor(),
+        organizationSsoConnectionState(req.accountId),
+      ]);
+      return {
+        floorRequiresSso: floor.sso.required || !!floor.methods.required?.includes("sso"),
+        connection,
+      };
+    }),
+);
+
+/** The answer of `ssoFloorState`. */
+export interface SsoFloorStateWire {
+  /** The Ops floor (platform `security.signIn.*`) requires single sign-on. */
+  floorRequiresSso: boolean;
+  /** The organization's connection: none, untested (not yet passed a test sign-in) or tested. */
+  connection: "none" | "untested" | "tested";
+}

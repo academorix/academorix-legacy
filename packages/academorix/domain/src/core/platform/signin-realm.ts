@@ -554,6 +554,44 @@ export function ssoFloorLockoutProblem(orgs: readonly SsoFloorLockout[]): string
 }
 
 /**
+ * An organization's single sign-on connection as the Ops floor reads it (ACA-2677, CTO ruling 2 Dec
+ * 2026): none, one that hasn't passed a test sign-in (a draft, a failing one, or one changed since
+ * its last test), or one whose last test sign-in passed.
+ */
+export type SsoConnectionState = "none" | "untested" | "tested";
+
+/** Every connection state, checked against the written-out union. */
+export const SSO_CONNECTION_STATES = [
+  "none",
+  "untested",
+  "tested",
+] as const satisfies readonly SsoConnectionState[];
+
+/**
+ * Whether the Ops floor's "single sign-on required" binds an organization (CTO ruling 2 Dec 2026,
+ * ACA-2677 finding 1): only one whose connection passed a test sign-in. An organization with no
+ * connection, or one not yet tested, keeps its own way in: the floor would otherwise refuse its
+ * owners and admins every other way while single sign-on can't sign them in.
+ */
+export function ssoFloorBinds(connection: SsoConnectionState): boolean {
+  return connection === "tested";
+}
+
+/**
+ * Whether an organization's owners and admins see the "finish single sign-on setup" notice: the
+ * Ops floor requires single sign-on, the organization allows it, and its connection exists but
+ * hasn't passed a test sign-in, so the floor doesn't bind it yet. No connection: nothing changes
+ * and no notice (the floor never asked anything of it); a tested one is bound, no notice.
+ */
+export function ssoFloorSetupPending(input: {
+  floorRequiresSso: boolean;
+  allowsSso: boolean;
+  connection: SsoConnectionState;
+}): boolean {
+  return input.floorRequiresSso && input.allowsSso && input.connection === "untested";
+}
+
+/**
  * A privileged holder as the lockout checks count them (auth realm r3): an organization's owners
  * and admins AND the academy-level holders of a grant a guest may not hold (the academy's owner or
  * admin role, a custom role ranking at admin or holding a management permission, a management

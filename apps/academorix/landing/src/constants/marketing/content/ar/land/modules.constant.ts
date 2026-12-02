@@ -789,7 +789,7 @@ export const STRINGS: Record<string, string> = {
   "Organization level": "مستوى المؤسسة",
   "One switcher for the organization and its academies, roll-ups per currency and roles with reach. Enterprise includes {{plan:enterprise.academies}} academies.":
     "مفتاح واحد للمؤسسة وأكاديمياتها، وإجماليات لكل عملة، وأدوار بنطاق. تشمل Enterprise {{plan:enterprise.academies}} أكاديميات.",
-  "Enterprise and organizations": "المؤسسات والمنظمات",
+  "Enterprise and organizations": "خطة Enterprise والمؤسسات",
   "Before you open a second site": "قبل أن تفتح موقعاً ثانياً",
   "The questions owners ask": "الأسئلة التي يطرحها المالكون",
   "The short answers, in the product's own words.": "إجابات قصيرة، بكلمات المنتج نفسه.",

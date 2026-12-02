@@ -6,7 +6,7 @@
 export const STRINGS: Record<string, string> = {
   // Meta
   "Be one of our first {{plan:founding.founding_2026.max_grants}} academies: {{plan:founding.founding_2026.lock_months}} months free on Pro, no card needed. Then the Pro list price; we ask for a card {{plan:founding.founding_2026.notice_days}} days before the first charge.":
-    "كن من أول {{plan:founding.founding_2026.max_grants}} أكاديميات: {{plan:founding.founding_2026.lock_months}} شهرا مجانا على الخطة الاحترافية، دون بطاقة. ثم سعر القائمة للخطة الاحترافية؛ نطلب بطاقة قبل {{plan:founding.founding_2026.notice_days}} يوما من أول تحصيل.",
+    "كن من أول {{plan:founding.founding_2026.max_grants}} أكاديميات: {{plan:founding.founding_2026.lock_months}} شهرا مجانا على خطة Pro، دون بطاقة. ثم سعر القائمة لخطة Pro؛ نطلب بطاقة قبل {{plan:founding.founding_2026.notice_days}} يوما من أول تحصيل.",
 
   // Hero
   "Be one of our first {places} academies": "كن واحدة من أول {places} أكاديميات",

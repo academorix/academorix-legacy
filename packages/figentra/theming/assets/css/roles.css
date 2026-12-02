@@ -1238,14 +1238,22 @@
     color: var(--foreground);
   }
 
-  /* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon),
-     unless it already holds a spinner of its own (@stackra/ui's Button with isLoading): one loader, never two. */
+  /* Loading (ACA-3100): the spinner takes the label's place and the button keeps its size, in every variant.
+     The label stays in the layout and the accessible name but is not painted; the spinner is centred over it.
+     A button that already holds a spinner of its own (@stackra/ui's Button with isLoading, a <Spinner> child)
+     shows that one, centred the same way: one loader, never two. */
   .button[data-pending] {
     cursor: progress;
+    -webkit-text-fill-color: transparent;
   }
-  .button[data-pending]:not(:has(.spinner))::before {
+  .button[data-pending] > :not(.spinner) {
+    opacity: 0;
+  }
+  .button[data-pending]:not(:has(> .spinner))::before {
     content: "";
-    flex: none;
+    position: absolute;
+    inset: 0;
+    margin: auto;
     width: 1em;
     height: 1em;
     border: 2px solid currentColor;
@@ -1253,11 +1261,13 @@
     border-radius: var(--radius-pill);
     animation: button-pending-spin 0.7s linear infinite;
   }
-  .button--icon-only[data-pending] > :not(.spinner) {
-    display: none;
+  .button[data-pending] > .spinner {
+    position: absolute;
+    inset: 0;
+    margin: auto;
   }
   @media (prefers-reduced-motion: reduce) {
-    .button[data-pending]:not(:has(.spinner))::before {
+    .button[data-pending]:not(:has(> .spinner))::before {
       animation-duration: 2s;
     }
   }

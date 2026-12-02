@@ -35,7 +35,7 @@ import { discardLocal, rememberPendingUpload } from "@/src/functions/media.funct
 import { uploadSourceFromUri } from "@/src/functions/upload-source.function";
 import { replacementNotInDate } from "@/src/components/care/document-new-model";
 import { ChoiceChip } from "@/src/components/commerce/choice-chip";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { Title } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
@@ -283,14 +283,14 @@ export default function NewDocument() {
         />
       ) : null}
 
-      <Button
+      <BusyButton
+        busy={pending}
         testID="documentNew.save"
         size="lg"
         isDisabled={pending}
         onPress={() => void save()}
         accessibilityLabel={t("mobile.documents.new.save")}
       >
-        {pending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {uploading
             ? t("mobile.documents.new.uploading")
@@ -298,7 +298,7 @@ export default function NewDocument() {
               ? t("mobile.documents.new.saving")
               : t("mobile.documents.new.save")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </FormScreen>
   );
 }

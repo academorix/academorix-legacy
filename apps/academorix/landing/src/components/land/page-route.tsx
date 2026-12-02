@@ -34,7 +34,7 @@ import {
 } from "@/src/constants/marketing/content/product-areas.constant";
 import { noticeKind } from "@/src/functions/marketing/translation-notice.function";
 import { isPinnedDoc } from "@/src/constants/marketing/content/legal-pin.constant";
-import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text";
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text.constant";
 
 import { DocPage } from "./doc-page";
 import { JsonLd } from "./util/json-ld";

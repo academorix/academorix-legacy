@@ -27,7 +27,7 @@ import { router } from "expo-router";
 
 import { useToast } from "@/src/functions/toast.function";
 import { AiMark } from "@/src/components/ui/ai-mark";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
@@ -436,7 +436,8 @@ function PhotoButton({
 
   const busy = lifting || uploading || set.isPending;
   return (
-    <Button
+    <BusyButton
+      busy={busy}
       variant="secondary"
       size="sm"
       className="min-h-11"
@@ -449,7 +450,7 @@ function PhotoButton({
           : t("mobile.playerCard.enrollment.addPhotoA11y")
       }
     >
-      {busy ? <ButtonSpinner /> : <Icon as={has ? ImageIcon : Camera} size={16} />}
+      <Icon as={has ? ImageIcon : Camera} size={16} />
       <Button.Label className="font-body-semibold">
         {lifting
           ? t("mobile.playerCard.enrollment.removingBackground")
@@ -457,7 +458,7 @@ function PhotoButton({
             ? t("mobile.playerCard.enrollment.changePhoto")
             : t("mobile.playerCard.enrollment.addPhoto")}
       </Button.Label>
-    </Button>
+    </BusyButton>
   );
 }
 
@@ -515,7 +516,8 @@ function AvatarButton({ x, name }: { x: PlayerCardExtras; name: string }) {
     ]);
 
   return (
-    <Button
+    <BusyButton
+      busy={busy}
       variant="secondary"
       size="sm"
       className="min-h-11"
@@ -528,7 +530,7 @@ function AvatarButton({ x, name }: { x: PlayerCardExtras; name: string }) {
           : t("mobile.playerCard.avatar.makeA11y", { name })
       }
     >
-      {busy ? <ButtonSpinner /> : <AiMark size={16} />}
+      <AiMark size={16} />
       <Button.Label className="font-body-semibold">
         {busy
           ? t("mobile.playerCard.avatar.making")
@@ -536,6 +538,6 @@ function AvatarButton({ x, name }: { x: PlayerCardExtras; name: string }) {
             ? t("mobile.playerCard.avatar.remake")
             : t("mobile.playerCard.avatar.make")}
       </Button.Label>
-    </Button>
+    </BusyButton>
   );
 }

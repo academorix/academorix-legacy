@@ -48,7 +48,7 @@ import { canHoldToPay, canSlideToPay } from "@/src/components/commerce/slide-to-
 import { SlideToPayButton, useScreenReader } from "@/src/components/commerce/slide-to-pay-button";
 import { PaymentMethodRow } from "@/src/components/family/payment-method-row";
 import { PayLinkButton } from "@/src/components/commerce/pay-link-button";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Illustration } from "@/src/components/brand/illustration";
 import { Icon } from "@/src/components/ui/icon";
 import { FormScreen } from "@/src/components/ui/form-screen";
@@ -653,7 +653,8 @@ export default function PaySplit() {
           onConfirm={() => void submit()}
         />
       ) : (
-        <Button
+        <BusyButton
+          busy={pay.isPending || sheetBusy}
           testID="pay.submit"
           size="lg"
           isDisabled={blocked || pay.isPending || sheetBusy || !online}
@@ -663,13 +664,12 @@ export default function PaySplit() {
             breakdown,
           })}
         >
-          {pay.isPending || sheetBusy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {pay.isPending || sheetBusy
               ? t("mobile.pay.split.paying")
               : t("mobile.pay.split.title", { amount: formatMoney(qd.amountDue) })}
           </Button.Label>
-        </Button>
+        </BusyButton>
       )}
       <ProductLockup product="pay" testID="pay.lockup" />
     </FormScreen>

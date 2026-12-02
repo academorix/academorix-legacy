@@ -13,7 +13,7 @@ import {
   START_TRIAL_HREF,
 } from "../../../../functions/marketing/site.function";
 import type { PageDoc } from "../schema";
-import { TRIAL_DAYS_TOKEN } from "../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../prices/plan-tokens.constant";
 
 export const ABOUT: PageDoc = {
   _type: "page",

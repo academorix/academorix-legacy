@@ -17,6 +17,7 @@ import { Linking, ScrollView, Share, Text, View } from "react-native";
 import { AiPoster } from "@/src/components/ai/ai-poster";
 import { NeedsConnection } from "@/src/components/ai/read-failed";
 import { toastFailure } from "@/src/components/commerce/feedback";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { CodeDisplay } from "@/src/components/ui/code-field";
 import { Empty } from "@/src/components/ui/empty";
@@ -200,7 +201,8 @@ function OAuthConsentSheet({ raw }: { raw: string }) {
               ? t("auth.oauth.closed.switchOff", { academy: memberText(academyName) })
               : t("auth.oauth.closed.notOffered", { academy: memberText(academyName) })}
           </Text>
-          <Button
+          <BusyButton
+            busy={decide.isPending}
             variant="secondary"
             className="min-h-11"
             isDisabled={decide.isPending || !online}
@@ -208,9 +210,8 @@ function OAuthConsentSheet({ raw }: { raw: string }) {
             testID="ai-connect-closed-cancel"
             onPress={() => answer(false)}
           >
-            {decide.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{t("auth.oauth.cancel")}</Button.Label>
-          </Button>
+          </BusyButton>
           {!online ? <NeedsConnection testID="ai-connect-closed-offline" /> : null}
         </View>
       ) : view === "consent" ? (
@@ -328,17 +329,17 @@ function OAuthConsentSheet({ raw }: { raw: string }) {
           ) : null}
 
           <View className="gap-3">
-            <Button
+            <BusyButton
+              busy={decide.isPending}
               className="min-h-11"
               isDisabled={kept.length === 0 || decide.isPending || !online}
               accessibilityLabel={t("auth.oauth.allow")}
               testID="ai-connect-allow"
               onPress={() => answer(true)}
             >
-              {decide.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">{t("auth.oauth.allow")}</Button.Label>
               <Icon as={ArrowRight} size={16} color="accent-foreground" mirror />
-            </Button>
+            </BusyButton>
             {!online ? <NeedsConnection testID="ai-connect-offline" /> : null}
             <Button
               variant="secondary"
@@ -531,16 +532,16 @@ function TokenConsentSheet({ client, name: asked }: { client: string; name: stri
             ) : null}
           </Rise>
           <View className="gap-3">
-            <Button
+            <BusyButton
+              busy={create.isPending}
               className="min-h-11"
               isDisabled={!picked.size || create.isPending || !online}
               accessibilityLabel={t(key("allow"))}
               testID="ai-connect-allow"
               onPress={allow}
             >
-              {create.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">{t(key("allow"))}</Button.Label>
-            </Button>
+            </BusyButton>
             {!online ? <NeedsConnection testID="ai-connect-offline" /> : null}
             <Button
               variant="secondary"

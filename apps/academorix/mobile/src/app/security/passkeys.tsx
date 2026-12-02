@@ -16,7 +16,7 @@ import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { CalmNotice } from "@/src/components/security/calm-notice";
 import { RequirementNotice } from "@/src/components/security/requirement-notice";
 import { SecurityRow } from "@/src/components/security/security-row";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { QueryState, Screen } from "@/src/components/ui/screen";
@@ -191,18 +191,18 @@ export default function PasskeysScreen() {
               onSubmitEditing: () => void add(),
             }}
           />
-          <Button
+          <BusyButton
+            busy={busy}
             size="lg"
             testID="passkeys.add"
             accessibilityLabel={t("auth.security.addPasskey")}
             isDisabled={busy}
             onPress={() => void add()}
           >
-            {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("auth.security.addPasskey")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         </View>
       ) : (
         <CalmNotice testID="passkeys.unavailable" text={t("mobile.security.passkeysUnavailable")} />

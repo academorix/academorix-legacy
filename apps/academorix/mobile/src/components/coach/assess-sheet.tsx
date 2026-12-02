@@ -19,7 +19,7 @@ import { FilterChip } from "@/src/components/coach/filter-chip";
 import { nextRating } from "@/src/components/coach/rating-step";
 import { AssessHead } from "@/src/components/development/assess-head";
 import { SuggestionQueue } from "@/src/components/development/suggestion-queue";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormField } from "@/src/components/ui/form-field";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { Icon } from "@/src/components/ui/icon";
@@ -163,7 +163,8 @@ export function AssessEditor({
               {t("mobile.offline.needsConnection")}
             </Text>
           ) : null}
-          <Button
+          <BusyButton
+            busy={update.isPending}
             testID="coach.assess.save"
             size="lg"
             onPress={save}
@@ -174,13 +175,12 @@ export function AssessEditor({
                 : t("mobile.coach.assess.done")
             }
           >
-            {update.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {changeCount
                 ? t("mobile.coach.assess.saveChanges", { count: changeCount })
                 : t("mobile.coach.assess.done")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Text className="text-center font-body text-xs text-muted">
             {t("mobile.coachDev.assess.saveNote")}
           </Text>

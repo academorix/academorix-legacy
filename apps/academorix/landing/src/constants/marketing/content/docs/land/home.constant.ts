@@ -39,7 +39,7 @@ import type {
   Section,
 } from "../../schema";
 import { SPORTS_FAQ_ANSWER } from "../../sport-counts.constant";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 
 /** The console's host, as the boards draw it. */
 const URL = "console.academorix.com";

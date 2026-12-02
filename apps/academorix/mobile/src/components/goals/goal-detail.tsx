@@ -21,7 +21,7 @@ import { useIsOnline } from "@/src/functions/connectivity.function";
 import { memberText } from "@/src/functions/member-text.function";
 import { useToast } from "@/src/functions/toast.function";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
@@ -356,37 +356,31 @@ function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: GoalAction)
         </Text>
       ) : null}
       {can.approve ? (
-        <Button
+        <BusyButton
+          busy={decide.isPending}
           testID="goal.action.approve"
           onPress={approve}
           isDisabled={decide.isPending || !online}
         >
-          {decide.isPending ? (
-            <ButtonSpinner />
-          ) : (
-            <Icon as={Check} size={16} color="accent-foreground" />
-          )}
+          <Icon as={Check} size={16} color="accent-foreground" />
           <Button.Label className="font-body-semibold">
             {t("mobile.goals.approve.action")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : null}
       {can.confirmMilestone ? (
-        <Button
+        <BusyButton
+          busy={confirm.isPending}
           testID="goal.action.milestone"
           variant={can.approve ? "secondary" : "primary"}
           onPress={confirmMilestone}
           isDisabled={confirm.isPending || !online}
         >
-          {confirm.isPending ? (
-            <ButtonSpinner />
-          ) : (
-            <Icon as={Trophy} size={16} color={can.approve ? "foreground" : "accent-foreground"} />
-          )}
+          <Icon as={Trophy} size={16} color={can.approve ? "foreground" : "accent-foreground"} />
           <Button.Label className="font-body-semibold">
             {t("mobile.goals.milestone.action")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : null}
       {can.checkIn ? (
         <Button

@@ -77,7 +77,7 @@ test("the press page types no size, no kit date and nothing Coming", () => {
 test("the colour and type sheet is the generator's output, every brand HEX and face on it (ACA-2341)", async () => {
   const { SHEET, render: renderSheet } = await import("../gen-press-sheet.mjs");
   const { SHEET_SWATCHES, SHEET_SCALE, PRESS_SHEET_HREF } =
-    await import("../../src/functions/marketing/press-sheet.ts");
+    await import("../../src/functions/marketing/press-sheet.function.ts");
   const { paletteEntry } = await import("../../src/functions/marketing/brand-palette.function.ts");
   const { TYPE_FACES } = await import("../../src/functions/marketing/brand-facts.function.ts");
   const svg = readFileSync(SHEET, "utf8");
@@ -95,7 +95,7 @@ test("the colour and type sheet is the generator's output, every brand HEX and f
 
 test("the paragraph about us is offered in English and Arabic, verbatim (ACA-2341)", async () => {
   const { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } =
-    await import("../../src/constants/marketing/content/about-paragraph.ts");
+    await import("../../src/constants/marketing/content/about-paragraph.constant.ts");
   const { STRINGS } =
     await import("../../src/constants/marketing/content/ar/land/company.constant.ts");
   const { TECHNICAL_KEYS } =

@@ -11,7 +11,7 @@ import { useCommunityOn } from "@/src/components/community/on";
 import { AuthorAvatar } from "@/src/components/community/post-card";
 import { errorText } from "@/src/functions/error-text.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { QueryState } from "@/src/components/ui/screen";
 import { SheetHeader } from "@/src/components/ui/sheet-header";
 import { StripeRow } from "@/src/components/ui/stripe-row";
@@ -131,18 +131,18 @@ export default function ShareSheet() {
                 {error}
               </Text>
             ) : null}
-            <Button
+            <BusyButton
+              busy={create.isPending}
               size="lg"
               isDisabled={create.isPending || postPaths.length === 0 || !online}
               testID="community.share.submit"
               accessibilityLabel={t("mobile.community.share.submit")}
               onPress={() => submit(postPaths, h.postsHeld)}
             >
-              {create.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
                 {t("mobile.community.share.submit")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             {!online ? (
               <Text testID="community.share.offline" className="px-1 font-body text-sm text-muted">
                 {t("mobile.offline.needsConnection")}

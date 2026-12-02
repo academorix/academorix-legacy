@@ -679,7 +679,7 @@ test("every page's WebSite node points at the search page in the visited languag
   );
   assert.match(shell, /searchUrl: absoluteUrl\(localePath\(SEARCH_PATH, locale\)\)/);
   const search = readFileSync(
-    new URL("../../src/functions/marketing/search.ts", import.meta.url),
+    new URL("../../src/functions/marketing/search.function.ts", import.meta.url),
     "utf8",
   );
   assert.match(search, /export const SEARCH_PATH = "\/search";/);

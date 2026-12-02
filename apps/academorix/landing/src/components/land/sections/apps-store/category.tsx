@@ -19,7 +19,7 @@
  * in (`storeEnv`; an app its pilot switch holds back there is Coming): the apps (`storePageApps` with
  * the Ops status record), their status (`storeAvailabilityIn`, the one source of the landing's Coming
  * badges), their partners and their prices for each plan (the price book through `storeFact`,
- * `lib/apps-store/category.ts`), in integer minor units through the landing's one money function. A Coming app shows no price; an
+ * `src/functions/apps-store/category.function.ts`), in integer minor units through the landing's one money function. A Coming app shows no price; an
  * add-on no plan prices is not listed. Nothing ranks, rates or counts installs. Every word is the
  * page document's (`appsStoreHome`): the store's words and this category's (`categories.items`).
  *
@@ -34,14 +34,14 @@ import type {
   AppsStoreCategoryWords,
   AppsStoreHomeSection,
 } from "@/src/constants/marketing/content";
-import { storeEnv, storeShelves } from "@/src/constants/marketing/content/apps-store";
+import { storeEnv, storeShelves } from "@/src/constants/marketing/content/apps-store.constant";
 import { fill } from "@/src/constants/marketing/copy.constant";
 import { priceTable } from "@/src/constants/marketing/prices/book.constant";
 import { defaultCurrencyFor } from "@/src/constants/marketing/prices/currency.constant";
 import type { PriceContext } from "@/src/constants/marketing/prices/resolve.constant";
-import { appPageHref } from "@/src/functions/apps-store/app-page";
-import { storePageApps } from "@/src/functions/apps-store/catalogue";
-import { storeTagline } from "@/src/functions/apps-store/catalogue-model";
+import { appPageHref } from "@/src/functions/apps-store/app-page.function";
+import { storePageApps } from "@/src/functions/apps-store/catalogue.function";
+import { storeTagline } from "@/src/functions/apps-store/catalogue-model.function";
 import {
   OUR_ACCOUNT,
   alsoUseful,
@@ -52,8 +52,8 @@ import {
   sortItems,
   storeListedApps,
   worksWithOptions,
-} from "@/src/functions/apps-store/category";
-import { storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.mjs";
+} from "@/src/functions/apps-store/category.function";
+import { storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.function.mjs";
 import { getCatalogue } from "@/src/constants/website/catalogue.constant";
 import { getStatusMap } from "@/src/functions/website/status.function";
 

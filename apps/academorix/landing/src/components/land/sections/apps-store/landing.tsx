@@ -12,7 +12,7 @@
  *   the strip      the Live connections with an approved mark, and "All <n> connections";
  *   the band       the lime slab with the store's counts and the ink Open the Apps store.
  *
- * Every fact comes from the catalogue when the page renders (`lib/apps-store/landing.ts`), for the
+ * Every fact comes from the catalogue when the page renders (`src/functions/apps-store/landing.function.ts`), for the
  * environment the page is served in (`storeEnv`; an app its pilot switch holds back there is Coming):
  * the apps and their status (`storePageApps` with the Ops record, read through the store kit's
  * `factSource`: the one source the landing's Coming badges use), each amount and the total (the price table's integer minor units for the price book's keys,
@@ -48,11 +48,14 @@ import {
   priceLineText,
   storeEnv,
   storeShelves,
-} from "@/src/constants/marketing/content/apps-store";
-import type { PlanRow } from "@/src/functions/apps-store/app-page";
-import { storePageApps } from "@/src/functions/apps-store/catalogue";
-import { storeTagline, type StoreAppEntry } from "@/src/functions/apps-store/catalogue-model";
-import { storeListedApps } from "@/src/functions/apps-store/category";
+} from "@/src/constants/marketing/content/apps-store.constant";
+import type { PlanRow } from "@/src/functions/apps-store/app-page.function";
+import { storePageApps } from "@/src/functions/apps-store/catalogue.function";
+import {
+  storeTagline,
+  type StoreAppEntry,
+} from "@/src/functions/apps-store/catalogue-model.function";
+import { storeListedApps } from "@/src/functions/apps-store/category.function";
 import {
   landingCounts,
   landingPartners,
@@ -64,8 +67,8 @@ import {
   shelfAmount,
   shelfTotal,
   type ShelfTile,
-} from "@/src/functions/apps-store/landing";
-import type { StoreSearchIndex } from "@/src/functions/apps-store/search";
+} from "@/src/functions/apps-store/landing.function";
+import type { StoreSearchIndex } from "@/src/functions/apps-store/search.function";
 import { INTEGRATION_DIRECTORY } from "@/src/components/land/sections/integrations/catalogue";
 import { getCatalogue } from "@/src/constants/website/catalogue.constant";
 import { getStatusMap } from "@/src/functions/website/status.function";

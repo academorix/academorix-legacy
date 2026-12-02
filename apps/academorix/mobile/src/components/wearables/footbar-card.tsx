@@ -3,7 +3,8 @@ import type { Id } from "@academorix/domain";
 import * as Haptics from "@/src/functions/haptics.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { router } from "expo-router";
-import { Button, Skeleton, Spinner } from "heroui-native";
+import { Button, Skeleton } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ChevronRight, RefreshCw, TriangleAlert, Watch } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
@@ -260,7 +261,8 @@ function FootbarCardBody({
               </Button.Label>
             </Button>
           ) : null}
-          <Button
+          <BusyButton
+            busy={disconnect.isPending}
             testID="footbar.disconnect"
             variant="ghost"
             size="sm"
@@ -269,11 +271,10 @@ function FootbarCardBody({
             isDisabled={disconnect.isPending || !online}
             accessibilityLabel={t("mobile.wearables.footbar.disconnectA11y", { name: first })}
           >
-            {disconnect.isPending ? <Spinner size="sm" /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.wearables.footbar.disconnect")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           {!online ? (
             <Text testID="footbar.offline" className="font-body text-sm text-muted">
               {t("mobile.offline.needsConnection")}

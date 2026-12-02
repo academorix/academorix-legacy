@@ -66,14 +66,14 @@ import {
   legalOnlyTexts,
   rootsWithLegalText,
   withoutLegalEntries,
-} from "../../landing/src/constants/marketing/content/legal-strings";
+} from "../../landing/src/constants/marketing/content/legal-strings.constant";
 import {
   NAVIGATION_ROOT,
   SITE_SETTINGS_ROOT,
   docRoot,
   legalWordsOf,
   withLegalEnglish,
-} from "../../landing/src/constants/marketing/content/legal-text";
+} from "../../landing/src/constants/marketing/content/legal-text.constant";
 import {
   LOCAL_DOCS,
   LOCAL_NAVIGATION,

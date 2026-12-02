@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { fragmentTokenOf, takeFragmentToken } from "../../src/functions/fragment-token.ts";
+import { fragmentTokenOf, takeFragmentToken } from "../../src/functions/fragment-token.function.ts";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
@@ -34,9 +34,9 @@ test("in the browser the token leaves the address bar, the router's state handed
 });
 
 test("the deletion page reads the fragment; an old path link redirects once to it", () => {
-  const form = read("components/account-deletion/confirm-form.tsx");
+  const form = read("src/components/account-deletion/confirm-form/confirm-form.tsx");
   assert.match(form, /takeFragmentToken\(\)/);
-  const route = read("components/account-deletion/confirm-route.tsx");
+  const route = read("src/components/account-deletion/confirm-route/confirm-route.tsx");
   assert.match(
     route,
     /redirect\(\s*`\$\{localePath\("\/delete-account", locale\)\}#\$\{new URLSearchParams\(\{ token \}\)/,
@@ -106,7 +106,7 @@ function fakeBrowser(hash, store = new Map()) {
  */
 test("heldFragmentToken takes the fragment out of the address, holds it for the tab, and expires", async () => {
   const { heldFragmentToken, dropHeldToken } =
-    await import("../../src/functions/fragment-token.ts");
+    await import("../../src/functions/fragment-token.function.ts");
   let now = 1_000;
   const clock = () => now;
   try {
@@ -136,7 +136,7 @@ test("heldFragmentToken takes the fragment out of the address, holds it for the 
 });
 
 test("heldFragmentToken without storage still takes the fragment's token for this view", async () => {
-  const { heldFragmentToken } = await import("../../src/functions/fragment-token.ts");
+  const { heldFragmentToken } = await import("../../src/functions/fragment-token.function.ts");
   const calls = [];
   globalThis.window = {
     location: { pathname: "/pay", search: "", hash: "#token=abc" },
@@ -154,7 +154,7 @@ test("heldFragmentToken without storage still takes the fragment's token for thi
 });
 
 test("the live score: fragment link, the token POSTed in a body, an old path link redirects once (u5)", async () => {
-  const route = read("components/scoreboard/scoreboard-route.tsx");
+  const route = read("src/components/scoreboard/scoreboard-route/scoreboard-route.tsx");
   // One redirect to the fragment form, and the metadata never reads a token.
   assert.match(
     route,
@@ -164,7 +164,7 @@ test("the live score: fragment link, the token POSTed in a body, an old path lin
   assert.match(route, /path: "\/live",/);
   assert.doesNotMatch(route, /path: `\/live\/\$\{token\}`/);
   // The browser part takes the fragment first, then POSTs the token in the body.
-  const open = read("components/scoreboard/live-scoreboard.tsx");
+  const open = read("src/components/scoreboard/live-scoreboard/live-scoreboard.tsx");
   assert.match(open, /heldFragmentToken\(LIVE_HOLD_KEY, LIVE_HOLD_MS\)/);
   assert.match(open, /f\("\/api\/live", \{\s*method: "POST",/);
   assert.match(open, /body: JSON\.stringify\(\{ token \}\)/);
@@ -173,7 +173,7 @@ test("the live score: fragment link, the token POSTed in a body, an old path lin
   const api = read("src/app/api/live/route.ts");
   assert.match(api, /export async function POST/);
   assert.doesNotMatch(api, /export async function GET/);
-  const resolve = read("src/functions/scoreboard/resolve.ts");
+  const resolve = read("src/functions/scoreboard/resolve.function.ts");
   assert.match(resolve, /`\$\{mode\.baseURL\}\/public\/scoreboard`, \{\s*method: "POST",/);
   assert.match(resolve, /body: JSON\.stringify\(\{ token \}\)/);
   // The fragment form and the old path are private: no destination boots, no Referer, no caching.

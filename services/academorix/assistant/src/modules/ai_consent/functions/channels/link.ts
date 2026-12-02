@@ -428,7 +428,12 @@ export async function resolveLink(
   const route = await routeOf(orm.em.fork(), channel, hash);
   if (!route) return null;
   const rows = await withTenant(orm, { tenantID: route.tenantId }, (em) =>
-    em.find(AssistantChannelLinkRow, { channel, senderHash: hash, revokedAt: null }),
+    em.find(AssistantChannelLinkRow, {
+      tenantId: route.tenantId,
+      channel,
+      senderHash: hash,
+      revokedAt: null,
+    }),
   );
   const links: ChannelLink[] = rows.map((r) => ({
     channel,
@@ -521,7 +526,7 @@ async function admitLink(found: FoundLink, locale: ReplyLocale, now: number): Pr
   await withTenant(await getOrm(), { tenantID: found.tenantId }, (em) =>
     em.nativeUpdate(
       AssistantChannelLinkRow,
-      { id: found.id, revokedAt: null },
+      { id: found.id, tenantId: found.tenantId, userId: found.userId, revokedAt: null },
       { lastUsedAt: new Date(now) },
     ),
   );
@@ -581,12 +586,23 @@ async function freshLinkText(
   }
 }
 
-/** Revoke a sender's or a person's unrevoked links on a channel in one academy (the em's). */
+/**
+ * Revoke a sender's or a person's unrevoked links on a channel in one academy (the em's, and
+ * ACA-3108: named in the query too).
+ */
 async function revokeFor(
   em: EntityManager,
-  x: { channel: AssistantChannel; hash: string; userId: string | null; at: Date; reason: string },
+  x: {
+    tenantId: string;
+    channel: AssistantChannel;
+    hash: string;
+    userId: string | null;
+    at: Date;
+    reason: string;
+  },
 ): Promise<number> {
   const rows = await em.find(AssistantChannelLinkRow, {
+    tenantId: x.tenantId,
     channel: x.channel,
     revokedAt: null,
     $or: x.userId ? [{ senderHash: x.hash }, { userId: x.userId }] : [{ senderHash: x.hash }],
@@ -617,6 +633,7 @@ async function completeLink(
   if (previous && previous.tenantId !== c.tenantId) {
     const moved = await withTenant(orm, { tenantID: previous.tenantId }, async (em) => {
       const n = await revokeFor(em, {
+        tenantId: previous.tenantId,
         channel: r.channel,
         hash: r.senderHash,
         userId: null,
@@ -644,6 +661,7 @@ async function completeLink(
   const replaced = await withTenant(orm, { tenantID: c.tenantId }, async (em) => {
     // The partial unique indexes count every unrevoked row (an expired one too): revoke first.
     const n = await revokeFor(em, {
+      tenantId: c.tenantId,
       channel: r.channel,
       hash: r.senderHash,
       userId: c.userId,
@@ -1085,6 +1103,7 @@ export const moveChannelLink = api(
       const verifiedAt = from.row.verifiedAt ?? at;
       await withTenant(orm, { tenantID: from.tenantId }, async (em) => {
         await revokeFor(em, {
+          tenantId: from.tenantId,
           channel,
           hash: from.row.senderHash,
           userId: null,
@@ -1096,6 +1115,7 @@ export const moveChannelLink = api(
       const linkId = newPublicId("aiChannelLink");
       await withTenant(orm, { tenantID: a.tenantID }, async (em) => {
         await revokeFor(em, {
+          tenantId: a.tenantID,
           channel,
           hash: from.row.senderHash,
           userId: a.userID,

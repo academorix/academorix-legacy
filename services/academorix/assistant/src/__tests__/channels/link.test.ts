@@ -484,8 +484,15 @@ describe("step-up (12 idle hours, before writes) and the link's limits", () => {
     await linkChat("telegram", sender, A.coach);
     await stepUpNow(A.tenantId, A.coach.userID);
     const caller = await channelLinkPorts().resolve("telegram", sender);
-    const [row] = await linkRows(A.tenantId, A.coach.userID);
-    const linkId = row?.id ?? "";
+    // ACA-3109: A.coach linked another Telegram chat earlier in this file ("Telegram, email and
+    // Apple need no phone"); that row was revoked (replaced) by this link and is the OLDEST, so
+    // the first row is not this test's link. Take the live link of this sender.
+    const rows = await linkRows(A.tenantId, A.coach.userID);
+    const live = rows.find(
+      (r) => r.revokedAt === null && r.senderHash === senderHash("telegram", sender),
+    );
+    expect(live).toBeDefined();
+    const linkId = live?.id ?? "";
     const redeem = (grantId: string, tenantId = A.tenantId, userId = A.coach.userID) =>
       assistant.redeemChannelWriteGrant({ grantId, tenantId, userId });
     // No press, an unpressed confirmation, or no token at all: no write session.
@@ -521,6 +528,13 @@ describe("step-up (12 idle hours, before writes) and the link's limits", () => {
     const late = await fresh();
     await assistant.revokeChannelLink({ id: linkId }, { authData: A.coach });
     expect((await redeem(late)).grant).toBeNull();
+    // Revoking an already revoked link is not_found (revoke is not idempotent: it answers only a
+    // live link of the caller's, like every other link lookup), and a grant made for a link that
+    // was already revoked before it was made redeems to nothing too.
+    expect(
+      await outcomeOf(assistant.revokeChannelLink({ id: linkId }, { authData: A.coach })),
+    ).toBe("assistant_channel_link_not_found");
+    expect((await redeem(await fresh())).grant).toBeNull();
     // A made-up grant, or one asked for inside a person's request: nothing / refused.
     expect((await redeem("B".repeat(32))).grant).toBeNull();
     expect(

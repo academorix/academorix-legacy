@@ -60,8 +60,28 @@ function ordered(dir: string): string[] {
   ];
 }
 
-/** Every article of `locale` under `root` (the repository root), in reading order. */
-export function readHelpArticles(root: string, locale: HelpLocale): HelpArticle[] {
+/** What `readHelpArticles` reads. */
+export interface ReadHelpOptions {
+  /**
+   * Keep the articles with `assistant: false`. The assistant corpora never do; a list of every
+   * published article (source links, ACA-2997) must, because the article is on the site either way.
+   */
+  includeAssistantOptOuts?: boolean;
+}
+
+/**
+ * Every article of `locale` under `root` (the repository root), in reading order.
+ *
+ * @param root - the repository root.
+ * @param locale - the Help Centre language.
+ * @param options - `includeAssistantOptOuts` keeps the articles the assistant leaves out.
+ * @returns the articles; an untranslated one is missing from its language.
+ */
+export function readHelpArticles(
+  root: string,
+  locale: HelpLocale,
+  options: ReadHelpOptions = {},
+): HelpArticle[] {
   const base = resolve(root, HELP_ARTICLES_DIR);
   if (!existsSync(base)) return [];
   const out: HelpArticle[] = [];
@@ -75,7 +95,8 @@ export function readHelpArticles(root: string, locale: HelpLocale): HelpArticle[
       const file = join(dir, locale === "en" ? `${name}.mdx` : `${name}.${locale}.mdx`);
       if (!existsSync(file)) continue;
       const { data, body } = splitFrontmatter(readFileSync(file, "utf8"));
-      if (!data.title || data.assistant === "false") continue;
+      if (!data.title) continue;
+      if (data.assistant === "false" && !options.includeAssistantOptOuts) continue;
       const page = name === "index" ? slugs : [...slugs, name];
       out.push({
         title: data.title,

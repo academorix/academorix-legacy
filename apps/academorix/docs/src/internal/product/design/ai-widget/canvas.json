@@ -1,0 +1,238 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-30T00:00:00Z"
+  },
+  "title": "Academorix AI: the shared widget",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "LandingPaperEn.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Landing, AI page, signed out: the public widget open, page chip, answer with public sources (Paper, English)"
+    },
+    "LandingNightEn.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Landing, signed out: the public widget stops at Sign in to continue, launcher with the marketing glow (Night, English)"
+    },
+    "LandingPaperAr.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Landing, AI page, signed out: the public widget open, page chip, answer with public sources (Paper, Arabic, right to left)"
+    },
+    "LandingNightAr.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Landing, signed out: the public widget stops at Sign in to continue, launcher with the marketing glow (Night, Arabic, right to left)"
+    },
+    "HelpPaperEn.dc.html": {
+      "x": 0,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Help Centre signed in on the academy host: approve in the console (handoff) (Paper, English)"
+    },
+    "HelpNightEn.dc.html": {
+      "x": 1520,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Help Centre signed in on the academy host: approve in the console (handoff) (Night, English)"
+    },
+    "HelpPaperAr.dc.html": {
+      "x": 3040,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Help Centre signed in on the academy host: approve in the console (handoff) (Paper, Arabic, right to left)"
+    },
+    "HelpNightAr.dc.html": {
+      "x": 4560,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Help Centre signed in on the academy host: approve in the console (handoff) (Night, Arabic, right to left)"
+    },
+    "ConsolePaperEn.dc.html": {
+      "x": 0,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Console session page: the docked panel streaming, page chip, Stop (Paper, English)"
+    },
+    "ConsoleNightEn.dc.html": {
+      "x": 1520,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Console invoices: the answer stopped (error with the kept text and Try again) (Night, English)"
+    },
+    "ConsolePaperAr.dc.html": {
+      "x": 3040,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Console session page: the docked panel streaming, page chip, Stop (Paper, Arabic, right to left)"
+    },
+    "ConsoleNightAr.dc.html": {
+      "x": 4560,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Console invoices: the answer stopped (error with the kept text and Try again) (Night, Arabic, right to left)"
+    },
+    "OpsPaperEn.dc.html": {
+      "x": 0,
+      "y": 3060,
+      "w": 1440,
+      "h": 900,
+      "title": "Ops academies list: the launcher closed in the top bar, keyboard focus and its tooltip with ⌘J (Paper, English)"
+    },
+    "OpsNightEn.dc.html": {
+      "x": 1520,
+      "y": 3060,
+      "w": 1440,
+      "h": 900,
+      "title": "Ops academy page: offline, the typed question kept and Send disabled with its reason (Night, English)"
+    },
+    "OpsPaperAr.dc.html": {
+      "x": 3040,
+      "y": 3060,
+      "w": 1440,
+      "h": 900,
+      "title": "Ops academies list: the launcher closed in the top bar, keyboard focus and its tooltip with ⌘J (Paper, Arabic, right to left)"
+    },
+    "OpsNightAr.dc.html": {
+      "x": 4560,
+      "y": 3060,
+      "w": 1440,
+      "h": 900,
+      "title": "Ops academy page: offline, the typed question kept and Send disabled with its reason (Night, Arabic, right to left)"
+    },
+    "PhonePaperEn.dc.html": {
+      "x": 0,
+      "y": 4080,
+      "w": 390,
+      "h": 844,
+      "title": "Phone app, coach's Today: the sheet open at 60 %, page chip, suggestions (Paper, English)"
+    },
+    "PhoneNightEn.dc.html": {
+      "x": 470,
+      "y": 4080,
+      "w": 390,
+      "h": 844,
+      "title": "Phone app, coach's Today: closed, the header's AI button (Night, English)"
+    },
+    "PhonePaperAr.dc.html": {
+      "x": 940,
+      "y": 4080,
+      "w": 390,
+      "h": 844,
+      "title": "Phone app, coach's Today: the sheet open at 60 %, page chip, suggestions (Paper, Arabic, right to left)"
+    },
+    "PhoneNightAr.dc.html": {
+      "x": 1410,
+      "y": 4080,
+      "w": 390,
+      "h": 844,
+      "title": "Phone app, coach's Today: closed, the header's AI button (Night, Arabic, right to left)"
+    },
+    "Landing390PaperEn.dc.html": {
+      "x": 1880,
+      "y": 4080,
+      "w": 390,
+      "h": 844,
+      "title": "Landing at 390 px: the launcher closed, the mark alone (Paper, English)"
+    },
+    "Landing390NightEn.dc.html": {
+      "x": 2350,
+      "y": 4080,
+      "w": 390,
+      "h": 844,
+      "title": "Landing at 390 px: the full-height sheet, over the hourly limit with Contact us (Night, English)"
+    },
+    "Landing390PaperAr.dc.html": {
+      "x": 2820,
+      "y": 4080,
+      "w": 390,
+      "h": 844,
+      "title": "Landing at 390 px: the launcher closed, the mark alone (Paper, Arabic, right to left)"
+    },
+    "Landing390NightAr.dc.html": {
+      "x": 3290,
+      "y": 4080,
+      "w": 390,
+      "h": 844,
+      "title": "Landing at 390 px: the full-height sheet, over the hourly limit with Contact us (Night, Arabic, right to left)"
+    },
+    "StatesWebPaperEn.dc.html": {
+      "x": 0,
+      "y": 5044,
+      "w": 1440,
+      "h": 2540,
+      "title": "States, web: the eight states of the panel at 400 x 700 (Paper, English)"
+    },
+    "StatesWebNightEn.dc.html": {
+      "x": 1520,
+      "y": 5044,
+      "w": 1440,
+      "h": 2540,
+      "title": "States, web: the eight states of the panel at 400 x 700 (Night, English)"
+    },
+    "StatesWebPaperAr.dc.html": {
+      "x": 3040,
+      "y": 5044,
+      "w": 1440,
+      "h": 2540,
+      "title": "States, web: the eight states of the panel at 400 x 700 (Paper, Arabic, right to left)"
+    },
+    "StatesWebNightAr.dc.html": {
+      "x": 4560,
+      "y": 5044,
+      "w": 1440,
+      "h": 2540,
+      "title": "States, web: the eight states of the panel at 400 x 700 (Night, Arabic, right to left)"
+    },
+    "StatesPhonePaperEn.dc.html": {
+      "x": 0,
+      "y": 7704,
+      "w": 1440,
+      "h": 2760,
+      "title": "States, phone app: the seven states in the native sheet, true phones cut by the card edge (Paper, English)"
+    },
+    "StatesPhoneNightEn.dc.html": {
+      "x": 1520,
+      "y": 7704,
+      "w": 1440,
+      "h": 2760,
+      "title": "States, phone app: the seven states in the native sheet, true phones cut by the card edge (Night, English)"
+    },
+    "StatesPhonePaperAr.dc.html": {
+      "x": 3040,
+      "y": 7704,
+      "w": 1440,
+      "h": 2760,
+      "title": "States, phone app: the seven states in the native sheet, true phones cut by the card edge (Paper, Arabic, right to left)"
+    },
+    "StatesPhoneNightAr.dc.html": {
+      "x": 4560,
+      "y": 7704,
+      "w": 1440,
+      "h": 2760,
+      "title": "States, phone app: the seven states in the native sheet, true phones cut by the card edge (Night, Arabic, right to left)"
+    }
+  }
+}

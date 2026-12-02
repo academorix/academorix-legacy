@@ -32,6 +32,7 @@ import { gate } from "../../marketing/functions/gate.function";
 import { exportFiles, jobs } from "../functions/job-ports.function";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { requireEnrolledSecondFactor } from "#lib/step-up";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import {
   audienceNames,
   cleanFilters,
@@ -791,7 +792,10 @@ export const runMarketingJob = api(
 
 export const _jobWorker = new Subscription(marketingJobRequested, "marketing-jobs", {
   handler: async (msg) => {
-    await marketing.runMarketingJob({ jobId: msg.jobId }, { authData: msg.actor });
+    await marketing.runMarketingJob(
+      { jobId: msg.jobId },
+      { authData: readStoredAuthData(msg.actor) },
+    );
   },
   // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
   // worker is resumed below (V2).

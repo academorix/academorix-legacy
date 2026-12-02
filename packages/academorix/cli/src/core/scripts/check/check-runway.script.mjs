@@ -22,7 +22,7 @@
 //
 // R4 to R9 and R12 read a version 1 view of every file (`normalizeUnit`: a version 2 file's `legacy` block and
 // `paths.triggers` from `legacy.triggers`), so both versions are checked the same way. R0, A1 to A6, D1 to D4, E1 to E3,
-// M1, P1, T1 (root file, accounts, regions and data class, needs, image pins, managed services, derived triggers)
+// M1, O1 to O4, P1, T1 (root file, accounts, regions and data class, needs, image pins, managed services, derived triggers)
 // are in packages/academorix/cli/src/core/runway/src/functions/rules.function.mjs and run after these.
 //
 // Exit 1 when there is an error. Nothing is changed or deployed: this only reads files.
@@ -63,6 +63,10 @@ export const RULE_IDS = Array.from({ length: 13 }, (_, i) => `R${i}`).concat([
   "E2",
   "E3",
   "M1",
+  "O1",
+  "O2",
+  "O3",
+  "O4",
   "P1",
   "T1",
   "T2",
@@ -605,7 +609,7 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
         warn("R12", u.file, `paths.triggers "${t}" matches no file; fix or remove it`);
   }
 
-  // R0, A1 to A6, D1 to D4, E1 to E3, M1, P1, T1, T2 (packages/academorix/cli/src/core/runway/src/functions/rules.function.mjs).
+  // R0, A1 to A6, D1 to D4, E1 to E3, M1, O1 to O4, P1, T1, T2 (packages/academorix/cli/src/core/runway/src/functions/rules.function.mjs).
   const more = runRules({ root: abs, units: loaded, rootFile, today });
   errors.push(...more.errors);
   warnings.push(...more.warnings);

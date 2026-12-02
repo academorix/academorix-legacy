@@ -152,6 +152,12 @@ when that can't finish within 24 hours, deletes it. Aggregates are rebuilt by SQ
 over text only. `tracking-store.ts`, `tracking-jobs.ts`, `tracking-rules.ts`, `aggregates.ts`, `search*.ts`,
 `platform-api.ts`, `platform-internal.ts` (the 10-minute tick); worker `worker/tracking/`.
 
+ADR 0080 is accepted (1 Dec 2026) and amended for the AWS target (ADR 0088): the CPU job and the file follow the
+environment's residency profile (Cloud Run and GCS in Doha on GCP; ECS on Fargate and S3 in me-central-1 on AWS). Before
+`14_data_platform` deploys to production: confirm pgvector on the production database (the migration runs
+`CREATE EXTENSION IF NOT EXISTS vector`; staging had 0.8.7 on 30 Nov; a missing extension stops the deploy safely), and
+rebuild the vision CPU and GPU images for the AWS runners before any remote vision job runs there.
+
 ## Skills challenges (AI scope wave 2)
 
 A coach sets a challenge for a team from the sport's catalogue (`skillChallengesFor(sport)` in

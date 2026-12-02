@@ -1,7 +1,7 @@
 import { defineEntity, p } from "@mikro-orm/core";
 
 /*
- * oversight's tables (migrations 1 to 4). Every one is authority-owned under RLS on `authority_id`
+ * oversight's tables (migrations 1 to 5). Every one is authority-owned under RLS on `authority_id`
  * (`app.authority_id`, see authority-context.ts); the store writes through `em.execute` inside
  * `withAuthority`. Register references, office / area ids, sport keys, licence words, dates and
  * counts of academies only: no person and no name.
@@ -155,6 +155,61 @@ export const InspectorDeviceKeyRow = defineEntity({
   },
 });
 
+/**
+ * One approval of a governed write (migration 5, ACA-1539): the action held until its chain approves it.
+ * Ids, references, words of the catalogue and the words the requester wrote (screened for a person); the
+ * payload is the original call's input as the domain handed it over, never applied until approved.
+ * Written by approvals-store.ts through `em.execute`.
+ */
+export const AuthorityApprovalRow = defineEntity({
+  name: "AuthorityApprovalRow",
+  tableName: "authority_approvals",
+  properties: {
+    authorityId: p.text().primary(),
+    id: p.text().primary(),
+    seq: p.bigint("number"),
+    ruleId: p.text(),
+    actionKind: p.text(),
+    actionStep: p.text().nullable(),
+    governs: p.text(),
+    subjectKind: p.text(),
+    subjectId: p.text(),
+    subjectAcademyRef: p.text().nullable(),
+    method: p.text(),
+    payload: p.json(),
+    requestedBy: p.text(),
+    requestedByRole: p.text(),
+    requestedAt: ts(),
+    expiresAt: ts(),
+    requesterNote: p.text().nullable(),
+    state: p.text(),
+    closedAt: ts().nullable(),
+    applicationState: p.text().nullable(),
+    applicationAt: ts().nullable(),
+    applicationReason: p.text().nullable(),
+    withdrawnKey: p.text().nullable(),
+    revision: p.integer(),
+  },
+});
+
+/** One step of an approval's chain (migration 5, ACA-1539): who may fill it, and who decided it and when. */
+export const AuthorityApprovalStepRow = defineEntity({
+  name: "AuthorityApprovalStepRow",
+  tableName: "authority_approval_steps",
+  properties: {
+    authorityId: p.text().primary(),
+    approvalId: p.text().primary(),
+    idx: p.integer().primary(),
+    approverRole: p.text(),
+    state: p.text(),
+    decidedBy: p.text().nullable(),
+    decidedRole: p.text().nullable(),
+    decidedAt: ts().nullable(),
+    reason: p.text().nullable(),
+    decidedKey: p.text().nullable(),
+  },
+});
+
 export const ENTITIES = [
   RegisterAcademyRow,
   FigureCellRow,
@@ -163,4 +218,6 @@ export const ENTITIES = [
   AnswerMediaSettingsRow,
   AnswerRecordingRow,
   InspectorDeviceKeyRow,
+  AuthorityApprovalRow,
+  AuthorityApprovalStepRow,
 ];

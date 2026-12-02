@@ -2532,7 +2532,7 @@
       "unit": "services/platform/ai",
       "product": "platform",
       "entities": 13,
-      "fields": 124
+      "fields": 125
     },
     {
       "service": "platform/audit",
@@ -2631,6 +2631,13 @@
       "product": "studio",
       "entities": 12,
       "fields": 145
+    },
+    {
+      "service": "workforce/payroll",
+      "unit": "services/workforce/payroll",
+      "product": null,
+      "entities": 2,
+      "fields": 37
     }
   ]
 }

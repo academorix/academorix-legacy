@@ -39,7 +39,7 @@ import { useNavigate, useParams } from "react-router";
 import { AiMark } from "@/components/platform/ai-mark";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers";
@@ -208,6 +208,7 @@ function forgetUploadKey(matchId: string, f: File): void {
 
 function UploadPanel({ match: m }: { match: VideoMatchView }) {
   const t = useT();
+  const tn = useTn();
   const upload = useUploadMatchVideo();
   const input = useRef<HTMLInputElement>(null);
   // One key per file selection: "Try again" resumes the same upload instead of starting over.
@@ -321,7 +322,7 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
       ) : null}
       <p className="type-small mt-3 flex items-center gap-1.5 text-muted">
         <ShieldCheck aria-hidden className="size-3.5" />
-        {t("console.video.privacyNote")}
+        {tn("console.video.privacyNote")}
       </p>
     </Panel>
   );

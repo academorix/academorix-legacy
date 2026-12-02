@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { ErrorState, notify } from "@/components/platform";
 import { Panel, RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 /*
  * My profile › The academy website (sites revamp, content contract §4): the staff member's own
@@ -22,6 +22,7 @@ const KEY: SettingKey = "marketing.website.showMe";
 
 export function WebsitePresence() {
   const t = useT();
+  const tn = useTn();
   const settings = useEffectiveSettings("user");
   const save = useSaveSetting();
   // The answer being saved, shown at once; cleared when the write settles (server wins after).
@@ -55,7 +56,7 @@ export function WebsitePresence() {
       ) : (
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col">
-            <Label id={labelId}>{t("console.myProfile.website.showMe")}</Label>
+            <Label id={labelId}>{tn("console.myProfile.website.showMe")}</Label>
             <Description>
               {!entry.editable
                 ? t("console.myProfile.website.locked")

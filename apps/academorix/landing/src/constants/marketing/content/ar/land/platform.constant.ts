@@ -8,11 +8,11 @@ export const STRINGS: Record<string, string> = {
   "Platform overview: one system for the whole academy":
     "نظرة على المنصة: نظام واحد للأكاديمية كلها",
   "Schedule, front desk, enrolment, payments, finance, safety, coaching, the app, websites, marketing, branches, AI and integrations: every capability of Academorix, with its own page.":
-    "الجدول والاستقبال والتسجيل والمدفوعات والمالية والسلامة والتدريب والتطبيق والمواقع والتسويق والفروع والذكاء الاصطناعي والتكاملات: كل إمكانات Academorix، ولكل منها صفحتها.",
+    "الجدول والاستقبال والتسجيل والمدفوعات والمالية والسلامة والتدريب والتطبيق والمواقع والتسويق والفروع والذكاء الاصطناعي والتكاملات: كل إمكانات أكاديموريكس، ولكل منها صفحتها.",
   "Everything one academy needs": "كل ما تحتاجه أكاديمية واحدة",
   "Five tools and a spreadsheet, replaced": "خمس أدوات وجدول بيانات، استبدلناها بنظام واحد",
   "Most academies run on a booking tool, a payments tool, a WhatsApp group and a spreadsheet. Academorix replaces them with one record of every child, coach and payment, in the words of your sport.":
-    "تعمل معظم الأكاديميات بأداة للحجز وأخرى للدفع ومجموعة واتساب وجدول بيانات. يحلّ Academorix مكانها بسجل واحد لكل طفل ومدرّب ودفعة، بمصطلحات رياضتك.",
+    "تعمل معظم الأكاديميات بأداة للحجز وأخرى للدفع ومجموعة واتساب وجدول بيانات. يحلّ أكاديموريكس مكانها بسجل واحد لكل طفل ومدرّب ودفعة، بمصطلحات رياضتك.",
   "Every capability, open any one": "كل الإمكانات، افتح ما تشاء منها",
   "U12 Girls": "فتيات U12",
   "Register taken": "تم تسجيل الحضور",
@@ -417,7 +417,7 @@ export const STRINGS: Record<string, string> = {
     "لا تتوقف خدمات الاستلام والطب والحماية بسبب الفوترة أبداً",
   "Every capability": "كل الإمكانات",
   "Open any one on its own page": "افتح أي إمكانية على صفحتها",
-  "Every part of Academorix, by area.": "كل أجزاء Academorix، حسب المجال.",
+  "Every part of Academorix, by area.": "كل أجزاء أكاديموريكس، حسب المجال.",
   "Filter by area": "تصفية حسب المجال",
 };
 

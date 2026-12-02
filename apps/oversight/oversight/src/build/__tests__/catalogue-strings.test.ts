@@ -201,7 +201,19 @@ describe("the build's names", () => {
 
   it("the vite config routes English's file through that predicate", () => {
     const config = readFileSync(join(APP, "vite.config.ts"), "utf8");
-    assert.match(config, /if \(isEnglishCatalogueFile\(id\)\) return "catalog-en";/);
+    assert.match(config, /name: "catalog-en", test: \(id\) => isEnglishCatalogueFile\(id\)/);
     assert.doesNotMatch(config, /i18n\[\\\\\/\]locales/);
+  });
+
+  it("the vite config makes the first load one file that leaves the strings and the map's worker out (ACA-3049)", () => {
+    const config = readFileSync(join(APP, "vite.config.ts"), "utf8");
+    assert.match(config, /name: "initial",\s+tags: \["\$initial"\],/);
+    // The entry (the page and main.tsx) stays its own chunk, one nothing imports: main.tsx awaits at its top level.
+    assert.match(config, /!ENTRY\.has\(id\)/);
+    assert.match(config, /entryNeverImported\(\),/);
+    // A language's strings keep their own files: the bundle budget tells them from code by name.
+    assert.match(config, /!id\.includes\("virtual:oversight-ns\/"\)/);
+    // The worker is an entry of its own: inside the first load it would download before any map is open.
+    assert.match(config, /!id\.includes\("maplibre-gl-worker"\)/);
   });
 });

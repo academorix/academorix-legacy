@@ -18,9 +18,9 @@ import { join } from "node:path";
 import type { Plugin } from "vite";
 
 import { LANGUAGE_ALT } from "./aria-locales.plugin.ts";
-import { indexCatalog, indexedModule } from "./catalog-index.plugin.ts";
+import { indexCatalog, indexedModule } from "@academorix/i18n/strings/indexed";
 import { dropSameAsSource } from "./catalog-prune.plugin.ts";
-import { trieModule, trieOrder } from "./catalog-trie.plugin.ts";
+import { trieModule, trieOrder } from "@academorix/i18n/strings/trie";
 
 /** A part cut out of the shared catalogue by key prefix, or one stored in its own file per language. */
 type PartSpec =
@@ -111,7 +111,7 @@ export function catalogParts(localesDir: string): Plugin {
       const file = join(localesDir, `${lang}.json`);
       this.addWatchFile(file);
       const strings = catalogPart(readJson(file), part);
-      // A trie of the part's keys, flattened on load: the same object (src/build/catalog-trie.plugin.ts).
+      // A trie of the part's keys, flattened on load: the same object (packages/figentra/i18n/src/core/strings/trie.ts).
       return trieModule(strings);
     },
     transform(code, id) {

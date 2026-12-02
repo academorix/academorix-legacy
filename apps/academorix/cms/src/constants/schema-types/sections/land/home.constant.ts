@@ -519,9 +519,13 @@ export function playerCardFields() {
     str("sport", { required: true, description: "Sport registry key (football, swimming…)." }),
     str("name", { required: true, description: "First name only." }),
     str("photo", {
-      description: 'The consented cut-out photo in /cast ("photo-zayd"). Empty: the character.',
+      description:
+        "Not drawn on public pages (ACA-2814): a card shows the drawn character, never a photo of a child.",
     }),
-    str("character", { description: 'The athlete\'s own drawn character in /cast ("char-zayd").' }),
+    str("character", {
+      description:
+        "The athlete's own drawn 3D character in /cast (\"char-zayd\"). Empty: the sport's pictogram.",
+    }),
     str("sub", { required: true, description: '"against U10 · midfield", "50 m freestyle".' }),
     str("tag", { required: true, description: 'The name plate\'s short tag: "MID".' }),
     str("figure", {

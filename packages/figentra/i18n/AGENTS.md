@@ -71,6 +71,14 @@ here so each app reuses one mechanism:
   for a lazy module; `ensureLanguage` = the language overlay, core first then the rest; `loadEverything`; `complete`) and
   `<StringsGate store namespaces>` (suspends a screen behind the route's skeleton until its part is in).
 - `@academorix/i18n/strings/split` (build, pure): `namespaceIds`, `splitCatalog`, `loadersModule`, `rewriteImports`, `preloadFiles`.
+- `@academorix/i18n/strings/scan` (build, Node: reads the files): the key scan an app's split is decided from (`keyLiterals`,
+  `scanGraph` over the static import graph and the workspace packages' sources, `resolveImport`, `referencedKeys`). The app keeps
+  only its own part: its shell's entry files and its `@/` folder (moved from the console's build folder, ACA-3049).
+- `@academorix/i18n/strings/trie` and `@academorix/i18n/strings/indexed` (build, pure): English shipped as a trie of its keys
+  (`trieModule`, `trieOrder`) and a translation as values in English's key order (`indexCatalog`, `indexedModule`).
+  Build-time only: their `node` export condition is the TypeScript source (Node strips the types), so a Vite config
+  imports them by the package's name before any workspace package has a `dist/`. They import nothing but Node's own
+  modules and must stay erasable TypeScript (no enum, no namespace, no parameter property).
 - The app decides what is core (`shell`) and which route namespace a key belongs to by scanning its own sources, serves
   `virtual:<app>-ns/<ns>-<lang>` modules and wires the plugin (the console: `apps/academorix/console/src/build/catalog-namespaces.plugin.ts`).
 - Rules (ui.md 5g.13): a lazy screen suspends with the standard skeleton until its part loads; no raw key, no shift. The app passes

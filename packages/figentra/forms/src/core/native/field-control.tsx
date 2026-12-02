@@ -36,6 +36,11 @@ export interface NativeFieldSlots {
   date?: (props: NativeFieldSlotProps) => ReactNode;
   scope?: (props: NativeFieldSlotProps) => ReactNode;
   fileRef?: (props: NativeFieldSlotProps) => ReactNode;
+  /**
+   * Draws a field's label or description where the words show (the app marks one shown in the
+   * approved English with its language, ACA-3020). Accessible names keep the plain string.
+   */
+  text?: (text: string, part: "label" | "description") => ReactNode;
 }
 
 /** A plain selectable chip; selection is announced, not only coloured. */
@@ -93,7 +98,11 @@ export function NativeFieldControl({
   className,
 }: NativeFieldControlProps) {
   const invalid = Boolean(error);
-  const help = f.description ? <Description>{f.description}</Description> : null;
+  const show = (s: string, part: "label" | "description"): ReactNode =>
+    slots?.text ? slots.text(s, part) : s;
+  const help = f.description ? (
+    <Description>{show(f.description, "description")}</Description>
+  ) : null;
   const err = error ? <FieldError>{error}</FieldError> : null;
   const Chip = slots?.Chip ?? DefaultChip;
 
@@ -108,7 +117,7 @@ export function NativeFieldControl({
     case "datetime":
       return (
         <TextField className={className} isInvalid={invalid} isRequired={f.required}>
-          <Label>{f.label}</Label>
+          <Label>{show(f.label, "label")}</Label>
           <Input
             value={typeof value === "string" ? value : ""}
             onChangeText={onChange}
@@ -129,7 +138,7 @@ export function NativeFieldControl({
     case "textarea":
       return (
         <TextField className={className} isInvalid={invalid} isRequired={f.required}>
-          <Label>{f.label}</Label>
+          <Label>{show(f.label, "label")}</Label>
           <TextArea
             value={typeof value === "string" ? value : ""}
             onChangeText={onChange}
@@ -147,7 +156,7 @@ export function NativeFieldControl({
       const shown = typeof value === "number" ? String(value / 10 ** exp) : "";
       return (
         <TextField className={className} isInvalid={invalid} isRequired={f.required}>
-          <Label>{f.label}</Label>
+          <Label>{show(f.label, "label")}</Label>
           <Input
             value={shown}
             onChangeText={(t) => {
@@ -169,9 +178,13 @@ export function NativeFieldControl({
         <View className={className}>
           <View className="flex-row items-center justify-between gap-3">
             <View className="flex-1">
-              <Text className="font-body-semibold text-sm text-foreground">{f.label}</Text>
+              <Text className="font-body-semibold text-sm text-foreground">
+                {show(f.label, "label")}
+              </Text>
               {f.description ? (
-                <Text className="font-body text-xs text-muted">{f.description}</Text>
+                <Text className="font-body text-xs text-muted">
+                  {show(f.description, "description")}
+                </Text>
               ) : null}
             </View>
             <Switch
@@ -197,7 +210,9 @@ export function NativeFieldControl({
       return (
         <View className={className ?? "gap-2"}>
           {f.hideLabel ? null : (
-            <Text className="font-body-semibold text-sm text-foreground">{f.label}</Text>
+            <Text className="font-body-semibold text-sm text-foreground">
+              {show(f.label, "label")}
+            </Text>
           )}
           <View
             className="flex-row flex-wrap gap-2"
@@ -221,7 +236,9 @@ export function NativeFieldControl({
       if (slots?.scope) return <>{slots.scope({ field: f, value, error, onChange, onBlur })}</>;
       return (
         <View className={className ?? "gap-2"}>
-          <Text className="font-body-semibold text-sm text-foreground">{f.label}</Text>
+          <Text className="font-body-semibold text-sm text-foreground">
+            {show(f.label, "label")}
+          </Text>
           <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
             {(f.options ?? []).map((o) => (
               <Chip
@@ -239,7 +256,9 @@ export function NativeFieldControl({
       if (slots?.fileRef) return <>{slots.fileRef({ field: f, value, error, onChange, onBlur })}</>;
       return (
         <View className={className ?? "gap-1"}>
-          <Text className="font-body-semibold text-sm text-foreground">{f.label}</Text>
+          <Text className="font-body-semibold text-sm text-foreground">
+            {show(f.label, "label")}
+          </Text>
           <Text className="font-body text-xs text-muted">
             {typeof value === "string" && value ? "A file is on file." : "No file yet."}
           </Text>

@@ -24,7 +24,7 @@ import { Link } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { StatusChip } from "@/components/platform/status";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 
 import { EntityCombobox, EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -257,6 +257,7 @@ function UnmatchedPartyRow({
 
 export function BusinessVerificationRows() {
   const { t } = useI18n();
+  const tn = useTn();
   const me = useMe().data?.user.id;
   const q = useBusinessVerification();
   const open = useOpenBusinessVerification();
@@ -304,7 +305,7 @@ export function BusinessVerificationRows() {
         description={
           c?.status === "verified"
             ? t("console.verification.business.verifiedBody")
-            : t("console.verification.business.notice")
+            : tn("console.verification.business.notice")
         }
         label={t("console.verification.business.title")}
         trailing={
@@ -397,6 +398,7 @@ export function BusinessVerificationRows() {
 
 export function MyVerificationChecks() {
   const { t } = useI18n();
+  const tn = useTn();
   const q = useMyVerificationChecks();
   const launch = useLaunch("person");
   // No active academy (or the service is off): nothing to ask of this person here.
@@ -409,7 +411,7 @@ export function MyVerificationChecks() {
         </span>
         <div className="min-w-0">
           <h2 className="font-semibold">{t("console.verification.mine.title")}</h2>
-          <p className="type-small text-muted">{t("console.verification.mine.notice")}</p>
+          <p className="type-small text-muted">{tn("console.verification.mine.notice")}</p>
         </div>
       </div>
       {q.isPending ? (

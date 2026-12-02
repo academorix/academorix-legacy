@@ -708,26 +708,27 @@ function assistant({ n }: FormationInput, r: () => number, focusY: number): Form
  * slanted marks (positions only, never a picture of a player).
  */
 export const TRACKS: readonly (readonly [number, number])[][] = [
+  // From the players of the frame (scenes.tsx `PLAYERS` b1, b3, b5) across the open pitch.
   [
-    [0.18, 0.86],
-    [0.3, 0.72],
-    [0.46, 0.66],
-    [0.6, 0.7],
-    [0.72, 0.58],
+    [0.18, 0.58],
+    [0.24, 0.64],
+    [0.32, 0.68],
+    [0.4, 0.66],
+    [0.46, 0.6],
   ],
   [
-    [0.52, 0.94],
-    [0.48, 0.8],
-    [0.52, 0.62],
-    [0.62, 0.5],
-    [0.66, 0.36],
+    [0.27, 0.55],
+    [0.29, 0.62],
+    [0.33, 0.7],
+    [0.38, 0.78],
+    [0.36, 0.88],
   ],
   [
-    [0.9, 0.9],
-    [0.84, 0.74],
-    [0.74, 0.64],
-    [0.7, 0.48],
-    [0.78, 0.34],
+    [0.44, 0.56],
+    [0.5, 0.6],
+    [0.53, 0.66],
+    [0.5, 0.73],
+    [0.44, 0.8],
   ],
 ];
 

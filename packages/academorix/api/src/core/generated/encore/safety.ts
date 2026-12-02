@@ -93,12 +93,14 @@ export namespace safety {
             this.savePickupPerson = this.savePickupPerson.bind(this)
             this.savePickupPolicy = this.savePickupPolicy.bind(this)
             this.saveRatioRules = this.saveRatioRules.bind(this)
+            this.saveStaffStanding = this.saveStaffStanding.bind(this)
             this.sendEmergencyBroadcast = this.sendEmergencyBroadcast.bind(this)
             this.sessionSafety = this.sessionSafety.bind(this)
             this.sessionTracker = this.sessionTracker.bind(this)
             this.setConsent = this.setConsent.bind(this)
             this.setTrainingTarget = this.setTrainingTarget.bind(this)
             this.signOffIncident = this.signOffIncident.bind(this)
+            this.staffStanding = this.staffStanding.bind(this)
             this.trainingHoursBoard = this.trainingHoursBoard.bind(this)
             this.updateSafeguardingCase = this.updateSafeguardingCase.bind(this)
             this.verifyPickup = this.verifyPickup.bind(this)
@@ -786,7 +788,9 @@ export namespace safety {
          * incident) when it was opened for one child and not from a session: first name, last initial,
          * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
          * and an incident report are open to them whenever), owners, admins and any other role with
-         * attendance.take on one of the child's teams, the DSL rota, or the child's guardians.
+         * attendance.take on one of the child's teams, a safeguarding lead who covers the child's node
+         * (ACA-3101: a branch lead only their branch's children, a root lead every child; the shared lead
+         * rule over the caller's session grants), or the child's guardians.
          * Anyone else, another academy and an unknown id get the same not_found. The team is the
          * caller's own team with the child where there is one, else the child's first team by name.
          * Safety read (it works while an academy is suspended, where people's profile does not).
@@ -923,6 +927,26 @@ export namespace safety {
             return await resp.json() as SafetySettingsWire
         }
 
+        /**
+         * `PUT /safety/staff/:staffId/standing`: record a volunteer and / or an under 18.
+         */
+        public async saveStaffStanding(staffId: string, params: SaveStandingRequest): Promise<StaffStandingWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                dateOfBirth: params.dateOfBirth,
+                volunteer:   params.volunteer,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/staff/${encodeURIComponent(staffId)}/standing`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffStandingWire
+        }
+
         public async sendEmergencyBroadcast(params: {
     idempotencyKey: string
     kind: string
@@ -1028,6 +1052,15 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/safety/incidents/${encodeURIComponent(incidentId)}/sign-off`, JSON.stringify(body), {headers})
             return await resp.json() as IncidentWire
+        }
+
+        /**
+         * `GET /safety/staff/:staffId/standing`: the recorded standing (safety.manage).
+         */
+        public async staffStanding(staffId: string): Promise<StaffStandingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/staff/${encodeURIComponent(staffId)}/standing`)
+            return await resp.json() as StaffStandingWire
         }
 
         public async trainingHoursBoard(): Promise<TrainingBoardWire> {
@@ -1216,12 +1249,45 @@ export namespace safety {
         days: number[] | null
     }
 
+    export interface SaveStandingRequest {
+        idempotencyKey: string
+        volunteer: boolean
+        /**
+         * `YYYY-MM-DD`, or null for an adult. Used once to work out the 18th birthday; never kept.
+         */
+        dateOfBirth: string | null
+    }
+
     export interface SetTrainingTargetRequest {
         idempotencyKey: string
         /**
          * Whole minutes, 0 to 60,000; null for no target.
          */
         minutesRequired: number | null
+    }
+
+    export interface StaffStandingWire {
+        staffId: string
+        volunteer: boolean
+        /**
+         * Under 18 today.
+         */
+        under18: boolean
+
+        /**
+         * The day they turn 18 while that is ahead; null for an adult. Never the date of birth.
+         */
+        adultOn: string | null
+
+        /**
+         * May be the adult in charge of a session (18 or over and not a volunteer).
+         */
+        canLead: boolean
+
+        /**
+         * Recorded by the academy (false = no record: an adult employee).
+         */
+        recorded: boolean
     }
 
     export interface TrainingBoardWire {

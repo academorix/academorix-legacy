@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Source guards for eight console fixes that lived only inside components (console follow-ups finance 155,
+ * Source guards for nine console fixes that lived only inside components (console follow-ups finance 155,
  * commerce 171 / 175 / 176 / 182 / 187 / 189, safety 140). Each test reads the component text and fails when
  * the fix is removed or the broken pattern comes back. The pure rules these fixes use have their own model tests.
  *
@@ -95,6 +95,25 @@ describe("commerce 187 / 189: the exceptions confirm prints no browser-summed in
   test("the panel total is labelled as before VAT", () => {
     const panel = between(src, "function KindSummary(", "/** One sentence per row");
     assert.match(panel, /holdsAmountBeforeVat/);
+  });
+});
+
+describe("CM-7 / lead N6: the extras row actions follow the server's answer", () => {
+  const src = read("commerce/exceptions-view.tsx");
+  const actions = between(src, 'id: "actions"', "getRowId");
+  test("Set price is drawn only when the server says canDecide", () => {
+    assert.match(actions, /x\.amount \|\| !canDecide \? null :/);
+    assert.match(src, /priceFor && canDecide \? <PriceForm/);
+  });
+  test("Adjust is drawn only when the server says canResolve", () => {
+    assert.match(actions, /\{canResolve \? \(/);
+    assert.match(src, /adjustFor && canResolve \? <AdjustForm/);
+  });
+  test("no row action is drawn unconditionally", () => {
+    assert.doesNotMatch(
+      actions,
+      /\n\s+<Button size="sm" variant="ghost" onPress=\{\(\) => setAdjustFor/,
+    );
   });
 });
 

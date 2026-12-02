@@ -270,8 +270,6 @@ export const STRINGS: Record<string, string> = {
   "Every answer shows where it came from": "Каждый ответ показывает, откуда он взят",
   "Anything it would send or change is a draft you confirm":
     "Всё, что он отправит или изменит, остаётся черновиком, который подтверждаете вы",
-  "Only for a child whose guardian said yes, never for athletes under 18":
-    "Только для ребёнка, чей родитель сказал да, и никогда для спортсменов младше 18 лет",
   "Where your data lives": "Где хранятся ваши данные",
   "AI processing only": "Только обработка ИИ",
   "Visit the Trust centre map": "Открыть карту Центра доверия",

@@ -31,6 +31,9 @@ import type {
   SolutionDoc,
 } from "../../schema";
 import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
+import { AI_PROCESSING } from "../../ai-processing.constant";
+
+const AI_EN = AI_PROCESSING.en;
 
 /* ─── Shared words and actions ──────────────────────────────────────────────────────────── */
 
@@ -1827,7 +1830,7 @@ const FAMILIES: SolutionDoc = {
         },
         {
           q: "Where is our data kept?",
-          a: "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.",
+          a: `Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Your child's data goes to AI only with your consent.`,
         },
       ],
     },
@@ -2237,7 +2240,7 @@ const ATHLETES: SolutionDoc = {
             {
               text: "Medical details open only to the people who need them, and every look is logged",
             },
-            { text: "Export your data or delete your account" },
+            { text: "Export your data, or delete your account and have it erased within 30 days" },
           ],
         },
       ],
@@ -2596,7 +2599,7 @@ const SCHOOLS: SolutionDoc = {
         },
         {
           q: "Where is pupil data stored?",
-          a: "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.",
+          a: `Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where}`,
         },
         {
           q: "Do you hold any certifications?",

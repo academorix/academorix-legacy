@@ -5,7 +5,7 @@
 -- pricing-catalogue.ts) an academy has, from when, and how it got them. One row per stretch: a
 -- running add-on has `ended_at` NULL or still ahead (at most one per add-on); ending it stamps
 -- `ended_at`, and a later start is a new row, so "active since" is always the running stretch's
--- start. Ids, a source word and times only. The app gate (`services/platform/service-kit/app-gate.ts`,
+-- start. Ids, a source word and times only. The app gate (`services/lib/app-gate.ts`,
 -- `sourcesFromHoldings`) reads it for its purchase, trial and operator-grant seams.
 --   add_on        the catalogue id (`own_domain`, `branded_app`, …)
 --   source        purchase (bought in Apps) | operator (a Platform Operator's grant, audited) |

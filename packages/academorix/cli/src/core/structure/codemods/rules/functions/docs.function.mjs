@@ -18,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isFrozenRecordPath } from "../../../functions/migration-record.function.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../../../../../../../../..");
@@ -78,7 +79,7 @@ export function pinned() {
 /** True for a file the string pass leaves alone. */
 export function skipFile(f) {
   if (f === "pnpm-lock.yaml") return true; // regenerated, never edited
-  if (/(^|\/)migrations\//.test(f)) return true; // applied history
+  if (/(^|\/)migrations\//.test(f) || isFrozenRecordPath(f)) return true; // applied history, legal records
   if (pinned().has(f)) return true; // an approved text, hash-pinned
   if (f.startsWith("tools/scripts/codemods/")) return true; // plans, rules and their tests name the old paths on purpose
   if (f.startsWith(".agents/skills/")) return true; // third-party skill texts

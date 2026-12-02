@@ -1677,8 +1677,8 @@ export const STRINGS: Record<string, string> = {
   "Showcase studio price by plan, in {{currency}} a month":
     "Цена студии витрины по тарифам, в {{currency}} в месяц",
   "Can it use any photo of a child?": "Может ли она использовать любое фото ребёнка?",
-  "No. It will only use a photo a guardian has agreed to share. With no photo consent on file, no figure is made.":
-    "Нет. Она будет использовать только фото, которым родитель согласился поделиться. Без согласия на фото фигура не создаётся.",
+  "No. It only uses a photo a guardian has agreed to share. With no photo consent on file, no figure is made.":
+    "Нет. Она использует только фото, которым родитель согласился поделиться. Без согласия на фото фигура не создаётся.",
   "Is the figure a lifelike picture?": "Фигура похожа на реальное фото?",
   "No. It is a stylised figure. If the avatar provider sends back anything lifelike, it is refused and deleted.":
     "Нет. Это стилизованная фигура. Если провайдер аватаров вернёт что-то фотореалистичное, это отклоняется и удаляется.",
@@ -1697,11 +1697,9 @@ export const STRINGS: Record<string, string> = {
   "Training top": "Тренировочная футболка",
   "Member price": "Цена для участников",
   "Kit bag": "Сумка для формы",
-  "AED 140.00": "AED 140.00",
 
   "One size": "Один размер",
   "Water bottle, 750 ml": "Бутылка для воды, 750 мл",
-  "AED 35.00": "AED 35.00",
   "Same price for everyone": "Одна цена для всех",
   "Add to basket": "В корзину",
   "In basket": "В корзине",

@@ -1563,7 +1563,7 @@ export const WORDS: readonly AddOnWords[] = [
     questions: [
       {
         q: "Can it use any photo of a child?",
-        a: "No. It will only use a photo a guardian has agreed to share. With no photo consent on file, no figure is made.",
+        a: "No. It only uses a photo a guardian has agreed to share. With no photo consent on file, no figure is made.",
       },
       {
         q: "Is the figure a lifelike picture?",

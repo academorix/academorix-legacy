@@ -1870,8 +1870,9 @@ catalogue's. An add-on no plan prices (a contract on every plan) has no page, as
 11. **The side column** under the price card: **Price by plan** (each plan's line from the price book: the price
     line, "Included", "Free to connect", "Agreed in your contract" for a contract (never an amount), or "Not on this
     plan"; the chosen plan's row on the soft accent; the app's own line under the title; "From the price book, in
-    AED, no VAT charged."), **Works with** (the partners with their marks, or the app's own words and "No partner
-    account to connect."), **Who processes its data** (each outside service of the catalogue's `processing` and where
+    AED, excluding VAT." per the owner's VAT ruling of 29 Nov 2026), **Works with** (the partners with their marks,
+    or the app's own words and "No partner account to connect."), **Who processes its data** (each outside service
+    of the catalogue's `processing` and where
     it processes, `ProcessorWhere` said in words; "Not confirmed yet" stays so), and **Before you add it** (the app's
     requirements with icons, then who may add it from the catalogue's permission and, when priced and paid apps can
     be charged, the invoice line).

@@ -34,7 +34,7 @@ import {
   type ExpenseProblem,
 } from "@/src/components/staff/expense-new-model";
 import { afterOutcome, attemptFor, outcomeOfError } from "@/src/components/shop/checkout-attempt";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { Rise } from "@/src/components/ui/rise";
@@ -447,7 +447,8 @@ function ClaimForm({ setup, staffId }: { setup: Setup; staffId: string }) {
       ) : null}
 
       <View className="gap-2">
-        <Button
+        <BusyButton
+          busy={pending}
           testID="expenseNew.submit"
           size="lg"
           isDisabled={!ready}
@@ -455,7 +456,6 @@ function ClaimForm({ setup, staffId }: { setup: Setup; staffId: string }) {
           accessibilityLabel={t("mobile.staff.expenseNew.submit")}
           accessibilityHint={first && online ? problemText : undefined}
         >
-          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {sending === "upload"
               ? t("mobile.staff.expenseNew.uploading")
@@ -463,7 +463,7 @@ function ClaimForm({ setup, staffId }: { setup: Setup; staffId: string }) {
                 ? t("mobile.staff.expenseNew.sending")
                 : t("mobile.staff.expenseNew.submit")}
           </Button.Label>
-        </Button>
+        </BusyButton>
         {first && !pending ? (
           <Text testID="expenseNew.why" className="text-center font-body text-sm text-muted">
             {problemText}

@@ -9,7 +9,7 @@ import { copyLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import { fill } from "@/src/constants/marketing/copy.constant";
 import { priceText } from "@/src/constants/marketing/prices/money.constant";
 
-import { ogAddOnFrame } from "./addon-frame";
+import { ogAddOnFrame } from "./addon-frame.function";
 import { Words } from "./text.function";
 import { OG_COLORS, OG_PAPER } from "./tokens.function";
 import { OG_FRAME_WORDS, type Tone } from "./words.function";

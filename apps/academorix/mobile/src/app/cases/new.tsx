@@ -8,7 +8,7 @@ import { Text, View } from "react-native";
 import { useToast } from "@/src/functions/toast.function";
 import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { SearchableSelect } from "@/src/components/ui/searchable-select";
 import { Title } from "@/src/components/ui/typography";
@@ -156,18 +156,18 @@ export default function NewCase() {
 
       {submitted && problem ? <FormError>{problem}</FormError> : null}
 
-      <Button
+      <BusyButton
+        busy={open.isPending}
         testID="caseNew.send"
         size="lg"
         isDisabled={open.isPending}
         onPress={() => void submit()}
         accessibilityLabel={t("mobile.cases.new.send")}
       >
-        {open.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {open.isPending ? t("mobile.cases.detail.sending") : t("mobile.cases.new.send")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </FormScreen>
   );
 }

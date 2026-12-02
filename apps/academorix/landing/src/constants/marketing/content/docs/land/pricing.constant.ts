@@ -57,7 +57,7 @@ import {
 import {
   isAddOnNotConfigured,
   isChannelNotConfigured,
-} from "../../../../../functions/marketing/production-config";
+} from "../../../../../functions/marketing/production-config.function";
 import { CURRENCY, amount as amountTok, price as priceTok } from "../../../prices/tokens.constant";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type {
@@ -69,7 +69,7 @@ import type {
   PricingPlan,
   ShipStatus,
 } from "../../schema";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 import { NOT_ON_SALE } from "./addons-prices.constant";
 
 /* ------------------------------------------------------------------------ prices and limits */

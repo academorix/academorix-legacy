@@ -16,7 +16,7 @@
  */
 import { ACADEMY_PLANS, ADD_ONS } from "../../../../../functions/marketing/plan-facts.function";
 
-import { planValue } from "../../../prices/plan-tokens";
+import { planValue } from "../../../prices/plan-tokens.constant";
 import { price } from "../../../prices/tokens.constant";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";

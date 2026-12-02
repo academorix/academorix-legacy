@@ -7,7 +7,7 @@ import { useState } from "react";
 import { AccessibilityInfo, ScrollView, Text, View } from "react-native";
 
 import { useReadableContentStyle } from "@/src/components/ui/adaptive";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Rise } from "@/src/components/ui/rise";
 import { SuccessTick } from "@/src/components/ui/success-tick";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
@@ -138,20 +138,20 @@ export default function ForgotPassword() {
         </Rise>
 
         <Rise index={2}>
-          <Button
+          <BusyButton
+            busy={request.isPending}
             size="lg"
             testID="forgotPassword.submit"
             isDisabled={!email.trim() || request.isPending}
             onPress={() => void submit()}
             accessibilityLabel={t("mobile.forgotPassword.submit")}
           >
-            {request.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {request.isPending
                 ? t("mobile.forgotPassword.sending")
                 : t("mobile.forgotPassword.submit")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         </Rise>
       </ScrollView>
     </View>

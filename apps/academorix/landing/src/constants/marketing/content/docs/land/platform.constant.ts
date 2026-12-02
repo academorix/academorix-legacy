@@ -32,7 +32,7 @@ import type {
   ProductShot,
 } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 
 /* ------------------------------------------------------------------------------- /product */
 

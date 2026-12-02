@@ -19,7 +19,7 @@
  *     `withPriceTokens` fills. The plan cards are replaced even when the
  *     endpoint does not answer (from the price book in code): a price typed into the dataset never
  *     reaches the page, and a currency the book does not author is left out, so the page shows
- *     AED until that market has its own prices (ACA-2366, `lib/marketing/prices/plans.ts`).
+ *     AED until that market has its own prices (ACA-2366, `src/constants/marketing/prices/plans.constant.ts`).
  *
  * Amounts are integer minor units. The wire's `formatted` strings are per language ("AED 449.00",
  * Arabic digits in Arabic); the site prints prices in one way on every language (code + Latin digits,
@@ -44,7 +44,7 @@ import {
   resolvePlanValues,
   resolvePrices,
 } from "@/src/constants/marketing/prices";
-import { planPrices, withBookPlanPrices } from "@/src/constants/marketing/prices/plans";
+import { planPrices, withBookPlanPrices } from "@/src/constants/marketing/prices/plans.constant";
 
 import { readCatalogue } from "../../functions/website/client.function";
 
@@ -224,7 +224,7 @@ const reportedTokens = new Set<string>();
 
 /**
  * `doc` with its price TOKENS filled (`src/constants/marketing/prices/tokens.constant.ts`), then its
- * plan-value tokens (`src/constants/marketing/prices/plan-tokens.ts`): from the catalogue when the
+ * plan-value tokens (`src/constants/marketing/prices/plan-tokens.constant.ts`): from the catalogue when the
  * endpoint answers, from the price book in code when it does not, in the currency a server render of
  * `locale` opens in (the visitor's own choice, cookie or country, replaces it on the client, as for
  * the plan cards). Run after translation: a dictionary entry carries the same token as its English

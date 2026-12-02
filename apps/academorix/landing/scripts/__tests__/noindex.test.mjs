@@ -32,7 +32,7 @@ const { match } = requireFromNext("next/dist/compiled/path-to-regexp");
 const { LOCALES, localePath } = await import("../../src/functions/i18n/locale.function.ts");
 const { docIndexing } = await import("../../src/functions/marketing/indexing.function.ts");
 const { TOKEN_ROUTES, isTokenPath } =
-  await import("../../src/functions/marketing/sitemap-rules.ts");
+  await import("../../src/functions/marketing/sitemap-rules.function.ts");
 const { listedPaths, pageDocs, shelfHubs } = await import("../sitemap-snapshot.mjs");
 
 const config = (await import(pathToFileURL(join(WEB, "next.config.mjs")).href)).default;
@@ -229,8 +229,14 @@ describe("marketing pages are not noindex", () => {
       ["src/components/pay/pay-route.tsx", "token page: the pay link"],
       ["src/components/share/share-route.tsx", "token page: the share link"],
       // ACA-2952 (v2 found them missing): the account deletion link and the live score link.
-      ["components/account-deletion/confirm-route.tsx", "token page: the account deletion link"],
-      ["components/scoreboard/scoreboard-route.tsx", "token page: the live score link"],
+      [
+        "src/components/account-deletion/confirm-route/confirm-route.tsx",
+        "token page: the account deletion link",
+      ],
+      [
+        "src/components/scoreboard/scoreboard-route/scoreboard-route.tsx",
+        "token page: the live score link",
+      ],
       [
         "src/components/land/routes/facts-route.tsx",
         "the facts page in a language whose headings are a draft",

@@ -37,7 +37,7 @@ import type {
   SportTheme,
   TerminologyRow,
 } from "../../schema";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 
 /* ------------------------------------------------------------------ counts from the registry */
 

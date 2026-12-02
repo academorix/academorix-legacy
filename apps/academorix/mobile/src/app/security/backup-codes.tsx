@@ -10,7 +10,7 @@ import { toastSuccess } from "@/src/components/commerce/feedback";
 import { BackupCodes } from "@/src/components/security/backup-codes";
 import { RequirementNotice } from "@/src/components/security/requirement-notice";
 import { SecurityRow } from "@/src/components/security/security-row";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Notice } from "@/src/components/ui/notice";
 import { Pill } from "@/src/components/ui/pill";
 import { Screen } from "@/src/components/ui/screen";
@@ -122,7 +122,8 @@ export default function BackupCodesScreen() {
         </Notice>
       ) : null}
       {view.hasFactor ? (
-        <Button
+        <BusyButton
+          busy={busy}
           size="lg"
           variant={view.low ? "primary" : "secondary"}
           testID="backupCodes.makeNew"
@@ -130,11 +131,10 @@ export default function BackupCodesScreen() {
           isDisabled={busy}
           onPress={confirmNew}
         >
-          {busy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {t("auth.security.makeNewCodes")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : null}
     </Screen>
   );

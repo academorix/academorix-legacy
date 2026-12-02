@@ -27,7 +27,7 @@ import {
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, PageDoc } from "../../schema";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 
 /** The offer's default terms for the few words no component fills (meta description, alt text). */
 const OFFER = FOUNDING_OFFER_DEFAULTS;

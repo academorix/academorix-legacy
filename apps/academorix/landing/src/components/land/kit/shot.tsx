@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { ProductShot, ShipStatus } from "@/src/constants/marketing/content";
 import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
-import { frameTheme } from "@/src/functions/marketing/frame-theme";
+import { frameTheme } from "@/src/functions/marketing/frame-theme.function";
 import { SHOT_THEMES } from "@/src/functions/marketing/shot-themes.function";
 
 import { Cap, Status } from "./base";

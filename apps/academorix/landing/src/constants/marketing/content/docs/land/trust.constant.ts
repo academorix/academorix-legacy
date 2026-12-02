@@ -22,7 +22,7 @@ import {
 } from "../../../../../functions/marketing/site.function";
 import { price } from "../../../prices/tokens.constant";
 import type { AnyDoc, PageDoc } from "../../schema";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;

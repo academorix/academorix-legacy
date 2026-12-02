@@ -2,14 +2,14 @@ import { useActOnNotification, useMarkNotifications } from "@academorix/api/reac
 import type { InlineActionKind, Notification } from "@academorix/domain";
 import * as Haptics from "@/src/functions/haptics.function";
 import { router, type Href } from "expo-router";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
 import { SwipeableRow } from "heroui-native-pro";
 import { Lock } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { programmeTone } from "@/src/components/brand/programme-tone";
 import { Pill } from "@/src/components/ui/pill";
@@ -247,7 +247,8 @@ export function NotificationRow({
                   <View className="gap-2">
                     <View className="flex-row flex-wrap gap-2">
                       {n.actions.map((a, i) => (
-                        <Button
+                        <BusyButton
+                          busy={act.isPending && act.variables?.action === a.kind}
                           key={a.kind}
                           testID={`notifications.action.${a.kind}.${n.id}`}
                           size="sm"
@@ -257,15 +258,8 @@ export function NotificationRow({
                           accessibilityLabel={`${a.label}: ${title}`}
                           className="min-h-11"
                         >
-                          {act.isPending && act.variables?.action === a.kind ? (
-                            i === 0 ? (
-                              <ButtonSpinner />
-                            ) : (
-                              <Spinner size="sm" />
-                            )
-                          ) : null}
                           <Button.Label className="font-body-semibold">{a.label}</Button.Label>
-                        </Button>
+                        </BusyButton>
                       ))}
                     </View>
                     {!online && n.actions.some((a) => a.kind !== "pay") ? (

@@ -18,7 +18,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/src/functions/toast.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { ViewSegment } from "@/src/components/ui/view-segment";
 import { ListSkeleton } from "@/src/components/ui/screen";
@@ -537,19 +537,19 @@ function Steps({
             <Icon as={ChevronRight} mirror size={16} color="accent-foreground" />
           </Button>
         ) : (
-          <Button
+          <BusyButton
+            busy={create.isPending}
             testID="goalForm.submit"
             isDisabled={create.isPending}
             onPress={submit}
             className="flex-1"
           >
-            {create.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {options.startsAs === "active"
                 ? t("mobile.goals.form.submitCreate")
                 : t("mobile.goals.form.submitPropose")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         )}
       </View>
     </View>

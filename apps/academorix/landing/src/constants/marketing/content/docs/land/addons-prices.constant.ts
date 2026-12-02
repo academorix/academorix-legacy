@@ -23,13 +23,13 @@ import {
   type AddOnId,
 } from "../../../../../functions/marketing/plan-facts.function";
 
-import { planValue } from "../../../prices/plan-tokens";
+import { planValue } from "../../../prices/plan-tokens.constant";
 import { NOT_ON_SALE_TEXT } from "../../../prices/book.constant";
 import {
   PRODUCTION_ADD_ON_CONFIG,
   isAddOnNotConfigured,
   type AddOnEnvConfig,
-} from "../../../../../functions/marketing/production-config";
+} from "../../../../../functions/marketing/production-config.function";
 import { CURRENCY, price } from "../../../prices/tokens.constant";
 import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";
 
@@ -122,7 +122,7 @@ const comingId = (slug: AddOnSlug): AddOnId | null => {
 
 /**
  * Add-on pages the price book sells but production cannot run yet, because their production
- * configuration is not set (`lib/marketing/production-config.ts`, ACA-2971): Own WhatsApp number.
+ * configuration is not set (`src/functions/marketing/production-config.function.ts`, ACA-2971): Own WhatsApp number.
  * The site shows them as Coming whatever an Ops record says, and they stay listed with their price.
  */
 export const NOT_CONFIGURED_SLUGS: readonly AddOnSlug[] = ADDON_SLUGS.filter((s) =>

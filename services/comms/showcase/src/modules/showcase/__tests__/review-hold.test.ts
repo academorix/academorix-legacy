@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, pgArrayLiteral, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -50,7 +50,7 @@ const remaining = (tenantId: string, ids: readonly string[]) =>
   withTenant(orm, { tenantID: tenantId }, async (em) => {
     const rows = await em.execute<{ id: string }[]>(
       `SELECT id::text AS id FROM outputs WHERE id = ANY(?::uuid[])`,
-      [ids],
+      [pgArrayLiteral(ids)],
     );
     return rows.map((r) => r.id).sort();
   });

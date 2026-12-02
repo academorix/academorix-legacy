@@ -28,6 +28,13 @@ export const commands = [
     load: () => import("./agents/sync.command.mjs"),
   },
   {
+    group: "gen",
+    name: "edge",
+    summary:
+      "generate .generated/edge/ (host table, routes, bindings, attach plan) from the units' runway.yaml edge: blocks; --check fails on drift or a hand edit (ADR 0084 section 9)",
+    load: () => import("./gen/edge.command.mjs"),
+  },
+  {
     group: "check",
     name: "migration-order",
     summary:
@@ -159,6 +166,13 @@ export const commands = [
     summary:
       "fail on a root package.json script that is not a standard entry point (repo tasks are CLI commands)",
     load: () => import("./check/root-scripts.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "package-exports",
+    summary:
+      "fail when a package.json exports target is missing (source file) or built by no tsdown entry (dist target), ACA-2958",
+    load: () => import("./check/package-exports.command.mjs"),
   },
   {
     group: "meta",

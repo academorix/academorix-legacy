@@ -1,8 +1,9 @@
 import type { McpCard, McpCardKind } from "@academorix/domain/ai-mcp-cards";
-import { Heading, Surface, Text } from "@stackra/ui/react";
+import { Surface } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { EMPTY_CONTEXT, startBridge, type BridgePort, type CardState } from "./bridge";
+import { Heading, Text } from "./card-parts";
 import { cardI18n, type CardCatalogues, type CardI18n } from "./card-words";
 
 /*
@@ -107,7 +108,7 @@ export function CardShell<K extends McpCardKind>({
   const card = cardOfKind(state, kind);
   return (
     <main ref={root} aria-label={i18n.t("ai.mcpCard.source")} className="p-1">
-      <Surface className="grid gap-3 rounded-[var(--radius-container)] border border-separator p-4">
+      <Surface className="grid gap-3 rounded-[var(--radius-surface)] border border-separator p-4">
         {card ? (
           <Body i18n={i18n} card={card} />
         ) : (

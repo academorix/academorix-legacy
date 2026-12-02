@@ -74,7 +74,7 @@ parity, so they move in R1 too.
 | Lockup (rail head, the way back to the console) | already `@academorix/web-ui` `Wordmark` | none | none |
 | Rail primitives: rail parts, tip, open and flyout models (`Rail`, `RailCore` on the boards) | `components/platform/shell/rail/` (`rail-parts.tsx`, `rail-tip.tsx`, `rail-model.ts`, `rail-open-model.ts`, `rail-flyout-model.ts`) | `@academorix/web-ui` (`src/rail/`) | The rail's data (`nav.ts`, `lib/access`, `console-session`) stays per app. Venue's rail lists console items as full-document links. R1 confirms the split file by file. |
 | Scope switcher in the rail head | `components/dashboard/workspace/workspace-switcher` via `rail/rail-head.tsx` | compare in R1: share the switcher, or a Venue switcher over `@academorix/tenancy` (`useActiveScope`, `useScopeLabel`) | Never hard-code a level word or scope id (AGENTS rule 10). |
-| `@stackra/ui` theme bridge | `apps/academorix/console/src/styles/stackra-bridge.css` | a shared stylesheet (proposed `@academorix/theming`), imported by both apps | ADR 0071: never Stackra's own theme; the bridge test follows the file. |
+| `@stackra/ui` theme bridge | removed (ACA-2863): the console has no `@stackra/*` dependency, so nothing reads Stackra's tokens | none | ADR 0052 decisions 2 and 3: copy, don't depend. |
 
 ## 3. Not moved
 
@@ -164,7 +164,6 @@ wiring is R4. The pieces §2 left for later, and the few the shell needed that n
 | Piece | Now |
 | --- | --- |
 | Rail primitives: count chip and pip, pin action, icon tooltip (the key cap comes in as a node), the open-groups and folded-flyout models, the count types | `@academorix/web-ui/rail` (`src/core/rail/`); `rail-model.ts` keeps what counts which page |
-| `@stackra/ui` theme bridge | `@academorix/theming/stackra-bridge.css`; the console's `styles.css` and the MCP cards import it from there |
 | The app base both apps draw with (corner roles, brand colours, collapse motion, `type-*` roles, bidi rules) | `@academorix/theming/app-base.css`; Venue imports it. The console still carries its own copy until its ratchet and typography tests read the import instead |
 | Boot splash, full-page `StatePage` | `@academorix/web-ui` (root export), `@academorix/web-ui/states` |
 | The one code field (the lock screen needs it) | `@academorix/web-ui/code-field` |

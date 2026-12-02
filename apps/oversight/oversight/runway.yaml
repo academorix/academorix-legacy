@@ -49,6 +49,21 @@ environments:
     data: none
     approval: none
 
+# What the edge Worker needs from this unit (ADR 0084 section 9, ACA-3024). Literals only. `pnpm academorix gen edge` turns every unit's block into .generated/edge/; the edge's tables are never hand-written once an environment is switched.
+edge:
+  app: oversight
+  maintenance: switch
+  staging:
+    # No staging Worker yet (this unit has no staging environment): the host stays in the table, has no
+    # binding and answers the branded 404 until the Worker is deployed. Bringing it back is one change here.
+    hosts:
+      exact: [oversight-staging.academorix.com]
+    routes:
+      - { pattern: "oversight-staging.academorix.com/*", fallback: custom_domain, expect: below-500, state: declared }
+  production:
+    # "Beta, by invitation": no production Worker, so its hosts answer the branded 404, never the console's catch-all.
+    reserved: [oversight.academorix.com, oversight-demo.academorix.com, oversight-staging.academorix.com]
+
 secrets:
   runtime: [EDGE_WORKER_SHARED_SECRET]
   manual: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID]

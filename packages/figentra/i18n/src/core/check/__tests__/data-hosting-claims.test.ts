@@ -37,10 +37,25 @@ const LOCALES_DIR = join(ROOT, "packages/figentra/i18n/assets/lang");
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
-const catalogue = (code: string): Record<string, unknown> => {
-  const v: unknown = JSON.parse(readFileSync(join(LOCALES_DIR, `${code}.json`), "utf8"));
-  if (!isRecord(v)) throw new Error(`${code}.json is not a catalogue`);
+const readCatalogue = (file: string): Record<string, unknown> => {
+  const v: unknown = JSON.parse(readFileSync(join(LOCALES_DIR, file), "utf8"));
+  if (!isRecord(v)) throw new Error(`${file} is not a catalogue`);
   return v;
+};
+/**
+ * What ships for one language: the flat catalogue `assets/lang/<code>.json` plus every module
+ * namespace moved out of it (ACA-3070: `assets/lang/<code>/<namespace>.json`, keys fully dotted),
+ * so a hosting text that moved into a namespace is still read (ACA-3124).
+ */
+const catalogue = (code: string): Record<string, unknown> => {
+  const merged: Record<string, unknown> = { ...readCatalogue(`${code}.json`) };
+  const dir = join(LOCALES_DIR, code);
+  if (existsSync(dir))
+    for (const file of readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .sort())
+      Object.assign(merged, readCatalogue(join(code, file)));
+  return merged;
 };
 const en = catalogue("en");
 

@@ -60,8 +60,15 @@ describe("ProcessedInNotice", () => {
       /rtl:|-scale-x-|\bmirror/,
       "the pin points down; it is never flipped",
     );
-    // `Notice` draws the icon it is given decorative, so the words carry the place.
-    const shared = read("../../../platform/notice.tsx");
+    // `Notice` draws the icon it is given decorative, so the words carry the place. The console's
+    // platform/notice.tsx is a re-export of the shared feedback Notice (ACA-3124), so read that.
+    assert.match(
+      read("../../../platform/notice.tsx"),
+      /^export \* from "@academorix\/web-ui\/feedback";\s*$/,
+    );
+    const shared = read(
+      "../../../../../../../../packages/platform/web-ui/src/core/feedback/notice.tsx",
+    );
     assert.match(shared, /<IconCmp aria-hidden className="size-5" \/>/);
   });
 

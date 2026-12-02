@@ -13,6 +13,7 @@ import type { MaxLen } from "encore.dev/validate";
 import { notifications } from "~encore/clients";
 
 import type { AuthData } from "../../../../../service-kit/auth-data";
+import { alertOnLastAttempt } from "../../../../../service-kit/account-erased-retry";
 import { caller } from "../../../../../service-kit/authz";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
@@ -436,5 +437,13 @@ export async function onAccountErasedAppRequests(
 export const _appRequestsAccountErased = new Subscription(
   accountErased,
   "support-app-requests-account-erased",
-  { handler: onAccountErasedAppRequests },
+  {
+    handler: async (msg) => {
+      await alertOnLastAttempt("support-app-requests-account-erased", msg.userId, () =>
+        onAccountErasedAppRequests(msg),
+      );
+    },
+    // ACCOUNT_ERASED_RETRY (service-kit/account-erased-policy.ts): done well inside the 2-day erase margin.
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
+  },
 );

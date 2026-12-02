@@ -1,0 +1,637 @@
+{
+  "crons": {
+    "backend": {
+      "heartbeat": 10,
+      "optedOut": 158,
+      "total": 168
+    },
+    "edge": {
+      "heartbeat": 0,
+      "optedOut": 1,
+      "total": 1
+    }
+  },
+  "environments": {
+    "production": {
+      "heartbeats": [
+        {
+          "cron": "commerce-outbox-relay",
+          "grace": 300,
+          "name": "Academorix payments outbox relay",
+          "period": 60,
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "secret": "BetterStackHeartbeatCommerceRelay",
+          "severity": "SEV2",
+          "unit": "backend"
+        },
+        {
+          "cron": "commerce-reconcile",
+          "grace": 3600,
+          "name": "Academorix Stripe reconciliation",
+          "period": 86400,
+          "routing": [
+            "betterstack:email",
+            "betterstack:push",
+            "linear:incident"
+          ],
+          "secret": "BetterStackHeartbeatReconcile",
+          "severity": "SEV3",
+          "unit": "backend"
+        },
+        {
+          "cron": "config-betterstack-heartbeat",
+          "grace": 600,
+          "name": "Academorix scheduled jobs",
+          "period": 3600,
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "secret": "BetterStackHeartbeatScheduler",
+          "severity": "SEV2",
+          "unit": "backend"
+        },
+        {
+          "cron": "config-pubsub-canary",
+          "grace": 600,
+          "name": "Academorix Pub/Sub delivery canary",
+          "period": 300,
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "secret": "BetterStackHeartbeatPubsubCanary",
+          "severity": "SEV2",
+          "unit": "backend"
+        },
+        {
+          "cron": "identity-erase-deleted-accounts",
+          "grace": 900,
+          "name": "Academorix account erasure",
+          "period": 3600,
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "secret": "BetterStackHeartbeatAccountErase",
+          "severity": "SEV2",
+          "unit": "backend"
+        },
+        {
+          "cron": "medical-alert-flag-republish",
+          "grace": 900,
+          "name": "Academorix medical alert flags",
+          "period": 3600,
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "secret": "BetterStackHeartbeatMedicalFlags",
+          "severity": "SEV2",
+          "unit": "backend"
+        },
+        {
+          "cron": "messaging-retention",
+          "grace": 3600,
+          "name": "Academorix message retention",
+          "period": 86400,
+          "routing": [
+            "betterstack:email",
+            "betterstack:push",
+            "linear:incident"
+          ],
+          "secret": "BetterStackHeartbeatMessagingRetention",
+          "severity": "SEV3",
+          "unit": "backend"
+        },
+        {
+          "cron": "notifications-betterstack-heartbeat",
+          "grace": 300,
+          "name": "Academorix notifications sender",
+          "period": 300,
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "secret": "BetterStackHeartbeatNotifications",
+          "severity": "SEV2",
+          "unit": "backend"
+        },
+        {
+          "cron": "safety-emergency-betterstack-heartbeat",
+          "grace": 120,
+          "name": "Academorix emergency alerts sender",
+          "period": 300,
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "secret": "BetterStackHeartbeatEmergency",
+          "severity": "SEV2",
+          "unit": "backend"
+        },
+        {
+          "cron": "safety-late-pickups",
+          "grace": 300,
+          "name": "Academorix late pickup check",
+          "period": 300,
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "secret": "BetterStackHeartbeatLatePickups",
+          "severity": "SEV2",
+          "unit": "backend"
+        }
+      ],
+      "monitors": [
+        {
+          "check": "status",
+          "interval": 180,
+          "key": "api",
+          "maintenance": "auto",
+          "name": "Academorix API",
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:phone"
+          ],
+          "severity": "SEV1",
+          "state": "maintenance",
+          "unit": "backend",
+          "url": "https://api.academorix.com/health"
+        },
+        {
+          "check": "keyword",
+          "interval": 180,
+          "key": "api-deep",
+          "keyword": "\"ok\":true",
+          "name": "Academorix API deep health",
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:phone"
+          ],
+          "severity": "SEV1",
+          "state": "maintenance",
+          "unit": "backend",
+          "url": "https://api.academorix.com/health/deep"
+        },
+        {
+          "check": "status",
+          "interval": 180,
+          "key": "console",
+          "name": "Academorix console",
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:phone"
+          ],
+          "severity": "SEV1",
+          "state": "maintenance",
+          "unit": "console",
+          "url": "https://console.academorix.com"
+        },
+        {
+          "check": "status",
+          "interval": 180,
+          "key": "help",
+          "name": "Academorix help centre",
+          "routing": [
+            "betterstack:email",
+            "betterstack:push",
+            "linear:incident"
+          ],
+          "severity": "SEV3",
+          "state": "maintenance",
+          "unit": "docs",
+          "url": "https://help.academorix.com"
+        },
+        {
+          "check": "status",
+          "interval": 180,
+          "key": "ops",
+          "name": "Academorix ops console (internal)",
+          "routing": [
+            "betterstack:email",
+            "betterstack:push",
+            "linear:incident"
+          ],
+          "severity": "SEV3",
+          "state": "maintenance",
+          "unit": "operator",
+          "url": "https://ops.academorix.com"
+        },
+        {
+          "check": "keyword",
+          "interval": 180,
+          "key": "pubsub",
+          "keyword": "\"ok\":true",
+          "name": "Academorix Pub/Sub delivery",
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "severity": "SEV2",
+          "state": "maintenance",
+          "unit": "backend",
+          "url": "https://api.academorix.com/health/pubsub"
+        },
+        {
+          "check": "keyword",
+          "interval": 180,
+          "key": "sign-in",
+          "keyword": "\"ok\":true",
+          "name": "Academorix sign-in",
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:phone"
+          ],
+          "severity": "SEV1",
+          "state": "maintenance",
+          "unit": "backend",
+          "url": "https://api.academorix.com/auth/ok"
+        },
+        {
+          "check": "expected_status_code",
+          "expect": [
+            404
+          ],
+          "interval": 180,
+          "key": "sites",
+          "name": "Academorix academy websites",
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "severity": "SEV2",
+          "state": "maintenance",
+          "unit": "sites",
+          "url": "https://uptime-check.academorix.site/"
+        },
+        {
+          "check": "status",
+          "interval": 180,
+          "key": "web",
+          "name": "Academorix website",
+          "routing": [
+            "betterstack:call",
+            "betterstack:email",
+            "linear:incident",
+            "owner:message"
+          ],
+          "severity": "SEV2",
+          "state": "maintenance",
+          "unit": "web",
+          "url": "https://academorix.com"
+        }
+      ]
+    },
+    "staging": {
+      "heartbeats": [],
+      "monitors": [
+        {
+          "check": "status",
+          "interval": 180,
+          "key": "api",
+          "maintenance": "auto",
+          "name": "Academorix API (staging)",
+          "routing": [
+            "betterstack:email",
+            "betterstack:push",
+            "linear:incident"
+          ],
+          "severity": "SEV3",
+          "state": "active",
+          "unit": "backend",
+          "url": "https://staging.api.academorix.com/health"
+        }
+      ]
+    }
+  },
+  "note": "Generated by `pnpm academorix gen monitoring` from every unit's runway.yaml `monitoring:` block (ADR 0084 section 12). Do not edit. Secret names only, never a value.",
+  "optOuts": {
+    "health": [
+      {
+        "reason": "downloads.academorix.com is a static R2 bucket; the publish job fetches updates/latest.json and release.json after every release and fails on a mismatch.",
+        "unit": "desktop"
+      },
+      {
+        "reason": "The investor pitch site has no customer, no data and no staging; it is not worth one of the ten free Better Stack monitors (ADR 0084 section 12.5).",
+        "unit": "pitch"
+      },
+      {
+        "reason": "The hosted Sanity Studio runs on Sanity's own platform and status page (status.sanity.io); it serves editors only, never a family or an academy.",
+        "unit": "studio"
+      }
+    ],
+    "heartbeats": [
+      {
+        "crons": [
+          "notifications-background-jobs",
+          "notifications-deliveries",
+          "notifications-digests",
+          "notifications-workflows"
+        ],
+        "reason": "Covered by the notifications-betterstack-heartbeat heartbeat: it pings only while nothing due to send is older than 10 minutes, so a stalled delivery, digest, workflow or background-job run stops its pings (services/platform/notifications/src/infra/secrets.ts).",
+        "unit": "backend"
+      },
+      {
+        "crons": [
+          "safety-dsl-rota-check",
+          "safety-dsl-rota-delivery-check"
+        ],
+        "reason": "Covered by the config-pubsub-canary heartbeat: the canary pings only while the Designated Safeguarding Lead rota has no routing delay, retrying message or dead letter past its limit (ACA-2933 promotion 7).",
+        "unit": "backend"
+      },
+      {
+        "crons": [
+          "safety-emergency-sweep"
+        ],
+        "reason": "Covered by the safety-emergency-betterstack-heartbeat heartbeat, which watches the emergency alert sender this sweep feeds.",
+        "unit": "backend"
+      },
+      {
+        "crons": [
+          "attendance-outbox-relay",
+          "development-outbox-relay",
+          "iam-grant-outbox-relay",
+          "people-registration-kit-relay"
+        ],
+        "reason": "Outbox relays outside payments: a stalled relay holds its events and never loses them; the scheduler heartbeat proves the cron scheduler runs, the Pub/Sub canary proves delivery, and a failed run logs an error. The free Better Stack plan has no room for one heartbeat per relay (ADR 0084 section 12.5).",
+        "unit": "backend"
+      },
+      {
+        "crons": [
+          "ai-usage-retention",
+          "ai-video-reservation-expiry",
+          "assistant-approval-set-sweep",
+          "assistant-brief-run-retention",
+          "assistant-channel-link-expiry",
+          "assistant-connector-expiry",
+          "assistant-draft-retention",
+          "assistant-match-report-retention",
+          "assistant-outside-approval-sweep",
+          "assistant-prompt-retention",
+          "assistant-story-draft-retention",
+          "assistant-thread-retention",
+          "assistant-workflow-run-retention",
+          "audit-retention-sweep",
+          "commerce-credit-expiry",
+          "commerce-guest-contacts-purge",
+          "commerce-job-inputs-sweep",
+          "commerce-retention-sweep",
+          "commerce-unit-expiry",
+          "community-purge",
+          "documents-expiry-reminders",
+          "facilities-hire-contact-retention",
+          "facilities-recorder-retention",
+          "facilities-stream-retention",
+          "files-export-purge",
+          "files-notice-hold-sweep",
+          "files-object-cleanup",
+          "files-scan-sweep",
+          "finance-job-inputs-sweep",
+          "finance-retention-sweep",
+          "frontdesk-visitor-retention",
+          "iam-dsl-nomination-expiry-sweep",
+          "iam-invite-reminder-sweep",
+          "iam-job-inputs-sweep",
+          "identity-account-merge-sweep",
+          "identity-oauth-purge",
+          "identity-purge-data-exports",
+          "identity-purge-sign-in-residue",
+          "identity-security-events-purge",
+          "identity-sso-domain-sweep",
+          "marketing-job-inputs-sweep",
+          "marketing-site-downloads-sweep",
+          "marketing-site-forms-sweep",
+          "marketing-site-images-sweep",
+          "marketing-widget-connect-sweep",
+          "marketing-widget-keys-sweep",
+          "ocr-sweep",
+          "oversight-answer-media-purge",
+          "oversight-device-key-purge",
+          "payroll-retention-sweep",
+          "people-enrollment-sweep",
+          "people-facts-sweep",
+          "people-job-inputs-sweep",
+          "people-return-hold-address-key-purge",
+          "people-website-leads-purge",
+          "person-registry-link-expiry",
+          "reports-job-inputs-sweep",
+          "safety-credential-expiry",
+          "safety-retention-sweep",
+          "showcase-retention",
+          "skills-clip-retention",
+          "studio-event-map-retention",
+          "support-api-request-log-retention",
+          "support-app-request-retention",
+          "support-grant-expiry",
+          "tenancy-custom-domain-sweep",
+          "tenancy-dunning-sweep",
+          "tenancy-erasure-certificate-sweep",
+          "tenancy-erasure-sweep",
+          "tenancy-erasure-tombstone-sweep",
+          "tenancy-founding-notice-sweep",
+          "tenancy-job-inputs-sweep",
+          "tenancy-realm-host-sweep",
+          "tenancy-staff-photo-purge",
+          "tenancy-staff-transfer-sweep",
+          "tenancy-trial-sweep",
+          "verification-evidence-retention",
+          "video-allowance-reservation-expiry",
+          "video-allowance-usage-retention",
+          "video-highlights-retention",
+          "video-raw-retention",
+          "video-season-reel-retention",
+          "video-trial-retention",
+          "webhooks-purge-deliveries",
+          "website-content-counts-retention",
+          "workforce-handover-retention",
+          "workforce-status-sweep"
+        ],
+        "reason": "Retention, expiry and clean-up sweeps: idempotent, a missed run is caught up by the next one, and no family or academy waits on a single run. The scheduler heartbeat proves the cron scheduler runs; a failed run logs an error.",
+        "unit": "backend"
+      },
+      {
+        "crons": [
+          "assistant-coach-brief",
+          "assistant-family-weekly",
+          "assistant-morning-brief",
+          "calendar-sync-renew-channels",
+          "commerce-dunning",
+          "commerce-funding-holds",
+          "commerce-fx-backfill",
+          "commerce-settings-move",
+          "commerce-unresolved-reservations",
+          "commerce-zatca-submit",
+          "community-consent-reconcile",
+          "community-image-scan",
+          "development-goals-daily",
+          "facilities-session-videos",
+          "facilities-stream-gate",
+          "files-staff-photo-hash-backfill",
+          "finance-deliver",
+          "identity-breach-recheck",
+          "identity-member-recovery",
+          "identity-pending-reconcile",
+          "identity-verify-code-length",
+          "marketing-boost-sync",
+          "marketing-crm-leads-sync",
+          "marketing-dispatch",
+          "marketing-site-post-check",
+          "marketing-site-schedules",
+          "marketing-website-leads-retry",
+          "mediaday-meter-jobs",
+          "mediaday-run-jobs",
+          "medical-clearance-lifecycle",
+          "messaging-inbound-replay",
+          "notifications-whatsapp-templates",
+          "ops-bootstrap",
+          "oversight-figures",
+          "payroll-deliver",
+          "people-athlete-handover",
+          "people-consent-legacy-export",
+          "reports-digests",
+          "reports-weekly-digests",
+          "safety-no-lead-reminder",
+          "scheduling-coach-reminders",
+          "scheduling-smart-rsvp-reminders",
+          "scheduling-waitlist-offers",
+          "showcase-handoffs",
+          "showcase-run-jobs",
+          "showcase-takedown",
+          "support-app-request-mail",
+          "support-health-sample",
+          "tenancy-custom-domain-health",
+          "tenancy-demo-seed-recover",
+          "tenancy-org-owner-backfill",
+          "tenancy-org-rollups",
+          "tenancy-requirements-adopt",
+          "tenancy-staff-photo-leaver-check",
+          "tenancy-type-modules-move",
+          "tenancy-workflows",
+          "video-batch-poll",
+          "video-tracking-tick",
+          "wearables-webhook-reconcile",
+          "website-publish-due-pages"
+        ],
+        "reason": "Not on the critical-cron list of ACA-2933: a missed run delays work (a digest, a sync, a reminder, a report) but endangers no child, payment or erasure. The scheduler heartbeat proves the cron scheduler runs; a failed run logs an error.",
+        "unit": "backend"
+      },
+      {
+        "crons": [
+          "wrangler:* * * * *"
+        ],
+        "reason": "The edge's every-minute cron is itself the maintenance:auto health probe of the API (ACA-2928). If it stops, maintenance only stops switching on by itself; the console stays reachable and the API monitor (backend, SEV1) still pages.",
+        "unit": "edge"
+      }
+    ],
+    "sentry": [
+      {
+        "reason": "The backend has no Sentry SDK; its errors reach Encore's traces and logs, and the log alerts in infra/platform/config/betterstack.json page from there.",
+        "unit": "backend"
+      }
+    ]
+  },
+  "productionState": "maintenance",
+  "routing": {
+    "SEV1": [
+      "betterstack:call",
+      "betterstack:email",
+      "linear:incident",
+      "owner:phone"
+    ],
+    "SEV2": [
+      "betterstack:call",
+      "betterstack:email",
+      "linear:incident",
+      "owner:message"
+    ],
+    "SEV3": [
+      "betterstack:email",
+      "betterstack:push",
+      "linear:incident"
+    ],
+    "SEV4": [
+      "linear:issue"
+    ]
+  },
+  "secrets": [
+    "BetterStackHeartbeatAccountErase",
+    "BetterStackHeartbeatCommerceRelay",
+    "BetterStackHeartbeatEmergency",
+    "BetterStackHeartbeatLatePickups",
+    "BetterStackHeartbeatMedicalFlags",
+    "BetterStackHeartbeatMessagingRetention",
+    "BetterStackHeartbeatNotifications",
+    "BetterStackHeartbeatPubsubCanary",
+    "BetterStackHeartbeatReconcile",
+    "BetterStackHeartbeatScheduler"
+  ],
+  "sentry": [
+    {
+      "dsn": "VITE_SENTRY_DSN",
+      "pii": "none",
+      "platform": "web",
+      "project": "academorix-console",
+      "tracesSampleRate": 0,
+      "unit": "console"
+    },
+    {
+      "dsn": "EXPO_PUBLIC_SENTRY_DSN",
+      "pii": "none",
+      "platform": "react-native",
+      "project": "academorix-mobile",
+      "tracesSampleRate": 0,
+      "unit": "mobile"
+    },
+    {
+      "dsn": "VITE_OVERSIGHT_SENTRY_DSN",
+      "pii": "none",
+      "platform": "web",
+      "project": "academorix-oversight",
+      "tracesSampleRate": 0,
+      "unit": "oversight"
+    },
+    {
+      "dsn": "NEXT_PUBLIC_SENTRY_DSN",
+      "pii": "none",
+      "platform": "web",
+      "project": "academorix-web",
+      "tracesSampleRate": 0,
+      "unit": "web"
+    }
+  ],
+  "stagingCap": "SEV3",
+  "version": 1
+}

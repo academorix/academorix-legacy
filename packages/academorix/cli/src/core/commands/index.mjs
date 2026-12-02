@@ -35,6 +35,27 @@ export const commands = [
     load: () => import("./gen/edge.command.mjs"),
   },
   {
+    group: "gen",
+    name: "monitoring",
+    summary:
+      "generate .generated/monitoring/ (Better Stack monitors and heartbeats, Sentry projects, opt-outs) from the units' runway.yaml monitoring: blocks; --check fails on drift or a hand edit (ADR 0084 section 12)",
+    load: () => import("./gen/monitoring.command.mjs"),
+  },
+  {
+    group: "monitoring",
+    name: "apply",
+    summary:
+      "make Better Stack match the committed monitoring plan for one environment (--env; dry run unless --yes; production also needs --owner-approved); never deletes; never run by CI (ADR 0084 section 12.3)",
+    load: () => import("./monitoring/apply.command.mjs"),
+  },
+  {
+    group: "monitoring",
+    name: "reconcile",
+    summary:
+      "compare the committed monitoring plan with Better Stack and Sentry, read-only (GET only; --env, --json, --fail-on-drift); tokens from the environment, never printed (ADR 0084 section 12.3)",
+    load: () => import("./monitoring/reconcile.command.mjs"),
+  },
+  {
     group: "check",
     name: "migration-order",
     summary:

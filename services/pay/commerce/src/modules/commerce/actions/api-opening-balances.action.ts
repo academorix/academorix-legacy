@@ -4,6 +4,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { activity, commerce } from "~encore/clients";
 
 import { coded, guard } from "#lib/errors";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import {
   contentKey,
   JobFailure,
@@ -389,7 +390,10 @@ export const runCommerceJob = api(
 
 export const _jobWorker = new Subscription(commerceJobRequested, "commerce-jobs", {
   handler: async (msg) => {
-    await commerce.runCommerceJob({ jobId: msg.jobId }, { authData: msg.actor });
+    await commerce.runCommerceJob(
+      { jobId: msg.jobId },
+      { authData: readStoredAuthData(msg.actor) },
+    );
   },
   // Never retried blindly: a redelivery finds the attempt already leased and returns. The posting
   // itself is one transaction behind `writeOp`'s durable idempotency key, so it can never post

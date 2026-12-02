@@ -92,6 +92,8 @@ infrastructure/.generated/
 /.generated/*
 # The edge tables generated from every unit's runway.yaml (ACA-3024, ADR 0084 section 9): committed, checked by `gen edge --check`
 !/.generated/edge/
+# The monitoring plan generated from every unit's runway.yaml (ACA-3026, ADR 0084 section 12): committed, checked by `gen monitoring --check`
+!/.generated/monitoring/
 
 # Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
 licenses.json

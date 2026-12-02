@@ -113,3 +113,13 @@ notes:
   - apps/academorix/docs/src/internal/runbooks/mobile-release.md says release.yml reads secrets through a vault step; the job reads EXPO_TOKEN from the mobile-production Environment.
   - uses glitchtip because apps/academorix/mobile/app.config.ts says crash reports go to whichever Sentry-compatible server the DSN names, Figentra Errors, the self-hosted GlitchTip at errors.figentra.com once the owner swaps the DSN; the DSN itself is a variable, not a file value.
   - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/academorix/console/src/app/router.tsx through scripts/check-console-paths.mjs, packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs, check-illustrations.mjs, packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs as postinstall). They gate lint and build nothing, so they are not in paths.extra; a console route change does not re-lint the mobile app in the plan."
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  sentry:
+    project: academorix-mobile
+    platform: react-native
+    dsn: EXPO_PUBLIC_SENTRY_DSN
+    tracesSampleRate: 0
+    pii: none

@@ -138,3 +138,17 @@ notes:
   - packages/academorix/cli/src/core/scripts/deploy/rollback-frontends.sh does not support sites.
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
   - "Shadow mode (17 Nov): paths.extra gained packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs and the lint checkers (packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs, check-illustrations.mjs) are not build inputs and are not listed."
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  health:
+    - key: sites
+      name: Academorix academy websites
+      check: expected_status_code
+      # A slug no academy holds: the sites Worker answers its own not-found page, so 404 proves the wildcard route and the Worker serve.
+      expect: [404]
+      severity: SEV2
+      urls:
+        # free plan limit 10; staging twins return if the plan is upgraded
+        production: https://uptime-check.academorix.site/

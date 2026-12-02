@@ -12,6 +12,9 @@ import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 const ts = () => p.datetime().columnType("timestamptz");
 
+/** `text[] NOT NULL DEFAULT '{}'` (migration 1): the column's own default, an empty array. */
+const emptyTextArray = () => p.array().columnType("text[]").defaultRaw("'{}'");
+
 /** Per language, the piece's words: heading, line, ribbon (empty strings when unused). */
 export type WordsJson = Partial<Record<string, string[]>>;
 /** Per language, one text (the caption, or the alt text). */
@@ -33,21 +36,21 @@ export const PieceRow = defineEntity({
     formats: p.array().columnType("text[]"),
     languages: p.array().columnType("text[]"),
     destinations: p.array().columnType("text[]"),
-    words: p.json<WordsJson>(),
-    caption: p.json<TextJson>(),
-    altText: p.json<TextJson>(),
+    words: p.json<WordsJson>().defaultRaw("'{}'"),
+    caption: p.json<TextJson>().defaultRaw("'{}'"),
+    altText: p.json<TextJson>().defaultRaw("'{}'"),
     /** Every athlete shown (public ids): inherited from the pictures, plus any the Maker added. */
-    athleteIds: p.array().columnType("text[]"),
+    athleteIds: emptyTextArray(),
     /** The athletes a picture carries; the Maker can never remove one (requirement 2.2). */
-    inheritedAthleteIds: p.array().columnType("text[]"),
-    noAthletesConfirmed: p.boolean(),
+    inheritedAthleteIds: emptyTextArray(),
+    noAthletesConfirmed: p.boolean().default(false),
     noAthletesBy: publicIdRef("user").nullable(),
     noAthletesAt: ts().nullable(),
     createdBy: publicIdRef("user").nullable(),
     updatedBy: publicIdRef("user").nullable(),
     createdAt: ts(),
     updatedAt: ts(),
-    version: p.integer(),
+    version: p.integer().default(1),
   },
 });
 
@@ -87,23 +90,23 @@ export const RenderJobRow = defineEntity({
     format: p.text(),
     language: p.text(),
     /** queued | rendering | done | failed | cancelled | taken_down (`ShowcaseJobState`). */
-    state: p.text(),
+    state: p.text().default("queued"),
     /** The layer list at queue time: source ids in order, layout, words of this language. */
     spec: p.json<RenderSpecJson>(),
-    attempts: p.integer(),
+    attempts: p.integer().default(0),
     /** A closed word (`ShowcaseFailure`), never the renderer's own text. */
     failure: p.text().nullable(),
     /** The renderer that ran it (`still`), kept for the queue screen. */
     renderer: p.text().nullable(),
     requestedBy: publicIdRef("user").nullable(),
     /** Counted toward the month's renders (a finished render; a failed one never is). */
-    counted: p.boolean(),
+    counted: p.boolean().default(false),
     retryAfter: ts().nullable(),
     createdAt: ts(),
     startedAt: ts().nullable(),
     finishedAt: ts().nullable(),
     updatedAt: ts(),
-    version: p.integer(),
+    version: p.integer().default(1),
   },
 });
 
@@ -137,13 +140,13 @@ export const OutputRow = defineEntity({
     format: p.text(),
     language: p.text(),
     /** A photo set's slide, from 0; 0 for every other format. */
-    slide: p.integer(),
+    slide: p.integer().default(0),
     /** The `showcase_output` file in platform/files; null once its objects are gone. */
     fileId: publicIdRef("file").nullable(),
     mime: p.text(),
     sizeBytes: p.integer(),
     /** ready | published | taken_down (`ShowcaseOutputState`). */
-    state: p.text(),
+    state: p.text().default("ready"),
     athleteCount: p.integer(),
     noAthletesConfirmed: p.boolean(),
     destination: p.text().nullable(),
@@ -168,7 +171,7 @@ export const OutputRow = defineEntity({
     noticeHiddenAt: ts().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
-    version: p.integer(),
+    version: p.integer().default(1),
   },
 });
 
@@ -199,7 +202,7 @@ export const HandoffRow = defineEntity({
     outputId: publicIdRef("showcaseOutput"),
     /** community_remove | files_hide | files_hold | files_release */
     kind: p.text(),
-    attempts: p.integer(),
+    attempts: p.integer().default(0),
     nextAt: ts(),
     doneAt: ts().nullable(),
     createdAt: ts(),

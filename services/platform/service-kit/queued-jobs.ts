@@ -31,8 +31,9 @@ import { coded } from "./errors";
  *             `<service>-job-requested` with that AuthData (captured server-side, never request
  *             input) → answer `{ jobId }`
  *   worker    the service's own Subscription calls the service's internal `run…Job` endpoint as
- *             that member (`{ authData: msg.actor }`), so every permission check, tenant filter
- *             and audit inside the work is the same as in a direct request
+ *             that member (`{ authData: readStoredAuthData(msg.actor) }`: ids only, ACA-3113, so a
+ *             message queued before trace leak lane 1 runs slim too), so every permission check,
+ *             tenant filter and audit inside the work is the same as in a direct request
  *   run       lease the input for this attempt, do the work with progress and a heartbeat on the
  *             job, saving a checkpoint as it goes, then finish the job: done with a link / file
  *             (the input and its checkpoint are deleted then), or failed with an error summary

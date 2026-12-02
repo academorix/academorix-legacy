@@ -9,6 +9,7 @@ import { requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import type { ActionContext } from "#lib/kit/action";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { SampleLoadRow, type SampleLoad } from "../../../database/entities/entities";
@@ -196,7 +197,8 @@ export const loadOnboardingSample = api(
  * blindly (maxRetries 0), the member loads again. A redelivery finds the load finished and returns.
  */
 export async function runSampleLoad(msg: SampleLoadRequestedV1): Promise<void> {
-  const a = msg.actor;
+  // Ids only (ACA-3113): a message queued before trace leak lane 1 may still carry the name.
+  const a = readStoredAuthData(msg.actor);
   const as = { authData: a };
   const orm = await getOrm();
   const tenant = { tenantID: msg.tenantId };

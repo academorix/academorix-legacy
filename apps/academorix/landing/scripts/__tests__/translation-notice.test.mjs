@@ -95,8 +95,17 @@ test("the page route and the notice component use noticeKind / noticeText", () =
     assert.match(src(f), /<TranslationNotice kind=\{noticeKind\(doc\)\} locale=\{locale\} \/>/, f);
     assert.doesNotMatch(src(f), /"legalDraft" : "pending"/, f);
   }
-  for (const f of ["src/components/land/util/translation-notice.tsx"])
-    assert.match(src(f), /noticeText\(kind, notices, await noticeStrings\(locale\)\)/, f);
+  // The component picks the strings (ACA-2837): the two legal notices of a locale with no native review
+  // recorded read in the approved English (no dictionary), every other notice reads the locale's
+  // strings from the asset (`await noticeStrings(locale)`); `noticeText` gets whichever it picked.
+  for (const f of ["src/components/land/util/translation-notice.tsx"]) {
+    assert.match(src(f), /noticeText\(kind, notices, strings\)/, f);
+    assert.match(
+      src(f),
+      /const strings = legal && legalWordsOf\(locale\) === "approved" \? \{\} : await noticeStrings\(locale\);/,
+      f,
+    );
+  }
   // The strings come from the Arabic / Russian asset (`loadDictionary`), never from the TypeScript
   // dictionaries imported into route code: that pushed the Worker over 64 MiB (ACA-2031).
   const index = src("src/constants/marketing/content/index.ts");

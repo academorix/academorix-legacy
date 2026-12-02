@@ -30,7 +30,7 @@ import {
   type ShiftEntity,
   type TemplateEntity,
 } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { announcePublished } from "./rota-notify";
 import { cleanNote, countDays } from "./rules.function";
 import {

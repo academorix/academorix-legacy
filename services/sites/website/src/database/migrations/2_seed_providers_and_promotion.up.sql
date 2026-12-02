@@ -37,7 +37,7 @@ INSERT INTO website_providers (key, show_on_site, wording, subprocessor, process
   ('twenty',         false, '{}', false, NULL, '{"en":"Self-hosted CRM."}', NULL, now()),
   ('glitchtip',      false, '{}', false, NULL, '{"en":"Self-hosted error reports."}', NULL, now());
 
--- Today's founding announcement bar (apps/academorix/landing/lib/marketing/content/docs/land/founding.ts, `bar`), as a
+-- Today's founding announcement bar (apps/web/lib/marketing/content/docs/land/founding.ts, `bar`), as a
 -- DRAFT. Only English exists in the content store; Arabic and Russian wait for an operator. No start
 -- date, so it cannot go live by accident. Making it live is an owner step: set a start, submit, a
 -- second operator approves.

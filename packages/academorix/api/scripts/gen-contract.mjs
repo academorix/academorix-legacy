@@ -14,7 +14,7 @@
 //      re-exports (`encore/<service>.ts`, read back in order by `readClientText`): service,
 //      function, verb, path, whether the call sends an `Idempotency-Key`;
 //   4. the endpoint registry `services/endpoints.json` when it exists (row 14.17): `resource`
-//      and `sensitive` per `service.function`.
+//      and `specialCategory` per `service.function`.
 //
 // Outputs (committed; do not hand-edit):
 //   src/core/generated/academorix-client.ts   `AcademorixClient` (composed from the parts) and
@@ -375,7 +375,7 @@ function build() {
         encore: hits.map((e) => e.id),
         idempotent: method.keyed || hits.some((e) => e.idempotent),
         resource: typeof spec?.resource === "string" ? spec.resource : null,
-        sensitive: spec?.sensitive === true,
+        specialCategory: spec?.specialCategory === true,
       };
     });
 
@@ -427,7 +427,7 @@ function emitInterface({ top, table }) {
     "  /** The endpoint registry's resource (`services/endpoints.json`, row 14.17), once it exists. */",
     "  readonly resource: string | null;",
     "  /** Special category (medical, safeguarding, pickup): never cached, never persisted. */",
-    "  readonly sensitive: boolean;",
+    "  readonly specialCategory: boolean;",
     "}",
     "",
     "/** The contract interfaces the client is composed from. */",
@@ -446,7 +446,7 @@ function emitInterface({ top, table }) {
     L.push(
       `  ${m.name}: { part: ${str(m.part)}, service: ${str(m.service)}, endpoint: ${str(m.endpoint)}, ` +
         `encore: [${m.encore.map(str).join(", ")}], idempotent: ${m.idempotent}, ` +
-        `resource: ${str(m.resource)}, sensitive: ${m.sensitive} },`,
+        `resource: ${str(m.resource)}, specialCategory: ${m.specialCategory} },`,
     );
   }
   L.push(

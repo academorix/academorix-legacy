@@ -10,12 +10,11 @@ import {
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 
-import { IconButton } from "@academorix/console-kit";
+import { IconButton, usePhone } from "@academorix/console-kit";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*
@@ -44,20 +43,8 @@ const WIDTHS: Record<Exclude<OverlayWidth, "full">, number> = {
 };
 /** How far a sheet steps back, in px, for each sheet stacked on it. */
 const STEP_BACK = 28;
-const PHONE = "(max-width: 899px)";
-
-/** Phone width (below 900 px): drawers are sheets from the bottom, and so are menus. */
-export function usePhone() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const media = window.matchMedia(PHONE);
-      media.addEventListener("change", onChange);
-      return () => media.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia(PHONE).matches,
-    () => false,
-  );
-}
+/** Phone width (below 900 px): drawers are sheets from the bottom, and so are menus (the kit's). */
+export { usePhone };
 
 const CloseContext = createContext<() => void>(() => {});
 

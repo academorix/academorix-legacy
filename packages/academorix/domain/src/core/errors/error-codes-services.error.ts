@@ -938,6 +938,7 @@ export const SERVICE_ERROR_CODES = [
   "wearables_adult_athlete_decides",
   "wearables_guardian_decides",
   "wearables_consent_giver_unknown",
+  "wearables_demo_adult_athlete_decides",
   "wearables_demo_data_not_allowed_now",
   "wearables_epts_not_allowed_now",
   "wearables_footbar_is_not_configured_for_this_environment",

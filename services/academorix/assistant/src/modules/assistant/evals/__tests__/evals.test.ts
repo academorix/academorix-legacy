@@ -33,7 +33,7 @@ interface CaseFile {
   cases: (EvalCase & { howTo?: boolean })[];
 }
 
-const dir = resolve(dirname(fileURLToPath(import.meta.url)), "cases");
+const dir = resolve(dirname(fileURLToPath(import.meta.url)), "../cases");
 const files: CaseFile[] = readdirSync(dir)
   .filter((f) => f.endsWith(".json"))
   .sort()

@@ -253,18 +253,21 @@ read them.
 
 ### The two meanings of `sensitive` (ACA-3002)
 
-Two flags share the word. `meta.sensitive` in a service declaration (carried by
-`services/endpoints.json`) means special-category data: the client keeps no read of it (`gcTime: 0`)
-and the endpoint is no AI or MCP tool. Encore's `api({ sensitive: true })` means the request and
-response stay out of traces. They drifted apart: 26 special-category endpoints (a child's
-medical card, safeguarding cases, incidents, marketing consent) were still traced when this was
-checked (the first report counted 66 against an older tree). The rule is one way
-and the check enforces it: **an endpoint the registry calls sensitive is `sensitive: true` in Encore
-too.** The check reads `services/endpoints.json` beside the inventory and fails on a registry-sensitive
-endpoint the inventory does not mark. (The reverse is not a rule: a credential endpoint is Encore
-sensitive without being special-category data, and stays cacheable.) Renaming one of the two flags is
-a separate change: about 300 declaration sites and the generated registries move with it, so it waits
-for the CTO's choice of name.
+Two flags shared the word. `meta.sensitive` in a service declaration means special-category data:
+the client keeps no read of it (`gcTime: 0`) and the endpoint is no AI or MCP tool. Encore's
+`api({ sensitive: true })` means the request and response stay out of traces. They drifted apart:
+26 special-category endpoints (a child's medical card, safeguarding cases, incidents, marketing
+consent) were still traced when this was checked (the first report counted 66 against an older
+tree). So the registry flag was renamed (CTO ruling, 1 Dec 2026, ACA-3002 item 3): in
+`services/endpoints.json`, and in what is generated from it (the hooks' query keys, the client
+contract), the key is **`specialCategory`**, and **`sensitive` is never a key of the registry**:
+`sensitive` is Encore's word for traces only. The declaration sites (`meta.sensitive`,
+`http.sensitive`) keep their names. The rule is one way and the check enforces it: **an endpoint the
+registry marks `specialCategory` is `sensitive: true` in Encore too.** The check reads
+`services/endpoints.json` beside the inventory, fails on a `specialCategory` endpoint the inventory
+does not mark, and fails on any registry row that has a `sensitive` key (`registrySensitiveKeys`, in
+`sensitive-credential-fields.test.mjs` too). A registry row from a credential endpoint
+(`http.sensitive` alone) is also `specialCategory` today, so the client keeps no read of it.
 
 ### Reviewed, not sensitive
 

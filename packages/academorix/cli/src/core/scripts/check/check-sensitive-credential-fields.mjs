@@ -74,14 +74,15 @@
 // case there ("the u5 moved-token endpoints"), and the file is gone.
 //
 // The two meanings of `sensitive` (ACA-3002 item 3). `meta.sensitive` in a service declaration, as
-// services/endpoints.json carries it, means special-category data: the client never keeps the read
-// (gcTime 0) and the endpoint is no AI tool. Encore's `api({ sensitive: true })` means the request
-// and response stay out of traces. The names collide, so the rule is one way and written down: an
-// endpoint the registry calls special-category is also `sensitive: true` in Encore (a child's
-// medical card must not land in a trace because its flag lives in another file). The check reads
-// services/endpoints.json beside the inventory and fails on a registry-sensitive endpoint the
-// inventory does not mark sensitive (specialCategoryDisagreements). Renaming one of the two flags
-// is left to the CTO: ~300 declaration sites and the generated registries move with it.
+// services/endpoints.json carries it under the key `specialCategory`, means special-category data:
+// the client never keeps the read (gcTime 0) and the endpoint is no AI tool. Encore's
+// `api({ sensitive: true })` means the request and response stay out of traces. The names collided,
+// so the registry key was renamed (CTO, 1 Dec 2026): `sensitive` is Encore's word only, and it is
+// never a key in services/endpoints.json (registrySensitiveKeys fails on one). The rule is one way
+// and written down: an endpoint the registry calls `specialCategory` is also `sensitive: true` in
+// Encore (a child's medical card must not land in a trace because its flag lives in another file).
+// The check reads services/endpoints.json beside the inventory and fails on a `specialCategory`
+// endpoint the inventory does not mark sensitive (specialCategoryDisagreements).
 //
 // Exit 0 when every credential-shaped field is on a sensitive endpoint or allow-listed and every
 // bank-shaped or link-shaped field and every listed bearer link is on a sensitive endpoint, 1 otherwise.
@@ -447,20 +448,33 @@ export function compare(
 }
 
 /**
- * The endpoints the registry (services/endpoints.json: `meta.sensitive`, special-category data) calls
- * sensitive that Encore does not (the inventory has no `sensitive: true`): their request and
- * response would land in traces. Keys are "<service>.<endpoint>", as the registry writes them.
+ * The endpoints the registry (services/endpoints.json: `specialCategory`, from `meta.sensitive`,
+ * special-category data) marks that Encore does not call sensitive (the inventory has no
+ * `sensitive: true`): their request and response would land in traces. Keys are
+ * "<service>.<endpoint>", as the registry writes them.
  * Returns [{ key, endpoint, source }]; an endpoint the inventory no longer has is skipped.
  */
 export function specialCategoryDisagreements(inventory, registry) {
   const byKey = new Map((inventory.endpoints ?? []).map((e) => [`${e.service}.${e.endpoint}`, e]));
   const out = [];
   for (const [key, row] of Object.entries(registry ?? {})) {
-    if (row?.sensitive !== true) continue;
+    if (row?.specialCategory !== true) continue;
     const e = byKey.get(key);
     if (e && !e.sensitive) out.push({ key, endpoint: endpointId(e), source: e.source ?? "" });
   }
   return out;
+}
+
+/**
+ * The guard of ACA-3002 item 3: `sensitive` is Encore's word (traces) and is never a key of
+ * services/endpoints.json, whose per-endpoint flag is `specialCategory`. Returns the registry keys
+ * ("<service>.<endpoint>") of every row that still has an own `sensitive` key, sorted.
+ */
+export function registrySensitiveKeys(registry) {
+  return Object.entries(registry ?? {})
+    .filter(([, row]) => row !== null && typeof row === "object" && Object.hasOwn(row, "sensitive"))
+    .map(([key]) => key)
+    .sort();
 }
 
 export function main(argv = process.argv.slice(2), log = console.log, err = console.error) {
@@ -493,14 +507,17 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
   // the caller names one with --registry.
   const registryPath =
     values.registry ?? (values.inventory ? null : join(root, "services/endpoints.json"));
-  const disagreements =
+  const registry =
     registryPath && existsSync(registryPath)
-      ? specialCategoryDisagreements(inventory, JSON.parse(readFileSync(registryPath, "utf8")))
-      : [];
+      ? JSON.parse(readFileSync(registryPath, "utf8"))
+      : null;
+  const disagreements = registry ? specialCategoryDisagreements(inventory, registry) : [];
+  const retired = registry ? registrySensitiveKeys(registry) : [];
   result.disagreements = disagreements;
+  result.registrySensitiveKeys = retired;
   if (values.json) {
     log(JSON.stringify(result, null, 2));
-    return result.unlisted.length || disagreements.length ? 1 : 0;
+    return result.unlisted.length || disagreements.length || retired.length ? 1 : 0;
   }
   if (values.list)
     for (const e of inventory.endpoints ?? []) {
@@ -511,11 +528,17 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
   for (const s of result.stale) log(`stale allow-list entry (delete it): ${s}`);
   if (disagreements.length) {
     err(
-      "The registry (services/endpoints.json) calls these endpoints sensitive (special-category data) but Encore does not: add `sensitive: true` to their api() options so no request or response lands in a trace (apps/academorix/docs/src/internal/standards/security.md, 'The two meanings of sensitive'):",
+      "The registry (services/endpoints.json) marks these endpoints `specialCategory` (special-category data) but Encore does not call them sensitive: add `sensitive: true` to their api() options so no request or response lands in a trace (apps/academorix/docs/src/internal/standards/security.md, 'The two meanings of sensitive'):",
     );
     for (const d of disagreements) err(`  ${d.endpoint}  (${d.source})  registry ${d.key}`);
   }
-  if (!result.unlisted.length && !disagreements.length) {
+  if (retired.length) {
+    err(
+      "services/endpoints.json has a `sensitive` key (ACA-3002 item 3): the registry flag is `specialCategory`, and `sensitive` stays Encore's word for traces. Regenerate the rows (`pnpm academorix gen service --all --registry`) or rename the key by hand on a hand-written row:",
+    );
+    for (const k of retired) err(`  ${k}`);
+  }
+  if (!result.unlisted.length && !disagreements.length && !retired.length) {
     log(
       `sensitive-credential-fields: ${result.counted.withCredentials} endpoints hold a credential-shaped field; ${result.counted.sensitive} are sensitive, the rest allow-listed with a reason.`,
     );

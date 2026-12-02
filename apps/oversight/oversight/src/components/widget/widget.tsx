@@ -1,6 +1,6 @@
 import { Component, Fragment, type ErrorInfo, type ReactNode } from "react";
 
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { reportError } from "@/functions/error-reporting.function";
 
 /*

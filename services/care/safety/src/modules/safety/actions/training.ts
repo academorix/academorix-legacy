@@ -19,7 +19,7 @@ import { config, files } from "~encore/clients";
 import { can, requirePermission, tenantCaller } from "../../../../../../platform/service-kit/authz";
 import { coded, guard } from "../../../../../../platform/service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../../platform/service-kit/idempotency";
-import { recordAudit } from "../../../../../../platform/files/src/modules/files/functions/audit-publish.function";
+import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   rememberTenant,

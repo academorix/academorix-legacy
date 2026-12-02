@@ -32,7 +32,7 @@ import { useState, type ReactNode } from "react";
 
 import { OptionalMark } from "@/components/field-label/field-label";
 import { FileUpload } from "@/components/file-upload/file-upload";
-import { SummaryTable } from "@/components/kit-console/summary-table";
+import { SummaryTable } from "@academorix/console-kit";
 import { CountValue, Fact, Facts, Panel, QueryState } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { Ltr } from "@/components/public-layout/public-layout";

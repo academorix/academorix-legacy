@@ -1,12 +1,18 @@
-// Local copy: to be replaced by the shared UI kit after launch (see apps/academorix/console/src/components/platform/column-customizer.tsx)
+/*
+ * The table's column customizer: show or hide a column, and reset. Pure presentation: the table
+ * owns the state and keeps it through `useTableMemory`. A popover; the app's sheet over the scrim
+ * at phone width. The console's drag to reorder, rename and pin are not here (they need its drag
+ * library). Moved from apps/oversight/oversight/src/components/kit-console/column-customizer.tsx
+ * (ACA-1292); the console's `platform/column-customizer.tsx` is the richer twin.
+ */
 import { LayoutColumns3 } from "@gravity-ui/icons";
 import { Button, Checkbox, Popover } from "@heroui/react";
 import { useState } from "react";
 
-import { OverlaySheet, usePhone } from "@/components/overlay/overlay";
-import { useT } from "@/components/i18n/i18n";
-
-import { IconButton } from "@academorix/console-kit";
+import { usePhone } from "./core/react/use-phone";
+import { IconButton } from "./icon-button";
+import { useKitParts } from "./kit-parts";
+import { useKitText } from "./kit-text";
 
 /** One column as the customizer sees it, in the table's order. */
 export interface CustomizableColumn {
@@ -17,10 +23,13 @@ export interface CustomizableColumn {
   locked: boolean;
 }
 
-/*
- * The table's column customizer: show or hide a column, and reset. Pure presentation: the table
- * owns the state and keeps it through `table-memory`. A popover; a sheet over the scrim at phone
- * width. The console's drag to reorder, rename and pin are not here (they need its drag library).
+/**
+ * The Columns control of a table.
+ *
+ * @param props.columns - every column, in the table's order
+ * @param props.isCustomized - the person changed the columns (Reset is offered)
+ * @param props.onToggle - shows or hides one column
+ * @param props.onReset - back to the table's own columns
  */
 export function ColumnCustomizer({
   columns,
@@ -33,10 +42,11 @@ export function ColumnCustomizer({
   onToggle: (id: string) => void;
   onReset: () => void;
 }) {
-  const t = useT();
+  const text = useKitText();
+  const { Sheet } = useKitParts();
   const phone = usePhone();
   const [isOpen, setOpen] = useState(false);
-  const label = t("oversight.kit.table.columns");
+  const label = text.tableColumns;
 
   const panel = (
     <div className="space-y-3">
@@ -60,7 +70,7 @@ export function ColumnCustomizer({
         ))}
       </ul>
       <Button isDisabled={!isCustomized} size="sm" variant="ghost" onPress={onReset}>
-        {t("oversight.kit.table.resetColumns")}
+        {text.tableResetColumns}
       </Button>
     </div>
   );
@@ -74,17 +84,17 @@ export function ColumnCustomizer({
           {icon}
         </IconButton>
         {isOpen ? (
-          <OverlaySheet
+          <Sheet
             footer={
               <Button size="sm" variant="primary" onPress={() => setOpen(false)}>
-                {t("oversight.kit.filters.done")}
+                {text.filtersDone}
               </Button>
             }
             title={label}
             onClose={() => setOpen(false)}
           >
             {panel}
-          </OverlaySheet>
+          </Sheet>
         ) : null}
       </>
     );

@@ -3,7 +3,8 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { REVIEW_TENANT } from "#lib/seed/review-world";
-import { brandAssets, careFiles, variantKey } from "../services/bucket.service";
+import { variantKey } from "../services/bucket.service";
+import { brandAssets, careFiles } from "../../../infra/buckets";
 import { purgeReviewTenantWithCleanup } from "../../../database/seeders/demo-purge.seeder";
 import { sweepObjectCleanup } from "../actions/object-cleanup.action";
 import { getOrm } from "../../../database/orm";

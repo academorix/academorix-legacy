@@ -16,7 +16,7 @@ import { EVAL_MODELS, EVAL_REGION, pickModels } from "../models";
 import { scoreAnswer } from "../score";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const golden = JSON.parse(readFileSync(resolve(here, "golden.json"), "utf8")) as GoldenSet;
+const golden = JSON.parse(readFileSync(resolve(here, "../golden.json"), "utf8")) as GoldenSet;
 
 describe("golden set", () => {
   it("is valid", () => {

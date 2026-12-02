@@ -1,4 +1,21 @@
-// Local copy: to be replaced by the shared UI kit after launch (see apps/academorix/console/src/components/dashboard/crud/resource-table.tsx and apps/academorix/console/src/components/dashboard/crud/types.ts)
+/*
+ * The list view of a console, after the console's `ResourceTable`: the HeroUI Table from 768 px and
+ * a stacked card list below it, with one toolbar (search, the Filters control with its chips,
+ * the column customizer), sortable headers with `aria-sort`, a row actions menu, the page size
+ * and "Show more" in the foot, and loading, empty, filtered-empty and error states.
+ *
+ * What differs from the console, because every list here is paged, filtered and sorted by the
+ * server (reach and privacy are decided there, never in a screen):
+ *   - the page owns search, filters, sort and the page size, and hands the table its rows;
+ *   - a header sorts only when its column says the server can (`sortable: true`);
+ *   - selection is optional (`selection`): the page keeps the chosen ids (across pages) and draws
+ *     its own bulk bar; there is no export, saved view, density switch or column drag here.
+ *
+ * Moved from apps/oversight/oversight/src/components/kit-console/resource-table.tsx (ACA-1292); the
+ * console's `dashboard/crud/resource-table.tsx` (Refine) is the original. The error, offline and
+ * paused states are the app's (`ConsoleKitParts`); the app's stylesheet gives
+ * `table__row--action` its look.
+ */
 import { ArrowDown, ArrowUp, Ellipsis } from "@gravity-ui/icons";
 import {
   Button,
@@ -15,42 +32,21 @@ import {
 import { clsx } from "clsx";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { CardRow } from "@/components/card-row/card-row";
-import { MenuButton } from "@/components/menu-button/menu-button";
-import { selectionNote, skeletonRows } from "@/functions/cursor-list.function";
-import { useDensity } from "@/functions/density.function";
-import { useFmt } from "@/functions/format.function";
-import { useT } from "@/components/i18n/i18n";
-import { OfflineState, StaleLine } from "@/components/stale-line/stale-line";
-
+import { CardRow } from "./card-row";
 import { ColumnCustomizer } from "./column-customizer";
-import {
-  EmptyState,
-  IconButton,
-  InlineHelp,
-  type InlineHelpContent,
-  usePublishListOrder,
-  useIsDesktopTable,
-} from "@academorix/console-kit";
-import { ErrorState } from "./error-state";
+import { selectionNote, skeletonRows } from "./core/cursor-list";
+import type { CursorPaging } from "./core/react/use-cursor-list";
+import { useIsDesktopTable } from "./core/react/use-media-query";
+import { useTableMemory } from "./core/react/use-table-memory";
+import { EmptyState } from "./empty-state";
 import { ALL, Filters, type ResourceFilter } from "./filters";
+import { IconButton } from "./icon-button";
+import { InlineHelp, type InlineHelpContent } from "./inline-help";
+import { useKitParts, useKitSettings } from "./kit-parts";
+import { useKitText } from "./kit-text";
 import { LoadMoreFoot, PageSizePicker } from "./load-more-foot";
-import { useTableMemory } from "./table-memory";
-import type { CursorPaging } from "./use-cursor-list";
-
-/*
- * Oversight's list view, after the console's `ResourceTable`: the HeroUI Table from 768 px and
- * a stacked card list below it, with one toolbar (search, the Filters control with its chips,
- * the column customizer), sortable headers with `aria-sort`, a row actions menu, the page size
- * and "Show more" in the foot, and loading, empty, filtered-empty and error states.
- *
- * What differs from the console, because every list here is paged, filtered and sorted by the
- * server (reach and privacy are decided there, never in a screen):
- *   - the page owns search, filters, sort and the page size, and hands the table its rows;
- *   - a header sorts only when its column says the server can (`sortable: true`);
- *   - selection is optional (`selection`): the page keeps the chosen ids (across pages) and draws
- *     its own bulk bar; there is no export, saved view, density switch or column drag here.
- */
+import { MenuButton } from "./menu-button";
+import { usePublishListOrder } from "./record-pager";
 
 export type Direction = "ascending" | "descending";
 export interface SortState {
@@ -158,13 +154,13 @@ function RowMenu<T>({
   title: string;
   actions: readonly RowAction<T>[];
 }) {
-  const t = useT();
+  const text = useKitText();
   const shown = actions.filter((a) => a.isAvailable?.(row) ?? true);
   if (shown.length === 0) return null;
   // Dangerous actions sit in their own section, below a divider.
   const safe = shown.filter((a) => a.tone !== "danger");
   const danger = shown.filter((a) => a.tone === "danger");
-  const label = t("oversight.kit.table.actionsFor", { name: title });
+  const label = text.tableActionsFor(title);
   const item = (a: RowAction<T>) => (
     <Dropdown.Item
       key={a.id}
@@ -204,19 +200,17 @@ function SortMenu<T>({
   sort?: SortState;
   onSort: (sort: SortState) => void;
 }) {
-  const t = useT();
+  const text = useKitText();
   const sortable = columns.filter((c) => c.sortable);
   if (!sortable.length) return null;
   const current = sortable.find((c) => c.id === sort?.column);
   const Arrow = sort?.direction === "descending" ? ArrowDown : ArrowUp;
   return (
     <MenuButton
-      label={t("oversight.kit.table.sort")}
+      label={text.tableSort}
       renderTrigger={(open) => (
         <Button size="sm" variant="ghost" onPress={open}>
-          {current
-            ? t("oversight.kit.table.sortBy", { column: current.header })
-            : t("oversight.kit.table.sort")}
+          {current ? text.tableSortBy(current.header) : text.tableSort}
           {current ? <Arrow aria-hidden className="size-3.5" /> : null}
         </Button>
       )}
@@ -234,9 +228,7 @@ function SortMenu<T>({
           <Label>{c.header}</Label>
           {sort?.column === c.id ? (
             <Description>
-              {sort.direction === "ascending"
-                ? t("oversight.kit.table.ascending")
-                : t("oversight.kit.table.descending")}
+              {sort.direction === "ascending" ? text.tableAscending : text.tableDescending}
             </Description>
           ) : null}
         </Dropdown.Item>
@@ -247,7 +239,7 @@ function SortMenu<T>({
 
 function LoadingRows({ label }: { label: string }) {
   // More, thinner rows where the person chose a denser list.
-  const { density } = useDensity();
+  const { density } = useKitSettings();
   return (
     <div aria-busy="true" aria-label={label} className="space-y-3 p-4" role="status">
       {Array.from({ length: skeletonRows(density) }, (_, i) => (
@@ -257,6 +249,11 @@ function LoadingRows({ label }: { label: string }) {
   );
 }
 
+/**
+ * A list of records the person works through, paged, filtered and sorted by the server.
+ *
+ * @param props - see `ResourceTableProps`
+ */
 export function ResourceTable<T>({
   resource,
   columns: declared,
@@ -279,8 +276,8 @@ export function ResourceTable<T>({
   onRowAction,
   rowOpens,
 }: ResourceTableProps<T>) {
-  const t = useT();
-  const { n, time } = useFmt();
+  const text = useKitText();
+  const { ErrorState, OfflineState, PausedLine } = useKitParts();
   const viewportDesktop = useIsDesktopTable();
   // The table needs most of its width: in a box much narrower than that (a tablet, the Assistant
   // docked beside the page) the rows are cards, never a table cut at the card's edge.
@@ -328,18 +325,18 @@ export function ResourceTable<T>({
         action={
           isFiltered && onClearAll ? (
             <Button size="sm" variant="secondary" onPress={onClearAll}>
-              {t("oversight.kit.table.clearFilters")}
+              {text.tableClearFilters}
             </Button>
           ) : undefined
         }
         title={
           search?.value
-            ? t("oversight.kit.table.noMatchFor", { query: search.value })
+            ? text.tableNoMatchFor(search.value)
             : isFiltered
-              ? t("oversight.kit.table.noMatch")
-              : t("oversight.kit.table.emptyTitle")
+              ? text.tableNoMatch
+              : text.tableEmptyTitle
         }
-        why={isFiltered ? (noMatchHint ?? t("oversight.kit.table.noMatchHint")) : undefined}
+        why={isFiltered ? (noMatchHint ?? text.tableNoMatchHint) : undefined}
       />
     ) : (
       <EmptyState action={empty.action} title={empty.title} why={empty.description} />
@@ -352,7 +349,7 @@ export function ResourceTable<T>({
     // No network and nothing to show: say so, never a skeleton that does not end.
     body = <OfflineState onRetry={() => void query.refetch()} />;
   } else if (!rows) {
-    body = <LoadingRows label={t("oversight.state.loading")} />;
+    body = <LoadingRows label={text.loading} />;
   } else if (rows.length === 0) {
     body = emptyNode;
   } else if (desktop) {
@@ -393,7 +390,7 @@ export function ResourceTable<T>({
               {selection ? (
                 <Table.Column className="w-10" id="__select">
                   <Checkbox
-                    aria-label={t("oversight.kit.table.selectLoaded")}
+                    aria-label={text.tableSelectLoaded}
                     slot="selection"
                     variant="secondary"
                   >
@@ -437,7 +434,7 @@ export function ResourceTable<T>({
               ))}
               {hasMenu ? (
                 <Table.Column className="w-12 text-end" id="__actions">
-                  <span className="sr-only">{t("oversight.kit.table.actions")}</span>
+                  <span className="sr-only">{text.tableActions}</span>
                 </Table.Column>
               ) : null}
             </Table.Header>
@@ -458,7 +455,7 @@ export function ResourceTable<T>({
                           // A row that opens its target keeps its box of its own: pressing the box
                           // chooses the row, pressing anywhere else opens it.
                           <Checkbox
-                            aria-label={t("oversight.kit.table.select", { name: rowTitle(row) })}
+                            aria-label={text.tableSelect(rowTitle(row))}
                             isSelected={selection.selected.has(id)}
                             variant="secondary"
                             onChange={(on) => {
@@ -476,7 +473,7 @@ export function ResourceTable<T>({
                           </Checkbox>
                         ) : (
                           <Checkbox
-                            aria-label={t("oversight.kit.table.select", { name: rowTitle(row) })}
+                            aria-label={text.tableSelect(rowTitle(row))}
                             slot="selection"
                             variant="secondary"
                           >
@@ -536,7 +533,7 @@ export function ResourceTable<T>({
               <div className="flex items-start justify-between gap-2">
                 {selection ? (
                   <Checkbox
-                    aria-label={t("oversight.kit.table.select", { name: rowTitle(row) })}
+                    aria-label={text.tableSelect(rowTitle(row))}
                     className="mt-1 min-h-6 min-w-6"
                     isSelected={selection.selected.has(getRowId(row))}
                     variant="secondary"
@@ -622,7 +619,7 @@ export function ResourceTable<T>({
       </div>
       {query.isPaused && !query.isError && rows ? (
         <div className="px-4 pb-1">
-          <StaleLine at={updatedAt ?? 0} kind="paused" onRefresh={() => void query.refetch()} />
+          <PausedLine at={updatedAt ?? 0} onRefresh={() => void query.refetch()} />
         </div>
       ) : null}
       {query.isError && rows ? (
@@ -630,20 +627,15 @@ export function ResourceTable<T>({
           className="flex flex-wrap items-center gap-2 px-4 pb-2 text-sm text-danger"
           role="alert"
         >
-          {updatedAt
-            ? t("oversight.kit.table.staleSince", { time: time(new Date(updatedAt).toISOString()) })
-            : t("oversight.kit.table.staleData")}
+          {updatedAt ? text.tableStaleSince(updatedAt) : text.tableStaleData}
           <Button size="sm" variant="secondary" onPress={() => void query.refetch()}>
-            {t("oversight.state.error.retry")}
+            {text.retry}
           </Button>
         </div>
       ) : null}
       {selection && selected.partial ? (
         <p className="px-4 pb-2 text-sm text-muted" role="status">
-          {t("oversight.kit.table.loadedSelected", {
-            loaded: n(ids.length),
-            total: n(total ?? ids.length),
-          })}
+          {text.tableLoadedSelected(ids.length, total ?? ids.length)}
         </p>
       ) : null}
       <div ref={boxRef} aria-busy={query.isFetching || undefined}>
@@ -660,11 +652,7 @@ export function ResourceTable<T>({
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3">
             <p className="text-sm text-muted tabular-nums">
-              {summary ??
-                t("oversight.kit.table.showing", {
-                  shown: n(rows?.length ?? 0),
-                  total: n(total ?? rows?.length ?? 0),
-                })}
+              {summary ?? text.tableShowing(rows?.length ?? 0, total ?? rows?.length ?? 0)}
             </p>
           </div>
         )

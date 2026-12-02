@@ -23,15 +23,18 @@ import { BulkBar } from "@/components/bulk-bar/bulk-bar";
 import { GateChip, Ltr } from "@/components/case-kit/case-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { ExportMenu, type ExportTable } from "@/components/export-menu/export-menu";
-import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell, StatusChip } from "@academorix/console-kit";
 import {
+  ALL,
+  type ResourceFilter,
+  PageHeader,
+  PageShell,
+  StatusChip,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
   type SortState,
-} from "@/components/kit-console/resource-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import {
   AsOfLine,

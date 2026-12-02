@@ -7,7 +7,7 @@ import {
   athleteHandedOver,
   type AthleteHandedOverV1,
 } from "../../../../../people/src/infra/topics";
-import { recordSystemAudit } from "../../../../../../care/medical/src/modules/medical/functions/audit-publish.function";
+import { recordSystemAudit } from "./audit-publish.function";
 import { getOrm } from "../../../database/orm";
 
 /*

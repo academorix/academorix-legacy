@@ -1,5 +1,9 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
+/*
+ * The rules of a list read a cursor page at a time (ACA-1292): the rows of the pages loaded, the
+ * foot's state, when the next page is asked for by itself, the list's key and the selection note.
+ * Moved with the rules from apps/oversight/oversight/src/functions/__tests__/cursor-list.test.ts.
+ */
+import { assert, test } from "vitest";
 
 import {
   AUTO_LOAD_PAGES,
@@ -11,7 +15,7 @@ import {
   skeletonRows,
   snapshotOf,
   type PageOf,
-} from "../cursor-list.function.ts";
+} from "../cursor-list";
 
 const row = (id: string) => ({ id });
 const page = (ids: string[], total: number, nextCursor?: string): PageOf<{ id: string }> => ({
@@ -34,9 +38,9 @@ test("nothing loaded is no rows, no total and nothing more to ask", () => {
 test("pages append in the server's order and the total is the last page's", () => {
   const snap = snapshotOf([page(["a", "b"], 5, "c1"), page(["c", "d"], 5, "c2")], id);
   assert.deepEqual(snap.rows.map(id), ["a", "b", "c", "d"]);
-  assert.equal(snap.total, 5);
-  assert.equal(snap.pages, 2);
-  assert.equal(snap.hasMore, true);
+  assert.strictEqual(snap.total, 5);
+  assert.strictEqual(snap.pages, 2);
+  assert.strictEqual(snap.hasMore, true);
 });
 
 test("a row that came twice is kept once, where it first stood", () => {
@@ -45,52 +49,61 @@ test("a row that came twice is kept once, where it first stood", () => {
     id,
   );
   assert.deepEqual(snap.rows.map(id), ["a", "b", "c", "d"]);
-  assert.equal(snap.total, 4);
+  assert.strictEqual(snap.total, 4);
 });
 
 test("the end of the list is a last page with no cursor", () => {
   const snap = snapshotOf([page(["a"], 1)], id);
-  assert.equal(snap.hasMore, false);
-  assert.equal(footState({ hasMore: snap.hasMore, fetchingNext: false, nextFailed: false }), "end");
+  assert.strictEqual(snap.hasMore, false);
+  assert.strictEqual(
+    footState({ hasMore: snap.hasMore, fetchingNext: false, nextFailed: false }),
+    "end",
+  );
 });
 
 test("the foot: more, loading, a failed following page, the end", () => {
-  assert.equal(footState({ hasMore: true, fetchingNext: false, nextFailed: false }), "more");
-  assert.equal(footState({ hasMore: true, fetchingNext: true, nextFailed: false }), "loading");
+  assert.strictEqual(footState({ hasMore: true, fetchingNext: false, nextFailed: false }), "more");
+  assert.strictEqual(
+    footState({ hasMore: true, fetchingNext: true, nextFailed: false }),
+    "loading",
+  );
   // Loading wins over an old failure: the retry is under way.
-  assert.equal(footState({ hasMore: true, fetchingNext: true, nextFailed: true }), "loading");
-  assert.equal(footState({ hasMore: true, fetchingNext: false, nextFailed: true }), "error");
-  assert.equal(footState({ hasMore: false, fetchingNext: false, nextFailed: false }), "end");
+  assert.strictEqual(footState({ hasMore: true, fetchingNext: true, nextFailed: true }), "loading");
+  assert.strictEqual(footState({ hasMore: true, fetchingNext: false, nextFailed: true }), "error");
+  assert.strictEqual(footState({ hasMore: false, fetchingNext: false, nextFailed: false }), "end");
 });
 
 test("an error on page two keeps page one's rows and offers the retry", () => {
   // react-query keeps `data.pages` when a following page fails: the snapshot is page one's.
   const snap = snapshotOf([page(["a", "b"], 40, "c1")], id);
   assert.deepEqual(snap.rows.map(id), ["a", "b"]);
-  assert.equal(snap.hasMore, true);
-  assert.equal(
+  assert.strictEqual(snap.hasMore, true);
+  assert.strictEqual(
     footState({ hasMore: snap.hasMore, fetchingNext: false, nextFailed: true }),
     "error",
   );
 });
 
 test("the next page is asked for by itself only from the 'more' state, in view, a few pages deep", () => {
-  assert.equal(shouldAutoLoad({ foot: "more", inView: true, pages: 1 }), true);
-  assert.equal(shouldAutoLoad({ foot: "more", inView: false, pages: 1 }), false);
-  assert.equal(shouldAutoLoad({ foot: "loading", inView: true, pages: 1 }), false);
+  assert.strictEqual(shouldAutoLoad({ foot: "more", inView: true, pages: 1 }), true);
+  assert.strictEqual(shouldAutoLoad({ foot: "more", inView: false, pages: 1 }), false);
+  assert.strictEqual(shouldAutoLoad({ foot: "loading", inView: true, pages: 1 }), false);
   // A failed page waits for the person; the end has nothing to ask.
-  assert.equal(shouldAutoLoad({ foot: "error", inView: true, pages: 1 }), false);
-  assert.equal(shouldAutoLoad({ foot: "end", inView: true, pages: 1 }), false);
-  assert.equal(shouldAutoLoad({ foot: "more", inView: true, pages: AUTO_LOAD_PAGES }), false);
-  assert.equal(shouldAutoLoad({ foot: "more", inView: true, pages: AUTO_LOAD_PAGES - 1 }), true);
+  assert.strictEqual(shouldAutoLoad({ foot: "error", inView: true, pages: 1 }), false);
+  assert.strictEqual(shouldAutoLoad({ foot: "end", inView: true, pages: 1 }), false);
+  assert.strictEqual(shouldAutoLoad({ foot: "more", inView: true, pages: AUTO_LOAD_PAGES }), false);
+  assert.strictEqual(
+    shouldAutoLoad({ foot: "more", inView: true, pages: AUTO_LOAD_PAGES - 1 }),
+    true,
+  );
 });
 
 test("a changed filter, sort, search or page size is another list; a cursor is not part of it", () => {
   const base = { tab: "open", q: "ace", limit: 20 };
-  assert.equal(listKeyOf(base), listKeyOf({ ...base }));
-  assert.equal(listKeyOf(base), listKeyOf({ limit: 20, q: "ace", tab: "open" }));
-  assert.equal(listKeyOf(base), listKeyOf({ ...base, cursor: "c1.abc" }));
-  assert.equal(listKeyOf(base), listKeyOf({ ...base, scope: undefined }));
+  assert.strictEqual(listKeyOf(base), listKeyOf({ ...base }));
+  assert.strictEqual(listKeyOf(base), listKeyOf({ limit: 20, q: "ace", tab: "open" }));
+  assert.strictEqual(listKeyOf(base), listKeyOf({ ...base, cursor: "c1.abc" }));
+  assert.strictEqual(listKeyOf(base), listKeyOf({ ...base, scope: undefined }));
   for (const changed of [
     { ...base, tab: "closed" },
     { ...base, q: "acf" },
@@ -99,7 +112,7 @@ test("a changed filter, sort, search or page size is another list; a cursor is n
     { ...base, order: "desc" },
     { ...base, scope: "off_1" },
   ])
-    assert.notEqual(listKeyOf(base), listKeyOf(changed));
+    assert.notStrictEqual(listKeyOf(base), listKeyOf(changed));
 });
 
 test("selection of loaded rows says so when more match than are loaded", () => {

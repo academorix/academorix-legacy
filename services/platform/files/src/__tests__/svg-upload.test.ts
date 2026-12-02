@@ -8,7 +8,8 @@ import {
   type OpsWorld,
 } from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { authAs, idem } from "#lib/testing";
-import { brandAssets, careFiles, variantKey } from "../modules/files/services/bucket.service";
+import { variantKey } from "../modules/files/services/bucket.service";
+import { brandAssets, careFiles } from "../infra/buckets";
 import { deriveFile, removeVariants } from "../modules/images/listeners/derive.listener";
 import { FileRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";

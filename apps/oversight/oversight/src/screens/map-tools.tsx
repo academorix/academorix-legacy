@@ -13,7 +13,7 @@ import {
   ExportStatusBody,
   useExportRun,
 } from "@/components/export-run/export-run";
-import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
+import { ALL, Filters, type ResourceFilter } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";

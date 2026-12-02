@@ -16,13 +16,20 @@ import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  EmptyState,
+  IconButton,
+  ALL,
+  Filters,
+  type ResourceFilter,
+  LoadMoreFoot,
+  PageSizePicker,
+} from "@academorix/console-kit";
 import { CountedText, DayField } from "@/components/fields/fields";
 import { PersonAvatar, PersonLine, QueryState } from "@/components/kit/kit";
-import { EmptyState, IconButton } from "@academorix/console-kit";
-import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
-import { LoadMoreFoot, PageSizePicker } from "@/components/kit-console/load-more-foot";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlayConfirm } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";

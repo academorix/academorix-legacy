@@ -366,7 +366,7 @@ export const endpointSpecs = {
       ],
       invalidates: ["assistant", "aiCredits"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `GET /assistant/connectors/consent` (assistant.connectorConsent) */
     connectorConsentFor: {
@@ -793,7 +793,7 @@ export const endpointSpecs = {
       params: ["venueId"],
       invalidates: ["phoneCodes", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `POST /facilities/venues/:venueId/recorder-codes` (facilities.createRecorderCode) */
     createRecorderCode: {
@@ -803,7 +803,7 @@ export const endpointSpecs = {
       params: ["venueId"],
       invalidates: ["recorderCodes", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `POST /facilities/venues/:venueId/stream-cameras` (facilities.createStreamCamera) */
     createStreamCamera: {
@@ -837,7 +837,7 @@ export const endpointSpecs = {
       params: ["cameraId"],
       invalidates: ["liveViews", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `GET /facilities/phone-codes/:codeId` (facilities.phoneCode) */
     phoneCode: {
@@ -870,7 +870,7 @@ export const endpointSpecs = {
       params: ["viewId"],
       invalidates: ["liveViews", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `PUT /facilities/sessions/:eventId/recording` (facilities.setSessionRecording) */
     setSessionRecording: {
@@ -889,7 +889,7 @@ export const endpointSpecs = {
       params: ["cameraId"],
       invalidates: ["streamCameras", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `GET /facilities/cameras/:cameraId/stream` (facilities.streamCamera) */
     streamCamera: {
@@ -1441,7 +1441,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["cursor", "state"],
-      sensitive: true,
+      specialCategory: true,
       paginated: "cursor",
       key: ["community", "oversight"],
     },
@@ -1451,7 +1451,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["postId"],
-      sensitive: true,
+      specialCategory: true,
       key: ["community", "oversight-post"],
     },
     /** `GET /community/posts/:postId` (community.communityPost) */
@@ -1532,7 +1532,7 @@ export const endpointSpecs = {
       resource: "community",
       op: "list",
       method: "GET",
-      sensitive: true,
+      specialCategory: true,
       key: ["community", "moderation"],
     },
     /** `POST /community/posts/:postId/external` (community.publishPostExternal) */
@@ -4497,7 +4497,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["id"],
-      sensitive: true,
+      specialCategory: true,
       key: ["highlights", "review"],
     },
     /** `POST /video/highlights/:id/reject` (video-analysis.rejectHighlight) */
@@ -4519,7 +4519,7 @@ export const endpointSpecs = {
       params: ["quoteId"],
       invalidates: ["hireQuotes", "facilities", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `POST /facilities/hire/extras` (facilities.createHireExtra) */
     createHireExtra: {
@@ -4544,7 +4544,7 @@ export const endpointSpecs = {
       method: "POST",
       invalidates: ["hireQuotes", "facilities", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `GET /facilities/hire/extras` (facilities.hireExtras) */
     hireExtras: {
@@ -4564,7 +4564,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["quoteId"],
-      sensitive: true,
+      specialCategory: true,
     },
     /** `GET /facilities/hire/quotes` (facilities.hireQuotes) */
     hireQuotes: {
@@ -4572,7 +4572,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["kind", "status"],
-      sensitive: true,
+      specialCategory: true,
     },
     /** `GET /facilities/hire/terms` (facilities.hireTerms) */
     hireTerms: {
@@ -4588,7 +4588,7 @@ export const endpointSpecs = {
       params: ["quoteId"],
       invalidates: ["hireQuotes", "facilities", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `POST /facilities/hire/quotes/:quoteId/pay-link` (facilities.sendPackagePayLink) */
     sendPackagePayLink: {
@@ -4598,7 +4598,7 @@ export const endpointSpecs = {
       params: ["quoteId"],
       invalidates: ["hireQuotes", "facilities", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `PUT /facilities/hire/extras/:extraId/active` (facilities.setHireExtraActive) */
     setHireExtraActive: {
@@ -4626,7 +4626,7 @@ export const endpointSpecs = {
       params: ["quoteId"],
       invalidates: ["hireQuotes", "facilities", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `PUT /facilities/hire/terms/:spaceId` (facilities.setHireTerms) */
     setHireTerms: {
@@ -4672,7 +4672,7 @@ export const endpointSpecs = {
       params: ["quoteId"],
       invalidates: ["hireQuotes", "facilities", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
   },
   identity: {
@@ -4941,7 +4941,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["channel", "cursor", "limit", "search", "source", "value"],
-      sensitive: true,
+      specialCategory: true,
       paginated: "cursor",
       key: ["marketing", "consentLedger"],
     },
@@ -4980,7 +4980,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["format"],
-      sensitive: true,
+      specialCategory: true,
       key: ["marketing", "myInApp"],
     },
     /** `GET /me/marketing-consent` (marketing.myMarketingConsent) */
@@ -4988,7 +4988,7 @@ export const endpointSpecs = {
       resource: "marketing",
       op: "list",
       method: "GET",
-      sensitive: true,
+      specialCategory: true,
       key: ["marketing", "myConsent"],
     },
     /** `GET /me/referral` (marketing.myReferral) */
@@ -5004,7 +5004,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["userId"],
-      sensitive: true,
+      specialCategory: true,
       key: ["marketing", "personConsent"],
     },
     /** `PUT /marketing/site/publish` (marketing.publishSite) */
@@ -5334,7 +5334,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["q", "teamId"],
-      sensitive: true,
+      specialCategory: true,
       key: ["medical", "roster"],
     },
     /** `POST /medical/clearances` (medical.recordClearance) */
@@ -5370,7 +5370,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["teamId"],
-      sensitive: true,
+      specialCategory: true,
       key: ["medical", "team"],
     },
     /** `PUT /medical/profiles/:athleteId` (medical.updateMedicalProfile) */
@@ -5460,7 +5460,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["threadId"],
-      sensitive: true,
+      specialCategory: true,
       key: ["messages", "thread"],
     },
     /** `PUT /messages/threads/:threadId/mute` (messaging.muteThread) */
@@ -5773,7 +5773,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["id"],
-      sensitive: true,
+      specialCategory: true,
     },
     /** `PUT /ocr/jobs/:id/retry` (ocr.retryJob) */
     retryOcrJob: {
@@ -6000,7 +6000,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["id"],
-      sensitive: true,
+      specialCategory: true,
     },
     /** `GET /support/operator/tickets` (support.operatorTickets) */
     operatorTickets: {
@@ -6807,7 +6807,7 @@ export const endpointSpecs = {
       resource: "safety",
       op: "list",
       method: "GET",
-      sensitive: true,
+      specialCategory: true,
       key: ["safety", "medicalPrompts"],
     },
     /** `POST /medical/card-prompts/:athleteId/later` (medical.postponeMedicalCardPrompt) */
@@ -6873,7 +6873,7 @@ export const endpointSpecs = {
       resource: "safety",
       op: "list",
       method: "GET",
-      sensitive: true,
+      specialCategory: true,
       key: ["safety", "adminIncidents"],
     },
     /** `PUT /safety/incidents/:incidentId/rtp` (safety.advanceRtp) */
@@ -7001,7 +7001,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["id"],
-      sensitive: true,
+      specialCategory: true,
       key: ["safety", "incident"],
     },
     /** `GET /safety/incidents/:incidentId/attachments/:fileId` (safety.incidentAttachmentUrl) */
@@ -7010,7 +7010,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["incidentId", "fileId"],
-      sensitive: true,
+      specialCategory: true,
       key: ["safety", "incidentAttachment"],
     },
     /** `GET /safety/incidents` (safety.incidents) */
@@ -7019,7 +7019,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["athleteId"],
-      sensitive: true,
+      specialCategory: true,
       key: ["safety", "incidents"],
     },
     /** `POST /safety/pickup-codes` (safety.issuePickupCode) */
@@ -7052,7 +7052,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["eventId", "authorisationId"],
-      sensitive: true,
+      specialCategory: true,
       key: ["safety", "pickupPhoto"],
     },
     /** `POST /safety/concerns` (safety.raiseConcern) */
@@ -7118,7 +7118,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["id"],
-      sensitive: true,
+      specialCategory: true,
       key: ["safety", "case"],
     },
     /** `GET /safety/safeguarding/cases` (safety.safeguardingCases) */
@@ -7126,7 +7126,7 @@ export const endpointSpecs = {
       resource: "safety",
       op: "list",
       method: "GET",
-      sensitive: true,
+      specialCategory: true,
       key: ["safety", "cases"],
     },
     /** `GET /safety/athletes/:athleteId/name` (safety.safetyAthleteName) */
@@ -7505,7 +7505,7 @@ export const endpointSpecs = {
       method: "POST",
       invalidates: ["security"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `POST /identity/email/undo` (identity.undoEmailChange) */
     undoEmailChange: {
@@ -8977,7 +8977,7 @@ export const endpointSpecs = {
       params: ["id", "reason"],
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `POST /verification/cases/:id/consent` (verification.recordConsent) */
     startVerificationCheck: {
@@ -9019,7 +9019,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["id"],
-      sensitive: true,
+      specialCategory: true,
       key: ["verification", "requirement"],
     },
     /** `POST /verification/review/requirements/:id/reveal` (verification.revealRequirementReference) */
@@ -9030,7 +9030,7 @@ export const endpointSpecs = {
       params: ["id", "reason"],
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `GET /verification/review/cases/:id` (verification.reviewCase) */
     verificationReviewCase: {
@@ -9038,7 +9038,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["id"],
-      sensitive: true,
+      specialCategory: true,
       key: ["verification", "case"],
     },
     /** `GET /verification/review/queue` (verification.reviewQueue) */
@@ -10950,7 +10950,7 @@ export const endpointSpecs = {
       params: ["accuracyM", "kind", "lat", "lng", "phoneSeenAt", "proofId", "shiftId"],
       invalidates: ["workforceClock", "workforcePresence", "workforceInsight"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `POST /workforce/tasks/:id/done` (workforce.completeTask) */
     completeWorkforceTask: {
@@ -11079,7 +11079,7 @@ export const endpointSpecs = {
       params: ["challengeId", "signature"],
       invalidates: ["workforcePresence"],
       idempotent: true,
-      sensitive: true,
+      specialCategory: true,
     },
     /** `POST /workforce/shifts/publish` (workforce.publishRota) */
     publishWorkforceRota: {

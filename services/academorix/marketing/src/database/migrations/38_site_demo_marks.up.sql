@@ -2,10 +2,10 @@
 -- 36 is site_widget_connect; re-check at merge.
 --
 -- site_demo_marks: the stand-in for the platform's verification source in NON-PRODUCTION only. The
--- demo seed (services/platform/tenancy/src/database/seeders/dev-seed-website-marks.seeder.ts) records which demo academies are
+-- demo seed (services/platform/tenancy/dev-seed-website-marks.ts) records which demo academies are
 -- verified, on which day, and which of their coaches are, so the local and staging sites show the
 -- marks the boards draw. Production never reads or writes it: the default source returns no marks
--- until the verification service registers one (services/platform/service-kit/site-marks-source.ts).
+-- until the verification service registers one (services/lib/site-marks-source.ts).
 --   subject      'academy' or a staff ref (`stf_…`) of a coach
 --   verified     verified now or not
 --   checked_on   the academy row's last-checked day; null for a coach and for an unverified academy

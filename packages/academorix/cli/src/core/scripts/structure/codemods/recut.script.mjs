@@ -15,6 +15,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unitMap } from "./pathmap.script.mjs";
+import { isFrozenRecordPath } from "../../../structure/functions/migration-record.function.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../../../../../../../..");
@@ -89,7 +90,8 @@ export async function planBranch(map, branch, rules) {
   }
   const rewrites = [];
   for (const t of touched) {
-    if (!TEXT.test(t.old)) continue;
+    // an applied migration or a legal record is never rewritten (its bytes are the record)
+    if (!TEXT.test(t.old) || isFrozenRecordPath(t.old) || isFrozenRecordPath(t.now)) continue;
     let text;
     try {
       text = git("show", `${branch}:${t.old}`);

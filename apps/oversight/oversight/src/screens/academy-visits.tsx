@@ -17,10 +17,9 @@ import {
   OfficialLine,
   useCaseWords,
 } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn, EmptyState, StatusChip } from "@academorix/console-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
-import { EmptyState, StatusChip } from "@academorix/console-kit";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { Panel, PersonLine, QueryState, useFindingsText, VisitChip } from "@/components/kit/kit";
 import { ActionLink } from "@/components/pressable/pressable";
 import { useRouteSheet } from "@/functions/drawer.function";

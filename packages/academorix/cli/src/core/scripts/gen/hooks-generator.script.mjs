@@ -823,7 +823,7 @@ function specOf(h) {
     if (h.refreshAll) spec.refreshAll = true;
     spec.idempotent = true;
   }
-  if (h.entry.sensitive) spec.sensitive = true;
+  if (h.entry.specialCategory) spec.specialCategory = true;
   if (h.kind === "query" && h.paginated && h.infinite) spec.paginated = "cursor";
   if (h.key) spec.key = h.key;
   return spec;
@@ -989,9 +989,9 @@ export function emitHooks(d, paths) {
           : "") +
       (h.extra ? `, extra: Pick<EndpointQueryOptions<${Out}>, "refetchInterval"> = {}` : "");
     const optArg = opts.length ? `, { ${opts.join(", ")} }` : "";
-    const sensitive = h.entry.sensitive ? " Never cached (gcTime 0)." : "";
+    const specialCategory = h.entry.specialCategory ? " Never cached (gcTime 0)." : "";
     body.push(
-      `${doc}.${sensitive}${h.arg.nullable ? " Pass null (or undefined) until ready." : ""}${h.gate ? (gateOpts ? " Idle while `opts.enabled` is false." : " Idle while `enabled` is false.") : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
+      `${doc}.${specialCategory}${h.arg.nullable ? " Pass null (or undefined) until ready." : ""}${h.gate ? (gateOpts ? " Idle while `opts.enabled` is false." : " Idle while `enabled` is false.") : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
     );
     if (h.arg.kind === "none") {
       body.push(

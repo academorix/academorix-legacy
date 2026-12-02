@@ -2,7 +2,14 @@ import type { CommunityAuthor, CommunityPostView, CommunitySharedPost } from "@a
 import type { AvatarRole } from "@academorix/domain";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { EllipsisVertical, Lock, MessageCircle, Share2, ShieldAlert } from "lucide-react-native";
+import {
+  EllipsisVertical,
+  Lock,
+  MessageCircle,
+  Pin,
+  Share2,
+  ShieldAlert,
+} from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -13,7 +20,7 @@ import { Pill } from "@/src/components/ui/pill";
 import { personKindOf } from "@/src/components/ui/avatar";
 import { PersonAvatar } from "@/src/components/ui/person-avatar";
 import { StripeRow } from "@/src/components/ui/stripe-row";
-import { relativeFromNow } from "@/src/functions/format.function";
+import { relativeFromNow, shortDate } from "@/src/functions/format.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { programmeOf } from "@/src/functions/programme.function";
 
@@ -176,6 +183,30 @@ export function PostCard({
       footer={
         <>
           <HeldNotice post={post} />
+          {post.pinned ? (
+            // Pinned on its space by a moderator (ACA-881): the server's answer, a word and an icon.
+            <View className="flex-row" testID={`${id}.pinned`}>
+              <Pill
+                icon={Pin}
+                label={
+                  post.pinnedUntil
+                    ? t("mobile.community.pinnedUntil", { date: shortDate(post.pinnedUntil) })
+                    : t("mobile.community.pinned")
+                }
+                tone="info"
+              />
+            </View>
+          ) : null}
+          {post.posterTitle ? (
+            // A poster post's headline, shown large (staff posts only, set on the server).
+            <Text
+              accessibilityRole="header"
+              className="font-heading text-2xl text-foreground"
+              testID={`${id}.poster`}
+            >
+              {memberText(post.posterTitle)}
+            </Text>
+          ) : null}
           {post.state === "removed" && post.removedReason ? (
             <View className="flex-row items-start gap-2 rounded-lg bg-surface-secondary p-3">
               <Icon as={ShieldAlert} size={16} color="muted" />

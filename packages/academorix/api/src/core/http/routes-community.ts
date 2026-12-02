@@ -87,6 +87,28 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
     endpoint: "GET /community/posts/:postId",
     impl: (c) => (id) => wire(c.enc.community.communityPost(id)),
   },
+  communitySpaces: {
+    service: "community",
+    endpoint: "GET /community/spaces",
+    impl: (c) => async () => wire((await c.enc.community.communitySpaces()).spaces),
+  },
+  communitySpace: {
+    service: "community",
+    endpoint: "GET /community/space",
+    impl: (c) => (q) => wire(c.enc.community.communitySpace({ scopePath: q.scopePath })),
+  },
+  setPostPin: {
+    service: "community",
+    endpoint: "PUT /community/posts/:postId/pin",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.community.setPostPin(i.postId, {
+          idempotencyKey: i.idempotencyKey,
+          on: i.on,
+          ...(i.until !== undefined ? { until: i.until } : {}),
+        }),
+      ),
+  },
   communityReadiness: {
     service: "community",
     endpoint: "GET /community/readiness",
@@ -124,6 +146,7 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
           ...(i.sharedPostId ? { sharedPostId: i.sharedPostId } : {}),
           ...(i.commentsOff !== undefined ? { commentsOff: i.commentsOff } : {}),
           ...(i.stickers?.length ? { stickers: i.stickers.map((s) => ({ ...s })) } : {}),
+          ...(i.posterTitle !== undefined ? { posterTitle: i.posterTitle } : {}),
         }),
       ),
   },
@@ -140,6 +163,7 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
             ? { noAthletesConfirmed: i.noAthletesConfirmed }
             : {}),
           ...(i.commentsOff !== undefined ? { commentsOff: i.commentsOff } : {}),
+          ...(i.posterTitle !== undefined ? { posterTitle: i.posterTitle } : {}),
         }),
       ),
   },

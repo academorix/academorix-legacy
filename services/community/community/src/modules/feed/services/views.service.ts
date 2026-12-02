@@ -1,6 +1,7 @@
 import {
   communityAuthorName,
   communityCanComment,
+  communityPinActive,
   communityConsentHolds,
   communityTagsShownTo,
   communityVisible,
@@ -123,6 +124,14 @@ export interface PostWire {
   canDelete: boolean;
   canModerate: boolean;
   removedReason: string | null;
+  /** Pinned on its space (its own node) by a moderator, in force now (ACA-881). */
+  pinned: boolean;
+  /** When the pin ends; null while it lasts until a moderator unpins it, or when not pinned. */
+  pinnedUntil: string | null;
+  /** A poster post's headline, shown large over the post; null for an ordinary post. */
+  posterTitle: string | null;
+  /** The caller may pin or unpin it: a moderator of its space, on a published post (not a share). */
+  canPin: boolean;
 }
 
 export interface ReplyWire {
@@ -383,6 +392,10 @@ export async function postViews(
     });
     const original = p.sharedPostId ? originalById.get(p.sharedPostId) : undefined;
     const storyViews = views.filter((v) => v.postId === p.id);
+    const pinned = communityPinActive(
+      { pinnedAt: p.pinnedAt ?? null, pinnedUntil: p.pinnedUntil ?? null },
+      now,
+    );
     return {
       id: p.id,
       kind: p.kind,
@@ -443,6 +456,10 @@ export async function postViews(
       canDelete: mine && p.state !== "removed",
       canModerate: moderates,
       removedReason: reasonsFor(p, uuid, mine) ? (p.removedReason ?? null) : null,
+      pinned,
+      pinnedUntil: pinned ? (p.pinnedUntil?.toISOString() ?? null) : null,
+      posterTitle: p.kind === "post" ? (p.posterTitle ?? null) : null,
+      canPin: moderates && p.kind === "post" && p.state === "published" && !p.sharedPostId,
     };
   });
 }

@@ -199,7 +199,8 @@ export const ATHLETE_DATA_REFUSED_CODE = "ai_athlete_data_needs_bedrock";
  * for this request right now. It names no provider's retention and promises nothing. Since the
  * ACA-2554 gate (CTO, 2 Dec 2026) it no longer points at Settings → AI: the academy's Claude API
  * choice does not carry athlete data while the gate is off. The catalogue holds the same sentence
- * for every locale (`error.code.ai_athlete_data_needs_bedrock`, packages/figentra/i18n).
+ * for every locale (`error.code.ai_athlete_data_needs_bedrock`: the public `errors` namespace,
+ * packages/academorix/domain/assets/lang/<locale>/errors.json, ACA-3070).
  */
 export const ATHLETE_DATA_REFUSED =
   "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock.";

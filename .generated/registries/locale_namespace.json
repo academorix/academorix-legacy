@@ -22,6 +22,24 @@
       }
     },
     {
+      "key": "assistant",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "assistant",
+      "source": "apps/academorix/console/src/modules/assistant/assistant.locale.ts",
+      "declaration": {
+        "id": "assistant",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.assistant"
+      }
+    },
+    {
       "key": "common",
       "kind": "locale_namespace",
       "product": "platform",
@@ -57,6 +75,23 @@
         "visibility": "public",
         "legal": [],
         "movedFrom": "error.code"
+      }
+    },
+    {
+      "key": "flags",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/ops",
+      "ownerModule": "flags",
+      "source": "apps/academorix/ops/src/modules/flags/flags.locale.ts",
+      "declaration": {
+        "id": "flags",
+        "surfaces": [
+          "ops"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "ops.flags"
       }
     },
     {

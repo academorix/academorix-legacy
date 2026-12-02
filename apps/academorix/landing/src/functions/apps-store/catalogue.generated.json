@@ -3606,7 +3606,80 @@
           ]
         },
         "production": {
-          "status": "coming"
+          "status": "live",
+          "install": true,
+          "offers": [
+            {
+              "plan": "starter",
+              "offer": "price",
+              "line": "employees",
+              "price": {
+                "key": "addon.payroll.starter",
+                "minor": {
+                  "AED": 7900,
+                  "SAR": 7900,
+                  "USD": 2300
+                }
+              },
+              "unit": {
+                "key": "addon.payroll.starter.unit",
+                "minor": {
+                  "AED": 900,
+                  "SAR": 900,
+                  "USD": 253
+                }
+              },
+              "count": 5
+            },
+            {
+              "plan": "pro",
+              "offer": "price",
+              "line": "employees",
+              "price": {
+                "key": "addon.payroll.pro",
+                "minor": {
+                  "AED": 5900,
+                  "SAR": 5900,
+                  "USD": 1700
+                }
+              },
+              "unit": {
+                "key": "addon.payroll.pro.unit",
+                "minor": {
+                  "AED": 900,
+                  "SAR": 900,
+                  "USD": 253
+                }
+              },
+              "count": 5
+            },
+            {
+              "plan": "business",
+              "offer": "included",
+              "quantity": 25,
+              "unit": {
+                "key": "addon.payroll.business.unit",
+                "minor": {
+                  "AED": 700,
+                  "SAR": 700,
+                  "USD": 197
+                }
+              }
+            },
+            {
+              "plan": "enterprise",
+              "offer": "included",
+              "quantity": 100,
+              "unit": {
+                "key": "addon.payroll.enterprise.unit",
+                "minor": {
+                  "AED": 500,
+                  "SAR": 500,
+                  "USD": 141
+                }
+              }
+            }
+          ]
         }
       },
       "icon": {

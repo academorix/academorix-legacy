@@ -151,7 +151,6 @@ describe("in production, an app its pilot switch holds back is Coming on the hom
   const HELD = [
     ["connection", "stripe", "apps.payments.live"],
     ["connection", "footbar", "wearables"],
-    ["addOn", "payroll", "apps.payrollWps.live"],
     ["addOn", "live_streaming", "apps.liveStreaming.live"],
     ["addOn", "branded_app", "apps.brandedStoreApp.live"],
     ["addOn", "ads_connector", "apps.adsConnector.live"],
@@ -179,11 +178,17 @@ describe("in production, an app its pilot switch holds back is Coming on the hom
   });
 
   it("an Ops chip cannot lift an app over its switch", () => {
-    const slug = slugOfAddOn("payroll");
+    const slug = slugOfAddOn("live_streaming");
     assert.ok(slug);
     const record = new Map([[addOnChipKey(slug), "live"]]);
-    assert.equal(addOnStatus("payroll", record, PROD), "coming");
-    assert.ok(on(storeShelves(record, PROD).coming, "addOn", "payroll"));
+    assert.equal(addOnStatus("live_streaming", record, PROD), "coming");
+    assert.ok(on(storeShelves(record, PROD).coming, "addOn", "live_streaming"));
+  });
+
+  it("Payroll and WPS is no longer held: its switch is on in production (CTO ruling 2 Dec 2026, FIG-88)", () => {
+    assert.ok(on(shelves.addOns, "addOn", "payroll"));
+    assert.ok(!on(shelves.coming, "addOn", "payroll"));
+    assert.ok(pricedOn(shelves.addOns, "pro").some((p) => p.addOn.id === "payroll"));
   });
 
   it("each comes back with its switch, and with nothing else", () => {

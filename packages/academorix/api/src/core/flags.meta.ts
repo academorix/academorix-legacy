@@ -281,10 +281,9 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   },
   workforce: {
     owner: "platform",
-    expires: "2027-03-31",
+    permanent: true,
     reason:
-      "off for the pilot: an operator switches the workforce service and its console pages on per academy",
-    removal: "services/workforce/workforce/README.md",
+      "module switch, on in production since the CTO ruling of 2 Dec 2026 (FIG-88, all features ON for 14 Dec); kept so an operator can pull it per academy",
   },
   mediaday: {
     owner: "platform",
@@ -1203,7 +1202,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "build-lane",
     expires: "2027-03-31",
     reason:
-      "F2: shift handover at clock-out, off until an operator turns it on per academy (needs the workforce module)",
+      "F2: shift handover at clock-out, on in every environment since the CTO ruling of 2 Dec 2026 (FIG-88, all features ON for 14 Dec); an operator can turn it off per academy (needs the workforce module)",
     removal: "Linear ACA-1507",
   },
   "safety.staffStanding": {
@@ -1442,7 +1441,8 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "apps.payrollWps.live": {
     owner: "owner",
     expires: "2027-03-31",
-    reason: "Apps store pilot switch: off in production until the owner turns Payroll and WPS live",
+    reason:
+      "Apps store pilot switch: Payroll and WPS live in production since the CTO ruling of 2 Dec 2026 (FIG-88, all features ON for 14 Dec); kept as the kill switch until ACA-2603 retires the store switches",
     removal: "ACA-2603",
   },
   "apps.brandedStoreApp.live": {

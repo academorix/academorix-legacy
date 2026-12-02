@@ -3,8 +3,9 @@
 The duty rota and what hangs off it: shifts and who is on them, shift swaps and cover offers,
 staff availability and leave with entitlement balances, clock-in / clock-out with a place
 check, and the staff status word (ACA-1837, below; server only, no console or mobile screens yet).
-Behind the `workforce` module flag (off for the pilot: every endpoint answers
-`failed_precondition` `workforce_module_off` until an operator turns it on for an academy). The
+Behind the `workforce` module flag (on in every environment since the CTO's ruling of 2 Dec 2026,
+FIG-88; off for the pilot before: an operator can still turn it off for one academy, and every
+endpoint then answers `failed_precondition` `workforce_module_off`). The
 console's Workforce pages (`/workforce`: overview with hours to pay, duty rota, tasks today, opening
 and closing, task templates) sit under People on the rail, listed only while the module is on for
 the academy and the person holds `workforce.view` or `workforce.manage` (`workforce.self` alone

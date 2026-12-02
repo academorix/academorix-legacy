@@ -1267,11 +1267,14 @@ test("release notes: one that names an app Coming in production carries its date
   const gates = comingAppNoteGates();
   for (const gate of gates)
     assert.ok(gate.names, `${gate.key}: Coming, but no name in the catalogue`);
-  for (const id of [...NINE_COMING, "payroll"])
+  for (const id of NINE_COMING)
     assert.ok(
       gates.some((g) => g.key === id),
       `${id} dropped out of the Coming set`,
     );
+  // Payroll and WPS left the Coming set with the CTO's ruling of 2 Dec 2026 (FIG-88): live in
+  // production, so it has no release-note gate; its dated correction below stays as history.
+  assert.ok(!gates.some((g) => g.key === "payroll"), "payroll is still in the Coming set");
   assert.deepEqual(
     gates.flatMap((g) => changelogClaims(g)),
     [],
@@ -1295,8 +1298,13 @@ test("release notes: the generated gates fail on planted notes and planted Comin
       (b) => !b.children.some((c) => /^Correction|^تصحيح|^Исправление/.test(c.text)),
     ),
   });
-  const gates = comingAppNoteGates();
-  const payroll = gates.find((g) => g.key === "payroll");
+  // The gate is built the way `comingAppNoteGates` builds one, for Payroll and WPS: the app its
+  // notes name (live in production since 2 Dec 2026, so no longer in the generated set).
+  const payroll = {
+    key: "payroll",
+    names: appNamePattern((STORE_CATALOGUE.entries ?? []).find((e) => e.id === "payroll")),
+  };
+  assert.ok(payroll.names, "payroll has a name in the catalogue");
   // Planted: the Payroll notes without their correction lines fail (en), and ar/ru fall out of step.
   const planted = CHANGELOG.filter((e) => payroll.names.test(JSON.stringify(e.en))).map((e) => ({
     en: strip(e.en),

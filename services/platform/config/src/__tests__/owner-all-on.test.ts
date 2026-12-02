@@ -35,13 +35,15 @@ const ALL_ON = [
   "studio",
   "trials",
 ];
-/** What stays off in production after the decision. */
+/**
+ * What stays off in production after the decision. Workforce was in this list until the CTO's
+ * ruling of 2 Dec 2026 (FIG-88) switched its code default on; this migration still never names it.
+ */
 const STAY_OFF = [
   "community",
   "globalIds",
   "mediaday",
   "wearables",
-  "workforce",
   "video.analysis",
   "video.analysis.runner",
   "billing.packs.video",
@@ -84,9 +86,11 @@ describe("config migration 3: the owner's all-on decision (28 Nov 2026, FIG-88)"
       "ai.publicHelp.docs",
     ])
       expect([k, SQL.includes(`'${k}'`)]).toEqual([k, false]);
+    // Workforce is on by its code default (CTO ruling 2 Dec 2026, FIG-88), not by this migration.
+    expect(SQL.includes("'workforce'")).toBe(false);
     // The kept-off modules are still off by default in production (mediaday: AI portraits of
     // children, off until its privacy assessment is signed).
-    for (const k of ["community", "globalIds", "mediaday", "wearables", "workforce"]) {
+    for (const k of ["community", "globalIds", "mediaday", "wearables"]) {
       if (!isModuleKey(k)) throw new Error(`${k} is not a module key`);
       expect([k, MODULE_FLAGS[k].pilot]).toEqual([k, false]);
     }

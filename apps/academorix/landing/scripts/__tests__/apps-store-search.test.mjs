@@ -908,11 +908,13 @@ describe("a Coming app is found, but never with a price or an install action", (
     const coming = catalogue.entries.filter(
       (e) => storeAppStatus(e.ref, "production") === "coming",
     );
-    for (const id of ["stripe", "ads-connector", "live-streaming", "wearables", "payroll"])
+    for (const id of ["stripe", "ads-connector", "live-streaming", "wearables"])
       assert.ok(
         coming.some((e) => e.id === id),
         `${id} is Coming in production`,
       );
+    // Payroll and WPS is live in production since the CTO's ruling of 2 Dec 2026 (FIG-88).
+    assert.ok(!coming.some((e) => e.id === "payroll"), "payroll is Coming in production");
     for (const a of coming) assert.ok(ids(a.name.en).includes(a.id), a.id);
   });
 

@@ -36,6 +36,7 @@
     "apps/sites/sites/public/v3/site.css",
     "apps/academorix/console/index.html",
     "apps/academorix/ops/index.html",
+    "apps/academorix/venue/index.html",
     // byte-for-byte snapshots the sites Worker smoke compares with (scripts/classic-snapshot.mjs)
     "apps/sites/sites/scripts/fixtures/classic-*.html",
     "**/*.generated.ts",

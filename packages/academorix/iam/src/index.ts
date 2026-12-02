@@ -87,6 +87,7 @@ export {
   subjectFromMe,
   TEAM_SCOPED_CONSOLE_ROLES,
   tenancyPermissionCheck,
+  consoleCan,
   type AcademorixCondition,
   type AcademorixGrant,
   type AcademorixObject,

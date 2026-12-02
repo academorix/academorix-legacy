@@ -28,8 +28,8 @@ import {
 } from "../../../../../packages/platform/ui/src/core/feedback.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const notify = read("../../src/components/platform/notify.ts");
-const notice = read("../../src/components/platform/notice.tsx");
+const notify = read("../../../../../packages/platform/web-ui/src/core/feedback/notify.ts");
+const notice = read("../../../../../packages/platform/web-ui/src/core/feedback/notice.tsx");
 const providers = read("../../src/app/providers.tsx");
 const sharedNotify = read("../../../../../packages/platform/ui/src/core/web/notify.tsx");
 const desktopMenu = read("../../src/components/dashboard/desktop-menu.tsx");

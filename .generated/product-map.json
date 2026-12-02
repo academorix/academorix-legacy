@@ -594,7 +594,7 @@
    "files": 96,
    "source": 38,
    "tests": 28,
-   "lines": 10842,
+   "lines": 10904,
    "database": null,
    "tables": []
   },
@@ -2109,7 +2109,7 @@
    "files": 178,
    "source": 93,
    "tests": 66,
-   "lines": 32406,
+   "lines": 32408,
    "database": null,
    "tables": [
     "account_grants",
@@ -2635,7 +2635,7 @@
     "files": 3925,
     "source": 1934,
     "tests": 1169,
-    "lines": 590023
+    "lines": 590087
    },
    "shop": {
     "files": 42,
@@ -2793,7 +2793,7 @@
     "files": 205,
     "source": 110,
     "tests": 71,
-    "lines": 35129
+    "lines": 35131
    },
    "os:tasks-approvals": {
     "files": 64,
@@ -2811,7 +2811,7 @@
     "files": 16011,
     "source": 7959,
     "tests": 3077,
-    "lines": 2231902
+    "lines": 2231964
    },
    "os:verification": {
     "files": 61,
@@ -51365,8 +51365,8 @@
    "line": 33,
    "lines": [
     33,
-    58,
-    104
+    59,
+    106
    ],
    "from": "services/platform/support",
    "to": "services/care/safety",

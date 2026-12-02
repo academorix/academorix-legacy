@@ -14,8 +14,9 @@ import { THREATS } from "../../modules/ai_consent/functions/security/threats";
 /*
  * ACA-2752 done-when: each DPIA row for the AI surface names what is sent, to whom, for how long and the
  * control in code. The addendum is a draft (Layla drafts; the owner signs before launch and counsel reviews
- * after it, owner decision 2 Dec 2026; both outside the workflow), so this test also fails if the draft is
- * ever marked signed or ticked off. It ties the text to the code: the cited files exist, the cited controls
+ * after it, owner decision 2 Dec 2026). The owner approved section 18 directly on 2 Dec 2026 (FIG-88), so
+ * the owner row is the one sign-off row with a result; this test fails if any other row is filled or the
+ * draft is ticked off. It ties the text to the code: the cited files exist, the cited controls
  * are exported, and the numbers match the constants. Since 2 Dec every row also carries the processing,
  * data categories, lawful basis, recipients, retention, controls with file and line, flag defaults, audit
  * and gaps, and two rows were added (R10 in-app, R11 the other channels in the code).
@@ -111,9 +112,13 @@ function addedRowBody(id: string): string {
 }
 
 describe("the AI surface DPIA addendum", () => {
-  it("is a draft: never marked signed, never ticked off", () => {
-    expect(doc).toContain("**Draft for counsel review. Not legal advice. Not signed.");
-    expect(doc).toContain("Not signed. This addendum is a draft.");
+  it("is a draft: only the owner's 2 Dec approval is recorded, never ticked off", () => {
+    expect(doc).toContain(
+      "**Draft for counsel review. Not legal advice. Signed by the owner, 2 Dec 2026 (FIG-88). Counsel confirms after launch.",
+    );
+    expect(doc).toContain(
+      "Signed by the owner on 2 Dec 2026 (FIG-88). The other rows are filled by the people named.",
+    );
     const signOff = doc.slice(doc.indexOf("## 18. Sign-off"));
     const rows = signOff
       .split("\n")
@@ -126,10 +131,20 @@ describe("the AI surface DPIA addendum", () => {
       );
     const filled = rows.filter(
       (cells) =>
-        // the header rows start with a word; the sign-off rows have empty result, date and signature
+        // the header rows start with a word; a sign-off row without a result, date or signature is open
         cells.length === 6 && cells[0] !== "Role" && cells.slice(2).some((c) => c !== ""),
     );
-    expect(filled).toEqual([]);
+    // the owner approved section 18 directly on 2 Dec 2026 (FIG-88); every other row stays open
+    expect(filled).toEqual([
+      [
+        "Owner (signs before launch)",
+        "",
+        "Approved",
+        "",
+        "2 Dec 2026",
+        "Signed by the owner, 2 Dec 2026 (FIG-88).",
+      ],
+    ]);
     expect(doc).not.toMatch(/\[x\]/i);
     expect(doc).not.toMatch(/\bsigned off\b/i);
   });

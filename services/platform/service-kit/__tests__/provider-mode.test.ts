@@ -19,7 +19,7 @@ const DEV = { name: "dev", type: "development", cloud: "encore" };
 const STAGING = { name: "staging", type: "development", cloud: "encore" };
 const STAGING_AWS = { name: "staging-aws", type: "development", cloud: "aws" };
 const PROD = { name: "production", type: "production", cloud: "encore" };
-const PROD_AWS = { name: "prod-aws", type: "production", cloud: "aws" };
+const PROD_AWS = { name: "production-aws", type: "production", cloud: "aws" };
 
 describe("provider selection (provider-fakes safety rule 1)", () => {
   it("previews select the fake providers; every other environment the live ones", () => {

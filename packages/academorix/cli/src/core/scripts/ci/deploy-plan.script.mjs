@@ -179,7 +179,7 @@ function planDeploy(doc, envName, skip, byPush, project) {
     );
   } else if (v2 && envName === "production" && doc.environments[variant])
     notes.push(
-      `production-aws (${doc.environments[variant].target ?? "?"}) replaces production when PROD_ENCORE_ENV is prod-aws`,
+      `production-aws (${doc.environments[variant].target ?? "?"}) replaces production when PROD_ENCORE_ENV is production-aws`,
     );
   if (v2 && e.state === "legacy")
     notes.push(`${envName} is a legacy path${e.endsWhen ? `, ends when ${e.endsWhen}` : ""}`);

@@ -19,7 +19,7 @@ const ENVS = {
   stagingEuProdTyped: { name: "Staging-EU", type: "production", cloud: "encore" },
   stagingAws: { name: "staging-aws", type: "development", cloud: "aws" },
   production: { name: "production", type: "production", cloud: "encore" },
-  prodAws: { name: "prod-aws", type: "production", cloud: "aws" },
+  prodAws: { name: "production-aws", type: "production", cloud: "aws" },
 };
 const NON_PROD = [
   "local",

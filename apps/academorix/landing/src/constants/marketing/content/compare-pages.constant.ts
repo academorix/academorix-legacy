@@ -192,5 +192,9 @@ export const comparePath = (id: CompetitorId): string => `${COMPARE_PATH}/${COMP
 export const compareCopy = (locale: Locale): CompareCopy =>
   locale === "ar" ? COMPARE_COPY.ar : COMPARE_COPY.en;
 
+/** The languages with copy of their own (English, Arabic); any other is `noindex` even once published. */
+export const COMPARE_OWN_COPY_LOCALES = ["en", "ar"] as const satisfies readonly Locale[];
+
 /** True when a language reads its own copy; any other is `noindex` even once published. */
-export const hasOwnCompareCopy = (locale: Locale): boolean => locale === "en" || locale === "ar";
+export const hasOwnCompareCopy = (locale: Locale): boolean =>
+  (COMPARE_OWN_COPY_LOCALES as readonly Locale[]).includes(locale);

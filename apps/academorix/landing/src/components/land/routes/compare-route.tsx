@@ -13,7 +13,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import {
-  LOCALES,
   PRERENDERED_LOCALES,
   intlTag,
   isLocale,
@@ -24,6 +23,7 @@ import { getSiteSettings } from "@/src/constants/marketing/content";
 import type { OurCell } from "@/src/constants/marketing/content/compare-column.constant";
 import {
   COMPARE_PATH,
+  COMPARE_OWN_COPY_LOCALES,
   COMPARE_PUBLISHED,
   COMPETITOR_IDS,
   compareCopy,
@@ -56,7 +56,7 @@ type HubParams = { params: Promise<{ locale: string }> };
 type PageParams = { params: Promise<{ locale: string; slug: string }> };
 
 /** The languages a published page is indexed in: those with their own copy. */
-const INDEXED: readonly Locale[] = LOCALES.filter(hasOwnCompareCopy);
+const INDEXED: readonly Locale[] = COMPARE_OWN_COPY_LOCALES;
 
 /** `robots` for a compare address: never indexed while unpublished or in a borrowed language. */
 function robotsFor(published: boolean, locale: Locale): Metadata["robots"] {

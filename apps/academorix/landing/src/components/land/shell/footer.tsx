@@ -51,9 +51,9 @@ const PHONE_MAX = 6;
 type PhoneGroup = { key: string; heading: string; items: NavItem[]; all: NavItem | null };
 
 /**
- * The phone footer's groups (ACA-2360): the navigation's four (Product, Solutions, Resources,
- * Company), each capped at six links and closed by "All <group>" to the More page. A navigation
- * without them (an old dataset, before the loader fills it) keeps its columns, capped the same way.
+ * The phone footer's groups (ACA-2360, ACA-2819): the navigation's seven (Product, Scale, Solutions,
+ * Sports, Resources, Company, Trust), each capped at six links, closed by "All <group>" to the More
+ * page where the picks do not cover the column. A navigation without them (an old dataset, before the loader fills it) keeps its columns, capped the same way.
  */
 function phoneGroups(nav: NavigationDoc): PhoneGroup[] {
   if (nav.phoneFooter?.groups.length)
@@ -61,7 +61,7 @@ function phoneGroups(nav: NavigationDoc): PhoneGroup[] {
       key: g.key,
       heading: g.heading,
       items: g.items.slice(0, PHONE_MAX),
-      all: g.all,
+      all: g.all ?? null,
     }));
   return nav.footer.map((c) => ({
     key: c.heading,
@@ -119,7 +119,8 @@ export function FootItem({ item, settings }: { item: NavItem; settings: SiteSett
  * The mega footer (board LandFooterMega; the kit's footer snippets): the brand row (wordmark, what
  * Academorix is, where personal data is stored, Book a demo), seven columns on eight tracks
  * (Product runs over two), then the legal row with privacy choices and the language, currency and
- * theme controls. On a phone (ACA-2360) the columns fold into four groups, each an accordion (native
+ * theme controls. On a phone (ACA-2360, ACA-2819) the columns become seven groups (Trust, Scale and Sports
+ * included, so Security, Data residency and Legal are reachable), each an accordion (native
  * disclosure, closed at rest, 48 px rows) whose open state lists at most six links in two columns and
  * then "All <group>" to the More page; the legal links sit on one wrapping line with 44 px targets,
  * and the legal row carries `FOOTER_LEGAL_ID`, where the phone's sticky bar steps aside. Dark pages
@@ -203,7 +204,7 @@ export function LandFooter({
 
         <nav aria-label={chrome.footerNavLabel}>
           <div className="lk-foot-cols max-md:hidden">{tracks}</div>
-          {/* Phone: four groups, one accordion each, closed at rest (ACA-2360). */}
+          {/* Phone: seven groups, one accordion each, closed at rest (ACA-2360, ACA-2819). */}
           <div className="lk-foot-acc md:hidden">
             {phoneGroups(nav).map((g) => (
               <details key={g.key} className="lk-foot-d">
@@ -252,8 +253,7 @@ export function LandFooter({
             <div className="lk-foot-prefs">
               <LanguageSwitch />
               <CurrencyPicker id={CURRENCY_PICKER_ID} />
-              <ThemeSwitch className="max-md:hidden" />
-              <ThemeSwitch compact className="ms-auto md:hidden" />
+              <ThemeSwitch />
             </div>
           </div>
         </div>

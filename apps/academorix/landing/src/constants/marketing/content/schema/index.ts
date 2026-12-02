@@ -348,22 +348,22 @@ export interface NavProductBar {
 }
 
 /**
- * One group of the phone footer (ACA-2360): closed at rest, at most `PHONE_FOOTER_MAX` (6) links,
+ * One group of the phone footer (ACA-2360, ACA-2819): closed at rest, at most `PHONE_FOOTER_MAX` (6) links,
  * then "All <group>" to its part of the More page.
  */
 export interface NavPhoneGroup {
   /** Stable id, never shown: the More page's anchor (`/more#product`). */
-  key: "product" | "solutions" | "resources" | "company";
+  key: "product" | "scale" | "solutions" | "sports" | "resources" | "company" | "trust";
   heading: string;
   /** At most six. A new link reaches the phone footer only by replacing one of them. */
   items: NavItem[];
-  /** "All product pages": the group's part of the More page. */
-  all: NavItem;
+  /** "All product pages": the group's part of the More page; none when the six links cover the group. */
+  all?: NavItem | null;
   /** Every footer link of the group (its desktop columns folded in), as the More page lists them. */
   more: NavItem[];
 }
 
-/** The phone footer's four groups and the More page (`/more`) that lists every footer link. */
+/** The phone footer's seven groups and the More page (`/more`) that lists every footer link. */
 export interface NavPhoneFooter {
   /** The More page's title and description (its heading and its SEO fields). */
   page: { title: string; description: string };

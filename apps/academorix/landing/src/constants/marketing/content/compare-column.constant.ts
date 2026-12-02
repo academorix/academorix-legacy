@@ -24,8 +24,8 @@
  * A "Coming" cell says no more than that: it never describes how a feature will work once it is
  * on. Competitors are never named here: this module speaks only for Academorix.
  *
- * Words: the English text below is the key; `ar/land/compare.constant.ts` holds the Arabic (the
- * brand is written أكاديموريكس there). A page reads the column through
+ * Words: the English text below is the key; `compare-words.constant.ts` holds the Arabic (the
+ * brand is written أكاديموريكس there; ACA-3094 moved it out of the flat `public/i18n/ar.json`). A page reads the column through
  * `src/functions/marketing/compare-column.function.ts` (`getAcademorixColumn`), which translates
  * with the locale's dictionary and then fills the tokens. Pure: the facts and the words come in as
  * arguments, so a test can flip one fact and see the cell follow.
@@ -157,7 +157,7 @@ export const INTEGRATION_WORDS: Readonly<Record<IntegrationId, string>> = {
   xbotgo: "XbotGo cameras",
 };
 
-/** Every English key of the column: the words `ar/land/compare.constant.ts` must translate. */
+/** Every English key of the column: the words `compare-words.constant.ts` translates. */
 export const COMPARE_WORDS = {
   whatItIs:
     "Software for sports academies: a web console for staff, and apps for coaches, families and athletes. Works for many sports.",

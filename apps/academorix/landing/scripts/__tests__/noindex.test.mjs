@@ -236,6 +236,10 @@ describe("marketing pages are not noindex", () => {
         "the facts page in a language whose headings are a draft",
       ],
       [
+        "src/components/land/routes/compare-route.tsx",
+        "the compare pages while unpublished, or in a language reading the English (ACA-3094)",
+      ],
+      [
         "src/functions/marketing/seo.function.ts",
         "the shared metadata: non-production origins, and `docIndexing`",
       ],

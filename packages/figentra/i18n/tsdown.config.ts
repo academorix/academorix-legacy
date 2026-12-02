@@ -10,6 +10,8 @@ export default defineConfig({
     "src/core/native/index.ts",
     "src/core/web/index.ts",
     "src/core/web/fallback.tsx",
+    "src/core/strings/index.ts",
+    "src/core/strings/split.ts",
     "src/core/check/check.ts",
     "src/core/definitions/index.ts",
     "src/core/definitions/locales.ts",

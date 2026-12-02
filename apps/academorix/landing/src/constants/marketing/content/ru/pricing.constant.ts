@@ -75,8 +75,6 @@ export const STRINGS: Record<string, string> = {
   "No setup fee on any plan": "Без платы за подключение на любом тарифе",
   "Monthly plans cancel any time": "Помесячные тарифы можно отменить в любой момент",
   "Free for families to use": "Бесплатно для семей",
-  "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
-    "НДС в настоящее время не взимается: Figentra Technologies FZ-LLC не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к платежам, где это применимо. Комиссии за обработку карт, взимаемые платёжным провайдером, взимаются сверх комиссии Academorix за платежи.",
   "Not sure yet?": "Ещё не уверены?",
   "Try every Pro feature free for 15 days. No card needed.":
     "Попробуйте все функции Pro бесплатно 15 дней. Карта не нужна.",
@@ -84,8 +82,6 @@ export const STRINGS: Record<string, string> = {
   "Estimate your monthly price": "Оцените стоимость в месяц",
   "Move the sliders to your size. We pick the lowest-cost plan that fits your athletes and branches.":
     "Передвиньте ползунки под свой размер. Мы подберём самый недорогой тариф, который подходит под ваших спортсменов и филиалы.",
-  "Estimate only, before the online payment fee and card processing fees. VAT is not currently charged. Your quote is confirmed on the demo call.":
-    "Только оценка, без комиссии за онлайн-платежи и обработку карт. НДС в настоящее время не взимается. Точная цена подтверждается на демонстрации.",
   "You're Enterprise-sized": "Вам подходит Enterprise",
   "More than five branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
     "Более пяти филиалов — это тариф Enterprise. Мы рассчитаем цену вместе с вами с учётом филиалов, программ и внедрения.",

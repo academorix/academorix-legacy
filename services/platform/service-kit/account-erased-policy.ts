@@ -37,6 +37,7 @@ export const ACCOUNT_ERASED_SUBSCRIPTIONS = [
   "showcase-account-erased",
   "verification-register-account-erased",
   "support-app-requests-account-erased",
+  "support-tickets-account-erased",
   "video-allowance-account-erased",
 ] as const;
 

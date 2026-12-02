@@ -226,6 +226,13 @@ export interface OrganizationHomeWire {
     /** Never summed across currencies. */
     money: { currency: string; overdueMinor: number; collected30dMinor: number }[];
   };
+  /**
+   * Show "finish single sign-on setup" (ACA-2677 finding 1): the Ops floor requires single sign-on
+   * but the organization's connection hasn't passed a test sign-in, so the floor doesn't bind it
+   * yet. Only ever true for a reader who manages its single sign-on (owners, admins of every
+   * academy); false for everyone else.
+   */
+  finishSsoSetup: boolean;
 }
 
 // --- academy theme (spec 043) --------------------------------------------------------------

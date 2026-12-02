@@ -77,7 +77,7 @@ describe("tabs as reels (ui.md R2 to R6; the lead's ruling of 19 Nov: the regist
     assert.ok(LIVE_FRAME_REELS.size >= 1, "the reel registry lists the tab rows");
     for (const name of LIVE_FRAME_REELS) {
       const file = new URL(
-        `../../src/constants/marketing/live-shots/generated/${name}.ts`,
+        `../../src/constants/marketing/live-shots/generated/${name}.constant.ts`,
         import.meta.url,
       );
       let src = "";
@@ -86,7 +86,7 @@ describe("tabs as reels (ui.md R2 to R6; the lead's ruling of 19 Nov: the regist
       } catch {
         assert.fail(`${name} is in the reel registry but is not a captured shot`);
       }
-      assert.match(src, /class=\\?"tabs[ "]/, `${name} has no tab row`);
+      assert.match(src, /class=\\?"tabs(?: |\\?")/, `${name} has no tab row`);
     }
   });
 
@@ -290,7 +290,7 @@ describe("the frame layer keeps the owner's rules (source pins)", () => {
     assert.match(rt, /startLiveFrames\(frameWords, frameLocale\)/);
     const shot = read("src/components/land/kit/live-shot.tsx");
     // the frame knows its shot by the attribute `LiveShot` already writes (no second attribute)
-    assert.match(shot, /data-shot=\{name\}/);
+    assert.match(shot, /data-shot=\{base\}/);
     assert.match(read("src/components/land/kit/live-frame-client.ts"), /box\.dataset\.shot/);
   });
 

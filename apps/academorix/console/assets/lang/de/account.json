@@ -1,0 +1,15 @@
+{
+  "docTitle": "Dein Konto · Academorix",
+  "title": "Dein Konto",
+  "subtitle": "Wie du dich anmeldest, und das Löschen deines Kontos. Die Einstellungen einer Akademie bleiben in der jeweiligen Akademie.",
+  "loading": "Dein Konto wird geladen …",
+  "linked": {
+    "title": "Verknüpfte Anmeldungen",
+    "body": "Die Wege, auf denen du dich bei Academorix anmelden kannst.",
+    "empty": "Für dieses Konto wurde keine Anmeldemethode gefunden.",
+    "unlinked": "Anmeldemethode getrennt",
+    "onlyOne": "Deine einzige Anmeldemethode",
+    "unlinkTitle": "{method} trennen?",
+    "unlinkBody": "Du kannst dich dann nicht mehr mit {method} anmelden. Du kannst die Verknüpfung später wieder herstellen, während du angemeldet bist."
+  }
+}

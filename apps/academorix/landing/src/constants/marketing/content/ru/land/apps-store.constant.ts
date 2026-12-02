@@ -218,7 +218,7 @@ export const STRINGS: Record<string, string> = {
   "via Academorix": "через Academorix",
   "{count} apps shown": "Показано приложений: {count}",
   // ACA-2605: the app page (board AppsStoreApp, example Own domain).
-  "From the price book, in {{currency}}, no VAT charged.":
+  "From the price book, in {{currency}}, excluding VAT.":
     "Из прайс-листа, в {{currency}}, без НДС.",
   "A domain you own, bought from the company you choose, and access to its DNS records, or the person who manages your domain.":
     "Домен, которым вы владеете, купленный у выбранной вами компании, и доступ к его DNS-записям или человек, который управляет вашим доменом.",

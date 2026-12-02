@@ -469,7 +469,7 @@ const OVERSIGHT_PAGE: PageDoc = {
           { term: "Academies", value: "Reporting is free, on Academorix or through the portal" },
           {
             term: "Billing",
-            value: `One invoice from us, in ${planValue("plans.currency")}. No VAT charged`,
+            value: `One invoice from us, in ${planValue("plans.currency")}. Prices exclude VAT`,
           },
         ],
       },

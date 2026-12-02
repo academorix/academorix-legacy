@@ -326,7 +326,9 @@ test.describe("pricing estimator", () => {
     }
   });
 
-  test("the bill adds up: the plan, the add-on, the extra athletes, no VAT", async ({ page }) => {
+  test("the bill adds up: the plan, the add-on, the extra athletes, excluding VAT", async ({
+    page,
+  }) => {
     const { result, noAddOns, estimator } = await openEstimator(page);
     await noAddOns();
     const withoutAddOn = Number(
@@ -560,7 +562,9 @@ test.describe("plan layout", () => {
     await expect(
       teaser.getByRole("link", { name: /See pricing and compare plans/ }),
     ).toHaveAttribute("href", "/pricing");
-    await expect(teaser).toContainText("No VAT charged on Academorix prices");
+    await expect(teaser).toContainText(
+      "Prices exclude VAT; VAT is added where the law requires it",
+    );
 
     await openLanding(page, "/ar");
     const ar = page.locator("#pricing");

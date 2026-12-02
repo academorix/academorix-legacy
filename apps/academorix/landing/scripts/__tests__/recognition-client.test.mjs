@@ -454,7 +454,7 @@ test("the routes: noindex, no Referer, never prerendered, generic metadata, a ma
   }
   const config = readFileSync(join(WEB, "next.config.mjs"), "utf8");
   assert.match(config, /"Referrer-Policy", value: "no-referrer"/);
-  assert.match(config, /"\/check\/:number", "\/c\/:token"/);
+  assert.match(config, /"\/check\/:number",\s+"\/c\/:token"/);
   const analytics = readFileSync(
     join(WEB, "src", "components", "analytics", "analytics.tsx"),
     "utf8",

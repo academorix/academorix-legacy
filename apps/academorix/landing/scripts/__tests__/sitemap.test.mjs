@@ -283,7 +283,7 @@ describe("internal links to the Help Centre", () => {
   const DOCS = resolve(WEB, "..", "docs");
 
   it("names the Help Centre's own languages (apps/academorix/docs/src/functions/i18n.function.ts)", () => {
-    const i18n = readFileSync(join(DOCS, "lib", "i18n.ts"), "utf8");
+    const i18n = readFileSync(join(DOCS, "src", "functions", "i18n.function.ts"), "utf8");
     const m = i18n.match(/languages:\s*\[([^\]]*)\]/);
     assert.ok(m, "apps/academorix/docs/src/functions/i18n.function.ts declares its languages");
     const docsLanguages = [...m[1].matchAll(/"([a-z-]+)"/g)].map((x) => x[1]);
@@ -321,11 +321,11 @@ describe("internal links to the Help Centre", () => {
     assert.ok(band.items.length > 0, "the band lists articles");
     for (const item of band.items)
       assert.ok(
-        existsSync(join(DOCS, "content", "docs", `${item.path}.mdx`)),
+        existsSync(join(DOCS, "src", "content", "docs", `${item.path}.mdx`)),
         `${item.path} is not an article of the Help Centre`,
       );
     assert.ok(
-      existsSync(join(DOCS, "app", "[lang]", "search")),
+      existsSync(join(DOCS, "src", "app", "[lang]", "search")),
       "the Help Centre has a search page",
     );
     for (const l of band.languages)

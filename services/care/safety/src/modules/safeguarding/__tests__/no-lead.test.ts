@@ -14,6 +14,7 @@ import {
   tellOwnersNoLead,
 } from "../actions/no-lead.action";
 import { careWorld, code, type CareWorld } from "../../../__tests__/test-world";
+import { seedDslRota } from "../../../__tests__/dsl-rota-seed";
 
 /*
  * "No safeguarding lead" (owner review 2026-11-15, B1). A concern raised while the rota is empty
@@ -24,8 +25,7 @@ import { careWorld, code, type CareWorld } from "../../../__tests__/test-world";
 let w: CareWorld;
 let adam: string;
 
-const rota = (members: { userId: string; name: string }[]) =>
-  safety.syncDslRota({ members }, { authData: w.owner });
+const rota = (members: { userId: string; name: string }[]) => seedDslRota(w.tenantId, members);
 
 const raise = (who = w.headCoach) =>
   safety.raiseConcern(
@@ -157,7 +157,7 @@ describe("the daily reminder and the rota emptying later", () => {
 
   it("an academy that never had a case is never reported", async () => {
     const other = await careWorld("noleadb");
-    await safety.syncDslRota({ members: [] }, { authData: other.owner });
+    await seedDslRota(other.tenantId, []);
     expect((await safety.leadlessTenants({ ids: [other.tenantId] })).ids).toEqual([]);
   });
 });

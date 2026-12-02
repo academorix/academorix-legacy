@@ -10,6 +10,7 @@ import {
   type OpsWorld,
 } from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { writeDslGrantRow } from "../../../../platform/iam/src/modules/grants/actions/grant-changed-testing";
+import { seedDslRota } from "./dsl-rota-seed";
 import { clearStaff } from "./testing";
 
 /*
@@ -119,7 +120,9 @@ export async function careWorld(label = "care"): Promise<CareWorld> {
   // ACA-3088: case routing reads each rota member's grants from iam, so the DSL holds a real
   // academy-root `dsl` grant there (written straight to iam's table, no event), as in production.
   await writeDslGrantRow(w.tenantId, dsl.userID, { root: { id: w.rootScopeId, path: w.rootPath } });
-  await safety.syncDslRota({ members: [{ userId: dsl.userID, name: "Dana DSL" }] }, o);
+  // ACA-3090: no endpoint writes the rota; the test-only seed puts the DSL on it at once (the
+  // grant above has no event, so nothing else would before the 15-minute check).
+  await seedDslRota(w.tenantId, [{ userId: dsl.userID, name: "Dana DSL" }]);
   return {
     ...w,
     dsl,

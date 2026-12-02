@@ -82,6 +82,11 @@ export const listing = (t: McpToolDef): McpToolListing => ({
  * the grants of ACA-2716 issue them). The OAuth server only issues scopes in its catalogue
  * (`@academorix/domain` AI_CONNECTOR_SCOPES), so a tool whose scope isn't there yet is listed to
  * nobody: the map fails closed.
+ *
+ * A tool's scope must be one whose AI permissions (`AI_CONNECTOR_SCOPE_DEFS[].aiPermissions`)
+ * include the tool's own (`AI_TOOL_PERMISSION`); otherwise a grant reaches a tool the consent
+ * screen never described. ACA-3133: `family_week` needs `schedule.read`, so it sits under the
+ * `schedule.read` scope, never `family.read` (which covers `billing.read` and `athletes.read`).
  */
 export const MCP_AGENT_TOOL_SCOPE: Readonly<Record<string, string>> = {
   my_schedule: "schedule.read",
@@ -91,7 +96,7 @@ export const MCP_AGENT_TOOL_SCOPE: Readonly<Record<string, string>> = {
   my_tasks: "schedule.read",
   venue_bookings: "schedule.read",
   venue_occupancy: "schedule.read",
-  family_week: "family.read",
+  family_week: "schedule.read",
   children: "family.read",
   billing_overview: "family.read",
   child_progress: "family.read",

@@ -1,4 +1,5 @@
 import {
+  AI_CONNECTOR_AREA_SCOPES,
   AI_CONNECTOR_SCOPES,
   AI_CONNECTOR_TOOL_SCOPE,
   AI_NOTICE_VERSION,
@@ -330,7 +331,9 @@ describe("OAuth: RFC 9728 metadata, the challenge, audience-bound tokens only", 
       authorization_servers: [oauthIssuer(envConfig())],
       bearer_methods_supported: ["header"],
     });
-    expect(isRecord(meta) && meta.scopes_supported).toEqual([...AI_CONNECTOR_SCOPES]);
+    // ACA-3133: the metadata offers the v2 area scopes only (identity's oauthScopeCatalogue); the v1
+    // scopes stay valid on old grants but are "never offered by v2" (domain ai-connector-scopes).
+    expect(isRecord(meta) && meta.scopes_supported).toEqual([...AI_CONNECTOR_AREA_SCOPES]);
   });
 
   it("answers a request without a token with 401 and the challenge", async () => {
@@ -509,14 +512,38 @@ describe("tenant isolation: a token for academy A calling for academy B", () => 
 
 describe("tools/list per caller", () => {
   it("lists what the grant's scopes cover, for this person", async () => {
+    // ACA-3133: family.read covers billing.read + athletes.read, so the family tools reading those
+    // (children, billing_overview) are listed; family_week needs schedule.read and is not.
     grant = live(A.guardian, ["family.read"]);
     expect(names(resultOf(await rpc("tools/list")), "tools")).toEqual([
       "child_balances",
       "explain_charges",
       "booking_quote",
+      "children",
+      "billing_overview",
     ]);
     grant = live(A.guardian, AI_CONNECTOR_SCOPES);
-    expect(names(resultOf(await rpc("tools/list")), "tools")).toEqual(MCP_TOOLS.map((t) => t.name));
+    const all = names(resultOf(await rpc("tools/list")), "tools");
+    expect(all.slice(0, MCP_TOOLS.length)).toEqual(MCP_TOOLS.map((t) => t.name));
+    expect(all).toContain("family_week");
+  });
+
+  it("family_week needs schedule.read: a family.read-only grant is refused it (ACA-3133)", async () => {
+    grant = live(A.guardian, ["family.read"]);
+    const refused = await rpc("tools/call", { name: "family_week", arguments: {} });
+    expect(refused.status).toBe(403);
+    const challenge = refused.headers["WWW-Authenticate"] ?? "";
+    expect(challenge).toContain('error="insufficient_scope"');
+    expect(challenge).toContain("schedule.read");
+    expect(refused.body).not.toContain("structuredContent");
+    expect(refused.body).not.toContain(String(A.u10.athletes[0]));
+    expect(audits.at(-1)).toMatchObject({ action: "assistant.mcp_tool_refused" });
+    expect(names(resultOf(await rpc("prompts/list")), "prompts")).not.toContain("family_week");
+
+    grant = live(A.guardian, ["family.read", "schedule.read"]);
+    expect(names(resultOf(await rpc("tools/list")), "tools")).toContain("family_week");
+    const week = await call("family_week", {});
+    expect(week.isError).toBe(false);
   });
 
   it("a staff member is never offered a guardian's tools, whatever the grant holds", async () => {
@@ -676,7 +703,8 @@ describe("replay and self-approval (threat SA / RP)", () => {
 describe("prompts and instructions", () => {
   it("lists the playbooks this person can run and renders one", async () => {
     const listed = names(resultOf(await rpc("prompts/list")), "prompts");
-    expect(listed).toEqual(["explain_my_bill", "book_or_cancel_session"]);
+    // The default grant holds every scope, schedule.read included, so family_week's playbook is in.
+    expect(listed).toEqual(["explain_my_bill", "book_or_cancel_session", "family_week"]);
     const got = resultOf(
       await rpc("prompts/get", {
         name: "explain_my_bill",

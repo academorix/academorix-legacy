@@ -1,4 +1,5 @@
-import { createHttpClient, createRealtime } from "@academorix/api/http";
+import { createRealtime, type HttpAuth } from "@academorix/api/http";
+import { createWebHttpClient, usesSameOriginApi, webApiBaseURL } from "@academorix/api/http/web";
 import { createBetterAuthIdentityClient } from "@academorix/identity/better-auth";
 import { createWebIdentityClient } from "@academorix/identity/web";
 
@@ -51,10 +52,18 @@ export function createLive() {
   // (src/worker/custom-host.ts, ADR 0014 §4): the academorix.com cookie can't reach this page.
   // On workers.dev (dev and pull-request previews, VITE_API_SAME_ORIGIN=1) the Worker serves the
   // API on this origin too (src/worker/same-origin-api.ts), so the session cookie is first-party.
-  const sameOrigin =
-    !!currentCustomDomainHint() ||
-    (!desktop && (import.meta.env.VITE_API_SAME_ORIGIN as string | undefined) === "1");
-  const baseURL = sameOrigin ? `${window.location.origin}${API_PREFIX}` : API_MODE.baseURL;
+  // The rule and the base are the shared web factory's (`@academorix/api/http/web`).
+  const sameOriginFlag: unknown = import.meta.env.VITE_API_SAME_ORIGIN;
+  const sameOrigin = usesSameOriginApi({
+    customDomain: !!currentCustomDomainHint(),
+    desktop,
+    flag: typeof sameOriginFlag === "string" ? sameOriginFlag : undefined,
+  });
+  const baseURL = webApiBaseURL({
+    configured: API_MODE.baseURL,
+    origin: window.location.origin,
+    sameOrigin,
+  });
   const devTools = __DEV_TOOLS__ && !desktop && !readSupportToken();
   // Staging (CTO ruling 27 Nov): the console is behind Cloudflare Access and the API is not, so
   // Dev tools' two calls go to this origin, whose Worker forwards only `/api/dev/*` and
@@ -64,14 +73,15 @@ export function createLive() {
     devTools && !sameOrigin && (import.meta.env.VITE_APP_ENV as string | undefined) === "staging"
       ? `${window.location.origin}${API_PREFIX}`
       : undefined;
-  const api = createHttpClient({
+  const desktopAuth: HttpAuth | null = desktop
+    ? { kind: "bearer", token: desktopToken, onToken: storeDesktopToken }
+    : null;
+  const api = createWebHttpClient({
     baseURL,
-    auth: readSupportToken()
-      ? { kind: "bearer", token: () => Promise.resolve(readSupportToken()) }
-      : desktop
-        ? // Desktop shell: the keychain token, not a cookie (lib/desktop-auth.ts, 3D.4).
-          { kind: "bearer", token: desktopToken, onToken: storeDesktopToken }
-        : { kind: "cookie" },
+    // A support session's bearer wins inside the factory; the cookie is its default.
+    supportToken: readSupportToken,
+    // Desktop shell: the keychain token, not a cookie (lib/desktop-auth.ts, 3D.4).
+    ...(desktopAuth ? { auth: desktopAuth } : {}),
     scopePath: () => activeScope.path(),
     // Per-tab academy (ADR 0014 §5): two hosts, two academies, one session.
     tenantHint: hostTenantHint,

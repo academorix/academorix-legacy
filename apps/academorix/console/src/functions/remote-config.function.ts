@@ -5,6 +5,7 @@ import {
   type MemberConfig,
   type ModuleKey,
 } from "@academorix/api";
+import { hostTenantHint, setHostAcademy } from "@academorix/tenancy/host";
 import { useSyncExternalStore } from "react";
 
 import pkg from "../../package.json";
@@ -127,17 +128,11 @@ export function useLiveModulesVersion(): number {
   );
 }
 
-let hostAcademy: string | null = null;
-
-/**
- * This tab's academy (`ten_…`) when the page's host names one (`<slug>.` or a custom domain,
- * resolved by the Bootstrap Config), else null — sent as `X-Tenant-Hint` (ADR 0014 §5).
+/*
+ * This tab's academy (`ten_…`) when the page's host names one, sent as `X-Tenant-Hint` (ADR 0014 §5): held
+ * in `@academorix/tenancy` since ACA-2653 R1, so the Venue app shares the one place. Same names here.
  */
-export const hostTenantHint = (): string | null => hostAcademy;
-
-export function setHostAcademy(id: string | null): void {
-  hostAcademy = id;
-}
+export { hostTenantHint, setHostAcademy };
 
 /** The maintenance message while the platform is in maintenance ("" = default text), else null. */
 export const maintenanceBlock = (): string | null => maintenance;

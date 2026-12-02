@@ -198,9 +198,9 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
     expect(store.read("ten_a")).toBeNull();
   });
 
-  it("the console's index.html inlines exactly this script", () => {
+  it.each(["console", "venue"])("the %s index.html inlines exactly this script", (app) => {
     const html = readFileSync(
-      fileURLToPath(new URL("../../../../apps/academorix/console/index.html", import.meta.url)),
+      fileURLToPath(new URL(`../../../../apps/academorix/${app}/index.html`, import.meta.url)),
       "utf8",
     );
     const expected = prePaintScript({

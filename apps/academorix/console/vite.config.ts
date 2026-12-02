@@ -621,6 +621,19 @@ export default defineConfig(({ mode }) => {
                 maxSize: 240 * 1024,
                 maxModuleSize: 48 * 1024,
               },
+              // The small modules the shared packages give the console (web-ui, console-kit: the states,
+              // notices, KPI parts, AI labels ...) that two or more chunks share, in one chunk. Left to the
+              // default split each is a file of its own (about two dozen of 0.1 to 2 KiB gzip, each with its
+              // own header and import lines, after the ACA-2653 R1 move out of the console's src, where
+              // Rolldown had put them with the rest of `platform`). A module one chunk uses stays in that
+              // chunk; only modules of these two packages' src move (no dependency, no React vendor code).
+              {
+                name: "shared-parts",
+                test: /[\\/]packages[\\/](platform[\\/](web-ui|console-kit))[\\/]src[\\/]/,
+                minShareCount: 2,
+                includeDependenciesRecursively: false,
+                debugName: "shared-parts",
+              },
             ],
           },
         },

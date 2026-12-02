@@ -1,14 +1,13 @@
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { bindMoneyLocale } from "@academorix/domain";
-import { tenantLabelOverrides, type Digits } from "@academorix/i18n";
+import type { Digits } from "@academorix/i18n";
 import {
   ACADEMORIX_LOCALES,
   type AcademorixLocale,
   type AcademorixMessageKey,
 } from "@academorix/i18n/definitions";
-import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/react";
+import { createI18nHooks, I18nProvider } from "@academorix/i18n/react";
 import { markFallbackWeb } from "@academorix/i18n/web/fallback";
-import { useScopeLevels } from "@academorix/tenancy";
 import { BootSplash } from "@/components/boot-splash/boot-splash";
 import { setFormatLocale } from "@/components/dashboard/datetime";
 import { BOOT_ACADEMY } from "@/functions/boot/boot-academy.function";
@@ -360,16 +359,8 @@ function AriaLocale({ children }: { children: ReactNode }) {
   return <AriaI18nProvider locale={formatLocale}>{children}</AriaI18nProvider>;
 }
 
-/** The tenant's level renames as catalog overrides (`scope.<level>.one|other`). */
-export function TenantLabels({ children }: { children: ReactNode }) {
-  const { levels } = useScopeLevels();
-  const { locale } = useI18n();
-  const overrides = useMemo(
-    () => (levels ? tenantLabelOverrides(levels.all, ACADEMORIX_LOCALES.get(locale).catalog) : {}),
-    [levels, locale],
-  );
-  return <I18nOverrides overrides={overrides}>{children}</I18nOverrides>;
-}
+/** The tenant's level renames as catalog overrides: `@academorix/tenancy` (ACA-2653 R2). */
+export { TenantLabels } from "@academorix/tenancy";
 
 /**
  * A nav/settings label from the catalog by id, falling back to the English label in code —

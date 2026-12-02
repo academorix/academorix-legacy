@@ -775,6 +775,21 @@
       "group": "Media",
       "restricted": false
     },
+    "mediaday.look": {
+      "label": "Set the academy's Media day look",
+      "group": "Media",
+      "restricted": false
+    },
+    "mediaday.run": {
+      "label": "Run Media day sets for their teams",
+      "group": "Media",
+      "restricted": false
+    },
+    "mediaday.download": {
+      "label": "Download Media day portraits families chose to use",
+      "group": "Media",
+      "restricted": false
+    },
     "wearables.view": {
       "label": "View wearable session data",
       "group": "Wearables",

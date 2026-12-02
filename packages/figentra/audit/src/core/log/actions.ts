@@ -4044,6 +4044,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
   "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
   "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
+  // Media day sets (ACA-867): the daily sweep deleting reference photos 30 days after the athlete's
+  // last set ended. A count only: never a file id, an athlete's name or a photo.
+  "portrait.references_expired": a(
+    "Media day reference photos deleted after their retention",
+    "development",
+    "portrait",
+    "delete",
+  ),
   // Showcase (spec 059): ids, formats, destinations, reason codes and counts only. Never a text
   // layer, a caption, alt text, a file name or a person's name.
   "showcase_piece.created": a(

@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { isAllowedPortraitProvider } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 
@@ -19,6 +19,11 @@ import { portraitProvider } from "../functions/provider.function";
  * job rows (their events go with them). The seam for the withdrawal row (MD-7): nothing calls it
  * yet, because the AI-portrait consent kind (MD-2) does not exist. Every step is safe to repeat,
  * and the rows go last so a failure part-way is retried instead of orphaning files.
+ *
+ * Media day sets (ACA-867, migration 6): the athlete's reference photos (same `portrait_reference`
+ * slot, so their files go with the slot above) lose their rows, and a member of a live set is left
+ * out with `consent_missing` (`mediadayWithdrawalPlan` in @academorix/domain is the pure rule). The
+ * family ask stays: it is the record that the family was asked once.
  */
 export async function purgeAthletePortraits(
   tenantId: string,
@@ -40,8 +45,18 @@ export async function purgeAthletePortraits(
   }
   for (const purpose of [REFERENCE_PURPOSE, KIT_PURPOSE, RESULT_PURPOSE])
     await removeFiles(athleteId, purpose, undefined, system);
-  await withTenant(orm, t, (em) =>
-    em.nativeDelete(PortraitJobRow, { athleteId: athleteId as never }),
-  );
+  await withTenant(orm, t, async (em) => {
+    const ath = fromPublicId("athlete", athleteId);
+    await em.execute(`DELETE FROM reference_photos WHERE athlete_id = ?::uuid`, [ath]);
+    await em.execute(
+      `UPDATE set_members m SET included = false, left_out_reason = 'consent_missing', job_id = NULL
+         FROM team_sets s
+        WHERE s.id = m.set_id AND m.athlete_id = ?::uuid AND m.included
+          AND s.status IN ('preparing','making','in_review','with_families')`,
+      [ath],
+    );
+    await em.execute(`UPDATE set_members SET job_id = NULL WHERE athlete_id = ?::uuid`, [ath]);
+    await em.nativeDelete(PortraitJobRow, { athleteId: athleteId as never });
+  });
   return { jobs: jobs.length };
 }

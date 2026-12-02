@@ -15,7 +15,10 @@ import { getOrm } from "../../../database/orm";
  * portrait records naming them (`mediaday_tenants_of_user`, migration 1: tenant ids only):
  *
  *   CLEARED  `portrait_jobs.requested_by` and `portrait_events.actor_id` where the erased person
- *            was the staff member who asked for, or cancelled, a portrait.
+ *            was the staff member who asked for, or cancelled, a portrait; and (Media day sets,
+ *            ACA-867) the author or actor link on `look_versions.created_by`, `team_sets.started_by`,
+ *            `reference_photos.added_by`, `ai_portrait_asks.asked_by` and
+ *            `processing_acceptances.accepted_by` (its append-only trigger allows only this).
  *   KEPT     the jobs, their events and the portraits themselves: they are the ATHLETE's records,
  *            and the athlete record stays when a login is erased (people keeps it, clearing only
  *            the login link). A portrait goes when the athlete's photo or AI-portrait consent is
@@ -26,7 +29,18 @@ import { getOrm } from "../../../database/orm";
 export interface MediadayErasureCounts {
   jobsCleared: number;
   eventsCleared: number;
+  /** Links cleared on the Media day set-up tables (look, sets, reference photos, asks, acceptances). */
+  setupCleared: number;
 }
+
+/** The set-up tables' author / actor columns (migration 6); fixed names, never input. */
+const SETUP_LINKS: readonly (readonly [string, string])[] = [
+  ["look_versions", "created_by"],
+  ["team_sets", "started_by"],
+  ["reference_photos", "added_by"],
+  ["ai_portrait_asks", "asked_by"],
+  ["processing_acceptances", "accepted_by"],
+];
 
 async function count(em: EntityManager, sql: string, params: unknown[]): Promise<number> {
   const r = await em.execute<{ n: number }[]>(
@@ -51,7 +65,14 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Media
     `UPDATE portrait_events SET actor_id = NULL WHERE ${TENANT} AND actor_id = ?::uuid`,
     [u],
   );
-  return { jobsCleared, eventsCleared };
+  let setupCleared = 0;
+  for (const [table, column] of SETUP_LINKS)
+    setupCleared += await count(
+      em,
+      `UPDATE ${table} SET ${column} = NULL WHERE ${TENANT} AND ${column} = ?::uuid`,
+      [u],
+    );
+  return { jobsCleared, eventsCleared, setupCleared };
 }
 
 export async function onAccountErased(
@@ -71,7 +92,7 @@ export async function onAccountErased(
     const tenantID = toPublicId("tenant", f.mediaday_tenants_of_user);
     try {
       const c = await withTenant(orm, { tenantID }, (em) => eraseMemberIn(em, u));
-      const n = c.jobsCleared + c.eventsCleared;
+      const n = c.jobsCleared + c.eventsCleared + c.setupCleared;
       if (n > 0) tenants += 1;
       rows += n;
     } catch (e) {

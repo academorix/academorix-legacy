@@ -103,13 +103,15 @@ import { daysBetween, firstName, localDay, percentOf } from "../functions/role-f
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
+/** The agent's tool sources: `functions/` beside this `__tests__` folder. */
+const tools = join(here, "..", "functions");
 const AED = (amountMinor: number) => ({ amountMinor, currency: "AED" });
 const ID = /\b(ath|usr|inv|evt|lead|team|stf)_[A-Za-z0-9]+/;
 const ROLE_SET = PERSONA_KEYS.flatMap((k) => [...ROLE_SET_TOOL_NAMES[k]]);
 const WRITES = ["book_trial", "register_lead", "mark_attendance"];
-const toolSources = readdirSync(here)
+const toolSources = readdirSync(tools)
   .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
-  .map((f) => readFileSync(join(here, f), "utf8"))
+  .map((f) => readFileSync(join(tools, f), "utf8"))
   .join("\n");
 const jsonSchema = (s: z.ZodType) => z.toJSONSchema(s, { io: "input" });
 const PLANTED = [
@@ -282,7 +284,7 @@ describe("the safety lines over every role tool's input (threat SL, TI)", () => 
 
   it("no write reaches Messages, and no write takes free text beyond a new lead's own names", () => {
     for (const f of ["frontdesk.ts", "attendance-mark.ts", "owner-desk.ts", "finance-desk.ts"]) {
-      const src = readFileSync(join(here, f), "utf8");
+      const src = readFileSync(join(tools, f), "utf8");
       expect(src, f).not.toMatch(/\bmessaging\b|\bsafety\.|\bmedical\b/);
     }
     expect(textArgumentPaths(jsonSchema(ROLE_TOOL_INPUTS.mark_attendance ?? z.never()))).toEqual(

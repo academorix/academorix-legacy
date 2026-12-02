@@ -31,7 +31,9 @@ export namespace oversight {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.decideApproval = this.decideApproval.bind(this)
             this.getAnswerMediaSettings = this.getAnswerMediaSettings.bind(this)
+            this.getApproval = this.getApproval.bind(this)
             this.getInspectorDeviceKey = this.getInspectorDeviceKey.bind(this)
             this.getOversightFigures = this.getOversightFigures.bind(this)
             this.getOversightMapTile = this.getOversightMapTile.bind(this)
@@ -39,9 +41,36 @@ export namespace oversight {
             this.getOversightMapTileSprite = this.getOversightMapTileSprite.bind(this)
             this.getOversightMapTileStyle = this.getOversightMapTileStyle.bind(this)
             this.getOversightMapTiles = this.getOversightMapTiles.bind(this)
+            this.listApprovalRules = this.listApprovalRules.bind(this)
+            this.listApprovals = this.listApprovals.bind(this)
             this.listAuditEntries = this.listAuditEntries.bind(this)
             this.permitAnswerRecording = this.permitAnswerRecording.bind(this)
             this.setAnswerMediaSettings = this.setAnswerMediaSettings.bind(this)
+            this.withdrawApproval = this.withdrawApproval.bind(this)
+        }
+
+        /**
+         * `POST /oversight/approvals/:approvalId/decision` — approve or decline the current step. Needs a step-up (a
+         * second factor in the last ten minutes). The caller must fill the step (`not_your_step`); never the
+         * official who asked, never two steps by one official (`same_approver`); `approval_closed`,
+         * `approval_expired`, `stale_revision`. The last approval applies the original action once. Audited.
+         */
+        public async decideApproval(approvalId: string, params: DecideApprovalRequest): Promise<ApprovalWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+                revision: params.revision,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/approvals/${encodeURIComponent(approvalId)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as ApprovalWire
         }
 
         /**
@@ -51,6 +80,15 @@ export namespace oversight {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/oversight/answer-media/settings`)
             return await resp.json() as AnswerMediaSettingsResponse
+        }
+
+        /**
+         * `GET /oversight/approvals/:approvalId` — one approval; `not_found` for one the caller may not see.
+         */
+        public async getApproval(approvalId: string): Promise<ApprovalWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/approvals/${encodeURIComponent(approvalId)}`)
+            return await resp.json() as ApprovalWire
         }
 
         /**
@@ -118,6 +156,35 @@ export namespace oversight {
         }
 
         /**
+         * `GET /oversight/access/approval-rules` — which action which chain governs: one rule per governed action,
+         * who proposes, who decides and in which order. The chairman and the head of licensing (`viewAccess`).
+         */
+        public async listApprovalRules(): Promise<ApprovalRulesResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/access/approval-rules`)
+            return await resp.json() as ApprovalRulesResponse
+        }
+
+        /**
+         * `GET /oversight/approvals` — approvals in the caller's view, newest first, with the tabs' counts.
+         */
+        public async listApprovals(params: ListApprovalsRequest): Promise<ListApprovalsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:      params.cursor,
+                limit:       params.limit === undefined ? undefined : String(params.limit),
+                scope:       params.scope,
+                state:       params.state,
+                subjectId:   params.subjectId,
+                subjectKind: params.subjectKind,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/approvals`, undefined, {query})
+            return await resp.json() as ListApprovalsResponse
+        }
+
+        /**
          * `GET /oversight/audit/entries` — the authority's log, newest first, inside the caller's reach.
          */
         public async listAuditEntries(params: AuditEntriesRequest): Promise<AuditEntriesResponse> {
@@ -160,6 +227,28 @@ export namespace oversight {
             const resp = await this.baseClient.callTypedAPI("PUT", `/oversight/answer-media/settings`, JSON.stringify(params))
             return await resp.json() as AnswerMediaSettingsResponse
         }
+
+        /**
+         * `POST /oversight/approvals/:approvalId/withdrawal` — the official who asked takes the request back while
+         * it is pending. Nothing is applied. `not_requester`, `approval_closed`, `approval_expired`,
+         * `stale_revision`. Audited.
+         */
+        public async withdrawApproval(approvalId: string, params: WithdrawApprovalRequest): Promise<ApprovalWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason:   params.reason,
+                revision: params.revision,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/approvals/${encodeURIComponent(approvalId)}/withdrawal`, JSON.stringify(body), {headers})
+            return await resp.json() as ApprovalWire
+        }
     }
 
     export interface AnswerMediaSettingsResponse {
@@ -185,6 +274,19 @@ export namespace oversight {
         updatedAt: string | null
 
         updatedBy: string | null
+    }
+
+    export interface ApprovalRulesResponse {
+        /**
+         * Whether governing is on for this authority.
+         */
+        enforced: boolean
+
+        rules: ApprovalRuleWire[]
+        /**
+         * Days an undecided approval waits before it expires.
+         */
+        expiresAfterDays: number
     }
 
     export interface AuditEntriesRequest {
@@ -272,6 +374,25 @@ export namespace oversight {
         params: { [key: string]: string | number }
     }
 
+    export interface DecideApprovalRequest {
+        /**
+         * `approve` or `decline`.
+         */
+        decision: string
+
+        /**
+         * 20 to 500 characters to decline, up to 500 to approve. Never a person's name.
+         */
+        reason?: string
+
+        /**
+         * The approval's revision, as it was read.
+         */
+        revision: string
+
+        idempotencyKey: string
+    }
+
     export interface FiguresRequest {
         /**
          * A view filter: an office id or an area id, honoured only inside the caller's reach.
@@ -322,6 +443,45 @@ export namespace oversight {
         previous: PreviousDeviceKeyAnswer | null
 
         cacheControl: string
+    }
+
+    export interface ListApprovalsRequest {
+        /**
+         * `mine` (default: waiting for the caller's decision now), `requested` or `all` (needs `viewAccess`).
+         */
+        scope?: string
+
+        /**
+         * Absent: every state.
+         */
+        state?: string
+
+        /**
+         * Sent together with `subjectId`: only the approvals about one record.
+         */
+        subjectKind?: string
+
+        subjectId?: string
+        cursor?: string
+        /**
+         * 1 to 100; 25 by default.
+         */
+        limit?: number
+    }
+
+    export interface ListApprovalsResponse {
+        items: ApprovalWire[]
+        /**
+         * Opaque. Absent on the last page.
+         */
+        nextCursor?: string
+
+        /**
+         * Approvals matching the query across all pages.
+         */
+        total: number
+
+        counts: ApprovalCounts
     }
 
     export interface OversightMapTilesResponse {
@@ -396,6 +556,16 @@ export namespace oversight {
         retentionMonths: number
     }
 
+    export interface WithdrawApprovalRequest {
+        /**
+         * Up to 500 characters. Never a person's name. Screened, not stored.
+         */
+        reason?: string
+
+        revision: string
+        idempotencyKey: string
+    }
+
     export interface AnswerMediaLimits {
         maxDurationMs: number
         maxBytes: number
@@ -406,6 +576,115 @@ export namespace oversight {
      * A literal union (the Encore parser reads it on the wire), the same words as the list below.
      */
     export type AnswerMediaPurpose = "visit_video" | "visit_voice_note"
+
+    export interface ApprovalActionWire {
+        kind: string
+        /**
+         * For `issue_case_step`: the ladder step.
+         */
+        step?: string
+
+        /**
+         * The governed action the rule is bound to.
+         */
+        governs: string
+    }
+
+    export interface ApprovalApplicationWire {
+        state: string
+        at: string
+        reason?: string
+    }
+
+    export interface ApprovalCounts {
+        mine: number
+        requested: number
+        pending: number
+        states: {
+            pending: number
+            approved: number
+            declined: number
+            withdrawn: number
+            expired: number
+        }
+    }
+
+    export interface ApprovalRuleWire {
+        id: string
+        action: ApprovalActionWire
+        source: {
+            kind: string
+            chain: string
+        }
+        proposer: string
+        approvers: string[]
+        differentPeople: number
+        governed: boolean
+    }
+
+    export interface ApprovalStepWire {
+        index: number
+        approverRole: string
+        state: string
+        decidedBy?: OfficialRefWire
+        decidedAt?: string
+        reason?: string
+        /**
+         * The step that waits for a decision now. At most one.
+         */
+        current: boolean
+    }
+
+    export type ApprovalSubjectWire = {
+        kind: "case"
+        id: string
+        academyRef: string | null
+    } | {
+        kind: "request"
+        id: string
+        academyRef: string | null
+    } | {
+        kind: "standard"
+        id: string
+    } | {
+        kind: "pack"
+        id: string
+    }
+
+    export interface ApprovalWire {
+        approvalId: string
+        action: ApprovalActionWire
+        ruleId: string
+        subject: ApprovalSubjectWire
+        /**
+         * One line for the inbox: `oversight.approvalText.<key>` with the record's reference.
+         */
+        summary: {
+            key: string
+            params: { [key: string]: string }
+        }
+
+        requestedBy: OfficialRefWire
+        requestedAt: string
+        requesterNote?: string
+        steps: ApprovalStepWire[]
+        state: string
+        expiresAt: string
+        closedAt?: string
+        application?: ApprovalApplicationWire
+        /**
+         * Changes on every decision. Sent back with `decideApproval` and `withdrawApproval`.
+         */
+        revision: string
+
+        /**
+         * The server's answers for the caller: never worked out on a client.
+         */
+        can: {
+            decide: boolean
+            withdraw: boolean
+        }
+    }
 
     /**
      * The counts, every one a number of academies.
@@ -439,6 +718,15 @@ export namespace oversight {
          * Reporting through Academorix with no report since the day before yesterday ("late").
          */
         lateLastNight: number
+    }
+
+    export interface OfficialRefWire {
+        /**
+         * The official's user id (`usr_…`).
+         */
+        officialId: string
+
+        role: string
     }
 
     export type TileProvider = "esri" | "self_hosted"

@@ -10,7 +10,7 @@ import { Label, Switch } from "@heroui/react";
 import { useState } from "react";
 
 import { GateChip } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn } from "@academorix/console-kit";
 import { AsOfLine, Panel, QueryState } from "@/components/kit/kit";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import {

@@ -7,7 +7,7 @@ import type {
 import { Chip } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn } from "@academorix/console-kit";
 import { OrgTile, PersonAvatar } from "@/components/kit/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { useReportCell, useReportLabel } from "@/components/report-cells/report-cells";

@@ -1277,6 +1277,9 @@ export function validateDeclaration(d, ctx) {
               `${label}: meta.input checks the request, but request is null`,
             );
         }
+        // `public`: listed in the public OpenAPI (ACA-2743, scripts/deploy/openapi.mjs); true or absent
+        if (m.public !== undefined && m.public !== true)
+          no("shape", `${mp}.public`, `${label}: meta.public is true or absent`);
         if (m.resource !== undefined && !isStr(m.resource))
           no("shape", `${mp}.resource`, `${label}: meta.resource is a non-empty string`);
         // `liveResource`: the word of the live notice when it differs from the hooks' `resource`; it

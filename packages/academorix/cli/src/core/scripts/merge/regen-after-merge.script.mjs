@@ -69,6 +69,8 @@ export const STEPS = [
   { id: "mcp-manifest", pkg: null, gen: "api:mcp-manifest", check: "api:mcp-manifest:check" },
   // The generated AI tool table (ACA-2721) reads the manifest, so it comes right after it.
   { id: "ai-tool-table", pkg: null, gen: "ai:tool-table", check: "ai:tool-table:check" },
+  // The public OpenAPI (ACA-2743) reads the catalogue, the inventory and the declarations' public marks.
+  { id: "openapi", pkg: null, gen: "api:openapi", check: "api:openapi:check" },
   { id: "guide-anchors", pkg: null, gen: "guides:gen", check: "guides:check" },
   // The assistant's help corpora (services/academorix/assistant/src/modules/assistant/generated/): compiled from the locale catalogues,
   // the Help Centre articles and the marketing pages; their generators sit in services/scripts and each has a --check.

@@ -2039,6 +2039,9 @@
   "mobile.community.view.toImmersive": "切换到全屏视图",
   "mobile.community.view.toList": "切换到列表视图",
   "mobile.community.with": "和 {names}",
+  "mobile.community.pinned": "已置顶",
+  "mobile.community.pinnedUntil": "置顶至 {date}",
+  "mobile.community.blocked.unblockName": "解除屏蔽 {name}",
   "mobile.competition.cancelled": "已取消",
   "mobile.competition.comingUp": "即将进行",
   "mobile.competition.compA11y": "{name}，{format}",
@@ -7537,5 +7540,11 @@
   "console.settings.webhooks.api.helper": "基于公开 API 开发。参考文档为每个调用提供可直接复制的请求；请使用 API 密钥。",
   "console.settings.webhooks.api.open": "打开 API 参考",
   "console.settings.webhooks.api.events": "Webhook 事件",
-  "console.settings.webhooks.api.base": "API 基础地址"
+  "console.settings.webhooks.api.base": "API 基础地址",
+  "edge.page.notFound.title": "找不到页面",
+  "edge.page.notFound.body": "此地址没有 Academorix 页面。请检查地址后重试。",
+  "edge.page.notFound.link": "前往 Academorix",
+  "edge.page.outage.title": "本网站暂时休息一下",
+  "edge.page.outage.body": "我们暂时无法加载此页面。没有任何内容丢失。请一分钟后再试。",
+  "edge.page.outage.retry": "重试"
 }

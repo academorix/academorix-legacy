@@ -1,6 +1,6 @@
 /**
  * Venue cameras and the venue recorder (ACA-2832, Cameras 3; boards VenueCameras and VenueCameraAdd "Pair a
- * recorder"): the API contract the console's Cameras page uses. Served by `services/academy/facilities`
+ * recorder"): the API contract the console's Cameras page uses. Served by `services/venue/facilities`
  * (`recorder-staff.ts`) behind `venue.cameras.available` + `venue.cameras` (both off everywhere): while either is off
  * every call answers `not_found`.
  *

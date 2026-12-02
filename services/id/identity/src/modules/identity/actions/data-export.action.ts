@@ -28,7 +28,6 @@ import {
 } from "../../../infra/topics";
 import { activeMembershipsOf } from "../services/membership-store.service";
 import { accountExports } from "../../../infra/buckets";
-export { accountExports };
 
 /*
  * Account data export (spec 057 V.30): `POST /identity/me/data-export` queues a copy of

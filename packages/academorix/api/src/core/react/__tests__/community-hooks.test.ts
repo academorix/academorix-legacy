@@ -49,8 +49,8 @@ describe("generated community hooks", () => {
 
   it("the moderation queue and the oversight are special category: never kept once unused", () => {
     for (const s of [E.moderationQueue, E.communityOversightFor, E.communityOversightPost])
-      expect(s.sensitive).toBe(true);
-    expect(E.communityHome).not.toHaveProperty("sensitive");
+      expect(s.specialCategory).toBe(true);
+    expect(E.communityHome).not.toHaveProperty("specialCategory");
   });
 
   it("the stream-following reads take the caller's poll", () => {

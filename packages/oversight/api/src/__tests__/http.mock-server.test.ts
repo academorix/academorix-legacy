@@ -350,6 +350,31 @@ describe("mock server: the wire protocol", () => {
     expect(bad.headers.get("X-Request-Id")).toBe("abc-124");
   });
 
+  it("ignores X-Tenant-Hint and X-Scope-Path: the authority and the reach come from the session (two-tab rule)", async () => {
+    // backend-brief 5: an authority is a realm, not a tenant. A second tab (or a script) that sends the
+    // hint headers of the academy apps must get the very answer of a request without them.
+    const t = make();
+    await t.signIn("chairman");
+    const hints = { "X-Tenant-Hint": "tnt_other_academy", "X-Scope-Path": "/other/branch" };
+    for (const [method, input] of [
+      ["getSession", {}],
+      ["getNational", {}],
+      ["listAcademies", { limit: 3 }],
+    ] as [OversightMethod, Input][]) {
+      const plainRes = await t.send(method, input);
+      const hinted = await t.send(method, input, hints);
+      expect(hinted.status, method).toBe(plainRes.status);
+      expect(await hinted.json(), method).toEqual(await plainRes.json());
+    }
+    // A write: the hints change neither the CSRF check nor the status.
+    const write = await t.fetcher("/auth/revoke-other-sessions", {
+      method: "POST",
+      headers: { ...hints, "Idempotency-Key": key() },
+    });
+    expect(write.status).toBe(403);
+    expect(await errorOf(write)).toMatchObject({ code: "permission_denied", reason: "csrf" });
+  });
+
   it("answers 403 reason csrf for a write without the custom header", async () => {
     const t = make();
     await t.signIn("chairman");

@@ -39,7 +39,7 @@ import { useIdempotentWrite } from "./idempotent-write";
  * Stays here, with its reason:
  *   - `useMessageInbox`: the list filters by `scope` ("mine" or "oversight"), a view of the caller's
  *     own, which the tenant-and-scope rule keeps out of a generated parameter. `useMessageThread` is
- *     the generated read, which takes the poll while the socket is down (never kept: `sensitive`).
+ *     the generated read, which takes the poll while the socket is down (never kept: `specialCategory`).
  *   - `useThreadPreview`: a POST read (who will be in the thread), which the registry counts as a write.
  *   - `useMarkDelivered`: advisory and takes no idempotency key, so it is not a registry write.
  *   - `useReportMessage`: the generated write plus a refresh of safety's reads.

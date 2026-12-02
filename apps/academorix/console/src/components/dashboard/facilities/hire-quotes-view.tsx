@@ -58,7 +58,7 @@ import { formatSlot, isoToWall, minor, wallToIso } from "./kit";
  *
  *   list     newest first, filtered by status and kind; a row opens the quote
  *   detail   lines and totals as the server computed them (integer minor units, never added up here),
- *            the hirer's contact (managers only; the reads are `sensitive`, never cached)
+ *            the hirer's contact (managers only; the reads are `specialCategory`, never cached)
  *   send     a draft → sent (the hirer can open and accept it until it is no longer valid)
  *   edit     a sent or viewed quote is replaced by a new draft with a new number (`replaceHireQuote`);
  *            the old one is marked replaced and points at the new one

@@ -9,7 +9,6 @@ import {
 } from "@academorix/domain";
 import { coded } from "#lib/errors";
 
-import { billingCatalogue } from "../../billing/services/billing-catalogue.service";
 import { db } from "../../../infra/database";
 import { TenantPlanRow, TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

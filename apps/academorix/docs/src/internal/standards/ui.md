@@ -545,8 +545,11 @@ Stackra as a dependency (path B) is the owner's call, not a build lane's.
   drop zone and empty state stay HeroUI Pro.
 - **Same rules as before.** Every rule in this file holds for a copy exactly as for the component it sits beside:
   accessible names (an icon-only button is `IconButton` with its `label`), states, RTL, light and dark.
-- **No new import.** The `@stackra/ui` and `@stackra/tokens` imports ACA-2378 left in the console are not extended;
-  replacing them with copies is its own change, one component at a time.
+- **No import, no dependency.** The console has no `@stackra/*` dependency and imports nothing from one (ACA-2863): the
+  cards inside outside assistants took the few parts they drew (heading, text, chip, notice, figure, bar chart, table)
+  as copies, with a `NOTICE`, and the bridge stylesheet and the catalogue pins are gone. `scripts/check-no-stackra.mjs`
+  (part of the console's `lint`) fails on a `@stackra/*` entry in `package.json`, a `@stackra/*` import or a CSS
+  `@import` / `@source` of one. A new need is copied the same way, one component at a time.
 - **The mobile app is out of scope** (HeroUI Native stays).
 
 ## 3. Choosing a component (stop at the first that fits)
@@ -2466,7 +2469,7 @@ mobile lane (ACA-2333), which reuses the piece model rather than copying it.
 ## 5d. Full-screen editors with a live preview (the Website editor)
 
 The academy Website editor (`/website`, behind `sites.builder`; `apps/academorix/console/src/components/website/`,
-moving to its own app `apps/website-editor` on the same path, 5k; plan `docs/plans/sites-builder-2026-11-12.md` §3)
+moving to its own app `apps/website-editor` on the same path, 5k; plan `cbc6fc6270:docs/plans/sites-builder-2026-11-12.md` §3)
 is the pattern for any editor whose result is a
 whole surface (a site, later an email or a form). It reuses the primitives above; these are the
 parts it adds, and the next editor of the kind reuses them rather than drawing its own.
@@ -3634,12 +3637,12 @@ An outside assistant (Claude, ChatGPT and other MCP Apps hosts) connected with O
 card in a sandboxed frame inside its own chat. The cards are ours, but the frame and the chat around them are the
 host's; they follow this file inside the frame. No board: each card is a composition of existing parts only.
 
-- **MUST** Four cards, one single-file bundle each, built by the console from `@stackra/ui` parts and nothing else
-  (`apps/academorix/console/src/styles/mcp-apps`, `pnpm --filter @academorix/console mcp-apps:gen`): **KPIs** (`KpiGroup` + `Kpi`), **table** (`Table`, with the
-  summary as a `KpiGroup` above it), **chart** (`BarChart`, the summary above it) and the **approval preview**
-  (`Surface` + `Text` lines + a warning `Chip` + the info `Alert`). The look is the console's: brand `tokens.css`,
-  theming `theme.css` / `roles.css` / `surfaces.css` and `stackra-bridge.css`; never Stackra's own theme, never the
-  host's colours.
+- **MUST** Four cards, one single-file bundle each, built by the console from HeroUI v3 and its own card parts
+  (`apps/academorix/console/src/styles/mcp-apps`, `card-parts.tsx`, `card-bar-chart.tsx`, `card-data-table.tsx`, copied from
+  Stackra under ADR 0052 with a `NOTICE`; `pnpm --filter @academorix/console mcp-apps:gen`): **KPIs** (`FigureBand` + `Figure`),
+  **table** (`DataTable`, with the summary as a `FigureBand` above it), **chart** (`BarChart`, the summary above it) and the
+  **approval preview** (`Surface` + `Text` lines + a warning `Chip` + the info `Notice`). The look is the console's: brand
+  `tokens.css`, theming `theme.css` / `roles.css` / `surfaces.css`; never Stackra's own theme, never the host's colours.
 - **MUST** The card draws only the card model the server attached to that one tool result, which is a projection of
   what the tool returned (`@academorix/domain` `mcpCardFor`). It never fetches, never links out, never names a record
   id and never shows a handle. Figures, money and dates come preformatted from the tool or are formatted with

@@ -134,6 +134,9 @@ function everyEndpoint(w: CareWorld): Record<string, (a: AuthData) => Promise<un
   };
 }
 
+/** The service folder (encore.service.ts and src/), four levels above this __tests__ folder. */
+const SERVICE_ROOT = join(__dirname, "../../../..");
+
 /** Every source file of the service (the handlers can live in any of them). */
 function sourceFiles(): string[] {
   const out: string[] = [];
@@ -145,7 +148,7 @@ function sourceFiles(): string[] {
         out.push(join(dir, e.name));
     }
   };
-  walk(__dirname);
+  walk(SERVICE_ROOT);
   return out;
 }
 

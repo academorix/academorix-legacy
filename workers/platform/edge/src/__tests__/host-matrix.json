@@ -147,5 +147,106 @@
       "headers": [],
       "note": "The apps store (ACA-2603): a route group of apps/academorix/landing; the landing Worker rewrites every address on this host to the store (apps/academorix/landing/src/functions/apps-store/hosts.function.mjs)."
     }
-  ]
+  ],
+  "overlaps": {
+    "note": "Every host a wildcard of one unit also covers while another unit declares it: the more specific route answers (Cloudflare precedence; a Custom Domain wins over a zone route on the same host, ACA-2032). Generated from .generated/edge/manifest.json; edge-generated-parity.test.mjs keeps it in step (ADR 0084 section 9.2).",
+    "staging": [],
+    "production": [
+      {
+        "host": "*.academorix.site",
+        "answers": "sites",
+        "broader": "*"
+      },
+      {
+        "host": "*.sites.academorix.com",
+        "answers": "sites",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "academorix.com",
+        "answers": "web",
+        "broader": "*"
+      },
+      {
+        "host": "api.academorix.com",
+        "answers": "backend",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "apps-staging.academorix.com",
+        "answers": "web",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "apps.academorix.com",
+        "answers": "web",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "assets.academorix.com",
+        "answers": "edge",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "docs.academorix.com",
+        "answers": "docs",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "downloads.academorix.com",
+        "answers": "desktop",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "help.academorix.com",
+        "answers": "docs",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "investors.academorix.com",
+        "answers": "edge",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "ops.academorix.com",
+        "answers": "operator",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "oversight-demo.academorix.com",
+        "answers": "oversight",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "oversight-staging.academorix.com",
+        "answers": "oversight",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "oversight.academorix.com",
+        "answers": "oversight",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "pitch.academorix.com",
+        "answers": "pitch",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "staging.academorix.com",
+        "answers": "web",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "staging.api.academorix.com",
+        "answers": "backend",
+        "broader": "*.academorix.com"
+      },
+      {
+        "host": "www.academorix.com",
+        "answers": "web",
+        "broader": "*.academorix.com"
+      }
+    ]
+  }
 }

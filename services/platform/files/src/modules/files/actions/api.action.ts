@@ -31,7 +31,8 @@ import {
   publishBrandAsset,
   SITE_SHARE_IMAGE_PURPOSE,
 } from "../../images/functions/brand-assets.function";
-import { careFiles, variantKey } from "../services/bucket.service";
+import { variantKey } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import {
   SITE_IMAGE_VARIANTS,
   VARIANTS,

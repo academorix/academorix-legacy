@@ -7,7 +7,7 @@ import { Disclosure } from "@heroui/react";
 import { StandardValueText, useSourceLine } from "@/components/academy-kit/academy-kit";
 import { GateChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit/case-kit";
 import { ChartFigure } from "@/components/chart-figure/chart-figure";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn, StatusChip } from "@academorix/console-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import {
   AsOfLine,
@@ -17,7 +17,6 @@ import {
   QueryState,
   SafetyValue,
 } from "@/components/kit/kit";
-import { StatusChip } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink, Pressable } from "@/components/pressable/pressable";
 import { useFmt } from "@/functions/format.function";

@@ -12,7 +12,7 @@ import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { FAKE_ATTACHMENT_TOKENS } from "../../../../../../platform/ai/src/modules/ai/functions/engine.function";
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../../../platform/files/src/infra/buckets";
 import { getOrm } from "../../../../../../platform/files/src/database/orm";
 import {
   enqueueScan,

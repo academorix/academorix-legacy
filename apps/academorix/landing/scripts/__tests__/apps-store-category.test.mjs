@@ -286,9 +286,9 @@ describe("prices come from the price book, for the chosen plan", () => {
     for (const plan of ACADEMY_PLAN_IDS)
       assert.equal(storeFact(sourceOf(wa, "production"), plan), null, plan);
     for (const env of ["staging", "development"]) {
-      const fact = storeFact(sourceOf(wa, env), "starter");
-      assert.equal(fact?.kind, "price", env);
-      assert.equal(fact.parts.price, "addon.whatsapp_number.starter", env);
+      const envFact = storeFact(sourceOf(wa, env), "starter");
+      assert.equal(envFact?.kind, "price", env);
+      assert.equal(envFact.parts.price, "addon.whatsapp_number.starter", env);
     }
   });
 

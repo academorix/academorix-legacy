@@ -8,7 +8,7 @@ import type {
  * Hours to pay and the workforce insight (ACA-937, R1-113): pure, no I/O. Both are read from the
  * timesheets (`rules-timesheet.ts`, paired from the clock on every read) and the rota, tasks and
  * requests of a range; nothing is stored. HOURS ONLY: no rate, amount or currency is ever read or
- * returned here. Pay stays in services/money/finance (it reads hours through the internal
+ * returned here. Pay stays in services/pay/finance (it reads hours through the internal
  * `timesheets` contract call).
  *
  * Exported signatures (keep this block current):

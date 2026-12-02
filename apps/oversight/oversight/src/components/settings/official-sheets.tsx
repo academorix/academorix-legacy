@@ -19,7 +19,7 @@ import { useState } from "react";
 import { useEditGuard } from "@/components/conflict-guard/conflict-guard";
 import { FieldLabel } from "@/components/field-label/field-label";
 import { Loading } from "@/components/kit/kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel } from "@/components/overlay/overlay";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";

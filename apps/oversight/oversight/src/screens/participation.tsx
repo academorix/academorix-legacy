@@ -21,10 +21,16 @@ import { useSearchParams } from "react-router";
 import { OfficialLine } from "@/components/case-kit/case-kit";
 import { ExportStatusSheet, useExportRun } from "@/components/export-run/export-run";
 import { ChartFigure } from "@/components/chart-figure/chart-figure";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell } from "@academorix/console-kit";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  ALL,
+  Filters,
+  type ResourceFilter,
+  PageHeader,
+  PageShell,
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import {
   AsOfLine,

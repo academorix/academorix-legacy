@@ -4,7 +4,7 @@ import { files, identity, support, tenancy, verification } from "~encore/clients
 
 import type { AuthData } from "../../../service-kit/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../service-kit/testing";
-import { careFiles } from "../../../files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../files/src/infra/buckets";
 import { onFileUploaded } from "../../../files/src/modules/files/actions/scan.action";
 import { getOrm } from "../database/orm";
 import { onRegisterAccountErased } from "../modules/verification/actions/register";

@@ -89,7 +89,9 @@ secrets.json
 # figentra collect output (derived, platform-owned)
 infrastructure/.generated/
 # Native review packs: written by pnpm --filter @academorix/i18n review-pack (ACA-2753), never committed
-/.generated/
+/.generated/*
+# The edge tables generated from every unit's runway.yaml (ACA-3024, ADR 0084 section 9): committed, checked by `gen edge --check`
+!/.generated/edge/
 
 # Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
 licenses.json

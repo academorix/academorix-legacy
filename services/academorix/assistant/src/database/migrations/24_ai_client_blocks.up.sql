@@ -1,5 +1,5 @@
 -- The operator's block list of outside assistant apps (ACA-2746, kill switch level 5; threat EX and
--- runbook R-6 in apps/academorix/docs/src/internal/security/threat-model-ai-surface.md; services/academorix/assistant/src/modules/ai_consent/functions/limits.ts,
+-- runbook R-6 in docs/security/threat-model-ai-surface.md; services/insights/assistant/limits.ts,
 -- policy/client-blocks.ts). GLOBAL by design: one app (an MCP client: a connector's id, or an OAuth
 -- client id, which may be an https address) is blocked in every academy at once, so the table has no
 -- tenant and access is code-enforced. Every MCP message reads it (never cached): a blocked app is

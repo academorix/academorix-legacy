@@ -8,7 +8,7 @@ import { newIdempotencyKey } from "./idempotency";
  *
  *   - every write carries an idempotency key, added inside the hook   withIdempotencyKey()
  *   - every write declares ≥ 1 invalidation, each a known resource     validateRegistry()
- *   - `sensitive` reads are never kept once unused (`gcTime: 0`)       cacheOptions()
+ *   - `specialCategory` reads are never kept once unused (`gcTime: 0`) cacheOptions()
  *   - tenant and scope are never parameters (they come from the session, AGENTS.md rule 10)
  *   - streaming endpoints are reads wrapped over the realtime connection, never writes
  *   - cursor lists page with `cursor` / `nextCursor`, `limit` ≤ 100               pageParams()
@@ -34,7 +34,7 @@ export interface EndpointSpec {
   /** Writes are idempotent unless this says `false` — which the rules reject. */
   readonly idempotent?: boolean;
   /** Special category (medical, safeguarding, pickup): never cached, never persisted. */
-  readonly sensitive?: boolean;
+  readonly specialCategory?: boolean;
   readonly paginated?: "cursor";
   /** The one endpoint whose tenant id is a hint checked against memberships (`switchTenant`). */
   readonly tenantHint?: boolean;
@@ -141,7 +141,7 @@ export function invalidationKeys(spec: EndpointSpec): readonly (readonly string[
 
 /** Cache options for a read: special-category data is dropped once unused and never persisted. */
 export function cacheOptions(spec: EndpointSpec): { gcTime?: 0; meta?: { persist: false } } {
-  return spec.sensitive ? { gcTime: 0, meta: { persist: false } } : {};
+  return spec.specialCategory ? { gcTime: 0, meta: { persist: false } } : {};
 }
 
 /** A write's input with its idempotency key; a caller retrying the same intent may pass its own. */

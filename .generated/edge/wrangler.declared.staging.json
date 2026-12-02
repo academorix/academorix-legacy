@@ -1,0 +1,37 @@
+{
+  "block": "declared-staging",
+  "name": "academorix-edge-staging",
+  "routes": [
+    {
+      "pattern": "apps-staging.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "oversight-staging.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "staging.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "staging.console.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "staging.help.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "staging.ops.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "*-sites-staging.academorix.com/*",
+      "zone_name": "academorix.com"
+    }
+  ],
+  "vars": {
+    "EDGE_EXCLUDED_HOSTS": "api.academorix.com assets.academorix.com downloads.academorix.com investors.academorix.com staging.api.academorix.com"
+  }
+}

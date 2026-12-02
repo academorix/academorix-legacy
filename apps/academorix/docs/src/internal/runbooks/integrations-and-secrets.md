@@ -460,7 +460,7 @@ CI or under a test runner. In a deployed environment, a Platform Operator can al
 
 ## Gaps to close
 
-Open work: `REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, expiry reminders, verify bulk-set
+Open work: `cbc6fc6270:docs/history/REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, expiry reminders, verify bulk-set
 values), 18.3 (provider ids and secrets) and 0.3 (deploy), and the owner step below.
 
 ### Owner step: delete the declined support chat's secret values (ACA-2884)

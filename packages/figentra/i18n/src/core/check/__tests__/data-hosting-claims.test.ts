@@ -209,9 +209,9 @@ describe("member-facing hosting labels name the place only, never the provider (
 
   it("no member-facing hosting string, in any catalogue, contains a provider or a region code", () => {
     expect(all.length).toBeGreaterThanOrEqual(15);
-    const offenders = all.flatMap(([file, catalogue]) =>
+    const offenders = all.flatMap(([file, cat]) =>
       MEMBER_HOSTING_LABEL_KEYS.filter((key) => {
-        const v = catalogue[key];
+        const v = cat[key];
         return typeof v === "string" && PROVIDER.test(v);
       }).map((key) => `${file} ${key}`),
     );
@@ -601,8 +601,8 @@ describe("the support privacy line names Zoho Desk in the United States (ACA-287
     const keeping = readdirSync(dir)
       .filter((f) => f.endsWith(".json"))
       .filter((f) => {
-        const catalogue: Record<string, unknown> = JSON.parse(readFileSync(join(dir, f), "utf8"));
-        return Object.hasOwn(catalogue, OLD_KEY);
+        const cat: Record<string, unknown> = JSON.parse(readFileSync(join(dir, f), "utf8"));
+        return Object.hasOwn(cat, OLD_KEY);
       });
     expect(keeping).toEqual([]);
   });

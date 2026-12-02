@@ -49,7 +49,7 @@ describe("check-peripherals-imports (ACA-2792)", () => {
       [],
     );
     assert.deepEqual(
-      check("services/money/commerce/desk.ts", "@academorix/peripherals", ALIASES),
+      check("services/pay/commerce/desk.ts", "@academorix/peripherals", ALIASES),
       [],
     );
   });
@@ -247,7 +247,7 @@ describe("check-peripherals-imports (ACA-2792)", () => {
       'import { requireOptionalNativeModule } from "expo";\nrequireOptionalNativeModule("DeskCashDrawer");\n';
     write("apps/academorix/mobile/src/app/(desk)/drawer.tsx", lookup);
     write("apps/academorix/mobile/peripherals/functions/load-native-modules.function.ts", lookup);
-    write("apps/mobile/lib/desk.test.ts", lookup);
+    write("apps/academorix/mobile/lib/desk.test.ts", lookup);
     assert.deepEqual(scan(root), [
       {
         file: "apps/academorix/mobile/src/app/(desk)/drawer.tsx",
@@ -289,7 +289,7 @@ describe("check-peripherals-imports (ACA-2792)", () => {
       'import { refuse } from "@academorix/peripherals/drivers";\n',
     );
     write(
-      "services/money/commerce/x.ts",
+      "services/pay/commerce/x.ts",
       'import { escposReceipt } from "@academorix/peripherals/drivers";\n',
     );
     write("packages/x/node_modules/y/index.js", 'require("serialport");\n');
@@ -301,7 +301,7 @@ describe("check-peripherals-imports (ACA-2792)", () => {
         rule: "driver-home",
       },
       {
-        file: "services/money/commerce/x.ts",
+        file: "services/pay/commerce/x.ts",
         line: 1,
         spec: "@academorix/peripherals/drivers",
         rule: "peripherals-entry",

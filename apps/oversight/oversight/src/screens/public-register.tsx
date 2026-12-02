@@ -6,8 +6,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { BandChip, LicenceChip, QueryState } from "@/components/kit/kit";
-import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import { LoadMoreFoot } from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { LazyOversightMap, type MapPin } from "@/components/map";
 import { Notice } from "@/components/notice/notice";
 import { Picker } from "@/components/picker/picker";

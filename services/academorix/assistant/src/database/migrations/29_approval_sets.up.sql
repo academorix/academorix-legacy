@@ -1,5 +1,5 @@
 -- Approval controls in chat apps (ACA-2724; approvals/, threats SA and RP,
--- apps/academorix/docs/src/internal/security/threat-model-ai-surface.md).
+-- docs/security/threat-model-ai-surface.md).
 --
 -- assistant_approval_sets: one row per write the assistant previewed in a chat app (WhatsApp,
 -- Telegram, Apple Messages, email). The preview ends with three controls, Approve, Change and

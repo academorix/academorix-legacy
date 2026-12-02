@@ -1,8 +1,8 @@
 # Threat model: events and parties packages (ACA-1498, LV12)
 
 Risk: HIGH (money: a price, a deposit, a guest pay link; an outside hirer's contact details; children at parties).
-Scope: the server parts only, `services/academy/facilities` (`hire-packages.ts`, the package path of `hire-quotes.ts`,
-`series.ts` deposit release, the cancel guard in `endpoints.ts`), `services/money/commerce` (`releaseBookingDeposit`
+Scope: the server parts only, `services/venue/facilities` (`hire-packages.ts`, the package path of `hire-quotes.ts`,
+`series.ts` deposit release, the cancel guard in `endpoints.ts`), `services/pay/commerce` (`releaseBookingDeposit`
 for a guest invoice), the domain rules (`packages/academorix/domain/src/core/facilities/hire-packages.ts`) and the client
 contract and generated hooks (`@academorix/api` `hire.ts`). The screens (apps/venue, the public offer in apps/sites) wait
 for their board and ACA-2653.

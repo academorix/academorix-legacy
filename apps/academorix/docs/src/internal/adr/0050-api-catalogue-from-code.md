@@ -98,7 +98,7 @@ nothing in it.
 
 - **Endpoint options and `services/endpoints.json`.** The `defineEndpoint()` options are the `endpoint` of `defineAction` /
   `defineQuery` (method, path, expose, auth, tags), already written as the literal `api()` options; `gen-service.mjs --all --registry`
-  emits the declared services' rows of `services/endpoints.json` (resource, invalidates, idempotent, permission, audit, sensitive) and
+  emits the declared services' rows of `services/endpoints.json` (resource, invalidates, idempotent, permission, audit, specialCategory) and
   `--check` keeps them fresh. The rows of services that are not declared stay hand-written until they are.
 - **Presets.** `services/app.declaration.ts` (`defineApp({ presets })`, read like a service declaration, never run) holds the service
   defaults that `defineApp({ defaults })` was meant for: middlewares (rate limits are the `retryAfterHeader` middleware), the

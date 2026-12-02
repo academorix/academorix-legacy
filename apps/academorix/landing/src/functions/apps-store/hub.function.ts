@@ -421,6 +421,28 @@ export function hubCardIds(anchor: string, slug: string): HubCardIds {
   return { category: `${base}-category`, app: `${base}-app` };
 }
 
+/**
+ * The category anchors of the directory (ACA-3038): the directory lists its cards category by
+ * category, so the first card of each category carries the category's key as its id
+ * (`/integrations#payments`). Each connection's page links "All <category> apps" there, in every
+ * language.
+ *
+ * @param connections - The directory's cards, in the directory's order.
+ * @returns The first card of each category (by slug) and the category key it is anchored by.
+ */
+export function hubCategoryAnchors(
+  connections: readonly Pick<HubConnection, "slug" | "category">[],
+): ReadonlyMap<string, HubConnection["category"]> {
+  const anchors = new Map<string, HubConnection["category"]>();
+  const seen = new Set<string>();
+  for (const c of connections) {
+    if (seen.has(c.category)) continue;
+    seen.add(c.category);
+    anchors.set(c.slug, c.category);
+  }
+  return anchors;
+}
+
 /** One way to reach a tool the directory does not list, as the page's words give it. */
 export interface HubReachItem {
   /** A connection whose status decides whether the item is true where the page is served. */

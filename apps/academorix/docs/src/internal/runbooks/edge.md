@@ -498,6 +498,51 @@ answers first) and every listed header. `apps/academorix/landing` sets no site-w
 `Referrer-Policy: no-referrer`, so the matrix requires none of the others there.
 `src/host-matrix.test.ts` keeps the matrix, the staging table, the apps' header files and the specs in step.
 
+### The generated edge table (ACA-3024, ADR 0084 section 9, wave E)
+
+The host table, the routes and the attach plan are no longer meant to be written by hand. Each unit declares what
+it needs from the edge in the `edge:` block of its own `runway.yaml` (the hosts it serves, its zone routes with
+`probe`, `expect`, `fallback` and a state, redirects, reserved and excluded hosts, maintenance behaviour, Access;
+schema `packages/academorix/cli/src/config/runway/runway.v2.schema.json`). One command turns every block into
+`.generated/edge/`:
+
+```
+pnpm academorix gen edge            # write .generated/edge/
+pnpm academorix gen edge --check    # fail on a stale or hand-edited file, or a wrong declaration
+```
+
+| File | What it is | Hand file it replaces (until its environment switches) |
+| --- | --- | --- |
+| `table.<env>.json` | the host table (`exact`, `families`, `redirects`, `excluded`, `reserved`, `slugApp`, `customDomains`), the routes, the maintenance sets, the platform suffixes | `TABLES`, `ROUTES`, `PENDING_WORKERS`, `EXCLUDED_HOSTS`, `SWITCHED_APPS`, `NEVER_SWITCHED`, `PLATFORM_SUFFIXES` in `table.function.ts` and `maintenance.ts` |
+| `bindings.<env>.json` | the service bindings (app, binding, Worker) | `BINDINGS` and the `services` of `wrangler.jsonc` |
+| `attach-plan.<env>.json` | the route catalogue with its fallbacks, and the `owned` patterns `cf-edge-routes` attaches | `OWNED` in `owned.function.ts` and `ROUTES` |
+| `wrangler.declared.<env>.json` | the `declared-<env>` block (routes with their zone, `EDGE_EXCLUDED_HOSTS`) | the `declared-*` blocks of `wrangler.jsonc` |
+| `manifest.json` | a version, a content hash, the owning unit of every host and pattern, every overlap | nothing yet |
+
+**One host, one owner** runs at gen time (rule `E1` of `academorix check runway`, and `gen edge` itself). It fails when
+two units claim one host, family, route pattern or the slug or custom-domain catch-all in an environment, and when a
+wildcard of one unit (the console's `*.academorix.com/*`, `*/*`) covers another unit's host unless the wildcard's owner
+lists it in `except` as `<owner unit>:<host>`. Cloudflare answers with the most specific route, so an `except` entry
+says "yes, the narrower host belongs to its owner, on purpose". A new host of another unit in the zone therefore
+fails the build until the console's block lists it. `host-matrix.json` carries a case for each overlap (`overlaps`).
+
+**Ownership per environment is data.** A route's `state` (`owned`, `declared`, `retired`) is the one field per host
+that says whether the edge attaches it; moving a host is one line in its unit's `runway.yaml`, then `gen edge`. An owned
+route of a unit with no running environment (`environments.<env>` missing or `planned`; today Oversight on staging)
+is refused (`E2`). A route's `fallback` is `custom_domain` or the name of a unit's Worker; any other name is refused.
+
+**First-run gate.** The test `packages/academorix/cli/__tests__/deploy/edge-generated-parity.test.mjs` proves the generated
+files say exactly what the hand lists say, in both environments (table, routes, owned set, bindings, declared blocks,
+maintenance sets, and every host of `host-matrix.json` plus the slug, family, custom, look-alike and unknown cases), and that
+the generated attach plan against today's attached set (the owned patterns on the edge, every other route at its fallback)
+changes nothing. Toggling one host changes only that route in the attach plan.
+
+**Not switched yet.** The edge Worker still reads its hand tables. The switch is one commit per environment, staging first
+(ADR 0084 section 11, step 4): the edge bundles `.generated/edge/table.<env>.json`, that environment's hand entries go,
+and `E3` (hand-written host lists, report only today) becomes blocking with the production commit. Production needs the
+owner's approval. `DETACH_PENDING` is not generated: the ADR replaces it with the deploy job's read-only live read
+(section 9.3), and custom academy domains stay a run-time Cloudflare for SaaS lookup.
+
 ### Where things are
 
 | What | Where |

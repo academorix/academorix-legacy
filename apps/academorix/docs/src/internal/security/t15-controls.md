@@ -32,7 +32,7 @@ service's `AGENTS.md`, `apps/academorix/docs/src/internal/security/threat-model-
 | Control | Where | Checked by |
 | --- | --- | --- |
 | Tenant and scope come from the session, never from the request | `AGENTS.md` rule 10; the auth handler (`services/id/identity/src/modules/identity/services/auth.service.ts`) | the isolation tests below |
-| Row-level security ENABLE + FORCE on every tenant table, with an `app.tenant_id` policy | each service's migrations; global-by-design tables listed in `packages/academorix/cli/src/config/check/rls-audit/global-tables.json` | `packages/academorix/cli/src/core/scripts/check/rls-audit/run.script.mjs` (local); `docs/audits/rls-staging-2026-10-13.md`, `docs/audits/rls-prod-2026-10-17.md` |
+| Row-level security ENABLE + FORCE on every tenant table, with an `app.tenant_id` policy | each service's migrations; global-by-design tables listed in `packages/academorix/cli/src/config/check/rls-audit/global-tables.json` | `packages/academorix/cli/src/core/scripts/check/rls-audit/run.script.mjs` (local); `cbc6fc6270:docs/history/audits/rls-staging-2026-10-13.md`, `cbc6fc6270:docs/history/audits/rls-prod-2026-10-17.md` |
 | Tenant B cannot list, read, change or delete tenant A's rows through any endpoint | one `isolation.test.ts` per service with tenant-owned tables (43 on 30 Nov) | the Encore suite (`backend.yml`) |
 | Medical data in its own database | `services/care/medical` | PII table row "Care services on Postgres" |
 

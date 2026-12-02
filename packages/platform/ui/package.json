@@ -31,7 +31,7 @@
     "./person-avatar.css": "./assets/css/person-avatar.css",
     "./feedback.css": "./assets/css/feedback.css",
     "./opening": {
-      "academorix-source": "./src/opening.ts",
+      "academorix-source": "./src/core/opening.ts",
       "types": "./dist/opening.d.mts",
       "default": "./dist/opening.mjs"
     }

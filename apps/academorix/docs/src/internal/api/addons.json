@@ -13,7 +13,7 @@
      "name": "community",
      "dir": "services/community/community",
      "sharedService": true,
-     "actions": 52,
+     "actions": 55,
      "permissions": [
       "community.live",
       "community.moderate",
@@ -202,7 +202,7 @@
      "name": "wearables",
      "dir": "services/academorix/wearables",
      "sharedService": false,
-     "actions": 20,
+     "actions": 21,
      "permissions": [
       "settings.tenant.view",
       "wearables.connect",

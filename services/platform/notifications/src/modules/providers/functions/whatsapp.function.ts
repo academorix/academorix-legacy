@@ -6,6 +6,7 @@ import { previewWhatsApp } from "./preview.function";
 import { header, ProviderError, providerFetch, type WebhookRequest } from "../services/sms.service";
 import {
   contextOf,
+  forwardedOf,
   interactivePayload,
   replyOf,
   templateText,
@@ -87,6 +88,8 @@ export type WhatsAppEvent =
       sentAt?: number;
       reply?: WhatsAppReply;
       contextMessageId?: string;
+      /** ACA-2735: Meta marked it forwarded (someone else's words). */
+      forwarded?: boolean;
     };
 
 /** Meta error codes that mean the 24-hour window is closed (send a template instead). */
@@ -251,6 +254,7 @@ export const whatsappCloud = {
             ...(m.timestamp && Number.isFinite(seconds) ? { sentAt: seconds * 1000 } : {}),
             ...(reply ? { reply } : {}),
             ...(context ? { contextMessageId: context } : {}),
+            ...(forwardedOf(m) ? { forwarded: true } : {}),
           });
         }
       }

@@ -31,7 +31,7 @@ ns_args=()
 say "app folder $services; namespace ${ENCORE_NAMESPACE:-the active one}"
 
 # Tenancy: the highest migration here and the ones that write rows (UPDATE / INSERT), named by number.
-mig="$services/platform/tenancy/migrations"
+mig="$services/platform/tenancy/src/database/migrations"
 if [ -d "$mig" ]; then
   top=$(ls "$mig" | sed -nE 's/^([0-9]+)_.*\.up\.sql$/\1/p' | sort -n | tail -n 1)
   fills=$(grep -liE '^[[:space:]]*(UPDATE|INSERT)[[:space:]]' "$mig"/*.up.sql 2>/dev/null | sed -E 's#.*/([0-9]+)_.*#\1#' | sort -n | paste -sd' ' -)

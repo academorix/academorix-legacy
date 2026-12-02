@@ -13,7 +13,7 @@ import {
   validateCommunityReaction,
   type CommunityState,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { guard } from "#lib/errors";
@@ -430,17 +430,68 @@ export const setFollow = api(
 
 // --- blocks ---------------------------------------------------------------------------------------------
 
-async function blockList(em: Em, c: Ctx): Promise<{ blocked: { userId: string; at: string }[] }> {
-  const rows = await em.find(BlockRow, { userId: c.a.userID as never }, { orderBy: { at: "asc" } });
+export interface BlockedWire {
+  userId: string;
+  at: string;
+  /**
+   * The name the member last posted or commented under in this academy, as it was shown then (an
+   * under-18 is first name and last initial); null when they never posted or commented here.
+   * The caller's own list only (ACA-881).
+   */
+  name: string | null;
+  /** What they posted or commented as then: staff, guardian or athlete; null with no name. */
+  kind: string | null;
+}
+
+/** A member's id as the entities type it (parsed, so a malformed id fails here). */
+const userRef = (id: string) => toPublicId("user", fromPublicId("user", id));
+
+/**
+ * The name each member last posted or commented under in this academy: the name every member
+ * of the audience already saw beside that item, never a lookup in another service.
+ */
+async function shownNames(
+  em: Em,
+  userIds: readonly string[],
+): Promise<Map<string, { name: string; kind: string }>> {
+  if (userIds.length === 0) return new Map();
+  const uuids = `{${userIds.map((id) => fromPublicId("user", id)).join(",")}}`;
+  const rows = await em.execute<{ author: string; name: string; kind: string }[]>(
+    `SELECT DISTINCT ON (author_user_id) author_user_id::text AS author, author_name AS name,
+            author_kind AS kind
+       FROM (SELECT author_user_id, author_name, author_kind, created_at FROM posts
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                AND author_user_id = ANY(?::uuid[])
+             UNION ALL
+             SELECT author_user_id, author_name, author_kind, created_at FROM comments
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                AND author_user_id = ANY(?::uuid[])) shown
+      ORDER BY author_user_id, created_at DESC`,
+    [uuids, uuids],
+  );
+  return new Map(rows.map((r) => [toPublicId("user", r.author), { name: r.name, kind: r.kind }]));
+}
+
+async function blockList(em: Em, c: Ctx): Promise<{ blocked: BlockedWire[] }> {
+  const rows = await em.find(BlockRow, { userId: userRef(c.a.userID) }, { orderBy: { at: "asc" } });
+  const names = await shownNames(
+    em,
+    rows.map((r) => r.blockedUserId),
+  );
   return {
-    blocked: rows.map((r) => ({ userId: r.blockedUserId as string, at: r.at.toISOString() })),
+    blocked: rows.map((r) => ({
+      userId: r.blockedUserId,
+      at: r.at.toISOString(),
+      name: names.get(r.blockedUserId)?.name ?? null,
+      kind: names.get(r.blockedUserId)?.kind ?? null,
+    })),
   };
 }
 
-/** The members the caller blocked (ids only: names come from the posts the caller already saw). */
+/** The members the caller blocked, each with the name they were last shown under here. */
 export const communityBlocks = api(
   { expose: true, auth: true, method: "GET", path: "/community/blocks" },
-  async (): Promise<{ blocked: { userId: string; at: string }[] }> =>
+  async (): Promise<{ blocked: BlockedWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
       return run(a, (em, c) => blockList(em, c));
@@ -457,7 +508,7 @@ export const setBlock = api(
     idempotencyKey: Header<"Idempotency-Key">;
     userId: string;
     on: boolean;
-  }): Promise<{ blocked: { userId: string; at: string }[] }> =>
+  }): Promise<{ blocked: BlockedWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
       fromPublicId("user", req.userId);

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { AthleteHandedOverV1 } from "../../../../../people/src/infra/topics";
 import { onAthleteHandedOver } from "../functions/handover";
 import { getOrm } from "../../../database/orm";
-import type * as AuditPublish from "../../../../../../care/medical/src/modules/medical/functions/audit-publish.function";
+import type * as AuditPublish from "../functions/audit-publish.function";
 
 /*
  * ACA-2775: an athlete turned 18 and took over (`people.athlete-handed-over`). On their threads
@@ -15,19 +15,16 @@ import type * as AuditPublish from "../../../../../../care/medical/src/modules/m
  */
 
 const audits: { action: string; dedupeKey?: string }[] = [];
-vi.mock(
-  "../../../../../../care/medical/src/modules/medical/functions/audit-publish.function",
-  async (orig) => {
-    const m = await orig<typeof AuditPublish>();
-    return {
-      ...m,
-      recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {
-        audits.push(args[2]);
-        await m.recordSystemAudit(...args);
-      }),
-    };
-  },
-);
+vi.mock("../functions/audit-publish.function", async (orig) => {
+  const m = await orig<typeof AuditPublish>();
+  return {
+    ...m,
+    recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {
+      audits.push(args[2]);
+      await m.recordSystemAudit(...args);
+    }),
+  };
+});
 
 const tA = newPublicId("tenant");
 const tB = newPublicId("tenant");

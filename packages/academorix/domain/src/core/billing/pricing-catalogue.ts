@@ -364,8 +364,8 @@ export interface AddOnDefinition {
    * so `live` is the default of `addOn()`. `soon` / `after_launch` are Coming: shown, never sold
    * (add-on-availability.ts reads them for every surface; it must be named in `COMING_ADD_ONS` in
    * the catalogue test, with the reason). The Ads connector is `soon` (CTO 28 Nov: off sale until it
-   * connects something); so are Shop, Showcase, Workforce and Video analysis (ACA-754: amounts wait
-   * for the owner). `unlisted` stays for an add-on that must never be shown; none is today (the
+   * connects something); so are Shop, Showcase, Workforce and Video analysis (ACA-754 / ACA-3030: the
+   * owner approved their amounts on 2 Dec, and `soon` keeps them off sale until a later change). `unlisted` stays for an add-on that must never be shown; none is today (the
    * SMS sender IDs are Live at "price on request", D4: no quote yet, so no invented amount).
    */
   launchState: "live" | "soon" | "after_launch" | "unlisted";
@@ -392,16 +392,6 @@ const sold = (
 const NO: AddOnOnPlan = { kind: "not_sold" };
 const CONTRACT: AddOnOnPlan = { kind: "contract" };
 const ZERO = px(0, 0, 0);
-/**
- * A Coming add-on whose amounts wait for the owner (ACA-754): not sold on any plan, so it carries
- * no price, makes no Stripe price and cannot be checked out. G3 lets a Coming add-on stand so.
- */
-const AWAITING_PRICE: Readonly<Record<AcademyPlanId, AddOnOnPlan>> = {
-  starter: NO,
-  pro: NO,
-  business: NO,
-  enterprise: NO,
-};
 
 const addOn = (
   d: Omit<AddOnDefinition, "onDowngrade" | "launchState" | "rule"> &
@@ -699,56 +689,67 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
     freeSubstitute: "The academy's own Unifonic account (a free Connection)",
     rule: null,
   }),
-  // ACA-754 (P20): the four add-ons the catalogue lacked, listed with NO amount (CTO ruling 1 Dec:
-  // no price is set without the owner's "prices yes"). Each is `soon` (Coming: shown, never sold)
-  // and `AWAITING_PRICE` on every plan, so no checkout, Stripe price or plan bundle exists for it,
-  // and no minimum plan is set. The amounts, plan inclusion and minimum plan wait for the owner;
-  // putting one on sale is its prices here, `live`, and dropping its COMING_ADD_ONS line.
+  // ACA-754 (P20) / ACA-3030: the four add-ons the catalogue lacked, at the amounts the owner
+  // approved on 2 Dec 2026 (AED, flat, per academy per month; plans stay capacity-only, so no plan
+  // bundles them). Each is `soon` (Coming: shown, never sold) so the money stays off in production;
+  // that launch state is their off switch. Putting one on sale is a change to `live` here plus its COMING_ADD_ONS line.
   shop: addOn({
     id: "shop",
     name: "Shop",
     kind: "feature",
     billing: "plan_interval",
-    minimumPlan: null,
-    perPlan: AWAITING_PRICE,
+    minimumPlan: "starter",
+    perPlan: {
+      starter: sold(same(9_900, 2_800)),
+      pro: sold(same(9_900, 2_800)),
+      business: sold(same(9_900, 2_800)),
+      enterprise: sold(same(9_900, 2_800)),
+    },
     onDowngrade: "end_at_period_end",
     launchState: "soon",
-    rule: null,
   }),
   showcase: addOn({
     id: "showcase",
     name: "Showcase",
     kind: "feature",
     billing: "plan_interval",
-    minimumPlan: null,
-    perPlan: AWAITING_PRICE,
+    minimumPlan: "starter",
+    perPlan: {
+      starter: sold(same(7_900, 2_300)),
+      pro: sold(same(7_900, 2_300)),
+      business: sold(same(7_900, 2_300)),
+      enterprise: sold(same(7_900, 2_300)),
+    },
     onDowngrade: "end_at_period_end",
     launchState: "soon",
-    rule: null,
   }),
   // Workforce (tasks, checklists, duty rota). The id stays `operations`, the one the landing maps
-  // its Workforce page to (addons-prices.constant.ts `PRICE_BOOK_ID`, owner 16 Nov, D2).
+  // its Workforce page to (addons-prices.constant.ts `PRICE_BOOK_ID`, owner 16 Nov, D2). From Pro.
   operations: addOn({
     id: "operations",
     name: "Workforce (tasks, checklists, duty rota)",
     kind: "feature",
     billing: "plan_interval",
-    minimumPlan: null,
-    perPlan: AWAITING_PRICE,
+    minimumPlan: "pro",
+    perPlan: {
+      starter: NO,
+      pro: sold(same(14_900, 4_200)),
+      business: sold(same(14_900, 4_200)),
+      enterprise: sold(same(14_900, 4_200)),
+    },
     onDowngrade: "end_at_period_end",
     launchState: "soon",
-    rule: null,
   }),
-  // Video analysis is meant to be bought as credit packs (`VIDEO_PACKS`, ai-top-ups.ts, behind
-  // `billing.packs.video`, off everywhere until the video runner is real). The entry exists so
-  // every surface knows the add-on; it carries no amount, so no Stripe price is made for it.
+  // No monthly fee: video analysis is bought only as credit packs (`VIDEO_PACKS`, ai-top-ups.ts,
+  // behind `billing.packs.video`, off everywhere until the video runner is real). The entry exists
+  // so every surface knows the add-on; it carries no amount, so no Stripe price is made for it.
   video_analysis: addOn({
     id: "video_analysis",
     name: "Video analysis (credit packs)",
     kind: "usage",
     billing: "per_event",
     minimumPlan: null,
-    perPlan: AWAITING_PRICE,
+    perPlan: { starter: sold(ZERO), pro: sold(ZERO), business: sold(ZERO), enterprise: sold(ZERO) },
     onDowngrade: "end_at_period_end",
     launchState: "soon",
     rule: null,
@@ -1278,8 +1279,7 @@ export function payFeeBreakEvenMinor(p: AcademyPlanId): number | null {
  * Every governance rule the catalogue breaks, in words (empty = it passes). Run by the tests and,
  * later, by the Ops version editor before a version can be published.
  *   G2 — an add-on never costs less on a lower plan, and once included it stays included above.
- *   G3 — not sold below its minimum plan; sold or included from it upwards (unless unlisted,
- *        or Coming and not sold on any plan while its amounts wait for the owner).
+ *   G3 — not sold below its minimum plan; sold or included from it upwards (unless unlisted).
  *   G4 — athlete overage reaches the next plan's price before the next plan's cap.
  *   Plan prices here match `ACADEMY_PLANS` (AED) and the add-on seats there match table 2.4.
  */
@@ -1293,9 +1293,6 @@ export function catalogueProblems(book: CatalogueBook = CODE_CATALOGUE_BOOK): st
     let includedBelow = false;
     let lowerPrice: number | null = null;
     let lowerVariant: string | undefined;
-    // A Coming add-on not sold on any plan is waiting for its amounts (ACA-754): G3 skips it.
-    const awaitingPrice =
-      a.launchState !== "live" && Object.values(a.perPlan).every((on) => on.kind === "not_sold");
     for (const p of ACADEMY_PLAN_IDS) {
       const variant = a.variants?.[p];
       if (variant !== lowerVariant) lowerPrice = null;
@@ -1311,7 +1308,7 @@ export function catalogueProblems(book: CatalogueBook = CODE_CATALOGUE_BOOK): st
       const below = a.minimumPlan !== null && rank(p) < rank(a.minimumPlan);
       if (below && on.kind !== "not_sold")
         problems.push(`G3: ${id} is offered on ${p}, below its minimum plan ${a.minimumPlan}`);
-      if (!below && a.launchState !== "unlisted" && !awaitingPrice && on.kind === "not_sold")
+      if (!below && a.launchState !== "unlisted" && on.kind === "not_sold")
         problems.push(`G3: ${id} is not offered on ${p}, at or above its minimum plan`);
     }
   }

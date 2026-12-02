@@ -124,7 +124,7 @@ async function counts(uuid: string) {
 
 async function events(subjectId: string, action: string) {
   return db.rawQueryAll<{ details: unknown }>(
-    `SELECT details FROM security_events WHERE subject_id = $1 AND action = $2 ORDER BY occurred_at`,
+    `SELECT details FROM security_events WHERE subject_id = $1 AND action = $2 ORDER BY at`,
     subjectId,
     action,
   );
@@ -241,7 +241,7 @@ describe("identity: a member's self-serve recovery after losing every factor (AC
       const plain = await member(A, "coach", "mrplain");
       const op = await member(A, "coach", "mrop");
       await withFactors(op.uuid);
-      await support.devAddOperator({ userId: op.userId, capabilities: [] });
+      await support.devAddOperator({ userId: op.userId });
       const unknown = `${testSlug("mrnobody")}@example.test`;
       const answers = await Promise.all(
         [coach.email, plain.email, op.email, unknown].map((e) => start(e, browser().challenge)),
@@ -500,7 +500,7 @@ describe("identity: a member's self-serve recovery after losing every factor (AC
       const m = await member(A, "coach", "mrlateop");
       await withFactors(m.uuid);
       await openRequest(m);
-      await support.devAddOperator({ userId: m.userId, capabilities: [] });
+      await support.devAddOperator({ userId: m.userId });
       await endWait(m.uuid);
       await identity.runMemberRecovery();
       expect(await statusOf(m.uuid)).toBe("refused");

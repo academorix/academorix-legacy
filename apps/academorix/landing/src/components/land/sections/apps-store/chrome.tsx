@@ -12,8 +12,8 @@ import { appStoreCategoryById } from "@academorix/domain";
 import { Link } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { storeUrl } from "@/src/functions/apps-store/hosts.mjs";
-import { STORE_REQUEST_HREF } from "@/src/functions/apps-store/request";
+import { storeUrl } from "@/src/functions/apps-store/hosts.function.mjs";
+import { STORE_REQUEST_HREF } from "@/src/functions/apps-store/request.function";
 import type { Locale } from "@/src/functions/i18n/locale.function";
 import type { AppsStoreCategoryKey, AppsStoreHomeSection } from "@/src/constants/marketing/content";
 import { fill } from "@/src/constants/marketing/copy.constant";

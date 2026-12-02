@@ -72,7 +72,7 @@ function phonePixels(): Pixels {
 }
 
 /* A real HEIC (4032×3024, made synthetically for this test — no person, no metadata of one). */
-const heicFixture = () => readFileSync(join(import.meta.dirname, "derive.fixture.heic"));
+const heicFixture = () => readFileSync(join(import.meta.dirname, "../assets/derive.fixture.heic"));
 
 let w: OpsWorld;
 let photo: Buffer;

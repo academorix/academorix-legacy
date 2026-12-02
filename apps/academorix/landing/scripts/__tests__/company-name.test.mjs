@@ -77,7 +77,7 @@ import {
 
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const CHANGE_SET = resolve(ROOT, "apps/academorix/cms/seed/change-legal-v1.ndjson");
 const I18N = resolve(ROOT, "apps/academorix/landing/public/i18n");
 const SKIP = new Set([
@@ -519,7 +519,8 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
     assert.match(f, TEXT, f);
 });
 
-const { legalWordsOf } = await import("../../src/constants/marketing/content/legal-text.ts");
+const { legalWordsOf } =
+  await import("../../src/constants/marketing/content/legal-text.constant.ts");
 
 test("the /legal hub's cards and llms.txt name no former form, in all 15 languages", () => {
   const pages = readFileSync(
@@ -812,7 +813,7 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
     "apps/academorix/landing/src/constants/marketing/content/docs/site.constant.ts",
     "apps/academorix/landing/public/i18n/de.json",
     "apps/academorix/landing/src/constants/marketing/content/ar/site.constant.ts",
-    "apps/academorix/mobile/src/content/store.config.json",
+    "apps/academorix/mobile/store.config.json",
     "packages/academorix/domain/src/core/company-facts.ts",
     "services/comms/notifications/email/footer.ts",
     "apps/academorix/docs/src/internal/policies/legal/company-facts.md",
@@ -1503,7 +1504,7 @@ test("ACA-2547: served copy passes with the legal name and fails with the unregi
     "apps/academorix/landing/src/constants/marketing/content/ru/site.constant.ts",
     "apps/academorix/landing/public/i18n/de.json",
     "apps/academorix/landing/public/i18n/ar.json",
-    "apps/academorix/mobile/src/content/store.config.json",
+    "apps/academorix/mobile/store.config.json",
     "LICENSE",
     `${SERVED}/terms.en.md`,
     `${SERVED}/privacy.ar.md`,
@@ -1694,7 +1695,12 @@ test("English content reads the company name from LEGAL_ENTITY, never types it",
   const planted = `      body: "Academorix is a brand of ${COMPANY_NAME}.",`;
   assert.equal(!comment(planted) && planted.includes(COMPANY_NAME), true);
   // The pages that name it build the sentence from LEGAL_ENTITY.
-  for (const f of ["about.ts", "land/company.ts", "land/pricing.ts", "land/trust.ts"])
+  for (const f of [
+    "about.constant.ts",
+    "land/company.constant.ts",
+    "land/pricing.constant.ts",
+    "land/trust.constant.ts",
+  ])
     assert.match(readFileSync(resolve(ROOT, DOCS, f), "utf8"), /\$\{LEGAL_ENTITY\.legalName\}/, f);
 });
 
@@ -1745,8 +1751,8 @@ test(`the change set names the company only as ${COMPANY_NAME}`, (t) => {
 const C = "../../src/constants/marketing/content";
 const { LEGAL_FOOTER_FIELDS, withLegalFooter } =
   await import("../../src/functions/marketing/legal-footer.function.ts");
-const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.constant.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { COMPANY_FACTS } = await import("@academorix/domain/company-facts");
 
 /** Every language's dictionary as the loader reads it (`public/i18n/<locale>.json`); English has none. */

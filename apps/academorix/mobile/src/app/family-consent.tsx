@@ -21,7 +21,7 @@ import { Alert, ScrollView, Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Callout } from "@/src/components/safety/callout";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CheckField } from "@/src/components/ui/check-field";
 import { ExternalLink } from "@/src/components/ui/external-mark";
 import { Icon } from "@/src/components/ui/icon";
@@ -31,8 +31,10 @@ import { SafeAreaView } from "@/src/components/ui/styled";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
 import { markFamilyConsentReadOnlySeen } from "@/src/functions/family-consent.function";
+import { formatDateIn } from "@/src/functions/format.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { T, useI18n } from "@/src/components/i18n/i18n";
+import { T, useI18n, useTn } from "@/src/components/i18n/i18n";
+import { useMarkFallback } from "@academorix/i18n/native";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { useSession } from "@/src/components/session/session";
 import { useToast } from "@/src/functions/toast.function";
@@ -85,6 +87,8 @@ const DOCUMENT_LABEL: Record<FamilyConsentDocumentKind, AcademorixMessageKey> = 
  */
 export default function FamilyConsentScreen() {
   const { t, locale, format } = useI18n();
+  const tn = useTn();
+  const mark = useMarkFallback();
   const status = useFamilyConsentStatus();
   const give = useGiveFamilyConsent();
   const withdraw = useWithdrawFamilyConsent();
@@ -95,7 +99,13 @@ export default function FamilyConsentScreen() {
   if (!status.data)
     return (
       <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-        <QueryPending query={status} rows={3} title={t("familyConsent.settings.row")} />
+        {/* The heading of a failed load draws the key marked when it falls back (ACA-3020). */}
+        <QueryPending
+          query={status}
+          rows={3}
+          title={t("familyConsent.settings.row")}
+          titleKey="familyConsent.settings.row"
+        />
       </SafeAreaView>
     );
   const s = status.data;
@@ -166,34 +176,41 @@ export default function FamilyConsentScreen() {
         testID="familyConsent.screen"
       >
         <Rise index={0} className="gap-2">
-          {blocking ? <Eyebrow>{t("familyConsent.step.eyebrow")}</Eyebrow> : null}
+          {blocking ? <Eyebrow>{tn("familyConsent.step.eyebrow")}</Eyebrow> : null}
           <Title>
             {blocking
               ? again
-                ? t("familyConsent.step.titleAgain")
-                : t("familyConsent.step.title")
-              : t("familyConsent.given.title")}
+                ? tn("familyConsent.step.titleAgain")
+                : tn("familyConsent.step.title")
+              : tn("familyConsent.given.title")}
           </Title>
           <Text className="font-body text-sm leading-5 text-muted">
-            {again ? t("familyConsent.step.introAgain") : t("familyConsent.step.intro")}
+            {again ? tn("familyConsent.step.introAgain") : tn("familyConsent.step.intro")}
           </Text>
         </Rise>
 
         {readOnly ? (
           <Rise index={1}>
-            <Callout tone="warning" title={t("familyConsent.child.offTitle")}>
-              {t("familyConsent.readOnly.body")}
+            <Callout tone="warning" title={tn("familyConsent.child.offTitle")}>
+              {tn("familyConsent.readOnly.body")}
             </Callout>
           </Rise>
         ) : null}
 
         {s.given && !blocking ? (
           <Rise index={1}>
-            <Callout tone="success" title={t("familyConsent.given.title")}>
-              {`${t("familyConsent.given.on", {
-                date: format.date(s.given.at, "long"),
-                version: s.given.version,
-              })}${s.given.channel ? ` · ${t(`familyConsent.given.channel.${s.given.channel}`)}` : ""}`}
+            <Callout tone="success" title={tn("familyConsent.given.title")}>
+              {/* One English sentence when the line falls back: marked as one run (ACA-3020). */}
+              {mark(
+                "familyConsent.given.on",
+                `${t("familyConsent.given.on", {
+                  // The date in the sentence's own language: English inside the English line.
+                  date: formatDateIn(s.given.at, t.langOf("familyConsent.given.on"), (v) =>
+                    format.date(v, "long"),
+                  ),
+                  version: s.given.version,
+                })}${s.given.channel ? ` · ${t(`familyConsent.given.channel.${s.given.channel}`)}` : ""}`,
+              )}
             </Callout>
           </Rise>
         ) : null}
@@ -227,18 +244,19 @@ export default function FamilyConsentScreen() {
 
         <Rise index={3} className="gap-1">
           <Text className="font-body-semibold text-sm text-foreground" accessibilityRole="header">
-            {t("familyConsent.documents")}
+            {tn("familyConsent.documents")}
           </Text>
           {s.documents.map((d) => (
             <ExternalLink
               key={d.kind}
               testID={`familyConsent.doc.${d.kind}`}
               label={t(DOCUMENT_LABEL[d.kind])}
+              labelKey={DOCUMENT_LABEL[d.kind]}
               url={familyConsentDocumentUrl(d.path, locale)}
             />
           ))}
           <Text className="font-body text-xs text-muted">
-            {t("familyConsent.step.version", { version: FAMILY_CONSENT_VERSION })}
+            {tn("familyConsent.step.version", { version: FAMILY_CONSENT_VERSION })}
           </Text>
         </Rise>
 
@@ -246,10 +264,10 @@ export default function FamilyConsentScreen() {
           {outdated ? (
             <Callout
               tone="warning"
-              title={t("familyConsent.outdated.appTitle")}
+              title={tn("familyConsent.outdated.appTitle")}
               testID="familyConsent.outdated"
             >
-              {t("familyConsent.outdated.appBody")}
+              {tn("familyConsent.outdated.appBody")}
             </Callout>
           ) : null}
           {blocking && !readOnly && !outdated ? (
@@ -266,10 +284,11 @@ export default function FamilyConsentScreen() {
                 className="min-h-11 flex-row items-start gap-3 rounded-lg border border-border bg-surface p-4"
               >
                 <Text className="min-w-0 flex-1 font-body text-sm leading-5 text-foreground">
-                  {t("familyConsent.agree.label")}
+                  {tn("familyConsent.agree.label")}
                 </Text>
               </CheckField>
-              <Button
+              <BusyButton
+                busy={give.isPending}
                 size="lg"
                 testID="familyConsent.continue"
                 isDisabled={!agreed || busy}
@@ -277,13 +296,12 @@ export default function FamilyConsentScreen() {
                 accessibilityLabel={t("familyConsent.agree.continue")}
                 accessibilityHint={agreed ? undefined : t("familyConsent.agree.needed")}
               >
-                {give.isPending ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {give.isPending
-                    ? t("familyConsent.agree.saving")
-                    : t("familyConsent.agree.continue")}
+                    ? tn("familyConsent.agree.saving")
+                    : tn("familyConsent.agree.continue")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
             </>
           ) : null}
           {readOnly ? (
@@ -298,7 +316,7 @@ export default function FamilyConsentScreen() {
               }}
             >
               <Button.Label className="font-body-semibold">
-                {t("familyConsent.readOnly.continue")}
+                {tn("familyConsent.readOnly.continue")}
               </Button.Label>
             </Button>
           ) : null}
@@ -326,7 +344,8 @@ export default function FamilyConsentScreen() {
               <Button.Label className="font-body-semibold">{t("mobile.me.signOut")}</Button.Label>
             </Button>
           ) : (
-            <Button
+            <BusyButton
+              busy={withdraw.isPending}
               size="lg"
               variant="danger-soft"
               testID="familyConsent.withdraw"
@@ -334,11 +353,10 @@ export default function FamilyConsentScreen() {
               accessibilityLabel={t("familyConsent.withdraw.action")}
               onPress={confirmWithdraw}
             >
-              {withdraw.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
-                {t("familyConsent.withdraw.action")}
+                {tn("familyConsent.withdraw.action")}
               </Button.Label>
-            </Button>
+            </BusyButton>
           )}
         </Rise>
       </ScrollView>

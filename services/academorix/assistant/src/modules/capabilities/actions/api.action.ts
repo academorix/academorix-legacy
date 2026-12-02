@@ -1,6 +1,7 @@
 import { ASSISTANT_KINDS, ASSISTANT_MAX_PROMPT, isDeniedAssistantKind } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
+import { error as logError } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 import { ai, config } from "~encore/clients";
 
@@ -122,7 +123,7 @@ export const assistantInterest = api(
 );
 
 export const assistantWaitlist = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/waitlist" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/waitlist" },
   async (): Promise<{ notifying: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -323,14 +324,31 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
 }
 
 export const assistantAvailability = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/availability" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/availability" },
   async (): Promise<AssistantAvailabilityWire> =>
     guard(async () => {
       const a = tenantCaller();
       if (aiRoleExcluded(a.grants)) return { available: false, reason: "role_excluded" };
-      if (await callerIsMinorAthlete()) return { available: false, reason: "minor_athlete" };
-      const on = await ai.availability();
-      if (!on.on || !a.userID) return { available: on.on, reason: on.reason };
-      return { available: true, reason: on.reason, features: await featuresFor(a) };
+      try {
+        return await availabilityFor(a);
+      } catch (e) {
+        // ACA-3108: a read that fails (the minor check, the AI switch, a capability flag) closes
+        // the assistant for this call: fail closed, never open on an error. No new word on the
+        // wire: `reason` stays null; the cause is logged without the caller.
+        logError("assistant availability read failed, answering unavailable", {
+          error: e instanceof Error ? e.name : "unknown",
+        });
+        return { available: false, reason: null };
+      }
     }),
 );
+
+/** The caller's availability and features (any read that throws is answered by the endpoint). */
+async function availabilityFor(
+  a: ReturnType<typeof tenantCaller>,
+): Promise<AssistantAvailabilityWire> {
+  if (await callerIsMinorAthlete()) return { available: false, reason: "minor_athlete" };
+  const on = await ai.availability();
+  if (!on.on || !a.userID) return { available: on.on, reason: on.reason };
+  return { available: true, reason: on.reason, features: await featuresFor(a) };
+}

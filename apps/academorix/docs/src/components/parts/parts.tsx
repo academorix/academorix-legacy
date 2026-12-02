@@ -108,7 +108,7 @@ export function BeforeYouStart({ lang, children }: { lang: Lang; children: React
 
 /**
  * A numbered list of steps: Fumadocs' `Steps` (`fumadocs-ui/components/steps`, the `fd-steps` /
- * `fd-step` blocks), drawn as Help Centre style v2's numbered step (apps/academorix/docs/src/internal/standards/ui.md "Numbered
+ * `fd-step` blocks), drawn as Help Centre style v2's numbered step (the UI standard "Numbered
  * step"): each step opens with the eyebrow "STEP n" after the slanted tick, then its H3 and text; no
  * circles, no numbered discs, no rail. The number is counted here and the word comes from the
  * catalogue (Latin digits in every language), so screen readers hear it too. Each `Step` keeps its
@@ -191,7 +191,7 @@ export function stageBox(
 
 /**
  * A figure (MDX `<Figure shot region>`; `<Screenshot id>` is its older name): Help Centre style v2's
- * help figure (apps/academorix/docs/src/internal/standards/ui.md "Help figure"). A real capture of the console or the app, made
+ * help figure (the UI standard "Help figure"). A real capture of the console or the app, made
  * by script from the sample academy per language and per theme (scripts/screenshots.mjs,
  * scripts/app-shots.mjs; ACA-2688), sits on the stage (`surface`, one edge, 16 px corners, the faint
  * dot grid, 24 px in at the top and the inline start). The fragment wears the calm frame at scale 1,

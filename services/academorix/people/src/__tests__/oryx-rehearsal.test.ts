@@ -5,7 +5,7 @@
 // Governing contract: apps/academorix/docs/src/internal/runbooks/oryx-import-rehearsal.md
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, files, iam, people, safety, tenancy } from "~encore/clients";
+import { commerce, files, iam, people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
@@ -13,6 +13,7 @@ import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
 import { GuardianLinkRow, GuardianRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
+import { seedDslRota } from "../../../../care/safety/src/__tests__/dsl-rota-seed";
 import { claimFamilyInvites } from "./testing";
 
 /*
@@ -123,6 +124,9 @@ const staffCsv = [
 ].join("\n");
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** An opening balance's due date must be today or later: a month ahead, never a fixed day that passes. */
+const DUE_ON = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 async function until<T>(
   read: () => Promise<T>,
   done: (v: T) => boolean,
@@ -273,10 +277,7 @@ async function meetRequirements(A: Academy): Promise<void> {
     grants: [grant("dsl", A.rootPath)],
     name: "Dana Lead",
   });
-  await safety.syncDslRota(
-    { members: [{ userId: lead.userID, name: "Dana Lead" }] },
-    { authData: A.owner },
-  );
+  await seedDslRota(A.tenantId, [{ userId: lead.userID, name: "Dana Lead" }]);
 }
 
 /**
@@ -585,7 +586,7 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
   it("9. opening balances: amounts are integer minor units, a bad amount is named, a row without a payer says so", async () => {
     const rows = [
       "athlete,amount,due_on,note",
-      `${ids[0]},450.00,2026-12-01,Term 1`,
+      `${ids[0]},450.00,${DUE_ON},Term 1`,
       `${ids[1]},1200.5,,`,
       `${ids[2]},-75.25,,credit`,
       `${ids[3]},10.005,,too many decimals`,
@@ -622,7 +623,7 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
     const row = page.items.find((x) => x.athlete.id === ids[0])!;
     const guardian = row.guardians.find((g) => g.isPrimary) ?? row.guardians[0]!;
     await claimFamilyInvites(A.tenantId, A.rootPath, guardian.userId);
-    const csv = `athlete,amount,due_on,note\n${ids[0]},450.00,2026-12-01,Term 1`;
+    const csv = `athlete,amount,due_on,note\n${ids[0]},450.00,${DUE_ON},Term 1`;
     const dry = await commerce.importOpeningBalances(
       { idempotencyKey: idem(), csv, dryRun: true },
       { authData: A.owner },
@@ -720,7 +721,7 @@ describe(
       const balance = await commerce.importOpeningBalances(
         {
           idempotencyKey: idem(),
-          csv: `athlete,amount,due_on,note\n${first.athlete.id},450.00,2026-12-01,Term 1`,
+          csv: `athlete,amount,due_on,note\n${first.athlete.id},450.00,${DUE_ON},Term 1`,
           dryRun: true,
         },
         { authData: C.owner },

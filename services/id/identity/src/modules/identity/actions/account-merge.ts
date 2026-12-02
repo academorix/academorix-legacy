@@ -22,6 +22,7 @@ import {
   MERGE_TICKET_MINUTES,
   mergeEligibility,
   mergeStatusNow,
+  OPERATOR_SEAT_NOT_CARRIED,
   ownCancelVerdict,
   proofVerdict,
   type KeepEmail,
@@ -40,6 +41,8 @@ import {
 import { idempotencyStore, signupAttempts } from "../../../infra/cache";
 import { db } from "../../../database/database";
 import { recordSecurityEvent } from "../../security/services/security-events-store.service";
+import { sessionIdOf } from "./session-ref";
+import { callerName } from "./caller-names";
 
 /*
  * Duplicate accounts, link and merge (ACA-2777): the person's own merge. Rules and threat model in
@@ -297,10 +300,10 @@ export const proveMerge = api(
           await hit(signupAttempts, MERGE_PROVE_LIMIT, a.userID);
           const session = await db.queryRow<{ createdAt: Date; secondFactor: string | null }>`
             SELECT "createdAt", "secondFactor" FROM "session"
-            WHERE id = ${a.sessionID ?? ""} AND "userId" = ${uuid} AND "expiresAt" > now()`;
+            WHERE id = ${sessionIdOf(a) ?? ""} AND "userId" = ${uuid} AND "expiresAt" > now()`;
           const proof = proofVerdict({
             method: a.method,
-            sessionId: a.sessionID ?? null,
+            sessionId: sessionIdOf(a) ?? null,
             actingFor: !!a.actingFor,
             readOnly: a.readOnly === true,
             purpose: !!a.purpose,
@@ -379,11 +382,21 @@ export interface MergeDoneWire {
   aliasDays: number;
   membershipsMoved: number;
   passkeysMoved: number;
+  /** ACA-3117: an operator seat is never carried over (account-merge-rule.ts). Always false. */
+  operatorSeatCarried: boolean;
+  /** The statement the screen shows with the result (`OPERATOR_SEAT_NOT_CARRIED`). */
+  notice: string;
 }
 
 /** `POST /identity/me/merges/:mergeId/confirm` — see the header. Called by A's own session. */
 export const confirmMerge = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/merges/:mergeId/confirm" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/merges/:mergeId/confirm",
+  },
   async (req: MergeConfirmRequest): Promise<MergeDoneWire> =>
     guard(async () => {
       await requireAccountMerge();
@@ -434,7 +447,7 @@ export const confirmMerge = api(
             WHERE id = ${m.id}::uuid AND status = 'proved'`;
           const r = await runMerge(m.id, "proved", {
             userId: a.userID,
-            name: a.displayName || "Member",
+            name: (await callerName(a)) || "Member",
           });
           if (!r.ok) throw NOT_FOUND();
           return {
@@ -444,6 +457,8 @@ export const confirmMerge = api(
             aliasDays: MERGE_ALIAS_DAYS,
             membershipsMoved: r.counts.memberships + r.counts.membershipsCombined,
             passkeysMoved: r.counts.passkeys,
+            operatorSeatCarried: false,
+            notice: OPERATOR_SEAT_NOT_CARRIED,
           };
         },
       );
@@ -465,11 +480,13 @@ export interface MyMergeWire {
   dueAt: string | null;
   /** Presentation only (the server decides again): the caller may stop it now. */
   canCancel: boolean;
+  /** ACA-3117: what the merge never carries over, shown before it runs (`OPERATOR_SEAT_NOT_CARRIED`). */
+  notice: string;
 }
 
 /** `GET /identity/me/merges` — the caller's unfinished merge, or null. */
 export const myMerge = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me/merges" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/me/merges" },
   async (): Promise<{ merge: MyMergeWire | null }> =>
     guard(async () => {
       await requireAccountMerge();
@@ -493,6 +510,7 @@ export const myMerge = api(
           expiresAt: iso(m.expires_at),
           dueAt: iso(m.due_at),
           canCancel: isOpenMerge(m.status),
+          notice: OPERATOR_SEAT_NOT_CARRIED,
         },
       };
     }),
@@ -500,7 +518,13 @@ export const myMerge = api(
 
 /** `POST /identity/me/merges/:mergeId/cancel` — either account, until it runs. */
 export const cancelMyMerge = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/merges/:mergeId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/merges/:mergeId/cancel",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     mergeId: string;
@@ -538,7 +562,10 @@ export const cancelMyMerge = api(
             WHERE id = ${m.id}::uuid AND status = ${m.status}
             RETURNING id::text AS id`;
           if (!ended) throw NOT_FOUND();
-          await tellCancelled(m, a.userID, { userId: a.userID, name: a.displayName || "Member" });
+          await tellCancelled(m, a.userID, {
+            userId: a.userID,
+            name: (await callerName(a)) || "Member",
+          });
           return { status: "cancelled" };
         },
       );

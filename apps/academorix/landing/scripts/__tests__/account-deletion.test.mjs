@@ -15,11 +15,11 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (...p) => readFileSync(join(WEB, ...p), "utf8");
 const { DELETION_TOKEN, confirmAnswer, confirmViewOf, prop, requestAnswer } =
-  await import("../../src/functions/account-deletion/state.ts");
-const C = "../lib/marketing/content";
-const { legalDoc } = await import(`${C}/docs/legal.ts`);
+  await import("../../src/functions/account-deletion/state.function.ts");
+const C = "../../src/constants/marketing/content";
+const { legalDoc } = await import(`${C}/docs/legal.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 
 const reply = (status, body = null, retryAfter = null) => ({ status, body, retryAfter });
 
@@ -114,11 +114,18 @@ test("every word of the delete-account page, the form included, has its Arabic",
 });
 
 test("the confirm page has every word in en, ar and ru, each in its own script", () => {
-  const route = read("components", "account-deletion", "confirm-route.tsx");
-  const form = read("components", "account-deletion", "confirm-form.tsx");
-  const labels = form.slice(
-    form.indexOf("export interface ConfirmDeletionLabels {"),
-    form.indexOf("\n}\n", form.indexOf("export interface ConfirmDeletionLabels {")),
+  const route = read("src", "components", "account-deletion", "confirm-route", "confirm-route.tsx");
+  // The labels' interface sits in the form's props file.
+  const props = read(
+    "src",
+    "components",
+    "account-deletion",
+    "confirm-form",
+    "confirm-form.props.ts",
+  );
+  const labels = props.slice(
+    props.indexOf("export interface ConfirmDeletionLabels {"),
+    props.indexOf("\n}\n", props.indexOf("export interface ConfirmDeletionLabels {")),
   );
   const keys = [...labels.matchAll(/^ {2}(\w+): string;$/gm)].map((m) => m[1]);
   assert.ok(keys.length >= 15, `only ${keys.length} labels found`);
@@ -137,12 +144,12 @@ test("the confirm page has every word in en, ar and ru, each in its own script",
 });
 
 test("the confirm page acts only on a press: nothing on open, no index, no referrer", () => {
-  const route = read("components", "account-deletion", "confirm-route.tsx");
+  const route = read("src", "components", "account-deletion", "confirm-route", "confirm-route.tsx");
   assert.match(route, /robots: \{ index: false, follow: false \}/);
   assert.match(route, /referrer: "no-referrer"/);
   // The server page never calls identity; only the button's handler posts the token.
   assert.doesNotMatch(route, /confirmDeletionLink|fetch\(/);
-  const form = read("components", "account-deletion", "confirm-form.tsx");
+  const form = read("src", "components", "account-deletion", "confirm-form", "confirm-form.tsx");
   assert.match(form, /fetch\("\/api\/account-deletion\/confirm"/);
   assert.match(form, /variant="danger"/);
 });

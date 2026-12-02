@@ -270,6 +270,20 @@ The first reviewed `public` list (ADR 0084 section 10.3): `i18n.common` (Save, C
 status words), `i18n.locales` (the locale names in every language), `errors` (error codes and validation messages,
 owned by the error contract's module). A new public namespace is a change to this ADR the CTO reviews.
 
+**The public namespace register.** Every `public` namespace has one row here; a row is added with its
+declaration and the CTO's review. Gen names a namespace `<product>.<id>` in the catalogue index.
+
+| Namespace | Index id | Owner (declaration) | Words | Rule |
+| --- | --- | --- | --- | --- |
+| `errors` | `academorix.errors` | the error contract: `packages/academorix/domain/src/modules/errors/errors.locale.ts`, beside `ERROR_CODES` | `packages/academorix/domain/assets/lang/<locale>/errors.json`, one message per error code (old keys `error.code.<code>`) | new keys need the owning module's review; product-specific words never go in common |
+| `common` | `platform.common` | the i18n package: `packages/figentra/i18n/src/modules/common/common.locale.ts` | `packages/figentra/i18n/assets/lang/<locale>/common.json` (old keys `common.<path>`) | new keys need the owning module's review; product-specific words never go in common |
+
+Recorded 2 Dec 2026 (ACA-3070, the CTO's approval under ADR 0084 section 10.3). Both start small (six error
+codes and `common.translationPendingReview`); the other `error.code.*` and `common.*` keys move with their
+waves (M4 for the error codes). `i18n.locales` gets its row when it is declared. Until each surface's
+generated loader carries public namespaces, `@academorix/i18n/definitions/public` adds their words back under
+the old dotted keys (the console's catalogue loader reads them from the index).
+
 #### 5.4 Not catalogue words
 
 An academy's own level words (tenant label overrides, runtime data), a record's own per-locale text (a programme or

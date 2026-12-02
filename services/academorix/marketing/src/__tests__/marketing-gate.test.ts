@@ -1,10 +1,13 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
+import { fromPublicId, withTenant } from "@academorix/db";
 import type { SiteDocumentV2 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config, marketing, tenancy } from "~encore/clients";
+import { config, marketing, people, tenancy } from "~encore/clients";
 
-import { buildTestWorld, type TestWorld } from "../../../people/src/__tests__/testing";
+import { buildTestWorld, draft, type TestWorld } from "../../../people/src/__tests__/testing";
 import type { AuthData } from "#lib/auth-data";
 import {
   endpointsGatedAs,
@@ -16,6 +19,13 @@ import {
   moduleOverride,
   outcomeOf,
 } from "#lib/testing";
+import { getOrm } from "../database/orm";
+import { tid } from "../modules/campaigns/services/tenant-sql.service";
+import { unsubscribeLink } from "../modules/consent/actions/api-consent.action";
+import {
+  confirmMarketingConsentPage,
+  sendConfirmations,
+} from "../modules/consent/actions/imports.action";
 import { gate } from "../modules/marketing/functions/gate.function";
 import {
   resolveShortCode,
@@ -53,7 +63,10 @@ const OPEN: Record<string, string> = {
   myMarketingConsent: "a member's own consent",
   setMyMarketingConsent: "a member's own consent: withdrawing always works",
   unsubscribe: "the public unsubscribe link (a privacy right)",
+  unsubscribeLink: "the public unsubscribe page, fragment form (a privacy right; ACA-3064)",
   confirmMarketingConsent: "the public double opt-in link (a consent the person asked for)",
+  confirmMarketingConsentPage:
+    "the public double opt-in page, fragment form (a consent the person asked for; ACA-3064)",
   websiteBar: "public: the academy's own answer, an empty bar while off",
   resolveShortLink: "public: the academy's own answer, 410 while off",
   resolveShortLinkGo: "public: the academy's own answer, 410 while off",
@@ -215,5 +228,103 @@ describe("marketing gate: the module is on", () => {
       as(w.owner),
     );
     expect(await resolveShortCode(link.code)).toMatchObject({ status: "active" });
+  });
+});
+
+/** Calls a raw endpoint's handler with a bodiless request and collects the status and body. */
+async function rawCall(
+  handler: (req: IncomingMessage, resp: ServerResponse) => unknown,
+  method: string,
+  url: string,
+) {
+  const req = Object.assign((async function* () {})(), {
+    method,
+    url,
+    headers: { host: "api.test" },
+  }) as unknown as IncomingMessage;
+  const out = { status: 0, body: "" };
+  const resp = {
+    statusCode: 0,
+    setHeader() {
+      return resp;
+    },
+    end(body?: string) {
+      out.status = resp.statusCode;
+      out.body = body ?? "";
+    },
+  } as unknown as ServerResponse & { statusCode: number };
+  await handler(req, resp);
+  return out;
+}
+
+/*
+ * The unsubscribe and double opt-in pages are open on purpose (flags.gates.ts, CTO ruling 2 Dec
+ * 2026, ACA-3064): stopping marketing, and recording a yes the person asked for, are legal rights
+ * that work whatever the academy switched off. The handler checks the token, never the module.
+ */
+describe("marketing gate: the link pages still work with the module off (ACA-3064)", () => {
+  let w: TestWorld;
+  let token = "";
+
+  beforeAll(async () => {
+    w = await buildTestWorld("mklink");
+    const d = draft(w.teams.u10.id);
+    const email = (d.guardians[0] as { email: string }).email;
+    const guardian = (await people.createAthlete(d as never, { authData: w.frontDesk }))
+      .guardians[0]!.userId;
+    await w.claim(guardian);
+    // Invited while the module was on: the confirmation email went out before it was switched off.
+    await marketing.importContacts(
+      {
+        idempotencyKey: idem(),
+        csv: `Email\n${email}`,
+        channels: ["email"],
+        evidence: "Gate test",
+      },
+      as(w.owner),
+    );
+    if ((await sendConfirmations(w.tenantId)) !== 1)
+      throw new Error("no confirmation email went out");
+    // The emailed token is only stored hashed: plant a known one to follow the link.
+    token = `${w.tenantId}.gate-${Math.random().toString(36).slice(2)}`;
+    await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute(
+        `UPDATE consent_confirmations SET token_hash = ? WHERE tenant_id = ?::uuid AND user_id = ?`,
+        [sha256Hex(token), tid(em), fromPublicId("user", guardian)],
+      ),
+    );
+    await setModule(w.tenantId, false);
+  });
+
+  afterAll(async () => {
+    await setModule(w.tenantId, null);
+  });
+
+  it("the module is off for the academy", async () => {
+    expect(await outcomeOf(marketing.campaigns({}, as(w.owner)))).toBe(OFF);
+  });
+
+  it("the double opt-in page asks, then records the person's yes", async () => {
+    expect((await rawCall(confirmMarketingConsentPage, "GET", "/marketing/confirm")).status).toBe(
+      200,
+    );
+    const r = await rawCall(
+      confirmMarketingConsentPage,
+      "POST",
+      `/marketing/confirm?t=${encodeURIComponent(token)}`,
+    );
+    expect(r.status).toBe(200);
+    expect(r.body).toContain("Thank you");
+  });
+
+  it("the unsubscribe page asks, and its write checks the token, never the module", async () => {
+    expect((await rawCall(unsubscribeLink, "GET", "/marketing/unsubscribe")).status).toBe(200);
+    const r = await rawCall(
+      unsubscribeLink,
+      "POST",
+      `/marketing/unsubscribe?t=${encodeURIComponent(`${w.tenantId}.not-a-send`)}`,
+    );
+    expect(r.status).toBe(404);
+    expect(r.body).toContain("Link not recognised");
   });
 });

@@ -13,6 +13,7 @@ import { tenancy } from "~encore/clients";
 import { can, tenantCaller } from "#lib/authz";
 import { coded, guard, rowFailureReason } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import {
   contentKey,
   failOnRunProblems,
@@ -176,7 +177,7 @@ export async function runTeamImportJob(
 }
 
 export const importTeams = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/teams/import" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/teams/import" },
   async (req: ImportTeamsRequest): Promise<TeamImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -276,7 +277,7 @@ export const runTenancyJob = api(
 
 export const _jobWorker = new Subscription(tenancyJobRequested, "tenancy-jobs", {
   handler: async (msg) => {
-    await tenancy.runTenancyJob({ jobId: msg.jobId }, { authData: msg.actor });
+    await tenancy.runTenancyJob({ jobId: msg.jobId }, { authData: readStoredAuthData(msg.actor) });
   },
   // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
   // worker is resumed below from its last row (V2; rows already created read as duplicates).

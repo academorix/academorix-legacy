@@ -100,6 +100,7 @@ import type {
 } from "../functions/wire.function";
 import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../functions/gate.function";
+import { callerName } from "./caller-name";
 
 /*
  * Goals endpoints. Every handler: tenantCaller → the permission check (`goals.*`, own-teams /
@@ -131,7 +132,8 @@ function entryFor(v: Viewer, ctx: { athlete: { id: string }; manage: boolean; ag
   return goalEntry({ manage: ctx.manage, self, guardian }, ctx.age);
 }
 
-const actorOf = (a: Caller) => ({ userId: a.userID, name: a.displayName });
+/** The person who acted, named per request from identity (AuthData carries ids only, ACA-2952). */
+const actorOf = async (a: Caller) => ({ userId: a.userID, name: await callerName(a) });
 
 async function audit(a: Caller, step: GoalOutbox, idempotencyKey?: string) {
   await recordAudit(a, a.tenantID, {
@@ -349,7 +351,7 @@ interface CreateGoalRequest {
 
 /** Coaches create `active` (up to the limit); the athlete and guardians of under-12s propose. */
 export const createGoal = api(
-  { expose: true, auth: true, method: "POST", path: "/development/goals" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/development/goals" },
   async (req: CreateGoalRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -457,7 +459,7 @@ export const createGoal = api(
               source: (req.source === "suggested" ? "suggested" : entry.source) as GoalSource,
               target,
               createdBy: a.userID as never,
-              createdByName: a.displayName,
+              createdByName: await callerName(a),
               role: entry.role,
               approvedBy: null,
               approvedByName: null,
@@ -474,7 +476,7 @@ export const createGoal = api(
             pushTimeline(
               g,
               entry.status === "active" ? "created" : "proposed",
-              actorOf(a),
+              await actorOf(a),
               null,
               now,
             );
@@ -576,7 +578,13 @@ interface DecideGoalRequest {
 
 /** Approve (blocked at the active-goal limit) or decline with a reason. */
 export const decideGoal = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/goals/:goalId/decision" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/goals/:goalId/decision",
+  },
   async (req: DecideGoalRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -596,14 +604,14 @@ export const decideGoal = api(
           if (full) throw coded.failedPrecondition("development_api_goals_not_allowed_now", full);
           g.status = "active";
           g.approvedBy = a.userID as never;
-          g.approvedByName = a.displayName;
+          g.approvedByName = await callerName(a);
           g.startedOn = today();
           if (g.dueDate <= today()) {
             const team = g.teamId ? (await teamsById(em, [g.teamId])).get(g.teamId) : undefined;
             g.dueDate = defaultGoalDueDate(team?.seasonEndsOn ?? null, today());
           }
           g.updatedAt = now;
-          pushTimeline(g, "approved", actorOf(a), req.reason?.trim() || null, now);
+          pushTimeline(g, "approved", await actorOf(a), req.reason?.trim() || null, now);
           return statusChange(em, a.tenantID, g, "approved", "proposed", false, now);
         }
         const reason = req.reason?.trim();
@@ -615,7 +623,7 @@ export const decideGoal = api(
         g.status = "declined";
         g.reason = reason;
         g.updatedAt = now;
-        pushTimeline(g, "declined", actorOf(a), reason, now);
+        pushTimeline(g, "declined", await actorOf(a), reason, now);
         return statusChange(em, a.tenantID, g, "declined", "proposed", false, now);
       });
     }),
@@ -636,7 +644,13 @@ interface CheckInRequest {
 
 /** The athlete, or a coach on their behalf. May auto-achieve a check-in commitment. */
 export const checkInGoal = api(
-  { expose: true, auth: true, method: "POST", path: "/development/goals/:goalId/check-ins" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/goals/:goalId/check-ins",
+  },
   async (req: CheckInRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -699,7 +713,7 @@ export const checkInGoal = api(
               note: req.note?.trim() || null,
               photoFileIds,
               byUserId: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
               byRole: self ? "athlete" : "coach",
               createdAt: new Date(),
             });
@@ -755,7 +769,13 @@ interface CheerRequest {
 
 /** Guardians only — a short encouragement (no replies, no DMs to children). */
 export const cheerGoal = api(
-  { expose: true, auth: true, method: "POST", path: "/development/goals/:goalId/cheers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/goals/:goalId/cheers",
+  },
   async (req: CheerRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -804,7 +824,7 @@ export const cheerGoal = api(
               athleteId: g.athleteId,
               message: req.message.trim(),
               byUserId: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
               createdAt: new Date(),
             });
             await em.flush();
@@ -850,7 +870,13 @@ export const cheerGoal = api(
 );
 
 export const confirmMilestone = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/goals/:goalId/confirm" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/goals/:goalId/confirm",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     goalId: string;
@@ -865,13 +891,19 @@ export const confirmMilestone = api(
         );
         if (why) throw coded.failedPrecondition("development_api_goals_not_allowed_now", why);
         g.milestoneDone = true;
-        return achieve(em, a.tenantID, g, actorOf(a));
+        return achieve(em, a.tenantID, g, await actorOf(a));
       });
     }),
 );
 
 export const extendGoal = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/goals/:goalId/extend" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/goals/:goalId/extend",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     goalId: string;
@@ -907,14 +939,20 @@ export const extendGoal = api(
         g.dueDate = req.dueDate;
         g.dueSoonSent = false;
         g.updatedAt = now;
-        pushTimeline(g, "extended", actorOf(a), req.reason?.trim() || null, now);
+        pushTimeline(g, "extended", await actorOf(a), req.reason?.trim() || null, now);
         return statusChange(em, a.tenantID, g, "extended", from, false, now);
       });
     }),
 );
 
 export const dropGoal = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/goals/:goalId/drop" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/goals/:goalId/drop",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     goalId: string;
@@ -940,7 +978,7 @@ export const dropGoal = api(
         g.status = "dropped";
         g.reason = reason;
         g.updatedAt = now;
-        pushTimeline(g, "dropped", actorOf(a), reason, now);
+        pushTimeline(g, "dropped", await actorOf(a), reason, now);
         return statusChange(em, a.tenantID, g, "dropped", from, false, now);
       });
     }),
@@ -975,7 +1013,7 @@ interface SaveGoalSettingsRequest {
 
 /** Owners and admins (`goals.settings`): the active-goal limit, 1–10. */
 export const saveGoalSettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/settings/goals" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/development/settings/goals" },
   async (req: SaveGoalSettingsRequest): Promise<GoalSettingsViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1171,7 +1209,7 @@ export async function settleAfterWrite(
  * have built development's read models.
  */
 export const seedGoals = api(
-  { expose: true, auth: false, method: "POST", path: "/dev/seed-goals" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/dev/seed-goals" },
   async (): Promise<{ tenants: number; goals: number; alreadySeeded: number }> => {
     // Open seed: local / development only (services/platform/service-kit/seed/policy.ts); a 404 elsewhere.
     if (!openDevSeedAllowed(appMeta().environment))

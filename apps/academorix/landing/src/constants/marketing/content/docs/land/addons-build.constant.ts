@@ -104,9 +104,11 @@ const saysLive = (a: string) => /\bis Live\b/.test(a);
 
 /**
  * A step or a row that tells a visitor how to buy or switch the add-on on ("Add it in Apps: the
- * owner switches on ..."; "Add the add-on: the owner"). A Coming page has nothing to buy, so they go.
+ * owner switches on ..."; "Add the add-on: the owner"; "Switch it on in Apps"). A Coming page has
+ * nothing to buy, so they go.
  */
-const isBuyStep = (title: string) => /^Add it in Apps$|^Add the add-on$/.test(title);
+const isBuyStep = (title: string) =>
+  /^Add it in Apps$|^Add the add-on$|^Switch it on in Apps$/.test(title);
 
 /** The needs of a Coming page: what it will need, with no step or row that buys it. */
 function comingNeeds(needs: AddOnWords["needs"]): Pick<AddOnWords["needs"], "steps" | "third"> {
@@ -124,12 +126,21 @@ const lastWord = (s: string) =>
     .split(" ")
     .at(-1) ?? "";
 
-/** The plans an add-on is open to, from the price book (all four where it has no entry). */
+/**
+ * The plans an add-on is open to, from the price book: all four where it has no entry, and where
+ * it is Coming with no plan decided yet (ACA-754: not sold on any plan and no minimum plan, so it
+ * will need any plan; nothing says it is included on one).
+ */
 function plansOf(slug: AddOnSlug): string[] {
   const id = ADDON_OF[slug];
+  const awaiting =
+    !!id &&
+    ADD_ONS[id].launchState !== "live" &&
+    !ADD_ONS[id].minimumPlan &&
+    ACADEMY_PLAN_IDS.every((p: AcademyPlanId) => ADD_ONS[id].perPlan[p].kind === "not_sold");
   return ACADEMY_PLAN_IDS.filter(
     (p: AcademyPlanId) =>
-      !id || ADD_ONS[id].perPlan[p].kind !== "not_sold" || !!ADD_ONS[id].freeSubstitute,
+      !id || awaiting || ADD_ONS[id].perPlan[p].kind !== "not_sold" || !!ADD_ONS[id].freeSubstitute,
   ).map((p: AcademyPlanId) => ACADEMY_PLANS[p].name);
 }
 
@@ -294,7 +305,7 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
           ? { label: "See all add-ons", href: "/pricing/add-ons", variant: "primary" }
           : { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         secondary: { label: "Talk to sales", href: "/contact" },
-        fine: "No VAT charged on Academorix prices.",
+        fine: "Prices exclude VAT; VAT is added where the law requires it.",
       });
 
     /** The title tag stays within 70 characters: past that, the page's headline stands in for its sentence. */

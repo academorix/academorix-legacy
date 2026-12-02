@@ -1,19 +1,30 @@
 import { consoleRolesWith } from "@academorix/iam";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { iam, safety } from "~encore/clients";
+import { iam, safety, tenancy } from "~encore/clients";
 
 import { newPublicId } from "@academorix/db";
 
-import { idem } from "#lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
+import { writeDslGrantAt } from "../../../../../../platform/iam/src/modules/grants/actions/dsl-lead-testing";
 import * as core from "../../read_model/services/core.service";
 import * as internal from "../../read_model/actions/internal.action";
+import * as auditPublish from "../../safety/functions/audit-publish.function";
 import {
+  CASES_WITHOUT_LEAD,
   LEADLESS_BATCH,
   NO_LEAD_RECIPIENT_PERMISSION,
+  NO_LEAD_REMINDER_CHECK,
   NO_LEAD_ROUTED_TO,
+  REMINDER_CHECK_FAILED,
+  remindNoLead,
+  remindNoLeadSafely,
+  retryNoLeadChecks,
   tellOwnersNoLead,
 } from "../actions/no-lead.action";
+import { noLeadRetries } from "../../../infra/cache";
 import { careWorld, code, type CareWorld } from "../../../__tests__/test-world";
+import { seedDslRota } from "../../../__tests__/dsl-rota-seed";
 
 /*
  * "No safeguarding lead" (owner review 2026-11-15, B1). A concern raised while the rota is empty
@@ -24,8 +35,7 @@ import { careWorld, code, type CareWorld } from "../../../__tests__/test-world";
 let w: CareWorld;
 let adam: string;
 
-const rota = (members: { userId: string; name: string }[]) =>
-  safety.syncDslRota({ members }, { authData: w.owner });
+const rota = (members: { userId: string; name: string }[]) => seedDslRota(w.tenantId, members);
 
 const raise = (who = w.headCoach) =>
   safety.raiseConcern(
@@ -85,10 +95,8 @@ describe("a concern raised with an empty rota", () => {
     );
     for (const i of told) {
       expect(i.category).toBe("account");
-      expect(i.title).toBe("No safeguarding lead is set");
-      expect(i.body).toBe(
-        "A safeguarding concern was raised and no safeguarding lead is set. Name a lead now.",
-      );
+      expect(i.title).toBe("A safeguarding case has no lead who covers it");
+      expect(i.body).toBe("A safeguarding case has no lead who covers it. Name a lead now.");
       // No child, no case, no summary text anywhere in what was sent.
       expect(JSON.stringify(i)).not.toMatch(/hungry|tired|Adam|SG-\d{4}/);
       expect(i.athleteId).toBeNull();
@@ -157,7 +165,7 @@ describe("the daily reminder and the rota emptying later", () => {
 
   it("an academy that never had a case is never reported", async () => {
     const other = await careWorld("noleadb");
-    await safety.syncDslRota({ members: [] }, { authData: other.owner });
+    await seedDslRota(other.tenantId, []);
     expect((await safety.leadlessTenants({ ids: [other.tenantId] })).ids).toEqual([]);
   });
 });
@@ -232,5 +240,228 @@ describe("leadlessTenants checks academies in batches (L8)", () => {
     expect(out.ids).toEqual([]);
     expect(peak).toBeGreaterThan(1);
     expect(peak).toBeLessThanOrEqual(LEADLESS_BATCH);
+  });
+});
+
+/*
+ * ACA-3088 s4 (CTO ruling 2 Dec): the daily reminder asks PER OPEN CASE whether a lead in force
+ * covers the case's node (a root case needs a root lead; a branch case its branch's lead or a root
+ * lead). Any uncovered open case: owners and admins are told and Ops is alerted, counts only. The
+ * leads' grants are real iam rows (the count asks iam's resolve); the rota is seeded.
+ */
+describe("the daily reminder checks each open case (ACA-3088 s4)", () => {
+  const day = new Date("2030-02-01T07:00:00.000Z");
+
+  /** A lead with a real iam `dsl` grant on `node` (the count asks iam, not the rota). */
+  const leadAt = async (world: CareWorld, node: { id: string; path: string }, name: string) => {
+    const who = authAs({ tenantID: world.tenantId, grants: [grant("dsl", node.path)], name });
+    await writeDslGrantAt(world.tenantId, who.userID, { scopeId: node.id, scopePath: node.path });
+    return who;
+  };
+  const ownersOf = (world: CareWorld) =>
+    vi.spyOn(iam, "permissionHolders").mockImplementation(async () => ({
+      holders: [
+        { userId: world.owner.userID, role: "owner" },
+        { userId: world.admin.userID, role: "admin" },
+      ],
+    }));
+  const concern = (world: CareWorld, athleteId: string | null) =>
+    safety.raiseCommunityConcern(
+      {
+        idempotencyKey: idem(),
+        athleteId,
+        raisedBy: world.headCoach.userID,
+        summary: "A community report about an item.",
+      },
+      { authData: world.headCoach },
+    );
+  const opsAlerts = (spy: { mock: { calls: unknown[][] } }) =>
+    spy.mock.calls
+      .map((c) => c[2] as { action: string })
+      .filter((i) => i.action === CASES_WITHOUT_LEAD);
+  /** Run the day's reminder for one academy with fresh spies; what it sent and alerted. */
+  const runDay = async (world: CareWorld) => {
+    ownersOf(world);
+    const emit = spyEmit();
+    const audit = vi.spyOn(auditPublish, "recordSystemAudit");
+    const r = await remindNoLead(world.tenantId, day);
+    const out = { r, told: noLeadIntents(emit), alerts: opsAlerts(audit) };
+    vi.restoreAllMocks();
+    return out;
+  };
+
+  it("only branch leads on the rota and an open ROOT case: the reminder goes and Ops is alerted", async () => {
+    const x = await careWorld("noleadroot");
+    const north = await leadAt(x, x.u12, "Uma Branch");
+    await seedDslRota(x.tenantId, [{ userId: north.userID, name: "Uma Branch" }]);
+    await concern(x, null); // names no child: the case sits on the academy root
+    const { r, told, alerts } = await runDay(x);
+    expect(r).toEqual({ cases: 1, told: 2 });
+    expect(told.map((i) => i.recipientUserId).sort()).toEqual(
+      [x.owner.userID, x.admin.userID].sort(),
+    );
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      action: CASES_WITHOUT_LEAD,
+      target: { type: "consistency_check", id: NO_LEAD_REMINDER_CHECK },
+      changes: [{ field: "uncovered", after: 1, class: "internal" }],
+    });
+    // Counts only: no child, no case, no name, no summary anywhere in the notice or the alert.
+    expect(JSON.stringify({ told, alerts })).not.toMatch(/sgc_|ath_|Uma|community report/);
+    expect((await safety.leadlessTenants({ ids: [x.tenantId] })).ids).toEqual([x.tenantId]);
+  });
+
+  describe("a branch case", () => {
+    let y: CareWorld;
+    let u12Lead: AuthData;
+
+    beforeAll(async () => {
+      y = await careWorld("noleadbranch");
+      u12Lead = await leadAt(y, y.u12, "Uma Branch");
+      await seedDslRota(y.tenantId, [{ userId: u12Lead.userID, name: "Uma Branch" }]);
+      await concern(y, y.u12.athletes[0]!);
+    });
+
+    it("covered by its branch lead: no reminder, no Ops alert", async () => {
+      const { r, told, alerts } = await runDay(y);
+      expect(r).toEqual({ cases: 0, told: 0 });
+      expect(told).toEqual([]);
+      expect(alerts).toEqual([]);
+      expect((await safety.leadlessTenants({ ids: [y.tenantId] })).ids).toEqual([]);
+    });
+
+    it("with no branch lead but a root lead: no reminder, no Ops alert", async () => {
+      await seedDslRota(y.tenantId, [{ userId: y.dsl.userID, name: "Dana DSL" }]);
+      const { r, told, alerts } = await runDay(y);
+      expect(r).toEqual({ cases: 0, told: 0 });
+      expect(told).toEqual([]);
+      expect(alerts).toEqual([]);
+    });
+
+    it("uncovered (its branch has no lead, no root lead on the rota): the reminder and the Ops alert", async () => {
+      await seedDslRota(y.tenantId, [{ userId: u12Lead.userID, name: "Uma Branch" }]);
+      await concern(y, y.u10.athletes[0]!); // U10 has no lead of its own
+      const { r, told, alerts } = await runDay(y);
+      expect(r).toEqual({ cases: 1, told: 2 }); // the U12 case stays covered
+      expect(told).toHaveLength(2);
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]).toMatchObject({ changes: [{ field: "uncovered", after: 1 }] });
+      expect((await safety.leadlessTenants({ ids: [y.tenantId] })).ids).toEqual([y.tenantId]);
+    });
+  });
+});
+
+/*
+ * ACA-3101 s6 (CTO ruling 2 Dec): the reminder run fails safe. When iam or tenancy (or the database,
+ * or telling the owners) fails for an academy, Ops gets `safeguarding_reminder.check_failed` (the
+ * attempt number, the uncovered count when known; counts only) and the academy carries a retry mark
+ * the hourly cron reruns; a finished run clears it.
+ */
+describe("the reminder run fails safe (ACA-3101 s6)", () => {
+  let z: CareWorld;
+  const at = new Date("2030-03-01T07:00:00.000Z");
+  const key = () => ({ tenant: z.tenantId });
+  const failedAlerts = (spy: { mock: { calls: unknown[][] } }) =>
+    spy.mock.calls
+      .map((c) => c[2] as { action: string })
+      .filter((a) => a.action === REMINDER_CHECK_FAILED);
+  const owners = () =>
+    vi.spyOn(iam, "permissionHolders").mockImplementation(async () => ({
+      holders: [
+        { userId: z.owner.userID, role: "owner" },
+        { userId: z.admin.userID, role: "admin" },
+      ],
+    }));
+
+  beforeAll(async () => {
+    z = await careWorld("noleadfail");
+    // A lead on the rota and an open case: the count asks tenancy and iam.
+    await seedDslRota(z.tenantId, [{ userId: z.dsl.userID, name: "Dana DSL" }]);
+    await safety.raiseCommunityConcern(
+      {
+        idempotencyKey: idem(),
+        athleteId: null,
+        raisedBy: z.headCoach.userID,
+        summary: "A community report about an item.",
+      },
+      { authData: z.headCoach },
+    );
+  });
+
+  afterEach(async () => {
+    await noLeadRetries.delete(key());
+  });
+
+  it("iam throws: the Ops alert goes and a retry is marked", async () => {
+    vi.spyOn(iam, "resolve").mockRejectedValue(new Error("iam unavailable"));
+    const audit = vi.spyOn(auditPublish, "recordSystemAudit");
+    const r = await remindNoLeadSafely(z.tenantId, at);
+    expect(r).toMatchObject({ ok: false, stage: "count", attempt: 1, uncovered: null });
+    const alerts = failedAlerts(audit);
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      action: REMINDER_CHECK_FAILED,
+      target: { type: "consistency_check", id: NO_LEAD_REMINDER_CHECK },
+      changes: [{ field: "attempt", after: 1, class: "internal" }],
+    });
+    expect(await noLeadRetries.get(key())).toMatchObject({ attempt: 1 });
+    // Counts only: no case, child or person in the alert.
+    expect(JSON.stringify(alerts)).not.toMatch(/sgc_|ath_|Dana|community report/);
+  });
+
+  it("tenancy throws: the same", async () => {
+    vi.spyOn(tenancy, "rootScope").mockRejectedValue(new Error("tenancy unavailable"));
+    const audit = vi.spyOn(auditPublish, "recordSystemAudit");
+    const r = await remindNoLeadSafely(z.tenantId, at);
+    expect(r).toMatchObject({ ok: false, stage: "count", attempt: 1 });
+    expect(failedAlerts(audit)).toHaveLength(1);
+    expect(await noLeadRetries.get(key())).toMatchObject({ attempt: 1 });
+  });
+
+  it("success: no alert, and the retry mark is cleared", async () => {
+    vi.spyOn(iam, "resolve").mockRejectedValue(new Error("iam unavailable"));
+    await remindNoLeadSafely(z.tenantId, at);
+    expect(await noLeadRetries.get(key())).toBeDefined();
+    vi.restoreAllMocks();
+    owners();
+    const audit = vi.spyOn(auditPublish, "recordSystemAudit");
+    const r = await remindNoLeadSafely(z.tenantId, new Date("2030-03-01T08:00:00.000Z"));
+    expect(r.ok).toBe(true);
+    expect(failedAlerts(audit)).toEqual([]);
+    expect(await noLeadRetries.get(key())).toBeUndefined();
+  });
+
+  it("the hourly retry reruns a marked academy and clears its mark once it finishes", async () => {
+    vi.spyOn(iam, "resolve").mockRejectedValue(new Error("iam unavailable"));
+    await remindNoLeadSafely(z.tenantId, at);
+    vi.restoreAllMocks();
+    owners();
+    vi.spyOn(internal, "knownTenants").mockResolvedValue([z.tenantId]);
+    await retryNoLeadChecks(new Date("2030-03-01T09:00:00.000Z"));
+    expect(await noLeadRetries.get(key())).toBeUndefined();
+  });
+
+  it("telling the owners fails: the alert carries the uncovered count", async () => {
+    // Only someone who leads nothing on the rota: the open root case is uncovered (1).
+    await seedDslRota(z.tenantId, [{ userId: z.headCoach.userID, name: "Hal Coach" }]);
+    try {
+      vi.spyOn(iam, "permissionHolders").mockRejectedValue(new Error("iam unavailable"));
+      const audit = vi.spyOn(auditPublish, "recordSystemAudit");
+      const r = await remindNoLeadSafely(z.tenantId, at);
+      expect(r).toMatchObject({ ok: false, stage: "tell", attempt: 1, uncovered: 1 });
+      expect(failedAlerts(audit)).toHaveLength(1);
+      expect(failedAlerts(audit)[0]).toMatchObject({
+        changes: [
+          { field: "attempt", after: 1, class: "internal" },
+          { field: "uncovered", after: 1, class: "internal" },
+        ],
+      });
+      // The daily no-lead Ops alert still went.
+      expect(
+        audit.mock.calls.filter((c) => (c[2] as { action: string }).action === CASES_WITHOUT_LEAD),
+      ).toHaveLength(1);
+    } finally {
+      await seedDslRota(z.tenantId, [{ userId: z.dsl.userID, name: "Dana DSL" }]);
+    }
   });
 });

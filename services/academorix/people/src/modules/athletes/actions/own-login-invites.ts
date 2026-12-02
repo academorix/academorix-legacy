@@ -119,6 +119,7 @@ interface InviteRequest extends Idem {
 export const inviteAthleteOwnLogin = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/people/athletes/:athleteId/own-login-invite",
@@ -316,7 +317,7 @@ function wireOf(i: FamilyInviteEntity, athleteId: string): OwnLoginInviteWire {
  * children the caller is an active guardian of, here. Names only their own child.
  */
 export const ownLoginApprovals = api(
-  { expose: true, auth: true, method: "GET", path: "/people/own-login-approvals" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/own-login-approvals" },
   async (): Promise<{ approvals: OwnLoginApprovalWire[] }> =>
     guard(async () => {
       await requireOwnLogin();
@@ -388,7 +389,13 @@ async function awaitingFor(em: EntityManager, a: Caller, id: string) {
  * fresh token and seven days and goes out (held while the academy is not live). Idempotent.
  */
 export const approveOwnLogin = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/own-login-invites/:id/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/own-login-invites/:id/approve",
+  },
   async (req: DecideRequest): Promise<OwnLoginInviteWire> =>
     guard(async () => {
       await requireOwnLogin();
@@ -488,7 +495,13 @@ export const approveOwnLogin = api(
  * The guardian themself only. Idempotent.
  */
 export const refuseOwnLogin = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/own-login-invites/:id/refuse" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/own-login-invites/:id/refuse",
+  },
   async (req: DecideRequest): Promise<{ refused: boolean }> =>
     guard(async () => {
       await requireOwnLogin();

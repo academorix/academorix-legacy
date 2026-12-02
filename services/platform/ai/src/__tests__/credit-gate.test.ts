@@ -15,6 +15,11 @@ import {
   spendTotals,
 } from "../modules/credits/actions/credits-api.action";
 import { getOrm } from "../database/orm";
+import { athleteDataGateForFile } from "./test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: on, so the academy's own Claude API choice carries athlete data as these cases expect.
+athleteDataGateForFile(true);
 
 /*
  * The credits ledger's gate (ADR 0038 §6–§9), through the real engine with the fake provider:

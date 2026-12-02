@@ -318,6 +318,7 @@ async function applyReset(
 export const resetStaffSecondStep = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/staff/:userId/second-step/reset",

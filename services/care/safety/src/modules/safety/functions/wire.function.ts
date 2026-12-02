@@ -67,6 +67,8 @@ export interface PickupPersonWire {
   addedBy: string;
   addedAt: string;
   revokedAt: string | null;
+  /** ACA-2769: suspended because the guardian who added them lost their link; null = not. */
+  suspendedAt?: string | null;
   state: string;
 }
 
@@ -437,6 +439,11 @@ export interface SessionSafetyWire {
 export interface VerifyPickupResultWire {
   outcome: string;
   reason: string;
+  /**
+   * The catalogue code for a reason the apps translate (`error.code.<reasonCode>`), or null to
+   * show `reason` as it is (ACA-2769: "code no longer valid", "can't be checked right now").
+   */
+  reasonCode?: string | null;
   athleteId: string | null;
   athleteName: string | null;
   collector: { name: string; relationship: string; photoRef: string | null } | null;

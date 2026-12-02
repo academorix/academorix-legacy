@@ -20,9 +20,10 @@ import {
 } from "../functions/routing.function";
 
 /*
- * Model routing (item 8; tiers since ACA-2616): the engine, not the product, picks the model. On
- * Bedrock the capability map picks the tier; on the Claude API the product's own tier stays as it
- * was. Deep and fast exist only while the operator's flag is on (api.ts routedModel).
+ * Model routing (item 8; tiers since ACA-2616): the engine, not the product, picks the model. The
+ * capability map picks the tier on both providers (ACA-2554, owner 2 Dec 2026); the Claude API has
+ * no deep model, so deep runs on main there. Deep and fast exist only while the operator's flag is
+ * on (api.ts routedModel).
  */
 
 const main = "claude-sonnet-5-5";
@@ -141,7 +142,7 @@ function capabilitiesIn(source: string): string[] {
 /** The GPU meters' closed lists in external.ts (never a model call, never a tier). */
 function gpuMeters(): Set<string> {
   const src = readFileSync(
-    join(SERVICES, "platform", "ai", "src/modules/ai/actions/external.ts"),
+    join(SERVICES, "platform", "ai", "src/modules/ai/actions/external.action.ts"),
     "utf8",
   );
   const out = new Set<string>();
@@ -238,7 +239,7 @@ describe("the tier a call runs on", () => {
     }
   });
 
-  it("the Claude API keeps today's rule: only the product's small / fast hint, never deep", () => {
+  it("a tier name on the Claude API: small / fast stay fast, never deep", () => {
     expect(anthropicTierFor("small")).toBe("fast");
     expect(anthropicTierFor("fast")).toBe("fast");
     expect(anthropicTierFor("deep")).toBe("main");
@@ -324,8 +325,44 @@ describe("assistant quality modes → engine tiers (ACA-1515)", () => {
     expect(anthropicCallTier("assistant.chat", undefined, "fast")).toBe("fast");
     expect(anthropicCallTier("assistant.chat", undefined, "balanced")).toBe("main");
     expect(anthropicCallTier("assistant.chat", "small", "smart")).toBe("main");
-    // No mode: the product's own tier, as before.
-    expect(anthropicCallTier("assistant.chat", "small", null)).toBe("fast");
+    // No mode: the capability's mapped tier (ACA-2554), which beats the product's hint.
+    expect(anthropicCallTier("assistant.chat", "small", null)).toBe("main");
     expect(anthropicCallTier("assistant.title", "small", "smart")).toBe("fast");
+  });
+});
+
+describe("the tier map applies to both providers (ACA-2554, owner 2 Dec 2026)", () => {
+  it("every mapped capability runs on the Claude API's tier for its map entry (deep is main there)", () => {
+    for (const [capability, tier] of Object.entries(TIER_MAP)) {
+      const want = tier === "fast" ? "fast" : "main";
+      // The product's hint never overrides the map, whichever hint it sends.
+      for (const asked of [undefined, "small", "fast", "deep", "main"])
+        expect(anthropicCallTier(capability, asked), `${capability} ${String(asked)}`).toBe(want);
+    }
+  });
+
+  it("the same capability lands on the same text tier on both providers, except deep (main on the Claude API)", () => {
+    for (const capability of Object.keys(TIER_MAP)) {
+      const bedrock = bedrockTierFor(capability, undefined);
+      const claude = anthropicCallTier(capability, undefined);
+      expect(claude, capability).toBe(bedrock === "deep" ? "main" : bedrock);
+    }
+  });
+
+  it("a child capability follows its listed parent on the Claude API too", () => {
+    expect(anthropicCallTier("season.plan", "small")).toBe("main");
+    expect(anthropicCallTier("match.report.coach.extra", undefined)).toBe("fast");
+  });
+
+  it("an unmapped capability (or none) keeps the product's own hint", () => {
+    expect(anthropicCallTier("not.a.capability", "small")).toBe("fast");
+    expect(anthropicCallTier("not.a.capability", "deep")).toBe("main");
+    expect(anthropicCallTier(null, "fast")).toBe("fast");
+    expect(anthropicCallTier(null, undefined)).toBe("main");
+  });
+
+  it("the Assistant's quality mode still wins on its capability", () => {
+    expect(anthropicCallTier("assistant.chat", undefined, "fast")).toBe("fast");
+    expect(anthropicCallTier("coach.brief", "small", "fast")).toBe("main");
   });
 });

@@ -7,6 +7,7 @@ import {
   assignmentBlockedMessage,
   authorisationState,
   caseReference,
+  checkAdultInCharge,
   checkStaffAssignment,
   checkStageAdvance,
   concernRaisedIntents,
@@ -16,7 +17,8 @@ import {
   isRtpStage,
   medicalAccess,
   medicalWindow,
-  pickupBlockedIntents,
+  PICKUP_CHECK_UNAVAILABLE,
+  PICKUP_CODE_NO_LONGER_VALID,
   pickupCompletedIntents,
   rtpStaleAdvance,
   rtpStaleAdvanceMessage,
@@ -29,7 +31,7 @@ import {
   type SessionStage,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { files } from "~encore/clients";
+import { files, people } from "~encore/clients";
 import { api, type APIError, type Header } from "encore.dev/api";
 
 import type { AuthData } from "#lib/auth-data";
@@ -38,10 +40,23 @@ import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { requireIncidentKindOn } from "../../safety/listeners/incident-kind-gate";
 import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "../../safeguarding/actions/no-lead.action";
+import {
+  alertBranchWithoutLead,
+  routeCase,
+  type RoutedCase,
+} from "../../safeguarding/actions/case-routing.action";
 import { recordAudit, recordSystemAudit } from "../../safety/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
+import { leadsNode } from "../../safeguarding/functions/lead-scope.function";
+import { noticeLeads } from "../../safeguarding/actions/lead-scope.action";
+import {
+  blockedPickupLeads,
+  blockedPickupNotices,
+  type BlockedPickup,
+} from "../functions/pickup-blocked.function";
 import {
   COMMUNITY_RAISER,
+  academyRootOf,
   athleteOr404,
   athletesById,
   coachesAthlete,
@@ -86,12 +101,14 @@ import {
   CaseRow,
   CodeRow,
   CounterRow,
+  GuardianRow,
   IncidentRow,
   MarkRow,
   PickupEventRow,
   RecipientRow,
   StartRow,
   AthleteRow,
+  type Authorisation,
 } from "../../../database/entities/entities";
 import { incidentOr404, incidentViews } from "../../family_safety/actions/family.action";
 import { incidentStaffRecipients } from "../services/incident-staff.service";
@@ -119,6 +136,8 @@ import type {
   VerifyPickupResultWire,
 } from "../../safety/functions/wire.function";
 import { gate } from "../../safety/functions/gate";
+import { callerName } from "../../safety/functions/caller-name";
+import { standingsOf } from "../../safety/services/staff-standing.service";
 
 /*
  * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at
@@ -197,6 +216,27 @@ async function rosterViews(
   // Grouped once per athlete (a busy day lists the same children in many sessions).
   const authsOf = new Map<string, typeof auths>();
   for (const p of auths) authsOf.set(p.athleteId, [...(authsOf.get(p.athleteId) ?? []), p]);
+  // ACA-2769 (main hotfix #1135, `standingGuardians` / `isSuspendedPerson`): the guardians whose
+  // word still stands in safety's read model, per athlete: linked here AND their own pickup row
+  // unrevoked (an erased guardian keeps the link but not the row). A pickup person whose adder is
+  // not among them, or who is suspended, is off the release list the coach and the desk read (no
+  // name, no photo); the gate (verifyPickup) refuses them either way.
+  const linked = allIds.length
+    ? new Set(
+        (await em.find(GuardianRow, { athleteId: { $in: allIds as never[] } })).map(
+          (g) => `${g.athleteId}:${g.userId}`,
+        ),
+      )
+    : new Set<string>();
+  const standing = new Set(
+    auths
+      .filter((p) => p.isGuardian && p.guardianUserId)
+      .map((p) => `${p.athleteId}:${p.guardianUserId}`)
+      .filter((k) => linked.has(k)),
+  );
+  const onTheList = (p: (typeof auths)[number]) =>
+    authorisationState(toDomainAuth(p), now) !== "suspended" &&
+    (p.isGuardian || standing.has(`${p.athleteId}:${p.addedBy}`));
   const photoConsent = new Map<string, boolean>();
   const mediaConsent = (athleteId: string) => {
     let v = photoConsent.get(athleteId);
@@ -228,7 +268,7 @@ async function rosterViews(
             mediaConsent: mediaConsent(r.athleteId),
             declined: s.declined.includes(r.athleteId),
             // Names and state only — never phone numbers or codes.
-            pickupList: (authsOf.get(r.athleteId) ?? []).map((p) => ({
+            pickupList: (authsOf.get(r.athleteId) ?? []).filter(onTheList).map((p) => ({
               authorisationId: p.id as string,
               name: p.name,
               relationship: p.relationship,
@@ -334,6 +374,7 @@ async function sessionView(
 export const sessionSafety = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -386,7 +427,9 @@ export const sessionRosters = api(
  * incident) when it was opened for one child and not from a session: first name, last initial,
  * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
  * and an incident report are open to them whenever), owners, admins and any other role with
- * attendance.take on one of the child's teams, the DSL rota, or the child's guardians.
+ * attendance.take on one of the child's teams, a safeguarding lead who covers the child's node
+ * (ACA-3101: a branch lead only their branch's children, a root lead every child; the shared lead
+ * rule over the caller's session grants), or the child's guardians.
  * Anyone else, another academy and an unknown id get the same not_found. The team is the
  * caller's own team with the child where there is one, else the child's first team by name.
  * Safety read (it works while an academy is suspended, where people's profile does not).
@@ -394,6 +437,7 @@ export const sessionRosters = api(
 export const safetyAthleteName = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -418,11 +462,16 @@ export const safetyAthleteName = api(
           (p, q) => p.teamName.localeCompare(q.teamName) || p.teamId.localeCompare(q.teamId),
         );
         const coached = teams.filter((t) => coachesTeam(a, t.teamId, t.teamPath));
-        const allowed =
-          coached.length > 0 || holdsDsl(a) || (await isGuardianOf(em, a.userID, athleteId));
-        if (!allowed) throw notFound();
         const x = await em.findOne(AthleteRow, { id: athleteId as never });
-        if (!x) throw notFound();
+        // ACA-3101: a lead only of the child's own node (its branch's leads, the root's leads);
+        // a child with no node is the root's. Unknown root: nobody leads it (fails closed).
+        const leads =
+          holdsDsl(a) &&
+          !!x &&
+          leadsNode(a.grants, a.userID, x.scopePath || academyRootOf(a), new Date());
+        const allowed =
+          coached.length > 0 || leads || (await isGuardianOf(em, a.userID, athleteId));
+        if (!allowed || !x) throw notFound();
         const team = coached[0] ?? teams[0] ?? null;
         return {
           athleteId,
@@ -469,9 +518,11 @@ export const pickupPersonPhoto = api(
           "A pickup photo is shown only around the session",
         );
       const p = await withTenant(await getOrm(), a, async (em) => {
+        // ACA-2769: a suspended person's photo is not served (off the list until re-confirmed).
         const authorisation = await em.findOne(AuthorisationRow, {
           id: authorisationId as never,
           revokedAt: null,
+          suspendedAt: null,
         });
         if (
           !authorisation?.photoRef ||
@@ -479,9 +530,24 @@ export const pickupPersonPhoto = api(
           !s.roster.some((r) => r.athleteId === authorisation.athleteId)
         )
           throw coded.notFound("safety_photo_not_found", "photo not found");
+        // ACA-2769 d1v: no photo for someone the gate would not release: a guardian whose pickup
+        // is off, or a person whose adder may no longer collect (link ended, even if safety never
+        // heard, or pickup off). people decides at this moment; a failed call serves nothing.
+        const answer = await people
+          .releasingGuardiansInternal({ athleteId: authorisation.athleteId })
+          .catch(() => null);
+        const whoseWord = authorisation.isGuardian
+          ? authorisation.guardianUserId
+          : authorisation.addedBy;
+        if (
+          !Array.isArray(answer?.collectorUserIds) ||
+          !whoseWord ||
+          !answer.collectorUserIds.includes(whoseWord as string)
+        )
+          throw coded.notFound("safety_photo_not_found", "photo not found");
         await recordAccess(
           em,
-          { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+          { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
           a.tenantID,
           await athleteOr404(em, authorisation.athleteId),
           "photos",
@@ -540,6 +606,7 @@ async function markStage(
 export const advanceSession = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/safety/sessions/:eventId/stage",
@@ -601,6 +668,12 @@ export const advanceSession = api(
           const { ratio } = await ratioFor(em, s, undefined, a.tenantID);
           if (ratio.blocksStart)
             throw coded.failedPrecondition("safety_failed_precondition", ratio.message);
+          // ACA-1372: staff under 18 and volunteers are never the only adult in charge. A session
+          // saved before the rule (or whose adult left it) doesn't start until one is on it.
+          const standing = await standingsOf(em, s.coachStaffIds);
+          const lead = checkAdultInCharge(s.coachStaffIds, (id) => standing.get(id), today());
+          if (!lead.ok)
+            throw coded.failedPrecondition("safety_session_needs_adult_in_charge", lead.message!);
           if (!(await em.findOne(StartRow, { eventId: s.event.id as never })))
             em.create(StartRow, {
               eventId: s.event.id as never,
@@ -668,6 +741,39 @@ export const advanceSession = api(
 
 // --- the gate -----------------------------------------------------------------------------------
 
+/**
+ * The child's CURRENT guardians for a release (ACA-2769): people's active links, kept only where
+ * the guardian's own pickup row here is unrevoked (`linked`: whose codes may release), and of those
+ * the ones people lets collect the child themself (`collecting`: `canPickUp` on the link, ACA-2769
+ * d1b). Both read from people at decision time, never from safety's copy. Null when people can't
+ * be asked (the release then fails closed). Ids only.
+ *
+ * @param athleteId - the child (`ath_…`).
+ * @param auths - every pickup row of the child (safety's copy).
+ */
+async function currentGuardians(
+  athleteId: string,
+  auths: readonly Authorisation[],
+): Promise<{ linked: string[]; collecting: string[] } | null> {
+  const answer = await people.releasingGuardiansInternal({ athleteId }).catch(() => null);
+  if (!answer || !Array.isArray(answer.userIds) || !Array.isArray(answer.collectorUserIds))
+    return null;
+  const inPeople = new Set(answer.userIds);
+  const collectors = new Set(answer.collectorUserIds);
+  const linked = auths
+    .filter((p) => p.isGuardian && !p.revokedAt && p.guardianUserId)
+    .map((p) => p.guardianUserId as string)
+    .filter((u) => inPeople.has(u));
+  return { linked, collecting: linked.filter((u) => collectors.has(u)) };
+}
+
+/** The catalogue code for a release answer the apps translate (ACA-2769); null = show the text. */
+function reasonCodeOf(reason: string): string | null {
+  if (reason === PICKUP_CODE_NO_LONGER_VALID) return "safety_pickup_code_no_longer_valid";
+  if (reason === PICKUP_CHECK_UNAVAILABLE) return "safety_pickup_check_unavailable";
+  return null;
+}
+
 interface VerifyPickupRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   eventId: string;
@@ -709,13 +815,14 @@ export const verifyPickup = api(
 
       const intents: Parameters<typeof notify>[0][number][] = [];
       const alerts: Parameters<typeof publishAlert>[1][] = [];
+      // ACA-3101 s7: a blocked pickup's notices are built after the commit, once iam has said which
+      // safeguarding leads cover the child's node (never inside the transaction; ids only here).
+      const blocked: { pickup: BlockedPickup; alertUserId: string | null; rota: string[] }[] = [];
       const out = await write(a, "verifyPickup", req.idempotencyKey, async (em) => {
         await rememberCaller(em, a, "staff");
         const settings = await loadSettings(em, a.tenantID);
-        const rota = await dslRota(em);
-        const leads = settings.pickupPolicy.alertUserId
-          ? [settings.pickupPolicy.alertUserId]
-          : rota.map((r) => r.userId);
+        const alertUserId = (settings.pickupPolicy.alertUserId as string | null) ?? null;
+        const rota = alertUserId ? [] : (await dslRota(em)).map((r) => r.userId);
         const roster = new Set(s.roster.map((r) => r.athleteId));
         const at = new Date();
         const hash = presented.kind === "code" ? hashCode(a.tenantID, presented.code) : null;
@@ -738,32 +845,26 @@ export const verifyPickup = api(
               "safety_choose_athlete_being_collected",
               "Choose the athlete being collected",
             );
-          // A code that matches nobody here: nothing is released; the lead is told.
+          // A code that matches nobody here: nothing is released; the leads who cover the session's
+          // node are told (no child is known, so none is named).
           const ref = newPublicId("pickupEvent");
-          intents.push(
-            ...pickupBlockedIntents({
-              athleteId: "",
-              athleteFirstName: "an athlete",
+          blocked.push({
+            alertUserId,
+            rota,
+            pickup: {
+              athleteId: null,
               eventId: s.event.id,
-              leadUserIds: leads,
+              nodePath: s.scopePath || null,
               guardianUserIds: [],
               at: at.toISOString(),
               pickupEventId: ref,
               localTime: localTime(at.toISOString(), s.timeZone),
-            }),
-          );
-          alerts.push({
-            kind: "pickup_blocked",
-            refId: ref,
-            athleteId: null,
-            eventId: s.event.id,
-            staffId: null,
-            severity: null,
-            recipientUserIds: leads,
+            },
           });
           return {
             outcome: "blocked",
             reason: "That code doesn't match anyone in this session",
+            reasonCode: null,
             athleteId: null,
             athleteName: null,
             collector: null,
@@ -772,14 +873,51 @@ export const verifyPickup = api(
           };
         }
         const x = await athleteOr404(em, athleteId);
-        const auths = await em.find(AuthorisationRow, { athleteId: x.id as never });
+        const allAuths = await em.find(AuthorisationRow, { athleteId: x.id as never });
         const codeRows = hash
           ? await em.find(CodeRow, { athleteId: x.id as never, codeHash: hash })
           : [];
+        // ACA-2769 (SAFEGUARDING): who is a guardian of this child NOW is people's answer (the
+        // source of truth), never only safety's copy, which an "unlinked" delayed, lost or out of
+        // order would leave stale. A guardian counts only while people links them AND their own
+        // pickup row here is unrevoked (an erased member keeps the link but not the row). Only
+        // their codes release, and only their own guardian rows stay on the list. People can't be
+        // asked: nothing is released and the lead is alerted (decidePickup, fail closed).
+        // ACA-2769 d1b: a guardian whose pickup is off in people (`canPickUp`) is never released,
+        // by code, from the list or on the person path: their own row stays off the list here and
+        // a code made out to them answers "Code no longer valid". Read at decision time, with the
+        // link, in the same people call; a failed call refuses everything (fail closed).
+        // ACA-2769 d1v: a pickup person (not a guardian's own row) carries the word of the guardian
+        // who added them, so they stand only while that guardian may collect the child themself
+        // right now in people (linked, own row unrevoked, `canPickUp` on). This closes two ways
+        // round: a guardian whose link ended while safety never heard (the "unlinked" lost, delayed
+        // or overtaken), whose people were therefore never suspended; and a guardian whose pickup
+        // is off delegating to someone they add (the CTO's "never released, by any path"). Such a
+        // person is treated as suspended: off the list, a code naming them refused, no name or
+        // photo back. A guardian who may collect takes them over by saving them (savePickupPerson
+        // makes the saver the adder).
+        const current = await currentGuardians(x.id, allAuths);
+        const linkedGuardians = current?.linked ?? null;
+        const auths = current
+          ? allAuths.filter(
+              (row) => !row.isGuardian || current.collecting.includes(row.guardianUserId as string),
+            )
+          : allAuths;
+        const suspendedAt = at.toISOString();
         const decision = decidePickup({
           athleteId: x.id as never,
           presented,
-          authorisations: auths.map(toDomainAuth),
+          linkedGuardians,
+          collectingGuardians: current?.collecting ?? null,
+          authorisations: auths.map((row) => {
+            const d = toDomainAuth(row);
+            return !row.isGuardian &&
+              !d.suspendedAt &&
+              current &&
+              !current.collecting.includes(row.addedBy as string)
+              ? { ...d, suspendedAt }
+              : d;
+          }),
           // Only rows whose keyed hash matches carry the entered digits; nothing else can match.
           codes: codeRows.map((c) =>
             toDomainCode(c, presented.kind === "code" ? presented.code : null),
@@ -807,7 +945,7 @@ export const verifyPickup = api(
           authorisationId: (decision.authorisation?.id ?? null) as never,
           codeHint: hash && presented.kind === "code" ? presented.code.slice(-2) : null,
           verifiedBy: a.userID as never,
-          verifiedByName: a.displayName,
+          verifiedByName: await callerName(a),
           at,
           reason: decision.reason,
         });
@@ -838,29 +976,31 @@ export const verifyPickup = api(
               localTime: localTime(at.toISOString(), s.timeZone),
             }),
           );
-        } else
-          intents.push(
-            ...pickupBlockedIntents({
+          alerts.push({
+            kind: "pickup_released",
+            refId: pe.id,
+            athleteId: x.id,
+            eventId: s.event.id,
+            staffId: null,
+            severity: null,
+            recipientUserIds: guardians,
+          });
+        } else {
+          // The leads who cover the child's node (a child with no node: the root's leads).
+          blocked.push({
+            alertUserId,
+            rota,
+            pickup: {
               athleteId: x.id,
-              athleteFirstName: x.firstName,
               eventId: s.event.id,
-              leadUserIds: leads,
+              nodePath: x.scopePath || null,
               guardianUserIds: guardians,
               at: at.toISOString(),
               pickupEventId: pe.id,
               localTime: localTime(at.toISOString(), s.timeZone),
-            }),
-          );
-        alerts.push({
-          kind: decision.outcome === "released" ? "pickup_released" : "pickup_blocked",
-          refId: pe.id,
-          athleteId: x.id,
-          eventId: s.event.id,
-          staffId: null,
-          severity: null,
-          recipientUserIds:
-            decision.outcome === "released" ? guardians : [...new Set([...leads, ...guardians])],
-        });
+            },
+          });
+        }
         await recordAudit(a, a.tenantID, {
           action: "pickup.verified",
           scopePath: x.scopePath,
@@ -883,6 +1023,7 @@ export const verifyPickup = api(
         return {
           outcome: decision.outcome,
           reason: decision.reason,
+          reasonCode: reasonCodeOf(decision.reason),
           athleteId: x.id,
           athleteName: fullName(x),
           collector: decision.authorisation
@@ -896,6 +1037,20 @@ export const verifyPickup = api(
           alerted: decision.alert,
         };
       });
+      // After the commit (a replay records nothing new and sends nothing again): the leads who
+      // cover the pickup's node, never a lead of another branch; the whole rota only when iam or
+      // tenancy can't answer (noticeLeads alerts Ops then). No child's name for anyone.
+      for (const b of blocked) {
+        const leadsFor = b.alertUserId
+          ? () => []
+          : await noticeLeads(a.tenantID, b.rota, "pickup_blocked");
+        const notice = blockedPickupNotices(
+          b.pickup,
+          blockedPickupLeads(b.alertUserId, leadsFor, b.pickup.nodePath),
+        );
+        intents.push(...notice.intents);
+        alerts.push(notice.alert);
+      }
       await notify(intents);
       for (const al of alerts) await publishAlert(a.tenantID, al);
       return out;
@@ -921,7 +1076,14 @@ interface ReportIncidentRequest {
 }
 
 export const reportIncident = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/incidents", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/incidents",
+    tags: ["safety-always"],
+  },
   async (req: ReportIncidentRequest): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -975,7 +1137,7 @@ export const reportIncident = api(
           suspectedConcussion: req.suspectedConcussion,
           outcome: req.outcome.trim(),
           reportedBy: a.userID as never,
-          reportedByName: a.displayName,
+          reportedByName: await callerName(a),
           reportedAt: new Date(),
           status: "awaiting_sign_off",
           signOff: null,
@@ -1084,6 +1246,7 @@ function withDetail(e: APIError, d: { field: string; message: string }): APIErro
 export const advanceRtp = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/incidents/:incidentId/rtp",
@@ -1173,7 +1336,14 @@ export const advanceRtp = api(
  * the athlete's guardians and the athlete themself may raise one.
  */
 export const raiseConcern = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/concerns", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/concerns",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -1194,6 +1364,7 @@ export const raiseConcern = api(
       const evidence = await ownUploads(a, req.evidenceFileIds, "safeguarding_evidence");
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
+      let routed: RoutedCase | null = null;
       const out = await write(a, "raiseConcern", req.idempotencyKey, async (em) => {
         const x = await athleteOr404(em, req.athleteId);
         const allowed =
@@ -1230,7 +1401,7 @@ export const raiseConcern = api(
           severity: req.severity,
           summary: req.summary.trim(),
           raisedBy: a.userID as never,
-          raisedByName: a.displayName,
+          raisedByName: await callerName(a),
           raisedAt: new Date(),
           status: "new",
           assignedTo: null,
@@ -1248,11 +1419,21 @@ export const raiseConcern = api(
         if (evidence.length)
           await files.attachFiles({ fileIds: evidence, ownerId: c.id, readers: [] });
         const rota = await dslRota(em);
+        // ACA-3088: the leads of the case's node hear of it (the shared lead rule): the child's
+        // branch's leads and the root's leads. A branch with no lead of its own: the root's leads,
+        // and Ops is alerted after the commit.
+        const routing = await routeCase(
+          a.tenantID,
+          rota.map((r) => r.userId),
+          x.scopePath,
+          c.id as string,
+        );
+        routed = { caseId: c.id as string, routing };
         intents.push(
           ...concernRaisedIntents({
             caseId: c.id,
             severity: c.severity,
-            dslUserIds: rota.map((r) => r.userId),
+            dslUserIds: routing.recipients,
             at: new Date().toISOString(),
           }),
         );
@@ -1263,8 +1444,10 @@ export const raiseConcern = api(
           eventId: null,
           staffId: null,
           severity: c.severity,
-          recipientUserIds: rota.map((r) => r.userId),
+          recipientUserIds: routing.recipients,
         };
+        const to = new Set(routing.recipients);
+        const names = rota.filter((r) => to.has(r.userId)).map((r) => r.name);
         // Neither the child nor the summary on the chain: the audit log is wider than the rota
         // (ACA-2200, threat model F-02). The audit service also hides every case event from
         // anyone without `safeguarding.cases.read`, and withholds the reporter from those who have it.
@@ -1278,19 +1461,21 @@ export const raiseConcern = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
-        // With nobody on the rota the concern reaches no reader: the receipt says so (`noLead`),
-        // and the academy's owners and admins are told below, without any detail (no-lead.ts).
+        // With no lead for the case's node the concern reaches no reader: the receipt says so
+        // (`noLead`), and the academy's owners and admins are told below, without any detail.
         return {
           reference: c.reference,
-          routedTo: rota.length ? rota.map((r) => r.name).join(", ") : NO_LEAD_ROUTED_TO,
-          noLead: rota.length === 0,
+          routedTo: names.length ? names.join(", ") : NO_LEAD_ROUTED_TO,
+          noLead: routing.noLead,
           ownerTold: false,
         };
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
+      await alertBranchWithoutLead(a.tenantID, routed);
       // After the case committed: nothing about the notice can undo or delay it.
-      if (out.noLead) return { ...out, ownerTold: (await tellOwnersNoLead(a.tenantID)) > 0 };
+      if (out.noLead)
+        return { ...out, ownerTold: (await tellOwnersNoLead(a.tenantID, new Date(), 1)) > 0 };
       return out;
     }),
 );
@@ -1318,6 +1503,7 @@ export const raiseCommunityConcern = api(
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
       let noLead = false;
+      let routed: RoutedCase | null = null;
       const out = await write(a, "raiseCommunityConcern", req.idempotencyKey, async (em) => {
         // An athlete this service doesn't know (not synced yet, archived) is no reason to drop
         // the concern: the case is opened without one.
@@ -1356,12 +1542,21 @@ export const raiseCommunityConcern = api(
         });
         await em.flush();
         const rota = await dslRota(em);
-        noLead = rota.length === 0;
+        // ACA-3088: the leads of the case's node (the child's branch and the root; the root for a
+        // case naming no child), as for an ordinary concern.
+        const routing = await routeCase(
+          a.tenantID,
+          rota.map((r) => r.userId),
+          x?.scopePath ?? null,
+          c.id as string,
+        );
+        routed = { caseId: c.id as string, routing };
+        noLead = routing.noLead;
         intents.push(
           ...concernRaisedIntents({
             caseId: c.id,
             severity: c.severity,
-            dslUserIds: rota.map((r) => r.userId),
+            dslUserIds: routing.recipients,
             at: new Date().toISOString(),
           }),
         );
@@ -1372,7 +1567,7 @@ export const raiseCommunityConcern = api(
           eventId: null,
           staffId: null,
           severity: c.severity,
-          recipientUserIds: rota.map((r) => r.userId),
+          recipientUserIds: routing.recipients,
         };
         // Ids and enums only on the chain: no summary, no name.
         await recordSystemAudit(a.tenantID, COMMUNITY_RAISER, {
@@ -1390,9 +1585,10 @@ export const raiseCommunityConcern = api(
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
-      // Same as an ordinary concern: with nobody on the rota the owners and admins are told, after
-      // the case committed (nothing about the notice can undo or delay it; no detail goes).
-      if (noLead) await tellOwnersNoLead(a.tenantID);
+      await alertBranchWithoutLead(a.tenantID, routed);
+      // Same as an ordinary concern: with no lead for the case the owners and admins are told,
+      // after the case committed (nothing about the notice can undo or delay it; no detail goes).
+      if (noLead) await tellOwnersNoLead(a.tenantID, new Date(), 1);
       return out;
     }),
 );
@@ -1402,6 +1598,7 @@ export const raiseCommunityConcern = api(
 export const emergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",

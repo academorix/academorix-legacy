@@ -35,7 +35,7 @@
     box-shadow: none;
   }
 
-  /* Required fields carry no mark (ui.md 5g.6): `isRequired` stays for assistive technology, the
+  /* Required fields carry no mark (the UI standard 5g.6): `isRequired` stays for assistive technology, the
      library's red asterisk goes. An optional field says "(optional)" after its label instead. */
   .label--required::after,
   [data-required="true"] > .label::after {
@@ -134,7 +134,7 @@
   }
 
   /* C2. Choice cards (Pro RadioButtonGroup, CheckboxButtonGroup): lit, one fine edge in the accent
-     tint (--lit-edge, ui.md "Selected / current"), never the library's 2 px accent ring; the
+     tint (--lit-edge, the UI standard "Selected / current"), never the library's 2 px accent ring; the
      keyboard ring is kept. */
   .radio-button-group__item[data-selected="true"]:not([data-focus-visible="true"]):not(
       :focus-visible

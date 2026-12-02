@@ -7,10 +7,14 @@
  * version, language and hash sent are the ones this dialog shows; the server records the member
  * and its own time. An `aborted` answer means the text changed: the page reloads and the dialog
  * starts again, unticked, on the version now in force. Focus moves in and stays inside, Escape,
- * Close and the scrim close it (never while Accept waits), and focus returns to the row.
+ * Close and the scrim close it (never while Accept waits), and focus returns to the row. In a
+ * language whose translation of these words nobody has signed off, the dialog shows the approved
+ * English with the "translation pending review" line (ACA-2987, `pendingReviewLine`).
  */
 import { isApiError, type GoLiveAgreement } from "@academorix/api";
 import { useAcceptAgreement } from "@academorix/api/react";
+import { pendingReviewLine } from "@academorix/i18n";
+import { useMarkFallback } from "@academorix/i18n/react";
 import { useTenant } from "@academorix/tenancy";
 import { ArrowsRotateRight, Xmark } from "@gravity-ui/icons";
 import { Button, Modal, Tooltip } from "@heroui/react";
@@ -20,9 +24,9 @@ import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { landingUrl } from "@/functions/landing.function";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 
-import { formatDate } from "../format";
+import { formatDateIn } from "../format";
 import { AcceptAgreementPanel } from "./accept-agreement-panel";
 import { acceptInput, documentFor, documentHref } from "./requirements-centre-model";
 
@@ -45,6 +49,7 @@ export function AcceptAgreementDialog({
   onStale: () => void;
 }) {
   const { t, locale } = useI18n();
+  const tn = useTn();
   const accept = useAcceptAgreement();
   const academy = useTenant().tenant?.name ?? "";
   const nameOf = useRequirementName();
@@ -80,14 +85,13 @@ export function AcceptAgreementDialog({
     });
   };
 
-  const title = agreement
-    ? t(
-        agreement.renewal
-          ? "console.setup.requirements.centre.accept.titleAgain"
-          : "console.setup.requirements.centre.accept.title",
-        { agreement: nameOf(agreement.kind) },
-      )
-    : "";
+  const titleKey = agreement?.renewal
+    ? "console.setup.requirements.centre.accept.titleAgain"
+    : "console.setup.requirements.centre.accept.title";
+  const titleValues = agreement ? { agreement: nameOf(agreement.kind) } : undefined;
+  // The dialog's name stays plain text (an attribute); the heading draws it marked (ACA-3020).
+  const title = agreement ? t(titleKey, titleValues) : "";
+  const heading = agreement ? tn(titleKey, titleValues) : "";
 
   return (
     <Modal.Backdrop isDismissable={!busy} isOpen={agreement !== null} onOpenChange={close}>
@@ -96,9 +100,9 @@ export function AcceptAgreementDialog({
           <Modal.Header className="flex flex-row items-start gap-3">
             <span className="grid min-w-0 flex-1 gap-1">
               <span className="type-caption text-muted">
-                {t("console.setup.requirements.centre.accept.kind")}
+                {tn("console.setup.requirements.centre.accept.kind")}
               </span>
-              <Modal.Heading className="type-body-lg font-semibold">{title}</Modal.Heading>
+              <Modal.Heading className="type-body-lg font-semibold">{heading}</Modal.Heading>
             </span>
             <Tooltip delay={300}>
               <Tooltip.Trigger className="inline-flex">
@@ -115,7 +119,7 @@ export function AcceptAgreementDialog({
                 </Button>
               </Tooltip.Trigger>
               <Tooltip.Content>
-                {t("console.setup.requirements.centre.accept.close")}
+                {tn("console.setup.requirements.centre.accept.close")}
               </Tooltip.Content>
             </Tooltip>
           </Modal.Header>
@@ -151,43 +155,70 @@ function AgreementPanel({
   onCancel: () => void;
 }) {
   const { t, locale } = useI18n();
+  const tn = useTn();
+  const mark = useMarkFallback();
   const name = useRequirementName()(agreement.kind);
   const version = agreement.version ?? "";
   const doc = documentFor(agreement, locale);
+  // ACA-2987: the clickwrap shows the approved English until its translation is signed off.
+  const pending = pendingReviewLine(t, [
+    "console.setup.requirements.centre.accept.tick",
+    "console.setup.requirements.centre.accept.audit",
+    `console.setup.requirements.centre.key.${agreement.kind}`,
+  ]);
   return (
     <AcceptAgreementPanel
       busy={busy}
       documentHref={doc ? documentHref(doc.path, landingUrl) : null}
       notice={
-        agreement.renewal ? (
-          <Notice kind="info" title={t("console.setup.requirements.centre.accept.changedTitle")}>
-            <span className="inline-flex items-start gap-2">
-              <ArrowsRotateRight aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {t("console.setup.requirements.centre.accept.changedBody", {
-                previous: agreement.renewal.previousVersion,
-                date: formatDate(agreement.renewal.previousAcceptedAt),
-                version,
-              })}
-            </span>
-          </Notice>
+        pending || agreement.renewal ? (
+          <>
+            {pending ? (
+              <p className="type-caption text-muted" data-testid="accept-pending-review">
+                {pending}
+              </p>
+            ) : null}
+            {agreement.renewal ? (
+              <Notice
+                kind="info"
+                title={tn("console.setup.requirements.centre.accept.changedTitle")}
+              >
+                <span className="inline-flex items-start gap-2">
+                  <ArrowsRotateRight aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  {tn("console.setup.requirements.centre.accept.changedBody", {
+                    previous: agreement.renewal.previousVersion,
+                    // In the approved English, an English date (ACA-3020): an Urdu one reorders the line.
+                    date: formatDateIn(
+                      agreement.renewal.previousAcceptedAt,
+                      t.langOf("console.setup.requirements.centre.accept.changedBody"),
+                    ),
+                    version,
+                  })}
+                </span>
+              </Notice>
+            ) : null}
+          </>
         ) : null
       }
       submitHint={<ShortcutKbd shortcut={SHORTCUTS.primary} />}
       words={{
-        unlocksTitle: t("console.setup.requirements.centre.accept.unlocksTitle"),
-        unlocks: t.dynamic(`console.setup.requirements.centre.unlocks.${agreement.kind}`, ""),
-        readFull: t("console.setup.requirements.centre.accept.readFull", { version }),
+        unlocksTitle: tn("console.setup.requirements.centre.accept.unlocksTitle"),
+        unlocks: mark(
+          `console.setup.requirements.centre.unlocks.${agreement.kind}`,
+          t.dynamic(`console.setup.requirements.centre.unlocks.${agreement.kind}`, ""),
+        ),
+        readFull: tn("console.setup.requirements.centre.accept.readFull", { version }),
         newTab: t("console.setup.requirements.centre.newTab"),
-        tick: t("console.setup.requirements.centre.accept.tick", {
+        tick: tn("console.setup.requirements.centre.accept.tick", {
           agreement: name,
           version,
           academy,
         }),
-        nameLabel: t("console.setup.requirements.centre.accept.nameLabel"),
-        nameInvalid: t("console.setup.requirements.centre.accept.nameInvalid"),
-        audit: t("console.setup.requirements.centre.accept.audit", { version }),
-        cancel: t("console.setup.requirements.centre.accept.cancel"),
-        submit: t("console.setup.requirements.centre.accept.submit"),
+        nameLabel: tn("console.setup.requirements.centre.accept.nameLabel"),
+        nameInvalid: tn("console.setup.requirements.centre.accept.nameInvalid"),
+        audit: tn("console.setup.requirements.centre.accept.audit", { version }),
+        cancel: tn("console.setup.requirements.centre.accept.cancel"),
+        submit: tn("console.setup.requirements.centre.accept.submit"),
       }}
       onAccept={onAccept}
       onCancel={onCancel}

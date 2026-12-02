@@ -16,7 +16,7 @@
  */
 import { ACADEMY_PLANS, ADD_ONS } from "../../../../../functions/marketing/plan-facts.function";
 
-import { planValue } from "../../../prices/plan-tokens";
+import { planValue } from "../../../prices/plan-tokens.constant";
 import { price } from "../../../prices/tokens.constant";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
@@ -38,11 +38,11 @@ const CAPACITY = (() => {
   return `${parts.join(" and ")}, more as agreed`;
 })();
 
-/** "From <Enterprise price> a month, 12 months. No VAT charged": the price is a token. */
+/** "From <Enterprise price> a month, 12 months. Prices exclude VAT": the price is a token. */
 const PRICE = (() => {
   const from = ENTERPRISE.priceFrom ? "From " : "";
   const term = planValue("enterprise.term_months");
-  return `${from}${price("plan.enterprise.month")} a month, ${term} months. No VAT charged`;
+  return `${from}${price("plan.enterprise.month")} a month, ${term} months. Prices exclude VAT`;
 })();
 
 /**
@@ -451,7 +451,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           flag: true,
         },
         {
-          title: "The Assistant, when an academy turns it on",
+          title: "The Assistant, on from day one until an academy switches it off",
           body: "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.",
           where: "Processed in the US or EU",
           whereNote: "Not used to train models",
@@ -594,7 +594,9 @@ const ENTERPRISE_PAGE: PageDoc = {
           { id: "authority", label: "A federation or authority", short: "An authority" },
         ],
         message: "Message",
-        optional: "optional",
+        // in brackets, as every other form on the site says it; the bare word read as an identifier
+        // and was never translated (ACA-2822)
+        optional: "(optional)",
         messagePlaceholder:
           "Three academies in Dubai, Abu Dhabi and Riyadh. We want one view of attendance and fees, with each academy kept separate.",
         consent: "Academorix may contact me about this request. No newsletters unless I ask.",

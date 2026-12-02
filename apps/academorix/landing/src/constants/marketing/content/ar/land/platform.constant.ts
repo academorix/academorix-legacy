@@ -8,11 +8,11 @@ export const STRINGS: Record<string, string> = {
   "Platform overview: one system for the whole academy":
     "نظرة على المنصة: نظام واحد للأكاديمية كلها",
   "Schedule, front desk, enrolment, payments, finance, safety, coaching, the app, websites, marketing, branches, AI and integrations: every capability of Academorix, with its own page.":
-    "الجدول والاستقبال والتسجيل والمدفوعات والمالية والسلامة والتدريب والتطبيق والمواقع والتسويق والفروع والذكاء الاصطناعي والتكاملات: كل إمكانات Academorix، ولكل منها صفحتها.",
+    "الجدول والاستقبال والتسجيل والمدفوعات والمالية والسلامة والتدريب والتطبيق والمواقع والتسويق والفروع والذكاء الاصطناعي والتكاملات: كل إمكانات أكاديموريكس، ولكل منها صفحتها.",
   "Everything one academy needs": "كل ما تحتاجه أكاديمية واحدة",
   "Five tools and a spreadsheet, replaced": "خمس أدوات وجدول بيانات، استبدلناها بنظام واحد",
   "Most academies run on a booking tool, a payments tool, a WhatsApp group and a spreadsheet. Academorix replaces them with one record of every child, coach and payment, in the words of your sport.":
-    "تعمل معظم الأكاديميات بأداة للحجز وأخرى للدفع ومجموعة واتساب وجدول بيانات. يحلّ Academorix مكانها بسجل واحد لكل طفل ومدرّب ودفعة، بمصطلحات رياضتك.",
+    "تعمل معظم الأكاديميات بأداة للحجز وأخرى للدفع ومجموعة واتساب وجدول بيانات. يحلّ أكاديموريكس مكانها بسجل واحد لكل طفل ومدرّب ودفعة، بمصطلحات رياضتك.",
   "Every capability, open any one": "كل الإمكانات، افتح ما تشاء منها",
   "U12 Girls": "فتيات U12",
   "Register taken": "تم تسجيل الحضور",
@@ -111,8 +111,8 @@ export const STRINGS: Record<string, string> = {
   "Sync the ledger with the accounting tool you already use.":
     "زامن دفتر الحسابات مع أداة المحاسبة التي تستخدمها.",
   "Pricing by capacity": "الأسعار حسب السعة",
-  "Four plans by capacity, no VAT charged, and a card fee that falls as you grow.":
-    "أربع باقات حسب السعة، دون ضريبة قيمة مضافة، ورسوم بطاقة تنخفض كلما كبرت.",
+  "Four plans by capacity, excluding VAT, and a card fee that falls as you grow.":
+    "أربع باقات حسب السعة، بأسعار غير شاملة ضريبة القيمة المضافة، ورسوم بطاقة تنخفض كلما كبرت.",
   "Add-ons and estimator": "الإضافات وحاسبة التكلفة",
   "Own domain, white label and more, priced once and added when you need them.":
     "نطاقك الخاص والعلامة البيضاء وغيرهما، بسعر واضح وتضيفها عند الحاجة.",
@@ -302,7 +302,7 @@ export const STRINGS: Record<string, string> = {
   "sports built in, each with its own words": "رياضات مدمجة، ولكل منها مصطلحاتها",
   "languages in the app: Arabic right to left, English and Russian":
     "لغات في التطبيق: العربية من اليمين إلى اليسار، والإنجليزية والروسية",
-  "plans by capacity, no VAT charged": "باقات حسب السعة، دون احتساب ضريبة القيمة المضافة",
+  "plans by capacity, excluding VAT": "باقات حسب السعة، غير شامل ضريبة القيمة المضافة",
   "day free trial, no card needed": "يوماً من التجربة المجانية، دون بطاقة",
   "places where the Assistant works, with sources": "أماكن يعمل فيها المساعد، مع ذكر المصادر",
   "One calendar, registers that work offline": "تقويم واحد، وسجلات حضور تعمل دون اتصال",
@@ -333,8 +333,8 @@ export const STRINGS: Record<string, string> = {
   "Mansour family": "عائلة منصور",
   "Paid 14:10": "دُفعت 14:10",
   "Paid 11:25": "دُفعت 11:25",
-  "plans by capacity, no VAT charged, and a card fee that falls as you grow.":
-    "باقات حسب السعة، دون احتساب ضريبة القيمة المضافة، ورسوم بطاقة تنخفض كلما كبرت.",
+  "plans by capacity, excluding VAT, and a card fee that falls as you grow.":
+    "باقات حسب السعة، بأسعار غير شاملة ضريبة القيمة المضافة، ورسوم بطاقة تنخفض كلما كبرت.",
   "Sell team kit and equipment from your academy site and the app. Orders are paid with the rest of the family's account, and the front desk gets a pick-up list.":
     "بِع طقم الفريق والمعدات من موقع أكاديميتك والتطبيق. تُدفع الطلبات مع بقية حساب العائلة، ويحصل الاستقبال على قائمة استلام.",
   "The shop's items list: a match shirt for U10 Boys football, a swim cap and a karate gi, each with its sizes":
@@ -417,7 +417,7 @@ export const STRINGS: Record<string, string> = {
     "لا تتوقف خدمات الاستلام والطب والحماية بسبب الفوترة أبداً",
   "Every capability": "كل الإمكانات",
   "Open any one on its own page": "افتح أي إمكانية على صفحتها",
-  "Every part of Academorix, by area.": "كل أجزاء Academorix، حسب المجال.",
+  "Every part of Academorix, by area.": "كل أجزاء أكاديموريكس، حسب المجال.",
   "Filter by area": "تصفية حسب المجال",
 };
 

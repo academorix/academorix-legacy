@@ -808,6 +808,13 @@ export interface HelpChatCopy {
   contact: LinkRef;
   /** Small print under the field. */
   note: string;
+  /**
+   * The notice line above the field, shown before the first question and named as the panel's
+   * description (ACA-3153, owner decision 2 Dec 2026: lawful basis legitimate interest). Always the
+   * repository's words, never the dataset's (`withHelpChatNotice`); a hosting claim, so a language
+   * with no native review recorded shows the English (`LANDING_LEGAL_TEXTS.hostingClaims`).
+   */
+  notice: string;
 }
 
 /**

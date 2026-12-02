@@ -13,6 +13,7 @@ import { safety, tenancy } from "~encore/clients";
 import {
   ATHLETE_DATA_REFUSED,
   ATHLETE_DATA_REFUSED_CODE,
+  athleteDataGateOn,
   athleteDataRefused,
   byCapabilityFrom,
   capabilityExceptions,
@@ -119,6 +120,7 @@ import { AiSettingsRow, AiUsageRow } from "../../../database/entities/entities";
 import { flags, withFlagReads } from "../functions/flag-reads.function";
 import { getOrm } from "../../../database/orm";
 import { redactPii } from "../functions/redact.function";
+import { serveStreamSocket } from "../functions/socket-lifetime.function";
 import { academyResidency, assertAcademyResidency } from "../functions/residency-gate";
 import { qualityModeFor } from "../functions/quality-modes";
 import {
@@ -165,7 +167,8 @@ import {
  * The engine's surface:
  *
  *   ai.generate      internal (expose: false) — one model call for a product capability
- *   ai.stream        internal streamInOut — the same, streamed as text deltas
+ *   ai.stream        internal streamInOut — the same, streamed as text deltas (closes 30 min
+ *                    after it opens, ACA-3065)
  *   GET  /ai/settings   whether AI is on here, and (staff with settings.tenant.view) the
  *                       provider, which secrets are set, the cap and this month's usage
  *   PUT  /ai/settings   turn AI on/off, pick the provider, set the monthly cap
@@ -180,6 +183,11 @@ import {
  * and every call with an image or a file) never runs on the Claude API because Bedrock is off,
  * and never falls back to it, unless the academy chose the Claude API itself in Settings → AI:
  * it is refused with `ai_athlete_data_needs_bedrock` before anything is spent or sent.
+ *
+ * ACA-2554 gate (CTO ruling, 2 Dec 2026): `ai.provider.anthropicAthleteData` is the master over
+ * that choice. While it is off, athlete data never reaches the Claude API whatever the academy
+ * picked: it runs on the model map's Bedrock (non-Claude) models, or is refused, with no retry and
+ * no fallback to the Claude API. The academy's choice still steers calls without athlete data.
  */
 
 export const AI_OFF = "Academorix AI is turned off for this academy";
@@ -243,17 +251,41 @@ async function bedrockFlagOn(): Promise<boolean> {
 }
 
 /**
+ * The operator gate `ai.provider.anthropicAthleteData` (ACA-2554, CTO ruling 2 Dec 2026): the
+ * master for athlete data on the Claude API. On, an academy that chose the Claude API itself has
+ * its athlete-data calls run there; off, no academy's does. It widens where athlete data may go,
+ * so it counts as on only when read from the flag store (`athleteDataGateOn`): an unreadable
+ * store, a read that fails and a key the store does not answer all read as off (CTO 2 Dec, g2;
+ * the production default is off in the catalogue), and the call then runs on Bedrock or is
+ * refused.
+ */
+async function anthropicAthleteDataOn(): Promise<boolean> {
+  // One line, so the engine's flag-key list test (flag-reads.test.ts) sees the literal key.
+  const read = flags.capabilityFlag({ key: "ai.provider.anthropicAthleteData" });
+  return athleteDataGateOn(await read.catch((): null => null));
+}
+
+/**
  * Everything the provider decision reads, per call (switchable without a deploy): Bedrock allowed,
- * the platform default (`ai.provider.default`) and the per-capability overrides
- * (`ai.provider.byCapability`). With Bedrock off the other two are not even read.
+ * the platform default (`ai.provider.default`, the Claude API since ACA-2554), the per-capability
+ * overrides (`ai.provider.byCapability`) and the athlete-data gate
+ * (`ai.provider.anthropicAthleteData`). With Bedrock off the default and the overrides are not
+ * even read.
  */
 async function providerFlags(): Promise<{
   bedrockAllowed: boolean;
   platformDefault: AiProvider;
   byCapability: Record<string, AiProvider>;
+  anthropicAthleteData: boolean;
 }> {
-  if (!(await bedrockAllowed()))
-    return { bedrockAllowed: false, platformDefault: "anthropic", byCapability: {} };
+  const [allowed, athleteGate] = await Promise.all([bedrockAllowed(), anthropicAthleteDataOn()]);
+  if (!allowed)
+    return {
+      bedrockAllowed: false,
+      platformDefault: "anthropic",
+      byCapability: {},
+      anthropicAthleteData: athleteGate,
+    };
   const [d, c] = await Promise.all([
     flags.capabilityText({ key: "ai.provider.default" }),
     flags.capabilityText({ key: "ai.provider.byCapability" }),
@@ -262,6 +294,7 @@ async function providerFlags(): Promise<{
     bedrockAllowed: true,
     platformDefault: defaultProviderFrom(d.value, environmentDefaultProvider()),
     byCapability: byCapabilityFrom(c.value),
+    anthropicAthleteData: athleteGate,
   };
 }
 
@@ -299,8 +332,9 @@ function tierFlag(tier: ModelTier): Promise<{ value: string }> {
 /**
  * The model a call runs on, and the tier it was metered as (routing.ts, ACA-2616). Bedrock: the
  * capability's tier (`TIER_MAP`), else the product's own; the tier's flag must name a model on the
- * tier's allow-list, else the call is refused before anything is spent. The Claude API: the
- * product's own tier, today's behaviour (fast = `ai.anthropic.smallModel`). Deep and fast only
+ * tier's allow-list, else the call is refused before anything is spent. The Claude API: the same
+ * capability map (ACA-2554, owner 2 Dec 2026: the map applies to both providers), else the
+ * product's own tier; fast = `ai.anthropic.smallModel`, main and deep = `ai.anthropic.model`. Deep and fast only
  * while the operator's `ai.routing.smallModel` flag is on; off, every text call runs on main. A
  * Bedrock call that carries an image runs on the vision tier (`ai.model.vision`) whatever its tier
  * and whatever the routing flag: an image never goes to a text-only model (image-input.ts). On the
@@ -358,8 +392,9 @@ export interface ProviderPick {
  * The provider decision for one call (provider-policy.ts `resolveProvider`), then the checks that
  * hold whichever provider it is, before anything is spent or sent: what the product needs
  * (web search, vision) is there, the model and Region are allowed, the secret is set. A call that
- * carries athlete data while Bedrock is off, for an academy that did not choose the Claude API,
- * is refused here (`ai_athlete_data_needs_bedrock`, ACA-2892): nothing is spent or sent. With
+ * carries athlete data while Bedrock is off, unless the academy chose the Claude API and the
+ * ACA-2554 gate is on, is refused here (`ai_athlete_data_needs_bedrock`, ACA-2892): nothing is
+ * spent or sent. With
  * Bedrock allowed, an operator's Claude API route (platform default or override) moves such a call
  * to Bedrock, and it is refused the same way when Bedrock can't do what it needs (fix round).
  */
@@ -1369,8 +1404,11 @@ export async function fallbackFor(
       legalVersion: liveLegalVersion(),
       bedrockRegion: regionFlag.value,
       inferenceGeo: geo,
-      // ACA-2892: athlete data never falls back to the Claude API the academy did not choose.
+      // ACA-2892 + ACA-2554 gate: athlete data never falls back to the Claude API while the
+      // operator gate is off, whatever the academy chose; while it is on, only to the Claude API
+      // the academy chose itself.
       dataClass: callDataClass(x.route),
+      anthropicAthleteData: picked.anthropicAthleteData,
     });
     if (!target) return null;
     const pick = await pickFor(
@@ -1735,11 +1773,16 @@ export interface StreamFrame {
   notices?: AiNotice[];
 }
 
+/**
+ * ACA-3065: the socket closes 30 minutes after it opened (`serveStreamSocket`, the same cap and
+ * close as presence, assistant chat and the sync sockets), so the caller is read again from
+ * AuthData on reconnect. A request frame still awaited at the cap ends the socket without a
+ * generation; a generation still running sends nothing more and is metered as usual.
+ */
 export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
   { expose: false, auth: true, path: "/ai/stream", sensitive: true },
-  async (s) => {
-    for await (const req of s) {
-      if (req.t !== "generate") continue;
+  async (s) =>
+    serveStreamSocket(s, "generate", async (req, reply) => {
       try {
         if (req.tools?.length)
           throw coded.invalidArgument(
@@ -1752,6 +1795,12 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             "turnId is for ai.generate only",
           );
         const first = await withFlagReads(() => guard(() => prepare(req)));
+        if (!reply.open) {
+          // ACA-3065: the cap fired while the call was being admitted. Nothing is generated or
+          // sent; an aborted row with no usage gives the credit hold back at once.
+          await meterRow(first, req, first, NO_USAGE, "aborted");
+          return;
+        }
         let x = first;
         let engine = engineFor(
           x.provider,
@@ -1765,7 +1814,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
         const pump = async () => {
           for await (const d of out.deltas) {
             sent++;
-            await s.send({ t: "delta", text: d });
+            await reply.send({ t: "delta", text: d });
           }
           await out.done; // a refusal surfaces here, after any partial text (chat holds it unseen)
         };
@@ -1779,8 +1828,8 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           const fb = sent === 0 ? await fallbackFor(x, e, req.capability) : null;
           if (!fb) {
             await meter(x, req, engine, NO_USAGE, "error");
-            await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
-            break;
+            await trySend(() => reply.send({ t: "error", code: err.code, message: err.message }));
+            return;
           }
           await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, { keepHold: true });
           moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
@@ -1794,15 +1843,15 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             // A fallback's own failure is final.
             const err2 = logFailure(e2, engine, req.capability);
             await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, moved);
-            await trySend(() => s.send({ t: "error", code: err2.code, message: err2.message }));
-            break;
+            await trySend(() => reply.send({ t: "error", code: err2.code, message: err2.message }));
+            return;
           }
         }
         if (x.keySource !== "academy")
           void rememberModel(engine.provider, engine.model, "callable", 200);
         const id = (await meterRow(x, req, engine, await out.usage, "ok", undefined, null, moved))
           .id;
-        await s.send({
+        await reply.send({
           t: "done",
           id,
           provider: engine.provider,
@@ -1812,12 +1861,9 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
         });
       } catch (e) {
         const err = e instanceof APIError ? e : APIError.internal("generation failed");
-        await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
+        await trySend(() => reply.send({ t: "error", code: err.code, message: err.message }));
       }
-      break; // one generation per stream
-    }
-    await s.close();
-  },
+    }),
 );
 
 // --- settings -------------------------------------------------------------------------------
@@ -1997,7 +2043,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
 }
 
 export const aiSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/settings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/settings" },
   async (): Promise<AiSettingsWire> => guard(async () => settingsWire(tenantCaller())),
 );
 
@@ -2028,7 +2074,7 @@ export const AI_VIDEO_WORDING_REQUIRED =
   "Read and accept the words about match video AI outside the US before turning it on";
 
 export const updateAiSettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/ai/settings" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/ai/settings" },
   async (req: UpdateAiSettingsRequest): Promise<AiSettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2274,7 +2320,7 @@ export interface AiProviderCheckWire {
  * metered or charged. The academy's own AI switch may be off: checking comes before turning on.
  */
 export const checkAiProvider = api(
-  { expose: true, auth: true, method: "POST", path: "/ai/settings/check" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/ai/settings/check" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<AiProviderCheckWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2327,6 +2373,7 @@ export const checkAiProvider = api(
 export const checkModels = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/ai/operator/check-models",
@@ -2391,6 +2438,7 @@ export interface ProviderHealthWire {
 export const providerHealthLines = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/ai/operator/providers",

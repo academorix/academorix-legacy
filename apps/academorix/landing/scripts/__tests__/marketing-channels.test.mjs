@@ -30,9 +30,9 @@ import { fileURLToPath } from "node:url";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const C = "../lib/marketing/content";
-const { DOCS: GROW_DOCS } = await import(`${C}/docs/land/tours-grow.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const C = "../../src/constants/marketing/content";
+const { DOCS: GROW_DOCS } = await import(`${C}/docs/land/tours-grow.constant.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { PRODUCT_BAR_PAGES } = await import("../../src/functions/marketing/product-bar.function.ts");

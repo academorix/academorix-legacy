@@ -58,7 +58,13 @@ const refusedMessage = (n: number) =>
     : `This piece can't be rendered yet: ${n} checks fail. Open the piece to see them.`;
 
 export const renderPiece = api(
-  { expose: true, auth: true, method: "POST", path: "/showcase/pieces/:id/render" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/showcase/pieces/:id/render",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -177,7 +183,7 @@ export interface RenderQueueWire extends Page<JobWire> {
 const Q_STATES: ReadonlySet<string> = new Set(SHOWCASE_JOB_STATES);
 
 export const listRenders = api(
-  { expose: true, auth: true, method: "GET", path: "/showcase/renders" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/showcase/renders" },
   async (req: {
     state?: Query<string>;
     cursor?: Query<string>;
@@ -285,7 +291,13 @@ async function moveJob(
 }
 
 export const cancelRender = api(
-  { expose: true, auth: true, method: "POST", path: "/showcase/renders/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/showcase/renders/:id/cancel",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<JobWire> =>
     guard(async () => {
       const a = editWriter();
@@ -300,7 +312,13 @@ export const cancelRender = api(
  * consent and names again before it renders, so a retry never skips a check.
  */
 export const retryRender = api(
-  { expose: true, auth: true, method: "POST", path: "/showcase/renders/:id/retry" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/showcase/renders/:id/retry",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<JobWire> =>
     guard(async () => {
       const a = editWriter();

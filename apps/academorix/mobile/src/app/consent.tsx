@@ -12,7 +12,7 @@ import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Title } from "@/src/components/ui/typography";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 import { analyticsProviderConfigured } from "@/src/components/analytics/analytics";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
@@ -51,6 +51,7 @@ const POINTS: {
  */
 export default function ConsentSheet() {
   const { t } = useI18n();
+  const tn = useTn();
   const { state, rejectAll, save } = useConsent();
   const [analytics, setAnalytics] = useState(state.status === "set" && state.choices.analytics);
 
@@ -69,8 +70,8 @@ export default function ConsentSheet() {
         testID="consent.screen"
       >
         <Rise index={0} className="gap-2">
-          <Title>{t("mobile.consent.heading")}</Title>
-          <Text className="font-body text-sm text-muted">{t("mobile.consent.intro")}</Text>
+          <Title>{tn("mobile.consent.heading")}</Title>
+          <Text className="font-body text-sm text-muted">{tn("mobile.consent.intro")}</Text>
         </Rise>
 
         <Rise index={1}>
@@ -87,9 +88,9 @@ export default function ConsentSheet() {
                 </View>
                 <View className="min-w-0 flex-1 gap-0.5">
                   <Text className="font-body-semibold text-base text-foreground">
-                    {t(p.titleKey)}
+                    {tn(p.titleKey)}
                   </Text>
-                  <Text className="font-body text-sm text-muted">{t(p.bodyKey)}</Text>
+                  <Text className="font-body text-sm text-muted">{tn(p.bodyKey)}</Text>
                 </View>
               </View>
             ))}
@@ -102,11 +103,11 @@ export default function ConsentSheet() {
               variant="plain"
               className="rounded-lg border border-border bg-surface p-4"
               titleClassName="font-body-medium text-sm text-foreground"
-              title={t("mobile.consent.usageData")}
+              title={tn("mobile.consent.usageData")}
               description={
                 analyticsProviderConfigured
-                  ? t("mobile.consent.sentToPosthog")
-                  : t("mobile.consent.notConfigured")
+                  ? tn("mobile.consent.sentToPosthog")
+                  : tn("mobile.consent.notConfigured")
               }
               switchTestID="consent.usageData"
               selected={analytics}
@@ -124,7 +125,9 @@ export default function ConsentSheet() {
               onPress={() => done(() => save(analytics, false))}
               accessibilityLabel={t("mobile.consent.saveChoice")}
             >
-              <Button.Label className="font-body-semibold">{t("mobile.consent.save")}</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {tn("mobile.consent.save")}
+              </Button.Label>
             </Button>
           ) : (
             <>
@@ -135,7 +138,7 @@ export default function ConsentSheet() {
                 accessibilityLabel={t("mobile.consent.allowA11y")}
               >
                 <Button.Label className="font-body-semibold">
-                  {t("mobile.consent.allow")}
+                  {tn("mobile.consent.allow")}
                 </Button.Label>
               </Button>
               <Button
@@ -146,7 +149,7 @@ export default function ConsentSheet() {
                 accessibilityLabel={t("mobile.consent.decline")}
               >
                 <Button.Label className="font-body-semibold">
-                  {t("mobile.consent.decline")}
+                  {tn("mobile.consent.decline")}
                 </Button.Label>
               </Button>
             </>

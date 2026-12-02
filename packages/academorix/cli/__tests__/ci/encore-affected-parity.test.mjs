@@ -29,8 +29,8 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../../../..");
 
-/** The development Window B carries (wb3, promo1 #1132): the base of this parity. */
-export const DEVELOPMENT_COMMIT = "35ac9f5f3073e0559570a109837e704f5f9443c4";
+/** The development this tree carries (wb3: promo1 #1132; post-WB x1: train/promo2 2d3041f628): the base of this parity. */
+export const DEVELOPMENT_COMMIT = "2d3041f6283ae00dd68c25f6ed4cc54b43fb9e01";
 
 /** development's services/lib is Window B's SHARED_CODE: no encore.service.ts on either side. */
 const DEV_SHARED_CODE = "lib";

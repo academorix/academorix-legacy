@@ -17,7 +17,10 @@ export const roleless = (path: string) =>
   // The Oversight invitation (ACA-2998 F22): the invited official has no console role and may have no
   // academy; the server decides whether this account is the invited one.
   path === "/authority-invite" ||
-  path === "/authority-invitation";
+  path === "/authority-invitation" ||
+  // The person's own account on the sign-in host (ACA-2852): linked sign-ins and account deletion for
+  // someone in no academy, or in one with no console role. The server decides every change.
+  path === "/account";
 
 /** The gate's view of the session. A signed-in person is never "signed_out" because of a missing role. */
 export function sessionStatus(i: {

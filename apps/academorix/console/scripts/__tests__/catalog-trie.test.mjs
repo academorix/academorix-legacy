@@ -1,5 +1,5 @@
 /**
- * The catalogues ship as a trie of their keys and flatten back on load (src/build/catalog-trie.plugin.ts): every
+ * The catalogues ship as a trie of their keys and flatten back on load (packages/figentra/i18n/src/core/strings/trie.ts): every
  * key of every catalogue, in all fifteen languages, must resolve to the same string as before. The
  * checks run the modules exactly as the bundle gets them (English's trie module, a translation's
  * indexed module laid out against it), over the real catalogue files, never a hand-picked key list.
@@ -9,7 +9,10 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { CONSOLE_LANGUAGES } from "../../src/build/aria-locales.plugin.ts";
-import { indexCatalog, indexedModule } from "../../src/build/catalog-index.plugin.ts";
+import {
+  indexCatalog,
+  indexedModule,
+} from "../../../../../packages/figentra/i18n/src/core/strings/indexed.ts";
 import { catalogPart, CATALOG_PARTS, withoutParts } from "../../src/build/catalog-parts.plugin.ts";
 import {
   DEFERRED_NAMESPACES,
@@ -17,7 +20,12 @@ import {
   onlyDeferred,
   withoutDeferred,
 } from "../../src/build/catalog-prune.plugin.ts";
-import { fromTrie, toTrie, trieModule, trieOrder } from "../../src/build/catalog-trie.plugin.ts";
+import {
+  fromTrie,
+  toTrie,
+  trieModule,
+  trieOrder,
+} from "../../../../../packages/figentra/i18n/src/core/strings/trie.ts";
 
 const asModule = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
 const run = async (code) => (await import(asModule(code))).default;
@@ -90,7 +98,8 @@ test("help and story: every key resolves to the same string in all fifteen langu
 });
 
 test("lazy parts (the Website editor's strings): every key resolves to the same string in all fifteen languages", async () => {
-  for (const part of Object.keys(CATALOG_PARTS)) {
+  // A part cut out of the shared catalogue by prefix; a part in a file of its own is the next test.
+  for (const part of Object.keys(CATALOG_PARTS).filter((p) => "prefix" in CATALOG_PARTS[p])) {
     const enPart = catalogPart(CATALOGS.en, part);
     assert.ok(Object.keys(enPart).length > 0, part);
     const en = await run(trieModule(enPart));
@@ -100,6 +109,46 @@ test("lazy parts (the Website editor's strings): every key resolves to the same 
       assert.deepEqual(after, before, `${part} ${lang}`);
       sameStrings(`${part} ${lang}`, before, enPart, after, en);
     }
+  }
+});
+
+const partFile = (lang, file) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../../../../packages/figentra/i18n/assets/lang/${lang}/${file}`, import.meta.url),
+      "utf8",
+    ),
+  );
+
+test("lazy parts in a file of their own (the Venue views' strings): every key resolves to the same string in all fifteen languages", async () => {
+  for (const [part, spec] of Object.entries(CATALOG_PARTS).filter(([, p]) => "file" in p)) {
+    const enPart = partFile("en", spec.file);
+    assert.ok(Object.keys(enPart).length > 100, part);
+    // The modules the build serves: English's trie, a translation laid out against it without what equals English's.
+    const enUrl = asModule(trieModule(enPart));
+    const en = (await import(enUrl)).default;
+    sameStrings(`${part} en`, enPart, enPart, en, en);
+    const laidOut = trieOrder(enPart);
+    for (const lang of TRANSLATED) {
+      const before = partFile(lang, spec.file);
+      const after = await run(
+        indexedModule(enUrl, indexCatalog(dropSameAsSource(before, enPart), laidOut)),
+      );
+      // What the views see (the part over English's): the translation's own string, else English's.
+      sameStrings(`${part} ${lang}`, before, enPart, { ...en, ...after }, en);
+    }
+  }
+});
+
+test("a part in a file of its own is not in the main catalogue, and the main catalogue keeps no key of it", () => {
+  for (const [part, spec] of Object.entries(CATALOG_PARTS).filter(([, p]) => "file" in p)) {
+    for (const lang of CONSOLE_LANGUAGES) {
+      const own = Object.keys(partFile(lang, spec.file));
+      assert.ok(own.length > 0, `${part} ${lang}`);
+      for (const key of own) assert.ok(!Object.hasOwn(CATALOGS[lang], key), `${lang}: ${key}`);
+    }
+    // Nothing is cut out of the main catalogue for it (its keys are already elsewhere).
+    assert.deepEqual(catalogPart(CATALOGS.en, part), {}, part);
   }
 });
 

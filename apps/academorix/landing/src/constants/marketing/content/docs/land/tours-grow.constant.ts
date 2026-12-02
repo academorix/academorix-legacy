@@ -27,12 +27,14 @@ import {
   type AcademyPlanId,
   type AddOnId,
   type AddOnOnPlan,
+  isAddOnComing,
 } from "../../../../../functions/marketing/plan-facts.function";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { comingStatusOf } from "../../../../../functions/marketing/addon-coming.function";
 import { CURRENCY, price } from "../../../prices/tokens.constant";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 
 /* ------------------------------------------------------------------------------------- shared */
 
@@ -40,7 +42,7 @@ const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
 const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 const TRIAL: Cta = { label: TRIAL_LABEL, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
-const FINE = "The trial needs no card. No VAT on Academorix prices.";
+const FINE = "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.";
 
 const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 
@@ -800,11 +802,11 @@ const MARKETING: PageDoc = {
           title: "Ads, reviews and search",
           icon: "megaphone",
           items: [
-            { text: "The Ads app and hashed audiences", status: "coming" },
+            { text: "The Ads app and hashed audiences", ...comingStatusOf("ads_connector") },
             { text: "Website and sign-up analytics" },
             { text: "Reviews inbox and reply drafts" },
             { text: "Search visibility" },
-            { text: "Showcase studio for match clips" },
+            { text: "Showcase studio for match clips", ...comingStatusOf("showcase") },
           ],
         },
       ],
@@ -1401,7 +1403,7 @@ const SETUP: PageDoc = {
             { text: "Read-only if you stop paying, with all data kept" },
             { text: "Academy close, with an erasure certificate" },
             { text: "Personal data hosted in Doha, Qatar" },
-            { text: "Delete your account whenever you decide" },
+            { text: "Delete your account whenever you decide, and it is erased within 30 days" },
           ],
         },
       ],
@@ -1708,11 +1710,30 @@ const SETUP: PageDoc = {
 /* ========================================================================================= SHOP */
 
 /**
- * Shop is not in the price book yet (no `ADD_ONS` entry): no figure is typed here. The board's
- * figure (an add-on on Starter and Pro, included on Business and Enterprise) waits for the price
- * book's owners; until then the page says the price is shown at checkout.
+ * Shop is in the price book with no amount and `soon` (ACA-754): the price book's status is the one
+ * source of this page's badge and words (CTO 2 Dec, ACA-3144; owner landing claims 29 Nov: a Coming
+ * feature is never sold as included). While it is Coming the page offers no demo, no trial and no
+ * price, and says on no plan that it is included; its one action is the add-on page's "Tell me when
+ * it is ready". The day the price book puts it on sale, the plans row reads the price book.
  */
+const SHOP_COMING = isAddOnComing("shop");
 const SHOP_PRICE = "Price shown at checkout";
+/** The add-on page, where "Tell me when it is ready" opens the notify dialog. */
+const SHOP_NOTIFY: Cta = {
+  label: "Tell me when it is ready",
+  href: "/pricing/add-ons/shop",
+  variant: "primary",
+};
+const SHOP_BODY = SHOP_COMING
+  ? "Coming: kit and equipment sold in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families will collect at the academy or get it from the coach at training."
+  : "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or get it from the coach at training.";
+/** One plan's cell of the plans row: Coming, or what the price book says on that plan. */
+const shopPlan = (p: AcademyPlanId, name: string) =>
+  SHOP_COMING
+    ? { name, value: "Coming", sub: "Not on sale yet" }
+    : ADD_ONS.shop.perPlan[p].kind === "included"
+      ? { name, value: "Included", sub: "No extra charge" }
+      : { name, value: "Add-on", sub: SHOP_PRICE };
 
 const SHOP: PageDoc = {
   _type: "page",
@@ -1722,8 +1743,7 @@ const SHOP: PageDoc = {
   title: "Shop",
   seo: {
     title: "Shop",
-    description:
-      "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or from the coach at training.",
+    description: SHOP_BODY,
   },
   sections: [
     {
@@ -1734,11 +1754,13 @@ const SHOP: PageDoc = {
       title: "Kit sorted before the first session",
       titleMark: "before",
       markStyle: "slab",
-      body: "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or get it from the coach at training.",
-      ctas: [DEMO, { label: "See the price", href: "#pricing" }],
+      body: SHOP_BODY,
+      ctas: SHOP_COMING
+        ? [SHOP_NOTIFY, { label: "See all add-ons", href: "/pricing/add-ons" }]
+        : [DEMO, { label: "See the price", href: "#pricing" }],
       noteIcon: "tag",
       noteLead: "An add-on.",
-      note: `${SHOP_PRICE} on ${starter.name} and ${pro.name}, included on ${business.name} and ${enterprise.name}.`,
+      note: SHOP_COMING ? "Not on sale yet" : `${SHOP_PRICE}. See the price on each plan below.`,
       chips: [
         { label: "Catalogue", href: "#catalogue", icon: "layers" },
         { label: "Stock", href: "#stock", icon: "database" },
@@ -1945,7 +1967,7 @@ const SHOP: PageDoc = {
       anchor: "in-the-app-and-on-your-site",
       eyebrow: "In the app and on your site",
       title: "In the app, on your website and at the desk",
-      lede: "Families shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors buy on your academy's website. The desk sells from the till. One catalogue and one stock behind all three.",
+      lede: "Families will shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors will order on your academy's website, and the desk will sell from the till. One catalogue and one stock behind all three.",
       headLayout: "split",
       layout: "three",
       figures: [
@@ -1986,13 +2008,15 @@ const SHOP: PageDoc = {
       _key: "pricing",
       anchor: "pricing",
       eyebrow: "Price and first version",
-      title: "An add-on, priced plainly",
-      lede: "Shop is an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.",
+      title: SHOP_COMING ? "An add-on, not on sale yet" : "An add-on, priced plainly",
+      lede: SHOP_COMING
+        ? "Shop will be an add-on in the Apps marketplace. It is not on sale yet, and nothing is charged before it opens. Family payments will run through Academorix Pay, as they do for fees."
+        : "Shop is an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.",
       plans: [
-        { name: starter.name, value: "Add-on", sub: SHOP_PRICE },
-        { name: pro.name, value: "Add-on", sub: SHOP_PRICE },
-        { name: business.name, value: "Included", sub: "No extra charge" },
-        { name: enterprise.name, value: "Included", sub: "No extra charge" },
+        shopPlan("starter", starter.name),
+        shopPlan("pro", pro.name),
+        shopPlan("business", business.name),
+        shopPlan("enterprise", enterprise.name),
       ],
       notes: [
         {
@@ -2083,12 +2107,25 @@ const SHOP: PageDoc = {
       ),
     },
     { _type: "growNext", _key: "next" },
-    closing(
-      "Shop",
-      "See an order from size to collection",
-      undefined,
-      "We show you the catalogue, an order and a collection on a practice academy set up with your sports and your kit, then answer your questions.",
-    ),
+    SHOP_COMING
+      ? {
+          // Coming: no demo of it and no trial; the one action is "Tell me when it is ready".
+          ...closing(
+            "Shop",
+            "Kit orders, sorted.",
+            "sorted.",
+            "We are building it and have no date to share yet.",
+          ),
+          primary: SHOP_NOTIFY,
+          secondary: { label: "Talk to sales", href: "/contact", variant: "secondary" },
+          fine: "Prices exclude VAT; VAT is added where the law requires it.",
+        }
+      : closing(
+          "Shop",
+          "See an order from size to collection",
+          undefined,
+          "We show you the catalogue, an order and a collection on a practice academy set up with your sports and your kit, then answer your questions.",
+        ),
   ],
 };
 

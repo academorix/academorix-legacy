@@ -47,6 +47,7 @@ import {
 export const operatorDslRotaHealth = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/support/operator/safeguarding/dsl-rota/health",
@@ -78,6 +79,7 @@ export interface ClearDeadLettersResult {
 export const operatorClearDslRotaDeadLetters = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/safeguarding/dsl-rota/dead-letters/clear",

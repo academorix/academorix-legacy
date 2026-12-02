@@ -428,7 +428,12 @@ export async function resolveLink(
   const route = await routeOf(orm.em.fork(), channel, hash);
   if (!route) return null;
   const rows = await withTenant(orm, { tenantID: route.tenantId }, (em) =>
-    em.find(AssistantChannelLinkRow, { channel, senderHash: hash, revokedAt: null }),
+    em.find(AssistantChannelLinkRow, {
+      tenantId: route.tenantId,
+      channel,
+      senderHash: hash,
+      revokedAt: null,
+    }),
   );
   const links: ChannelLink[] = rows.map((r) => ({
     channel,
@@ -521,7 +526,7 @@ async function admitLink(found: FoundLink, locale: ReplyLocale, now: number): Pr
   await withTenant(await getOrm(), { tenantID: found.tenantId }, (em) =>
     em.nativeUpdate(
       AssistantChannelLinkRow,
-      { id: found.id, revokedAt: null },
+      { id: found.id, tenantId: found.tenantId, userId: found.userId, revokedAt: null },
       { lastUsedAt: new Date(now) },
     ),
   );
@@ -581,12 +586,23 @@ async function freshLinkText(
   }
 }
 
-/** Revoke a sender's or a person's unrevoked links on a channel in one academy (the em's). */
+/**
+ * Revoke a sender's or a person's unrevoked links on a channel in one academy (the em's, and
+ * ACA-3108: named in the query too).
+ */
 async function revokeFor(
   em: EntityManager,
-  x: { channel: AssistantChannel; hash: string; userId: string | null; at: Date; reason: string },
+  x: {
+    tenantId: string;
+    channel: AssistantChannel;
+    hash: string;
+    userId: string | null;
+    at: Date;
+    reason: string;
+  },
 ): Promise<number> {
   const rows = await em.find(AssistantChannelLinkRow, {
+    tenantId: x.tenantId,
     channel: x.channel,
     revokedAt: null,
     $or: x.userId ? [{ senderHash: x.hash }, { userId: x.userId }] : [{ senderHash: x.hash }],
@@ -617,6 +633,7 @@ async function completeLink(
   if (previous && previous.tenantId !== c.tenantId) {
     const moved = await withTenant(orm, { tenantID: previous.tenantId }, async (em) => {
       const n = await revokeFor(em, {
+        tenantId: previous.tenantId,
         channel: r.channel,
         hash: r.senderHash,
         userId: null,
@@ -644,6 +661,7 @@ async function completeLink(
   const replaced = await withTenant(orm, { tenantID: c.tenantId }, async (em) => {
     // The partial unique indexes count every unrevoked row (an expired one too): revoke first.
     const n = await revokeFor(em, {
+      tenantId: c.tenantId,
       channel: r.channel,
       hash: r.senderHash,
       userId: c.userId,
@@ -831,7 +849,12 @@ async function liveLinkHere(
   now: number,
 ): Promise<LinkRow | null> {
   const rows = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
-    em.find(AssistantChannelLinkRow, { userId: a.userID, channel, revokedAt: null }),
+    em.find(AssistantChannelLinkRow, {
+      tenantId: a.tenantID,
+      userId: a.userID,
+      channel,
+      revokedAt: null,
+    }),
   );
   return (
     rows.find((r) =>
@@ -949,11 +972,16 @@ export const confirmChannelLinkRequest = api(
     }),
 );
 
+/**
+ * The caller's own live links in the session's academy. ACA-3108: the query itself names the
+ * owner (the session's user) and the academy (the session's tenant, from AuthData), on top of RLS:
+ * another member's or another academy's link is never read, so it can't be listed.
+ */
 async function linksView(a: Caller, now: number): Promise<ChannelLinks> {
   const rows = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
     em.find(
       AssistantChannelLinkRow,
-      { userId: a.userID, revokedAt: null },
+      { tenantId: a.tenantID, userId: a.userID, revokedAt: null },
       { orderBy: { createdAt: "desc" } },
     ),
   );
@@ -974,7 +1002,7 @@ async function linksView(a: Caller, now: number): Promise<ChannelLinks> {
 }
 
 export const channelLinks = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/channel-links" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/channel-links" },
   async (): Promise<ChannelLinks> =>
     guard(async () => {
       const a = tenantCaller();
@@ -983,7 +1011,13 @@ export const channelLinks = api(
 );
 
 export const revokeChannelLink = api(
-  { expose: true, auth: true, method: "DELETE", path: "/assistant/channel-links/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/assistant/channel-links/:id",
+  },
   async (req: { id: string }): Promise<ChannelLinks> =>
     guard(async () => {
       const a = tenantCaller();
@@ -993,6 +1027,7 @@ export const revokeChannelLink = api(
       const out = await withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => {
         const link = await em.findOne(AssistantChannelLinkRow, {
           id: req.id,
+          tenantId: a.tenantID,
           userId: a.userID,
           revokedAt: null,
         });
@@ -1029,6 +1064,7 @@ export const revokeChannelLink = api(
 export const moveChannelLink = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/assistant/channel-links/move-here/:channel",
@@ -1050,6 +1086,7 @@ export const moveChannelLink = api(
         if (tenantID === a.tenantID) continue;
         const row = await withTenant(orm, { tenantID }, async (em) => {
           const rows = await em.find(AssistantChannelLinkRow, {
+            tenantId: tenantID,
             userId: a.userID,
             channel,
             revokedAt: null,
@@ -1066,6 +1103,7 @@ export const moveChannelLink = api(
       const verifiedAt = from.row.verifiedAt ?? at;
       await withTenant(orm, { tenantID: from.tenantId }, async (em) => {
         await revokeFor(em, {
+          tenantId: from.tenantId,
           channel,
           hash: from.row.senderHash,
           userId: null,
@@ -1077,6 +1115,7 @@ export const moveChannelLink = api(
       const linkId = newPublicId("aiChannelLink");
       await withTenant(orm, { tenantID: a.tenantID }, async (em) => {
         await revokeFor(em, {
+          tenantId: a.tenantID,
           channel,
           hash: from.row.senderHash,
           userId: a.userID,
@@ -1191,7 +1230,7 @@ export const confirmChannelStepUp = api(
       const n = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
         em.nativeUpdate(
           AssistantChannelLinkRow,
-          { id: r.linkId, userId: a.userID, revokedAt: null },
+          { id: r.linkId, tenantId: a.tenantID, userId: a.userID, revokedAt: null },
           { steppedUpAt: at, lastUsedAt: at },
         ),
       );
@@ -1295,7 +1334,13 @@ export const startChannelLink = api(
 );
 
 export const channelLinkStart = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/channel-links/starts/:channel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/channel-links/starts/:channel",
+  },
   async (req: { channel: string }): Promise<ChatStartStatus> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1321,6 +1366,7 @@ export const channelLinkStart = api(
 export const confirmChannelLinkStart = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/assistant/channel-links/starts/:channel/confirm",

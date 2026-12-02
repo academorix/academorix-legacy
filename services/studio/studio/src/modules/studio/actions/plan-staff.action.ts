@@ -127,7 +127,7 @@ const canEditPlan = (a: AuthData, p: Plan) =>
 
 /** GET a plan's coaches and squad groups (names read per request). The plan's readers. */
 export const studioPlanStaff = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/plans/:id/staff" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/plans/:id/staff" },
   async (q: { id: string }): Promise<StudioPlanStaffWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -185,7 +185,13 @@ async function sessionLine(eventId: string | null | undefined): Promise<string |
  * out, every other coach of the team with a login gets it. The plan's editors only.
  */
 export const sendStudioPlanToCoaches = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/plans/:id/send-to-coaches" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/studio/plans/:id/send-to-coaches",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

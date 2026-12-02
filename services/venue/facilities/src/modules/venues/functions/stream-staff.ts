@@ -111,6 +111,7 @@ async function streamingOr404(
 export const createStreamCamera = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/facilities/venues/:venueId/stream-cameras",
@@ -242,7 +243,13 @@ export const createStreamCamera = api(
  * draft the provider is asked whether a picture arrives, so the dialog's "Add the camera" lights up. Never the key.
  */
 export const streamCamera = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/cameras/:cameraId/stream" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/cameras/:cameraId/stream",
+  },
   async (req: { cameraId: string }): Promise<StreamCameraWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -408,7 +415,13 @@ async function replaceKey(
  * added once paired (it sends a picture only while it records).
  */
 export const addStreamCamera = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/cameras/:cameraId/stream/add" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/cameras/:cameraId/stream/add",
+  },
   async (req: {
     cameraId: string;
     idempotencyKey: string;
@@ -614,7 +627,13 @@ async function phoneCodeOr404(a: AuthData, codeId: string): Promise<PhoneCodeRec
 
 /** Where a phone code stands ("Waiting for the phone", paired, run out, cancelled). Never the code itself. */
 export const phoneCode = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/phone-codes/:codeId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/phone-codes/:codeId",
+  },
   async (req: { codeId: string }): Promise<PhoneCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -627,7 +646,13 @@ export const phoneCode = api(
 
 /** Cancel a waiting phone code (the dialog's Cancel, or closing it): the phone can no longer use it. */
 export const cancelPhoneCode = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/phone-codes/:codeId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/phone-codes/:codeId/cancel",
+  },
   async (req: { codeId: string; idempotencyKey: string }): Promise<PhoneCodeWire> =>
     guard(async () => {
       const a = tenantCaller();

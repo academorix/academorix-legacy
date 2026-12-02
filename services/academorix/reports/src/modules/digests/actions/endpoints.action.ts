@@ -79,7 +79,9 @@ import type {
   SavedReportViewWire,
 } from "../../reports/functions/wire.function";
 import type { ActionContext } from "#lib/kit/action";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import { gate } from "../../reports/functions/gate.function";
+import { callerName } from "./caller-name";
 
 /*
  * Reports & analytics. `reports.view` for every report; revenue + arrears also need
@@ -141,13 +143,13 @@ async function rememberCaller(em: Em, a: Caller) {
   const row = await em.findOne(RptPersonRow, { userId: a.userID as never });
   if (row?.erasedAt) return; // an erased member stays masked (ACA-2104)
   if (row) {
-    row.name = a.displayName;
+    row.name = await callerName(a);
     row.updatedAt = new Date();
   } else
     em.create(RptPersonRow, {
       userId: a.userID as never,
       tenantId: a.tenantID as never,
-      name: a.displayName,
+      name: await callerName(a),
       email: "",
       updatedAt: new Date(),
     });
@@ -156,7 +158,7 @@ async function rememberCaller(em: Em, a: Caller) {
 // --- catalog + reports ----------------------------------------------------------------------------
 
 export const reportCatalog = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/catalog" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/catalog" },
   async (): Promise<ReportCatalogWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -239,7 +241,7 @@ const filtersOf = (q: AthleteAttendanceQuery | AnalyticsQuery): ReportFiltersWir
 });
 
 export const attendanceAnalytics = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/attendance" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/attendance" },
   async (q: AnalyticsQuery): Promise<AttendanceAnalyticsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -260,7 +262,13 @@ export const attendanceAnalytics = api(
 );
 
 export const athleteAttendance = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/athletes/:athleteId/attendance" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/athletes/:athleteId/attendance",
+  },
   async (q: AthleteAttendanceQuery): Promise<AthleteAttendanceWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -281,7 +289,7 @@ interface RunReportRequest {
 }
 
 export const runReport = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/run" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/run" },
   async (req: RunReportRequest): Promise<ReportRunWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -308,7 +316,7 @@ function needExport(a: Caller, key: string) {
  * and finishes the job with it. The notification centre shows it running, then the download.
  */
 export const exportReport = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/export" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/export" },
   async (
     req: RunReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
   ): Promise<QueuedJob> =>
@@ -412,7 +420,7 @@ export const runReportsJob = api(
 
 export const _jobWorker = new Subscription(reportsJobRequested, "reports-jobs", {
   handler: async (msg) => {
-    await reports.runReportsJob({ jobId: msg.jobId }, { authData: msg.actor });
+    await reports.runReportsJob({ jobId: msg.jobId }, { authData: readStoredAuthData(msg.actor) });
   },
   // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
   // worker is resumed below (V2).
@@ -434,7 +442,7 @@ export const _jobResume = new Subscription(backgroundJobResume, "reports-job-res
 });
 
 export const ownerSnapshot = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/snapshot" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/snapshot" },
   async (): Promise<OwnerSnapshotWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -477,7 +485,7 @@ async function savedView(em: Em, a: AuthData, x: SavedReportRec): Promise<SavedR
 }
 
 export const savedReports = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/saved" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/saved" },
   async (): Promise<{ reports: SavedReportViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -506,7 +514,7 @@ interface SaveReportRequest {
 }
 
 export const saveReport = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/saved" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/saved" },
   async (req: SaveReportRequest): Promise<SavedReportViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -557,7 +565,7 @@ export const saveReport = api(
                 filters: req.filters as never,
                 groupBy: req.groupBy ?? null,
                 ownerUserId: a.userID as never,
-                ownerName: a.displayName,
+                ownerName: await callerName(a),
                 shared: req.shared,
                 createdAt: new Date(),
               });
@@ -578,7 +586,7 @@ export const saveReport = api(
 
 /** The owner (or an owner / admin) removes a saved report; its schedules go with it. */
 export const removeSavedReport = api(
-  { expose: true, auth: true, method: "DELETE", path: "/reports/saved/:id" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/reports/saved/:id" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -646,7 +654,7 @@ const mayReceive = (acc: Awaited<ReturnType<typeof recipientAccess>>, key: strin
   acc.view && (!reportDefinition(key as ReportKey).financeSensitive || acc.finance);
 
 export const reportRecipients = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/recipients" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/recipients" },
   async (): Promise<{ recipients: ReportRecipientWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -744,7 +752,7 @@ interface SaveScheduleRequest {
 
 /** Recipients must be able to open the report (and export, for a CSV) — checked in iam now. */
 export const saveReportSchedule = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/schedules" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/schedules" },
   async (req: SaveScheduleRequest): Promise<ReportScheduleViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -920,7 +928,13 @@ export async function buildDigest(
 }
 
 export const previewReportDigest = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/schedules/:scheduleId/digest" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/schedules/:scheduleId/digest",
+  },
   async (q: {
     scheduleId: string;
     recipientUserId?: Query<"recipientUserId">;

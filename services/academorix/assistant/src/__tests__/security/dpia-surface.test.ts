@@ -13,13 +13,18 @@ import { THREATS } from "../../modules/ai_consent/functions/security/threats";
 
 /*
  * ACA-2752 done-when: each DPIA row for the AI surface names what is sent, to whom, for how long and the
- * control in code. The addendum is a draft (Layla drafts, counsel reviews, the owner signs outside the
- * workflow), so this test also fails if the draft is ever marked signed or ticked off. It ties the text to
- * the code: the cited files exist, the cited controls are exported, and the numbers match the constants.
+ * control in code. The addendum is a draft (Layla drafts; the owner signs before launch and counsel reviews
+ * after it, owner decision 2 Dec 2026; both outside the workflow), so this test also fails if the draft is
+ * ever marked signed or ticked off. It ties the text to the code: the cited files exist, the cited controls
+ * are exported, and the numbers match the constants. Since 2 Dec every row also carries the processing,
+ * data categories, lawful basis, recipients, retention, controls with file and line, flag defaults, audit
+ * and gaps, and two rows were added (R10 in-app, R11 the other channels in the code).
  */
 
-const assistant = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const root = resolve(assistant, "../../..");
+/** `services/academorix/assistant/src`: the threat register names its modules and tests from here. */
+const assistant = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+/** The repository root (src, assistant, academorix, services, root). */
+const root = resolve(assistant, "../../../..");
 const doc = readFileSync(
   resolve(
     root,
@@ -41,6 +46,26 @@ const LINES: readonly string[] = [
   "**Residual risk:**",
   "**TO CONFIRM:**",
 ];
+
+/** The lines every row carries since 2 Dec, after the eight above. */
+const LINES_2DEC: readonly string[] = [
+  "**Processing and purpose:**",
+  "**Data categories:**",
+  "**Lawful basis:**",
+  "**Recipients, processors and region:**",
+  "**Retention as built:**",
+  "**Controls in code at `8f4ed9f84c`:**",
+  "**Flag defaults (development / staging / production):**",
+  "**Audit:**",
+  "**Gaps:**",
+];
+
+/** The rows added on 2 Dec, under sections 13a and 13b (numbered so the earlier sections keep theirs). */
+const ADDED_ROWS: readonly string[] = ["R10", "R11"];
+
+/** Where AI requests are processed: the one sentence settled for every surface (ACA-2817, 29 Nov). */
+const WHERE_AI_RUNS =
+  "Academorix AI requests are processed in the United States or the European Union, and are not used to train models.";
 
 /** The flags of the owner's brief: all of them are OFF in production. */
 const FLAGS: readonly string[] = [
@@ -70,6 +95,15 @@ function lineText(body: string, label: string): string {
 /** The body of one row: from its `## Rn.` heading to the next `## ` heading. */
 function rowBody(id: string): string {
   const start = doc.search(new RegExp(`^## \\d+\\. ${id}\\. `, "m"));
+  expect(start, `heading of ${id}`).toBeGreaterThanOrEqual(0);
+  const rest = doc.slice(start + 3);
+  const next = rest.search(/^## /m);
+  return next < 0 ? rest : rest.slice(0, next);
+}
+
+/** The body of a row added on 2 Dec: from its `## 13a. R10.` heading to the next `## ` heading. */
+function addedRowBody(id: string): string {
+  const start = doc.search(new RegExp(`^## \\d+[a-z]\\. ${id}\\. `, "m"));
   expect(start, `heading of ${id}`).toBeGreaterThanOrEqual(0);
   const rest = doc.slice(start + 3);
   const next = rest.search(/^## /m);
@@ -125,6 +159,26 @@ describe("the AI surface DPIA addendum", () => {
       // the line says something: more than the label
       expect(lineText(body, line).length, `${id} ${line} is not empty`).toBeGreaterThan(20);
     }
+  });
+
+  it.each([...ROWS, ...ADDED_ROWS])("%s carries the 2 Dec lines", (id) => {
+    const body = ROWS.includes(id) ? rowBody(id) : addedRowBody(id);
+    for (const line of [...LINES, ...LINES_2DEC]) {
+      expect(body, `${id} ${line}`).toContain(`- ${line}`);
+      expect(lineText(body, line).length, `${id} ${line} is not empty`).toBeGreaterThan(10);
+    }
+  });
+
+  it("adds the in-app Assistant and the other channels in the code", () => {
+    expect(addedRowBody("R10")).toContain("in-app Assistant");
+    for (const c of ["widget", "public help chat", "Help Centre Assistant"])
+      expect(addedRowBody("R11"), c).toContain(c);
+  });
+
+  it("states where AI runs in the settled sentence", () => {
+    expect(doc.replace(/\s+/g, " ")).toContain(WHERE_AI_RUNS);
+    const s = doc.slice(doc.indexOf("## 14. Transfers"), doc.indexOf("## 15. Risks"));
+    expect(s.replace(/\s+/g, " ")).toContain(WHERE_AI_RUNS);
   });
 
   it.each(ROWS)("%s says how long, with a number or a never", (id) => {

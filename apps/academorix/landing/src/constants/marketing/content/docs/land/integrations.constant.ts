@@ -48,7 +48,7 @@ import type {
   ProductShot,
   Section,
 } from "../../schema";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 import { ADDON_SLUGS, ADDON_OF, titleFor } from "./addons-prices.constant";
 
@@ -63,7 +63,7 @@ const andList = (names: string[], word = "and"): string =>
 const FREE = "Free · every plan";
 const INCLUDED = "Included";
 const TRIAL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
-const FINE = "The trial needs no card. No VAT is charged on Academorix prices.";
+const FINE = "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.";
 /** Where a price would be for an add-on that is not on sale (the resolver prints the same words). */
 const NOT_ON_SALE = NOT_ON_SALE_TEXT;
 
@@ -228,7 +228,7 @@ const DIRECTORY_CLOSE: IntegrationsCloseSection = {
  * every connection, the directory "Every connection, by what it does", and the store's request slab
  * (its words are the store's own, so this document carries none for it). Which connections there
  * are, their status, marks, places and the app each lives in are the catalogue's
- * (`lib/apps-store/hub.ts`); these are the words.
+ * (`src/functions/apps-store/hub.function.ts`); these are the words.
  */
 const HOW_APPS_WORKS = { label: "How Apps works", href: "/product/apps" };
 
@@ -283,7 +283,7 @@ const directory: PageDoc = {
         { key: "calendar", name: "Calendar" },
         { key: "wearables", name: "Wearables" },
         { key: "ads-connector", name: "Ads connector" },
-        { key: "sign-in", name: "Sign-in, every plan" },
+        { key: "sign-in", name: "Sign-in" },
         { key: "support-desk", name: "Support desk" },
         { key: "automation", name: "Automation" },
         { key: "developer-api", name: "Developer API" },
@@ -749,7 +749,7 @@ function stripe(): DetailWords {
         value: payFee(id),
         body: "of each family card payment",
       })),
-      note: "Both fees appear on your payout statement, each on its own line. No VAT is charged on Academorix prices.",
+      note: "Both fees appear on your payout statement, each on its own line. Prices exclude VAT; VAT is added where the law requires it.",
     },
     steps: [
       {
@@ -1103,7 +1103,7 @@ function detailDoc(e: IntegrationEntry): PageDoc {
           body: `The ${addOn.name} is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.`,
           primary: { label: "Browse all integrations", href: "/integrations" },
           secondary: aboutAddOn,
-          fine: "No VAT is charged on Academorix prices.",
+          fine: "Prices exclude VAT; VAT is added where the law requires it.",
         }
       : e.category === "accounting"
         ? {

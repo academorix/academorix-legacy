@@ -103,7 +103,7 @@ function main() {
       `${JSON.stringify(
         {
           $comment:
-            "Findings docs:lint allows in the articles written before the style guide (apps/academorix/docs/src/internal/standards/docs.md). It only comes down: fix a page, then run pnpm --filter @academorix/docs docs:lint --write-baseline. A new page is never added here.",
+            "Findings docs:lint allows in the articles written before the style guide (the docs style guide). It only comes down: fix a page, then run pnpm --filter @academorix/docs docs:lint --write-baseline. A new page is never added here.",
           files: sorted,
         },
         null,

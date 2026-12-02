@@ -22,7 +22,7 @@ import { LogBucket, SecureBucket } from "./constructs/secure-bucket.ts";
 
 /*
  * Malware scanning for one Encore AWS environment (ADR 0044 §5, ADR 0004). Per stage
- * (staging → Encore `staging-aws`, production → `prod-aws`), me-central-1:
+ * (staging → Encore `staging-aws`, production → `production-aws`), me-central-1:
  *
  * 1. The scan-staging bucket the files service copies each upload into today
  *    (`academorix-scan-<staging|prod>-aws`, the names in SCAN_BUCKET_BY_ENV_NAME,

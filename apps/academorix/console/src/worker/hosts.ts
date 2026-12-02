@@ -61,6 +61,8 @@ export const AUTH_PATHS: ReadonlySet<string> = new Set([
   // on the sign-in host, where the invited person signs in and accepts.
   "/authority-invite",
   "/authority-invitation",
+  // The person's own account (ACA-2852): linked sign-ins and account deletion, outside any academy.
+  "/account",
 ]);
 
 export interface Redirect {

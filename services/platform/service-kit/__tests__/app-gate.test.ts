@@ -502,3 +502,57 @@ describe("off sale, still held (CTO 28 Nov: keep a holder working, show everyone
     expect(String(e.message)).toContain("is not available yet");
   });
 });
+
+/*
+ * Planner by Academorix is included at no extra charge on every plan from Starter up (ACA-1334, CTO ruling 2 Dec). It is
+ * named here on purpose: the rest of this file picks apps by their properties, this block pins the ruling itself.
+ */
+describe("Planner: included on every tier, and an academy that already has it keeps it (ACA-1334)", () => {
+  const holdings = (source: string): HoldingsAnswer => ({
+    addOns: [{ id: "planner", active: true, source }],
+  });
+
+  it.each(planIds)("the %s plan admits it, by the plan", async (p) => {
+    expect(appIncludedInPlan("planner", p)).toEqual({ ok: true, via: "plan" });
+    expect(await appGate("planner", async () => ({ plan: p }))).toEqual({ ok: true, via: "plan" });
+  });
+
+  it("an academy provisioned by sales (no plan record) is admitted, an unknown plan is not", async () => {
+    expect(await appGate("planner", async () => ({ plan: null }))).toEqual({
+      ok: true,
+      via: "provisioned",
+    });
+    expect(appIncludedInPlan("planner", "retired_plan")).toEqual({
+      ok: false,
+      reason: "not_included",
+    });
+  });
+
+  it.each(planIds)(
+    "an academy Ops already granted it on %s is admitted by the plan; no seam is asked, so nothing is revoked",
+    async (p) => {
+      const operatorGrant = vi.fn(async () => true);
+      expect(await appGate("planner", async () => ({ plan: p }), { operatorGrant })).toEqual({
+        ok: true,
+        via: "plan",
+      });
+      expect(operatorGrant).not.toHaveBeenCalled();
+    },
+  );
+
+  it("its Ops grant still opens it if a catalogue record ever lists it as not sold", async () => {
+    const catalogue = async (): Promise<CatalogueAnswer> => ({
+      source: "record",
+      addOns: [
+        {
+          id: "planner",
+          perPlan: Object.fromEntries(planIds.map((p) => [p, { kind: "not_sold" }])),
+        },
+      ],
+    });
+    const held = sourcesFromHoldings(async () => holdings("operator"));
+    expect(
+      await appGate("planner", async () => ({ plan: "starter" }), { ...held, catalogue }),
+    ).toEqual({ ok: true, via: "operator_grant" });
+  });
+});

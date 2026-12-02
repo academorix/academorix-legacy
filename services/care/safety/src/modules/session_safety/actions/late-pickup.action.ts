@@ -5,7 +5,13 @@ import { error, warn } from "encore.dev/log";
 import { notifications, scheduling, settings } from "~encore/clients";
 
 import { authAs } from "#lib/synthetic-auth";
-import { dslRota, loadSettings } from "../../read_model/services/core.service";
+import {
+  athletesById,
+  dslRota,
+  loadSettings,
+  type Em,
+} from "../../read_model/services/core.service";
+import { noticeLeads } from "../../safeguarding/actions/lead-scope.action";
 import { afterLatePickups } from "../../safety/services/cron-heartbeats";
 import { MarkRow } from "../../../database/entities/entities";
 import { knownTenants } from "../../read_model/actions/internal.action";
@@ -15,8 +21,9 @@ import { getOrm } from "../../../database/orm";
  * Late-pickup alert (spec 057 V.45 / S2). Every 5 minutes: a session whose coach ended it at
  * least `frontDesk.pickup.lateAlertMinutes` ago (default 15; 0 = off) and still has children
  * not picked up alerts the coach who ended it and the pickup lead (the safety settings' alert
- * user, else the DSL rota) — once per session and person, with a count only, never a child's
- * name. Sessions ended more than 2 hours ago are left alone (the desk has long acted).
+ * user, else the safeguarding leads who cover the waiting children's nodes plus the root's leads,
+ * ACA-3101: never a lead of another branch) — once per session and person, with a count only,
+ * never a child's name. Sessions ended more than 2 hours ago are left alone (the desk has long acted).
  * A session the coach never ended in the app starts the clock at its scheduled end instead: the
  * children who arrived and weren't picked up count, and the alert goes to whoever started it
  * (the "running" mark) and the pickup lead.
@@ -89,6 +96,37 @@ export function waitingAfterScheduledEnd(
   return out;
 }
 
+/**
+ * Pure (ACA-3101): per session, the children still waiting: every child with a mark in the session
+ * and no `picked_up` mark. Their nodes decide which safeguarding leads hear of the late pickup.
+ */
+export function waitingChildren(
+  marks: readonly { eventId: string; athleteId: string; stage: string }[],
+): Map<string, string[]> {
+  const picked = new Set(
+    marks.filter((m) => m.stage === "picked_up").map((m) => `${m.eventId}:${m.athleteId}`),
+  );
+  const out = new Map<string, Set<string>>();
+  for (const m of marks) {
+    if (!m.athleteId || picked.has(`${m.eventId}:${m.athleteId}`)) continue;
+    const s = out.get(m.eventId) ?? new Set<string>();
+    s.add(m.athleteId);
+    out.set(m.eventId, s);
+  }
+  return new Map([...out].map(([eventId, ids]) => [eventId, [...ids].sort()]));
+}
+
+/** What the late-pickup read hands out of its transaction (ids and paths only). */
+interface LateRead {
+  late: { eventId: string; waiting: number; endedAt: Date; endedBy: string[] }[];
+  /** The academy's pickup alert person, when set (they alone are the pickup lead). */
+  alertUserId: string | null;
+  /** The safeguarding lead rota's user ids (when no alert person is set). */
+  rota: string[];
+  /** Per late session, the waiting children's node paths (null: not known, the root's leads). */
+  paths: Map<string, (string | null)[]>;
+}
+
 /** Sessions of the academy that were scheduled to end between `from` and `to` (id → end). */
 async function scheduledEnds(tenantId: string, from: Date, to: Date): Promise<Map<string, Date>> {
   try {
@@ -126,7 +164,7 @@ export async function latePickupsFor(tenantId: string, now: Date): Promise<numbe
   const to = new Date(now.getTime() - minutes * MINUTE);
   const from = new Date(now.getTime() - WINDOW_MS);
   const ends = await scheduledEnds(tenantId, from, to);
-  const { late, leads } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+  const read = async (em: Em): Promise<LateRead> => {
     const ended = await em.find(MarkRow, { stage: "ended", at: { $gte: from, $lte: to } });
     const eventIds = [...new Set(ended.map((m) => m.eventId as string))];
     const picked = eventIds.length
@@ -152,20 +190,45 @@ export async function latePickupsFor(tenantId: string, now: Date): Promise<numbe
       ...waitingBySession(plain([...ended, ...picked]), from, to),
       ...unended.filter((u) => !eventIds.includes(u.eventId)),
     ];
-    if (!lateInner.length) return { late: lateInner, leads: [] as string[] };
+    const none: LateRead = { late: lateInner, alertUserId: null, rota: [], paths: new Map() };
+    if (!lateInner.length) return none;
     const policy = (await loadSettings(em, tenantId)).pickupPolicy;
-    const leadsInner = policy.alertUserId
-      ? [policy.alertUserId as string]
-      : (await dslRota(em)).map((r) => r.userId);
-    return { late: lateInner, leads: leadsInner };
-  });
+    if (policy.alertUserId) return { ...none, alertUserId: policy.alertUserId as string };
+    // ACA-3101: the leads who cover the waiting children's nodes (ids and paths only, read here;
+    // iam and tenancy are asked after this transaction).
+    const lateIds = lateInner.map((s) => s.eventId);
+    const marks = await em.find(MarkRow, { eventId: { $in: lateIds as never[] } });
+    const kids = waitingChildren(
+      marks.map((m) => ({
+        eventId: m.eventId as string,
+        athleteId: m.athleteId as string,
+        stage: m.stage,
+      })),
+    );
+    const known = await athletesById(em, [...new Set([...kids.values()].flat())]);
+    const paths = new Map(
+      [...kids].map(([eventId, ids]) => [
+        eventId,
+        ids.map((id) => known.get(id)?.scopePath ?? null),
+      ]),
+    );
+    return { ...none, rota: (await dslRota(em)).map((r) => r.userId), paths };
+  };
+  const { late, alertUserId, rota, paths } = await withTenant(
+    await getOrm(),
+    { tenantID: tenantId },
+    read,
+  );
+  const leadsFor = alertUserId
+    ? () => [alertUserId]
+    : await noticeLeads(tenantId, rota, "late_pickup");
   const intents = late.flatMap((s) =>
     latePickupIntents({
       eventId: s.eventId,
       waiting: s.waiting,
       minutes,
       endedAt: s.endedAt.toISOString(),
-      recipientUserIds: [...s.endedBy, ...leads],
+      recipientUserIds: [...s.endedBy, ...leadsFor(paths.get(s.eventId) ?? [])],
       at: now.toISOString(),
     }),
   );

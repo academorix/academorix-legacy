@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "اکیڈمی سے ہٹایا گیا",
+      "left": "اکیڈمی چھوڑ دی",
+      "deprovisioned": "تنظیم نے رسائی ختم کر دی",
+      "account_deleted": "اکاؤنٹ حذف کر دیا گیا"
+    },
+    "tier": {
+      "safeguardingLead": "اس واپسی کے لیے آپ کے بچوں کے تحفظ کے سربراہ کی ضرورت ہے",
+      "noSafeguardingLead": "پہلے ترتیبات ← بچوں کا تحفظ میں بچوں کے تحفظ کا سربراہ مقرر کریں",
+      "noSafeguardingLead.action": "بچوں کے تحفظ کی ترتیبات کھولیں"
+    }
+  }
+}

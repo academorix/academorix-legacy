@@ -44,6 +44,43 @@ To lift the fallback for one newer language, once a native reader has reviewed i
    the phone: they read the same list (`hostingFallbackLocales()`), so a lifted language is held
    to the reviewed rule and a language still falling back must carry none of these texts.
 
+## Catalogue parts (ACA-2653 R1)
+
+A part is a slice of the catalogue stored per language in `assets/lang/<lang>/<part>.json`, so a product app loads it
+without the rest. Keys keep their full dotted names; a part is where a key is stored. `assets/lang/parts.json` lists the
+parts, the prefixes that belong to each and how many keys each language has in it. Today: `venue` (`console.venue.*`, `console.venueBench.*`, `console.venueEditor.*`, `console.venueWall.*`; the cameras keys `console.venueCameras.*` are the Vision view's and stay in the main file).
+
+- Every tool that needs all the keys of a language reads it with `scripts/catalogue-parts.mjs` (`readCatalogue`: the
+  main file and its parts): the check, the readiness and tracker scripts do. `AcademorixMessageKey` includes English's
+  parts.
+- `node scripts/move-part.mjs <part> [--write]` moves a part's keys out of every language's main file in one run and
+  checks that the count before equals the count after (and the names) before and after writing.
+- Apps load a part through `@academorix/web-ui/parts` (`createPartLoader`, `PartStrings`); the console's build serves each
+  part as `virtual:catalog-part/<part>/<lang>` (`apps/academorix/console/src/build/catalog-parts.plugin.ts`).
+
 ## PII
 
 none | — | —
+
+## Strings split core / rest (ACA-3042, shared by the console and Oversight)
+
+An app that ships all fifteen catalogues in its first load adds ~500 KiB gzip to every member's download. The split lives
+here so each app reuses one mechanism:
+
+- `@academorix/i18n/strings` (runtime, `src/core/strings/`): `createStringsStore` (per-language, per-namespace loads; `withStrings`
+  for a lazy module; `ensureLanguage` = the language overlay, core first then the rest; `loadEverything`; `complete`) and
+  `<StringsGate store namespaces>` (suspends a screen behind the route's skeleton until its part is in).
+- `@academorix/i18n/strings/split` (build, pure): `namespaceIds`, `splitCatalog`, `loadersModule`, `rewriteImports`, `preloadFiles`.
+- `@academorix/i18n/strings/scan` (build, Node: reads the files): the key scan an app's split is decided from (`keyLiterals`,
+  `scanGraph` over the static import graph and the workspace packages' sources, `resolveImport`, `referencedKeys`). The app keeps
+  only its own part: its shell's entry files and its `@/` folder (moved from the console's build folder, ACA-3049).
+- `@academorix/i18n/strings/trie` and `@academorix/i18n/strings/indexed` (build, pure): English shipped as a trie of its keys
+  (`trieModule`, `trieOrder`) and a translation as values in English's key order (`indexCatalog`, `indexedModule`).
+  Build-time only: their `node` export condition is the TypeScript source (Node strips the types), so a Vite config
+  imports them by the package's name before any workspace package has a `dist/`. They import nothing but Node's own
+  modules and must stay erasable TypeScript (no enum, no namespace, no parameter property).
+- The app decides what is core (`shell`) and which route namespace a key belongs to by scanning its own sources, serves
+  `virtual:<app>-ns/<ns>-<lang>` modules and wires the plugin (the console: `apps/academorix/console/src/build/catalog-namespaces.plugin.ts`).
+- Rules (ui.md 5g.13): a lazy screen suspends with the standard skeleton until its part loads; no raw key, no shift. The app passes
+  `missingText` to `I18nProvider`: a key no loaded namespace holds shows nothing and asks for every namespace; once all are in a
+  missing key shows as before. The union of an app's namespaces is its catalogue, key for key, in every language.

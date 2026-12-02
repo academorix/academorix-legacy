@@ -3,9 +3,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { readAppSecret } from "#lib/secrets";
-import { error, warn } from "encore.dev/log";
+import { error, info, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { iam } from "~encore/clients";
+import { config, iam } from "~encore/clients";
 
 import { envConfig } from "#lib/env-config";
 import { coded } from "#lib/errors";
@@ -14,6 +14,18 @@ import { recordSystemAudit } from "../functions/audit-publish.function";
 import { publishBrandAsset } from "../../images/functions/brand-assets.function";
 import { isDerivable } from "../../images/listeners/derive.listener";
 import { hasPdfMagic, needsPdfMagic } from "../functions/pdf-magic.function";
+import {
+  CARE_FILES_REQUIRE_SCANNER_FLAG,
+  CARE_UPLOADS_WITHOUT_SCANNER_ENV,
+  careFilesBootFindings,
+  careSelfHostGuard,
+  careUploadDecision,
+  SELFHOST_MARKER_ENV,
+  type CareBootFinding,
+  type CareFlagRead,
+  type CareGateEnvironment,
+  type CareUploadDecision,
+} from "../functions/care-upload-gate.function";
 import { careFiles } from "../../../infra/buckets";
 import { FileRow, type FileEntity } from "../../../database/entities/entities";
 import {
@@ -106,7 +118,7 @@ export const SCAN_BUCKET_BY_ENV_NAME: Readonly<Record<string, ScanBucket>> = {
   staging: { bucket: "academorix-scan-staging", region: "eu-west-1" },
   prod: { bucket: "academorix-scan-prod", region: "eu-west-1" },
   "staging-aws": { bucket: "academorix-scan-staging-aws", region: "me-central-1" },
-  "prod-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
+  "production-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
 };
 
 /**
@@ -271,6 +283,169 @@ export function scanAvailable(): boolean {
 /** The refusal's English words; the clients show `error.code.files_scanning_unavailable`. */
 export const SCANNING_UNAVAILABLE_MESSAGE =
   "Uploads aren't available yet. You can carry on without one.";
+
+// --- the care-files write gate (ACA-3142) ------------------------------------------------------------
+
+/*
+ * One gate in front of every `care-files` write that brings new content into the bucket: an upload
+ * link (`requestUpload`), the bytes (`PUT /file-uploads`), `completeUpload`, a generated file, a
+ * reuse or media copy, a staff photo copy and a video job's output link. It refuses when no scanner
+ * is configured here (`scanAvailable`, ACA-2192) or when the platform flag
+ * `files.careFiles.requireScanner` is ON. On a self-hosted environment (`ACADEMORIX_SELFHOST=1` OR
+ * an Encore environment name containing `selfhost`, see `isSelfHosted`) the self-host guard holds
+ * on top (CTO ruling 2 Dec, flag-off fails closed; it does not depend on a runbook step): a
+ * production self-host refuses whatever the flag says (OFF or unreadable too), and a staging one
+ * does the same unless its `.env` sets `ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER=staging`
+ * exactly (then it follows the flag; unreadable still refuses). Encore Cloud is unchanged. The
+ * refusal is `files_scanning_unavailable` (the code the clients already show), before any row, link
+ * or object exists; its typed reason is logged, as an error naming the flag when the guard refused.
+ * The decision itself is pure: functions/care-upload-gate.function.ts.
+ *
+ * Boot: when this module loads on a self-host, `scheduleCareFilesBootCheck` reads the flag once the
+ * service is up and logs an ERROR naming `files.careFiles.requireScanner` when it is OFF or
+ * unreadable. It refuses writes and logs; it does not stop the process. The files service fails its
+ * boot only on static code config (`VIDEO_GCS_BUCKET_BY_ENV_NAME`, the provider selection), never
+ * on a runtime read: a self-host runs every service in one process, so a crash here would take
+ * pickups, safeguarding and sign-in down over a care-files setting, and a flag read at load time
+ * races the config service starting next to it. Refusing the writes is the fail-closed part.
+ */
+
+/** This process's environment, for the gate: Encore's environment and the two variables. */
+export function careGateEnvironment(): CareGateEnvironment {
+  const { name, type, cloud } = appMeta().environment;
+  return {
+    name,
+    type,
+    cloud,
+    selfHostMarker: process.env[SELFHOST_MARKER_ENV],
+    allowWithoutScanner: process.env[CARE_UPLOADS_WITHOUT_SCANNER_ENV],
+  };
+}
+
+/** How the flag is read: config's platform capability, or a test double. */
+type CareFlagReader = () => Promise<CareFlagRead>;
+
+const readCareFlagFromConfig: CareFlagReader = async () => {
+  try {
+    const f = await config.platformCapabilityFlag({ key: CARE_FILES_REQUIRE_SCANNER_FLAG });
+    return { ok: true, on: f.on, source: f.source };
+  } catch {
+    return { ok: false };
+  }
+};
+
+let careFlagOverride: CareFlagReader | null = null;
+
+/**
+ * The test seam for the flag (ACA-3142): answer its read with `read` (a store ON or OFF, or a
+ * failed read) instead of config. Refuses outside `encore test` and previews.
+ */
+export function overrideCareFlagRead(read: CareFlagReader | null): void {
+  if (read) assertFakesAllowed("overrideCareFlagRead");
+  careFlagOverride = read;
+}
+
+/**
+ * The gate's decision now: the scanner state, then the flag (read only when a scanner exists).
+ * `scanner: false` skips the scanner half: a copy of a file that already has its verdict (a media
+ * library or Showcase copy) never asked for a scanner and answers the flag only.
+ */
+export async function careUploadGate(
+  opts: { scanner?: boolean } = {},
+): Promise<CareUploadDecision> {
+  const scanner = opts.scanner === false ? true : scanAvailable();
+  const flag: CareFlagRead = scanner
+    ? await (careFlagOverride ?? readCareFlagFromConfig)()
+    : { ok: false };
+  return careUploadDecision({ scanner, flag, env: careGateEnvironment() });
+}
+
+/**
+ * Whether a care-files write may happen now. Logs the reason of a flag refusal: a warning for the
+ * flag ON, an error naming the flag when the self-host guard refused (flag OFF or unreadable).
+ */
+export async function careUploadsOpen(opts: { scanner?: boolean } = {}): Promise<boolean> {
+  const d = await careUploadGate(opts);
+  if (!d.open && d.reason !== "scanner_missing") {
+    const fields = {
+      code: "files_care_uploads_refused",
+      reason: d.reason,
+      flag: CARE_FILES_REQUIRE_SCANNER_FLAG,
+    };
+    if (d.reason === "refused_by_flag") warn("files: care-files write refused", fields);
+    else
+      error(
+        `files: care-files write refused by the self-host guard (${CARE_FILES_REQUIRE_SCANNER_FLAG} OFF or unreadable)`,
+        fields,
+      );
+  }
+  return d.open;
+}
+
+/** Writes the boot findings to the log, each at its level, with its code and the flag key. */
+export function logCareBootFindings(findings: readonly CareBootFinding[]): void {
+  for (const f of findings) {
+    const fields = { code: f.code, flag: CARE_FILES_REQUIRE_SCANNER_FLAG };
+    if (f.level === "error") error(f.message, fields);
+    else if (f.level === "warn") warn(f.message, fields);
+    else info(f.message, fields);
+  }
+}
+
+/** When the boot check reads the flag, after this module loads: retried while it is unreadable. */
+const CARE_BOOT_CHECK_DELAYS_MS: readonly number[] = [10_000, 30_000, 60_000];
+
+/**
+ * The startup check (ACA-3142): on a self-host only (nothing is scheduled on Encore Cloud or in
+ * `encore test`), read the flag once the service is up and log `careFilesBootFindings`: an ERROR
+ * naming the flag when it is OFF, or when it is still unreadable after the last attempt. Timers are
+ * unref'd, so the check never keeps a process alive; any failure in it is swallowed (the gate itself
+ * refuses on every write regardless).
+ */
+export function scheduleCareFilesBootCheck(
+  env: CareGateEnvironment = careGateEnvironment(),
+  delays: readonly number[] = CARE_BOOT_CHECK_DELAYS_MS,
+): boolean {
+  if (careSelfHostGuard(env).posture === "encore_cloud") return false;
+  const attempt = (i: number): void => {
+    const t = setTimeout(() => {
+      void (async () => {
+        const flag = await (careFlagOverride ?? readCareFlagFromConfig)();
+        const answered = flag.ok && flag.source === "store";
+        if (!answered && i + 1 < delays.length) return attempt(i + 1);
+        logCareBootFindings(careFilesBootFindings(env, flag));
+      })().catch(() => undefined);
+    }, delays[i] ?? 0);
+    t.unref?.();
+  };
+  attempt(0);
+  return true;
+}
+
+try {
+  scheduleCareFilesBootCheck();
+} catch {
+  // No environment to read (a plain import outside the Encore runtime): no boot check, the gate
+  // still decides per write.
+}
+
+/** The refusal every gated write throws: the clients' `files_scanning_unavailable`. */
+export const careUploadsRefused = () =>
+  coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+
+/** Throws the refusal unless a care-files write may happen now. */
+export async function assertCareUploadsOpen(): Promise<void> {
+  if (!(await careUploadsOpen())) throw careUploadsRefused();
+}
+
+/**
+ * Throws the refusal while the flag refuses care-files writes (ACA-3142), for a copy of a file
+ * that already has its verdict: the scanner state is not asked, so a copy is unchanged where the
+ * flag is OFF.
+ */
+export async function assertCareCopiesOpen(): Promise<void> {
+  if (!(await careUploadsOpen({ scanner: false }))) throw careUploadsRefused();
+}
 
 /** Minutes a file may wait for a verdict before the sweeper alerts. */
 export const OVERDUE_MINUTES = 15;
@@ -840,9 +1015,11 @@ export const refuseStuckScanFiles = api(
 /**
  * Whether this environment accepts uploads at all (`scanAvailable`, ACA-2222). The demo-world
  * seed asks before its file steps and skips them, with a logged count, where it answers false
- * (staging-gcp until its scanner is deployed), so staging can be reseeded. Internal only.
+ * (staging-gcp until its scanner is deployed), so staging can be reseeded. It answers the
+ * care-files write gate (ACA-3142), so the flag `files.careFiles.requireScanner` ON answers false
+ * too. Internal only.
  */
 export const uploadsAvailable = api(
   { expose: false, method: "GET", path: "/internal/files/uploads-available" },
-  async (): Promise<{ available: boolean }> => ({ available: scanAvailable() }),
+  async (): Promise<{ available: boolean }> => ({ available: await careUploadsOpen() }),
 );

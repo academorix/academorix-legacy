@@ -19,7 +19,7 @@ const services = fileURLToPath(new URL("../../../..", import.meta.url));
 
 /** One `migrations` folder under services/ and the database its service declares for it. */
 interface MigrationsFolder {
-  /** The service folder, relative to services/ (for example `comms/showcase`). */
+  /** The service folder, relative to services/ (for example `comms/showcase`; its `src/database` is the folder scanned). */
   service: string;
   /** The database names declared with `{ migrations: "../database/migrations" }` in the service folder. */
   databases: string[];
@@ -70,7 +70,11 @@ function scanMigrationsFolders(root: string = services): MigrationsFolder[] {
         .map(Number)
         .sort((a, b) => a - b);
       return {
-        service: relative(root, serviceDir).split("\\").join("/"),
+        // The database and its migrations sit in the service's `src/database` folder.
+        service: relative(root, serviceDir)
+          .split("\\")
+          .join("/")
+          .replace(/\/src\/database$/, ""),
         databases: databases.sort(),
         versions,
       };

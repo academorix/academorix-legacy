@@ -26,16 +26,20 @@ import {
   SIDEKICK_PACK_IDS,
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
+  isAddOnComing,
   type AcademyPlanId,
 } from "../../../../../functions/marketing/plan-facts.function";
+import { comingStatusOf } from "../../../../../functions/marketing/addon-coming.function";
 
 import { price as priceToken } from "../../../prices/tokens.constant";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, ProductShot } from "../../schema";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { AI_PROCESSING } from "../../ai-processing.constant";
 
 const DL_EN = DATA_LOCATION.en;
+const AI_EN = AI_PROCESSING.en;
 
 /* ------------------------------------------------------------------------- price book */
 
@@ -44,6 +48,11 @@ const n = (v: number) => v.toLocaleString("en-US");
 const credits = (p: AcademyPlanId) => planValue(`${p}.ai_credits`);
 /** Footage hours a month: videos × the minutes one video covers (price book D5). */
 const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
+/**
+ * Video analysis is Coming while the price book says so (ACA-3144, CTO 2 Dec): the plans' footage
+ * hours stay listed, with the Coming chip, and the Vision chapter carries it too.
+ */
+const VIDEO_COMING = isAddOnComing("video_analysis");
 const planPrice = (p: AcademyPlanId) =>
   `${ACADEMY_PLANS[p].priceFrom ? "from " : ""}${priceToken(`plan.${p}.month`)}`;
 
@@ -127,9 +136,9 @@ export const DOCS: AnyDoc[] = [
         slides: [
           {
             sport: "football",
-            photo: { photo: "img-004" },
-            focus: "16% 32%",
-            subject: { x: 0.31, y: 0.03, w: 0.4, h: 0.92 },
+            character: "char-zayd",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Tuesday, 18:40. The under-11s finish training.",
             aiTitle: "Session notes for the under-11s",
             aiBody: "14 of 16 attended. Zayd's first touch is much better; next, his weaker foot.",
@@ -137,9 +146,9 @@ export const DOCS: AnyDoc[] = [
           },
           {
             sport: "swimming",
-            photo: { photo: "img-009" },
+            character: "char-lina",
             focus: "50% 18%",
-            subject: { x: 0.25, y: 0.06, w: 0.52, h: 0.92 },
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Thursday, 07:10. Lina's morning session at the pool.",
             aiTitle: "Lina's week, for her family",
             aiBody: "3 of 3 sessions this week. Next: Saturday at 09:00, pool 1.",
@@ -147,9 +156,9 @@ export const DOCS: AnyDoc[] = [
           },
           {
             sport: "karate",
-            photo: { photo: "img-020" },
-            focus: "8% 30%",
-            subject: { x: 0.25, y: 0.03, w: 0.52, h: 0.95 },
+            character: "char-hana",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Monday, 17:30. Kata practice in the dojo.",
             aiTitle: "Assessment wording for Hana",
             aiBody:
@@ -157,10 +166,10 @@ export const DOCS: AnyDoc[] = [
             aiLabel: "AI suggestion · the coach decides",
           },
           {
-            sport: "tennis",
-            photo: { photo: "img-016" },
-            focus: "6% 40%",
-            subject: { x: 0.41, y: 0.1, w: 0.24, h: 0.88 },
+            sport: "volleyball",
+            character: "char-layla",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Wednesday, 08:00. Before the first lesson.",
             aiTitle: "Coach Maya's brief for today",
             aiBody: "4 lessons on court 2. Two replies still missing for Saturday.",
@@ -168,9 +177,9 @@ export const DOCS: AnyDoc[] = [
           },
           {
             sport: "athletics",
-            photo: { photo: "img-028" },
-            focus: "8% 30%",
-            subject: { x: 0.27, y: 0.04, w: 0.37, h: 0.94 },
+            character: "char-idris",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Saturday, 09:00. Starts on the red track.",
             aiTitle: "Player summary for Idris",
             aiBody: "11 of 12 sessions this term. 100m assessed last week.",
@@ -178,9 +187,9 @@ export const DOCS: AnyDoc[] = [
           },
           {
             sport: "gymnastics",
-            photo: { photo: "img-024" },
-            focus: "12% 30%",
-            subject: { x: 0.25, y: 0.02, w: 0.55, h: 0.9 },
+            character: "char-maya",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Tuesday, 16:00. Beam session in the main hall.",
             aiTitle: "Session notes for the beam group",
             aiBody: "Two new beam skills passed this week. Next: the same skills on the high beam.",
@@ -422,6 +431,7 @@ export const DOCS: AnyDoc[] = [
             anchor: "vision",
             number: "04",
             label: "Vision",
+            ...comingStatusOf("video_analysis"),
             time: "Saturday, 10:30",
             title: "Saturday's match, read from the video",
             titleMark: "the video",
@@ -493,7 +503,9 @@ export const DOCS: AnyDoc[] = [
                 scene: "controls-credits",
                 specs: [
                   "{credits.trial} credits during the free trial",
-                  "Match video: {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan",
+                  VIDEO_COMING
+                    ? "Coming: match video, with {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan"
+                    : "Match video: {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan",
                   "Alerts at 80% and 100%, in the app and by email",
                   "A monthly cap for the academy, and one for each member",
                   "Unused credits do not roll over",
@@ -534,12 +546,13 @@ export const DOCS: AnyDoc[] = [
             steps: [
               {
                 label: "Where data lives",
-                title: "Hosted in Doha, Qatar, with one exception for AI processing",
-                body: `${DL_EN.long} ${DL_EN.processing} AI requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.`,
+                title:
+                  "Hosted in Doha, Qatar, with AI processed in the United States or the European Union",
+                body: `${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`,
                 scene: "safety-where",
                 specs: [
                   "Personal data hosted in Doha, Qatar",
-                  "AI requests processed by Anthropic in the United States, the one exception",
+                  "AI requests processed in the United States or the European Union",
                   "Not used to train AI models",
                   "Match video analysed on our own servers",
                 ],
@@ -839,7 +852,7 @@ export const DOCS: AnyDoc[] = [
           { label: "AI credits a month", strong: true, values: ACADEMY_PLAN_IDS.map(credits) },
           {
             label: "Video hours a month",
-            status: "beta",
+            status: VIDEO_COMING ? "coming" : "beta",
             strong: true,
             values: ACADEMY_PLAN_IDS.map(hours),
           },
@@ -863,7 +876,7 @@ export const DOCS: AnyDoc[] = [
           {
             icon: "lock",
             title: "Not for athletes under 18",
-            body: "An athlete under 18 gets no Assistant of their own. Coaches and guardians may still use it, with the family's yes.",
+            body: AI_EN.under18,
           },
           {
             icon: "shield",
@@ -914,7 +927,7 @@ export const DOCS: AnyDoc[] = [
         items: [
           {
             q: "Is Academorix AI available now?",
-            a: "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.",
+            a: "Yes. Every AI feature on this page is part of every plan and is on from day one. An owner or admin reads a short notice, and can switch it off for the academy at any time.",
           },
           {
             q: "Will it make decisions about my athletes?",
@@ -930,7 +943,7 @@ export const DOCS: AnyDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.",
+            a: `No. Your data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`,
           },
           {
             q: "Which languages does it write in?",
@@ -953,7 +966,7 @@ export const DOCS: AnyDoc[] = [
         body: "We show you the Assistant on a practice academy set up with your sports, then answer your questions.",
         primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
-        fine: "The trial needs no card. No VAT charged on Academorix prices.",
+        fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
       },
     ],
   },

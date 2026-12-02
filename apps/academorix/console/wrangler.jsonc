@@ -16,6 +16,11 @@
 // vite.config.ts refuses a staging / production build without VITE_API_URL; the console only
 // ever talks to the API (no demo data), and staging / production show the pilot modules only.
 // VITE_COOKIE_DOMAIN lets the landing read the `amx_signed_in` hint cookie (see README.md).
+// Product apps (ADR 0079, ACA-2653 R4): `services` binds each product app's own Worker (Venue: `VENUE`), and
+// src/worker/index.ts forwards the app's path prefix (`/venue` and `/venue/*`) to it on every host this Worker
+// serves. Wrangler does not inherit `services` into an env, so every env block below binds its own Venue Worker
+// (apps/academorix/venue/wrangler.jsonc names them). Each Worker named here must exist before this one deploys:
+// deploy-frontends.sh deploys Venue first (`all`); a deploy of `console` alone fails at Cloudflare when it is missing.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "academorix-console",
@@ -35,6 +40,7 @@
   // into an env, so every env block below pins it too. packages/academorix/cli/__tests__/ci/workers-invocation-logs.test.mjs
   // pins every block. Old records age out; nothing is deleted.
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "services": [{ "binding": "VENUE", "service": "academorix-venue" }],
   // The console's custom domain. Cloudflare creates the DNS record and certificate on the
   // first deploy (the academorix.com zone must be on this account).
   // Workspace hosts `<slug>.academorix.com` (rows 20.15 / 20.27, ADR 0014 §1–2): one wildcard
@@ -87,6 +93,7 @@
         "CF_ACCESS_TEAM_DOMAIN": "academorix.cloudflareaccess.com",
       },
       "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+      "services": [{ "binding": "VENUE", "service": "academorix-venue-staging" }],
       "routes": [{ "pattern": "staging.console.academorix.com", "custom_domain": true }],
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
@@ -105,6 +112,7 @@
         "CF_ACCESS_TEAM_DOMAIN": "academorix.cloudflareaccess.com",
       },
       "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+      "services": [{ "binding": "VENUE", "service": "academorix-venue-staging-aws" }],
       "routes": [
         { "pattern": "app.academorix.online/*", "zone_name": "academorix.online" },
         { "pattern": "auth.academorix.online/*", "zone_name": "academorix.online" },
@@ -126,6 +134,7 @@
         "API_PROXY": "same-origin",
       },
       "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+      "services": [{ "binding": "VENUE", "service": "academorix-venue-dev" }],
       "routes": [],
     },
     // Pull-request previews: never deployed to a route; each PR uploads a version with the alias
@@ -138,6 +147,10 @@
       "preview_urls": true,
       "vars": { "APEX": "", "API_ORIGIN": "", "API_PROXY": "same-origin" },
       "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+      // No VENUE binding on purpose (ACA-2653 R4): ADR 0079 says a preview would bind the dev Venue Worker's live version,
+      // but that Worker exists only once the dev deploy has run (DEV_ENCORE_ENV set), and a binding to a Worker that is
+      // missing fails the whole preview deploy. Without it /venue answers the console's stub (the not-found page,
+      // src/worker/index.ts). Add `{ "binding": "VENUE", "service": "academorix-venue-dev" }` once dev deploys Venue.
       "routes": [],
     },
   },

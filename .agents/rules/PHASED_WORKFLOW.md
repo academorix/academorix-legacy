@@ -4,19 +4,19 @@ This configuration prevents context explosion by implementing proactive compacti
 
 ## Components
 
-### 1. Context Health Hook (`.claude/hooks/context-health.mjs`)
+### 1. Context Health Hook (`.agents/hooks/context-health.mjs`)
 
 - Fires every 10 tool calls
 - Reminds agent to work in phases
 - Suggests compacting at natural boundaries
 
-### 2. Session Context Hook (`.claude/hooks/session-context.mjs`)
+### 2. Session Context Hook (`.agents/hooks/session-context.mjs`)
 
 - Restores invariants after `/compact`
 - Ensures critical architecture rules survive compaction
 - Runs on startup, resume, compact, clear
 
-### 3. Phased Execution Guide (`.claude/rules/phased-execution.md`)
+### 3. Phased Execution Guide (`.agents/rules/phased-execution.md`)
 
 - Pattern language for breaking work into phases
 - Best practices for load-on-demand
@@ -96,26 +96,15 @@ Total: 30 tool calls across 4 phases with clean context throughout.
 
 ## Configuration
 
-`settings.json`
+`.agents/hooks/hooks.yaml` (the wiring; `pnpm academorix agents sync` writes it into the generated `.claude/settings.json`,
+which is never edited by hand)
 
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      // ... existing hooks ...
-      {
-        "matcher": ".*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/context-health.mjs\"",
-            "timeout": 5
-          }
-        ]
-      }
-    ]
-  }
-}
+```yaml
+hooks:
+  # ... existing hooks ...
+  - script: context-health.mjs
+    event: PostToolUse
+    timeout: 5
 ```
 
 ## Monitoring

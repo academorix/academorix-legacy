@@ -18,6 +18,7 @@ import {
 } from "../../../people/src/__tests__/testing";
 import { db } from "../infra/database";
 import { getOrm } from "../database/orm";
+import { allowsTenantScope } from "./tenant-scope-allowlist";
 
 /*
  * Tenant isolation, both layers: academy B gets not_found / zero rows for academy A's
@@ -309,7 +310,7 @@ describe("marketing isolation, the revamp's website tables", () => {
       insert: (t) => [
         `INSERT INTO site_images (tenant_id, key, file_id, people, created_by, created_at)
          VALUES (?::uuid, ?, ?, 'none', ?::uuid, now())`,
-        [t, `img-${hex(8)}`, `file-${hex(8)}`, user],
+        [t, `img_${hex(16)}`, `file-${hex(8)}`, user],
       ],
       touch: `UPDATE site_images SET height = 5 RETURNING 1 AS x`,
     },
@@ -419,7 +420,7 @@ describe("marketing isolation, the revamp's website tables", () => {
       insert: (t) => [
         `INSERT INTO site_downloads (tenant_id, key, file_id, name, created_by, created_at)
          VALUES (?::uuid, ?, ?, 'Price list.pdf', ?::uuid, now())`,
-        [t, `dl-${hex(8)}`, `file-${hex(8)}`, user],
+        [t, `dl_${hex(16)}`, `file-${hex(8)}`, user],
       ],
       touch: `UPDATE site_downloads SET bytes = 9 RETURNING 1 AS x`,
     },
@@ -685,6 +686,9 @@ describe("marketing isolation, application layer alone (RLS disabled)", () => {
         if (/current_setting/.test(sql)) offenders.push(line);
         // template_versions is isolated via template_id FK, not direct tenant_id
         else if (hit === "template_versions") continue;
+        // The account-merge subscriber's `${TENANT_SCOPE}`: the tenant `withTenant` set from the job's own
+        // tenant, proven file by file in tenant-scope-allowlist.ts (and re-proven by its test), one file only.
+        else if (allowsTenantScope(f, sql, src)) continue;
         // The operators' three cross-academy reads (counts, and which academies reword a phrase), each in
         // a transaction that first sets the migration-bypass flag on purpose; nothing else reads across.
         else if (

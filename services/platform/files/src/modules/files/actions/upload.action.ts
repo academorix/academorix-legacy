@@ -13,8 +13,9 @@ import {
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { uploadSlots, type UploadSlot } from "../../../infra/cache";
-import { SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan.action";
+import { careUploadsOpen, SCANNING_UNAVAILABLE_MESSAGE } from "./scan.action";
 import { svgRenders } from "../../images/functions/svg-raster.function";
+import { uploadTokenOf, uploadUrlFor } from "./upload-url";
 import {
   sanitizeSvg,
   SVG_MIME,
@@ -36,7 +37,7 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 export async function issueUploadUrl(slot: UploadSlot): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   await uploadSlots.set({ token }, slot);
-  return `${appMeta().apiBaseUrl.replace(/\/$/, "")}/file-uploads/${token}`;
+  return uploadUrlFor(appMeta().apiBaseUrl, token);
 }
 
 export interface UploadResult {
@@ -46,7 +47,7 @@ export interface UploadResult {
   code?: string;
 }
 
-/** The core of `PUT /file-uploads/:token` (exported for tests). */
+/** The core of `PUT /file-uploads?t=<token>` (exported for tests). */
 export async function storeUpload(
   token: string,
   contentType: string | undefined,
@@ -55,8 +56,9 @@ export async function storeUpload(
   const slot = TOKEN.test(token) ? await uploadSlots.get({ token }) : undefined;
   const expired = { status: 404, message: "This upload link has expired — try again" };
   if (!slot) return expired;
-  // No scanner here (ACA-2192): a link issued before stores nothing (`requestUpload` refuses first).
-  if (!scanAvailable())
+  // No scanner here (ACA-2192), or care-files writes refused by the flag (ACA-3142): a link
+  // issued before stores nothing (`requestUpload` refuses first).
+  if (!(await careUploadsOpen()))
     return {
       status: 503,
       message: SCANNING_UNAVAILABLE_MESSAGE,
@@ -117,13 +119,16 @@ export async function readCapped(
 }
 
 /**
- * `PUT /file-uploads/:token` — PUBLIC by design: the token is the authorisation (single use,
+ * `PUT /file-uploads?t=<token>` — PUBLIC by design: the token is the authorisation (single use,
  * 15 minutes, one object key), exactly like the signed bucket URL it replaces. No cookie is read.
+ * The token rides the QUERY, never the path (ACA-2952 trace leak f2: Encore records the path of a
+ * sensitive endpoint, not its query; upload-url.ts). The old `PUT /file-uploads/:token` is gone with
+ * no window: a URL is minted per upload and lives 15 minutes, so no client holds the path form.
  */
 export const uploadContent = api.raw(
-  { expose: true, auth: false, method: "PUT", path: "/file-uploads/:token", sensitive: true },
+  { expose: true, auth: false, method: "PUT", path: "/file-uploads", sensitive: true },
   async (req, resp) => {
-    const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
+    const token = uploadTokenOf(req.url);
     let out: UploadResult;
     try {
       out = await storeUpload(token, req.headers["content-type"], await readCapped(req, MAX_BYTES));

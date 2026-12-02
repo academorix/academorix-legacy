@@ -93,6 +93,8 @@ export const STORE_CATEGORY_OF_ADD_ON: Readonly<Record<AddOnId, AppStoreCategory
   payroll: "money",
   live_streaming: "pitch",
   wearables: "pitch",
+  // ACA-1334: included on every plan from Starter up, so a part of the plan, not an app to buy.
+  planner: null,
   developer_api: "developers",
   ads_connector: "grow",
   guided_onboarding: "grow",

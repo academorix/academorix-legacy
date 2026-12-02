@@ -78,6 +78,7 @@ const methodOf = (m: string): StationCheckInMethod => (m === "code" || m === "st
 export const stationBoard = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -124,6 +125,7 @@ export const stationBoard = api(
 export const stationLookup = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/station/lookup",
@@ -136,7 +138,7 @@ export const stationLookup = api(
       await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, STATION_PERMISSION, null);
       // Both windows are counted, and the endpoint refuses while the counter is down (fail closed).
-      const who = `${a.tenantID}:${a.sessionID ?? a.userID}`;
+      const who = `${a.tenantID}:${a.sessionRef ?? a.userID}`;
       for (const rule of stationLookupRules)
         await hit(stationLookups, rule, who, rateLimitNow(), true);
       const parsed = parseStationQuery(q.q ?? "");
@@ -181,6 +183,7 @@ export const stationLookup = api(
 export const stationCheckIn = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/front-desk/station/check-in",

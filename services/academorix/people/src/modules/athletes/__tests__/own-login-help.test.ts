@@ -257,7 +257,8 @@ describe("a guardian helps a minor back into their own login", () => {
 
   it("tells co-guardians naming only this child, never a sibling", async () => {
     const f = await family(A, 14, "Huda");
-    const sibling = await family(A, 12, "Zaid");
+    // 13: an own login starts at the academy's minimum age (13 by default), so a younger sibling can't hold one.
+    const sibling = await family(A, 13, "Zaid");
     await help(f.athleteId, fresh(A.guardianAuth(f.guardianId)));
     await vi.waitFor(
       async () => {
@@ -348,7 +349,6 @@ describe("a guardian helps a minor back into their own login", () => {
       ...fresh(A.guardianAuth(f.guardianId)),
       actingFor: {
         operatorUserID: "usr_operator",
-        operatorName: "Ops",
         grantID: "sag_1",
         grantScope: "academy",
         sessionID: "ims_1",

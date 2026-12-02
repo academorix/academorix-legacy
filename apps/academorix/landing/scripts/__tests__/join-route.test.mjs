@@ -67,9 +67,13 @@ test("without the app, /documents/sign/<id> and /pay/inv_… get the same generi
   assert.match(og, /pageOgImage\("download"\)/);
   const pay = read(WEB, "src", "components", "pay", "pay-route.tsx");
   assert.match(pay, /joinRoute\("pay"\)/);
-  // The invoice id is handed over before any pay-link lookup.
+  // The invoice id is handed over before anything is done with the token: since ACA-2952 u5 the
+  // pay page no longer looks a link up on the server (the browser POSTs the fragment token to
+  // /api/pay/view), so the first thing that touches a path token is the redirect to the fragment form.
   const page = pay.slice(pay.indexOf("async Page"));
-  assert.ok(page.indexOf('startsWith("inv_")') < page.indexOf("resolvePayLink("));
+  assert.ok(page.indexOf('startsWith("inv_")') >= 0, "the invoice id check is there");
+  assert.ok(page.indexOf('startsWith("inv_")') < page.indexOf("redirect("));
+  assert.ok(!pay.includes("resolvePayLink("), "no server-side pay-link lookup in the page");
 });
 
 test("pay and sign e-mails link the site host the app claims, not the console", () => {

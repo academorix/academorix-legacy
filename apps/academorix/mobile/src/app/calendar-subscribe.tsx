@@ -13,7 +13,7 @@ import { useState } from "react";
 import { Linking, ScrollView, Share, Text, View } from "react-native";
 
 import { useToast } from "@/src/functions/toast.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ExternalLink } from "@/src/components/ui/external-mark";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
@@ -23,18 +23,21 @@ import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
 import { Empty } from "@/src/components/ui/empty";
 import { useIsOnline } from "@/src/functions/connectivity.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 
 /**
  * "Subscribe to calendar" (formSheet). Creates a one-way ICS link for the family, one
  * child, the coach or a team, then hands it to the share sheet or the phone's calendar
  * (webcal://). The link is secret and shown once; a new link replaces the old one and
- * any link can be revoked here. Feeds carry first names only.
+ * any link can be revoked here. Feeds carry first names only. A link still used in its old
+ * path form (subscribed before trace leak f2) says "Update your calendar link" until the old
+ * form stops on 31 January 2027.
  *
  * Per-event "Add to calendar" needs expo-calendar (a native module) — a follow-up.
  */
 export default function CalendarSubscribe() {
   const { t } = useI18n();
+  const tn = useTn();
   const feeds = useCalendarFeeds();
   const refresh = usePullRefresh(() => feeds.refetch());
   const create = useCreateCalendarFeed();
@@ -173,7 +176,8 @@ export default function CalendarSubscribe() {
                   </RadioButtonGroup.Item>
                 ))}
               </RadioButtonGroup>
-              <Button
+              <BusyButton
+                busy={create.isPending}
                 testID="calendar.create"
                 className="min-h-11"
                 isDisabled={create.isPending || data.options.length === 0 || !online}
@@ -182,17 +186,16 @@ export default function CalendarSubscribe() {
                   if (opt) void make(opt);
                 }}
               >
-                {create.isPending ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {t("mobile.calendar.create")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
               {!online ? (
                 <Text testID="calendar.offline" className="font-body text-sm text-muted">
                   {t("mobile.offline.needsConnection")}
                 </Text>
               ) : null}
-              <Text className="font-body text-xs text-muted">{t("mobile.calendar.privacy")}</Text>
+              <Text className="font-body text-xs text-muted">{tn("mobile.calendar.privacy")}</Text>
 
               {data.feeds.some((f) => f.active) ? (
                 <View className="gap-2">
@@ -217,8 +220,19 @@ export default function CalendarSubscribe() {
                               used: f.lastFetchedAt ? "true" : "false",
                             })}
                           </Text>
+                          {f.oldLink ? (
+                            // ACA-2952 trace leak f2: this link is the old path form, which stops
+                            // after 31 January 2027 (the CTO's calendar window). Words, not colour.
+                            <Text
+                              testID={`calendar.oldLink.${f.id}`}
+                              className="mt-1 font-body-semibold text-xs text-warning"
+                            >
+                              {t("mobile.calendar.oldLink")}
+                            </Text>
+                          ) : null}
                         </View>
-                        <Button
+                        <BusyButton
+                          busy={revoke.isPending && revoke.variables?.feedId === f.id}
                           size="sm"
                           variant="danger-soft"
                           testID={`calendar.revoke.${f.id}`}
@@ -227,13 +241,10 @@ export default function CalendarSubscribe() {
                           isDisabled={revoke.isPending || !online}
                           onPress={() => void unlink(f.id)}
                         >
-                          {revoke.isPending && revoke.variables?.feedId === f.id ? (
-                            <ButtonSpinner />
-                          ) : null}
                           <Button.Label className="font-body-semibold">
                             {t("mobile.calendar.revoke")}
                           </Button.Label>
-                        </Button>
+                        </BusyButton>
                       </View>
                     ))}
                 </View>

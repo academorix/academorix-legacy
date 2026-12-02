@@ -28,11 +28,27 @@ export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
   // ACA-2929: a consistency check repaired drift a lost or late event left (counts only).
   "consistency.dsl_rota_repaired": "#acx-alerts-prod",
   "consistency.staff_photo_leavers_repaired": "#acx-alerts-prod",
+  // ACA-3088: a concern was raised in a branch with no safeguarding lead of its own (it went to the
+  // academy root's leads). The case id and the root-lead count only.
+  "safeguarding_case.routed_to_root": "#acx-alerts-prod",
+  // ACA-3088 s4: the daily no-lead reminder found open concerns no safeguarding lead covers. The
+  // count only (`uncovered`), never a case.
+  "safeguarding_case.left_without_lead": "#acx-alerts-prod",
+  // ACA-3101 s6: the no-lead reminder run failed for an academy (retried hourly). The attempt number
+  // and the uncovered count when known.
+  "safeguarding_reminder.check_failed": "#acx-alerts-prod",
+  // ACA-3101 s6: a late-pickup or incident notice fell back to the whole lead rota (iam or tenancy
+  // did not answer). The rota count only.
+  "safeguarding_notice.sent_to_whole_rota": "#acx-alerts-prod",
 };
 
 /**
  * Change fields safe to show: plan / status words, country code, money, and the consistency
- * checks' counts (ACA-2929: how many were added / removed / taken down). Nothing personal.
+ * checks' counts (ACA-2929: how many were added / removed / taken down; ACA-3088: how many root
+ * safeguarding leads a branch's concern went to, and how many open concerns no lead covers;
+ * ACA-3101 s6: a failed reminder run's attempt number, and the lead rota's size a notice fell back
+ * to).
+ * Nothing personal.
  */
 const SAFE_FIELDS = new Set([
   "plan",
@@ -43,6 +59,10 @@ const SAFE_FIELDS = new Set([
   "added",
   "removed",
   "left",
+  "rootLeads",
+  "uncovered",
+  "attempt",
+  "rota",
 ]);
 
 const scalar = (v: unknown): string | null =>
@@ -75,6 +95,65 @@ export function opsSlackMessage(
     m.occurredAt,
   ].join(" · ");
   return { channel, text };
+}
+
+/*
+ * Platform-level Ops alerts (ACA-3115): facts tied to no academy, so they can't travel on the audit
+ * stream (every audit event is sealed onto one academy's chain). A service hands one to the internal
+ * `opsPlatformAlert` endpoint (ops-platform-alert.action.ts); the action is still catalogued in
+ * @academorix/audit. The check id, the error class and the time only: never an academy, a person
+ * or an error message.
+ */
+
+/** A platform-level Ops alert's action (each one is in the audit catalogue). Written out for Encore. */
+export type OpsPlatformAlertAction = "safeguarding_reminder.run_failed";
+
+/** Platform-level action → Slack channel. */
+export const OPS_PLATFORM_ROUTES: Readonly<Record<OpsPlatformAlertAction, OpsChannel>> = {
+  // ACA-3115: the no-lead reminder run could not list academies (no academy was checked); the next
+  // hourly run retries the whole run.
+  "safeguarding_reminder.run_failed": "#acx-alerts-prod",
+};
+
+/** What a platform-level Ops alert carries. */
+export interface OpsPlatformAlertInput {
+  /** The catalogued action. */
+  action: string;
+  /** The job or check that failed (a fixed id such as `safety-no-lead-reminder`). */
+  check: string;
+  /** The error's class name (e.g. `DriverException`), never its message. */
+  errorClass: string;
+  /** When the run happened (ISO). */
+  at: string;
+}
+
+const CHECK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const ERROR_CLASS = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+
+const isPlatformAction = (a: string): a is OpsPlatformAlertAction =>
+  Object.prototype.hasOwnProperty.call(OPS_PLATFORM_ROUTES, a);
+
+/**
+ * The Slack payload for a platform-level alert, or null when the action isn't one we route. Fields
+ * that don't look like a check id, a class name or a time are replaced, so free text never posts.
+ *
+ * @param a - the alert.
+ * @param env - the environment name.
+ */
+export function opsPlatformMessage(
+  a: OpsPlatformAlertInput,
+  env: string,
+): { channel: OpsChannel; text: string } | null {
+  if (!isPlatformAction(a.action)) return null;
+  const at = Date.parse(a.at);
+  const text = [
+    `[${env}] ${a.action}`,
+    "platform (no academy)",
+    `consistency_check ${CHECK_ID.test(a.check) ? a.check : "unknown"}`,
+    `errorClass: ${ERROR_CLASS.test(a.errorClass) ? a.errorClass : "Error"}`,
+    Number.isNaN(at) ? "–" : new Date(at).toISOString(),
+  ].join(" · ");
+  return { channel: OPS_PLATFORM_ROUTES[a.action], text };
 }
 
 /** Posts the event when it is one we route and the webhook is set. Never throws. */

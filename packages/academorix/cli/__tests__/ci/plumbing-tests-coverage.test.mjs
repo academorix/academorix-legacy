@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves plumbing-tests.yml runs every tracked shell test of the GitHub actions and of the CLI: each one matches a glob of the workflow's test loop and a path of its pull_request trigger, so a test moved out of both (Window B's encore-test-db-reset.test.sh, ACA-2958 wb2) fails here instead of running nowhere.
+// Purpose: proves plumbing-tests.yml runs every tracked shell test of the GitHub actions and of the CLI: each one matches a glob of the workflow's test loop and of the box gate checks' loop (CI trim t5: the box runs them on every change, box-gate-checks.sh step plumbing; the workflow lost its pull_request trigger and runs by hand on our runners), so a test moved out of both (Window B's encore-test-db-reset.test.sh, ACA-2958 wb2) fails here instead of running nowhere.
 // Boundary: reads the workflow and `git ls-files`; writes nothing.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (CI tools); .github/workflows/plumbing-tests.yml
@@ -41,11 +41,15 @@ const loopGlobs = () => {
   return m[1].trim().split(/\s+/);
 };
 
-/** The pull_request trigger's paths. */
-const triggerPaths = () => {
-  const block = /pull_request:\n\s+paths:\n((?:\s+- .+\n)+)/.exec(workflow);
-  assert.ok(block, "the workflow has a pull_request paths filter");
-  return [...block[1].matchAll(/- (.+)/g)].map((x) => x[1].trim());
+/** The globs of the box gate checks' plumbing loop (CI trim t5: the box runs the shell tests on every change). */
+const boxLoopGlobs = () => {
+  const box = readFileSync(
+    resolve(root, "packages/academorix/cli/src/core/scripts/box/box-gate-checks.sh"),
+    "utf8",
+  );
+  const m = /for t in ([^;]+); do bash "\$t"/.exec(box);
+  assert.ok(m, "box-gate-checks.sh has its plumbing loop");
+  return m[1].trim().split(/\s+/);
 };
 
 const tracked = execFileSync(
@@ -79,8 +83,9 @@ test("every tracked shell test of the actions and the CLI is run by the loop (no
   assert.deepEqual(orphans, [], "shell tests the workflow never runs");
 });
 
-test("every tracked shell test of the actions and the CLI is in the pull_request trigger", () => {
-  const paths = triggerPaths().map(globRegex);
-  const missed = tracked.filter((p) => !paths.some((g) => g.test(p)));
-  assert.deepEqual(missed, [], "a change to these tests would not run the workflow");
+test("every tracked shell test of the actions and the CLI runs in the box gate checks (CI trim t5)", () => {
+  assert.doesNotMatch(workflow, /\n  pull_request:/, "plumbing-tests.yml runs by hand only");
+  const globs = boxLoopGlobs().map(globRegex);
+  const missed = tracked.filter((p) => !globs.some((g) => g.test(p)));
+  assert.deepEqual(missed, [], "a change to these tests would not be tested on the box");
 });

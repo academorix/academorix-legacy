@@ -125,6 +125,8 @@ describe("space money gates (source)", () => {
     expect(def.userOverridable).toBe(false);
     const row = MODULE_SERVER_GATES.payments;
     expect(row.gate).toBe("server");
-    expect("paths" in row ? row.paths : []).toContain("academy/facilities/space-money.ts");
+    expect("paths" in row ? row.paths : []).toContain(
+      "venue/facilities/src/modules/venues/functions/space-money.ts",
+    );
   });
 });

@@ -43,12 +43,15 @@ import { installBackend } from "./functions/api.function";
 import { installDesktopFeel } from "./functions/desktop-feel.function";
 import { initErrorReporting } from "./functions/error-reporting.function";
 import { installIdentity } from "./functions/identity.function";
+import { startStrings } from "./components/i18n/i18n";
 import { startConsoleNotice } from "./functions/console-notice";
 import { captureInstallPrompt } from "./functions/install-prompt.function";
 import { dropRetiredKeys } from "./functions/storage-housekeeping.function";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {
+  // The shell's strings first: English's is preloaded by index.html, the active language's starts now.
+  void startStrings();
   initErrorReporting();
   // Desktop app only: no browser tells (a no-op in a browser; not in the web build at all).
   if (__DESKTOP__) installDesktopFeel();

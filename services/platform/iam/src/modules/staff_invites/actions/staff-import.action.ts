@@ -12,6 +12,7 @@ import { iam, tenancy } from "~encore/clients";
 import { requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard, rowFailureReason } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import {
   contentKey,
   failOnRunProblems,
@@ -183,7 +184,7 @@ export async function runStaffImportJob(
 }
 
 export const importStaffInvites = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/invites/import" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/invites/import" },
   async (req: ImportStaffInvitesRequest): Promise<StaffImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -278,7 +279,7 @@ export const runIamJob = api(
 
 export const _jobWorker = new Subscription(iamJobRequested, "iam-jobs", {
   handler: async (msg) => {
-    await iam.runIamJob({ jobId: msg.jobId }, { authData: msg.actor });
+    await iam.runIamJob({ jobId: msg.jobId }, { authData: readStoredAuthData(msg.actor) });
   },
   // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
   // worker is resumed below from its last row (V2; rows already invited read as open invites).

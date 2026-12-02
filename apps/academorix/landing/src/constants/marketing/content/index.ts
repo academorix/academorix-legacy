@@ -17,7 +17,7 @@
  * `SANITY_DISABLED=1` (tests, offline builds) serves the local snapshot (`./local.constant.ts`, drafted
  * into `./ar` / `./ru` by their dictionaries) instead — and never otherwise.
  *
- * LEGAL AND CONSENT TEXT FAILS CLOSED (CTO rulings of 29 Nov 2026, ACA-2837, `./legal-text.ts`): in a
+ * LEGAL AND CONSENT TEXT FAILS CLOSED (CTO rulings of 29 Nov 2026, ACA-2837, `./legal-text.constant.ts`): in a
  * language with no native review recorded in `@academorix/i18n`, every legal or consent text of a
  * document or the site settings (the consent banner, a form's permission line, the DPA request, the
  * sub-processor list) is the English document's, whether the page was drafted by a dictionary or
@@ -67,6 +67,7 @@ import {
   toSiteSettings,
 } from "@/src/functions/sanity/normalize.function";
 import { withHostingFlag } from "@/src/functions/marketing/hosting-flag.function";
+import { withHelpChatNotice } from "@/src/functions/marketing/help-chat-notice.function";
 import { withLegalFooter } from "@/src/functions/marketing/legal-footer.function";
 import {
   DOC_BY_SLUG_QUERY,
@@ -85,9 +86,9 @@ import type {
   SITE_SETTINGS_QUERY_RESULT,
 } from "@/src/types/sanity/sanity.types.type";
 
-import { storeOpen } from "@/src/functions/apps-store/hosts.mjs";
+import { storeOpen } from "@/src/functions/apps-store/hosts.function.mjs";
 import { localizeHrefs } from "@/src/functions/i18n/content.function";
-import { withoutClosedStore, withoutLinks } from "./nav-filter";
+import { withoutClosedStore, withoutLinks } from "./nav-filter.constant";
 import {
   DEFAULT_LOCALE,
   copyLocale,
@@ -124,7 +125,7 @@ import { LAND_DOCS } from "./docs/land";
 import { LOCAL_LIBRARY } from "./library";
 import { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } from "./local.constant";
 import { isPinned } from "./legal-pin.constant";
-import { SITE_SETTINGS_ROOT, docRoot, withLegalEnglish } from "./legal-text";
+import { SITE_SETTINGS_ROOT, docRoot, withLegalEnglish } from "./legal-text.constant";
 import { isRenderableDoc, warnOldShape } from "./shape.constant";
 import type {
   AnyDoc,
@@ -534,7 +535,11 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
   // `footer.legalNotice`, are the snapshot's, built from COMPANY_FACTS and drafted into this language,
   // never the dataset's. A stale document can still hold another form of the name or the former
   // licence, its authority and address.
-  return localizeHrefs(withLegalFooter(settings, await draft(LOCAL_SITE_SETTINGS, locale)), locale);
+  const drafted = await draft(LOCAL_SITE_SETTINGS, locale);
+  // ACA-3153, always (not a default): the help chat's notice line is the snapshot's, with the
+  // approved English where no native review is recorded (a hosting claim), never the dataset's.
+  const repo = withLegalEnglish(drafted, LOCAL_SITE_SETTINGS, SITE_SETTINGS_ROOT, locale);
+  return localizeHrefs(withHelpChatNotice(withLegalFooter(settings, drafted), repo), locale);
 }
 
 /** Public path of a document. */

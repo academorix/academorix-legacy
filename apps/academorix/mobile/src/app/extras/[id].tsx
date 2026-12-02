@@ -9,7 +9,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Pill } from "@/src/components/ui/pill";
 import { heroPressAnimation } from "@/src/components/ui/press";
@@ -23,7 +23,7 @@ import { SwitchRow } from "@/src/components/ui/switch-row";
 import { shortDate } from "@/src/functions/format.function";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useIsOnline } from "@/src/functions/connectivity.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { memberText } from "@/src/functions/member-text.function";
 import { useReducedMotion } from "@/src/components/motion/motion";
 import { useToast } from "@/src/functions/toast.function";
@@ -81,6 +81,7 @@ export default function ExtraAuthorizationRoute() {
 
 function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const reduced = useReducedMotion();
   const give = useGiveExtraAuthorization();
@@ -184,10 +185,10 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
           titleClassName="min-w-0 font-body text-sm text-foreground"
           title={
             scope === "session"
-              ? t("mobile.extras.consentSession", {
+              ? tn("mobile.extras.consentSession", {
                   amount: price ?? t("mobile.extras.theirPrice"),
                 })
-              : t("mobile.extras.consentStanding")
+              : tn("mobile.extras.consentStanding")
           }
           switchTestID="extras.agree"
           accessibilityLabel={t("mobile.extras.agree")}
@@ -196,7 +197,8 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
         />
       </Rise>
       <Rise index={3} className="gap-3">
-        <Button
+        <BusyButton
+          busy={give.isPending}
           testID="extras.confirm"
           variant="primary"
           size="lg"
@@ -226,15 +228,14 @@ function AuthorizeForm({ extra }: { extra: FamilyExtra }) {
             )
           }
         >
-          {give.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.extras.confirm")}</Button.Label>
-        </Button>
+        </BusyButton>
         {!online ? (
           <Text testID="extras.offline" className="font-body text-sm text-muted">
             {t("mobile.offline.payNeedsConnection")}
           </Text>
         ) : null}
-        <Text className="font-body text-xs text-muted">{t("mobile.extras.nothingWithout")}</Text>
+        <Text className="font-body text-xs text-muted">{tn("mobile.extras.nothingWithout")}</Text>
       </Rise>
       <ProductLockup product="pay" testID="extras.lockup" />
     </ScrollView>

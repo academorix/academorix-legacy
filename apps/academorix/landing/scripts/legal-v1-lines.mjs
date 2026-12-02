@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { CURRENT } from "../../../../packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 
 /**
  * The approved Markdown of a document (`slug` terms / privacy / dpa, `lang` en / ar) in `version`,

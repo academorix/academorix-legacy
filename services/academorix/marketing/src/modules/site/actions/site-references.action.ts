@@ -151,7 +151,7 @@ async function readable(kind: SiteReferenceKind, refs: string[]): Promise<Set<st
  * `sites.builder` is off, so the owning screens show no chip and need no flag of their own.
  */
 export const siteReferences = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/references" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/references" },
   async (req: { kind: Query<"kind"> }): Promise<{ ids: string[]; refs: SiteReferencePlace[] }> =>
     guard(async () => {
       const a = me();

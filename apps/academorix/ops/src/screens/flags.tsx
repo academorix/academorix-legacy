@@ -61,7 +61,7 @@ import {
 } from "@/functions/attestations";
 import { canDo } from "@/functions/capabilities.function";
 import { flagFormatHint, userOverridableKeys } from "@/functions/flag-values.function";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 import { hasOverride } from "@/functions/platform.function";
 import { AiMark } from "@/components/ai-mark/ai-mark";
 import {
@@ -79,12 +79,19 @@ import {
 type I18n = ReturnType<typeof useI18n>;
 
 /**
- * A flag the screen explains in one line, by an owner ruling: `ai.provider.bedrock` is always on
- * in staging and production, and its global off is the incident kill switch (30 Nov 2026,
- * ACA-2892).
+ * A flag the screen explains in one line, by an owner or CTO ruling:
+ *   - `ai.provider.bedrock` is always on in staging and production, and its global off is the
+ *     incident kill switch (30 Nov 2026, ACA-2892).
+ *   - `ai.provider.byCapability`, the per-capability provider overrides: athlete data never
+ *     follows an override to the Claude API (CTO, 2 Dec 2026, ACA-2554): such a call runs on
+ *     Bedrock or is refused; only the athlete-data gate plus the academy's own Claude API choice
+ *     sends it there (services/platform/ai provider-policy.function.ts).
  */
-const FLAG_NOTES: Readonly<Record<string, "ops.flags.bedrockAlwaysOn">> = {
+const FLAG_NOTES: Readonly<
+  Record<string, "ops.flags.bedrockAlwaysOn" | "ops.flags.athleteDataNeverFollows">
+> = {
   "ai.provider.bedrock": "ops.flags.bedrockAlwaysOn",
+  "ai.provider.byCapability": "ops.flags.athleteDataNeverFollows",
 };
 
 /** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
@@ -486,6 +493,7 @@ function AttestationConfirm({
   onChange: (on: boolean) => void;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   return (
     <div className="space-y-3 rounded-surface border border-separator bg-surface-secondary p-3">
       <p className="type-small font-medium">
@@ -503,7 +511,7 @@ function AttestationConfirm({
           <Checkbox.Control className="mt-0.5">
             <Checkbox.Indicator />
           </Checkbox.Control>
-          <span className="text-sm">{t("ops.flags.attest.confirm")}</span>
+          <span className="text-sm">{tn("ops.flags.attest.confirm")}</span>
         </Checkbox.Content>
       </Checkbox>
       {isInvalid ? (

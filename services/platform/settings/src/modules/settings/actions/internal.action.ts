@@ -471,10 +471,10 @@ function systemReader(tenantId: string): AuthData {
   fromPublicId("tenant", tenantId); // a malformed id answers invalid_argument
   return {
     userID: toPublicId("user", SYSTEM_READER),
-    displayName: "system",
     personID: null,
     method: "bearer",
-    sessionID: null,
+    sessionRef: null,
+    actorLabel: "system",
     tenantID: tenantId,
     activeScopePath: null,
     grants: [],

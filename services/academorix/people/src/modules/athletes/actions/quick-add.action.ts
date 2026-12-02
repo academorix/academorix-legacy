@@ -53,7 +53,7 @@ export function quickAddGuardian(req: Pick<QuickAddRequest, "athlete" | "guardia
  * `family_invite.sent`); the family fills in the rest once they claim.
  */
 export const quickAddAthlete = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes/quick-add" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/athletes/quick-add" },
   async (req: QuickAddRequest): Promise<CreateAthleteResultWire> =>
     guard(async () => {
       const a = tenantCaller();

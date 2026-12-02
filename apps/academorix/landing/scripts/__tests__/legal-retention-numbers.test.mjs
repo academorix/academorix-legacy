@@ -12,7 +12,7 @@ import { test } from "node:test";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const C = "../../src/constants/marketing/content";
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { RETENTION_WINDOWS } = await import("@academorix/domain");

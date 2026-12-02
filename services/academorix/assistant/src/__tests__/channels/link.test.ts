@@ -30,6 +30,7 @@ import {
   resolveLink,
 } from "../../modules/ai_consent/functions/channels/link";
 import { LINKED, LINK_WAIT } from "../../modules/ai_consent/functions/channels/link-rule";
+import { openSupportSession } from "../testing";
 import { issueWriteGrant } from "../../modules/ai_consent/functions/channels/write-grant";
 import { WRITE_GRANT_MS } from "../../modules/ai_consent/functions/channels/write-grant-rule";
 
@@ -216,7 +217,7 @@ describe("the linking flow (sign-in link, verified phone, code typed back)", () 
   it("the reply to an unknown sender is one fixed text with a link, whoever asks; nothing is stored", async () => {
     const a = await linkReply("telegram", tgSender(), "Is Maya registered?", "en");
     const b = await linkReply("telegram", tgSender(), "Hello", "en");
-    const strip = (t: string) => t.replace(/https:\/\/\S+/g, "<url>");
+    const strip = (t: string) => t.replace(/https?:\/\/\S+/g, "<url>");
     expect(strip(a.text)).toBe(strip(b.text));
     expect(a.text).not.toContain("Maya");
     expect(a.outcome).toBe("unlinked");
@@ -273,21 +274,16 @@ describe("the linking flow (sign-in link, verified phone, code typed back)", () 
   it("an operator inside an Impersonation Session can't link a member's chat", async () => {
     open();
     const first = await linkReply("telegram", tgSender(), "Hi", "en");
-    const acting: AuthData = {
-      ...A.guardian,
-      actingFor: {
-        operatorUserID: newPublicId("user"),
-        operatorName: "Ops",
-        grantID: newPublicId("grant"),
-        grantScope: "academy",
-        sessionID: "imp-1",
-        special: false,
-        expiresAt: new Date(Date.now() + 30 * MIN).toISOString(),
-      },
-    };
-    expect(await outcomeOf(view(acting, tokenIn(first.text)))).toBe(
-      "assistant_channel_link_not_while_acting",
-    );
+    // A real support session (support grant + roster operator), so the guard records the request and the
+    // endpoint's own refusal answers; a made-up grant never gets past the guard (ACA-3085).
+    const session = await openSupportSession(A, A.guardian);
+    try {
+      expect(await outcomeOf(view(session.acting, tokenIn(first.text)))).toBe(
+        "assistant_channel_link_not_while_acting",
+      );
+    } finally {
+      await session.end();
+    }
   });
 });
 
@@ -381,7 +377,17 @@ describe("the academy comes from the session, never the chat (rule 10, threat TI
     expect(await outcomeOf(assistant.revokeChannelLink({ id }, { authData: A.coach }))).toBe(
       "assistant_channel_link_not_found",
     );
-    expect((await assistant.channelLinks({ authData: B.owner })).links).toEqual([]);
+    // ACA-3108: B.owner linked a chat of their own in B in the test above, so their list is not
+    // empty; what matters is that A's link is never in it, nor in A's coach's (same academy).
+    const ids = async (who: AuthData) =>
+      (await assistant.channelLinks({ authData: who })).links.map((l) => l.id);
+    expect(id).not.toBe("");
+    expect(await ids(B.owner)).not.toContain(id);
+    expect(await ids(A.coach)).not.toContain(id);
+    expect(await ids(A.owner)).toContain(id);
+    // A member of B who linked nothing lists nothing.
+    const freshInB = authAs({ tenantID: B.tenantId, grants: [grant("owner", B.rootPath)] });
+    expect((await assistant.channelLinks({ authData: freshInB })).links).toEqual([]);
     expect(
       await outcomeOf(assistant.moveChannelLink({ channel: "telegram" }, { authData: B.coach })),
     ).toBe("assistant_channel_link_not_found");
@@ -475,8 +481,15 @@ describe("step-up (12 idle hours, before writes) and the link's limits", () => {
     await linkChat("telegram", sender, A.coach);
     await stepUpNow(A.tenantId, A.coach.userID);
     const caller = await channelLinkPorts().resolve("telegram", sender);
-    const [row] = await linkRows(A.tenantId, A.coach.userID);
-    const linkId = row?.id ?? "";
+    // ACA-3109: A.coach linked another Telegram chat earlier in this file ("Telegram, email and
+    // Apple need no phone"); that row was revoked (replaced) by this link and is the OLDEST, so
+    // the first row is not this test's link. Take the live link of this sender.
+    const rows = await linkRows(A.tenantId, A.coach.userID);
+    const live = rows.find(
+      (r) => r.revokedAt === null && r.senderHash === senderHash("telegram", sender),
+    );
+    expect(live).toBeDefined();
+    const linkId = live?.id ?? "";
     const redeem = (grantId: string, tenantId = A.tenantId, userId = A.coach.userID) =>
       assistant.redeemChannelWriteGrant({ grantId, tenantId, userId });
     // No press, an unpressed confirmation, or no token at all: no write session.
@@ -512,6 +525,13 @@ describe("step-up (12 idle hours, before writes) and the link's limits", () => {
     const late = await fresh();
     await assistant.revokeChannelLink({ id: linkId }, { authData: A.coach });
     expect((await redeem(late)).grant).toBeNull();
+    // Revoking an already revoked link is not_found (revoke is not idempotent: it answers only a
+    // live link of the caller's, like every other link lookup), and a grant made for a link that
+    // was already revoked before it was made redeems to nothing too.
+    expect(
+      await outcomeOf(assistant.revokeChannelLink({ id: linkId }, { authData: A.coach })),
+    ).toBe("assistant_channel_link_not_found");
+    expect((await redeem(await fresh())).grant).toBeNull();
     // A made-up grant, or one asked for inside a person's request: nothing / refused.
     expect((await redeem("B".repeat(32))).grant).toBeNull();
     expect(
@@ -656,6 +676,28 @@ describe("tenant isolation (security-tenancy-isolation-test)", () => {
     expect((await assistant.channelLinks({ authData: A.guardian })).links.length).toBe(
       aLinks.links.length,
     );
+  });
+
+  it("ACA-3108: the same person signed in to another academy lists, revokes and steps up none of this academy's links", async () => {
+    open();
+    const sender = tgSender();
+    const who = authAs({ tenantID: A.tenantId, grants: [grant("owner", A.rootPath)] });
+    await linkChat("telegram", sender, who);
+    const [row] = await linkRows(A.tenantId, who.userID);
+    const id = row?.id ?? "";
+    expect(id).not.toBe("");
+    // Same user id, B's session: the academy is the session's, so A's link is invisible there.
+    const sameInB = authAs({
+      tenantID: B.tenantId,
+      userID: who.userID,
+      grants: [grant("owner", B.rootPath)],
+    });
+    expect((await assistant.channelLinks({ authData: sameInB })).links).toEqual([]);
+    expect(await outcomeOf(assistant.revokeChannelLink({ id }, { authData: sameInB }))).toBe(
+      "assistant_channel_link_not_found",
+    );
+    // A's link is still live for its owner in A.
+    expect((await assistant.channelLinks({ authData: who })).links.map((l) => l.id)).toEqual([id]);
   });
 
   it("an unwrapped query (no tenant set) reads zero links: RLS fails closed", async () => {

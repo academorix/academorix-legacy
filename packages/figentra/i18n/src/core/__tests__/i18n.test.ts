@@ -223,6 +223,22 @@ describe("translator", () => {
     expect(t.dynamic("nav.x", "Fallback {n}", { n: 1 })).toBe("Fallback 1");
   });
 
+  it("returns missingText's answer for a missing key, still reporting it once", () => {
+    const onMissing = vi.fn();
+    let loading = true;
+    const t = createTranslator({
+      locale: "en",
+      messages: en,
+      onMissing,
+      missingText: (key) => (loading ? "" : key),
+    });
+    expect(t("a.nope")).toBe("");
+    loading = false;
+    expect(t("a.nope")).toBe("a.nope");
+    expect(onMissing).toHaveBeenCalledTimes(1);
+    expect(t.dynamic("a.nope", "Fallback")).toBe("Fallback");
+  });
+
   it("lets tenant overrides win", () => {
     const t = createTranslator({
       locale: "en",

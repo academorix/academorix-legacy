@@ -22,6 +22,7 @@ import { Cta, type CtaVariant } from "../../kit/cta";
 import type { SectionProps } from "../types";
 import type { IntegrationEntry } from "./catalogue";
 import { ProviderTile } from "./provider-mark";
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
 
 /** The page's `integrationsWords` section (every integrations document carries one). */
 export function wordsOf(doc: AnyDoc): IntegrationsWordsSection | null {
@@ -65,16 +66,16 @@ export function MarkedHeading({
   title: string;
   mark?: string;
 }) {
-  const i = mark ? title.indexOf(mark) : -1;
+  const m = splitMark(title, mark);
   return (
     <Tag className={className} id={id}>
-      {i < 0 || !mark ? (
+      {!m ? (
         title
       ) : (
         <>
-          {title.slice(0, i)}
-          <em className="ig-em">{mark}</em>
-          {title.slice(i + mark.length)}
+          {m.before}
+          <em className="ig-em">{m.mark}</em>
+          {m.after}
         </>
       )}
     </Tag>

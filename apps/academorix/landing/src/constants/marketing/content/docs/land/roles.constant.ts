@@ -30,7 +30,10 @@ import type {
   RoleArtLayer,
   SolutionDoc,
 } from "../../schema";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
+import { AI_PROCESSING } from "../../ai-processing.constant";
+
+const AI_EN = AI_PROCESSING.en;
 
 /* ─── Shared words and actions ──────────────────────────────────────────────────────────── */
 
@@ -320,7 +323,11 @@ const phoneCard = (
   ],
 });
 
-/** The scene of an organisation page with no board of its own: a library photo in the panel. */
+/**
+ * The scene of an organisation page with no board of its own: a library photo in the panel. A
+ * place or an adult, never a realistic photo of a child (ACA-2814); a page for every sport takes the
+ * multi-sport venue, not one sport's kit.
+ */
 const scene = (photo: string): RoleArt => ({
   width: 620,
   height: 560,
@@ -1823,7 +1830,7 @@ const FAMILIES: SolutionDoc = {
         },
         {
           q: "Where is our data kept?",
-          a: "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.",
+          a: `Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Your child's data goes to AI only with your consent.`,
         },
       ],
     },
@@ -2233,7 +2240,7 @@ const ATHLETES: SolutionDoc = {
             {
               text: "Medical details open only to the people who need them, and every look is logged",
             },
-            { text: "Export your data or delete your account" },
+            { text: "Export your data, or delete your account and have it erased within 30 days" },
           ],
         },
       ],
@@ -2455,7 +2462,7 @@ const SCHOOLS: SolutionDoc = {
         {
           icon: "receipt",
           title: "One invoice from us",
-          body: `The organisation that subscribes gets one invoice from us for all its sites, in ${planValue("plans.currency")}. No VAT is charged on Academorix prices.`,
+          body: `The organisation that subscribes gets one invoice from us for all its sites, in ${planValue("plans.currency")}. Prices exclude VAT; VAT is added where the law requires it.`,
         },
         {
           icon: "persons",
@@ -2503,7 +2510,7 @@ const SCHOOLS: SolutionDoc = {
             term: `a month, ${ENTERPRISE_TERM} months`,
           },
         ],
-        note: `No VAT charged. ${ACADEMY_PLANS.starter.name} and ${ACADEMY_PLANS.pro.name} suit a single school club.`,
+        note: `Prices exclude VAT. ${ACADEMY_PLANS.starter.name} and ${ACADEMY_PLANS.pro.name} suit a single school club.`,
         link: { label: "See pricing", href: "/pricing" },
       },
     },
@@ -2592,7 +2599,7 @@ const SCHOOLS: SolutionDoc = {
         },
         {
           q: "Where is pupil data stored?",
-          a: "Personal data is hosted on Google Cloud in Doha, Qatar. The one exception is Academorix AI: when an academy turns it on, AI requests are processed in the EU or the US.",
+          a: `Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where}`,
         },
         {
           q: "Do you hold any certifications?",
@@ -2639,7 +2646,7 @@ const SPORTS_ACADEMIES: SolutionDoc = {
         { label: "See pricing", href: "/pricing", variant: "secondary" },
         { label: "How academies sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-304"),
+      art: scene("img-175"),
     },
     {
       _type: "painOutcome",
@@ -2758,7 +2765,7 @@ const SPORTS_ACADEMIES: SolutionDoc = {
           "A family and athlete export",
           "Who should have which access",
         ],
-        note: "Plans differ by size only: athletes, branches and staff logins. No VAT charged.",
+        note: "Plans differ by size only: athletes, branches and staff logins. Prices exclude VAT.",
         link: { label: "See pricing", href: "/pricing" },
       },
     },
@@ -2877,7 +2884,7 @@ const CLUBS: SolutionDoc = {
         { label: "See pricing", href: "/pricing", variant: "secondary" },
         { label: "How clubs sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-136"),
+      art: scene("img-175"),
     },
     {
       _type: "painOutcome",
@@ -3111,7 +3118,7 @@ const SWIM_SCHOOLS: SolutionDoc = {
         { label: "See swimming", href: "/sports/swimming", variant: "secondary" },
         { label: "How swim schools sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-206"),
+      art: scene("img-068"),
     },
     {
       _type: "painOutcome",
@@ -3570,7 +3577,7 @@ const GYMS: SolutionDoc = {
         { label: "See pricing", href: "/pricing", variant: "secondary" },
         { label: "How centres sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-024"),
+      art: scene("img-047"),
     },
     {
       _type: "painOutcome",

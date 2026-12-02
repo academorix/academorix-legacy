@@ -127,6 +127,32 @@ export const AuthorisationRow = defineEntity({
     addedBy: publicIdRef("user"),
     addedAt: ts(),
     revokedAt: ts().nullable(),
+    /**
+     * ACA-2769: the guardian who added this person lost their link to the child; off the desk list,
+     * codes refused, photo not served, until a remaining guardian confirms them again.
+     */
+    suspendedAt: ts().nullable(),
+  },
+});
+
+/**
+ * ACA-2769: the last `guardian-linked` seq applied per child and guardian (people's
+ * `athletes.facts_seq`, commit-ordered). An older or equal event is ignored, so a stale "linked"
+ * can't re-link a removed guardian or un-revoke their pickup row; `linked` false is the tombstone
+ * an add-only snapshot (athlete-registered) respects. No athlete foreign key: an "unlinked" that
+ * arrives before the athlete is still recorded.
+ */
+export const GuardianLinkVersionRow = defineEntity({
+  name: "GuardianLinkVersionRow",
+  tableName: "guardian_link_versions",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    ...tenantColumns(),
+    seq: p.bigint("number").nullable(),
+    linked: p.boolean(),
+    updatedAt: ts(),
   },
 });
 
@@ -351,6 +377,26 @@ export const CredentialRow = defineEntity({
 });
 
 /**
+ * A staff member's standing (ACA-1372, flag `safety.staffStanding`): a volunteer, and the day they
+ * turn 18 while that is still ahead (never the date of birth). Written only by `safety.manage`
+ * through `PUT /safety/staff/:staffId/standing`; no row = an adult employee. Read by the vetting
+ * gate (`staffClearance` `canLead`), the session start and the safeguarding case reads.
+ */
+export const StaffStandingRow = defineEntity({
+  name: "StaffStandingRow",
+  tableName: "staff_standing",
+  filters: tenantFilters(),
+  properties: {
+    staffId: publicIdPk("staff").fieldName("staff_id"),
+    ...tenantColumns(),
+    volunteer: p.boolean().default(false),
+    adultOn: p.text().nullable(),
+    updatedBy: publicIdRef("user").nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/**
  * Training hours logged against a credential (ACA-1507, flag `safety.trainingHours`): minutes, a
  * course title, the day and an optional certificate file. Deleted with its credential.
  */
@@ -512,6 +558,7 @@ export const ENTITIES = [
   StaffRow,
   DslRow,
   AuthorisationRow,
+  GuardianLinkVersionRow,
   CodeRow,
   PickupEventRow,
   MarkRow,
@@ -522,6 +569,7 @@ export const ENTITIES = [
   CaseRow,
   CounterRow,
   CredentialRow,
+  StaffStandingRow,
   TrainingRow,
   IncidentRow,
   BroadcastRow,
@@ -536,6 +584,7 @@ export type PickupEventEntity = InferEntity<typeof PickupEventRow>;
 export type Case = InferEntity<typeof CaseRow>;
 export type Credential = InferEntity<typeof CredentialRow>;
 export type Training = InferEntity<typeof TrainingRow>;
+export type StaffStandingEntity = InferEntity<typeof StaffStandingRow>;
 export type Incident = InferEntity<typeof IncidentRow>;
 export type Broadcast = InferEntity<typeof BroadcastRow>;
 export type Recipient = InferEntity<typeof RecipientRow>;

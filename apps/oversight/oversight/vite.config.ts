@@ -8,7 +8,17 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 
 import { isDemoPublicFile } from "./scripts/dist-rules.mjs";
-import { catalogueForMode } from "./scripts/mode-catalogue.mjs";
+import { reachedFiles } from "./scripts/chunk-reach.mjs";
+import {
+  catalogueForMode,
+  isCatalogueFile,
+  isEnglishCatalogueFile,
+} from "./scripts/mode-catalogue.mjs";
+import {
+  catalogueLanguages,
+  oversightStrings,
+  stringsChunkName,
+} from "./src/build/catalogue-strings.plugin.ts";
 
 /*
  * Academorix Oversight: a static SPA. `VITE_OVERSIGHT_MODE=demo` (the default for now) is the beta: it reads
@@ -44,7 +54,7 @@ function modeCatalogue(mode: "demo" | "production"): Plugin {
     name: "academorix:mode-catalogue",
     enforce: "pre",
     transform(code, id) {
-      if (!/[\\/]locales[\\/][^\\/]+[\\/]oversight\.json(\?|$)/.test(id)) return null;
+      if (!isCatalogueFile(id)) return null;
       return {
         code: JSON.stringify(catalogueForMode(JSON.parse(code) as Record<string, string>, mode)),
         map: null,
@@ -79,6 +89,44 @@ function pruneDemoPublicFiles(): Plugin {
       } catch {
         /* no output folder (a build that failed earlier): nothing to prune */
       }
+    },
+  };
+}
+
+/**
+ * Leaves out the chunks and stylesheets nothing in the build refers to. A branch the mode proves dead (the demo's
+ * fixture adapter and the academy-side sample pages in a production build) can leave its dynamic-import target
+ * behind as a chunk no file loads: it is never downloaded, but it counts in the build's total, and the demo's words
+ * and sample data stay in the output folder (`check-no-fixtures --dist` reads the folder). A file is kept when the
+ * page, an entry chunk or a kept chunk holds its file name (an import, the preload list, a worker URL), so a chunk
+ * that any route loads stays, whatever the way it is named.
+ */
+function pruneUnreachableChunks(): Plugin {
+  return {
+    name: "academorix:prune-unreachable-chunks",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const html = bundle["index.html"];
+      // Without the page the roots are unknown: leave everything in rather than guess.
+      if (!html || html.type !== "asset") return;
+      const texts = new Map<string, string>();
+      for (const [key, file] of Object.entries(bundle)) {
+        if (!/\.(?:js|css)$/.test(key)) continue;
+        texts.set(
+          key,
+          file.type === "chunk"
+            ? file.code
+            : typeof file.source === "string"
+              ? file.source
+              : Buffer.from(file.source).toString(),
+        );
+      }
+      const entries = Object.entries(bundle).flatMap(([key, file]) =>
+        file.type === "chunk" && file.isEntry ? [key] : [],
+      );
+      const reached = reachedFiles(texts, entries, [String(html.source)]);
+      for (const key of texts.keys()) if (!reached.has(key)) delete bundle[key];
     },
   };
 }
@@ -129,6 +177,50 @@ function maplibreWorker(): Plugin {
   };
 }
 
+/**
+ * The build's entry (the page and the script it loads). `main.tsx` awaits the client at its top level
+ * (`await loadApi()`), and the client's chunk imports what the first load holds: if the entry's chunk were among those
+ * imports, the client would wait for the entry to finish and the entry for the client, and the app would never paint.
+ * So the entry's chunk is one no other chunk imports.
+ */
+const MAIN = fileURLToPath(new URL("./src/main.tsx", import.meta.url));
+const ENTRY: ReadonlySet<string> = new Set([
+  fileURLToPath(new URL("./index.html", import.meta.url)),
+  MAIN,
+]);
+
+/**
+ * Fails the build when a chunk imports the entry's chunk (ACA-3049): the deadlock `MAIN` describes. Rolldown keeps
+ * the entry un-imported by itself; the `initial` group of the build's code split relies on leaving `main.tsx` out.
+ */
+function entryNeverImported(): Plugin {
+  return {
+    name: "academorix:entry-never-imported",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const entries = new Set(
+        Object.values(bundle).flatMap((file) =>
+          file.type === "chunk" && (file.isEntry || file.moduleIds.includes(MAIN))
+            ? [file.fileName]
+            : [],
+        ),
+      );
+      for (const file of Object.values(bundle)) {
+        if (file.type !== "chunk") continue;
+        const back = [...file.imports, ...file.dynamicImports].filter((name) => entries.has(name));
+        if (back.length > 0)
+          this.error(
+            `${file.fileName} imports the entry chunk ${back.join(", ")}: main.tsx awaits at its top level, so that import would never finish`,
+          );
+      }
+    },
+  };
+}
+
+/** The repository root: the i18n package's catalogues and the workspace packages are read from it. */
+const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
+
 export default defineConfig(({ mode: viteMode }) => {
   // The same variables Vite bakes into `import.meta.env` (files and the process environment).
   const env = { ...loadEnv(viteMode, process.cwd(), "VITE_"), ...process.env };
@@ -137,13 +229,22 @@ export default defineConfig(({ mode: viteMode }) => {
   // Vite reads its `VITE_` variables from the process after this function returns: the id reaches
   // `import.meta.env` (lib/config.ts) the way a variable set by the caller would.
   process.env.VITE_OVERSIGHT_BUILD_ID = buildId;
+  const languages = catalogueLanguages(REPO_ROOT);
   return {
+    // Sentry's optional code left out at build time (its documented tree-shaking flags, ACA-3049): its debug logger
+    // and its tracing. The reporter starts with no tracing and no debug (src/functions/sentry.ts `reporterOptions`).
+    define: { __SENTRY_DEBUG__: "false", __SENTRY_TRACING__: "false" },
     plugins: [
       modeCatalogue(appMode),
+      // The strings in two parts (the core the first screen paints with, the rest each lazy screen waits for):
+      // src/build/catalogue-strings.plugin.ts, functions/strings.function.ts.
+      oversightStrings({ root: REPO_ROOT, mode: appMode, languages }),
       react(),
       tailwindcss(),
       maplibreWorker(),
       buildInfo(buildId, appMode),
+      pruneUnreachableChunks(),
+      entryNeverImported(),
       ...(appMode === "production" ? [pruneDemoPublicFiles()] : []),
     ],
     resolve: {
@@ -166,16 +267,46 @@ export default defineConfig(({ mode: viteMode }) => {
         /\.(png|jpe?g|webp|avif|gif|woff2?)$/i.test(file) ? false : undefined,
       rollupOptions: {
         output: {
-          manualChunks(id) {
-            // MapLibre's shared core: one chunk imported by both the map and its worker. It must
-            // import nothing else, or the worker would load app code.
-            if (id.includes("maplibre-gl/dist/maplibre-gl-shared")) return "maplibre-shared";
-            // The English catalogue (about 530 KB, the words of every screen and the fallback of every
-            // other language) is its own long-lived chunk, as in the console ("catalog-en"): a deploy
-            // that changes no words keeps it cached, and the entry stays small. It is still part of the
-            // first load: nothing can be drawn without the words (`ui.md` 5g.13: no raw key, no shift).
-            if (/[\\/]i18n[\\/]locales[\\/]en[\\/]oversight\.json$/.test(id)) return "catalog-en";
-            return undefined;
+          // A language's strings are `assets/strings-<part>-<language>-<hash>.js`: the bundle budget tells them
+          // from code by that name (packages/academorix/cli/.../oversight-bundle-budget.script.mjs).
+          chunkFileNames: (chunk) =>
+            stringsChunkName(chunk, languages) ?? "assets/[name]-[hash].js",
+          // How the code is cut into files (ACA-3049). Rolldown's own split makes a file for every set of screens
+          // that share a module: 359 files, 117 of them in the first load and 167 under 1 KiB gzip, each compressed
+          // on its own and each repeating its imports. The groups keep that split for what loads on demand and make
+          // the first load one file (`initial` below). Measured on 2 Dec with the Sentry flags above (production build,
+          // check oversight-bundle-budget --report): first load 604 -> 559 KiB gzip, total 2,094 -> 2,031 KiB.
+          codeSplitting: {
+            groups: [
+              // MapLibre's shared core: one chunk imported by both the map and its worker. It must import nothing
+              // else, or the worker would load app code. (MapLibre 6 ships that file empty; the rule stays for a
+              // release that fills it again.)
+              {
+                name: "maplibre-shared",
+                test: (id) => id.includes("maplibre-gl/dist/maplibre-gl-shared"),
+                priority: 3,
+              },
+              // Nothing imports a whole catalogue file any more: the strings load in two parts
+              // (src/build/catalogue-strings.plugin.ts). If one ever does, English's (about 530 KB) is its own
+              // long-lived chunk, "catalog-en", as in the console, and not part of the entry. The rule once
+              // named `i18n/locales/en`, a folder the files had left (they are in `assets/lang/en`), so it
+              // matched nothing; `isEnglishCatalogueFile` is held to the real path by a test.
+              { name: "catalog-en", test: (id) => isEnglishCatalogueFile(id), priority: 2 },
+              // The first load as one file: every module `main.tsx` reaches by static imports (Rolldown's
+              // `$initial` tag). The first visit downloads all of them anyway; one file compresses them together.
+              // Three stay out: the entry, `index.html` and `main.tsx` (it awaits the client at its top level, so its chunk must stay
+              // one nothing imports: `entryNeverImported`), a language's strings (the budget tells them from code
+              // by name) and MapLibre's worker, an entry of its own that the tag also marks (it loads with the map).
+              {
+                name: "initial",
+                tags: ["$initial"],
+                test: (id) =>
+                  !ENTRY.has(id) &&
+                  !id.includes("virtual:oversight-ns/") &&
+                  !id.includes("maplibre-gl-worker"),
+                priority: 1,
+              },
+            ],
           },
         },
       },

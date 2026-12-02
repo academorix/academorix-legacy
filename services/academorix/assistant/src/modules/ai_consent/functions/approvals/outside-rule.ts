@@ -222,9 +222,10 @@ export function outsideStandingOf(i: {
   oauth: McpOAuthStanding | null;
   connectorsOn: boolean;
   grant: { id: string; clientName: string } | null;
-  sessionID: string | null | undefined;
+  /** The caller's session handle (AuthData `sessionRef`, a stable per-session key). */
+  sessionRef: string | null | undefined;
 }): OutsideStanding | null {
-  const session = typeof i.sessionID === "string" && i.sessionID !== "" ? i.sessionID : null;
+  const session = typeof i.sessionRef === "string" && i.sessionRef !== "" ? i.sessionRef : null;
   const askerSession = session === null ? null : sessionKey(session);
   if (i.oauth) {
     const grantId = i.oauth.grantId;
@@ -273,7 +274,8 @@ export const channelButtonHash = (id: string): string => sha256(`channel-button:
 /** The fields of AuthData a press is judged on. */
 export interface PresserFacts {
   method: string;
-  sessionID: string | null;
+  /** The session handle (AuthData `sessionRef`): a stable per-session key, never the row id. */
+  sessionRef: string | null;
   actingFor?: unknown;
   purpose?: string | null;
   readOnly?: boolean;
@@ -288,7 +290,7 @@ export interface PresserFacts {
  */
 export function firstPartyPresser(a: PresserFacts): boolean {
   if (a.method !== "session_cookie" && a.method !== "bearer") return false;
-  if (typeof a.sessionID !== "string" || a.sessionID === "") return false;
+  if (typeof a.sessionRef !== "string" || a.sessionRef === "") return false;
   if (a.actingFor) return false;
   if (a.purpose || a.readOnly) return false;
   if (a.apiKeyId || a.apiKeyAccess) return false;
@@ -378,7 +380,7 @@ export function outsidePressVerdict(
       if (!presser || !firstPartyPresser(presser)) return "source_refused";
       // Never the credential that asked, nor the session the asking message came on (a grant
       // asking over the person's own bearer or cookie session: ACA-2723 D8).
-      const pressing = sessionKey(presser.sessionID ?? "");
+      const pressing = sessionKey(presser.sessionRef ?? "");
       if (pressing === row.requester || pressing === row.askerSession) return "same_credential";
       return "ok";
     }

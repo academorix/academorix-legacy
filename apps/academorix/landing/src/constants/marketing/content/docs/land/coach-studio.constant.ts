@@ -22,7 +22,7 @@ import { pitchSize } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, Cta, PageDoc, StudioLayer, StudioSport } from "../../schema";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 
 /* ------------------------------------------------------------------------------------- shared */
 
@@ -815,7 +815,7 @@ const COACH_STUDIO: PageDoc = {
       body: `Coach Studio is in every plan, from ${FIRST_PLAN} up. Book a demo and we'll draw one of your drills with you, on your sport's own surface.`,
       primary: DEMO,
       secondary: TRIAL,
-      fine: "The trial needs no card. No VAT charged on Academorix prices.",
+      fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
     },
   ],
 };

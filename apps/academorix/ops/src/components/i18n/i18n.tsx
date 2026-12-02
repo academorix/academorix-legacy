@@ -1,16 +1,16 @@
-import {
-  ACADEMORIX_LOCALES,
-  type AcademorixLocale,
-  type AcademorixMessageKey,
-} from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import en from "@academorix/i18n/locales/en.json";
 import { createI18nHooks, I18nProvider } from "@academorix/i18n/react";
+import { markFallbackWeb } from "@academorix/i18n/web/fallback";
 import { createWebSafeStore } from "@academorix/logic/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { type OpsMessageKey, withOpsEnglish, withOpsWords } from "./namespaces";
+
 /*
  * Ops console i18n: the shared catalogs (`ops.*` keys), language per browser. English ships in
- * the entry chunk; the other fourteen languages load on demand.
+ * the entry chunk; the other fourteen languages load on demand. The words ops modules moved into
+ * their own locale namespaces join each catalogue under their old keys (./namespaces.ts, ACA-3070).
  */
 
 const LOCALE_KEY = "academorix.ops.locale";
@@ -32,7 +32,11 @@ export const OPS_LOCALES = [
   "tr",
 ] as const satisfies readonly AcademorixLocale[];
 
-export const { useI18n, useT } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+/**
+ * `useTn` / `<T>`: a key's text as a node, marked `<bdi lang="en" dir="ltr">` when it shows the
+ * approved English a catalogue leaves out (legal and consent texts, `legal-fallback.keys`; ACA-3020).
+ */
+export const { useI18n, useT, useTn, T } = createI18nHooks<OpsMessageKey, AcademorixLocale>();
 
 const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
   ar: () => import("@academorix/i18n/locales/ar.json").then((m) => m.default),
@@ -60,12 +64,16 @@ function saved(): AcademorixLocale {
 
 export function OpsI18n({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<AcademorixLocale>(saved);
-  const [catalogs, setCatalogs] = useState<Record<string, Record<string, string>>>({ en });
+  const [catalogs, setCatalogs] = useState<Record<string, Record<string, string>>>(() => ({
+    en: withOpsEnglish(en),
+  }));
 
   useEffect(() => {
     const load = LOADERS[locale];
     if (!load || catalogs[locale]) return;
-    void load().then((c) => setCatalogs((prev) => ({ ...prev, [locale]: c })));
+    void load()
+      .then((c) => withOpsWords(locale, c))
+      .then((c) => setCatalogs((prev) => ({ ...prev, [locale]: c })));
   }, [locale, catalogs]);
 
   const setLocale = useCallback((l: AcademorixLocale) => {
@@ -81,6 +89,7 @@ export function OpsI18n({ children }: { children: ReactNode }) {
       locale={catalogs[locale] ? locale : "en"}
       locales={ACADEMORIX_LOCALES}
       onLocaleChange={setLocale}
+      renderFallback={markFallbackWeb}
     >
       {children}
     </I18nProvider>

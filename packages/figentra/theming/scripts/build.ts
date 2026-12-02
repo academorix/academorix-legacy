@@ -38,6 +38,6 @@ writeFileSync(
 );
 
 for (const p of presetsFromCss(read("../assets/vendor/heroui/theme-presets.css")))
-  writeFileSync(at(`../src/presets/generated/${p.id}.json`), renderPresetJson(p));
+  writeFileSync(at(`../src/core/presets/generated/${p.id}.json`), renderPresetJson(p));
 
 console.warn("theming: semantic theme css, roles css + presets regenerated");

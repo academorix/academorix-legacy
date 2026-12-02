@@ -6,7 +6,7 @@ Uploads / downloads for the care services through a **private Encore object-stor
 | Endpoint                                    | Method | Path                      | Notes                                                                                                         |
 | ------------------------------------------- | ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `requestUpload`                             | POST   | `/files/uploads`          | type (PDF / JPEG / PNG / HEIC / WebP) + size (≤ 10 MB) checked first; returns a single-use upload URL on our API (15 min)       |
-| `uploadContent`                             | PUT    | `/file-uploads/:token`    | **public by design**: the single-use token from `requestUpload` is the authorisation; bytes must match the declared type + size, and their magic bytes the declared type's family (`content-sniff.ts`, ACA-2218: PDF, picture, voice note; SVG goes through the sanitiser, video parts are not sniffed); writes to the bucket (the bucket has no browser CORS, so clients never PUT to it) |
+| `uploadContent`                             | PUT    | `/file-uploads?t=<token>` | **public by design**: the single-use token from `requestUpload` is the authorisation, in the query, never the path (ACA-2952 trace leak f2); bytes must match the declared type + size, and their magic bytes the declared type's family (`content-sniff.ts`, ACA-2218: PDF, picture, voice note; SVG goes through the sanitiser, video parts are not sniffed); writes to the bucket (the bucket has no browser CORS, so clients never PUT to it) |
 | `completeUpload`                            | PUT    | `/files/:fileId/complete` | uploader only; the object must exist with the declared size; → `scanning` + `file-uploaded`                   |
 | `downloadUrl`                               | GET    | `/files/:fileId/download` | clean files only; uploader, granted readers, or `documents.manage` for document files; signed GET URL (5 min; a message's voice note: its length + 60 s, at most 5 min, `voice-link.ts`); `?variant=256\|1024` signs a derived WebP when one exists |
 | `attachFiles` / `grantReaders` / `fileInfo` | POST   | `/internal/files/*`       | owner services (messaging, documents)                                                                         |
@@ -19,7 +19,7 @@ Uploads / downloads for the care services through a **private Encore object-stor
   (`s3.ts`, SigV4 over fetch, no SDK) to the scan-staging bucket GuardDuty Malware Protection for S3
   protects, chosen by the Encore environment NAME (`SCAN_BUCKET_BY_ENV_NAME` in `scan.ts`):
   `staging` → `academorix-scan-staging` and `prod` → `academorix-scan-prod` (eu-west-1);
-  `staging-aws` → `academorix-scan-staging-aws` and `prod-aws` → `academorix-scan-prod-aws` (me-central-1, the UAE, KS account 393764321955;
+  `staging-aws` → `academorix-scan-staging-aws` and `production-aws` → `academorix-scan-prod-aws` (me-central-1, the UAE, KS account 393764321955;
   regional endpoint `<bucket>.s3.me-central-1.amazonaws.com`, SigV4 signed for the same region). Any other
   name (previews, local, test, a misspelt name) is not configured: files stay `scanning`, never another region. The sweeper reads the copy's
   `GuardDutyMalwareScanStatus` tag: `NO_THREATS_FOUND` ⇒ `clean`, `THREATS_FOUND` ⇒ `infected`,
@@ -71,7 +71,7 @@ Owner setup: the scan-staging buckets `academorix-scan-staging-aws` / `academori
 Malware Protection for S3 (tagging on) on them and on Encore's `care-files` bucket, threat alerts and the scan IAM
 users are code now (`infra/platform`, stack `AcademorixUploadScan-<stage>`, ADR 0044), deployed by CI. The owner
 only creates each scan user's access key and syncs `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` from Infisical
-to the environment itself (`--env staging-aws` / `--env prod-aws`, never `--type production`):
+to the environment itself (`--env staging-aws` / `--env production-aws`, never `--type production`):
 `apps/academorix/docs/src/internal/runbooks/infra-platform.md` §7. The Ireland environments (`staging` / `prod`) keep the manual steps of
 `cbc6fc6270:docs/history/REMAINING-TASKS.md` 18.5. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two

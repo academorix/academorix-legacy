@@ -147,6 +147,14 @@ function everyEndpoint(
         as(a),
       ),
     communityExternalPublications: (a) => community.communityExternalPublications(as(a)),
+    // L3 (ACA-1839): the quick reactions and the crest reaction answer behind the same gate.
+    communityQuickReactions: (a) => community.communityQuickReactions(as(a)),
+    updateCommunityQuickReactions: (a) =>
+      community.updateCommunityQuickReactions(
+        { idempotencyKey: k(), reactions: ["👍", "❤️", "😂"] },
+        as(a),
+      ),
+    communityCrestReaction: (a) => community.communityCrestReaction(as(a)),
   };
 }
 

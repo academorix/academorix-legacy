@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
 import config from "../../../../check.config.json";
-import ar from "../../../../assets/lang/ar.json";
-import en from "../../../../assets/lang/en.json";
 import ru from "../../../../assets/lang/ru.json";
+import { readCatalogue, readParts, partPath } from "../../../../scripts/catalogue-parts.mjs";
 import {
   compareCatalogs,
   duplicateKeys,
@@ -14,6 +14,9 @@ import {
   legalTextKeys,
   usedKeys,
 } from "../check";
+import { parseLegalFallbackKeys } from "../legal-detector";
+
+const pkg = fileURLToPath(new URL("../../../..", import.meta.url));
 
 describe("duplicateKeys", () => {
   it("finds a repeated key that JSON.parse would silently drop", () => {
@@ -27,12 +30,16 @@ describe("duplicateKeys", () => {
   });
 
   it("passes the shipped catalogs", () => {
-    for (const lang of ["en", "ar", "ru"])
+    for (const lang of ["en", "ar", "ru"]) {
       expect(
         duplicateKeys(
           readFileSync(new URL(`../../../../assets/lang/${lang}.json`, import.meta.url), "utf8"),
         ),
       ).toEqual([]);
+      // ... and their parts (locales/<lang>/<part>.json), which are catalogues too.
+      for (const part of Object.keys(readParts(pkg, lang)))
+        expect(duplicateKeys(readFileSync(partPath(pkg, lang, part), "utf8"))).toEqual([]);
+    }
   });
 });
 
@@ -69,7 +76,10 @@ describe("compareCatalogs", () => {
   });
 
   it("keeps the shipped Arabic catalog complete and argument-compatible", () => {
-    const r = compareCatalogs(en, ar, { allowIdentical: config.allowIdentical });
+    // A language is its main file and its parts (scripts/catalogue-parts.mjs).
+    const r = compareCatalogs(readCatalogue(pkg, "en"), readCatalogue(pkg, "ar"), {
+      allowIdentical: config.allowIdentical,
+    });
     expect(r.missing).toEqual([]);
     expect(r.extra).toEqual([]);
     expect(r.argumentMismatch).toEqual([]);
@@ -78,10 +88,18 @@ describe("compareCatalogs", () => {
   });
 
   it("keeps the shipped Russian catalog complete and argument-compatible", () => {
-    const r = compareCatalogs(en, ru, { allowIdentical: config.allowIdentical });
+    const en = readCatalogue(pkg, "en");
+    const r = compareCatalogs(en, readCatalogue(pkg, "ru"), {
+      allowIdentical: config.allowIdentical,
+    });
     // Russian has no native review recorded (CTO ruling of 29 Nov 2026, fail closed): it lacks
     // exactly its legal and consent texts and its hosting texts, which show the approved English.
-    const legal = new Set(legalTextKeys(en, config.legalTexts));
+    // The legal and consent texts are the list's AND legal-fallback.keys' (ACA-2987, main hotfix
+    // #1136: the detector's generated list, without a namespace; a desktop: key is not here).
+    const fallback = parseLegalFallbackKeys(
+      readFileSync(new URL("../../../../legal-fallback.keys", import.meta.url), "utf8"),
+    ).keys.filter((k) => !k.includes(":"));
+    const legal = new Set([...legalTextKeys(en, config.legalTexts), ...fallback]);
     const doha = new RegExp(config.fallbackToEnglish.pattern);
     const hosting = new Set<string>(config.fallbackToEnglish.keys);
     const english = (k: string): boolean => {

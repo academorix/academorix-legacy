@@ -208,7 +208,7 @@ export async function runGuardianImportJob(
 }
 
 export const importGuardians = api(
-  { expose: true, auth: true, method: "POST", path: "/people/guardians/import" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/guardians/import" },
   async (req: ImportGuardiansRequest): Promise<GuardianImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();

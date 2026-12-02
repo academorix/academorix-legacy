@@ -1,14 +1,17 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ai, assistant, config, safety, scheduling, settings } from "~encore/clients";
 
+import { AthleteRow as PeopleAthleteRow } from "../../../../people/src/database/entities/entities";
+import { getOrm as peopleOrm } from "../../../../people/src/database/orm";
 import { oneOff } from "../../../../scheduling/src/__tests__/test-world";
 import {
   careWorld,
   giveFamilyConsent,
   type CareWorld,
 } from "../../../../../care/safety/src/__tests__/test-world";
+import { sealSessionRef } from "../../../../../id/identity/src/modules/identity/actions/session-ref";
 import type { AuthData } from "../../../../../platform/service-kit/auth-data";
 import { authAs, idem } from "../../../../../platform/service-kit/testing";
 import { AssistantOutsideApprovalRow } from "../../database/entities/entities";
@@ -20,6 +23,7 @@ import {
   type McpTransport,
 } from "../../modules/ai_consent/functions/mcp/legacy";
 import { getOrm } from "../../database/orm";
+import { openSupportSession } from "../testing";
 import { ARGUMENT_REFUSED } from "../../modules/ai_consent/functions/security/deputy-rules";
 import {
   OUTSIDE_APPROVAL_CLOSED,
@@ -100,12 +104,15 @@ const setMode = (value: string) =>
   );
 
 /** The outside assistant's connection: the guardian's own session. */
-const asking = (w: CareWorld, sessionID = "sess-mcp"): AuthData => ({ ...w.guardian, sessionID });
+const asking = (w: CareWorld, sessionID = "sess-mcp"): AuthData => ({
+  ...w.guardian,
+  sessionRef: sessionID,
+});
 /** The same person in the console: another first-party session. */
 const consoleOf = (w: CareWorld, sessionID = "sess-console"): AuthData => ({
   ...w.guardian,
   method: "session_cookie",
-  sessionID,
+  sessionRef: sessionID,
 });
 
 const msg = (method: string, params?: Record<string, unknown>) => ({
@@ -254,7 +261,48 @@ async function previewed(w: CareWorld, a: AuthData = asking(w), t: McpTransport 
   return { session, args, ask, token, row: await rowFor(w, token) };
 }
 
+/**
+ * ACA-3114: people's record of the guardian's child. The card names the child from people's family
+ * read (billing-tools.ts `bookingCard`), as in production; the care world registers its athletes in
+ * scheduling's roster and safety's read model only (people holds just the guardian link), so
+ * without this row the card falls back to "Book this session?". Written straight to people's
+ * table (no endpoint takes an athlete id), with the world's own name and team.
+ */
+async function seedPeopleChild(w: CareWorld): Promise<void> {
+  const id = first(w.u10.athletes);
+  await withTenant(await peopleOrm(), { tenantID: w.tenantId }, async (em) => {
+    const have = await em.findOne(
+      PeopleAthleteRow,
+      { id: id as never },
+      { filters: { scope: false } },
+    );
+    if (have) return;
+    const now = new Date();
+    em.create(PeopleAthleteRow, {
+      id: id as never,
+      tenantId: w.tenantId as never,
+      scopeId: toPublicId("scope", fromPublicId("team", w.u10.id)) as never,
+      scopePath: w.u10.path,
+      firstName: "Adam",
+      lastName: "Haddad",
+      dateOfBirth: "2017-03-01",
+      gender: "male",
+      photoUrl: null,
+      status: "active",
+      personId: null,
+      medicalNotes: null,
+      userId: null,
+      payerUserId: null,
+      createdBy: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await em.flush();
+  });
+}
+
 async function openAcademy(w: CareWorld) {
+  await seedPeopleChild(w);
   await giveFamilyConsent(w.guardian);
   // C9: the bookings are for the guardian's child, who has AI consent here.
   await safety.setConsent(
@@ -431,25 +479,19 @@ describe("self-approval (threat SA)", () => {
     ).rejects.toMatchObject({ code: "permission_denied" });
     // A credential that carries no session (an OAuth or connector token).
     await expect(
-      press({ ...consoleOf(A), method: "bearer", sessionID: null }),
+      press({ ...consoleOf(A), method: "bearer", sessionRef: null }),
     ).rejects.toMatchObject({ code: "permission_denied" });
-    // A support session acting for the person.
+    // A support session acting for the person: a real one (support grant + roster operator), so the guard
+    // records the request and the endpoint's own refusal answers; a made-up grant never gets past the
+    // guard (ACA-3085).
+    const session = await openSupportSession(A, consoleOf(A));
+    try {
+      await expect(press(session.acting)).rejects.toMatchObject({ code: "permission_denied" });
+    } finally {
+      await session.end();
+    }
     await expect(
-      press({
-        ...consoleOf(A),
-        actingFor: {
-          operatorUserID: "usr_operator",
-          operatorName: "Support",
-          grantID: "sag_test",
-          grantScope: "academy",
-          sessionID: "ims_test",
-          special: false,
-          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-        },
-      }),
-    ).rejects.toMatchObject({ code: "permission_denied" });
-    await expect(
-      assistant.outsideApprovals({ authData: { ...consoleOf(A), sessionID: null } }),
+      assistant.outsideApprovals({ authData: { ...consoleOf(A), sessionRef: null } }),
     ).rejects.toMatchObject({ code: "permission_denied" });
     expect((await rowById(A, row.id)).state).toBe("pending");
   });
@@ -479,7 +521,7 @@ describe("another person or academy", () => {
     const other: AuthData = {
       ...A.otherGuardian,
       method: "session_cookie",
-      sessionID: "sess-other",
+      sessionRef: "sess-other",
     };
     await expect(
       assistant.outsideApproval({ id: row.id }, { authData: other }),
@@ -502,7 +544,7 @@ describe("another person or academy", () => {
       ...B.guardian,
       userID: A.guardian.userID,
       method: "session_cookie",
-      sessionID: "sess-b",
+      sessionRef: "sess-b",
     };
     expect(
       (await assistant.outsideApprovals({ authData: inB })).approvals.map((x) => x.id),
@@ -699,9 +741,17 @@ describe("the host's elicitation form", () => {
 
 describe("an OAuth grant asks (D2, ACA-2715's write step-up)", () => {
   /** An OAuth access token carries no session (identity's introspection AuthData). */
-  const oauthCaller = (w: CareWorld): AuthData => ({ ...w.guardian, sessionID: null });
+  const oauthCaller = (w: CareWorld): AuthData => ({ ...w.guardian, sessionRef: null });
+  // ACA-3114: an OAuth standing carries the client identity introspected (V2 of the ACA-2746
+  // verify): one without a client id is refused as an app no block list could hold (-32006,
+  // mcp/legacy.ts), so the fixture names a registered client, as identity's introspection does.
   const standing = (writeStepUp: McpOAuthStanding["writeStepUp"]): McpTransport => ({
-    oauth: { grantId: `oag_${"0".repeat(32)}`, clientName: "Claude", writeStepUp },
+    oauth: {
+      grantId: `oag_${"0".repeat(32)}`,
+      clientId: "https://claude.ai/oauth/client.json",
+      clientName: "Claude",
+      writeStepUp,
+    },
   });
 
   it("where the academy marks writes: no host form, and the press in Academorix goes through identity's step-up", async () => {
@@ -726,10 +776,15 @@ describe("an OAuth grant asks (D2, ACA-2715's write step-up)", () => {
     const read = await assistant.outsideApproval({ id: row.id }, { authData: consoleOf(A) });
     expect(read.approval.needsStepUp).toBe(true);
     // identity answers for the grant (this one is no grant of the person's): nothing is approved.
+    // ACA-3114: AuthData carries the session as identity's sealed handle (ACA-2952), and identity
+    // reads a made-up handle such as "sess-console" as no session at all (press-only refusal), so
+    // the press comes from a console session with a real handle; identity then judges the grant.
+    const sealed = sealSessionRef("outside-console-session");
+    if (!sealed) throw new Error("no session handle");
     await expect(
       assistant.approveOutsideApproval(
         { id: row.id, previewHash: await cardHash(A, row.id) },
-        { authData: consoleOf(A) },
+        { authData: consoleOf(A, sealed) },
       ),
     ).rejects.toMatchObject({ code: "not_found" });
     expect((await rowById(A, row.id)).state).toBe("pending");

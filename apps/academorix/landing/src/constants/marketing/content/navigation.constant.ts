@@ -7,11 +7,12 @@
  *
  * Owner rules of 15 Nov: no case studies or webinars, the Help Centre is the separate docs app (an
  * outside link), Oversight is "Beta · by invitation" (the footer's short chip says "Beta"), no
- * figures. Owner review, 16 Nov: System status and Shop carry no Coming chip (both are day one).
+ * figures. Owner review, 16 Nov: System status carries no Coming chip (day one); Shop carries it while
+ * the price book has it Coming (ACA-754, CTO 2 Dec ACA-3144).
  * Left out until their page exists: `/pricing/add-ons`, `/status` (the status host is linked
  * instead), `/sports/other` (its anchor on /sports is linked).
  */
-import { STORE_HOME_HREF } from "../../../functions/apps-store/hosts.mjs";
+import { STORE_HOME_HREF } from "../../../functions/apps-store/hosts.function.mjs";
 import {
   CONSOLE_HOME_HREF,
   DEMO_HREF,
@@ -27,7 +28,8 @@ import {
   PRODUCT_BAR_PAGES,
   type ProductBarPage,
 } from "../../../functions/marketing/product-bar.function";
-import { TRIAL_DAYS_TOKEN } from "../prices/plan-tokens";
+import { isAddOnComing } from "../../../functions/marketing/plan-facts.function";
+import { TRIAL_DAYS_TOKEN } from "../prices/plan-tokens.constant";
 import { COLLECTIONS, HELP_CENTRE_URL, hubHref, itemsOf } from "./collections.constant";
 import { LOCAL_LIBRARY } from "./library";
 import type {
@@ -122,6 +124,8 @@ const MONEY_AND_GROWTH: NavItem[] = [
     href: "/product/shop",
     glyph: "receipt",
     product: "shop",
+    // The price book's status is the one source (ACA-3144): Coming while Shop is not on sale.
+    ...(isAddOnComing("shop") ? { badge: "Coming" } : {}),
   },
 ];
 
@@ -176,7 +180,7 @@ const PLATFORM_AND_SCALE: NavItem[] = [
   },
   // ACA-2608: the store itself (apps.academorix.com). A `store:` link is resolved with the build's
   // store origin and left out wherever the store does not serve (production until the owner opens
-  // it): `lib/apps-store/hosts.mjs` `resolveStoreLink`, `withoutClosedStore` in `./index.ts`.
+  // it): `src/functions/apps-store/hosts.function.mjs` `resolveStoreLink`, `withoutClosedStore` in `./index.ts`.
   {
     title: "Apps store",
     description: "Every app with its price",
@@ -442,7 +446,9 @@ const BASE: NavigationDoc = {
         badge: "Module",
         body: "Draw drills on your sport's own surface, plan the session and share it to the touchline.",
         link: { label: "Explore Studio", href: "/product/coach-studio" },
-        photo: "img-004",
+        // An adult or a place, never a child: the menu is on every page (ACA-3126). A coach with
+        // the cones of a drill; the session behind is far off and unreadable.
+        photo: "img-069",
         seconds: 12,
       },
       foot: [
@@ -487,7 +493,8 @@ const BASE: NavigationDoc = {
         title: "One platform, every role",
         body: "Each person gets their own screens and sees only what their role allows.",
         link: { label: "All solutions", href: "/solutions" },
-        photo: "img-024",
+        // The front desk: one of the roles, an adult (ACA-3126).
+        photo: "img-047",
       },
     },
     {
@@ -520,7 +527,8 @@ const BASE: NavigationDoc = {
         title: "Everything we publish",
         body: "Guides, templates and every release, in plain words.",
         link: { label: "All resources", href: "/resources" },
-        photo: "img-016",
+        // Marketing with a laptop: the person who publishes, an adult (ACA-3126).
+        photo: "img-049",
       },
     },
   ],
@@ -602,17 +610,20 @@ const BASE: NavigationDoc = {
 export const PHONE_FOOTER_MAX = 6;
 
 /**
- * The phone footer (ACA-2360; CTO decision on the owner's "apply all recommendations", 26 Nov):
- * four groups, closed at rest. Scale folds into Product, Sports into Solutions, Trust into Company.
- * Each group shows the links picked here (at most six), then "All <group>" to the More page, which
- * lists every link of the group's desktop columns. Rule for new links: a new page goes into its
- * desktop column, so the More page lists it; it reaches the phone footer only by replacing one of
- * the picks below.
+ * The phone footer (ACA-2360, widened by ACA-2819): one closed group per desktop column that carries
+ * links people must reach from a phone, so Scale, Sports and Trust (Trust centre, Security, Guardian
+ * safety, System status, Legal) are listed beside Product, Solutions, Resources and Company. Each
+ * group shows the links picked here (at most six). A group whose picks do not cover its column ends
+ * with "All <group>" to the More page, which lists every link of the group's desktop column. A link
+ * is listed once on the phone ("Data residency" lives under Scale). Rule for new links: a new page
+ * goes into its desktop column, so the More page lists it; it reaches the phone footer only by
+ * replacing one of the picks below.
  */
 const PHONE_GROUPS: {
   key: NavPhoneGroup["key"];
   heading: string;
-  all: string;
+  /** "All <group>" (words already in the dictionaries); null when the picks already cover the column. */
+  all: string | null;
   /** The desktop columns (English headings) folded into the group. */
   columns: string[];
   /** The hrefs of the links the phone shows, in order; each one is in `columns`. */
@@ -622,27 +633,49 @@ const PHONE_GROUPS: {
     key: "product",
     heading: "Product",
     all: "All product pages",
-    columns: ["Product", "Scale"],
+    columns: ["Product"],
     picks: [
       "/product",
       "/pricing",
-      "/enterprise",
-      "/product/branches",
+      "/product/schedule",
+      "/product/front-desk",
       "/product/apps",
       DOWNLOAD_HREF,
     ],
   },
   {
+    key: "scale",
+    heading: "Scale",
+    all: null,
+    columns: ["Scale"],
+    picks: ["/product/branches", "/enterprise", "/trust/data-residency"],
+  },
+  {
     key: "solutions",
     heading: "Solutions",
     all: "All solutions",
-    columns: ["Solutions", "Sports"],
+    columns: ["Solutions"],
     picks: [
       "/solutions/academy-owners",
       "/solutions/coaches",
       "/solutions/families",
+      "/solutions/athletes",
       "/solutions/sports-academies",
       "/solutions/clubs",
+    ],
+  },
+  {
+    key: "sports",
+    heading: "Sports",
+    // The last pick is the "All sports" page.
+    all: null,
+    columns: ["Sports"],
+    picks: [
+      "/sports/football",
+      "/sports/swimming",
+      "/sports/tennis",
+      "/sports/basketball",
+      "/sports/karate",
       "/sports",
     ],
   },
@@ -662,9 +695,23 @@ const PHONE_GROUPS: {
   {
     key: "company",
     heading: "Company",
-    all: "All company pages",
-    columns: ["Company", "Trust"],
-    picks: ["/about", "/contact", DEMO_HREF, "/trust", "/security", STATUS_URL],
+    all: null,
+    columns: ["Company"],
+    picks: ["/about", "/careers", "/contact", "/press", "/founding", DEMO_HREF],
+  },
+  {
+    key: "trust",
+    heading: "Trust",
+    all: null,
+    columns: ["Trust"],
+    picks: [
+      "/trust",
+      "/security",
+      "/safety",
+      STATUS_URL,
+      "/legal",
+      "/trust/how-academies-are-verified",
+    ],
   },
 ];
 
@@ -692,7 +739,7 @@ export function phoneFooter(footer: NavigationDoc["footer"]): NavPhoneFooter {
       key: g.key,
       heading: g.heading,
       items,
-      all: { title: g.all, href: `/more#${g.key}` },
+      all: g.all ? { title: g.all, href: `/more#${g.key}` } : null,
       more,
     };
   });

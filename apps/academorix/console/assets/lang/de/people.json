@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "Aus der Akademie entfernt",
+      "left": "Akademie verlassen",
+      "deprovisioned": "Zugang von der Organisation entzogen",
+      "account_deleted": "Konto gelöscht"
+    },
+    "tier": {
+      "safeguardingLead": "Diese Rückkehr braucht Ihre Kinderschutzbeauftragte Person",
+      "noSafeguardingLead": "Benennen Sie zuerst unter Einstellungen → Kinderschutz eine Kinderschutzbeauftragte Person",
+      "noSafeguardingLead.action": "Kinderschutz-Einstellungen öffnen"
+    }
+  }
+}

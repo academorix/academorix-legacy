@@ -11,15 +11,15 @@
  "summary": {
   "services": 47,
   "servicesWithClasses": 10,
-  "entities": 450,
-  "fields": 5380,
-  "classed": 1280,
+  "entities": 458,
+  "fields": 5460,
+  "classed": 1338,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 15,
-   "internal": 1173,
-   "personal": 57,
+   "internal": 1227,
+   "personal": 61,
    "special": 29,
    "secret": 6
   }
@@ -351,7 +351,7 @@
   "academorix/people": {
    "file": null,
    "entities": 25,
-   "fields": 354
+   "fields": 361
   },
   "academorix/reports": {
    "file": null,
@@ -510,8 +510,8 @@
   },
   "care/safety": {
    "file": null,
-   "entities": 21,
-   "fields": 238
+   "entities": 23,
+   "fields": 251
   },
   "comms/showcase": {
    "file": "services/comms/showcase/src/database/entities/field-classes.ts",
@@ -964,7 +964,7 @@
   "platform/iam": {
    "file": null,
    "entities": 3,
-   "fields": 30
+   "fields": 32
   },
   "platform/notifications": {
    "file": null,
@@ -1004,6 +1004,41 @@
   "showcase/mediaday": {
    "file": "services/showcase/mediaday/src/database/entities/field-classes.ts",
    "entities": {
+    "AiPortraitAskRow": {
+     "table": "ai_portrait_asks",
+     "fields": {
+      "askedAt": "internal",
+      "askedBy": "internal",
+      "athleteId": "personal",
+      "id": "internal",
+      "setId": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LookVersionRow": {
+     "table": "look_versions",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "crestCheck": "internal",
+      "crestFileId": "internal",
+      "id": "internal",
+      "minAge": "internal",
+      "pose": "internal",
+      "shirtCheck": "internal",
+      "shirtFileId": "internal",
+      "status": "internal",
+      "studioLook": "internal",
+      "tenantId": "internal",
+      "tracksuitCheck": "internal",
+      "tracksuitFileId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "PortraitEventRow": {
      "table": "portrait_events",
      "fields": {
@@ -1037,8 +1072,73 @@
       "requestedBy": "internal",
       "resultFileId": "personal",
       "retryAfter": "internal",
+      "setId": "internal",
       "startedAt": "internal",
       "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ProcessingAcceptanceRow": {
+     "table": "processing_acceptances",
+     "fields": {
+      "acceptedAt": "internal",
+      "acceptedBy": "internal",
+      "id": "internal",
+      "region": "internal",
+      "tenantId": "internal",
+      "textVersion": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ReferencePhotoRow": {
+     "table": "reference_photos",
+     "fields": {
+      "addedAt": "internal",
+      "addedBy": "internal",
+      "athleteId": "personal",
+      "fileId": "personal",
+      "id": "internal",
+      "removedAt": "internal",
+      "source": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SetMemberRow": {
+     "table": "set_members",
+     "fields": {
+      "athleteId": "personal",
+      "createdAt": "internal",
+      "id": "internal",
+      "included": "internal",
+      "jobId": "internal",
+      "leftOutReason": "internal",
+      "setId": "internal",
+      "tenantId": "internal",
+      "tries": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TeamSetRow": {
+     "table": "team_sets",
+     "fields": {
+      "createdAt": "internal",
+      "finishedAt": "internal",
+      "id": "internal",
+      "lookVersionId": "internal",
+      "pose": "internal",
+      "sentAt": "internal",
+      "startedAt": "internal",
+      "startedBy": "internal",
+      "status": "internal",
+      "teamId": "internal",
       "tenantId": "internal",
       "updatedAt": "internal",
       "version": "internal"

@@ -8,6 +8,9 @@
  * someone while the item is open, or to see the open request; it never links to Users and roles.
  * ACA-2886: lead and deputy requests wait side by side; a finished row names its holders and offers
  * Change, never as the accent action.
+ * ACA-3101 (CTO ruling 2 Dec): branch leads only (the server's `academyWide: false` on a done item)
+ * show the row as a to-do that is not required to go live, linking to the DSL rota; a root lead is
+ * fully done (no to-do); no lead stays a go-live blocker.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -21,10 +24,12 @@ import type {
 import type { AgreementKind, RequirementKey } from "@academorix/domain";
 
 import {
+  academyWideTodo,
   acceptInput,
   actionOf,
   agreementState,
   centreRows,
+  DSL_ROTA_HREF,
   deepLinkTarget,
   documentFor,
   documentHref,
@@ -537,5 +542,77 @@ describe("layout: groups, the segment and one primary", () => {
     assert.equal(documentHref("https://academorix.com/x", site), "https://academorix.com/x");
     assert.equal(documentHref("//evil.example/x", site), null);
     assert.equal(documentHref("javascript:alert(1)", site), null);
+  });
+});
+
+describe("the academy-wide safeguarding lead (ACA-3101, CTO ruling 2 Dec)", () => {
+  const leadItem = (
+    status: GoLiveRequirementItem["status"],
+    leadCount: number | null,
+    academyWide: boolean,
+  ): GoLiveRequirementItem => ({
+    ...item("safeguarding_lead", status),
+    detail: { kind: "safeguarding_lead", leadCount, academyWide },
+  });
+  const withLead = (i: GoLiveRequirementItem) => {
+    const p = page();
+    return { ...p, items: [...p.items.filter((x) => x.key !== "safeguarding_lead"), i] };
+  };
+  const leadRow = (i: GoLiveRequirementItem, l: LeadFacts | null = null) => {
+    const r = centreRows(withLead(i), l).find((x) => x.key === "safeguarding_lead");
+    if (!r) throw new Error("no safeguarding lead row");
+    return r;
+  };
+  const can: LeadFacts = { canNominate: true, open: [], current: { lead: null, deputy: null } };
+
+  it("branch leads only: a to-do, not required to go live, linking to the DSL rota", () => {
+    const i = leadItem("done", 2, false);
+    assert.equal(academyWideTodo(i), true);
+    for (const l of [null, can]) {
+      const r = leadRow(i, l);
+      assert.equal(r.academyWideTodo, true);
+      assert.equal(r.state, "todo");
+      assert.equal(r.gates, false);
+      assert.deepEqual(r.action, { kind: "link", to: DSL_ROTA_HREF });
+    }
+    assert.equal(DSL_ROTA_HREF, "/health/pickup");
+    // Not a blocker: the summary's "to go live" list never names it.
+    assert.ok(!summaryOf(centreRows(withLead(i))).goLiveLeft.includes("safeguarding_lead"));
+  });
+
+  it("branch leads only, a request to be the lead waiting: the request stays reachable", () => {
+    const waiting: LeadFacts = {
+      ...can,
+      open: [
+        { nomineeName: "Reem Haddad", expiresAt: "2026-12-07T10:00:00.000Z", position: "lead" },
+      ],
+    };
+    const r = leadRow(leadItem("done", 1, false), waiting);
+    assert.deepEqual(r.action, { kind: "name", pending: true, change: false });
+    assert.equal(r.gates, false);
+  });
+
+  it("a root lead: fully done, no to-do", () => {
+    const i = leadItem("done", 3, true);
+    assert.equal(academyWideTodo(i), false);
+    const r = leadRow(i, can);
+    assert.equal(r.academyWideTodo, false);
+    assert.equal(r.state, "done");
+    assert.equal(r.gates, true);
+    assert.deepEqual(r.action, { kind: "name", pending: false, change: true });
+  });
+
+  it("no lead: still a go-live blocker (never the to-do)", () => {
+    const i = leadItem("todo", 0, false);
+    assert.equal(academyWideTodo(i), false);
+    const r = leadRow(i);
+    assert.equal(r.academyWideTodo, false);
+    assert.equal(r.gates, true);
+    assert.ok(summaryOf(centreRows(withLead(i))).goLiveLeft.includes("safeguarding_lead"));
+  });
+
+  it("only the safeguarding lead row is ever the to-do", () => {
+    for (const r of centreRows(withLead(leadItem("done", 1, false))))
+      assert.equal(r.academyWideTodo, r.key === "safeguarding_lead");
   });
 });

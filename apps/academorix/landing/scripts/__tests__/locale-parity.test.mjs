@@ -14,9 +14,11 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 import { activeDebt } from "../../../../../packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs";
 
 const C = "../../src/constants/marketing/content";
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
 const { LOCAL_LIBRARY } = await import(`${C}/library/index.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const LOCALES = {
   ar: await import(`${C}/ar/index.ts`),
   ru: await import(`${C}/ru/index.ts`),

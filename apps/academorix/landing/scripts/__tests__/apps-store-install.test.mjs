@@ -14,7 +14,7 @@ import { describe, it } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
-const { storeInstallHref } = await import("../../src/functions/apps-store/install.ts");
+const { storeInstallHref } = await import("../../src/functions/apps-store/install.function.ts");
 const {
   addOnStatus,
   addOnKey,
@@ -23,7 +23,7 @@ const {
   pricedOn,
   storeAddOnConfig,
   storeShelves,
-} = await import("../../src/constants/marketing/content/apps-store.ts");
+} = await import("../../src/constants/marketing/content/apps-store.constant.ts");
 const { ADDON_OF, ADDON_SLUGS, addOnChipKey } =
   await import("../../src/constants/marketing/content/docs/land/addons-prices.constant.ts");
 const {
@@ -43,8 +43,10 @@ const { ADD_ONS } =
   await import("../../../../../packages/academorix/domain/src/core/billing/pricing-catalogue.ts");
 const { ACADEMY_PLAN_IDS } =
   await import("../../../../../packages/academorix/domain/src/core/billing/academy-plans.ts");
-const { STORE_APP_SOURCES } = await import("../../src/functions/apps-store/catalogue-source.ts");
-const { APPS_STORE_IN_PRODUCTION } = await import("../../src/functions/apps-store/hosts.mjs");
+const { STORE_APP_SOURCES } =
+  await import("../../src/functions/apps-store/catalogue-source.function.ts");
+const { APPS_STORE_IN_PRODUCTION } =
+  await import("../../src/functions/apps-store/hosts.function.mjs");
 
 const IDS = Object.keys(ADD_ONS);
 const ENVS = ["development", "staging", "production"];
@@ -65,7 +67,8 @@ describe("the Install link carries the app id only", () => {
       assert.equal(url.hash, "", id);
       assert.equal(url.pathname, `/apps/${addOnKey(id)}`, id);
       assert.equal(addOnOfStoreAppId(url.pathname.split("/")[2]), id);
-      assert.doesNotMatch(href, /tenant|price|plan|perm|amount|ten_/i, id);
+      // `plan(?!ner)`: the Planner is an app of its own (ACA-1334), so its id may say "planner".
+      assert.doesNotMatch(href, /tenant|price|plan(?!ner)|perm|amount|ten_/i, id);
     }
   });
 

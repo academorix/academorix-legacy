@@ -1,6 +1,7 @@
 import {
   isShortenableTarget,
   scanDay,
+  shortTargetCarriesSecret,
   shortLinkStatus,
   withUtm,
   type ShortLinkStatus,
@@ -121,7 +122,7 @@ async function linkRow(em: EntityManager, linkId: string): Promise<LinkSqlRow | 
 
 /** `GET /marketing/short-links` — the academy's short links, newest first. */
 export const shortLinks = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/short-links" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/short-links" },
   async (): Promise<{ items: ShortLinkWire[] }> =>
     guard(async () => {
       const a = me();
@@ -151,16 +152,19 @@ interface CreateShortLinkRequest extends Idem {
 
 /** `POST /marketing/short-links` — make a signed short link (idempotent on the key). */
 export const createShortLink = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/short-links" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/short-links" },
   async (req: CreateShortLinkRequest): Promise<ShortLinkWire> =>
     guard(async () => {
       const a = me();
       await gate.requireModule("marketing", a.tenantID);
       manage(a);
-      if (!isShortenableTarget(req.targetUrl))
+      // Trace leak f2 (the CTO's short-link policy): a marketing code rides the URL path because it is
+      // a NAME — it opens a public page and grants nothing. A target that carries a secret (a token,
+      // a code, a fragment, a pay or invite page) would make it a capability: refused.
+      if (!isShortenableTarget(req.targetUrl) || shortTargetCarriesSecret(req.targetUrl))
         throw coded.invalidArgument(
           "marketing_link_to_http_or_https_page",
-          "Link to an http or https page",
+          "Link to a public http or https page (no sign-in, payment or invite links)",
         );
       let target: string;
       try {
@@ -234,7 +238,13 @@ export const createShortLink = api(
 
 /** `PUT /marketing/short-links/:linkId/revoke` — stop a link resolving; a repeat is a no-op. */
 export const revokeShortLink = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/short-links/:linkId/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/short-links/:linkId/revoke",
+  },
   async (req: { linkId: string } & Idem): Promise<ShortLinkWire> =>
     guard(async () => {
       const a = me();
@@ -275,7 +285,13 @@ export const revokeShortLink = api(
 
 /** `GET /marketing/short-links/:linkId/scans` — scans per UTC day, oldest first. */
 export const shortLinkScans = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/short-links/:linkId/scans" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/short-links/:linkId/scans",
+  },
   async (req: {
     linkId: string;
     days?: Query<number>;
@@ -366,12 +382,14 @@ export function shortLinkHttpStatus(r: ResolveResult): 302 | 404 | 410 {
 
 /**
  * `GET /public/marketing/l/:code` — PUBLIC (no sign-in by design): a scanned or clicked short
- * link. 302 to the target when active; 410 when expired, revoked or the academy has the
+ * link. The code is a NAME, not a credential (trace leak f2, policy `tokenPaths.reviewed`): it
+ * only redirects to a public page (`createShortLink` refuses a target that carries a secret) and
+ * grants no data or session; the answer is a bare 302 (no body, no cookie) or the gone text. 302 to the target when active; 410 when expired, revoked or the academy has the
  * `marketing` module off; 404 otherwise. Never
  * cached, so revocation and scan counts take effect at once. Rate-limited per IP.
  */
 export const resolveShortLink = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/public/marketing/l/:code" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/public/marketing/l/:code" },
   (req, res) => serveShortLink(req, res),
 );
 
@@ -380,7 +398,7 @@ export const resolveShortLink = api.raw(
  * `/public/marketing/l/` address keeps working for QR codes already printed.
  */
 export const resolveShortLinkGo = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/go/l/:code" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/go/l/:code" },
   (req, res) => serveShortLink(req, res),
 );
 

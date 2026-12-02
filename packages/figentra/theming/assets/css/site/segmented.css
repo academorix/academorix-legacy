@@ -2,7 +2,7 @@
    each part a radio with its icon beside its word (the visitor's Light / Dark / System switch).
    `.st-seg-m` is the phone menu's full-width row, every part in equal width with its label wrapping,
    never cut. The chosen part reads by fill AND weight, never colour alone; pressed is the chosen
-   fill under the finger and no part scales (apps/academorix/docs/src/internal/standards/ui.md States). Tokens only. The site's
+   fill under the finger and no part scales (the UI standard States). Tokens only. The site's
    styles/v3 imports this sheet in place (`@import "@academorix/theming/site/segmented.css";`) and
    its scripts/build-css.mjs inlines it; the hover look is `segmented-hover.css`, imported where the
    site's hover rules stand. Shared state lists (focus, more contrast, forced colours) stay in the
@@ -34,7 +34,7 @@
   width: 14px;
   height: 14px;
 }
-/* pressed: the chosen fill under the finger; a control never scales (ui.md States) */
+/* pressed: the chosen fill under the finger; a control never scales (the UI standard States) */
 .ax .st-seg > button:active {
   background: var(--default);
 }

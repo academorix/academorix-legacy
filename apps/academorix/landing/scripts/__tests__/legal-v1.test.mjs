@@ -48,15 +48,15 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 import { COMPANY_NAME, UNREGISTERED_NAME } from "../company-name-rule.mjs";
 import { docLines, md, mdContents, mdLines, toc } from "../legal-v1-lines.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const C = "../../src/constants/marketing/content";
 const { render, check, srcOf, OUT_EN, OUT_AR, SLUGS, VERSIONS, CURRENT, ARCHIVED } =
   await import("../../../../../packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs");
 const { LEGAL_DOCUMENTS, LEGAL_VERSION, documentsInForce } =
   await import("../../../../../packages/academorix/domain/src/core/platform/requirements.ts");
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
-const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.ts`);
-const { toDictionary } = await import(`${C}/dictionaries.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
+const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.constant.ts`);
+const { toDictionary } = await import(`${C}/dictionaries.constant.ts`);
 const { AR, arabicDoc } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { LEGAL_V1_STRINGS } = await import(`${C}/ar/legal-v1.generated.ts`);
@@ -96,7 +96,7 @@ test("v1.0 renders, in English and Arabic, to the exact modules production serve
 test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary copy)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "legal-v1-"));
   try {
-    mkdirSync(join(dir, "tools/scripts"), { recursive: true });
+    mkdirSync(join(dir, "packages/academorix/cli/src/core/scripts/gen"), { recursive: true });
     copyFileSync(
       resolve(ROOT, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"),
       join(dir, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"),
@@ -160,7 +160,16 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
   }
 });
 
-test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-checks.yml on train/**)", () => {
+/*
+ * Where the check runs on a train. The repository holds the step (`full-checks.sh static_checks`, its
+ * `legal:check` line); the train gate that runs it is the build box's (gates-fast, outside this
+ * repository), not a GitHub workflow. GitHub is for deploying and distribution only (owner, 1 Dec
+ * 2026, FIG-88, CI trim t5: `.github/workflows/full-checks.yml` runs by hand only, see
+ * apps/academorix/docs/src/internal/runbooks/ci.md §0), and lanes never change gate files. So this
+ * test no longer asserts a `.github` trigger (CTO ruling of 2 Dec 2026, ACA-3144); the box gate's
+ * own line is owned by the train gate.
+ */
+test("the full checks run the legal check (full-checks.sh static, gen legal --check; the box train gate runs it)", () => {
   const sh = readFileSync(
     resolve(ROOT, "packages/academorix/cli/src/core/scripts/ci/full-checks.sh"),
     "utf8",
@@ -170,17 +179,11 @@ test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-
   // Through `pnpm academorix gen legal --check`, which is exactly `node packages/academorix/cli/bin/academorix.mjs gen legal --check`.
   assert.match(body, /^\s*run "legal:check" pnpm academorix gen legal --check$/m);
   const { scripts } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
-  assert.equal(
-    scripts["legal:check"],
-    "node packages/academorix/cli/bin/academorix.mjs gen legal --check",
-  );
-  assert.equal(scripts["legal:gen"], "node packages/academorix/cli/bin/academorix.mjs gen legal");
-  const yml = readFileSync(resolve(ROOT, ".github/workflows/full-checks.yml"), "utf8");
-  assert.match(yml, /branches: \[[^\]]*"train\/\*\*"[^\]]*\]/);
-  assert.match(
-    yml,
-    /run: node packages\/academorix\/cli\/bin\/academorix\.mjs ci full-checks static$/m,
-  );
+  // `pnpm academorix` is the root script that runs the CLI, so the line above is exactly
+  // `node packages/academorix/cli/bin/academorix.mjs gen legal --check` (the old `legal:check` and
+  // `legal:gen` root scripts were folded into it).
+  assert.equal(scripts.academorix, "node packages/academorix/cli/bin/academorix.mjs");
+  // No `.github` assertion (see above): which machine runs the step is the box gate's concern.
 });
 
 test("v1.0.2 is current: the version the domain records and the site serves", () => {
@@ -501,7 +504,7 @@ test("no page serves v1.0 text once v1.0.1, and every later version, corrects th
  * carries a Draft badge. Both index documents are checked (`docs/pages.ts` and the landing's `docs/land/library.ts`), plus the
  * one the snapshot serves, in English, Arabic and Russian.
  */
-const { CORE_PAGES } = await import(`${C}/docs/pages.ts`);
+const { CORE_PAGES } = await import(`${C}/docs/pages.constant.ts`);
 const { LAND_DOCS } = await import(`${C}/docs/land/index.ts`);
 
 const INDEXES = {
@@ -509,7 +512,7 @@ const INDEXES = {
   "docs/land/library.ts": LAND_DOCS.find((d) => d._type === "page" && d.slug === "legal"),
   served: LOCAL_DOCS.page.find((d) => d.slug === "legal"),
 };
-const { legalWordsOf } = await import(`${C}/legal-text.ts`);
+const { legalWordsOf } = await import(`${C}/legal-text.constant.ts`);
 const INDEX_LOCALES = {
   en: { of: (d) => ({ value: d, missing: [] }) },
   ar: { of: (d) => arabicDoc(d) },

@@ -54,8 +54,9 @@ import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "../functions
 import {
   dequeueScan,
   enqueueScan,
-  SCANNING_UNAVAILABLE_MESSAGE,
-  scanAvailable,
+  assertCareUploadsOpen,
+  careUploadsOpen,
+  careUploadsRefused,
 } from "./scan.action";
 import {
   isSanitizedSvg,
@@ -576,10 +577,10 @@ export const requestUpload = api(
           "files_invalid_argument",
           "The share image must be a picture (JPEG, PNG, WebP or HEIC)",
         );
-      // No scanner in this environment (ACA-2192): refuse before any row, link or object exists;
-      // an upload stored here would sit in `scanning` forever and never be served.
-      if (!scanAvailable())
-        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+      // No scanner in this environment (ACA-2192), or care-files writes refused by the flag
+      // (ACA-3142): refuse before any row, link or object exists; an upload stored here would sit
+      // in `scanning` forever and never be served.
+      await assertCareUploadsOpen();
       // The stored outcome carries no link (a replay would hand back an expired one): the upload
       // URL is signed after the helper returns, for the caller who is asking.
       const out = await idempotent(
@@ -712,15 +713,18 @@ export const completeUpload = api(
         mime: string;
         sizeBytes: number;
       } | null;
+      // The care-files write gate (ACA-3142), read before the transaction (it may ask config).
+      const writesOpen = await careUploadsOpen();
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
         if (!f || f.uploadedBy !== a.userID)
           throw coded.notFound("files_file_not_found", "file not found");
         if (f.status !== "pending") return fileWire(f);
-        // A link issued before the scanner went away (ACA-2192): nothing is kept to sit unscanned.
-        // The pending row goes too (ACA-2224), or it would count against storage for good; it is
-        // removed in this transaction and the refusal is thrown after it commits.
-        if (!scanAvailable()) {
+        // A link issued before the scanner went away (ACA-2192), or before the care-files flag
+        // went on (ACA-3142): nothing is kept to sit unscanned. The pending row goes too
+        // (ACA-2224), or it would count against storage for good; it is removed in this
+        // transaction and the refusal is thrown after it commits.
+        if (!writesOpen) {
           refusedKey = f.objectKey;
           await em.nativeDelete(FileRow, { id: f.id });
           return null;
@@ -803,7 +807,7 @@ export const completeUpload = api(
       });
       if (refusedKey !== null) {
         await careFiles.remove(refusedKey).catch(() => undefined);
-        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+        throw careUploadsRefused();
       }
       // ACA-683 #8d: compared with the academy's staff photos on the stored bytes, which can no
       // longer change (the row left `pending`, so no upload link stores into it again). Refused:
@@ -1413,11 +1417,11 @@ export const storeGenerated = api(
   }): Promise<{ file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
-      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
-      // generated file takes the scan queue too, so refuse first (before the kind check), before any object or row exists. It
+      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192), or
+      // care-files writes refused by the flag (ACA-3142): a generated file takes the scan queue
+      // too, so refuse first (before the kind check), before any object or row exists. It
       // would sit in `scanning` forever, never served; the owning service shows its own failure.
-      if (!scanAvailable())
-        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+      await assertCareUploadsOpen();
       assertGeneratedKind(req.purpose, req.mime);
       return storeGeneratedBytes(a, req, Buffer.from(req.base64, "base64"));
     }),
@@ -1442,8 +1446,8 @@ async function storeGeneratedBytes(
   // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
   // generated file takes the scan queue too, so refuse before any object or row exists. It
   // would sit in `scanning` forever, never served; the owning service shows its own failure.
-  if (!scanAvailable())
-    throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+  // The care-files flag (ACA-3142) refuses here too.
+  await assertCareUploadsOpen();
   const isExport = req.purpose === EXPORT_PURPOSE;
   const unattached = req.purpose === "brand_logo";
   const max = isExport

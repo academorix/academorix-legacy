@@ -222,7 +222,13 @@ export async function applyEmailEvent(e: {
 
 /** `POST /notifications/webhooks/resend` — PUBLIC (Resend → us): Svix-signed; 401 otherwise. */
 export const resendWebhook = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/notifications/webhooks/resend" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/notifications/webhooks/resend",
+  },
   async (req, resp) => {
     let result: WebhookResult;
     try {

@@ -50,10 +50,11 @@ const {
   hubTile,
   inDrawOrder,
   partnerComing,
-} = await import("../../src/functions/apps-store/hub.ts");
+} = await import("../../src/functions/apps-store/hub.function.ts");
 const { buildStoreCatalogue, storePageApps } =
-  await import("../../src/functions/apps-store/catalogue.ts");
-const { slugOfAddOn } = await import("../../src/constants/marketing/content/apps-store.ts");
+  await import("../../src/functions/apps-store/catalogue.function.ts");
+const { slugOfAddOn } =
+  await import("../../src/constants/marketing/content/apps-store.constant.ts");
 const { addOnChipKey } =
   await import("../../src/constants/marketing/content/docs/land/addons-prices.constant.ts");
 const { PROVIDER_MARKS } = await import("../../src/components/land/kit/provider-marks.ts");
@@ -106,7 +107,7 @@ describe("integrations hub: every connection of the catalogue, once", () => {
     assert.deepEqual(Object.keys(HUB_APPS).sort(), [...HUB_APP_KEYS].sort());
   });
 
-  it("draws all 18 connections, in the directory's order, and counts them", () => {
+  it("draws all 19 connections, in the directory's order, and counts them", () => {
     const all = hubConnections(dev);
     assert.equal(all.length, 19);
     assert.deepEqual(
@@ -131,6 +132,7 @@ describe("integrations hub: every connection of the catalogue, once", () => {
       "odoo",
       "xero",
       "quickbooks",
+      "xbotgo",
       "resend",
       "uae-pass",
       "tawk-to",
@@ -234,7 +236,7 @@ describe("integrations hub: status from the one source", () => {
   });
 
   it("writes no status of its own", () => {
-    const src = read("src/functions/apps-store/hub.ts");
+    const src = read("src/functions/apps-store/hub.function.ts");
     assert.doesNotMatch(src, /status:\s*"(live|coming)"/);
     const view = read("src/components/land/sections/integrations/hub.tsx");
     assert.doesNotMatch(view, /status[=:]\s*"(live|coming)"/);

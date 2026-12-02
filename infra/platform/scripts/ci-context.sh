@@ -16,6 +16,10 @@
 #   status.run / .slack, ciCache.run   the same secret check for their secrets
 #   alerts.betterStack     the owner filled the Better Stack CloudWatch endpoint (the alerts topic
 #                          then sends to Better Stack instead of the alert email, ACA-8)
+#   logs.betterStack.<stage>.secret|endpoint|groups|levels   SSM /academorix/infra/<stage>/logs-betterstack/<name>
+#                          (owner-set config, no secret value: the token's Secrets Manager NAME, the Better
+#                          Stack source's Firehose endpoint, the Encore log groups, the levels). Passed only
+#                          when set; all of secret, endpoint and groups present turns the forwarding stack on (ACA-2954)
 #   registry.rule          the Docker Hub credential is filled (the pull-through rule is created)
 #   registry.ready         … AND the owner set SSM /academorix/infra/registry-verified to "true" after
 #                          pulling one image through the cache (runbook §4): the apps switch to it
@@ -64,6 +68,10 @@ for stage in staging production; do
   if [ "$access" != "true" ]; then run=false; fi
   if [ "$stage" = staging ] && [ "${OPS_APPS_STAGING:-false}" != "true" ]; then run=false; fi
   ctx "ops.$stage.run=$run"
+  for part in secret endpoint groups levels; do
+    v="$(param "/academorix/infra/$stage/logs-betterstack/$part")"
+    if [ -n "$v" ]; then ctx "logs.betterStack.$stage.$part=$v"; fi
+  done
 done
 
 read -r -a status_secrets <<<"$(names "m.ownerFilledSecrets('production').status.join(' ')")"

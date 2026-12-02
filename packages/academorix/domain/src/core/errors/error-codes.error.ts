@@ -2,7 +2,8 @@
  * Stable machine-readable error codes. A 4xx from the API keeps Encore's coarse code (`not_found`,
  * `invalid_argument` …) and the human message, and adds one of these in
  * `details.fields[{ field: "code", message: <code> }]`, so a client can translate it
- * (`error.code.<code>` in the i18n catalogue) whatever the English wording. Codes are
+ * (`error.code.<code>` in the i18n catalogue, or in this package's public `errors` namespace,
+ * src/modules/errors/errors.locale.ts, ACA-3070) whatever the English wording. Codes are
  * snake_case, never renamed, and added here before a service throws them (`services/platform/service-kit/errors.ts`).
  *
  * Changes (every rename of a code is recorded here, newest first):
@@ -86,6 +87,9 @@ export const ERROR_CODES = [
   "audit_ai_activity_off",
   // the boards opened from sample matches, read back for the operator sample purge (sample-links.ts)
   "audit_at_most_matches_per_call",
+  // the safeguarding lead's readmission view (ACA-2769 k2, services/platform/audit/src/modules/audit/actions/readmissions.ts)
+  "audit_readmissions_safeguarding_lead_only",
+  "audit_readmission_not_found",
   // webhooks
   "webhook_endpoint_not_found",
   "webhook_delivery_not_found",

@@ -74,8 +74,8 @@ const LITERAL = `retryPolicy: { minBackoff: "${ACCOUNT_ERASED_RETRY.minBackoff}"
 describe("account-erased subscriptions (ACA-2557)", () => {
   const found = subscriptions();
 
-  it("are exactly the listed seventeen", () => {
-    expect(ACCOUNT_ERASED_SUBSCRIPTIONS).toHaveLength(17);
+  it("are exactly the listed twenty-two", () => {
+    expect(ACCOUNT_ERASED_SUBSCRIPTIONS).toHaveLength(22);
     expect(found.map((s) => s.name).sort()).toEqual([...ACCOUNT_ERASED_SUBSCRIPTIONS].sort());
   });
 

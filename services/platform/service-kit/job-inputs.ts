@@ -2,6 +2,8 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 import type { StructKeyspace } from "encore.dev/storage/cache";
 
+import { slimAuthData } from "@academorix/backend-kit/auth-data";
+
 import type { AuthData } from "./auth-data";
 import type { JobInputKey, JobInputRecord, JobInputStore } from "./queued-jobs";
 
@@ -49,7 +51,10 @@ interface Row {
 }
 
 function toRecord(r: Row): JobInputRecord {
-  const actor = typeof r.actor === "string" ? (JSON.parse(r.actor) as AuthData) : r.actor;
+  const stored = typeof r.actor === "string" ? (JSON.parse(r.actor) as AuthData) : r.actor;
+  // Ids only (ACA-2952): an actor stored by the release before the slim (kept up to
+  // JOB_INPUT_KEEP_HOURS) may still carry the name or the session row id; it never runs with them.
+  const actor = stored ? slimAuthData(stored) : stored;
   return {
     op: r.op,
     body: r.body,
@@ -119,7 +124,8 @@ export function durableJobInputs(o: {
       if (rows[0]) return toRecord(rows[0]);
       if (!o.legacy) return undefined;
       try {
-        return await o.legacy.get(key);
+        const old = await o.legacy.get(key);
+        return old?.actor ? { ...old, actor: slimAuthData(old.actor) } : old;
       } catch {
         return undefined; // the fallback is best effort; the database is the source of truth
       }

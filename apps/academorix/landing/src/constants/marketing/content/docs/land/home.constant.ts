@@ -39,7 +39,10 @@ import type {
   Section,
 } from "../../schema";
 import { SPORTS_FAQ_ANSWER } from "../../sport-counts.constant";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
+import { AI_PROCESSING } from "../../ai-processing.constant";
+
+const AI_EN = AI_PROCESSING.en;
 
 /** The console's host, as the boards draw it. */
 const URL = "console.academorix.com";
@@ -407,15 +410,16 @@ const CARD_LABELS: PlayerCardLabels = {
 /**
  * The cast of the player cards (the Player Card Lab's ten athletes, one per sport; fictional, first
  * names only). The overall, the tier, the stat names and the time format come from the sport
- * registry; these are the values a coach entered. A photo is used with the guardian's consent,
- * otherwise the athlete's own drawn character in the same pose (`/cast`).
+ * registry; these are the values a coach entered. Each athlete is their drawn 3D character
+ * (`/cast/char-*`), never a realistic photo of a child (ACA-2814): one character per name on the
+ * shelf. The cast has eight characters for ten cards, so Adam and Sofia carry none and their cards
+ * show the sport's pictogram instead of another athlete's face.
  */
 const CAST = {
   zayd: {
     key: "zayd",
     sport: "football",
     name: "Zayd",
-    photo: "photo-zayd",
     character: "char-zayd",
     sub: "against U10 · midfield",
     tag: "MID",
@@ -445,7 +449,6 @@ const CAST = {
     key: "noura",
     sport: "basketball",
     name: "Noura",
-    photo: "photo-noura",
     character: "char-noura",
     sub: "against U14 · guard",
     tag: "PG",
@@ -480,7 +483,6 @@ const CAST = {
     key: "adam",
     sport: "tennis",
     name: "Adam",
-    photo: "photo-adam",
     sub: "against U12 · right-handed",
     tag: "RH",
     values: [
@@ -508,7 +510,6 @@ const CAST = {
     key: "layla",
     sport: "volleyball",
     name: "Layla",
-    photo: "photo-layla",
     character: "char-layla",
     sub: "against U12 · setter",
     tag: "SET",
@@ -538,7 +539,7 @@ const CAST = {
     key: "omar",
     sport: "handball",
     name: "Omar",
-    photo: "photo-omar",
+    character: "char-musa",
     sub: "against U14 · left back",
     tag: "LB",
     values: [
@@ -566,7 +567,6 @@ const CAST = {
     key: "sofia",
     sport: "padel",
     name: "Sofia",
-    photo: "photo-sofia",
     sub: "against U12 · right side",
     tag: "RS",
     values: [
@@ -594,7 +594,6 @@ const CAST = {
     key: "lina",
     sport: "swimming",
     name: "Lina",
-    photo: "photo-lina",
     character: "char-lina",
     sub: "50 m freestyle",
     tag: "FREE",
@@ -622,7 +621,6 @@ const CAST = {
     key: "idris",
     sport: "athletics",
     name: "Idris",
-    photo: "photo-idris",
     character: "char-idris",
     sub: "100 m · sprints",
     tag: "SPR",
@@ -650,7 +648,6 @@ const CAST = {
     key: "maya",
     sport: "gymnastics",
     name: "Maya",
-    photo: "photo-maya",
     character: "char-maya",
     sub: "Level 4 · artistic",
     tag: "ART",
@@ -679,7 +676,6 @@ const CAST = {
     key: "hana",
     sport: "karate",
     name: "Hana",
-    photo: "photo-hana",
     character: "char-hana",
     sub: "6th kyu",
     tag: "KYU",
@@ -1190,7 +1186,7 @@ const PRICING: HomePricingSection = {
     },
     { text: "Child safety is never counted or capped on any plan" },
     { text: "Add-ons such as your own domain or payroll live in Apps, priced once" },
-    { text: "No VAT charged on Academorix prices" },
+    { text: "Prices exclude VAT; VAT is added where the law requires it" },
   ],
 };
 
@@ -1243,10 +1239,7 @@ const SECTIONS: Section[] = [
     promises: [
       { text: "Every answer shows where it came from", icon: "book" },
       { text: "Anything it would send or change is a draft you confirm", icon: "checklist" },
-      {
-        text: "Only for a child whose guardian said yes, never for athletes under 18",
-        icon: "shield",
-      },
+      { text: AI_EN.under18, icon: "shield" },
     ],
     link: { label: "Explore Academorix AI", href: "/ai" },
   },
@@ -1323,7 +1316,7 @@ const SECTIONS: Section[] = [
     body: `Start a ${TRIAL_DAYS_TOKEN}-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.`,
     primary: { label: "Book a demo", href: DEMO_HREF },
     secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
-    fine: "The trial needs no card. No VAT charged on Academorix prices.",
+    fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
   },
 ];
 

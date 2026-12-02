@@ -1,11 +1,17 @@
 /**
- * The rebuilt design-canvas boards are formatted by oxfmt (CTO ruling of 28 Nov 2026, ACA-2504):
+ * The rebuilt design-canvas boards and oxfmt (ACA-2504; CTO rulings of 30 Nov and 2 Dec 2026,
+ * ACA-3144: boards are design files, so `.oxfmtrc.jsonc` keeps its `**\/*.dc.html` ignore and the
+ * boards keep the canvas tool's own format). The test reads the repository's ignore list and holds
+ * whatever it says, so it never asks for a format the configuration switches off:
  *   1. the generator (`land-board-rebuild.mjs`) writes only what `formatBoard` returns;
- *   2. a board the generator writes passes `oxfmt --check` with the repository's configuration;
+ *   2. a board the generator writes is what `oxfmt` with the repository's configuration makes of
+ *      it: the page as assembled while boards are ignored, a page that passes `oxfmt --check`
+ *      otherwise;
  *   3. formatting changes only layout: the same page, with whitespace and equivalent CSS spellings
  *      (`.9` / `0.9`, a last `;`, `<img>` / `<img />`) set aside;
- *   4. every committed board passes `oxfmt --check`;
- *   5. `.oxfmtrc.jsonc` has no ignore entry that covers a board.
+ *   4. every committed board passes `oxfmt --check`, or oxfmt confirms it is ignored (so
+ *      `pnpm format` never rewrites one);
+ *   5. the only ignore entry that covers a board is the ruled `**\/*.dc.html`.
  * The generator itself needs a browser; nothing here does.
  *
  * Run: `pnpm --filter @academorix/web test`.
@@ -18,9 +24,27 @@ import { join, matchesGlob } from "node:path";
 import { test } from "node:test";
 import { boardPage, formatBoard, REPO } from "../land-board-format.mjs";
 
-const BOARDS = "apps/web/scripts/land-shots-src/boards";
+const BOARDS = "apps/academorix/landing/scripts/land-shots-src/boards";
 const OXFMT = join(REPO, "node_modules", ".bin", "oxfmt");
 const CONFIG = join(REPO, ".oxfmtrc.jsonc");
+
+/** The ignore patterns of `.oxfmtrc.jsonc` (comments and trailing commas set aside). */
+const IGNORES = (() => {
+  const text = readFileSync(CONFIG, "utf8").replace(/^\s*\/\/.*$/gm, "");
+  return JSON.parse(text.replace(/,(\s*[}\]])/g, "$1")).ignorePatterns ?? [];
+})();
+
+/** The ignore entries that cover a path (repository-relative). */
+const covering = (path) => IGNORES.filter((p) => matchesGlob(path, p));
+
+/** The ignore entry the CTO ruled for the boards (30 Nov, kept on 2 Dec, ACA-3144). */
+const BOARD_IGNORE = "**/*.dc.html";
+
+/** Whether the configuration leaves the boards to the canvas tool (true while the ruling stands). */
+const BOARDS_IGNORED = covering(`${BOARDS}/LandModuleShopP3.dc.html`).length > 0;
+
+/** oxfmt's answer when every file it was given is on the ignore list. */
+const ALL_IGNORED = /Expected at least one target file/;
 
 /** `oxfmt --check` with the repository's configuration on the given files. */
 const check = (files, cwd = REPO) =>
@@ -62,8 +86,13 @@ test("the generator writes only formatted boards", () => {
   assert.doesNotMatch(src, /<title>\$\{board\}/, "the board's page is assembled by boardPage only");
 });
 
-test("a board the generator writes passes oxfmt --check", () => {
+test("a board the generator writes is what oxfmt makes of it with the repository's configuration", () => {
   const formatted = formatBoard(`${BOARDS}/LandSampleP1.dc.html`, SAMPLE);
+  if (BOARDS_IGNORED) {
+    // Ignored: oxfmt hands the page back as boardPage assembled it (the canvas tool's format).
+    assert.equal(formatted, SAMPLE, "an ignored board is written as assembled");
+    return;
+  }
   assert.notEqual(formatted, SAMPLE, "the sample starts unformatted, so the pass is real");
   const dir = mkdtempSync(join(tmpdir(), "land-board-format-"));
   try {
@@ -87,19 +116,29 @@ test("formatting changes the layout only, never the board", () => {
     assert.ok(formatted.includes(kept), `${kept} is kept`);
 });
 
-test("every committed board passes oxfmt --check", () => {
+test("every committed board passes oxfmt --check, or oxfmt confirms it is ignored", () => {
   const boards = readdirSync(join(REPO, BOARDS))
     .filter((n) => n.endsWith(".dc.html"))
     .map((n) => `${BOARDS}/${n}`);
   assert.ok(boards.length >= 20, `only ${boards.length} boards found`);
   const run = check(boards);
+  if (BOARDS_IGNORED) {
+    // Every board is on the ignore list, so `pnpm format` leaves each one as the canvas tool wrote it.
+    for (const board of boards) assert.notDeepEqual(covering(board), [], `${board} is not ignored`);
+    assert.notEqual(run.status, 0, "oxfmt found a board to check");
+    assert.match(run.stdout + run.stderr, ALL_IGNORED);
+    return;
+  }
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 
-test(".oxfmtrc.jsonc ignores no board", () => {
-  const text = readFileSync(CONFIG, "utf8").replace(/^\s*\/\/.*$/gm, "");
-  const { ignorePatterns = [] } = JSON.parse(text.replace(/,(\s*[}\]])/g, "$1"));
+test(".oxfmtrc.jsonc covers the boards with the ruled entry only (ACA-3144)", () => {
   const board = `${BOARDS}/LandModuleShopP3.dc.html`;
-  const covering = ignorePatterns.filter((p) => matchesGlob(board, p));
-  assert.deepEqual(covering, [], "the boards are formatted, not ignored (ACA-2504)");
+  // The CTO's entry, and no broader one that would hide the boards for another reason.
+  assert.deepEqual(covering(board), [BOARD_IGNORE], "the boards keep the canvas tool's format");
+  assert.equal(BOARDS_IGNORED, true);
+  // The ruling stands next to the entry in the configuration.
+  const text = readFileSync(CONFIG, "utf8");
+  const at = text.indexOf(`"${BOARD_IGNORE}"`);
+  assert.match(text.slice(text.lastIndexOf("//", at), at), /CTO ruling/);
 });

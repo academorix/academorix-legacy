@@ -27,7 +27,10 @@ export namespace presence {
         /**
          * The one presence stream (3.1): join / leave Rooms, heartbeat, viewing / editing in; Presence
          * Events out; `agent` shows the Member's own AI in a joined board Room (ADR 0039). Auth is the session (cookie on the console's same-site WebSocket, bearer on
-         * mobile); the tenant is AuthData's — a frame never names one.
+         * mobile); the tenant is AuthData's — a frame never names one. The socket closes after
+         * `MAX_LIFETIME_MS` (30 min, as live / messaging) so the caller is re-read from AuthData on
+         * reconnect: a removed member stops seeing who views a record within the window (ACA-2769, main
+         * hotfix #1134).
          */
         public async presence(): Promise<StreamInOut<PresenceInFrame, PresenceOutFrame>> {
             return await this.baseClient.createStreamInOut(`/presence`)

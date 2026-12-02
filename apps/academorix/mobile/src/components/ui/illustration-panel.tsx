@@ -10,6 +10,7 @@
  */
 import { Button } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
@@ -17,12 +18,16 @@ import { Illustration, type SpotName } from "@/src/components/brand/illustration
 import { useReducedMotion } from "@/src/components/motion/motion";
 import { SPRINGS } from "@/src/constants/motion-tokens.constant";
 
+import { FallbackText } from "./fallback-text";
+
 export interface IllustrationPanelProps {
   /** The brand illustration (`empty-week`, `team-pennant` ...). */
   illustration: SpotName;
   title: string;
-  /** One sentence. */
-  description?: string;
+  /** The catalogue key `title` came from: drawn marked when it falls back (ACA-3020, `FallbackText`). */
+  titleKey?: string;
+  /** One sentence (a node when part of it is marked in the approved English, ACA-3020). */
+  description?: ReactNode;
   /** The single action; both parts are needed for it to show. */
   actionLabel?: string;
   onAction?: () => void;
@@ -40,6 +45,7 @@ export interface IllustrationPanelProps {
 export function IllustrationPanel({
   illustration,
   title,
+  titleKey,
   description,
   actionLabel,
   onAction,
@@ -82,7 +88,7 @@ export function IllustrationPanel({
           <EmptyState.Title
             className={compact || calm ? "font-body-semibold text-base" : "font-heading-semibold"}
           >
-            {title}
+            {titleKey ? <FallbackText k={titleKey} text={title} /> : title}
           </EmptyState.Title>
           {description ? (
             <EmptyState.Description className={compact ? "font-body text-sm" : "font-body"}>

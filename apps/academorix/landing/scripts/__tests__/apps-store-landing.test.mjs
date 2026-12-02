@@ -32,13 +32,13 @@ const {
   requestPrice,
   shelfAmount,
   shelfTotal,
-} = await import("../../src/functions/apps-store/landing.ts");
+} = await import("../../src/functions/apps-store/landing.function.ts");
 const { STORE_HOME_HREF, isStoreLink, resolveStoreLink, storeHostName } =
-  await import("../../src/functions/apps-store/hosts.mjs");
-const { storePageApps } = await import("../../src/functions/apps-store/catalogue.ts");
+  await import("../../src/functions/apps-store/hosts.function.mjs");
+const { storePageApps } = await import("../../src/functions/apps-store/catalogue.function.ts");
 const { storeFactSourceIn, storeListedApps } =
-  await import("../../src/functions/apps-store/category.ts");
-const { storeSearchIndex } = await import("../../src/functions/apps-store/search-data.ts");
+  await import("../../src/functions/apps-store/category.function.ts");
+const { storeSearchIndex } = await import("../../src/functions/apps-store/search-data.function.ts");
 const { PROVIDER_MARKS } = await import("../../src/components/land/kit/provider-marks.ts");
 const { INTEGRATION_DIRECTORY } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
@@ -50,7 +50,8 @@ const { codePriceTable } = await import("../../src/constants/marketing/prices/bo
 const { DOCS } =
   await import("../../src/constants/marketing/content/docs/land/tours-grow.constant.ts");
 const { NAVIGATION } = await import("../../src/constants/marketing/content/navigation.constant.ts");
-const { withoutClosedStore } = await import("../../src/constants/marketing/content/nav-filter.ts");
+const { withoutClosedStore } =
+  await import("../../src/constants/marketing/content/nav-filter.constant.ts");
 const { localizeHrefs } = await import("../../src/functions/i18n/content.function.ts");
 const { PRODUCT_BAR_PAGES } = await import("../../src/functions/marketing/product-bar.function.ts");
 const { PHOTOS } = await import("../../src/functions/marketing/photos.function.ts");

@@ -221,11 +221,18 @@ const linkOf = (r: LinkRow): StoredChannelLink | null =>
 
 const present = <T>(v: T | null): v is T => v !== null;
 
-/** The person's consent records in this academy (RLS: the caller's tenant only). */
-async function recordsIn(em: EntityManager, userId: string): Promise<ChannelConsentRecord[]> {
+/**
+ * The person's consent records in this academy. ACA-3108: the query names the academy and the
+ * person, on top of RLS (the em's tenant), so another academy's or member's records are never read.
+ */
+async function recordsIn(
+  em: EntityManager,
+  tenantId: string,
+  userId: string,
+): Promise<ChannelConsentRecord[]> {
   const rows = await em.find(
     AssistantChannelConsentRow,
-    { userId },
+    { tenantId, userId },
     { orderBy: { recordedAt: "asc" } },
   );
   return rows.map(recordOf).filter(present);
@@ -293,8 +300,12 @@ async function view(a: Caller, now = new Date()): Promise<AiChannelConsents> {
     academyCeiling(a),
     personEligible(a),
     withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => ({
-      records: await recordsIn(em, a.userID),
-      links: await em.find(AssistantChannelLinkRow, { userId: a.userID, revokedAt: null }),
+      records: await recordsIn(em, a.tenantID, a.userID),
+      links: await em.find(AssistantChannelLinkRow, {
+        tenantId: a.tenantID,
+        userId: a.userID,
+        revokedAt: null,
+      }),
     })),
   ]);
   const channels = CONSENT_CHANNELS.map((channel): AiChannelConsentWire => {
@@ -320,7 +331,13 @@ async function view(a: Caller, now = new Date()): Promise<AiChannelConsents> {
 }
 
 export const aiChannelConsents = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/ai/channel-consents" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/ai/channel-consents",
+  },
   async (): Promise<AiChannelConsents> =>
     guard(async () => {
       const a = tenantCaller();
@@ -329,7 +346,13 @@ export const aiChannelConsents = api(
 );
 
 export const setAiChannelConsent = api(
-  { expose: true, auth: true, method: "PUT", path: "/assistant/ai/channel-consents/:channel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/assistant/ai/channel-consents/:channel",
+  },
   async (req: SetAiChannelConsentRequest): Promise<AiChannelConsents> =>
     guard(async () => {
       const a = tenantCaller();
@@ -353,7 +376,8 @@ export const setAiChannelConsent = api(
         async () => {
           const at = new Date();
           const before = await withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => {
-            const was = currentConsent(await recordsIn(em, a.userID), channel)?.granted === true;
+            const was =
+              currentConsent(await recordsIn(em, a.tenantID, a.userID), channel)?.granted === true;
             if (was === req.on) return null;
             appendConsent(em, {
               tenantId: a.tenantID,
@@ -406,6 +430,7 @@ export async function unlinkIn(
   },
 ): Promise<{ links: number; withdrew: boolean }> {
   const links = await em.find(AssistantChannelLinkRow, {
+    tenantId: x.tenantId,
     userId: x.userId,
     channel: x.channel,
     revokedAt: null,
@@ -414,7 +439,8 @@ export async function unlinkIn(
     l.revokedAt = x.at;
     l.revokedReason = "unlink";
   }
-  const withdrew = currentConsent(await recordsIn(em, x.userId), x.channel)?.granted === true;
+  const withdrew =
+    currentConsent(await recordsIn(em, x.tenantId, x.userId), x.channel)?.granted === true;
   if (withdrew)
     appendConsent(em, {
       tenantId: x.tenantId,
@@ -433,6 +459,7 @@ export async function unlinkIn(
 export const unlinkAiChannel = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "DELETE",
     path: "/assistant/ai/channel-consents/:channel/link",
@@ -508,6 +535,7 @@ export async function applyChannelControl(
       try {
         const people = await withTenant(orm, { tenantID }, async (em) => {
           const links = await em.find(AssistantChannelLinkRow, {
+            tenantId: tenantID,
             channel,
             senderHash: hash,
             revokedAt: null,
@@ -525,7 +553,8 @@ export async function applyChannelControl(
               changed.push({ userId, ...r });
               continue;
             }
-            const withdrew = currentConsent(await recordsIn(em, userId), channel)?.granted === true;
+            const withdrew =
+              currentConsent(await recordsIn(em, tenantID, userId), channel)?.granted === true;
             if (withdrew) {
               appendConsent(em, {
                 tenantId: tenantID,
@@ -681,8 +710,9 @@ export async function channelDelivery(
     (deps.ceiling ?? academyCeiling)(a),
     (deps.eligible ?? personEligible)(a),
     withTenant(await getOrm(), { tenantID }, async (em) => ({
-      records: await recordsIn(em, a.userID),
+      records: await recordsIn(em, tenantID, a.userID),
       links: await em.find(AssistantChannelLinkRow, {
+        tenantId: tenantID,
         userId: a.userID,
         channel,
         revokedAt: null,
@@ -766,7 +796,8 @@ export async function recordOwnBriefConsent(
   granted: boolean,
   at: Date,
 ): Promise<boolean> {
-  const was = currentConsent(await recordsIn(em, a.userID), "morning_brief")?.granted === true;
+  const was =
+    currentConsent(await recordsIn(em, a.tenantID, a.userID), "morning_brief")?.granted === true;
   if (was === granted) return false;
   appendConsent(em, {
     tenantId: a.tenantID,
@@ -785,7 +816,8 @@ export async function briefConsentOn(tenantId: string, userId: string): Promise<
   return withTenant(
     await getOrm(),
     { tenantID: tenantId },
-    async (em) => currentConsent(await recordsIn(em, userId), "morning_brief")?.granted === true,
+    async (em) =>
+      currentConsent(await recordsIn(em, tenantId, userId), "morning_brief")?.granted === true,
   );
 }
 
@@ -802,8 +834,12 @@ export async function readyChannels(
     await getOrm(),
     { tenantID: a.tenantID },
     async (em) => ({
-      rows: await em.find(AssistantChannelLinkRow, { userId: a.userID, revokedAt: null }),
-      records: await recordsIn(em, a.userID),
+      rows: await em.find(AssistantChannelLinkRow, {
+        tenantId: a.tenantID,
+        userId: a.userID,
+        revokedAt: null,
+      }),
+      records: await recordsIn(em, a.tenantID, a.userID),
     }),
   );
   const live = new Set<AssistantChannel>();
@@ -829,9 +865,9 @@ export async function eraseMemberChannels(
 ): Promise<MemberChannelsErased> {
   return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const out = {
-      links: await em.nativeDelete(AssistantChannelLinkRow, { userId }),
-      consents: await em.nativeDelete(AssistantChannelConsentRow, { userId }),
-      grants: await em.nativeDelete(AssistantConnectorGrantRow, { userId }),
+      links: await em.nativeDelete(AssistantChannelLinkRow, { tenantId, userId }),
+      consents: await em.nativeDelete(AssistantChannelConsentRow, { tenantId, userId }),
+      grants: await em.nativeDelete(AssistantConnectorGrantRow, { tenantId, userId }),
     };
     // Their links' routes (ACA-2718): no chat routes to someone who left.
     await pruneRoutes(em, tenantId);

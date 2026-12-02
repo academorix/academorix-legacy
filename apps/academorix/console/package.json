@@ -52,7 +52,6 @@
     "@academorix/tenancy": "workspace:^",
     "@academorix/theming": "workspace:^",
     "@academorix/ui": "workspace:^",
-    "@academorix/venue": "workspace:^",
     "@academorix/web-ui": "workspace:^",
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
@@ -105,8 +104,7 @@
     "react-router": "catalog:",
     "react-stately": "catalog:",
     "recharts": "catalog:",
-    "tailwind-merge": "catalog:",
-    "three": "catalog:"
+    "tailwind-merge": "catalog:"
   },
   "devDependencies": {
     "@size-limit/file": "catalog:",

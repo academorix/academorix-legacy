@@ -122,7 +122,7 @@ export const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>
 
 /** A coach starts the analysis of one fixture for their team (one per fixture and team). */
 export const createVideoMatch = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     fixtureId: string;
@@ -181,7 +181,7 @@ export const createVideoMatch = api(
 
 /** The coach's matches for a fixture (none or one per team they coach). */
 export const videoMatches = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/matches" },
   async (req: { fixtureId: Query<string> }): Promise<{ matches: VideoMatchWire[] }> =>
     guard(async () => {
       const a = await caller();
@@ -198,7 +198,7 @@ export const videoMatches = api(
 );
 
 export const videoMatch = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/matches/:id" },
   async ({ id }: { id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
@@ -247,7 +247,13 @@ export const requestMatchUpload = api(
 
 /** Every part is up: the video is stored (30 days) and the per-match workflow starts. */
 export const matchUploaded = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/uploaded" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/matches/:id/uploaded",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
@@ -296,7 +302,7 @@ export const matchUploaded = api(
  */
 export const MAX_ANALYSIS_ATTEMPTS = 3;
 export const retryMatchAnalysis = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/retry" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches/:id/retry" },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
@@ -370,7 +376,7 @@ export const retryMatchAnalysis = api(
  * deleted. Nothing is told to the coach (they did it). Only a match that is processing.
  */
 export const cancelMatchAnalysis = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/cancel" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches/:id/cancel" },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
@@ -424,7 +430,13 @@ export const cancelMatchAnalysis = api(
 );
 
 export const matchIdentities = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/identities" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/matches/:id/identities",
+  },
   async ({ id }: { id: string }): Promise<VideoIdentitiesWire> =>
     guard(async () => {
       const a = await caller();
@@ -445,7 +457,13 @@ export const matchIdentities = api(
  * current video analysis consent can be assigned, to one track of our side at a time.
  */
 export const setTrackIdentity = api(
-  { expose: true, auth: true, method: "PUT", path: "/video/matches/:id/identities/:trackId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/video/matches/:id/identities/:trackId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -514,7 +532,7 @@ export const setTrackIdentity = api(
  * no reading, no PlayerCard suggestion (the console says so on share).
  */
 export const approveMatch = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/approve" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches/:id/approve" },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
@@ -655,7 +673,7 @@ export const approveMatch = api(
 
 /** Delete the analysis and its raw video (approved readings stay in development). */
 export const deleteVideoMatch = api(
-  { expose: true, auth: true, method: "DELETE", path: "/video/matches/:id" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/video/matches/:id" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -769,7 +787,13 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
 }
 
 export const videoSummary = api(
-  { expose: true, auth: true, method: "GET", path: "/video/fixtures/:fixtureId/summary" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/fixtures/:fixtureId/summary",
+  },
   async ({ fixtureId }: { fixtureId: string }): Promise<VideoSummaryWire> =>
     guard(async () => {
       const a = await caller();
@@ -809,7 +833,13 @@ async function calibrationView(a: Caller, m: { id: string; sportKey: string }, v
 
 /** The match venue's pitch calibration and the landmarks a coach can mark. */
 export const matchCalibration = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/calibration" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/matches/:id/calibration",
+  },
   async ({ id }: { id: string }): Promise<VideoCalibrationWire> =>
     guard(async () => {
       const a = await caller();
@@ -825,7 +855,13 @@ export const matchCalibration = api(
  * pitch size when the venue's pitch is not the sport's standard one.
  */
 export const setMatchCalibration = api(
-  { expose: true, auth: true, method: "PUT", path: "/video/matches/:id/calibration" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/video/matches/:id/calibration",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

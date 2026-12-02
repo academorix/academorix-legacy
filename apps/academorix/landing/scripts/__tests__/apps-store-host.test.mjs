@@ -25,7 +25,7 @@ import {
   storeRedirects,
   storeRewrites,
   storeUrl,
-} from "../../src/functions/apps-store/hosts.mjs";
+} from "../../src/functions/apps-store/hosts.function.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = resolve(WEB, "..", "..", "..");
@@ -66,9 +66,9 @@ describe("the store's host and address segment", () => {
     assert.equal(STORE_SEGMENT, "store");
   });
 
-  it("serves a route group under app/[locale]/(apps-store)/store", () => {
+  it("serves a route group under src/app/[locale]/(apps-store)/store", () => {
     const page = readFileSync(
-      join(WEB, "app", "[locale]", "(apps-store)", STORE_SEGMENT, "page.tsx"),
+      join(WEB, "src", "app", "[locale]", "(apps-store)", STORE_SEGMENT, "page.tsx"),
       "utf8",
     );
     assert.match(page, /storeOpen\(process\.env\.NEXT_PUBLIC_APP_ENV\)/);
@@ -270,11 +270,12 @@ describe("the host is declared where it becomes real", () => {
     const lists = [...runway.matchAll(/^\s*hosts: \[([^\]]*)\]/gm)].map((m) => m[1]);
     assert.ok(lists.some((l) => l.includes(APPS_STORE_HOSTS.production)));
     assert.ok(lists.every((l) => !l.includes(APPS_STORE_HOSTS.staging)));
-    const figentra = readFileSync(join(WEB, "figentra.yaml"), "utf8");
-    assert.match(figentra, new RegExp(`production: \\[[^\\]]*${esc(APPS_STORE_HOSTS.production)}`));
-    assert.doesNotMatch(
-      figentra,
-      new RegExp(`staging: \\[[^\\]]*${esc(APPS_STORE_HOSTS.staging)}`),
-    );
+    // `figentra.yaml` is gone: its host lists are runway.yaml's `edge:` block, whose production hosts
+    // name the store host as the unit's own (the staging store host is the staging edge's route, and
+    // the `hosts:` lists of the environments above already refuse it).
+    const edge = runway.slice(runway.indexOf("\nedge:"));
+    const productionHosts =
+      edge.match(/\n  production:\n    hosts:\n      exact: \[([^\]]*)\]/)?.[1] ?? "";
+    assert.match(productionHosts, new RegExp(esc(APPS_STORE_HOSTS.production)));
   });
 });

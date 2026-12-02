@@ -73,6 +73,17 @@
   Only that endpoint writes or revokes tagged grants by origin; it never touches a grant with
   `origin_account_id` null.
 
+- Staff under 18 and volunteers (ACA-1372, CTO ruling 27 Nov, final 2 Dec; `staff-limits.action.ts`,
+  `platform/service-kit/staff-limits.ts`): care/safety pushes a member's standing (`setStaffLimits`, internal) into
+  `grant_versions.volunteer` / `adult_on` (migration 14; the day they turn 18, never a date of birth), bumping the
+  version. `resolveGrants` reads it in its one PK read and, while it applies, passes the grants through
+  `limitGrantData` AFTER the cache: every medical and payroll key, safeguarding case read / manage and message /
+  community oversight and special reveals are dropped, role grants expanded first, so no role implies them; an 18th
+  birthday lifts it without a write. `createGrant` refuses a grant that confers one unconditionally
+  (`iam_grant_refused_staff_limits`); a coach role is still given (its on-duty medical card is dropped on resolve).
+  Per academy: a limit in one academy never touches the member's grants in another. HIGH; the write is behind
+  safety's `safety.staffStanding` flag, the strip has none (fails closed once recorded).
+
 ## PII
 
 | Data                                     | Table    | Class    | Notes                                                                   |

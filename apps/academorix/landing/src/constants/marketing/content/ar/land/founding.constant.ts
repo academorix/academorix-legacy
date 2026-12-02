@@ -11,7 +11,7 @@ export const STRINGS: Record<string, string> = {
   // Hero
   "Be one of our first {places} academies": "كن واحدة من أول {places} أكاديميات",
   "Run your academy on Academorix from the start, with {months} months of the {plan} plan free.":
-    "أدِر أكاديميتك على Academorix من البداية، مع {months} شهرا مجانا على خطة {plan}.",
+    "أدِر أكاديميتك على أكاديموريكس من البداية، مع {months} شهرا مجانا على خطة {plan}.",
   "{places} places": "{places} مقاعد",
   "{months} months of {plan} free, with nothing charged until then":
     "{months} شهرا مجانا على {plan}، دون أي رسوم حتى انتهائها",
@@ -20,7 +20,7 @@ export const STRINGS: Record<string, string> = {
   "At most {places} academies: the first to sign up": "{places} أكاديميات على الأكثر: أول من يسجّل",
   "Compare the plans": "قارن الخطط",
   "months free on {plan}": "شهرا مجانا على {plan}",
-  "Then {list} a month, no VAT charged": "ثم {list} شهريا، دون ضريبة القيمة المضافة",
+  "Then {list} a month, excluding VAT": "ثم {list} شهريا، غير شامل ضريبة القيمة المضافة",
   "Free for": "مجانا لمدة",
   "{months} months from the day you create your academy": "{months} شهرا من يوم إنشاء أكاديميتك",
   "{list} a month, monthly or yearly": "{list} شهريا، بفوترة شهرية أو سنوية",
@@ -65,8 +65,8 @@ export const STRINGS: Record<string, string> = {
   "Only what we can promise today. Nothing here depends on features still to come.":
     "فقط ما نستطيع الوعد به اليوم. لا شيء هنا يعتمد على ميزات لم تصدر بعد.",
   "{months} months of {plan} free": "{plan} مجانا لمدة {months} شهرا",
-  "Nothing is charged during the free months. Then {plan} is at its list price of {list} a month. No VAT charged.":
-    "لا تُحصَّل أي رسوم خلال الأشهر المجانية. ثم تكون {plan} بسعر القائمة {list} شهريا. دون ضريبة القيمة المضافة.",
+  "Nothing is charged during the free months. Then {plan} is at its list price of {list} a month. Prices exclude VAT.":
+    "لا تُحصَّل أي رسوم خلال الأشهر المجانية. ثم تكون {plan} بسعر القائمة {list} شهريا. الأسعار لا تشمل ضريبة القيمة المضافة.",
   "The whole {plan} plan": "خطة {plan} كاملة",
   "{athletes} athletes, {branches} branches, {staff} staff logins, {credits} AI credits a month, {storage} GB of storage and chat support.":
     "{athletes} رياضي و{branches} فروع و{staff} حسابات للموظفين و{credits} نقطة ذكاء اصطناعي شهريا و{storage} جيجابايت تخزين ودعم بالمحادثة.",
@@ -100,8 +100,8 @@ export const STRINGS: Record<string, string> = {
   "from the day you create your academy.": "من يوم إنشاء أكاديميتك.",
   "After {months} months": "بعد {months} شهرا",
   "{plan} moves to its list price of {list} a month.": "تنتقل {plan} إلى سعر القائمة {list} شهريا.",
-  "No VAT charged. We ask for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only.":
-    "دون ضريبة القيمة المضافة. نطلب بطاقة قبل {noticeDays} يوما من أول تحصيل. ومن دونها لا يُحصَّل أي شيء وتصبح الأكاديمية للقراءة فقط.",
+  "Prices exclude VAT. We ask for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only.":
+    "الأسعار لا تشمل ضريبة القيمة المضافة. نطلب بطاقة قبل {noticeDays} يوما من أول تحصيل. ومن دونها لا يُحصَّل أي شيء وتصبح الأكاديمية للقراءة فقط.",
   "Monthly or yearly.": "شهريا أو سنويا.",
   "You choose after the free months. Yearly billing keeps its {freeMonths} months free.":
     "تختار بعد الأشهر المجانية. وتحتفظ الفوترة السنوية بأشهرها المجانية الـ{freeMonths}.",
@@ -146,7 +146,7 @@ export const STRINGS: Record<string, string> = {
   "Up to {max} characters.": "حتى {max} حرف.",
   "(optional)": "(اختياري)",
   "Academorix may contact me about the founding offer. No newsletters unless I ask.":
-    "يجوز لـ Academorix التواصل معي بشأن العرض التأسيسي. لا نشرات بريدية ما لم أطلبها.",
+    "يجوز لأكاديموريكس التواصل معي بشأن العرض التأسيسي. لا نشرات بريدية ما لم أطلبها.",
   "We need your permission to contact you about the founding offer.":
     "نحتاج إلى إذنك للتواصل معك بشأن العرض التأسيسي.",
   "Send application": "أرسل الطلب",

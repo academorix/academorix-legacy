@@ -374,11 +374,8 @@ export const STRINGS: Record<string, string> = {
     "Google (Firebase Cloud Messaging) — доставка push-уведомлений на устройства Android через Expo. Получает токен устройства и текст уведомления.",
   "Apple (Apple Push Notification service) — delivery of push notifications to iPhones and iPads, through Expo. It receives the device token and the notification text.":
     "Apple (Apple Push Notification service) — доставка push-уведомлений на iPhone и iPad через Expo. Получает токен устройства и текст уведомления.",
-  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).":
-    "Amazon Web Services (Amazon Bedrock) — Academorix AI, только когда академия включает его и только если Academorix перейдёт на него с Claude API. Обработка в ЕС (Швеция).",
-  // 2026-11-11: the Claude API in the US is the AI sub-processor (owner's native read approved).
-  "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.":
-    "Anthropic — Academorix AI (Claude API), только когда академия включает его. Обработка в США; данные не используются для обучения моделей ИИ.",
+  // 2 Dec 2026 (ACA-3058): the Anthropic and Amazon Bedrock lines of legal v1.0.3 have no Russian
+  // translation; a signed legal text is never machine-translated, so they show the English text.
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":
     "Если Academorix в будущем позволит семье связать запись ребёнка в двух академиях, будут переданы только поля, одобренные родителем, и никогда — медицинские записи или записи о защите детей.",
   "9. Cookies and analytics": "9. Файлы cookie и аналитика",

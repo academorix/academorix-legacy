@@ -1,7 +1,7 @@
 /*
  * The AI surface threat register (ACA-2754), the machine-checked half of
  * apps/academorix/docs/src/internal/security/threat-model-ai-surface.md. Every threat names its controls (a module under
- * services/insights/assistant and an export it must have) and its tests (files that must exist);
+ * services/academorix/assistant and an export it must have) and its tests (files that must exist);
  * threats.test.ts fails when either is missing, so a threat can't lose its control or its test
  * without CI noticing. `wiredIn` names the code that applies the control today; `nextIn` the
  * issues that must apply the same rule when they ship (W1–W6 build on this register).
@@ -10,7 +10,7 @@
 export type ThreatId = "PI" | "EX" | "CD" | "SA" | "CS" | "RP" | "TI" | "SL" | "RS" | "CN";
 
 export interface ThreatControl {
-  /** Path from services/insights/assistant, without the extension. */
+  /** Path from services/academorix/assistant, without the extension. */
   module: string;
   /** An export of that module the control is. */
   export: string;
@@ -24,9 +24,9 @@ export interface Threat {
   /** What must hold (the doc's wording). */
   holds: string;
   controls: readonly ThreatControl[];
-  /** Test files, from services/insights/assistant. */
+  /** Test files, from services/academorix/assistant. */
   tests: readonly string[];
-  /** Where the control is applied today (module paths from services/insights/assistant). */
+  /** Where the control is applied today (module paths from services/academorix/assistant). */
   wiredIn: readonly string[];
   /** Issues that must apply the same control when they ship. */
   nextIn: readonly string[];

@@ -13,7 +13,7 @@ import { OAUTH_AUTHORIZE_NEXT } from "./oauth-authorize";
 import { isWorkspaceSlug } from "./workspace-host.function";
 
 /*
- * Sign-in by realm on the console's auth pages (ADR 0056, docs/plans/signin-by-realm-2026-11-16.md,
+ * Sign-in by realm on the console's auth pages (ADR 0056, cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md,
  * ui.md 5e "Sign-in by realm"). Pure, so every rule is tested without a browser.
  *
  *   1. Which host the page is for (`realmHostOf`): the page's own host when it is an academy's or

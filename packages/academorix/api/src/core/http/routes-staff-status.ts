@@ -1,6 +1,6 @@
 import type { HttpRoutes } from "./routes";
 
-/* Staff status (services/academy/workforce, ACA-1837) — spread into `HTTP_ROUTES`. */
+/* Staff status (services/workforce/workforce, ACA-1837) — spread into `HTTP_ROUTES`. */
 
 export const STAFF_STATUS_ROUTES: HttpRoutes = {
   myStaffStatus: {

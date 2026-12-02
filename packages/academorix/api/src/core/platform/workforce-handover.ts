@@ -1,5 +1,5 @@
 /*
- * Shift handover at clock-out (services/academy/workforce, ACA-1507; board console-recognition
+ * Shift handover at clock-out (services/workforce/workforce, ACA-1507; board console-recognition
  * IdeaShiftHandover / IdeaShiftHandoverPhone). Behind the `workforce` module and the flag
  * `workforce.handover` (off everywhere): every call answers `workforce_module_off`, then
  * `workforce_handover_off`. Tenant, scope and the author are never parameters: the server takes

@@ -330,7 +330,7 @@ proves them). `client-calls/` is created by the tools under `/work/state/deploy`
 ## Oversight on staging (ACA-2864): reinstall, then the first `academorix-oversight-staging` deploy
 
 **Why a reinstall.** The wrapper installed on 30 Nov (the deploy split, from `tools/box/`) still runs
-`tools/scripts/deploy-frontends.sh` and `tools/scripts/seed-env.sh`. Since the layout move those files live under
+`packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` and `packages/academorix/cli/src/core/scripts/deploy/seed-env.sh`. Since the layout move those files live under
 `packages/academorix/cli/src/core/scripts/deploy/`, so every box frontends run of a current `development` sha fails
 before a step starts, Oversight included. Install the deploy tool, the wrapper and the API gate again, from one landed
 sha, in one go. Lukas or the CTO runs it (sudo on box 1). No value is typed and no secret is read.
@@ -346,7 +346,7 @@ sha, in one go. Lukas or the CTO runs it (sudo on box 1). No value is typed and 
    must say `ok`.
 
    ```bash
-   cd /work/state/deploy/wt-frontends && for p in box/academorix-deploy:/usr/local/bin/academorix-deploy box/academorix-deploy-frontends:/usr/local/lib/academorix-deploy/academorix-deploy-frontends check/api-compat-gate.mjs:/usr/local/lib/academorix-deploy/api-compat-gate.mjs; do src="packages/academorix/cli/src/core/scripts/${p%%:*}"; dst="${p#*:}"; [ "$(sudo -u academorix-deploy git rev-parse "HEAD:$src")" = "$(sudo -u academorix-deploy git hash-object "$dst")" ] && echo "ok $dst" || echo "MISMATCH $dst"; done; grep -q 'packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && ! grep -q 'tools/scripts/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && echo "ok wrapper path"
+   cd /work/state/deploy/wt-frontends && for p in box/academorix-deploy:/usr/local/bin/academorix-deploy box/academorix-deploy-frontends:/usr/local/lib/academorix-deploy/academorix-deploy-frontends check/api-compat-gate.mjs:/usr/local/lib/academorix-deploy/api-compat-gate.mjs; do src="packages/academorix/cli/src/core/scripts/${p%%:*}"; dst="${p#*:}"; [ "$(sudo -u academorix-deploy git rev-parse "HEAD:$src")" = "$(sudo -u academorix-deploy git hash-object "$dst")" ] && echo "ok $dst" || echo "MISMATCH $dst"; done; grep -q 'packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && ! grep -q 'packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && echo "ok wrapper path"
    ```
 
 3. **Dry run.** `frontends-only` carries Oversight (`all` on staging) and, unlike the `oversight` target, does not

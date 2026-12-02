@@ -285,7 +285,7 @@ export const MODULE_FLAGS = {
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
     pilot: false,
-    note: "services/academy/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
+    note: "services/workforce/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
   },
   mediaday: {
     label: "Media day (AI studio portraits)",
@@ -926,7 +926,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Duplicate accounts, link and merge (ACA-2777, `services/platform/identity/account-merge*.ts`,
+   * Duplicate accounts, link and merge (ACA-2777, `services/id/identity/src/modules/identity/actions/account-merge*.ts`,
    * `services/platform/support/src/modules/support/actions/account-merge.ts`): a person signed in to account A proves account B (a sign-in to B in
    * the same flow, with B's second step) and merges B into A, choosing the primary address; or, for someone who can't
    * prove one, two operators holding `support` ask and approve, both accounts are told and it runs 72 hours later
@@ -1929,7 +1929,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The Help Centre Assistant on help.academorix.com (ACA-2732, services/insights/assistant/
+   * The Help Centre Assistant on help.academorix.com (ACA-2732, services/academorix/assistant/
    * docs-help.ts): answers from the public Help Centre articles only and cites them, with no
    * sign-in. It also needs `ai.publicHelp` on, and spends from that chat's daily cap. Off in every
    * environment and out of every all-on list: production waits for the AI day-1 switch-on gates
@@ -1937,7 +1937,7 @@ export const CAPABILITY_FLAGS = {
    */
   "ai.publicHelp.docs": offEverywhere("Academorix AI: the Help Centre Assistant", false),
   /**
-   * Cloudflare Turnstile on the public AI (ACA-2952 wave f1; services/insights/assistant/
+   * Cloudflare Turnstile on the public AI (ACA-2952 wave f1; services/academorix/assistant/
    * public-turnstile.ts): while on, `POST /assistant/public/help` and `POST /assistant/public/docs-help`
    * need a Turnstile token (actions `public-help`, `docs-help`), checked before the per-visitor
    * limit and any model call. FAIL CLOSED: a missing token, a failed check, another host or form, an
@@ -2589,7 +2589,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Staff status (ACA-1837, services/academy/workforce): a coach or staff member shows a status word
+   * Staff status (ACA-1837, services/workforce/workforce): a coach or staff member shows a status word
    * (on the pitch, in a session, off today, at a tournament) that clears itself, optionally worked out
    * from the schedule and the clock-in; families and the front desk read the WORD only, never a place.
    * Server only so far (the screens wait for their board). OFF in every environment until a Platform

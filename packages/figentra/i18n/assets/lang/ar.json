@@ -12326,7 +12326,7 @@
   "console.video.ask.action": "اسأل عن هذه المباراة",
   "console.video.ask.prompt": "متى سدّدنا؟ أرني المقاطع.",
   "mobile.ai.approval.edit": "تعديل",
-  "mobile.ai.approval.editA11y": "عدّل وأكمل بنفسك: {title}",
+  "mobile.ai.approval.editA11y": "تعديل وإكمال بنفسك: {title}",
   "mobile.ai.connectors.allow": "السماح",
   "mobile.ai.connectors.appsEmpty": "لا توجد مساعدات خارجية متصلة.",
   "mobile.ai.connectors.appsIntro": "المساعدات الخارجية التي سمحت لها باستخدام فواتيرك.",

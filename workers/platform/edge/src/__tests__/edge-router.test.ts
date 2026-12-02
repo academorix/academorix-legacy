@@ -14,8 +14,8 @@ import {
   TENANT_HINT_HEADER,
 } from "../main.ts";
 import { OWNED } from "../functions/owned.function.ts";
-import { STATE_ERROR_ART, STATE_TOKENS } from "../functions/state-art.function.ts";
-import { pageLang, WORDS } from "../functions/state-page.function.ts";
+import { EDGE_ART, EDGE_WORDS } from "../functions/edge-pages.generated.ts";
+import { edgeLang } from "../functions/language.function.ts";
 import {
   type AppKey,
   BINDINGS,
@@ -232,12 +232,12 @@ test("the 404 page carries the security headers (CSP with frame-ancestors, HSTS,
   assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
 });
 
-test("the 404 page is English or Arabic by Accept-Language, right to left in Arabic", async () => {
+test("the 404 page speaks the visitor's language (one of the fifteen), right to left in Arabic", async () => {
   const { env } = stubEnv("production");
   const en = await handle(new Request("https://a.b.academorix.com/"), env, never);
   const enHtml = await en.text();
   assert.match(enHtml, /<html lang="en" dir="ltr">/);
-  assert.ok(enHtml.includes(WORDS.en.title));
+  assert.ok(enHtml.includes(EDGE_WORDS.en["edge.page.notFound.title"]!));
   assert.equal(en.headers.get("Vary"), "Accept-Language");
   const ar = await handle(
     new Request("https://a.b.academorix.com/", {
@@ -248,20 +248,29 @@ test("the 404 page is English or Arabic by Accept-Language, right to left in Ara
   );
   const arHtml = await ar.text();
   assert.match(arHtml, /<html lang="ar" dir="rtl">/);
-  assert.ok(arHtml.includes(WORDS.ar.title));
-  assert.ok(arHtml.includes(STATE_ERROR_ART.rtl), "the mirrored drawing");
-  assert.ok(enHtml.includes(STATE_ERROR_ART.ltr));
-  assert.equal(pageLang("fr, ar;q=0.5"), "en", "the first language decides");
-  assert.equal(pageLang(null), "en");
-  assert.equal(pageLang("AR"), "ar");
+  assert.ok(arHtml.includes(EDGE_WORDS.ar["edge.page.notFound.title"]!));
+  assert.ok(arHtml.includes(EDGE_ART.error.rtl), "the mirrored drawing");
+  assert.ok(enHtml.includes(EDGE_ART.error.ltr));
+  const fr = await handle(
+    new Request("https://a.b.academorix.com/", {
+      headers: { "Accept-Language": "fr-FR,fr;q=0.9" },
+    }),
+    env,
+    never,
+  );
+  const frHtml = await fr.text();
+  assert.match(frHtml, /<html lang="fr" dir="ltr">/);
+  assert.ok(frHtml.includes(EDGE_WORDS.fr["edge.page.notFound.title"]!));
+  assert.equal(edgeLang("sw, fr;q=0.5"), "fr", "the first supported language decides");
+  assert.equal(edgeLang(null), "en");
+  assert.equal(edgeLang("AR"), "ar");
 });
 
-test("the 404 page's drawing is the sites Worker's copy of the brand set's `error` drawing", () => {
+test("the 404 page's drawing is the brand set's `error` drawing, as the sites Worker draws it", () => {
   const sites = JSON.parse(
     readFileSync(join(appsDir, "sites", "sites", "src", "content", "outage", "art.json"), "utf8"),
   );
-  assert.deepEqual(STATE_TOKENS, sites.tokens);
-  assert.deepEqual(STATE_ERROR_ART, { ltr: sites.art.error.ltr, rtl: sites.art.error.rtl });
+  assert.deepEqual(EDGE_ART.error, { ltr: sites.art.error.ltr, rtl: sites.art.error.rtl });
 });
 
 // --- docs. -> help. -----------------------------------------------------------------------------------

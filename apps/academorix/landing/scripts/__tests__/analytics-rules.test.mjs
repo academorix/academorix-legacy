@@ -945,9 +945,12 @@ const SCRIPT_ALLOW = {
     "not a script: repo-owned markup of a design shot (scripts and handlers removed at generation), rendered inert",
   "src/components/pay/pay-form.tsx":
     "Stripe.js (`next/script`, https://js.stripe.com/v3/): the payment processor's required library, only on the token pay page, never analytics",
+  "src/components/land/help-chat/turnstile.ts":
+    "Cloudflare Turnstile (challenges.cloudflare.com), fetched only on the first assistant or contact question, only when the backend hands over a site key, never analytics",
 };
 const SCRIPT_URL_ALLOW = {
   "src/components/pay/pay-form.tsx": ["https://js.stripe.com/"],
+  "src/components/land/help-chat/turnstile.ts": ["https://challenges.cloudflare.com/"],
 };
 /** Hosts of analytics, ad and tracking vendors: never written into app or component code. */
 const THIRD_PARTY_HOSTS =
@@ -1037,6 +1040,120 @@ describe("no third-party script in app and components", () => {
       assert.match(text, /type="application\/ld\+json"/, rel);
       assert.match(text, /replace\(\/<\/g, "\\\\u003c"\)/, rel);
     }
+  });
+});
+
+/* ------------------------------------------------------------------- 4b. Cloudflare Turnstile */
+
+describe("the Turnstile loader is the one allowed third-party script, and it is not analytics", () => {
+  const scoped = inDirs("src/app", "src/components");
+  const TURNSTILE = "src/components/land/help-chat/turnstile.ts";
+  const loader = () => FILES.find((f) => f.rel === TURNSTILE);
+
+  it("is in the allow list with the ruled reason and its one host (CTO 2 Dec, FIG-88)", () => {
+    assert.equal(
+      SCRIPT_ALLOW[TURNSTILE],
+      "Cloudflare Turnstile (challenges.cloudflare.com), fetched only on the first assistant or contact question, only when the backend hands over a site key, never analytics",
+    );
+    assert.deepEqual(SCRIPT_URL_ALLOW[TURNSTILE], ["https://challenges.cloudflare.com/"]);
+  });
+
+  it("(1) the script src is only challenges.cloudflare.com: one script, one constant, no other URL", () => {
+    const text = loader().text;
+    assert.equal([...text.matchAll(/createElement\(\s*["']script["']\s*\)/g)].length, 1);
+    const srcs = [...text.matchAll(/\.src\s*=\s*([^;]+);/g)].map((m) => m[1].trim());
+    assert.deepEqual(srcs, ["TURNSTILE_SCRIPT_URL"]);
+    const url = /TURNSTILE_SCRIPT_URL =\s*"([^"]+)"/.exec(text)?.[1] ?? "";
+    const u = new URL(url);
+    assert.equal(u.protocol, "https:");
+    assert.equal(u.hostname, "challenges.cloudflare.com");
+    assert.ok(SCRIPT_URL_ALLOW[TURNSTILE].some((p) => url.startsWith(p)));
+    // No other absolute URL in the code (comments name the host, which is the same one).
+    const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const hosts = [...code.matchAll(/https?:\/\/([^/"'`\s]+)/g)].map((m) => m[1]);
+    assert.deepEqual([...new Set(hosts)], ["challenges.cloudflare.com"]);
+    assert.ok(!THIRD_PARTY_HOSTS.test(text), "the loader names no analytics, ad or tracking host");
+    // No other component or route handler adds a script of its own for Turnstile.
+    for (const f of scoped)
+      if (f.rel !== TURNSTILE)
+        assert.ok(
+          !/challenges\.cloudflare\.com/.test(f.text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")),
+          f.rel,
+        );
+  });
+
+  it("(2) only a question starts it, and only when the backend gave a site key", () => {
+    const panel = FILES.find((f) => f.rel === "src/components/land/help-chat/panel.tsx").text;
+    // The assistant: the call sits in `send`, behind `siteKey &&`; no key means no call.
+    const send = panel.slice(panel.indexOf("async function send("));
+    assert.match(send, /siteKey && check\.current\s*\?\s*await turnstileToken\(/);
+    assert.equal([...panel.matchAll(/turnstileToken\(/g)].length, 1);
+    const form = FILES.find(
+      (f) => f.rel === "src/components/land/sections/company/contact-form.tsx",
+    ).text;
+    // The contact form: only inside the submit (`post`), after `if (!siteKey) return ...`.
+    const post = form.slice(form.indexOf("post: async (v)"));
+    assert.ok(post.indexOf("if (!siteKey) return") < post.indexOf("turnstileToken("));
+    assert.equal([...form.matchAll(/turnstileToken\(/g)].length, 1);
+    // The key itself comes only from the backend's reply (shape-checked), never from a constant.
+    const ask = FILES.find((f) => f.rel === "src/components/land/help-chat/ask.ts").text;
+    assert.match(ask, /siteKey: enabled \? readSiteKey\(body\.turnstileSiteKey\) : null/);
+    assert.match(loader().text, /body\?\.turnstileSiteKey/);
+  });
+
+  it("(3) never at page load, never analytics: nothing runs on import, no tracker or consent code", () => {
+    const text = loader().text;
+    const code = text.replace(/\/\*[\s\S]*?\*\//g, "");
+    // Only the loader (a function) appends the script; no top-level call, effect or listener.
+    assert.equal([...code.matchAll(/document\.head\.append\(/g)].length, 1);
+    assert.ok(code.indexOf("document.head.append(") > code.indexOf("function loadTurnstile("));
+    assert.doesNotMatch(code, /^(?:loadTurnstile|turnstileToken)\(/m);
+    assert.doesNotMatch(code, /\buse(?:Effect|LayoutEffect)\b/);
+    // Not wired to analytics: no tracker, catalogue, consent store or reporter, and no logging.
+    assert.doesNotMatch(
+      code,
+      /@academorix\/analytics|\btrack\(|\bcapture\(|ACADEMORIX_EVENTS|gtag|posthog|reportError|console\./i,
+    );
+    // The page-load importers (launcher, shell) never import it; only the panel and the form do.
+    const importers = scoped
+      .filter((f) => /help-chat\/turnstile"/.test(f.text) || /from "\.\/turnstile"/.test(f.text))
+      .map((f) => f.rel)
+      .sort();
+    assert.deepEqual(importers, [
+      "src/components/land/help-chat/panel.tsx",
+      "src/components/land/sections/company/contact-form.tsx",
+    ]);
+  });
+
+  it("(4) strictly necessary: outside the analytics consent path, and Cloudflare is a listed processor", () => {
+    const paths = [
+      TURNSTILE,
+      "src/components/land/help-chat/panel.tsx",
+      "src/components/land/help-chat/ask.ts",
+      "src/components/land/help-chat/index.tsx",
+      "src/components/land/sections/company/contact-form.tsx",
+    ];
+    for (const rel of paths) {
+      const text = FILES.find((f) => f.rel === rel).text;
+      assert.doesNotMatch(
+        text,
+        /\b(?:useConsent|ConsentBanner|createConsentStore|consent\.(?:dispatch|state)|analyticsAllowed|hasConsent)\b/,
+        `${rel} is not behind the analytics consent gate`,
+      );
+      assert.doesNotMatch(text, /from "@academorix\/analytics"/, rel);
+    }
+    // The consent banner and tracker never mention Turnstile: it is not an analytics purpose.
+    for (const f of FILES.filter((x) => /consent|tracker/i.test(x.rel)))
+      assert.doesNotMatch(f.text, /turnstile/i, f.rel);
+    // The privacy policy's sub-processor list already names Cloudflare (attack protection).
+    const legal = readFileSync(
+      join(WEB, "src/constants/marketing/content/docs/legal-v1.generated.ts"),
+      "utf8",
+    );
+    assert.match(
+      legal,
+      /Cloudflare — hosting and delivery of our websites, protection against attacks/,
+    );
   });
 });
 

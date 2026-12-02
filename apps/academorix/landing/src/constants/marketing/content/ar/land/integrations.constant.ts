@@ -683,7 +683,7 @@ export const STRINGS: Record<string, string> = {
     "كل ربط موجود داخل تطبيق من المتجر، مع سعره وما يقرؤه من بيانات.",
   "In the app: {app}.": "في تطبيق: {app}.",
   "Email delivery": "إرسال البريد الإلكتروني",
-  "Sign-in, every plan": "تسجيل الدخول، في كل الباقات",
+
   "Support desk": "مكتب الدعم",
   // The hub's "not in the list" boxes, each drawn only where true (ACA-2609 r3). Drafted MSA.
   "Keys and a requests meter, to read your own data from your own tools. Included from Business, with 100,000 requests a month.":

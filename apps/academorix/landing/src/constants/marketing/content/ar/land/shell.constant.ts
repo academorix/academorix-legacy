@@ -246,7 +246,9 @@ export const STRINGS: Record<string, string> = {
     "نظام تشغيل الأكاديميات الرياضية: الجداول وسجلات الحضور والعائلات والسلامة والمدفوعات، لكل رياضة ولكل فرع.",
   "opens {host}": "يفتح {host}",
   // 15 Nov, late (canvas v43): Shop in the Product menu, the Sports menu, the product bar's new topics
-  Shop: "المتجر",
+  // Shop is a family product like Pay, Studio and Sites: its name stays Latin (brand-family README;
+  // "Shop by Academorix" above), so it is never read as the store app or the App Store (ACA-3144).
+  Shop: "Shop",
   "Kit and equipment, one stock": "الأطقم والمعدات بمخزون واحد",
   "Ten sports built in, and any other": "عشر رياضات جاهزة، وأي رياضة أخرى",
   "Live on the touchline": "مباشرة عند خط الملعب",
@@ -258,6 +260,8 @@ export const STRINGS: Record<string, string> = {
   "In the app and on your site": "في التطبيق وعلى موقعك",
   "Sell kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.":
     "بِع الأطقم والمعدات في التطبيق وعلى موقعك وعند الاستقبال، من كتالوج واحد ومخزون واحد.",
+  "Coming: kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.":
+    "قريباً: الأطقم والمعدات في التطبيق وعلى موقعك وعند الاستقبال، من كتالوج واحد ومخزون واحد.",
   // The "by Academorix" lockups' accessible names: Arabic keeps the Latin product words; only "by" is translated (brand-family README, for the Arabic reviewer)
   "Pay by Academorix": "Pay من أكاديموريكس",
   "Studio by Academorix": "Studio من أكاديموريكس",

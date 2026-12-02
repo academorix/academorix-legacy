@@ -12,6 +12,11 @@ import { fakeAi } from "../../../__tests__/fake-ai";
 import { getOrm } from "../../../database/orm";
 import { costMicros, meteredTokens } from "../functions/prices.function";
 import { runTierSmoke } from "../actions/tier-smoke.action";
+import { athleteDataGateForFile } from "../../../__tests__/test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: off (production's state); these academies chose Bedrock, so it changes no route here.
+athleteDataGateForFile(false);
 
 /*
  * The Bedrock model tiers (ACA-2616) through the real endpoints and the REAL Mantle SDK over its

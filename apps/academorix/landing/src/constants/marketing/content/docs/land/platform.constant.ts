@@ -21,6 +21,7 @@
  */
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { comingChipOf } from "../../../../../functions/marketing/addon-coming.function";
 import type {
   AnyDoc,
   PageDoc,
@@ -151,6 +152,7 @@ const AREAS: {
         body: "Sell team kit and equipment from your academy site and the app. Orders are paid with the rest of the family's account, and the front desk gets a pick-up list.",
         href: "/product/shop",
         icon: "bag",
+        ...comingChipOf("shop"),
       },
       {
         title: "Pricing by capacity",
@@ -265,6 +267,7 @@ const AREAS: {
         body: "Match video review and highlight reels.",
         href: "/product/coaching",
         icon: "video",
+        ...comingChipOf("video_analysis"),
       },
       {
         title: "Footbar wearables",
@@ -776,6 +779,7 @@ const PRODUCT: PageDoc = {
           body: cap("money", "Shop").body,
           href: hrefOf("money", "Shop"),
           icon: "bag",
+          ...comingChipOf("shop"),
           visual: {
             kind: "shop",
             shot: shot(

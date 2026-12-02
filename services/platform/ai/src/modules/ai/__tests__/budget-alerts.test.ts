@@ -15,6 +15,11 @@ import {
   type BudgetAlertDeps,
 } from "../services/budget-alerts.service";
 import { getOrm } from "../../../database/orm";
+import { athleteDataGateForFile } from "../../../__tests__/test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: on, so the academy's own Claude API choice carries athlete data as these cases expect.
+athleteDataGateForFile(true);
 
 /*
  * The platform spend ceiling's operator alert (CTO 2026-11-25, option A): at 80% and 100% of

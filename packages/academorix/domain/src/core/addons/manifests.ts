@@ -72,6 +72,23 @@ export const ADD_ON_MANIFESTS: readonly AddOnManifest[] = [
     onErase: { academy: "deletes", account: "none", reportsOn: "tenant-erasure-handled" },
     services: [{ name: "wearables", shared: false }],
   }),
+  // Planner has its own service and database (ACA-1332). It is included at no extra charge on every
+  // plan from Starter up (ACA-1334): the catalogue holds it `included` and unpriced. The Planner has
+  // no console or mobile route in the registry yet; its routes are added here with its first screen.
+  defineAddOn({
+    id: "planner",
+    kind: "add_on",
+    entitlementKey: "planner",
+    minimumPlan: "starter",
+    meters: [],
+    entryPoints: {
+      console: [],
+      mobile: [],
+    },
+    onDowngrade: { billing: "end_at_period_end", readOnlyDays: "undecided", exportOffered: true },
+    onErase: { academy: "deletes", account: "none", reportsOn: "tenant-erasure-handled" },
+    services: [{ name: "planner", shared: false }],
+  }),
 ];
 
 export const ADD_ON_MANIFEST_IDS: readonly string[] = ADD_ON_MANIFESTS.map((m) => m.id);

@@ -47,6 +47,7 @@ export function AssistantAnswer({
   const [picked, setPicked] = useState<number | null>(null);
   const rows = useRef(new Map<number, HTMLAnchorElement>());
   const headingId = useId();
+  const noticeId = useId();
   const check = useRef<HTMLDivElement>(null);
 
   // One question per mount: the dialog keys this view by its question.
@@ -78,13 +79,19 @@ export function AssistantAnswer({
   };
 
   return (
-    <section aria-labelledby={headingId} className="help-assistant" data-help-assistant-answer>
+    <section
+      aria-describedby={noticeId}
+      aria-labelledby={headingId}
+      className="help-assistant"
+      data-help-assistant-answer
+    >
       <div className="flex items-center gap-2">
         <AiMark className="size-5" working={state.kind === "asking"} />
         <h2 className="text-base font-semibold" id={headingId}>
           {copy.open}
         </h2>
       </div>
+      <AssistantNotice id={noticeId} lang={lang} />
       <div>
         <p className="text-xs text-fd-muted-foreground">{copy.asking}</p>
         <p className="font-medium">
@@ -184,12 +191,22 @@ export function AssistantAnswer({
  */
 export function AssistantPrompt({ lang }: { lang: Lang }) {
   const copy = COPY[lang].assistant;
+  const headingId = useId();
+  const noticeId = useId();
   return (
-    <section className="help-assistant" data-help-assistant-prompt>
+    <section
+      aria-describedby={noticeId}
+      aria-labelledby={headingId}
+      className="help-assistant"
+      data-help-assistant-prompt
+    >
       <div className="flex items-center gap-2">
         <AiMark className="size-5" />
-        <h2 className="text-base font-semibold">{copy.open}</h2>
+        <h2 className="text-base font-semibold" id={headingId}>
+          {copy.open}
+        </h2>
       </div>
+      <AssistantNotice id={noticeId} lang={lang} />
       <p className="text-sm">{copy.emptyPrompt}</p>
       <p className="text-xs text-fd-muted-foreground">{copy.privacy}</p>
     </section>
@@ -206,7 +223,28 @@ export function AskRow({ lang, question }: { lang: Lang; question: string }) {
         <span className="truncate font-medium">
           <bdi>{question}</bdi>
         </span>
+        <AssistantNotice as="span" lang={lang} />
       </span>
     </span>
+  );
+}
+
+/**
+ * The notice line (ACA-3153, owner decision 2 Dec 2026): no personal details, answered by
+ * Academorix AI, processed in the US or EU, not used to train models. Above the Assistant's words
+ * before the first question (the prompt and the "Ask the Assistant" row, whose words a screen reader
+ * reads with the row) and on the answer view, where it is the section's description. The quiet
+ * privacy-line style (ui.md "Help Centre Assistant"); the approved English inside another language
+ * says so (`lang="en" dir="ltr"`).
+ */
+function AssistantNotice({ as = "p", id, lang }: { as?: "p" | "span"; id?: string; lang: Lang }) {
+  const copy = COPY[lang].assistant;
+  const Tag = as;
+  return (
+    <Tag className="block text-xs text-fd-muted-foreground" data-help-notice="" id={id}>
+      <span dir={copy.noticeLang ? "ltr" : undefined} lang={copy.noticeLang}>
+        {copy.notice}
+      </span>
+    </Tag>
   );
 }

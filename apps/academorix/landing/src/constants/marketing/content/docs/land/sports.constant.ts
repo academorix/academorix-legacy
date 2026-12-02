@@ -26,6 +26,7 @@ import {
 import type { PictogramName } from "@academorix/brand/pictograms";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { comingStatusOf } from "../../../../../functions/marketing/addon-coming.function";
 import type {
   AnyDoc,
   Cta,
@@ -486,6 +487,7 @@ const FOOTBALL: SportPage = {
         },
         {
           text: "Video analysis: the coach confirms who is who by shirt number, never by face",
+          ...comingStatusOf("video_analysis"),
         },
         { text: "Wearables and video are apps, switched on only for the sports they support" },
       ],
@@ -1008,7 +1010,7 @@ const TENNIS: SportPage = {
       points: [
         { text: "A serve speed or spider drill best can suggest a card change" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for tennis" },
+        { text: "Video analysis for tennis", ...comingStatusOf("video_analysis") },
       ],
       shot: {
         frame: "stage",
@@ -1263,7 +1265,7 @@ const BASKETBALL: SportPage = {
       points: [
         { text: "A vertical jump or lane agility best can suggest a card change" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for basketball" },
+        { text: "Video analysis for basketball", ...comingStatusOf("video_analysis") },
       ],
       shot: {
         frame: "stage",
@@ -1783,7 +1785,7 @@ const VOLLEYBALL: SportPage = {
       points: [
         { text: "A vertical jump or sprint best can suggest a card change" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for volleyball" },
+        { text: "Video analysis for volleyball", ...comingStatusOf("video_analysis") },
       ],
       shot: {
         frame: "stage",
@@ -2042,7 +2044,7 @@ const HANDBALL: SportPage = {
       points: [
         { text: "A sprint or jump best can suggest a card change" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for handball" },
+        { text: "Video analysis for handball", ...comingStatusOf("video_analysis") },
       ],
       shot: {
         frame: "stage",
@@ -2563,7 +2565,7 @@ const ATHLETICS: SportPage = {
       points: [
         { text: "A meet result or a time trial can suggest a new best" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for athletics" },
+        { text: "Video analysis for athletics", ...comingStatusOf("video_analysis") },
       ],
       shot: {
         frame: "stage",
@@ -2821,7 +2823,7 @@ const GYMNASTICS: SportPage = {
       points: [
         { text: "A skill seen on video can suggest a sign-off" },
         { text: "The coach approves every suggestion, one writer" },
-        { text: "Video analysis for gymnastics" },
+        { text: "Video analysis for gymnastics", ...comingStatusOf("video_analysis") },
       ],
       shot: {
         frame: "stage",

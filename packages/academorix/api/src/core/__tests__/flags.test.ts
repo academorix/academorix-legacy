@@ -406,10 +406,10 @@ describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging 
     expect(layerFlags(FLAG_CATALOGUE, "development", { global: { [KEY]: true } })[KEY]).toBe(true);
   });
 
-  it("defaults to Amazon Bedrock (ACA-2892), the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
+  it("defaults to the Claude API (ACA-2554, owner 2 Dec), Bedrock tier defaults in eu-north-1, and no per-capability override (safe)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       const f = defaultFlags(env);
-      expect(f["ai.provider.default"], env).toBe("bedrock");
+      expect(f["ai.provider.default"], env).toBe("anthropic");
       expect(f["ai.provider.byCapability"], env).toBe("");
       expect(f["ai.model.deep"], env).toBe("moonshotai.kimi-k2.5");
       expect(f["ai.model.main"], env).toBe("zai.glm-5");
@@ -429,6 +429,16 @@ describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging 
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", "bedrock"), key).toBe(
         "not_overridable",
       );
+  });
+
+  it("the athlete-data gate (the master over the academy's choice) is off in production until the CTO switches it on (ACA-2554, HIGH)", () => {
+    const G = "ai.provider.anthropicAthleteData";
+    expect(defaultFlags("development")[G]).toBe(true);
+    expect(defaultFlags("staging")[G]).toBe(true);
+    expect(defaultFlags("production")[G]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, G, "tenant", true)).toBe("not_overridable");
+    expect(overrideRefusal(FLAG_CATALOGUE, G, "user", true)).toBe("not_overridable");
+    expect(overrideRefusal(FLAG_CATALOGUE, G, "global", true)).toBeNull();
   });
 });
 
@@ -998,8 +1008,9 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     expect(ENVS.map((e) => at(e, "pay.requireBusinessVerification"))).toEqual([false, true, false]);
     for (const env of ENVS) {
       expect(at(env, "video.analysis.runner")).toBe("fake");
-      // ACA-2892 (CTO, 30 Nov 2026): Amazon Bedrock is the platform default everywhere.
-      expect(at(env, "ai.provider.default")).toBe("bedrock");
+      // ACA-2554 (owner, 2 Dec 2026): the Claude API is the platform default everywhere;
+      // Bedrock stays a mapped fallback route.
+      expect(at(env, "ai.provider.default")).toBe("anthropic");
     }
   });
 });
@@ -1020,12 +1031,12 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
     expect(prod["video.analysis.runner"]).toBe("fake");
   });
 
-  it("keeps routing, caching, the US inference location and the Claude models in production; Bedrock is the default (ACA-2892)", () => {
+  it("keeps routing, caching, the US inference location and the Claude models in production; the Claude API is the default (ACA-2554)", () => {
     const prod = defaultFlags("production") as Record<string, unknown>;
     expect(prod["ai.routing.smallModel"]).toBe(true);
     expect(prod["ai.promptCaching"]).toBe(true);
     expect(prod["ai.anthropic.inferenceGeo"]).toBe("us");
-    expect(prod["ai.provider.default"]).toBe("bedrock");
+    expect(prod["ai.provider.default"]).toBe("anthropic");
     expect(prod["ai.anthropic.model"]).toBe("claude-sonnet-5-5");
     expect(prod["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
     // Web search domains are the seeded list (ACA-1423); web search itself is off in production.

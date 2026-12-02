@@ -64,6 +64,15 @@ export interface HelpCopy {
     contact: string;
     back: string;
     emptyPrompt: string;
+    /**
+     * The notice line (ACA-3153, owner decision 2 Dec 2026: lawful basis legitimate interest), above
+     * the Assistant's words before the first question (the prompt, the "Ask the Assistant" row) and
+     * on the answer view. It says where the question is processed, a hosting claim: a language with
+     * no native review recorded shows the approved English, marked `noticeLang: "en"`.
+     */
+    notice: string;
+    /** Set when `notice` is the approved English inside another language. */
+    noticeLang?: "en";
   };
   /** Guide visuals and lists (ACA-2351). `{len}` is a video's length, `{n}` a count. */
   guides: {
@@ -150,6 +159,8 @@ export const COPY: Record<Lang, HelpCopy> = {
       contact: "Contact support instead",
       back: "Back to search results",
       emptyPrompt: "Type a question about Academorix in the field above.",
+      notice:
+        "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models.",
     },
     guides: {
       popular: "Popular guides",
@@ -250,6 +261,9 @@ export const COPY: Record<Lang, HelpCopy> = {
       contact: "تواصل مع الدعم بدلًا من ذلك",
       back: "العودة إلى نتائج البحث",
       emptyPrompt: "اكتب سؤالًا عن Academorix في الحقل أعلاه.",
+      // Written first-hand; the brand per the CTO's 2 Dec Arabic naming table ("Academorix AI").
+      notice:
+        "يُرجى عدم مشاركة أي بيانات شخصية. يُجيب أكاديموريكس AI عن أسئلتك، وتُعالَج في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج.",
     },
     guides: {
       popular: "الأدلة الشائعة",
@@ -361,6 +375,10 @@ export const COPY: Record<Lang, HelpCopy> = {
       contact: "Написать в поддержку",
       back: "Назад к результатам поиска",
       emptyPrompt: "Введите вопрос об Academorix в поле выше.",
+      // A hosting claim with no native Russian review recorded: the approved English (ACA-2837 rule).
+      notice:
+        "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models.",
+      noticeLang: "en",
     },
     guides: {
       popular: "Популярные руководства",

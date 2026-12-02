@@ -41,7 +41,8 @@ requires it (the VAT ruling, owner 29 Nov 2026, ACA-2812). SAR uses the AED digi
 Schedule & attendance · family, coach & athlete apps · guardian safety & safe pickup · guardians see
 who opened their child's record · online payments & invoices · player cards · notifications ·
 memberships & payment plans · Coach Studio (tactics) · the academy's crest & colours in the apps ·
-e-signatures for consents and pickup · AI assistants (beta). Families never pay to use the apps.
+e-signatures for consents and pickup · AI assistants (beta) · Planner (included at no extra charge, no
+separate price; CTO ruling 2 Dec 2026, ACA-1334). Families never pay to use the apps.
 
 ## What each step up adds
 

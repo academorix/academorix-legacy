@@ -7005,7 +7005,7 @@
   "console.assistant.settings.retention.title": "请求的保留时长",
   "console.assistant.settings.retention.claudeApi": "Claude API（Anthropic）会在其标准保留期内保留请求。",
   "console.assistant.settings.retention.amazonBedrock": "Amazon Bedrock 不会将请求传给模型的开发公司。",
-  "console.assistant.settings.retention.athleteData": "使用运动员信息的请求在 Amazon Bedrock 上运行。它不可用时，这些请求会被拒绝，除非你的学院已选择 Claude API。",
+  "console.assistant.settings.retention.athleteData": "Requests that use athlete information run on Amazon Bedrock. When it isn't available, they're refused.",
   "console.assistant.settings.retention.subProcessors": "子处理方列表",
   "console.paperForm.action": "上传已签署的纸质表格",
   "console.paperForm.title": "将已签署的纸质表格存档",

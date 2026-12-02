@@ -5,9 +5,9 @@
  * not import the page renderer (a Worker size rule: an Open Graph route that pulls in `DocPage`
  * gets its own copy of the content snapshot, ACA-2031).
  */
-import type { Locale } from "@/src/functions/i18n/locale.function";
+import type { Locale } from "../../../functions/i18n/locale.function";
 
-import { getAll } from "@/src/constants/marketing/content";
+import { getAll } from "./index";
 
 /** Slug of the `page` document served at `/product/<area>`: `product-<area>`. */
 export const PRODUCT_PREFIX = "product-";

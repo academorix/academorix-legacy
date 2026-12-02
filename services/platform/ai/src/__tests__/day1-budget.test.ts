@@ -23,6 +23,11 @@ import {
 import { resetDay } from "../modules/credits/functions/credits.function";
 import { AiCreditAlertRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
+import { athleteDataGateForFile } from "./test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: on, so the academy's own Claude API choice carries athlete data as these cases expect.
+athleteDataGateForFile(true);
 
 /*
  * AI day 1 (owner decision 2026-11-25, "enable all ai day 1"; CTO additions the same day):

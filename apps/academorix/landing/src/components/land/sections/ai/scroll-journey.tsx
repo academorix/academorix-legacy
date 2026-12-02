@@ -40,7 +40,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, RouterProvider } from "react-aria-components";
 
 import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai.constant";
+import type { ShipStatus } from "@/src/constants/marketing/content/schema/land.constant";
 
+import { Status } from "../../kit/base";
 import { ExamplePicture } from "../../kit/example-picture";
 import { useExampleWords } from "../../kit/example-press";
 import { useDemoInView, useTabHidden } from "../../kit/in-view";
@@ -69,6 +71,8 @@ export interface JourneyChapterData {
   title: string;
   titleMark?: string;
   lede: string;
+  /** The chapter's chip when it is not on sale yet (Coming, Beta), in the page's words. */
+  status?: { kind: Exclude<ShipStatus, "shipped">; label: string };
   steps: JourneyStepData[];
 }
 
@@ -431,6 +435,11 @@ export function ScrollJourney({
                   <span dir="ltr">{ch.number}</span>
                   <span aria-hidden="true" className="aj-meta-sep" />
                   {ch.time}
+                  {ch.status ? (
+                    <Status className="ms-2" kind={ch.status.kind}>
+                      {ch.status.label}
+                    </Status>
+                  ) : null}
                 </p>
                 <h3 className="ld-h2 sj-chapter-title" id={`${ch.anchor}-title`} tabIndex={-1}>
                   <Marked mark={ch.titleMark} title={ch.title} />

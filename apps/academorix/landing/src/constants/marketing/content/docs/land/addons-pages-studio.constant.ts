@@ -48,7 +48,7 @@ function showcase(base: AoHeroWords): Section[] {
       label: "Formats",
       title: "One piece, every shape",
       titleMark: "every shape",
-      body: "Render each piece in the formats you need, in English and Arabic, then choose where it goes.",
+      body: "You will render each piece in the formats you need, in English and Arabic, then choose where it goes.",
       formats: [
         { kind: "vertical", name: "Vertical video", spec: "9:16 · 1080 x 1920" },
         {
@@ -91,7 +91,7 @@ function showcase(base: AoHeroWords): Section[] {
       label: "Consent",
       title: "A yes opens the gate",
       titleMark: "the gate",
-      body: "A picture is used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.",
+      body: "A picture will be used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.",
       source: { title: "A photo of a child", text: "Used only with a guardian's yes" },
       lanes: [
         {
@@ -135,25 +135,29 @@ function showcase(base: AoHeroWords): Section[] {
 
 /* ─── shop ────────────────────────────────────────────────────────────────────────────────── */
 
+/**
+ * The sample shelf names no amount (ACA-3144): Shop is Coming in the price book, and a page of an
+ * add-on not on sale shows no currency figure at all, sample or not.
+ */
 const SHOP_PRODUCTS: AoShopProduct[] = [
   {
     art: "top",
     name: "Training top",
-    price: "AED 120.00",
-    member: "Members AED 95.00",
+    price: "Your price",
+    member: "Member price",
     sizes: ["6-7", "8-9", "10-11", "12-13"],
   },
   {
     art: "bag",
     name: "Kit bag",
-    price: "AED 140.00",
-    member: "Members AED 120.00",
+    price: "Your price",
+    member: "Member price",
     oneSize: "One size",
   },
   {
     art: "bottle",
     name: "Water bottle, 750 ml",
-    price: "AED 35.00",
+    price: "Your price",
     member: "Same price for everyone",
     oneSize: "One size",
   },
@@ -172,7 +176,7 @@ function shop(base: AoHeroWords): Section[] {
         mark: "in the app.",
         text: "Families pay by card. Families of the academy can also use wallet credit or add the order to their next invoice.",
       },
-      alt: "A shop shelf in an academy's own green and gold. A training top at AED 120.00 has a size picker that moves from 6-7 to 10-11. A kit bag costs AED 140.00 and a water bottle AED 35.00. Each is added to the basket in turn and the basket count rises from 0 to 3.",
+      alt: "A shop shelf in an academy's own green and gold. A training top has a size picker that moves from 6-7 to 10-11, beside a kit bag and a water bottle. Each is added to the basket in turn and the basket count rises from 0 to 3.",
     },
     {
       _type: "aoShopOrders",
@@ -181,7 +185,7 @@ function shop(base: AoHeroWords): Section[] {
       label: "Orders",
       title: "Paid, packed, collected at the desk",
       titleMark: "collected at the desk",
-      body: "Families pay in the app. The order is packed and the family is told. It is collected at a branch desk or at the child's training, with a one-time code.",
+      body: "Families will pay in the app. The order will be packed and the family told, then collected at a branch desk or at the child's training, with a one-time code.",
       steps: [
         {
           icon: "card",
@@ -228,8 +232,8 @@ function shop(base: AoHeroWords): Section[] {
       label: "Sizes and stock",
       title: "A size that has run out says so",
       titleMark: "says so",
-      body: "Each item lists its sizes and shows what is left at each collection desk.",
-      product: { name: "Training top", price: "AED 120.00 · Members AED 95.00" },
+      body: "Each item will list its sizes and show what is left at each collection desk.",
+      product: { name: "Training top", price: "Your price" },
       sizesTitle: "Size",
       sizes: [
         { size: "6-7", age: "Ages 6 to 7", word: "In stock", tone: "ok" },
@@ -389,7 +393,7 @@ function workforce(base: AoHeroWords): Section[] {
       label: "Tasks and sign-off",
       title: "Tick the list. Sign it off.",
       titleMark: "Sign it off.",
-      body: "Give each task a checklist, a person and a time, and someone else signs it off. Stock and equipment are in Inventory, on every plan.",
+      body: "You will give each task a checklist, a person and a time, and someone else will sign it off. Stock and equipment are in Inventory, which comes with each plan.",
       tasks: {
         title: "My tasks",
         sub: "Saturday 14 Nov",

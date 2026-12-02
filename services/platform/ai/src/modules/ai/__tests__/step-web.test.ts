@@ -17,6 +17,11 @@ import {
   WEB_OFF,
   WEB_SEARCH_TOOL_ID,
 } from "../functions/step-call.function";
+import { athleteDataGateForFile } from "../../../__tests__/test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: on, so the academy's own Claude API choice carries athlete data as these cases expect.
+athleteDataGateForFile(true);
 
 /*
  * ai.step's web mode (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 11), through the real

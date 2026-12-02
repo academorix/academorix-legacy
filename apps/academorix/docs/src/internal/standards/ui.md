@@ -3493,6 +3493,12 @@ Until a host moves onto the widget, its rules above stay as they are.
 - **MUST** Signed out (landing, academy sites; `ai.publicHelp` on) it answers from public pages only: no
   "Conversations", attachments, web search or approvals; the privacy line "Answers come from our public pages only.
   Don't share personal details. For anything about a child, contact the academy." is always under the composer.
+  Above the composer, from the first view, the notice line (ACA-3153, owner decision 2 Dec 2026: lawful basis
+  legitimate interest): "Please don't share personal details. Answered by Academorix AI, processed in the US or EU,
+  not used to train models." It is the small-print style with the info icon, the panel's and the field's
+  description (a screen reader says it on opening), always the repository's words, and the approved English in a
+  language with no native review recorded (a hosting claim). The Help Centre Assistant shows the same line under its
+  heading on the prompt and the answer view, and inside the "Ask the Assistant" row.
   Before the first answer a bot check runs (Turnstile); it stays invisible unless it needs the visitor, and then
   shows inside the panel above the composer. Off, there is no launcher at all.
 - **MUST** The public landing (`apps/web`) is never signed in (CTO, 1 Dec 2026): its header stays public (language,

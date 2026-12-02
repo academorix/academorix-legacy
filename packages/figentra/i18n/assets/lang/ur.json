@@ -2841,7 +2841,7 @@
   "console.assistant.settings.retention.title": "درخواستیں کتنی دیر رکھی جاتی ہیں",
   "console.assistant.settings.retention.claudeApi": "Claude API (Anthropic) درخواستوں کو اپنی معیاری مدتِ محفوظ کاری تک رکھتا ہے۔",
   "console.assistant.settings.retention.amazonBedrock": "Amazon Bedrock درخواستیں ماڈل بنانے والی کمپنی کو نہیں بھیجتا۔",
-  "console.assistant.settings.retention.athleteData": "کھلاڑیوں کی معلومات استعمال کرنے والی درخواستیں Amazon Bedrock پر چلتی ہیں۔ جب یہ دستیاب نہ ہو تو یہ درخواستیں مسترد کر دی جاتی ہیں، سوائے اس کے کہ آپ کی اکیڈمی نے Claude API منتخب کیا ہو۔",
+  "console.assistant.settings.retention.athleteData": "Requests that use athlete information run on Amazon Bedrock. When it isn't available, they're refused.",
   "console.assistant.settings.retention.subProcessors": "ذیلی پروسیسرز کی فہرست",
   "mobile.ai.settings.provider.title": "AI فراہم کنندہ",
   "mobile.ai.settings.provider.anthropic": "Anthropic (Claude)",

@@ -14,7 +14,7 @@ import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { fileUploaded, type FileUploadedV1 } from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";
-import { enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan.action";
+import { assertCareUploadsOpen, enqueueScan } from "./scan.action";
 import { ORIGINAL } from "./staff-photo-hash";
 import { noteStaffPhotoHash } from "./staff-photo-hashes";
 import { REMOVING_STATUS } from "../services/storage-retry.service";
@@ -84,8 +84,8 @@ export const copyStaffPhoto = api(
           "files_staff_photo_copy_same_academy",
           "The photo is already in this academy",
         );
-      if (!scanAvailable())
-        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+      // No scanner here (ACA-2192), or care-files writes refused by the flag (ACA-3142).
+      await assertCareUploadsOpen();
       const orm = await getOrm();
       const requestKey = requestKeyOf(req.idempotencyKey);
       const prior = await withTenant(orm, a, (em) =>

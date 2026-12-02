@@ -85,6 +85,10 @@ function codeValues(src: string): string[] {
 /** The walked roots: code and content that carries Arabic strings of the AI. */
 const WALKED = [
   "packages/figentra/i18n/assets/lang",
+  "apps/academorix/console/assets/lang",
+  "apps/academorix/ops/assets/lang",
+  "packages/academorix/domain/assets/lang",
+  "apps/academorix/ops/src/constants",
   "apps/academorix/landing/src/constants/marketing/content",
   "apps/academorix/landing/public/i18n",
   "apps/academorix/console/src/constants",

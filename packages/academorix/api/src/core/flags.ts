@@ -1137,6 +1137,27 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Care-files writes refused where no malware scanner runs (ACA-3142, CTO ruling 2 Dec;
+   * `services/platform/files/src/modules/files/actions/scan.action.ts`, `careUploadGate`). ON refuses
+   * every write of new content into the private `care-files` bucket (an upload link, the bytes, a
+   * completed upload, a generated file, a reuse or media copy, a staff photo copy) with
+   * `files_scanning_unavailable`, before any row, link or object exists. Read per request by files.
+   * OFF by default everywhere, so Encore Cloud is unchanged (a read that fails is open there, whose
+   * scanner gate already fails closed). On a self-hosted environment the files service's self-host
+   * guard behaves as if it were ON whatever it says (OFF or unreadable refuses too, and the boot
+   * check logs an error naming this key), so a production self-host never depends on a runbook step
+   * to turn it on; a staging self-host follows it only with
+   * `ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER=staging` in its `.env`. Global only.
+   */
+  "files.careFiles.requireScanner": {
+    label: "Refuse care-file uploads where no malware scanner runs (self-host)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The safeguarding minimum of document types and incident kinds (ACA-2708, carried from ACA-1938;
    * `services/academorix/people/src/modules/athletes/actions/document-type-gate.ts`, `services/care/safety/src/modules/safety/listeners/incident-kind-gate.ts`).
    * With it on: an academy's `documents.hiddenTypes` can no longer hide the medical form, the photo
@@ -1429,18 +1450,24 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The platform's AI provider: "bedrock" (Amazon Bedrock, the default in every environment since
-   * ACA-2892, 30 Nov 2026: Anthropic declined zero data retention) or "anthropic" (the Claude API).
-   * Used by academies whose Settings → AI says "Platform default", and only while
-   * `ai.provider.bedrock` is on; while it is off, a call with athlete data is refused unless the
-   * academy chose the Claude API itself (services/platform/ai/src/modules/provider/functions/provider-policy.function.ts). Read per call, so
-   * switching needs no deploy. Global only.
+   * The platform's AI provider: "anthropic" (the Claude API, in the United States) or "bedrock"
+   * (Amazon Bedrock, eu-north-1). Owner decision, 2 Dec 2026 (ACA-2554, FIG-88): Claude models are
+   * not available to us on Bedrock, so the Claude API is the default in every environment and
+   * Bedrock stays a mapped fallback route (the tier map applies to both providers, routing.ts;
+   * the cross-provider fallback, `ai.fallback.crossProvider`). Before it, Bedrock was the default
+   * (ACA-2892, 30 Nov 2026). Used by academies whose Settings → AI says "Platform default", and
+   * only while `ai.provider.bedrock` is on. A call with athlete data never follows this route to
+   * the Claude API: it runs on Bedrock (or is refused while Bedrock is off), and only an academy
+   * that chose the Claude API itself has it run there, and only while
+   * `ai.provider.anthropicAthleteData` is on
+   * (services/platform/ai/src/modules/provider/functions/provider-policy.function.ts). Read per
+   * call, so switching needs no deploy. Global only.
    */
   "ai.provider.default": {
     label: "Academorix AI: platform provider (anthropic | bedrock)",
     kind: "capability",
     type: "string",
-    default: { development: "bedrock", staging: "bedrock", production: "bedrock" },
+    default: { development: "anthropic", staging: "anthropic", production: "anthropic" },
     format: { kind: "enum", values: ["anthropic", "bedrock"] },
     tenantOverridable: false,
     userOverridable: false,
@@ -1464,6 +1491,30 @@ export const CAPABILITY_FLAGS = {
       maxLength: 4000,
       example: '{"assistant.web":"anthropic"}',
     },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The master gate for athlete data on the Claude API (ACA-2554; CTO ruling 2 Dec 2026, FIG-88).
+   * Off: a call with athlete data never goes to the Claude API, whatever the academy picked in
+   * Settings → AI and whatever an operator route says: it runs on the Bedrock (non-Claude) models
+   * of the model map, or is refused while Bedrock is off, with no retry and no fallback to the
+   * Claude API. On: an academy that chose the Claude API itself has its athlete-data calls run
+   * there (and Bedrock is their fallback); an academy on the platform default or on Amazon Bedrock
+   * still never has athlete data sent there. The academy's choice always steers calls without
+   * athlete data. HIGH (athlete data, children): off in production until the CTO switches it on
+   * (counsel's written approval of Anthropic's standard retention and no-training terms for athlete
+   * data, ACA-2554); on in staging; on in development and `encore test`, where it keeps the
+   * academy's own Claude API choice working as before the gate (fake providers in tests). Read
+   * from the flag store only (an unreadable store reads as off, provider-policy.ts
+   * `flagOnFromStore`). Console Settings → AI reads it to say athlete data stays on the in-region
+   * models while it is off. Global only.
+   */
+  "ai.provider.anthropicAthleteData": {
+    label: "Academorix AI: athlete data may use the Claude API (academy's own choice)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

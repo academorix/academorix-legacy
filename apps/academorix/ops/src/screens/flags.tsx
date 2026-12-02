@@ -79,12 +79,19 @@ import {
 type I18n = ReturnType<typeof useI18n>;
 
 /**
- * A flag the screen explains in one line, by an owner ruling: `ai.provider.bedrock` is always on
- * in staging and production, and its global off is the incident kill switch (30 Nov 2026,
- * ACA-2892).
+ * A flag the screen explains in one line, by an owner or CTO ruling:
+ *   - `ai.provider.bedrock` is always on in staging and production, and its global off is the
+ *     incident kill switch (30 Nov 2026, ACA-2892).
+ *   - `ai.provider.byCapability`, the per-capability provider overrides: athlete data never
+ *     follows an override to the Claude API (CTO, 2 Dec 2026, ACA-2554): such a call runs on
+ *     Bedrock or is refused; only the athlete-data gate plus the academy's own Claude API choice
+ *     sends it there (services/platform/ai provider-policy.function.ts).
  */
-const FLAG_NOTES: Readonly<Record<string, "ops.flags.bedrockAlwaysOn">> = {
+const FLAG_NOTES: Readonly<
+  Record<string, "ops.flags.bedrockAlwaysOn" | "ops.flags.athleteDataNeverFollows">
+> = {
   "ai.provider.bedrock": "ops.flags.bedrockAlwaysOn",
+  "ai.provider.byCapability": "ops.flags.athleteDataNeverFollows",
 };
 
 /** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */

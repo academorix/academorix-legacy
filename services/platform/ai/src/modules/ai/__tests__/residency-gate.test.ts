@@ -10,6 +10,11 @@ import { getOrm } from "../../../database/orm";
 import { residencyGateReads, resetResidencyGateCache } from "../functions/residency-gate";
 import { PLATFORM_PEOPLE_TEXT_REFUSED } from "../functions/platform-rule.function";
 import { RESIDENCY_MESSAGE } from "../functions/residency-rule";
+import { athleteDataGateForFile } from "../../../__tests__/test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: on, so the academy's own Claude API choice carries athlete data as these cases expect.
+athleteDataGateForFile(true);
 
 /*
  * ACA-2747 D3 (CTO ruling, 29 Nov): the academy's data region is checked in the engine's own

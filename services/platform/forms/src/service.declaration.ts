@@ -185,7 +185,7 @@ tenant-owned table — form definitions are the academy's own content. \`request
         export: "getPublishedFormHandler",
       },
       // a published form's definition: no person in it
-      meta: { risk: "L0" },
+      meta: { risk: "L0", public: true },
     },
     {
       kind: "action",

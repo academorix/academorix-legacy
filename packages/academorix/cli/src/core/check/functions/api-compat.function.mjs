@@ -2,7 +2,13 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BASELINE, compareApi } from "../../scripts/api/api-compat.script.mjs";
+import {
+  BASELINE,
+  compareApi,
+  comparePublic,
+  escalatePublic,
+  PUBLIC_OPENAPI,
+} from "../../scripts/api/api-compat.script.mjs";
 import { finding } from "./findings.function.mjs";
 
 const INVENTORY = "apps/e2e/src/__tests__/api/inventory.json";
@@ -38,7 +44,7 @@ export async function run({ root }) {
     ];
   const baseCatalogue = show(CATALOGUE);
   const headCatalogue = join(root, CATALOGUE);
-  return compareApi({
+  const findings = compareApi({
     base: JSON.parse(base),
     head: JSON.parse(readFileSync(join(root, INVENTORY), "utf8")),
     baseCatalogue: baseCatalogue ? JSON.parse(baseCatalogue) : null,
@@ -46,4 +52,16 @@ export async function run({ root }) {
       ? JSON.parse(readFileSync(headCatalogue, "utf8"))
       : null,
   });
+  // ACA-2743: the published surface holds, and a finding about a published endpoint is an error.
+  const basePublic = show(PUBLIC_OPENAPI);
+  if (basePublic === null) return findings;
+  const publicBase = JSON.parse(basePublic);
+  const headPublic = join(root, PUBLIC_OPENAPI);
+  return [
+    ...escalatePublic(findings, publicBase),
+    ...comparePublic({
+      base: publicBase,
+      head: existsSync(headPublic) ? JSON.parse(readFileSync(headPublic, "utf8")) : null,
+    }),
+  ];
 }

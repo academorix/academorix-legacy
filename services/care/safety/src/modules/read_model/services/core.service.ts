@@ -9,6 +9,7 @@ import {
   type NotificationIntent,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
+import { holdsSafeguardingLead, holdsSafeguardingLeadSomewhere } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { readAppSecret } from "#lib/secrets";
@@ -473,8 +474,30 @@ export async function dslRota(em: Em): Promise<{ userId: string; name: string }[
  */
 export const COMMUNITY_RAISER = "Academy community";
 
+/**
+ * Whether the caller leads some node of the academy (rota membership, ACA-3088): the shared lead rule
+ * over their session grants, each at its own node. Which cases they read is decided per case, at the
+ * case's node, by `leadsCaseAt`; this answers only "is a lead somewhere".
+ */
 export function holdsDsl(a: AuthData): boolean {
-  return can(a, "safeguarding.cases.read", null);
+  return holdsSafeguardingLeadSomewhere(a.grants, new Date(), { id: a.userID });
+}
+
+/**
+ * Whether the caller is a safeguarding lead for the case at `scopePath` (ACA-3088, grants ∩ scope):
+ * a root lead for every case, a branch lead for the cases inside their branch, a conditioned grant
+ * only while iam's evaluator says its conditions hold for this case. The shared rule, never a copy.
+ *
+ * @param scopePath - the case's node (`caseNode`: its child's node, or the academy root).
+ * @param caseId - the case's public id (what conditions are tested against; ids only).
+ */
+export function leadsCaseAt(a: AuthData, scopePath: string, caseId: string): boolean {
+  return holdsSafeguardingLead(
+    a.grants,
+    { scopePath, object: { type: "case", id: caseId, ownerIds: [] } },
+    new Date(),
+    { id: a.userID },
+  );
 }
 
 export async function enrolInRota(em: Em, a: Caller): Promise<void> {

@@ -3,7 +3,7 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { identity } from "@/src/functions/identity.function";
@@ -105,7 +105,8 @@ export function AttachPhone({ onAttached }: { onAttached: (phone: string) => voi
             : undefined
         }
       />
-      <Button
+      <BusyButton
+        busy={pending}
         size="md"
         variant="secondary"
         isDisabled={pending || (sent && code.trim().length !== codeLength)}
@@ -115,11 +116,10 @@ export function AttachPhone({ onAttached }: { onAttached: (phone: string) => voi
         )}
         onPress={sent ? attach : send}
       >
-        {pending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t(sent ? "mobile.arrival.profile.phone.verify" : "mobile.auth.phone.send")}
         </Button.Label>
-      </Button>
+      </BusyButton>
       {sent ? (
         <Button
           size="md"

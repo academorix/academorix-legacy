@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { FormField } from "@/src/components/ui/form-field";
 import { Icon } from "@/src/components/ui/icon";
@@ -149,18 +150,18 @@ function PairPhone({ onPaired }: { onPaired: (credential: string) => void }) {
         />
       </Rise>
       <Rise index={2}>
-        <Button
+        <BusyButton
+          busy={pair.isPending}
           size="lg"
           testID="camera.pair.submit"
           isDisabled={!codeComplete(code) || pair.isPending}
           onPress={() => void submit()}
           accessibilityLabel={t("mobile.camera.pair.submit")}
         >
-          {pair.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.camera.pair.submit")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       </Rise>
       <Notice tone="info" title={t("mobile.camera.pair.noteTitle")}>
         {t("mobile.camera.pair.note")}

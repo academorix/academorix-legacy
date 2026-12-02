@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 import * as Haptics from "@/src/functions/haptics.function";
 import { LTR_INPUT, useI18n } from "@/src/components/i18n/i18n";
@@ -175,7 +175,8 @@ function Editor({ coach, named }: { coach: PrivateCoachView; named: boolean }) {
           {t("mobile.arrival.roster.availability.invalid")}
         </Text>
       ) : null}
-      <Button
+      <BusyButton
+        busy={save.isPending}
         size="md"
         variant="secondary"
         isDisabled={invalid || save.isPending}
@@ -183,11 +184,10 @@ function Editor({ coach, named }: { coach: PrivateCoachView; named: boolean }) {
         accessibilityLabel={t("mobile.arrival.roster.availability.save")}
         onPress={submit}
       >
-        {save.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t("mobile.arrival.roster.availability.save")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </View>
   );
 }

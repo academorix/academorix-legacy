@@ -13,7 +13,7 @@ import { CASE_STATUS } from "@/src/components/commerce/labels";
 import { Callout } from "@/src/components/safety/callout";
 import { CaseMessage } from "@/src/components/safety/case-message";
 import { PhotoField } from "@/src/components/shared/photo-field";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
@@ -250,17 +250,17 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
             onChange={setPhoto}
             hint={t("mobile.cases.detail.photoHint")}
           />
-          <Button
+          <BusyButton
+            busy={pending}
             testID="case.send"
             isDisabled={!body.trim() || pending}
             onPress={() => void send()}
             accessibilityLabel={t("mobile.cases.detail.sendA11y")}
           >
-            {pending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {pending ? t("mobile.cases.detail.sending") : t("mobile.cases.detail.send")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         </View>
       ) : (
         <Text className="px-1 font-body text-sm text-muted">{t("mobile.cases.detail.closed")}</Text>

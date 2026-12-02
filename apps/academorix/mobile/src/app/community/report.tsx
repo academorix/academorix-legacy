@@ -9,7 +9,7 @@ import { ScrollView, Text, View } from "react-native";
 import { ModerationContact } from "@/src/components/community/contact";
 import { REASON_HELP, REASON_TEXT } from "@/src/components/community/labels";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { SuccessTick } from "@/src/components/ui/success-tick";
 import { Title } from "@/src/components/ui/typography";
 import { useIsOnline } from "@/src/functions/connectivity.function";
@@ -142,18 +142,18 @@ export default function ReportSheet() {
             inputProps={{ maxLength: 500 }}
           />
           <ModerationContact />
-          <Button
+          <BusyButton
+            busy={report.isPending}
             size="lg"
             isDisabled={!ready || report.isPending || !online}
             testID="community.report.submit"
             accessibilityLabel={t("mobile.community.report.submit")}
             onPress={submit}
           >
-            {report.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.community.report.submit")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           {!online ? (
             <Text testID="community.report.offline" className="px-1 font-body text-sm text-muted">
               {t("mobile.community.state.reportNeedsConnection")}

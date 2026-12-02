@@ -10,7 +10,7 @@ import { Alert, Text, View } from "react-native";
 import { useToast } from "@/src/functions/toast.function";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { NeedsConnection } from "@/src/components/ai/read-failed";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill, type Tone } from "@/src/components/ui/pill";
@@ -141,7 +141,8 @@ function GrantCard({ grant: g }: { grant: SupportGrant }) {
       </View>
       {g.status === "active" && g.canRevoke ? (
         <>
-          <Button
+          <BusyButton
+            busy={revoke.isPending}
             size="sm"
             variant="danger-soft"
             className="min-h-11"
@@ -149,9 +150,8 @@ function GrantCard({ grant: g }: { grant: SupportGrant }) {
             onPress={confirmRevoke}
             accessibilityLabel={`${t("support.grants.revoke")}, ${scope}`}
           >
-            {revoke.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{t("support.grants.revoke")}</Button.Label>
-          </Button>
+          </BusyButton>
           {!online ? <NeedsConnection testID={`help-access-offline-${g.id}`} /> : null}
         </>
       ) : null}

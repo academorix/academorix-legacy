@@ -21,7 +21,7 @@ import { useRef } from "react";
 import { Alert, Linking, Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Section } from "@/src/components/ui/section";
@@ -191,7 +191,8 @@ function TrialVideoConsentCard({
       )}
       <View className="flex-row gap-2">
         {x.canDecide && s !== "valid" ? (
-          <Button
+          <BusyButton
+            busy={set.isPending}
             className="flex-1"
             accessibilityLabel={
               s === "paper"
@@ -201,13 +202,12 @@ function TrialVideoConsentCard({
             isDisabled={set.isPending}
             onPress={() => answer(true)}
           >
-            {set.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {s === "paper"
                 ? t("mobile.safety.consents.paper.confirm")
                 : t("mobile.trialVideo.agree")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
         {x.canDecide && (s === "valid" || s === "paper" || s === "askAgain") ? (
           <Button

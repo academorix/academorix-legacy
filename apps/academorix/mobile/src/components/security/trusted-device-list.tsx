@@ -6,7 +6,8 @@ import {
   useMyTrustedDevices,
 } from "@academorix/api/react";
 import * as Haptics from "@/src/functions/haptics.function";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Monitor, Smartphone, Trash2 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -180,7 +181,8 @@ function TrustedDeviceSection({ token }: { token: string | null }) {
                   />
                 );
               })}
-              <Button
+              <BusyButton
+                busy={pending === "all"}
                 size="lg"
                 variant="secondary"
                 testID="security.trusted.forgetAll"
@@ -188,11 +190,10 @@ function TrustedDeviceSection({ token }: { token: string | null }) {
                 isDisabled={pending !== null}
                 onPress={forgetEvery}
               >
-                {pending === "all" ? <Spinner size="sm" /> : null}
                 <Button.Label className="font-body-semibold">
                   {t("auth.security.trusted.forgetAll")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
             </View>
           )
         }

@@ -16,7 +16,7 @@ import { PickupPhoto } from "@/src/components/safety/pickup-photo";
 import { QrScanner } from "@/src/components/safety/qr-scanner";
 import { AUTH_STATE, RELATIONSHIP_LABEL_KEYS, splitName } from "@/src/components/safety/labels";
 import { errorText } from "@/src/functions/error-text.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CodeField } from "@/src/components/ui/code-field";
 import { Empty } from "@/src/components/ui/empty";
 import { FormScreen } from "@/src/components/ui/form-screen";
@@ -168,17 +168,17 @@ export default function VerifyPickupScreen() {
               {t("mobile.safety.verify.codeHint")}
             </Text>
           </View>
-          <Button
+          <BusyButton
+            busy={verify.isPending}
             testID="verifyPickup.verify"
             size="lg"
             isDisabled={!codeReady || verify.isPending}
             onPress={() => submit({ kind: "code", code })}
           >
-            {verify.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.verify.verifyCode")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             testID="verifyPickup.scan"
             variant="secondary"
@@ -301,7 +301,8 @@ export default function VerifyPickupScreen() {
               </Text>
             </View>
           ) : null}
-          <Button
+          <BusyButton
+            busy={verify.isPending}
             testID="verifyPickup.release"
             size="lg"
             isDisabled={!athleteId || !personId || verify.isPending}
@@ -311,11 +312,10 @@ export default function VerifyPickupScreen() {
               submit({ kind: "person", authorisationId: personId }, athleteId)
             }
           >
-            {verify.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.verify.release")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         </View>
       ) : null}
 

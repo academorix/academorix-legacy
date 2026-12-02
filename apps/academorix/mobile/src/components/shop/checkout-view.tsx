@@ -19,7 +19,7 @@ import { Text, View } from "react-native";
 
 import { KeyValue, RowDivider } from "@/src/components/commerce/rows";
 import { Callout } from "@/src/components/safety/callout";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { MediaStage } from "@/src/components/ui/media-stage";
 import { heroPressAnimation } from "@/src/components/ui/press";
 import { ProductLockup } from "@/src/components/ui/product-lockup";
@@ -189,7 +189,8 @@ export function CheckoutView({
         </Card>
       </Rise>
       <Rise index={4} className="gap-3">
-        <Button
+        <BusyButton
+          busy={placing}
           testID="checkout.place"
           size="md"
           variant="primary"
@@ -206,11 +207,10 @@ export function CheckoutView({
             onPlace();
           }}
         >
-          {placing ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {placing ? t("mobile.checkout.placing") : t("mobile.checkout.place")}
           </Button.Label>
-        </Button>
+        </BusyButton>
         {reason ? (
           <Text testID="checkout.reason" className="px-1 font-body text-xs text-muted">
             {reason}

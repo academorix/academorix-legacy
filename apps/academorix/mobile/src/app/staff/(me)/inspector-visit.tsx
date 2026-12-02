@@ -15,7 +15,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ChoiceGroup } from "@/src/components/ui/choice-group";
 import { CodeField } from "@/src/components/ui/code-field";
 import { FormField } from "@/src/components/ui/form-field";
@@ -182,7 +182,8 @@ function VisitForm({ onDone }: { onDone: (c: InspectionHandshakeConfirmation) =>
                 testID="visit.proof"
               />
             ) : null}
-            <Button
+            <BusyButton
+              busy={busy}
               size="lg"
               variant={proofHere && workforceOn ? "secondary" : "primary"}
               testID="visit.confirm"
@@ -195,13 +196,12 @@ function VisitForm({ onDone }: { onDone: (c: InspectionHandshakeConfirmation) =>
               isDisabled={busy || !ready || !online}
               onPress={() => void send()}
             >
-              {busy ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
                 {proofHere && workforceOn
                   ? t("mobile.workforce.visit.confirmWithoutCheck")
                   : t("mobile.workforce.visit.confirm")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             {first && !busy ? (
               <Text
                 maxFontSizeMultiplier={1.6}

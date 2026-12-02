@@ -22,7 +22,7 @@ import {
   medicalFormFields,
   shouldFillMedicalForm,
 } from "@/src/components/safety/medical-edit-model";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
@@ -295,18 +295,18 @@ export default function MedicalEditSheet() {
 
       {shown ? <FormError>{shown}</FormError> : null}
 
-      <Button
+      <BusyButton
+        busy={save.isPending}
         testID="medicalEdit.save"
         size="lg"
         isDisabled={save.isPending}
         onPress={() => void submit()}
         accessibilityLabel={t("mobile.safety.medicalEdit.saveLabel")}
       >
-        {save.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {save.isPending ? t("mobile.safety.common.saving") : t("mobile.safety.common.save")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </FormScreen>
   );
 }

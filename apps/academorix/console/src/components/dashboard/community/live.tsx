@@ -62,6 +62,7 @@ export function LiveStateChip({ state }: { state: CommunityLive["state"] }) {
 
 export function LiveTab() {
   const t = useT();
+  const tn = useTn();
   const { home } = useCommunity();
   const q = useLiveSessions(useCommunityOn());
   const [openId, setOpenId] = useState<Id<"communityLive"> | null>(null);
@@ -141,7 +142,7 @@ export function LiveTab() {
         ) : null}
       </div>
       {q.data?.video ? (
-        <p className="type-small text-muted">{t("console.community.videoConsent.staffNotice")}</p>
+        <p className="type-small text-muted">{tn("console.community.videoConsent.staffNotice")}</p>
       ) : null}
       <ResourceTable
         ariaLabel={t("console.community.tab.live")}

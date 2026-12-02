@@ -78,7 +78,7 @@ function ChildAsk({ athleteId, name }: { athleteId: Id<"athlete">; name: string 
     <Callout
       tone="info"
       icon={Video}
-      title={t("mobile.community.videoConsent.askTitle")}
+      title={tn("mobile.community.videoConsent.askTitle")}
       testID={`community.videoConsent.ask.${athleteId}`}
     >
       <View className="gap-3">
@@ -98,7 +98,7 @@ function ChildAsk({ athleteId, name }: { athleteId: Id<"athlete">; name: string 
             accessibilityLabel={t("mobile.community.videoConsent.allowA11y", { first })}
           >
             <Button.Label className="font-body-semibold">
-              {t("mobile.community.videoConsent.allow")}
+              {tn("mobile.community.videoConsent.allow")}
             </Button.Label>
           </BusyButton>
           <BusyButton
@@ -110,7 +110,7 @@ function ChildAsk({ athleteId, name }: { athleteId: Id<"athlete">; name: string 
             accessibilityLabel={t("mobile.community.videoConsent.declineA11y", { first })}
           >
             <Button.Label className="font-body-semibold">
-              {t("mobile.community.videoConsent.decline")}
+              {tn("mobile.community.videoConsent.decline")}
             </Button.Label>
           </BusyButton>
         </View>

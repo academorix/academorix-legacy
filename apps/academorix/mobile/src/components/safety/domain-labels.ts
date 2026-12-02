@@ -91,7 +91,7 @@ export const CONSENT_KIND_KEYS = {
   },
   // ACA-3163 (CTO ruling 2 Dec, FIG-88): community live, clips and replays. Its words live in the
   // phone's `community.phone` locale namespace (en + ar); the description is a marked PLACEHOLDER
-  // until the owner signs the privacy agent's draft, and the i18n guard test fails while it is.
+  // until the owner signs the privacy agent's draft; a guard test fails if it could reach a family.
   community_video: {
     labelKey: "mobile.community.videoConsent.label",
     descriptionKey: "mobile.community.videoConsent.description",

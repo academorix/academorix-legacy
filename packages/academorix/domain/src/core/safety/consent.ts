@@ -91,8 +91,9 @@ export function visibleConsentKinds(
  * ACA-3163: the marker of the community video consent's placeholder text. The real words are drafted
  * by the privacy agent and signed by the owner; until then every shipped copy (this label, the
  * console's `community` and the phone's `community.phone` locale namespaces) carries this marker,
- * and the guard test (@academorix/i18n `community-video-consent-placeholder.test.ts`) FAILS while it is present
- * anywhere shipped. Never ship a build that asks families with it.
+ * and the guard test (@academorix/api `community-video-placeholder.test.ts`) FAILS if it could reach a
+ * family: while it is present, community video stays off everywhere (`community.video.available`)
+ * and the community module off in production. Never ship a build that asks families with it.
  */
 export const COMMUNITY_VIDEO_CONSENT_PLACEHOLDER_MARKER =
   "PLACEHOLDER-ACA-3163-COMMUNITY-VIDEO-TEXT";
@@ -180,7 +181,7 @@ export const CONSENT_CENTER_LABELS: Record<
   // ACA-3163 (CTO ruling 2 Dec, FIG-88): community live, clips and replays shown to the academy's
   // members, apart from the coaching `video` consent. The words are a PLACEHOLDER until the privacy
   // agent's draft is signed by the owner (COMMUNITY_VIDEO_CONSENT_PLACEHOLDER_MARKER; a guard test
-  // fails while it is present). Opt-in: no decision = no (`communityVideoGranted`).
+  // fails if it could reach a family). Opt-in: no decision = no (`communityVideoGranted`).
   community_video: {
     label: "Community video",
     description: COMMUNITY_VIDEO_CONSENT_PLACEHOLDER_TEXT,

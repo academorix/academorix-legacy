@@ -6,8 +6,8 @@
  * (`consentGrantCurrent` / `consentInForce`). The coaching `video` kind (venue cameras, analysis,
  * skills challenges) is untouched: same wording, same gates, still unversioned. Nothing is carried
  * over from it, so a prior coaching video yes never satisfies community video. The placeholder
- * guard (which fails until the owner-signed text lands) lives with the catalogues:
- * packages/figentra/i18n `community-video-consent-placeholder.test.ts`.
+ * guard (which fails if the placeholder could reach a family) lives with the flags:
+ * @academorix/api `community-video-placeholder.test.ts`.
  */
 import { describe, expect, it } from "vitest";
 
@@ -113,6 +113,14 @@ describe("community video gates", () => {
     expect(s.textVersion).toBe(COMMUNITY_VIDEO_CONSENT_TEXT_VERSION);
     expect(s.askAgain).toBe(false);
     expect(consentInForce("community_video", s, NOW)).toBe(true);
+  });
+
+  it("the history records who decided and when, with the wording version", () => {
+    const yes = entry("community_video", true);
+    const s = currentConsents([yes], ath, { now: NOW }).community_video;
+    expect(s.byName).toBe("Guardian");
+    expect(s.at).toBe(yes.at);
+    expect(s.textVersion).toBe(COMMUNITY_VIDEO_CONSENT_TEXT_VERSION);
   });
 
   it("re-asks on a version bump: a yes to older words is asked again and counts as no", () => {

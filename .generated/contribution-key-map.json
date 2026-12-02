@@ -60,6 +60,16 @@
     },
     {
       "kind": "locale",
+      "from": "console.assistant.settings.provider.athleteDataNote",
+      "to": "academorix.assistant::settings.provider.athleteDataNote"
+    },
+    {
+      "kind": "locale",
+      "from": "error.code.ai_athlete_data_needs_bedrock",
+      "to": "academorix.errors::ai_athlete_data_needs_bedrock"
+    },
+    {
+      "kind": "locale",
       "from": "error.code.safety_consent_age_unreadable",
       "to": "academorix.errors::safety_consent_age_unreadable"
     },
@@ -87,6 +97,11 @@
       "kind": "locale",
       "from": "error.code.wearables_consent_age_unreadable",
       "to": "academorix.errors::wearables_consent_age_unreadable"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.flags.athleteDataNeverFollows",
+      "to": "academorix.flags::athleteDataNeverFollows"
     },
     {
       "kind": "locale",

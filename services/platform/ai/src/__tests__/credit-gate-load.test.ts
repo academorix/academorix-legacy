@@ -7,6 +7,11 @@ import { ai, config, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm } from "../database/orm";
+import { athleteDataGateForFile } from "./test-fixtures";
+
+// ACA-2554 (CTO 2 Dec 2026, g2): the athlete-data gate set explicitly, never the environment's
+// default: on, so the academy's own Claude API choice carries athlete data as these cases expect.
+athleteDataGateForFile(true);
 
 /*
  * Load test of the credits gate (A1, ACA-2268): many members and many academies asking at once,

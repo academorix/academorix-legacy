@@ -6958,7 +6958,7 @@
   "console.assistant.settings.retention.title": "অনুরোধ কত দিন রাখা হয়",
   "console.assistant.settings.retention.claudeApi": "Claude API (Anthropic) অনুরোধগুলো তার নিয়মিত সংরক্ষণকাল পর্যন্ত রাখে।",
   "console.assistant.settings.retention.amazonBedrock": "Amazon Bedrock অনুরোধগুলো মডেল তৈরি করা কোম্পানির কাছে পাঠায় না।",
-  "console.assistant.settings.retention.athleteData": "খেলোয়াড়দের তথ্য ব্যবহার করা অনুরোধ Amazon Bedrock-এ চলে। এটি উপলভ্য না থাকলে এই অনুরোধগুলো প্রত্যাখ্যান করা হয়, যদি না আপনার একাডেমি Claude API বেছে নিয়ে থাকে।",
+  "console.assistant.settings.retention.athleteData": "Requests that use athlete information run on Amazon Bedrock. When it isn't available, they're refused.",
   "console.assistant.settings.retention.subProcessors": "সাব-প্রসেসরের তালিকা",
   "error.code.identity_step_up_code_not_for_enrolled": "আপনার অথেনটিকেটর অ্যাপ বা পাসকি আছে, তাই সেটি দিয়ে বা ব্যাকআপ কোড দিয়ে নিশ্চিত করুন। ইমেলে আসা কোড এর বিকল্প নয়।",
   "console.assistant.steps.label": "অ্যাসিস্ট্যান্ট যেভাবে কাজ করেছে",

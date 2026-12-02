@@ -1,37 +1,35 @@
-# backend — test the Encore backend ONCE in GitHub, then roll it out WITHOUT re-running the suite
-# in Encore's build (`skip_tests: true`). Encore's own push-to-deploy is turned OFF for these
-# environments (Encore → app → Settings → Git: no auto-deploy), so this is the only path. Which URL
-# shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
+# backend — roll the Encore backend out WITHOUT running the suite on GitHub (`skip_tests: true` in Encore's build too).
+# Encore's own push-to-deploy is turned OFF for these environments (Encore → app → Settings → Git: no auto-deploy), so
+# this is the only path. Which URL shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 #
-#   pull_request into development, staging, integrate/** or launch/** → the AFFECTED tests → "encore tests"
-#                          (early answer; the `changes` job picks them with packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs
-#                          and runs one parallel job per service they belong to (ACA-2356), or, past 9
-#                          such jobs, spreads them over as few shards as they need, one per ~5 minutes;
-#                          shared foundations — services/platform/service-kit, a backend package, the lockfile, the
-#                          app's config, the test runner, this file — run the full suite)
-#   pull_request into main → the FULL suite, 9 shards → "encore tests"  (the gate for merging; listed
-#                          as required in main's ruleset, which GitHub Free does NOT enforce on this
-#                          private repo: never merge on red; skipped, green, only for notes, *.md).
-#                          The PR's own Encore preview environment (pr<N>) is Encore's, not this file's.
-#   push to integrate/**   → the FULL suite → "encore tests"   (every commit that lands; never cancelled)
-#   push to integrate/launch  → … + ci.yml "verify" → deploy DEV: the Encore environment named
-#                               by the repository variable DEV_ENCORE_ENV (a separate environment,
-#                               `dev`; UNSET = the dev job skips with a notice, and `staging` is
-#                               refused), GitHub Environment `dev`, then queue the demo-world seed
-#   push to main           → the FULL suite + ci.yml "verify" → deploy STAGING (by SHA): the Encore
-#                          environment `staging`, as before, until the owner sets the repository
-#                          variable STAGING_ENCORE_ENV=staging-aws (review-loop.md §4.7). Always the
-#                          full suite, unless the owner has set the repository variable
-#                          ENCORE_REUSE_PROOF=true (OFF by default): then the suite is skipped when
-#                          this exact tree already passed it in the merged pull request's own run
-#                          (see `changes`: same tree, the tested base contained in the head, the
-#                          run's proof artifact, all 9 shards green)
-#   manual run   → full suite → deploy staging / dev (or deploy only: skip-tests input, for a redeploy
-#                  of a commit that already passed); env=staging-aws deploys the UAE rehearsal env ALONE
-#                  (KS, me-central-1) without STAGING_ENCORE_ENV, so staging and the frontends do not move
-#                  (apps/academorix/docs/src/internal/runbooks/uae-environment-checklist.md step 11b)
+# CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers";
+# FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): the Encore suite runs on the build box (box-green),
+# never on a GitHub-hosted runner. Every rollout needs the box's verdict on the EXACT commit it ships: the job
+# `box-gate` (.github/workflows/box-gate.yml) reads the commit status `box-gate/green` and the deploy waits for it.
+#
+#   pull_request (any branch) → NOT RUN. Nothing here runs on a pull request any more (t5; t2 had put back
+#                          pull requests into main): box-green tests a pull request's head on our machines.
+#   push to main           → box-gate on the commit → deploy STAGING (by SHA): the Encore environment `staging`, as
+#                          before, until the owner sets the repository variable STAGING_ENCORE_ENV=staging-aws
+#                          (review-loop.md §4.7). The suite does not run here.
+#   push to integrate/launch → box-gate → deploy DEV: the Encore environment named by the repository variable
+#                          DEV_ENCORE_ENV (a separate environment, `dev`; UNSET = the dev job skips with a notice,
+#                          and `staging` is refused), GitHub Environment `dev`, then queue the demo-world seed
+#   push to development, integrate/** (other) → NOT RUN (t5): they deployed nothing; box-green tests them.
+#   manual run   → box-gate → deploy staging / dev / prod (env input); env=staging-aws deploys the UAE rehearsal env
+#                  ALONE (KS, me-central-1) without STAGING_ENCORE_ENV, so staging and the frontends do not move
+#                  (apps/academorix/docs/src/internal/runbooks/uae-environment-checklist.md step 11b).
+#                  run-tests=true also runs the full suite, on OUR self-hosted runners only (vars.CI_TEST_RUNNER /
+#                  vars.CI_RUNNER, every shard: ENCORE_SELF_HOSTED_ONLY), as "encore tests"; the deploy never waits
+#                  for it. skip-tests is kept for old callers and changes nothing (no suite runs without run-tests).
 #   rollback     → deploy only `sha`         (packages/academorix/cli/src/core/scripts/deploy/rollback-backend.sh: a commit on main that
-#                                             already passed; apps/academorix/docs/src/internal/runbooks/incident.md §3)
+#                                             already passed; apps/academorix/docs/src/internal/runbooks/incident.md §3);
+#                                             the box gate is read for THAT sha
+#   Ruleset facts (runbooks/ci.md §0): the ruleset named "main" (id 27145495) targets ~DEFAULT_BRANCH, which is
+#                          DEVELOPMENT, and requires "verify" + "encore tests" there. After t5 neither runs on a pull
+#                          request, so a pull request into development lands only through the owner's
+#                          Repository-admin bypass (pull requests only, 1 Dec) after the box gates, until the owner
+#                          replaces those required checks with `box-gate/green`. Agents never edit the ruleset.
 #
 # Production: the Encore environment `prod` (Encore Cloud) until the owner sets the repository variable
 # PROD_ENCORE_ENV to prod-aws (AWS me-central-1, UAE) or production-gcp (Google Cloud me-central1, Doha, the
@@ -42,8 +40,9 @@
 # Dev: GitHub Environment `dev` (secrets ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, SEED_KEY; no
 # approval); dev rolls out from integrate/launch only (the job's `if`, and the environment's
 # deployment-branch rule).
-# `encore test` runs on vars.CI_TEST_RUNNER (our machines) for its first 7 shards and on GitHub-hosted ubuntu-latest
-# for the rest (ACA-2112, the `test` job below); the rollout job is API calls only.
+# `encore test` (a manual run with run-tests only) runs on vars.CI_TEST_RUNNER / vars.CI_RUNNER (our machines) for
+# EVERY shard (t5: ENCORE_SELF_HOSTED_ONLY; before, shards 8-9 ran on GitHub-hosted ubuntu-latest, ACA-2112); the
+# rollout job is API calls only.
 # apps/academorix/docs/src/internal/runbooks/ci.md explains the selection and how to read a run.
 #
 # Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
@@ -53,27 +52,14 @@
 name: backend
 
 on:
-  # integrate/** too: agent branches merge into an integration branch first, and CI (not the
-  # laptop's pre-push hook) is the gate that runs the whole suite. No `paths` on pull requests: the
-  # gate check must always report, so the `changes` job decides instead and "encore tests" passes
-  # when nothing the backend depends on changed.
-  pull_request:
-    # launch/** too: a pull request into the launch base (launch/merged-2026-11-16) ran only ci.yml's verify, so
-    # no backend test ran for a change to a service before it reached main. It gets the same AFFECTED tests as
-    # a pull request into integrate/** (the `changes` job's Plan step: anything but main selects).
-    # development and staging too (CTO, 25 Nov): a pull request into either runs the same affected tests.
-    # packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs pins the list.
-    branches: [main, development, staging, "integrate/**", "launch/**"]
-  # The merge queue (needs Enterprise Cloud for a private repository; not on our plan yet). A merge group is the exact tree that
-  # would land on main: the full suite, like a pull request into main. No path filter exists for this event, which is right: the
-  # gate must always report.
-  merge_group:
+  # CI trim t5 (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): no pull_request at all,
+  # and a push only where it deploys: main (staging) and integrate/launch (dev). box-green tests every pull request's
+  # head and every landing on our machines; this workflow only rolls out, after the box gate on the commit.
+  # packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs and github-deploy-only.test.mjs pin it.
   push:
-    # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
-    # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
-    branches: [main, "integrate/**", "!integrate/train-*"]
-    # Everything an Encore test reads: the backend, the packages, and the data tests scan at run time
-    # (apps/ and packages/ catalogs, locales, apps/academorix/docs/src/internal/domain-connect, apps/e2e fixtures).
+    branches: [main, integrate/launch]
+    # What the backend build reads (unchanged from the test trigger: a change to any of these may change the
+    # backend that rolls out).
     paths:
       - services/**
       - packages/**
@@ -93,8 +79,12 @@ on:
       - "!**/*.md"
   workflow_dispatch:
     inputs:
+      run-tests:
+        description: Also run the full Encore suite, on our self-hosted runners only ("encore tests"; the deploy never waits for it, it waits for the box gate)
+        type: boolean
+        default: false
       skip-tests:
-        description: Deploy without running the suite (only for a commit that already passed)
+        description: Kept for old callers (rollback-backend.sh); changes nothing since t5, no suite runs without run-tests
         type: boolean
         default: false
       env:
@@ -138,9 +128,11 @@ jobs:
   # shards), none (no backend change in the pull request), reused (push to main: this tree already
   # passed the full suite) or skipped (a deploy-only manual run). On a pull request the checkout is
   # GitHub's merge commit, so HEAD^1..HEAD is exactly what the tested tree changes on its base.
+  # t5: only a manual run with run-tests (and no rollback sha) plans a suite, and only on our self-hosted runners.
   changes:
     name: backend changes
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    if: github.event_name == 'workflow_dispatch' && inputs.run-tests && inputs.sha == ''
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -256,8 +248,11 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           SKIP: ${{ inputs.skip-tests || inputs.sha != '' }}
           PROOF: ${{ steps.reuse.outputs.proof }}
-          # The runner of the first SELF_HOSTED_SHARDS shards (encore-affected.mjs); the others run on ubuntu-latest.
-          ENCORE_SELF_RUNNER: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
+          # Our runners for EVERY shard (t5): ENCORE_SELF_HOSTED_ONLY puts the shards past SELF_HOSTED_SHARDS on the
+          # same labels instead of GitHub-hosted ubuntu-latest (encore-affected.script.mjs). No hosted fallback: with
+          # neither variable set the label is empty and the run fails at start.
+          ENCORE_SELF_RUNNER: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
+          ENCORE_SELF_HOSTED_ONLY: "true"
         run: |
           set -euo pipefail
           plan() { node packages/academorix/cli/bin/academorix.mjs ci encore-affected --github-output "$@"; }
@@ -315,7 +310,7 @@ jobs:
     # Per-service rows add their service after the shard count ("encore test affected (2/4) pay/commerce"); full-mode
     # rows carry no label, so their names stay "encore test (n/9)".
     name: encore test ${{ needs.changes.outputs.mode == 'affected' && 'affected ' || '' }}(${{ matrix.shard }}/${{ strategy.job-total }})${{ matrix.label && format(' {0}', matrix.label) || '' }}
-    # Written by encore-affected.mjs: vars.CI_TEST_RUNNER's label for the first 7 shards, `ubuntu-latest` for the rest.
+    # Written by encore-affected.mjs: vars.CI_TEST_RUNNER's (or CI_RUNNER's) label for every shard (t5, ENCORE_SELF_HOSTED_ONLY).
     runs-on: ${{ matrix.runner }}
     # The worst case on a shared machine, written out (follow-ups 10 and 17, ACA-1819): setup and install about 5 minutes,
     # then at most 25 minutes waiting for a memory slot (test-slot.sh ENCORE_CI_SLOT_WAIT, 1500 s), at most 5 minutes on
@@ -533,8 +528,9 @@ jobs:
   encore-tests:
     name: encore tests
     needs: [changes, test]
-    if: always()
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # t5: only when a suite was planned (a manual run with run-tests); never on a push.
+    if: always() && needs.changes.result != 'skipped'
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER }}
     timeout-minutes: 5
     steps:
       - env:
@@ -619,26 +615,37 @@ jobs:
       what: backend → Encore prod${{ inputs.sha != '' && ' (rollback)' || '' }}
       sha: ${{ inputs.sha || github.sha }}
 
+  # t5: the box's verdict on the exact commit this run rolls out (a rollback's `sha`, else the pushed or dispatched
+  # commit). The deploy needs it; nothing is re-tested on GitHub.
+  box-gate:
+    name: box gate
+    uses: ./.github/workflows/box-gate.yml
+    permissions:
+      contents: read
+      statuses: read
+    with:
+      sha: ${{ inputs.sha || github.sha }}
+
   deploy:
     name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (Encore, skip_tests)
-    needs: [encore-tests, approve-production]
-    # Deploy a push to main (staging) or to integrate/launch (dev) once "encore tests" passed here and
-    # "verify" passed in ci.yml (waited for below), or a manual run (tests passed, or deliberately
-    # skipped for a redeploy / rollback).
+    needs: [box-gate, approve-production]
+    # Deploy a push to main (staging) or to integrate/launch (dev), or a manual run, once the box gate passed on the
+    # commit it rolls out (t5: the box tested it; GitHub re-tests nothing, and no longer waits for ci.yml "verify").
     # A manual run deploys staging / staging-aws / prod only from main and dev only from integrate/launch
-    # (ACA-1798, H41): a dispatch from any other branch skips this job, skip-tests or not.
+    # (ACA-1798, H41): a dispatch from any other branch skips this job.
     # Production additionally needs approve-production to have SUCCEEDED (always() would run past it).
     if: >-
       always() &&
-      (needs.encore-tests.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
+      needs.box-gate.result == 'success' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/launch'))) &&
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' || github.ref == 'refs/heads/integrate/launch') &&
       ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' || github.ref == 'refs/heads/main') &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success')
-    runs-on: ubuntu-latest # ACA-2115: carries a deploy credential, so GitHub-hosted only
-    # The waits inside the job add up: verify up to 240 x 10 s, rollout up to 240 x 10 s, health 600 s, smoke 600 s
-    # (about 100 minutes in the worst case); 45 cancelled a rollout that Encore kept running.
+    # t5c: the deploy runner line in box-gate.yml (GitHub-hosted today; acx-deploy after the switch pull request).
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }}
+    # The waits inside the job add up: rollout up to 240 x 10 s, health 600 s, smoke 600 s (about 60 minutes in the
+    # worst case; 100 kept from when it also waited for verify); 45 cancelled a rollout that Encore kept running.
     timeout-minutes: 100
     environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || 'staging' }}
     env:
@@ -653,19 +660,12 @@ jobs:
       cancel-in-progress: false # never cancel a half-done rollout
     permissions:
       contents: read
-      checks: read
     steps:
-      # ci.yml's "verify" is another workflow, so it can't be a `needs`: wait for its check run on
-      # this commit (up to 40 minutes) and stop unless it passed.
+      # t5: no wait for ci.yml "verify" any more (it runs by hand on our runners only); the box gate job above
+      # holds this job until the box's verdict on the commit is `success`.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the rollback guard checks the target is on main
-      - name: Wait for ci.yml verify on this commit
-        if: github.event_name == 'push' && (env.DEPLOY_TARGET != 'dev' || vars.DEV_ENCORE_ENV != '')
-        # curl + jq only (ACA-1990): this job runs on either runner host and only box 2 has gh.
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node packages/academorix/cli/bin/academorix.mjs ci wait-for-check "$GITHUB_SHA" verify
       - name: Check the rollback target
         if: inputs.sha != ''
         env:

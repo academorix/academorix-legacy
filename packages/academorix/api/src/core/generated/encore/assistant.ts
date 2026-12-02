@@ -2896,6 +2896,15 @@ export namespace assistant {
             expected: string
             foreignWords: number
         }
+
+        /**
+         * ACA-1310: a layout the Planner advised on called approved, certified or safe (none = pass). Absent on drafts stored
+         * before the check existed.
+         */
+        layout?: {
+            pass: boolean
+            phrases: string[]
+        }
     }
 
     export interface FeedbackGroupWire {

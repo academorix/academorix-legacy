@@ -156,10 +156,10 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
   );
   // ...and the sign-out WAITS for it (F38): the clearing returns a promise that never rejects
   assert.match(code, /const forgetVenueLocalData = \(\): Promise<void> =>/);
-  assert.match(code, /\.then\(\(\) => undefined\)\s*\.catch\(\(\) => undefined\)/);
+  assert.match(code, /const forgetVenueLocalData = [\s\S]*?\.catch\(\(\) => undefined\);/);
   // a person signing in: whatever belongs to anybody else goes, this person's own stays
   assert.match(code, /forgetOthersVenueLocalData\(who\.user\.id\)/);
-  assert.match(code, /m\.purgeOthersLocalData\(userId\)/);
+  assert.match(code, /m\.purgeOthersLocalStores\(PRODUCT_LOCAL_STORES\.venue, userId\)/);
   // expiry (the gate's effect): the tracing picture goes (the sensitive item), the unsaved drafts stay: the only copy
   const expiry = code.slice(
     code.indexOf("rememberExpiredEmail(lastEmail)"),
@@ -167,11 +167,13 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
   );
   assert.match(expiry, /forgetVenueUnderlays\(\);\s*setEnded\("expired"\)/);
   assert.doesNotMatch(expiry, /forgetVenueLocalData|forgetOthersVenueLocalData/);
-  assert.match(code, /m\.clearVenueUnderlays\(\)/);
-  const core = read("../../src/components/dashboard/venue/editor/local-data-core.ts");
-  const underlays = core.slice(core.indexOf("export async function clearVenueUnderlays"));
-  assert.match(underlays.slice(0, underlays.indexOf("}")), /clearAllUnderlays\(\)/);
-  assert.doesNotMatch(underlays.slice(0, underlays.indexOf("}")), /mirrorPurge/); // the drafts stay
+  assert.match(code, /m\.purgeOthersUnderlays\(PRODUCT_LOCAL_STORES\.venue, null\)/);
+  // the underlay purge touches the picture store only: the drafts stay (the console imports no Venue code, ADR 0079)
+  const underlays = code.slice(code.indexOf("const forgetVenueUnderlays"));
+  assert.doesNotMatch(
+    underlays.slice(0, underlays.indexOf("};")),
+    /purgeOthersDrafts|purgeOthersLocalStores/,
+  );
   const cold = code.slice(
     code.indexOf('if (state === "signed_out") {'),
     code.indexOf("setSignedIn(state"),
@@ -183,7 +185,7 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
 });
 
 test("the venue editor no longer clears its data on a brand reset (which also fires at expiry)", () => {
-  const code = read("../../src/components/dashboard/venue/editor/local-data.ts");
+  const code = read("../../../venue/src/components/editor/local-data.ts");
   assert.doesNotMatch(code, /BRAND_RESET_EVENT|clearVenueLocalData\(\)/);
   assert.match(code, /purgeOthersLocalData\(userId\)/);
 });

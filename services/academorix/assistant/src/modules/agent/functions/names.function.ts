@@ -1,3 +1,5 @@
+import { PLANNER_TOOL_NAMES } from "./planner-names.function";
+
 /** Every tool the chat agent can be offered (a closed set; agent/tools.test.ts checks it). */
 export const AGENT_TOOL_NAMES = [
   "my_schedule",
@@ -54,6 +56,9 @@ export const AGENT_TOOL_NAMES = [
   "payment_status",
   "revenue_summary",
   "mark_attendance",
+  // Planner advice (ACA-1310), read-only, offered only on a planner page: declared by the planner's
+  // tool module (agent/functions/planner-names.function.ts) and only registered here.
+  ...PLANNER_TOOL_NAMES,
 ] as const;
 
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];

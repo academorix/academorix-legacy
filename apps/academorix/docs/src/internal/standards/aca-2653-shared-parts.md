@@ -189,3 +189,73 @@ and does not recompute it; the "Confirm it's you" step-up prompt is still the co
 console's `src/build`, so Venue loads the unpruned catalogues until R3 measures the budget; the realm sign-in redirect
 (`me.realmSignIn`) is not mirrored (the server already withholds the academy).
 
+
+## 9. R3 status (2 Dec 2026): the views moved, the console holds none of Venue
+
+The views of §4 moved from `apps/academorix/console/src/components/dashboard/venue/` into `apps/academorix/venue/src/`
+(`git mv`, so their history follows). Nothing was copied: the parts of §1 are the shared packages' (R1), and the console
+keeps no Venue file, string, dependency or module.
+
+| Board (§4) | Route | Now |
+| --- | --- | --- |
+| `VenueLive`, `LightVenueLive`, `VenueDay`, `Facility3dView`, `VenueStates`, `VenuePhone` | `/venue` (`?space=`) | `screens/live.tsx` over `components/live/` and `components/plan/`: the console's live page as it was (hour slider, Plan or 3D, floor rail, list of spaces, aside, states, phone width) |
+| `VenueSetup`, `VenueAssistant` | `/venue/:venueId/edit` | `screens/editor.tsx` over `components/editor/` |
+| `VenueWall` | `/venue/wall` (`?venue=`) | `screens/wall.tsx` over `components/wall/`; the route's `handle.bare` drops the shell and the idle lock, as the console's kiosk gate did |
+| the developer bench (no board) | `/venue/bench` | `screens/bench.tsx` over `components/bench/` |
+| `Rail` | every screen | R2's shell |
+| `VenueOverview`, `VenueSpace` (a route drawer), `VenueMap` | `/venue`, `/venue/:venueId`, reference | not routes of this wave: R3 is the move of the views that existed, as they were. The per-venue address and the day link `?at=` of §4 are a follow-up (reported) |
+
+- **`useShellChrome` (§1 row 20)** is called nowhere in Venue: every screen is a canvas in the Venue shell.
+- **Going to an address** is `useOpenPath` (`hooks/use-open-path.ts`): `/venue/…` navigates inside the app, any other address is
+  the console's and is a full-document load. The data goes through the hooks of `@academorix/api/react` over the app's one
+  API client (`functions/backend.function.ts`), so cookie (web) against bearer (desktop, ACA-2666) is the client's transport.
+- **Who may open a page** is the server's answer (`useCan`, `shell/venue-access.tsx`): `facilities.view` for the live page and
+  the wall, `facilities.manage` for the editor and the bench; the API refuses on its own too.
+- **Three.js** arrives only through `lazy()` in the three `*-3d.tsx` twins (`src/__tests__/lazy-three.test.ts`); `three` and
+  `@academorix/venue` moved from the console's dependencies to Venue's.
+- **The cameras are not Venue's** (§6). Their page stays in the console and moved to `/vision/cameras`, because `/venue/*` is
+  Venue's prefix; the Vision home, the sign-in `next` rule and the persona table follow.
+
+What the console keeps (ADR 0079 decisions 4 and 5):
+
+- the nav item `venue` (the "Open Venue" entry, a link to `/venue`) and the help page of `/venue`;
+- the `/venue/*` stub and the two old addresses (`/academy/facilities/venue-bench`, `/academy/facilities/venues/:id/edit`),
+  `routes/product-stub.tsx` over `functions/product-apps.function.ts` (`PRODUCT_APPS`, `isProductPath`, `movedAddress`, the
+  loop guard); each is a full-document `window.location.replace`, never a client-side navigation;
+- the sign-in `next` rule for a path under a product prefix with the bounded query (`isProductNext` in `safeNext`);
+- the browser-data purge by name (`PRODUCT_LOCAL_STORES.venue` through `@academorix/web-ui/local-stores`, no Venue import).
+
+The two guards of ADR 0079 decision 6 are in place, one row per product in `console/src/build/product-guards.ts`:
+
+- **source guard** (`console/scripts/__tests__/product-guards.test.mjs`): the console's `package.json` lists no `three`,
+  `@types/three`, `@academorix/venue` or `@academorix/venue-app`; no file under `src/` (the Worker included) imports them; the old
+  `components/dashboard/venue` folder does not exist. The rules are tested with planted failures and look-alikes.
+- **build-output guard**: after every build `bundle-meta.plugin.ts` records each module id that sits under
+  `packages/venue/venue/`, `apps/academorix/venue/`, the old folder or `node_modules/three/` in any chunk (`productModules`), by
+  module path and never by chunk name (`venue-map-*.js` is the console's MapLibre map and passes). The console bundle budget
+  (`console-bundle-budget.script.mjs`, `productProblems`) fails when the record is missing or not empty, so a pull through a
+  shared package is caught. Tests: `packages/academorix/cli/__tests__/check/console-bundle-budget.test.mjs`.
+
+Not in R3, each reported with the wave: the "Open Venue →" words and arrow on the entry in every console surface (the nav item
+still reads "Venue"; the stub makes the link a full-document load), the single `isProductPath` check over the notification inbox,
+⌘K and help links, and the measured console and Venue totals (the HeroUI Pro build is not licensed on the build box). R4's deploy wiring is section 10.
+
+## 10. R4 status (2 Dec 2026): Venue deploys as its own Worker behind the console
+
+Deploy wiring for staging, staging-aws, dev and production (production behind the existing GitHub Environment approval).
+No `.github` file is edited: the gate-file change is `R4-gate-files.patch`, written for the owner's digest.
+
+| Part | Where | What |
+| --- | --- | --- |
+| Venue's Worker | `apps/academorix/venue/src/worker/index.ts`, `src/functions/worker-route.function.ts` | Serves `dist/venue/` (Vite `base` `/venue/`, `outDir` `dist/venue`): a file as asked (hashed `assets/` for a year, the rest `no-cache`), the page shell `/venue/index.html` for any address with no file extension, 404 for a missing file (a stale chunk never answers with HTML), 405 for anything but GET and HEAD, 404 outside `/venue`. No cookie, header or query is read; no variable, secret or log. |
+| Venue's config | `apps/academorix/venue/wrangler.jsonc` | `academorix-venue` (production), `-staging`, `-staging-aws`, `-dev`; `workers_dev` off, no route, `html_handling: none`, `not_found_handling: none`, `run_worker_first`. |
+| The forward | `apps/academorix/console/src/worker/index.ts`, `src/functions/product-apps.function.ts` (`binding` per row) | After the retired and reserved host steps, the slug and host redirects and `customHostRoute`, and before the console's own page: `productAppOf(pathname)` matches `/venue` and `/venue/…` exactly; the answer is wrapped by `secured()`; a `101` passes untouched; no binding means the console answers as before. The edge Worker hands every console host to the console, so `/venue` reaches Venue through it as well and the edge table has no row. |
+| The binding | `apps/academorix/console/wrangler.jsonc` `services` | `VENUE` in the top level and in `staging`, `staging-aws` and `dev`, each to its own Venue Worker. **None in `preview`**: the dev Venue Worker exists only once the dev deploy has run (`DEV_ENCORE_ENV` set), and a binding to a missing Worker fails the whole preview deploy, so a preview answers `/venue` with the console's stub (a change to ADR 0079's "a preview binds the dev Worker's live version"). |
+| The deploy | `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` | Target `venue` (not in previews); `all` runs it first, before the console, in staging, staging-aws, dev and prod. A failed Venue step stops that step only, as every step. The box wrapper's `all` carries it with no change. |
+| The unit | `apps/academorix/venue/runway.yaml` | Deploy by the script's `venue` target; no host and no `edge` block. |
+
+Tests: `apps/academorix/venue/src/worker/__tests__/worker.test.ts`, `apps/academorix/console/scripts/__tests__/product-forward.test.mjs`,
+`packages/academorix/cli/__tests__/deploy/deploy-frontends.test.mjs` and `.../box/academorix-deploy-frontends.test.mjs`.
+
+First deploy after R4 lands: `all` (CI after the patch, or the box wrapper) creates the Venue Worker and then binds it;
+`deploy-frontends.sh <env> console` alone before that fails at Cloudflare.

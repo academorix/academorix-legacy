@@ -20,6 +20,8 @@ import { envConfig } from "../../../../../platform/service-kit/env-config";
 import { authAs, idem } from "../../../../../platform/service-kit/testing";
 import { oneOff, type OpsWorld } from "../../../../scheduling/src/__tests__/test-world";
 import { careWorld, giveFamilyConsent } from "../../../../../care/safety/src/__tests__/test-world";
+import { AthleteRow } from "../../../../people/src/database/entities/entities";
+import { getOrm as peopleOrm } from "../../../../people/src/database/orm";
 import {
   oauthIssuer,
   oauthResources,
@@ -227,6 +229,42 @@ const aiConsent = async (w: OpsWorld, granted: boolean) => {
   );
 };
 
+/**
+ * ACA-3134: the guardian's child as people keeps it. The ops world links the guardian in people
+ * (`linkFamily`) but its athletes are synthetic ids with no people row, so `people.family` (what
+ * the `children` tool reads) answered no children and the sealed-handle isolation test had no
+ * handle to try. One active row per world, same id, at the academy root (an unplaced athlete).
+ */
+const peopleChild = async (w: OpsWorld) => {
+  const athleteId = w.u10.athletes[0];
+  if (!athleteId) throw new Error("no athlete");
+  const now = new Date();
+  await withTenant(await peopleOrm(), { tenantID: w.tenantId }, async (em) => {
+    if (await em.findOne(AthleteRow, { id: athleteId } as never, { filters: { scope: false } }))
+      return;
+    em.create(AthleteRow, {
+      id: athleteId as never,
+      tenantId: w.tenantId as never,
+      scopeId: w.rootScopeId as never,
+      scopePath: w.rootPath,
+      firstName: "Adam",
+      lastName: "Haddad",
+      dateOfBirth: `${now.getUTCFullYear() - 9}-01-15`,
+      gender: "male",
+      photoUrl: null,
+      status: "active",
+      personId: null,
+      medicalNotes: null,
+      userId: null,
+      payerUserId: null,
+      createdBy: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await em.flush();
+  });
+};
+
 const bookable = async (w: OpsWorld, day: number) => {
   const id = await oneOff(w, day, "17:00");
   await scheduling.setSessionBooking(
@@ -240,6 +278,7 @@ beforeAll(async () => {
   A = await careWorld("mcp-a");
   B = await careWorld("mcp-b");
   for (const w of [A, B]) {
+    await peopleChild(w);
     await aiConsent(w, true);
     await aiSwitch(w, true);
   }
@@ -490,20 +529,37 @@ describe("tenant isolation: a token for academy A calling for academy B", () => 
     const scopes = ["family.read", "people.read"];
     grant = live(A.guardian, scopes, "oag_test_a");
     const kids = await call("children", {});
-    expect(kids.isError).toBe(false);
+    const shown = JSON.stringify(kids.structured);
+    expect(kids.isError, shown).toBe(false);
     // Record ids never leave the server: the client sees sealed handles only.
-    expect(JSON.stringify(kids.structured)).not.toContain("ath_");
-    const handles = JSON.stringify(kids.structured).match(/h_[A-Za-z0-9_-]{16}/g) ?? [];
-    expect(handles.length).toBeGreaterThan(0);
+    expect(shown).not.toContain("ath_");
+    expect(shown).not.toContain(String(A.u10.athletes[0]));
+    // ACA-3134: no handle means nothing below is proven, so zero handles is a failure, never a pass.
+    const handles = shown.match(/h_[A-Za-z0-9_-]{16}/g) ?? [];
+    expect(handles.length, `children answered no sealed handle: ${shown}`).toBeGreaterThan(0);
     const h = handles[0] ?? "";
+    // The owner (the grant that was shown it) opens their own handle.
     const own = await call("athlete_summary", { athlete: h });
     expect(own.text).not.toBe(UNKNOWN_HANDLE);
-    grant = live(B.guardian, scopes, "oag_test_b");
-    const theirs = await call("athlete_summary", { athlete: h });
-    expect(theirs).toMatchObject({ isError: true, text: UNKNOWN_HANDLE });
-    // A made-up handle is nothing too.
+    // A made-up handle and an altered copy of A's are nothing: the reference for "not found".
     const madeUp = await call("athlete_summary", { athlete: "h_AAAAAAAAAAAAAAAA" });
     expect(madeUp).toMatchObject({ isError: true, text: UNKNOWN_HANDLE });
+    const altered = `${h.slice(0, -1)}${h.endsWith("A") ? "B" : "A"}`;
+    expect(await call("athlete_summary", { athlete: altered })).toEqual(madeUp);
+    // Every other grant gets exactly the made-up answer for A's real handle (no existence leak):
+    // another member of academy A, the same guardian through another app's grant, academy B.
+    for (const other of [
+      live(A.otherGuardian, scopes, "oag_test_a_member_2"),
+      live(A.guardian, scopes, "oag_test_a_other_app"),
+      live(B.guardian, scopes, "oag_test_b"),
+    ]) {
+      grant = other;
+      const theirs = await call("athlete_summary", { athlete: h });
+      expect(theirs, `${other.grantId}`).toEqual(madeUp);
+    }
+    // And the handle still opens for its owner afterwards: the refusals were not a broken store.
+    grant = live(A.guardian, scopes, "oag_test_a");
+    expect((await call("athlete_summary", { athlete: h })).text).not.toBe(UNKNOWN_HANDLE);
   });
 });
 

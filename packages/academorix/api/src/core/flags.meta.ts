@@ -1114,6 +1114,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "carve switch (ACA-2800, HIGH): off until the per-academy copy is checked on staging; removed with finance's old pay tables",
   },
+  "carve.ai_video_usage.enabled": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "carve switch (ACA-2797): off until the per-academy usage copy is checked on staging; removed with ai's old ai_video_usage table",
+  },
   "ai.credits.contractAllowance": {
     owner: "billing",
     permanent: true,

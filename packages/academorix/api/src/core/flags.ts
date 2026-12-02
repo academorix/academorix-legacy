@@ -2206,6 +2206,20 @@ export const CAPABILITY_FLAGS = {
    */
   "carve.payroll.enabled": offEverywhere("Carve: payroll served by the payroll service", false),
   /**
+   * The Video Analytics usage ledger's carve (ACA-2797): on → reserve / settle / release, the
+   * hourly expiry and the operator's footage view run in services/vision/video-allowance (each
+   * academy's `ai_video_usage` rows copied there once, on its first call), ai's old internal names
+   * forward there and `GET /ai/allowances` reads its video meter there; off → ai serves them from
+   * its own table, as before. Global only; read by ai and video-allowance through
+   * `config.platformCapabilityFlag` (`VIDEO_USAGE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
+   * Off everywhere until the copy is checked on staging; best switched after
+   * `carve.video_allowance.enabled`, so a pack spend stays in one service.
+   */
+  "carve.ai_video_usage.enabled": offEverywhere(
+    "Carve: Video Analytics usage ledger served by video-allowance",
+    false,
+  ),
+  /**
    * An operator's contracted Sidekick credits a month for one academy (Enterprise and custom
    * deals). 0 = the plan's; a figure only ever raises the plan's allowance. Set per academy.
    */

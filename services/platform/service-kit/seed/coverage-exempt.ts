@@ -151,6 +151,14 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "audit events staged by payroll's writes (ACA-2800); written only with carve.payroll.enabled on",
   "payroll.ledger_postings":
     "payroll accrual and payment postings staged for commerce's ledger (ACA-2800); written only by an approved or paid run, behind carve.payroll.enabled",
+  "video-allowance.video_usage":
+    "the Video Analytics jobs' videos carved out of ai (ACA-2797): written only by a metered video job or the per-academy copy, both behind carve.ai_video_usage.enabled (off everywhere) and ai.video.allowance",
+  "video-allowance.video_usage_alerts":
+    "the Video Analytics 80% / 100% notices already sent (ACA-2797); written only when a carved academy crosses a threshold",
+  "video-allowance.video_usage_copies":
+    "one bookkeeping row per academy once its video jobs were copied from ai (ACA-2797); written only with carve.ai_video_usage.enabled on",
+  "video-allowance.video_usage_tenants":
+    "global index (ids only) of academies with carved video jobs (ACA-2797); written only with carve.ai_video_usage.enabled on",
   "tenancy.tenant_subscriptions":
     "a Stripe Billing subscription from self-serve checkout; Elite's plan is arranged by sales (choosePlan)",
   "finance.finance_settings":

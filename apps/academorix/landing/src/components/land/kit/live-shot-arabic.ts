@@ -18,9 +18,9 @@
  * (`LATIN_ALLOWED` names what may stay Latin) and on a listed word that is no longer in its capture.
  * `shotForLocale` (./live-shot-variants) picks "<key>-ar" on the Arabic page.
  *
- * Dependency-free (relative imports only), so the test reads it as it is.
+ * Dependency-free (a type import and lazy imports only), so the test reads it as it is.
  */
-import type { LiveShotData } from "../../../constants/marketing/live-shots";
+import type { LiveShotData } from "@/src/constants/marketing/live-shots";
 
 type Load = () => Promise<{ default: LiveShotData }>;
 
@@ -74,11 +74,11 @@ export const ARABIC_WORDS: Readonly<
 /** The generated captures of the screens above (loaded only when a page uses one). */
 const CAPTURES: Readonly<Record<string, Load>> = {
   "home/hero-lift-register": () =>
-    import("../../../constants/marketing/live-shots/generated/home/hero-lift-register.constant"),
+    import("@/src/constants/marketing/live-shots/generated/home/hero-lift-register.constant"),
   "home/hero-lift-paid": () =>
-    import("../../../constants/marketing/live-shots/generated/home/hero-lift-paid.constant"),
+    import("@/src/constants/marketing/live-shots/generated/home/hero-lift-paid.constant"),
   "home/hero-lift-pickup": () =>
-    import("../../../constants/marketing/live-shots/generated/home/hero-lift-pickup.constant"),
+    import("@/src/constants/marketing/live-shots/generated/home/hero-lift-pickup.constant"),
 };
 
 /** Markup text as it is in the capture: `&`, `<`, `>` escaped (an apostrophe stays as it is). */

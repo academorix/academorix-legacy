@@ -72,7 +72,7 @@ environments:
     region: edge
     data: none
     state: legacy
-    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=production-aws are both set, so the AWS variants carry every deploy
     approval: none
   staging-aws:
     trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws (zone routes on academorix.online)

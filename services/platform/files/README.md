@@ -19,7 +19,7 @@ Uploads / downloads for the care services through a **private Encore object-stor
   (`s3.ts`, SigV4 over fetch, no SDK) to the scan-staging bucket GuardDuty Malware Protection for S3
   protects, chosen by the Encore environment NAME (`SCAN_BUCKET_BY_ENV_NAME` in `scan.ts`):
   `staging` → `academorix-scan-staging` and `prod` → `academorix-scan-prod` (eu-west-1);
-  `staging-aws` → `academorix-scan-staging-aws` and `prod-aws` → `academorix-scan-prod-aws` (me-central-1, the UAE, KS account 393764321955;
+  `staging-aws` → `academorix-scan-staging-aws` and `production-aws` → `academorix-scan-prod-aws` (me-central-1, the UAE, KS account 393764321955;
   regional endpoint `<bucket>.s3.me-central-1.amazonaws.com`, SigV4 signed for the same region). Any other
   name (previews, local, test, a misspelt name) is not configured: files stay `scanning`, never another region. The sweeper reads the copy's
   `GuardDutyMalwareScanStatus` tag: `NO_THREATS_FOUND` ⇒ `clean`, `THREATS_FOUND` ⇒ `infected`,
@@ -71,7 +71,7 @@ Owner setup: the scan-staging buckets `academorix-scan-staging-aws` / `academori
 Malware Protection for S3 (tagging on) on them and on Encore's `care-files` bucket, threat alerts and the scan IAM
 users are code now (`infra/platform`, stack `AcademorixUploadScan-<stage>`, ADR 0044), deployed by CI. The owner
 only creates each scan user's access key and syncs `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` from Infisical
-to the environment itself (`--env staging-aws` / `--env prod-aws`, never `--type production`):
+to the environment itself (`--env staging-aws` / `--env production-aws`, never `--type production`):
 `apps/academorix/docs/src/internal/runbooks/infra-platform.md` §7. The Ireland environments (`staging` / `prod`) keep the manual steps of
 `cbc6fc6270:docs/history/REMAINING-TASKS.md` 18.5. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two

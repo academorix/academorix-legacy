@@ -13,7 +13,7 @@ const ON = {
   "logs.betterStack.production.secret": "academorix/logs/betterstack-source-token",
   "logs.betterStack.production.endpoint": "https://s1234.eu-nbg-2.betterstackdata.com/aws-firehose",
   "logs.betterStack.production.groups":
-    "/aws/ecs/encore-prod-aws-api, /aws/ecs/encore-prod-aws-jobs",
+    "/aws/ecs/encore-production-aws-api, /aws/ecs/encore-production-aws-jobs",
 };
 
 describe("log forwarding is off by default", () => {
@@ -59,8 +59,8 @@ describe("log forwarding once configured", () => {
   it("subscribes every named log group, filtered to error and warn lines", () => {
     const subs = resources(tpl, "AWS::Logs::SubscriptionFilter");
     expect(subs.map(([, r]) => r.Properties.LogGroupName).sort()).toEqual([
-      "/aws/ecs/encore-prod-aws-api",
-      "/aws/ecs/encore-prod-aws-jobs",
+      "/aws/ecs/encore-production-aws-api",
+      "/aws/ecs/encore-production-aws-jobs",
     ]);
     for (const [, r] of subs) {
       expect(r.Properties.FilterPattern).toBe(levelFilterPattern(["error", "warn"]));

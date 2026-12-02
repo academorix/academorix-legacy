@@ -222,7 +222,7 @@ Reasons:
 
 Conditions attached to going live:
 
-1. The `mediaday` module stays off in `staging`, `staging-aws`, `prod` and `prod-aws`; a Platform
+1. The `mediaday` module stays off in `staging`, `staging-aws`, `prod` and `production-aws`; a Platform
    Operator switches it on for one pilot academy only, after this assessment is signed.
 2. MD-2 (both consents checked at request, processing and read), MD-5 (coach review, then guardian
    approval; signed EXIF-free copies only), MD-6 (the "AI-made portrait" mark) and MD-7 (the

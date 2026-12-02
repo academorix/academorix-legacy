@@ -172,7 +172,8 @@ export const STRINGS: Record<string, string> = {
   "For every academy in the group, in one region with its own databases, files and backups.":
     "Для каждой академии группы, в одном регионе, со своими базами данных, файлами и резервными копиями.",
   "Google Cloud me-central1": "Google Cloud me-central1",
-  "The Assistant, when an academy turns it on": "Ассистент, если академия его включила",
+  "The Assistant, on from day one until an academy switches it off":
+    "Ассистент, включён с первого дня, пока академия его не выключит",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":
     "Только факты, нужные для запроса, без контактных данных. Выключите его, и эта обработка прекратится, а всё остальное продолжит работать.",
   "Processed in the US or EU": "Обрабатываются в США или ЕС",
@@ -246,8 +247,8 @@ export const STRINGS: Record<string, string> = {
   "{{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies}} academies, more as agreed":
     "{{plan:enterprise.athletes}} спортсменов и {{plan:enterprise.academies}} академий, больше по договорённости",
   Price: "Цена",
-  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. No VAT charged":
-    "От {{price:plan.enterprise.month}} в месяц, на {{plan:enterprise.term_months}} месяцев. НДС не взимается",
+  "From {{price:plan.enterprise.month}} a month, {{plan:enterprise.term_months}} months. Prices exclude VAT":
+    "От {{price:plan.enterprise.month}} в месяц, на {{plan:enterprise.term_months}} месяцев. Цены указаны без НДС",
   "Own domain": "Собственный домен",
   "Add-on, {{price:addon.own_domain.starter}} a month, on every plan":
     "Дополнение, {{price:addon.own_domain.starter}} в месяц, на любом тарифе",

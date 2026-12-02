@@ -344,8 +344,8 @@ export const STRINGS: Record<string, string> = {
   "Plan Thursday's session in layers": "خطط حصة الخميس بالطبقات",
   "Coach Studio is in every plan, from Starter up. Book a demo and we'll draw one of your drills with you, on your sport's own surface.":
     "Coach Studio موجود في كل باقة، من باقة Starter فصاعدا. احجز عرضا توضيحيا ونرسم معك أحد تمارينك على سطح رياضتك.",
-  "The trial needs no card. No VAT charged on Academorix prices.":
-    "التجربة لا تحتاج بطاقة. لا تحتسب ضريبة قيمة مضافة على أسعار أكاديموريكس.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "التجربة لا تحتاج إلى بطاقة. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

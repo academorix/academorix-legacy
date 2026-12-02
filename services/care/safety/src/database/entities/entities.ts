@@ -377,6 +377,26 @@ export const CredentialRow = defineEntity({
 });
 
 /**
+ * A staff member's standing (ACA-1372, flag `safety.staffStanding`): a volunteer, and the day they
+ * turn 18 while that is still ahead (never the date of birth). Written only by `safety.manage`
+ * through `PUT /safety/staff/:staffId/standing`; no row = an adult employee. Read by the vetting
+ * gate (`staffClearance` `canLead`), the session start and the safeguarding case reads.
+ */
+export const StaffStandingRow = defineEntity({
+  name: "StaffStandingRow",
+  tableName: "staff_standing",
+  filters: tenantFilters(),
+  properties: {
+    staffId: publicIdPk("staff").fieldName("staff_id"),
+    ...tenantColumns(),
+    volunteer: p.boolean().default(false),
+    adultOn: p.text().nullable(),
+    updatedBy: publicIdRef("user").nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/**
  * Training hours logged against a credential (ACA-1507, flag `safety.trainingHours`): minutes, a
  * course title, the day and an optional certificate file. Deleted with its credential.
  */
@@ -549,6 +569,7 @@ export const ENTITIES = [
   CaseRow,
   CounterRow,
   CredentialRow,
+  StaffStandingRow,
   TrainingRow,
   IncidentRow,
   BroadcastRow,
@@ -563,6 +584,7 @@ export type PickupEventEntity = InferEntity<typeof PickupEventRow>;
 export type Case = InferEntity<typeof CaseRow>;
 export type Credential = InferEntity<typeof CredentialRow>;
 export type Training = InferEntity<typeof TrainingRow>;
+export type StaffStandingEntity = InferEntity<typeof StaffStandingRow>;
 export type Incident = InferEntity<typeof IncidentRow>;
 export type Broadcast = InferEntity<typeof BroadcastRow>;
 export type Recipient = InferEntity<typeof RecipientRow>;

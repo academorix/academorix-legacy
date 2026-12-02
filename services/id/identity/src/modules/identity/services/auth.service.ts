@@ -649,7 +649,21 @@ async function supportAccessOf(
   const ctx = await impersonationContextCached(impersonationId);
   if (!ctx.active || !ctx.actingFor || ctx.memberUserId !== userID)
     throw coded.unauthenticated("identity_session_ended", SESSION_ENDED);
+  // ACA-3117: a support session ends with either account. Once the operator's or the member's
+  // account is closed (merged away, erased, deletion asked), the session is refused from that
+  // commit on, before support's own end of the row reaches it. Closed when it can't be read.
+  if (await sessionPartyClosed([ctx.actingFor.operatorUserID, userID]))
+    throw coded.unauthenticated("identity_session_ended", SESSION_ENDED);
   return { operator: false, actingFor: ctx.actingFor, pinnedTenantId: ctx.tenantId };
+}
+
+/** Whether any of a support session's accounts (public ids) is closed; an unreadable id counts. */
+async function sessionPartyClosed(userIds: readonly string[]): Promise<boolean> {
+  for (const id of userIds) {
+    const uuid = tryFromPublicId("user", id);
+    if (!uuid || (await closedAccount(uuid))) return true;
+  }
+  return false;
 }
 
 /** account-closed.ts `accountClosed`, where a failed read counts as closed (logged, never open). */

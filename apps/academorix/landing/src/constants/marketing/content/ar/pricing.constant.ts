@@ -81,8 +81,6 @@ export const STRINGS: Record<string, string> = {
   "No setup fee on any plan": "بلا رسوم إعداد في أي خطة",
   "Monthly plans cancel any time": "الخطط الشهرية تُلغى في أي وقت",
   "Free for families to use": "مجاني للعائلات",
-  "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
-    "لا تُفرض ضريبة القيمة المضافة حالياً، إذ إن شركة Figentra Technologies FZ-LLC غير مسجّلة لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في أكاديموريكس.",
   "Not sure yet?": "لم تقرّر بعد؟",
   "Try every Pro feature free for 15 days. No card needed.":
     "جرّب كل مزايا خطة Pro مجاناً لمدة 15 يومًا، بلا بطاقة دفع.",
@@ -92,8 +90,6 @@ export const STRINGS: Record<string, string> = {
   "Estimate your monthly price": "قدّر سعرك الشهري",
   "Move the sliders to your size. We pick the lowest-cost plan that fits your athletes and branches.":
     "حرّك المؤشرات لتناسب حجمك. نختار الخطة الأقل تكلفة التي تناسب رياضييك وفروعك.",
-  "Estimate only, before the online payment fee and card processing fees. VAT is not currently charged. Your quote is confirmed on the demo call.":
-    "تقدير فقط، قبل رسوم الدفع الإلكتروني ورسوم معالجة البطاقات. لا تُفرض ضريبة القيمة المضافة حالياً. يُؤكَّد عرض سعرك خلال مكالمة العرض التوضيحي.",
   "You're Enterprise-sized": "حجمك يناسب خطة Enterprise",
   "More than five branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
     "أكثر من خمسة فروع يعني خطة Enterprise. نسعّرها معك، بناءً على فروعك وبرامجك وخطة الإطلاق.",

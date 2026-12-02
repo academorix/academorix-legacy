@@ -1560,6 +1560,39 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  // ACA-3101 s6: the no-lead reminder run failed for an academy (iam, tenancy, the database or
+  // telling the owners); the attempt number and the uncovered count when known, never a case, a
+  // child or a name. At most once per academy per hour; retried hourly. Routed to Ops
+  // (#acx-alerts-prod).
+  "safeguarding_reminder.check_failed": a(
+    "No-lead reminder could not run (retrying hourly)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3115: the no-lead reminder run could not list academies at all (the safety database, for
+  // one, was down), so no academy was checked. Platform-level: tied to no academy, never sealed on
+  // a tenant chain; safety hands it to support's `opsPlatformAlert`, which posts it to Ops
+  // (#acx-alerts-prod). The run time and the error class only; at most once per hour; the next
+  // hourly run retries the whole run.
+  "safeguarding_reminder.run_failed": a(
+    "No-lead reminder could not list academies (retrying hourly)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3101 s6: a late-pickup or incident notice could not be narrowed to the child's leads (iam
+  // or tenancy did not answer), so it went to the whole safeguarding lead rota; the rota count
+  // only. At most once per academy, notice type and hour. Routed to Ops (#acx-alerts-prod).
+  "safeguarding_notice.sent_to_whole_rota": a(
+    "Safety notice sent to the whole lead rota (leads unknown)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
   // Training hours against a credential (ACA-1507; flag `safety.trainingHours`): minutes, the
   // day and ids only; never the course title or the certificate.
@@ -1572,6 +1605,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   // the vetting gate refused a team / session / private-session assignment (kind + status only)
   "staff.assignment_blocked": a("Staff assignment blocked", "safety", "staff", "transition"),
+  // staff under 18 and volunteers (ACA-1372): the two yes / no answers only, never a date
+  "staff.standing_set": a("Staff standing recorded", "safety", "staff", "update"),
   // wallet passes (services/pay/wallet): ids and kind only, never the QR token
   "wallet_pass.issued": a("Wallet pass issued", "access", "wallet_pass", "create"),
   "wallet_pass.revoked": a("Wallet pass revoked", "access", "wallet_pass", "transition"),
@@ -3739,6 +3774,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "support_ticket",
     "view",
   ),
+  // ACA-3116: a member's account erased: their support requests (with every message and file
+  // request on them) deleted and their messages on other requests cleared; ids and counts only.
+  "support_member.erased": a("Member's support requests erased", "access", "user", "delete"),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),
   "comment.updated": a("Comment edited", "communication", "comment", "update"),

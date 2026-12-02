@@ -1,0 +1,4 @@
+{
+  "title": "Finish setting up single sign-on",
+  "body": "Single sign-on is now required for organizations that use it, but your connection hasn't passed a test sign-in yet. Until it does, your members keep signing in as they do today. Run a test sign-in to finish setup."
+}

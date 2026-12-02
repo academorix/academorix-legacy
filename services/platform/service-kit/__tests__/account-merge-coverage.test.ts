@@ -18,6 +18,11 @@ import { REPORTS_MERGE_MOVES } from "../../../academorix/reports/src/modules/dig
 import { COMMERCE_MERGE_MOVES } from "../../../pay/commerce/src/modules/commerce/actions/account-merge-moves";
 import { AI_MERGE_MOVES } from "../../ai/src/modules/ai/functions/account-merge-moves";
 import { VIDEO_ALLOWANCE_MERGE_MOVES } from "../../../vision/video-allowance/src/modules/video_allowance/functions/account-merge-moves";
+import {
+  SUPPORT_GLOBAL_MOVES,
+  SUPPORT_MERGE_MOVES,
+} from "../../support/src/modules/support/functions/account-merge-moves";
+import { VERIFICATION_MERGE_MOVES } from "../../verification/src/modules/verification/functions/account-merge-moves";
 import { IAM_MERGE_MOVES } from "../../iam/src/modules/grants/actions/account-merge-moves";
 import { NOTIFICATIONS_MERGE_MOVES } from "../../notifications/src/modules/notifications/actions/account-merge-moves";
 import {
@@ -41,35 +46,37 @@ import { moveProblems, tablesOf } from "../account-merge-schema";
 const SERVICES = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 const MOVES: Record<string, readonly MoveSpec[]> = {
-  "academy/people": [...PEOPLE_MERGE_MOVES, ...PEOPLE_GLOBAL_MOVES],
-  "academy/workforce": WORKFORCE_MERGE_MOVES,
-  "money/commerce": COMMERCE_MERGE_MOVES,
+  "academorix/people": [...PEOPLE_MERGE_MOVES, ...PEOPLE_GLOBAL_MOVES],
+  "workforce/workforce": WORKFORCE_MERGE_MOVES,
+  "pay/commerce": COMMERCE_MERGE_MOVES,
   "platform/notifications": NOTIFICATIONS_MERGE_MOVES,
-  "comms/messaging": MESSAGING_MERGE_MOVES,
-  "comms/marketing": MARKETING_MERGE_MOVES,
-  "comms/community": COMMUNITY_MERGE_MOVES,
+  "academorix/messaging": MESSAGING_MERGE_MOVES,
+  "academorix/marketing": MARKETING_MERGE_MOVES,
+  "community/community": COMMUNITY_MERGE_MOVES,
   "platform/tenancy": [...TENANCY_MERGE_MOVES, ...TENANCY_GLOBAL_MOVES],
   "platform/ai": AI_MERGE_MOVES,
   "vision/video-allowance": VIDEO_ALLOWANCE_MERGE_MOVES,
-  "insights/assistant": ASSISTANT_MERGE_MOVES,
-  "insights/reports": REPORTS_MERGE_MOVES,
+  "academorix/assistant": ASSISTANT_MERGE_MOVES,
+  "academorix/reports": REPORTS_MERGE_MOVES,
   "care/safety": SAFETY_MERGE_MOVES,
   "platform/iam": IAM_MERGE_MOVES,
+  "platform/support": [...SUPPORT_MERGE_MOVES, ...SUPPORT_GLOBAL_MOVES],
+  "platform/verification": VERIFICATION_MERGE_MOVES,
 };
 
 /** Services that erase but have nothing of the person's own keyed on their user id. */
 const NOTHING_TO_MOVE: Record<string, string> = {
   "care/medical":
     "medical stores no user links: a card, profile and clinical record are the athlete's, and the only user ids are who wrote them (authorship, kept); the athlete-login mirror it reads is safety's, which moves",
-  "coaching/mediaday":
+  "showcase/mediaday":
     "portrait jobs name only the staff member who asked for or cancelled one (authorship, kept); the portraits are the athlete's",
   "comms/showcase":
     "pieces, sources, renders and outputs name only the staff member who made, changed, confirmed, added, queued or published them (authorship, kept); the pieces and outputs are the academy's",
-  "platform/identity": "identity itself runs the merge and publishes `account-merged`",
+  "id/identity": "identity itself runs the merge and publishes `account-merged`",
 };
 
 function migrationsSql(service: string): string {
-  const dir = join(SERVICES, service, "migrations");
+  const dir = join(SERVICES, service, "src", "database", "migrations");
   return readdirSync(dir)
     .filter((f) => f.endsWith(".up.sql"))
     .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10))

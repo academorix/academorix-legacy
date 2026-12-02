@@ -270,8 +270,6 @@ export const STRINGS: Record<string, string> = {
   "Every answer shows where it came from": "Каждый ответ показывает, откуда он взят",
   "Anything it would send or change is a draft you confirm":
     "Всё, что он отправит или изменит, остаётся черновиком, который подтверждаете вы",
-  "Only for a child whose guardian said yes, never for athletes under 18":
-    "Только для ребёнка, чей родитель сказал да, и никогда для спортсменов младше 18 лет",
   "Where your data lives": "Где хранятся ваши данные",
   "AI processing only": "Только обработка ИИ",
   "Visit the Trust centre map": "Открыть карту Центра доверия",
@@ -335,7 +333,8 @@ export const STRINGS: Record<string, string> = {
     "Безопасность детей не считается и не ограничивается ни в одном тарифе",
   "Add-ons such as your own domain or payroll live in Apps, priced once":
     "Дополнения, например свой домен или зарплаты, находятся в «Приложениях», цена указана один раз",
-  "No VAT charged on Academorix prices": "НДС на цены Academorix не начисляется",
+  "Prices exclude VAT; VAT is added where the law requires it":
+    "Цены указаны без НДС; НДС добавляется там, где этого требует закон",
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform. A mobile app for coaches, families and athletes, and a web console for owners and admins.":
     "Операционная система для спортивных академий: расписание, посещаемость, развитие игроков, защита детей и платежи на одной платформе. Мобильное приложение для тренеров, семей и спортсменов и веб-панель для владельцев и администраторов.",
   [`Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. ${DL_EN.long} ${DL_EN.processing} The Trust centre has the detail.`]: `Доступ ограничен ролью каждого человека, медицинские данные видят только нужные сотрудники, семьи могут узнать, кто просматривал данные их ребёнка, а данные детей не попадают в аналитику продукта. ${DL_RU.long} ${DL_RU.processing} Подробности в Центре доверия.`,

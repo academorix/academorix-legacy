@@ -40,7 +40,7 @@ import workforce from "../../../../../../workforce/workforce/src/modules/workfor
  * folder, it is listed here once under that product, and it moves with its unit in the move
  * window. The platform keeps the store, the resolution chain, history and audit; there is no
  * runtime registration (R7). `product-registration.test.ts` holds each entry to the placement
- * table (`packages/academorix/cli/src/config/structure/product-units.json`) and each key prefix to one product.
+ * table (`packages/academorix/cli/src/config/structure/product-units.json`), each key to one owning service, and a prefix shared by services to an explicit list (ACA-3034).
  *
  * Adding a module: write `services/<svc>/settings-definitions.ts` with `defineSettings`, add one
  * entry here under its product, run `pnpm academorix gen settings`, add the EN / AR labels.
@@ -78,12 +78,12 @@ export interface ProductDefinitions {
 }
 
 export const PRODUCT_DEFINITIONS: readonly ProductDefinitions[] = [
-  { product: "platform", unit: "services/id/identity", file: identity },
+  { product: "id", unit: "services/id/identity", file: identity },
   { product: "platform", unit: "services/platform/tenancy", file: tenancy },
   { product: "platform", unit: "services/platform/config", file: config },
   { product: "platform", unit: "services/platform/support", file: support },
   { product: "academorix", unit: "services/academorix/marketing", file: marketing },
-  { product: "academorix", unit: "services/pay/commerce", file: commerce },
+  { product: "pay", unit: "services/pay/commerce", file: commerce },
   { product: "academorix", unit: "services/academorix/people", file: people },
   { product: "academorix", unit: "services/academorix/messaging", file: messaging },
   { product: "community", unit: "services/community/community", file: community },
@@ -98,7 +98,7 @@ export const PRODUCT_DEFINITIONS: readonly ProductDefinitions[] = [
   { product: "platform", unit: "services/platform/ai", file: ai },
   // Sidekick preferences, AI permissions and auto stories' stories.autoPublishScoreCards.
   { product: "academorix", unit: "services/academorix/assistant", file: assistant },
-  { product: "academorix", unit: "services/pay/finance", file: finance },
+  { product: "pay", unit: "services/pay/finance", file: finance },
   { product: "care", unit: "services/care/safety", file: safety },
   // Document expiry reminder days (ACA-1867).
   { product: "care", unit: "services/care/documents", file: documents },
@@ -106,7 +106,7 @@ export const PRODUCT_DEFINITIONS: readonly ProductDefinitions[] = [
   { product: "vision", unit: "services/vision/video-analysis", file: videoAnalysis },
   // sites.forms.botCheck (ACA-1059).
   { product: "platform", unit: "services/platform/forms", file: forms },
-  // Not in the placement table yet (`UNPLACED_UNITS` in the test); its own product by name.
+  // Placed in the placement table now (units."services/workforce/workforce").
   { product: "workforce", unit: "services/workforce/workforce", file: workforce },
   // KYC / KYB policy (ACA-704, ID-D18).
   { product: "platform", unit: "services/platform/verification", file: verification },

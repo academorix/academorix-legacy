@@ -29,9 +29,12 @@ export const _credentialExpiry = new CronJob("safety-credential-expiry", {
   endpoint: credentialExpiryDaily,
 });
 
+// Hourly since ACA-3101 s6: the 07:00 UTC run is the daily one for every academy; other hours retry
+// only the academies whose run failed (noLeadRetries).
 export const _noLeadReminder = new CronJob("safety-no-lead-reminder", {
-  title: "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily)",
-  schedule: "0 7 * * *",
+  title:
+    "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily at 07:00 UTC; hourly retry after a failed run)",
+  schedule: "0 * * * *",
   endpoint: noLeadReminderCron,
 });
 

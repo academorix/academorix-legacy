@@ -19,6 +19,7 @@
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { AI_PROCESSING } from "../../ai-processing.constant";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 
@@ -29,6 +30,7 @@ import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
  * of a screen cut by its frame. The hero's phone and the roll-call (on the dark band) are dark.
  */
 const DL_EN = DATA_LOCATION.en;
+const AI_EN = AI_PROCESSING.en;
 
 const SHOTS = {
   pickupCode: {
@@ -516,7 +518,7 @@ const SAFETY: PageDoc = {
           abilities: ["Own replies and reminders", "A guardian copied on staff messages until 18"],
         },
       ],
-      note: "Age bands are defaults. Each academy can adjust them to match local law. Academorix AI is never used for an athlete under 18.",
+      note: `Age bands are defaults. Each academy can adjust them to match local law. ${AI_EN.under18}`,
     },
     {
       _type: "dataProtection",
@@ -548,7 +550,7 @@ const SAFETY: PageDoc = {
         {
           icon: "pin",
           title: "Hosted in Doha, Qatar",
-          body: `Records, files and backups are stored ${DL_EN.short}. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.`,
+          body: `Records, files and backups are stored ${DL_EN.short}. ${AI_EN.where}`,
         },
         {
           icon: "eyeOff",
@@ -601,7 +603,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: `${DL_EN.long} If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.`,
+          a: `${DL_EN.long} ${AI_EN.where} Child data is never sent to analytics tools.`,
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",
@@ -623,7 +625,7 @@ const SAFETY: PageDoc = {
       body: "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.",
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
-      fine: "The trial needs no card. No VAT charged on Academorix prices.",
+      fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
     },
   ],
 };

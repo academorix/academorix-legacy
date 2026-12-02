@@ -34,8 +34,10 @@ import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/
 import type { AnyDoc, ProductShot } from "../../schema";
 import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
+import { AI_PROCESSING } from "../../ai-processing.constant";
 
 const DL_EN = DATA_LOCATION.en;
+const AI_EN = AI_PROCESSING.en;
 
 /* ------------------------------------------------------------------------- price book */
 
@@ -534,12 +536,13 @@ export const DOCS: AnyDoc[] = [
             steps: [
               {
                 label: "Where data lives",
-                title: "Hosted in Doha, Qatar, with one exception for AI processing",
-                body: `${DL_EN.long} ${DL_EN.processing} AI requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.`,
+                title:
+                  "Hosted in Doha, Qatar, with AI processed in the United States or the European Union",
+                body: `${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`,
                 scene: "safety-where",
                 specs: [
                   "Personal data hosted in Doha, Qatar",
-                  "AI requests processed by Anthropic in the United States, the one exception",
+                  "AI requests processed in the United States or the European Union",
                   "Not used to train AI models",
                   "Match video analysed on our own servers",
                 ],
@@ -863,7 +866,7 @@ export const DOCS: AnyDoc[] = [
           {
             icon: "lock",
             title: "Not for athletes under 18",
-            body: "An athlete under 18 gets no Assistant of their own. Coaches and guardians may still use it, with the family's yes.",
+            body: AI_EN.under18,
           },
           {
             icon: "shield",
@@ -914,7 +917,7 @@ export const DOCS: AnyDoc[] = [
         items: [
           {
             q: "Is Academorix AI available now?",
-            a: "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.",
+            a: "Yes. Every AI feature on this page is part of every plan and is on from day one. An owner or admin reads a short notice, and can switch it off for the academy at any time.",
           },
           {
             q: "Will it make decisions about my athletes?",
@@ -930,7 +933,7 @@ export const DOCS: AnyDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.",
+            a: `No. Your data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`,
           },
           {
             q: "Which languages does it write in?",
@@ -953,7 +956,7 @@ export const DOCS: AnyDoc[] = [
         body: "We show you the Assistant on a practice academy set up with your sports, then answer your questions.",
         primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
-        fine: "The trial needs no card. No VAT charged on Academorix prices.",
+        fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
       },
     ],
   },

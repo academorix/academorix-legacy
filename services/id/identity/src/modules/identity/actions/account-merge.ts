@@ -22,6 +22,7 @@ import {
   MERGE_TICKET_MINUTES,
   mergeEligibility,
   mergeStatusNow,
+  OPERATOR_SEAT_NOT_CARRIED,
   ownCancelVerdict,
   proofVerdict,
   type KeepEmail,
@@ -381,6 +382,10 @@ export interface MergeDoneWire {
   aliasDays: number;
   membershipsMoved: number;
   passkeysMoved: number;
+  /** ACA-3117: an operator seat is never carried over (account-merge-rule.ts). Always false. */
+  operatorSeatCarried: boolean;
+  /** The statement the screen shows with the result (`OPERATOR_SEAT_NOT_CARRIED`). */
+  notice: string;
 }
 
 /** `POST /identity/me/merges/:mergeId/confirm` — see the header. Called by A's own session. */
@@ -452,6 +457,8 @@ export const confirmMerge = api(
             aliasDays: MERGE_ALIAS_DAYS,
             membershipsMoved: r.counts.memberships + r.counts.membershipsCombined,
             passkeysMoved: r.counts.passkeys,
+            operatorSeatCarried: false,
+            notice: OPERATOR_SEAT_NOT_CARRIED,
           };
         },
       );
@@ -473,6 +480,8 @@ export interface MyMergeWire {
   dueAt: string | null;
   /** Presentation only (the server decides again): the caller may stop it now. */
   canCancel: boolean;
+  /** ACA-3117: what the merge never carries over, shown before it runs (`OPERATOR_SEAT_NOT_CARRIED`). */
+  notice: string;
 }
 
 /** `GET /identity/me/merges` — the caller's unfinished merge, or null. */
@@ -501,6 +510,7 @@ export const myMerge = api(
           expiresAt: iso(m.expires_at),
           dueAt: iso(m.due_at),
           canCancel: isOpenMerge(m.status),
+          notice: OPERATOR_SEAT_NOT_CARRIED,
         },
       };
     }),

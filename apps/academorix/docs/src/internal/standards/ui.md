@@ -331,6 +331,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Presets never change status colours, the AI lime, keylines, corners or fonts; academies never choose corners | [5g.12](#5g12-theming-and-platforms) |
 | MUST | AI is shown by one mark and one edge in brand lime; never a sparkle, purple or a glow | [§4](#4-visual-rules), [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | The Assistant has fixed places per page type; what it would send or change is a draft | [The Assistant's fixed places](#the-assistants-fixed-places) |
+| MUST | One shared Assistant widget on every host: one launcher in the host's fixed place, one panel, seven states (closed, open, page context, streaming, approve in the app, error, offline); signed out it answers from public pages only | [The shared Assistant widget](#the-shared-assistant-widget-aca-2942) |
 | MUST | AI-made text carries the AI draft label until a person edits or approves it | [§4](#4-visual-rules) |
 | MUST | Assistant answers render only the fixed block catalogue, never model markup | [Assistant answers](#assistant-answers-blocks-questions-approvals) |
 | MUST | A card inside an outside assistant (MCP Apps) is a Stackra-parts bundle that draws only the tool's own result, never a control that approves | [Cards inside outside assistants](#cards-inside-outside-assistants-mcp-apps-aca-2727) |
@@ -2670,7 +2671,7 @@ shows by the raised thumb and the ink label ([5g.17](#5g17-segmented-control-own
 
 Use the library's own grouped field (HeroUI on the web, HeroUI Native on the phone) rather than one field
 nested in another. Review BLOCK: two edges or two rings on one field, a ring on the inner input while the
-frame shows none, a chosen segment drawn with its own edge.
+frame shows none, a resting segment drawn with its own edge.
 
 ### Spacing scale
 
@@ -3451,6 +3452,71 @@ is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 - **"Looking at".** The chip names the record the page registered ("Athlete · Omar"); on a page without one
   it names the page ("Athletes", the screen icon); on a closed page it names nothing. Removing it sends the
   next question with no page at all.
+
+### The shared Assistant widget (ACA-2942)
+
+Owner, 30 Nov 2026: Academorix AI is one widget on the landing, every app and the academy sites, answering by the
+person's role and permissions. One widget replaces the separate builds (console panel, phone sheet, landing help
+chat, Ops screen, Oversight panel): one launcher, one panel, one way to show the page, sources, consent and
+approvals. A web build (React, HeroUI and HeroUI Pro) and a native build (HeroUI Native and Native Pro); the
+package names and the page-context contract are in ADR 0083. Boards: `apps/academorix/docs/src/internal/product/design/ai-widget` (landing,
+the Help Centre signed in, console, Ops, the phone app and the landing at 390 px; Paper and Night; English and
+Arabic; and the states matrices in all four of those combinations).
+Until a host moves onto the widget, its rules above stay as they are.
+
+- **MUST** One launcher per host, in the host's fixed place, never a second one on the same page:
+
+  | Host | Launcher | Panel |
+  | --- | --- | --- |
+  | Landing (`apps/web`) and academy sites | floating at the bottom end corner (bottom right; bottom left in Arabic), 24 px from the edges (16 px below 768 px); from 1024 px the mark and "Ask Academorix AI" inside the AI edge on the surface with one soft shadow; below, the mark alone in a 48 px square with the 6 px panel corner, the words in its name and tooltip | floating over the page's end corner above the launcher, 400 px wide and up to 700 px high, no scrim (the page stays usable); below 768 px a full-height sheet that dims the page and makes it inert |
+  | Console, Ops (`apps/console`, `apps/operator`) | `AssistantPill` in the top bar ("The Assistant's fixed places"); never floating | the docked slot, 460 px, pushing the page |
+  | Phone app (`apps/mobile`) | the header's AI button on the tab screens (the mark in its edge, 44 px) | a native `formSheet`, detents 60 % and 92 %, the page dimmed by the system |
+
+- **MUST** One panel anatomy everywhere, top to bottom: the header (the mark at 20 px and "Academorix AI";
+  "Conversations" only when signed in; Close), the "Looking at" chip row, the conversation log, the composer (field,
+  Send that becomes Stop while a turn runs) and, when signed out, the privacy line under the composer. Answers draw
+  only the block catalogue ("Assistant answers") and cite their sources ("Sources in AI answers").
+- **MUST** Send is the default button, never lime: the page keeps its one lime action. Stop takes its place while a turn
+  runs.
+- **MUST** Seven states, each drawn on every host, light and dark, English and Arabic:
+
+  | State | What the person sees |
+  | --- | --- |
+  | Closed | the launcher at rest; the edge sweeps once when it first appears, then is still |
+  | Open | the panel with the `ai-sidekick` illustration (120 px), one line saying what it answers from, and up to three suggestions from the host as chips; focus in the composer |
+  | Page context | the "Looking at" chip: the record or page the host registered, with its icon and Remove ("Remove page from question"); a closed page (medical, safeguarding, incidents, the access log) names nothing and the chip is absent |
+  | Streaming | the mark streaks, the words say what it does in a polite live region ("Reading attendance…"), the text arrives under "Academorix AI" with a caret; Stop replaces Send; nothing else in the panel moves |
+  | Approve in the app | a change proposed on a signed-in host that does not make it (an academy site or the Help Centre, signed in on the academy host; never the public landing): the server-built title, lines and amount, `AiStatus` "Needs your approval", the expiry, and one action, "Approve in the console" (web, opens the approval in the console in a new tab with the new-tab mark) or "Open the app to approve" (phone); never an Approve button there. On the console and the phone app the in-panel `ApprovalCard` stays |
+  | Error | the stopped answer keeps its text with the danger `Notice` ("The answer stopped.", the reason, Try again); with no text yet, the `error` illustration (120 px), the reason and Try again; over the limit and switched off keep their own fixed lines and Contact us |
+  | Offline | a warning `Notice` above the composer ("You're offline", "Your question stays here. Send it when you're back online."); the typed words stay, Send is disabled with the reason as its description; earlier answers stay readable; nothing is queued or sent later on its own |
+
+- **MUST** Signed out (landing, academy sites; `ai.publicHelp` on) it answers from public pages only: no
+  "Conversations", attachments, web search or approvals; the privacy line "Answers come from our public pages only.
+  Don't share personal details. For anything about a child, contact the academy." is always under the composer.
+  Before the first answer a bot check runs (Turnstile); it stays invisible unless it needs the visitor, and then
+  shows inside the panel above the composer. Off, there is no launcher at all.
+- **MUST** The public landing (`apps/web`) is never signed in (CTO, 1 Dec 2026): its header stays public (language,
+  Sign in, Book a demo; never "Open the console", an academy's name or a card on file) and it carries only the public
+  widget (the bot check and public answers). When a question needs the person's academy, the furthest the widget goes
+  is a fixed line and a plain "Sign in to continue" link to the sign-in host; it never prepares a purchase, a change
+  or an approval there.
+- **MUST** The Help Centre has both (CTO ruling, 1 Dec 2026; ADR 0083): help.academorix.com shows the public widget
+  (signed out, the bot check, public answers), and the signed-in assistant lives in the Help Centre on the academy
+  host (`<slug>.academorix.com`) and in the console.
+- **MUST** The page context is the host's registration, never the URL or the screen read by the widget: a route id
+  and public ids only, never a name, contact detail, medical or safeguarding fact. The server re-checks scope before
+  any tool reads (ADR 0083).
+- **MUST** AI look: one mark and one edge in brand lime (`--ai-*`), the mark mirrored right to left; never a sparkle,
+  purple or a pulse. The landing's floating launcher may carry the soft lime glow (Academorix's own marketing pages
+  only, 5f); academy sites, the console, Ops and the phone never glow.
+- **MUST** Keyboard and screen readers: the launcher is a button named "Ask Academorix AI" with `aria-expanded`
+  (floating) or `aria-pressed` (top bar), ⌘J / Ctrl+J in the console and Ops; the panel is a labelled region beside
+  the page (`role="complementary"`) and a modal dialog only as a sheet below 768 px; Escape closes and focus returns
+  to the launcher; the log is a polite live region.
+- **MUST** Motion: the panel slides 12 px from the end edge with a fade (200 ms, `--ease-enter`); the sheet uses the
+  platform's own motion; under reduced motion the panel appears in place and the mark is still.
+- **MUST** Words: "Academorix" stays in Latin script in every language; Arabic follows the glossary; the launcher,
+  states and lines come from the shared catalogue (`ai.widget.*`), never a host's own copy.
 
 ### Sign-in by realm (ADR 0056, 27 Nov 2026)
 
@@ -4460,7 +4526,9 @@ for the anatomy, the athlete row and the calendar event) and the phone's `Mobile
   `Description`, `FieldError`; mobile the same names in HeroUI Native) or the shared wrapper. No raw `<input>`.
 - **Labels and hints.** **MUST** Every field has a visible label above it, linked to the field; a placeholder is
   never the label. The hint sits under the field (6 px). Units go inside the control ("Lock the desk after" with
-  "2 min").
+  "2 min"). **Named exception: the assistant composer** (CTO ruling, 1 Dec 2026; 5e "The shared Assistant
+  widget"). The composer has a visible placeholder hint and a programmatic accessible name (`aria-label` on the
+  web, `accessibilityLabel` on the phone) and no separate visible label. No other field takes this exception.
 - **Required and optional.** **MUST** A required field passes `isRequired` (the field gets `aria-required`) and its
   label carries **no mark**: no red asterisk anywhere. **MUST** An optional field says "(optional)" after its label,
   on every form, sheet, drawer and dialog (design lane, 16 Nov, replacing the 14 Nov "SHOULD"). Oversight does it in
@@ -5103,6 +5171,8 @@ L14 note that a segmented group draws one edge; "no counts" in Tabs or segments;
 look for segments and the theme switcher (5g.4, ACA-2350); the phone's `ViewSegment` and `ChoiceChip` rows of
 two to four options; "tabs in a segment" in the Control radius role.
 
+Replaces the accent-soft + segment-lit-edge selected state (L14).
+
 ## 5h. Oversight (`apps/oversight/oversight`)
 
 The authorities' command centre is a sibling of the console and the ops console: the same stack,
@@ -5305,11 +5375,15 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 1 Dec 2026 | CTO ruling (ACA-2942): the Help Centre has both, per ADR 0083: help.academorix.com shows the public widget (signed out, the bot check, public answers); the signed-in assistant lives in the Help Centre on the academy host and in the console (5e "The shared Assistant widget") |
+| 1 Dec 2026 | CTO ruling (ACA-2942): the assistant composer is a named exception to the visible label: a visible placeholder hint plus a programmatic accessible name (`aria-label` / `accessibilityLabel`), no separate visible label (5g.6 "Labels and hints") |
 | 2 Dec 2026 | One segmented control, Stackra's (owner, 2 Dec 2026, "go" via the CTO; board row "Option B · neutral (Stackra)"): `SegmentedControl` on the web (`@academorix/ui`, HeroUI Pro, ACA-3098) and the phone (HeroUI Native, ACA-3099); a borderless tinted track, one raised thumb sliding 0.22 s, a count as a small badge with only an actionable count in brand green, no lime, no outline, a radio group that mirrors in Arabic (5g.17, rules index). It replaces C1's pill group, the `--segment-lit-edge` thumb ring, C3's bordered group, the L14 segment note, the field look for segments and the theme switcher, and the phone's `ViewSegment` |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
 | 29 Nov 2026 | Help Centre style v2 (owner approved): the help figure replaces the guide frame in articles; the code panel (Night on developer pages, a light well inline); the API method tag and endpoint bar; the numbered step ("STEP n" eyebrow); reading progress in "On this page" (2 "Help centre visuals", ACA-2680) |
 | 1 Dec 2026 | Approved English in another language (ACA-3020, CTO): a listed legal or consent key is drawn through `useTn` / `<T>` / `useMarkFallback` (`<bdi lang="en" dir="ltr">` on the web, a nested Text with `accessibilityLanguage` and `writingDirection` on the phone), never with bidi characters in the string; plain `t()` uses counted in `fallback-isolation.json` (5g.9) |
 | 1 Dec 2026 | About fact cards (ACA-2945, boards LandAboutToday*, owner-approved 1 Dec): a thumbnail of the brand set per fact, six in a row from 1,200 px on a subgrid, the shield's tick upright in right to left, a Latin name after "و" isolated, the registered name never broken inside its legal form (5e "About fact cards") |
+| 1 Dec 2026 | The shared Assistant widget, board fix (ACA-2942, CTO): the public landing is never signed in (public header, the public widget only, "Sign in to continue" as its furthest step); the approve-in-app handoff is drawn on the Help Centre signed in on the academy host; boards in all four Paper / Night and English / Arabic combinations (5e) |
+| 30 Nov 2026 | The shared Assistant widget (ACA-2942, owner): one launcher per host (floating on the landing and academy sites, the top bar in the console and Ops, the header on the phone), one panel anatomy, seven states (closed, open, page context, streaming, approve in the app, error, offline), the signed-out rules and the page-context limits; boards in `apps/academorix/docs/src/internal/product/design/ai-widget` (5e) |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
 | 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |
 | 1 Dec 2026 | System status banner (ACA-2938): `status` goes second in the app strip (it joins `STRIP_ORDER` with the console build), seven states on the console strip and the phone banner, the localised line per stage in fifteen languages (`status.banner.*`), the posted title as secondary text only; boards on signin-canvas (5e "System status banner") |

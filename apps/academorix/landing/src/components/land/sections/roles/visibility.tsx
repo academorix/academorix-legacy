@@ -3,9 +3,10 @@ import { cn } from "@heroui/styles";
 import Image from "next/image";
 
 import type { RoleVisibilitySection, VisibilityLevel } from "@/src/constants/marketing/content";
-import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos.function";
+import { PHOTOS } from "@/src/functions/marketing/photos.function";
 
 import { Eyebrow, More, Section, Title } from "../../kit/base";
+import { hasPhoto } from "../../kit/photo";
 import type { SectionProps } from "../types";
 import { withFacts } from "./facts";
 
@@ -14,10 +15,12 @@ type Row = RoleVisibilitySection["rows"][number];
 /**
  * A row's face: staff show their official photo from the library with the verified mark; an
  * athlete or a family member their drawn avatar (never a photo); "nobody" a crossed-out eye.
- * Decorative: the row names the person beside it.
+ * Decorative: the row names the person beside it. The photo goes through `hasPhoto`, so a child
+ * photo id (from the CMS too) never draws (ACA-3136).
  */
 function Face({ row }: { row: Row }) {
-  const meta = row.photo && row.photo in PHOTOS ? PHOTOS[row.photo as PhotoId] : null;
+  const photo = row.photo;
+  const meta = hasPhoto(photo) ? PHOTOS[photo] : null;
   if (meta) {
     return (
       <span aria-hidden="true" className="ro-face">

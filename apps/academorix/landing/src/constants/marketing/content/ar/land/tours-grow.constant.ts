@@ -180,8 +180,8 @@ export const STRINGS: Record<string, string> = {
   "See your academy online": "شاهد أكاديميتك على الإنترنت",
   "We show you your own site, built from a practice academy set up with your sports and branches.":
     "نعرض لك موقعك أنت، مبنياً من أكاديمية تجريبية مُعدّة برياضاتك وفروعك.",
-  "The trial needs no card. No VAT on Academorix prices.":
-    "التجربة لا تحتاج إلى بطاقة. لا ضريبة قيمة مضافة على أسعار أكاديموريكس.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "التجربة لا تحتاج إلى بطاقة. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "Stop messaging families who never said yes": "توقف عن مراسلة أسر لم توافق",
   "Campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
     "حملات بالبريد والإشعارات والرسائل النصية والرسائل داخل التطبيق، تصل فقط إلى أولياء الأمور واللاعبين البالغين الذين وافقوا، ولا تصل أبداً إلى طفل، مع حفظ كل موافقة ورفض في السجل وفحص الموافقة مرتين.",
@@ -676,8 +676,8 @@ export const STRINGS: Record<string, string> = {
   "Never metered, never counted against a plan": "لا يُحتسب ولا يُقاس على أي خطة",
   Free: "مجاني",
   "Your provider bills you for its own service": "يحاسبك مزوّدك على خدمته هو",
-  "Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
-    "الأسعار شهرية بالدرهم ما لم يذكر السطر غير ذلك. لا تُفرض ضريبة قيمة مضافة على أسعار أكاديموريكس. النطاق الخاص {{price:addon.own_domain.starter}} شهرياً في خطة Starter، ومشمول في Pro وBusiness وEnterprise.",
+  "Prices are a month in AED unless a row says otherwise. Prices exclude VAT; VAT is added where the law requires it. Own domain is {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
+    "الأسعار شهرية بالدرهم ما لم يذكر السطر غير ذلك. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. النطاق الخاص {{price:addon.own_domain.starter}} شهرياً في خطة Starter، ومشمول في Pro وBusiness وEnterprise.",
   "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.":
     "«مشمول» يعني أنه جزء من الخطة. و«قريباً» يعني أنه مصمم ومسعّر، ويُفعَّل في Apps عند صدوره.",
   "Included means it is part of the plan.": "«مشمول» يعني أنه جزء من الخطة.",
@@ -887,7 +887,8 @@ export const STRINGS: Record<string, string> = {
   "Read-only if you stop paying, with all data kept":
     "للقراءة فقط إن توقفت عن الدفع، مع حفظ كل البيانات",
   "Academy close, with an erasure certificate": "إغلاق الأكاديمية مع شهادة محو",
-  "Delete your account whenever you decide": "احذف حسابك متى قررت",
+  "Delete your account whenever you decide, and it is erased within 30 days":
+    "احذف حسابك متى قررت، ويُمحى خلال 30 يوماً",
   "The Assistant": "المساعد",
   "Old exports tidied by a draft you confirm": "تصدير قديم يُرتَّب بمسودة تؤكدها",
   "Exports from an older system rarely line up. The Assistant reads your column names, drafts the fixes for dates of birth, duplicates and spellings, and shows them as a draft. You read it, then confirm.":
@@ -1156,10 +1157,10 @@ export const STRINGS: Record<string, string> = {
     "عملية بيع جديدة في صندوق Downtown: شورت مباراة وزجاجة ماء بسعر الأعضاء، بجهاز البطاقة أو على الفاتورة التالية",
   "Price and first version": "السعر والنسخة الأولى",
   "An add-on, priced plainly": "إضافة بسعر واضح",
-  "Shop comes after launch as an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
-    "يأتي المتجر بعد الإطلاق كإضافة في سوق Apps. لا تُفرض ضريبة قيمة مضافة على أسعار أكاديموريكس. وتمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
-  "Shop is an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
-    "المتجر إضافة في سوق Apps. لا تُفرض ضريبة قيمة مضافة على أسعار أكاديموريكس. وتمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
+  "Shop comes after launch as an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.":
+    "يأتي المتجر بعد الإطلاق كإضافة في سوق Apps. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. وتمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
+  "Shop is an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.":
+    "المتجر إضافة في سوق Apps. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. وتمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
   "An add-on.": "إضافة.",
   "No extra charge": "بلا تكلفة إضافية",
   "No courier in the first version": "لا توصيل بالمندوب في النسخة الأولى",

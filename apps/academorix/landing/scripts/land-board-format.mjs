@@ -1,11 +1,12 @@
 /**
  * The page and the formatting of a rebuilt design-canvas board (`land-board-rebuild.mjs`).
  *
- * CTO ruling of 28 Nov 2026 (ACA-2504): a board is a working file, so oxfmt formats it like any
- * other file of the repository. The generator assembles the page with {@link boardPage} and writes
- * only what {@link formatBoard} returns, so a later `pnpm format` changes nothing and
- * `.oxfmtrc.jsonc` needs no ignore entry for the boards. Neither needs a browser, so the test
- * (`land-board-format.test.mjs`) runs them as they are.
+ * The generator assembles the page with {@link boardPage} and writes only what {@link formatBoard}
+ * returns: the page as the repository's oxfmt, with its own configuration, makes of it (ACA-2504),
+ * so a later `pnpm format` changes nothing. `.oxfmtrc.jsonc` ignores `**\/*.dc.html` (CTO rulings
+ * of 30 Nov and 2 Dec 2026, ACA-3144: boards are design files and keep the canvas tool's own
+ * format), so oxfmt hands a board back as assembled; the test (`land-board-format.test.mjs`)
+ * reads the ignore list and holds whichever the configuration says. Neither needs a browser.
  */
 import { spawnSync } from "node:child_process";
 import { dirname, join, relative, resolve } from "node:path";

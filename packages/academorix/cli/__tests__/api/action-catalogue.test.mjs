@@ -1,7 +1,9 @@
 // node --test packages/academorix/cli/__tests__/api/action-catalogue.test.mjs  (pnpm academorix test api)
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -12,6 +14,7 @@ import {
   declarationReadFindings,
   idempotencyOf,
   parseRiskTable,
+  readToolSensitive,
   RISK_LEVELS,
   RISK_SOURCES,
   render,
@@ -1263,4 +1266,47 @@ test("the repository's permission-risk table gives a level to every organization
   const actions = [...orgText.matchAll(/^\s*\|\s*"([a-z_]+)"/gm)].map((m) => m[1]);
   assert.ok(actions.includes("manage_sso"));
   for (const action of actions) assert.ok(table[`org:${action}`], `org:${action}`);
+});
+
+// ---- the tool-sensitive list is a committed input (ACA-3145) --------------------------------
+const TOOL_SENSITIVE = ".generated/tool-sensitive-endpoints.json";
+
+test("the tool-sensitive list is committed, sorted, and matches the committed catalogue (ACA-3145)", () => {
+  // Tracked, so a clean checkout can run `api catalogue --check` (it was lost once under the
+  // ignored .generated/ folder when the structure transplant moved it there).
+  execFileSync("git", ["ls-files", "--error-unmatch", TOOL_SENSITIVE], {
+    cwd: root,
+    stdio: "pipe",
+  });
+  const doc = JSON.parse(readFileSync(resolve(root, TOOL_SENSITIVE), "utf8"));
+  assert.deepEqual(
+    doc.keys,
+    [...new Set(doc.keys)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  const repoInventory = JSON.parse(
+    readFileSync(resolve(root, "apps/e2e/src/__tests__/api/inventory.json"), "utf8"),
+  );
+  const keys = readToolSensitive(root, repoInventory);
+  const rows = byKey(
+    JSON.parse(
+      readFileSync(resolve(root, "apps/academorix/docs/src/internal/api/actions.json"), "utf8"),
+    ),
+  );
+  // Every listed endpoint is a sensitive row; a sensitive row not listed says meta.sensitive.
+  for (const key of keys) assert.equal(rows[key]?.sensitive, true, key);
+  const { index } = declaredIndex(readDeclarations(root, ts));
+  for (const entry of Object.values(rows))
+    if (entry.sensitive && !keys.has(entry.key))
+      assert.equal(index.get(entry.key)?.meta?.sensitive, true, entry.key);
+});
+
+test("readToolSensitive refuses a missing list and a key that names no endpoint", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tool-sensitive-"));
+  const fakeInventory = { endpoints: [{ service: "ai", endpoint: "generate" }] };
+  assert.throws(() => readToolSensitive(dir, fakeInventory), /missing or has no `keys`.*committed/);
+  mkdirSync(join(dir, ".generated"));
+  writeFileSync(join(dir, TOOL_SENSITIVE), JSON.stringify({ keys: ["ai.generate", "ai.gone"] }));
+  assert.throws(() => readToolSensitive(dir, fakeInventory), /names no endpoint: ai\.gone/);
+  writeFileSync(join(dir, TOOL_SENSITIVE), JSON.stringify({ keys: ["ai.generate"] }));
+  assert.deepEqual([...readToolSensitive(dir, fakeInventory)], ["ai.generate"]);
 });

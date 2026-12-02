@@ -50,6 +50,19 @@ export const FINANCIAL_TAG = "financial";
  */
 export const OPERATOR_SYSTEM_TAG = "operator-system";
 
+/**
+ * Tag on an endpoint only the person's own first-party session may call, never a support session
+ * acting for them: the press on an outside assistant's approval card (ACA-2723 threat SA), where
+ * acting for the person would be approving for them. The Impersonation Middleware refuses such a
+ * call in a session with `permission_denied` FIRST, before and whatever the support recording
+ * does (ACA-3114): the refusal never depends on the Support Service answering.
+ */
+export const FIRST_PARTY_ONLY_TAG = "first-party-only";
+
+/** The refusal message a first-party-only endpoint answers in an Impersonation Session. */
+export const FIRST_PARTY_ONLY_REFUSAL =
+  "Only the person themself can do this, from their own session";
+
 /** The refusal message a financial endpoint answers in an Impersonation Session. */
 export const FINANCIAL_REFUSAL =
   "Payments, payouts and bank or card details can't be changed under support access";
@@ -94,21 +107,25 @@ export function stripSpecialGrants(grants: readonly AcademorixGrant[]): Academor
 export type GuardDecision =
   | { kind: "pass" }
   | { kind: "not_found" }
+  | { kind: "first_party_only" }
   | { kind: "financial" }
   | { kind: "record" };
 
 /**
  * Criterion 3.5: an operator outside an Impersonation Session gets `not_found` from every tenant
- * endpoint. Criterion 3.7: financial endpoints are refused in a session. Criterion 4.1: every
- * other call in a session is served and recorded.
+ * endpoint. ACA-3114: a first-party-only endpoint is refused in a session before anything else
+ * (the self-approval rule comes first). Criterion 3.7: financial endpoints are refused in a
+ * session. Criterion 4.1: every other call in a session is served and recorded.
  */
 export function guardDecision(call: {
   operator: boolean;
   actingFor: ActingFor | null;
   tags: readonly string[];
 }): GuardDecision {
-  if (call.actingFor)
+  if (call.actingFor) {
+    if (call.tags.includes(FIRST_PARTY_ONLY_TAG)) return { kind: "first_party_only" };
     return call.tags.includes(FINANCIAL_TAG) ? { kind: "financial" } : { kind: "record" };
+  }
   if (call.operator)
     return call.tags.includes(OPERATOR_SYSTEM_TAG) ? { kind: "pass" } : { kind: "not_found" };
   return { kind: "pass" };

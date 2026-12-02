@@ -14,7 +14,8 @@
  * (`?item=safeguarding-lead`, board section C) to ask a staff member, offered only on the server's
  * `canNominate` (`GET /iam/safeguarding-lead`); ACA-2886: a finished row names the lead and deputy
  * and offers Change (the same drawer); while a request waits, the row says who was asked
- * and until when, and the drawer shows it with Cancel.
+ * and until when, and the drawer shows it with Cancel. ACA-3101: with branch leads only the row is
+ * a to-do (not required to go live) linking to the DSL rota.
  */
 import type { GoLiveRequirements } from "@academorix/api";
 import { useGoLiveRequirements, useSafeguardingLead } from "@academorix/api/react";
@@ -262,10 +263,14 @@ function CentreRowView({
   const style = STATE_STYLE[row.state];
   const name = nameOf(row.key);
   const line = rowLine(row, t);
+  // ACA-3101: an academy-wide lead to-do unlocks nothing new (going live already is), so no line.
   const unlocks =
-    row.state !== "done"
+    row.state !== "done" && !row.academyWideTodo
       ? t.dynamic(`console.setup.requirements.centre.unlocks.${row.key}`, "")
       : "";
+  // ACA-3101: the academy-wide lead to-do links to the DSL rota, named as that card is. The to-do's
+  // own sentence waits for ACA-3070's module locale namespace (CTO ruling 2 Dec: no flat keys).
+  const rotaLabel = row.academyWideTodo ? t("console.care.safety.settings.rotaTitle") : null;
   const variant = isPrimary ? "primary" : "secondary";
 
   return (
@@ -275,6 +280,7 @@ function CentreRowView({
         "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
         isLinked && "ring-2 ring-inset ring-focus",
       )}
+      data-academy-wide-todo={row.academyWideTodo ? "" : undefined}
       data-linked={isLinked ? "" : undefined}
       data-requirement={row.key}
       data-state={row.state}
@@ -396,14 +402,17 @@ function CentreRowView({
           </Button>
         ) : row.action?.kind === "link" ? (
           <Button
-            aria-label={t.dynamic(`console.setup.requirements.centre.linkOf.${row.key}`, name)}
+            aria-label={
+              rotaLabel ?? t.dynamic(`console.setup.requirements.centre.linkOf.${row.key}`, name)
+            }
+            data-testid={`link-${row.key}`}
             size="sm"
             variant={variant}
             onPress={() => {
               if (row.action?.kind === "link") void navigate(row.action.to);
             }}
           >
-            {t.dynamic(`console.setup.requirements.centre.link.${row.key}`, name)}
+            {rotaLabel ?? t.dynamic(`console.setup.requirements.centre.link.${row.key}`, name)}
             <ArrowRight aria-hidden className="size-3.5 rtl:rotate-180" />
           </Button>
         ) : null}

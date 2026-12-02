@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 
 import { tenantCaller } from "#lib/authz";
 import { guard } from "#lib/errors";
-import { rootLeadCount } from "../../safeguarding/actions/lead-scope.action";
+import { academyLeadCountsOf } from "../../safeguarding/actions/lead-scope.action";
 import { academyRootOf, dslRota, today } from "../services/core.service";
 import { StaffRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
@@ -37,6 +37,13 @@ export interface RequirementFactsWire {
    * answer (fails closed: the requirement stays open).
    */
   leadCount: number;
+  /**
+   * Safeguarding leads anywhere in the academy: the root's leads and every branch's leads (ACA-3101
+   * go-live, CTO ruling 2 Dec: go-live needs at least one, branch or root; `leadCount` > 0 says one
+   * of them is academy-wide). Always >= `leadCount`. 0 when iam or tenancy can't answer (fails
+   * closed: go-live stays blocked).
+   */
+  anyLeadCount: number;
   coaches: { staffId: string; name: string; backgroundCheck: BackgroundCheckWord }[];
 }
 
@@ -74,7 +81,8 @@ export const requirementFacts = api(
         };
       });
       // Outside the transaction: iam answers for the leads (the root from the caller's session,
-      // else tenancy).
-      return { leadCount: await rootLeadCount(a.tenantID, rota, academyRootOf(a)), ...facts };
+      // else tenancy). The tenant is the caller's (AuthData), never the request's.
+      const leads = await academyLeadCountsOf(a.tenantID, rota, academyRootOf(a));
+      return { leadCount: leads.root, anyLeadCount: leads.any, ...facts };
     }),
 );

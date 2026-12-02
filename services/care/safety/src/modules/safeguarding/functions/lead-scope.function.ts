@@ -13,7 +13,9 @@
  *     that child's node;
  *   - `leadsWithin`: the lead names a view shows (`dslNames`, a case's readers) for the nodes it is
  *     asked about: a lead covering one of them, or a lead of a node inside one of them; never a lead
- *     whose reach and the asked nodes don't meet.
+ *     whose reach and the asked nodes don't meet;
+ *   - `academyLeadCounts` (go-live, CTO ruling 2 Dec): how many lead the academy root (academy-wide)
+ *     and how many lead anywhere in the academy (root or a branch); go-live needs at least one.
  *
  * Every rule fails closed: an empty or unknown node is led by nobody, and a grant out of its window,
  * revoked or narrowed by a condition (no case is named here) leads nothing.
@@ -107,6 +109,36 @@ export function leadsWithin(
     if (meets) out.add(userId);
   }
   return [...out].sort();
+}
+
+/** The academy's safeguarding lead counts (counts only, never who). */
+export interface AcademyLeadCounts {
+  /** Rota members who lead the academy root: they cover every case, including one naming no child. */
+  root: number;
+  /** Rota members who lead the root or a node inside it (a branch lead counts); always >= `root`. */
+  any: number;
+}
+
+/**
+ * The academy's lead counts for the requirements page (ACA-3101 go-live, CTO ruling 2 Dec): go-live
+ * needs at least one lead, branch or root (`any`); an academy-wide lead (`root`) is a to-do, not a
+ * blocker. A lead grant out of its window, revoked, conditioned or not a `dsl` grant counts nowhere
+ * (the shared lead rule). No root path asks about nothing: both counts are 0 (fails closed).
+ *
+ * @param grantsByUser - each rota member's grants in force, by user id.
+ * @param root - the academy root's path.
+ * @param now - the moment to decide for.
+ */
+export function academyLeadCounts(
+  grantsByUser: RotaGrants,
+  root: string | null | undefined,
+  now: Date,
+): AcademyLeadCounts {
+  if (!root) return { root: 0, any: 0 };
+  return {
+    root: leadsOfNodes(grantsByUser, [root], now).length,
+    any: leadsWithin(grantsByUser, [root], now).length,
+  };
 }
 
 /**

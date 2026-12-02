@@ -12,7 +12,9 @@
  *   access log: Uma (also a U12 admin) sees the U12 case read, not the U10 one; Dana (also a root
  *   admin) sees both; a root admin who leads nothing sees none · lead names: Uma's case log names
  *   Uma and Dana, never Ola; a U10 case's readers never list Uma · requirement facts count the
- *   root's leads only (Dana: 1) · owner and admin still never read the case log or a case · iam
+ *   root's leads (Dana: 1) and, for go-live (CTO ruling 2 Dec), the leads anywhere (Dana, Uma, Ola:
+ *   3); branch leads alone count anywhere, never academy-wide; another academy counts none of
+ *   them (tenant from AuthData) · owner and admin still never read the case log or a case · iam
  *   down: notices fall back to the whole rota (never wider), names to none, the count to 0 · logs
  *   and alerts carry ids and counts only.
  *
@@ -32,6 +34,7 @@ import { getOrm } from "../database/orm";
 import { checkRotaFor } from "../modules/dsl_rota/actions/dsl-rota-check";
 import {
   SENT_TO_WHOLE_ROTA,
+  academyLeadCountsOf,
   leadNamesWithin,
   noticeLeads,
   rootLeadCount,
@@ -260,6 +263,31 @@ describe("lead names and counts are scoped to the node asked about", () => {
     expect(await rootLeadCount(w.tenantId, [uma.userID, ola.userID])).toBe(0);
   });
 
+  it("go-live (CTO ruling 2 Dec): any-lead count is every lead, branch or root (3)", async () => {
+    const f = await safety.requirementFacts({ authData: w.owner });
+    expect(f.anyLeadCount).toBe(3);
+    expect(f.leadCount).toBe(1);
+  });
+
+  it("branch leads only: they count anywhere, never academy-wide", async () => {
+    expect(await academyLeadCountsOf(w.tenantId, [uma.userID, ola.userID])).toEqual({
+      root: 0,
+      any: 2,
+    });
+    expect(await academyLeadCountsOf(w.tenantId, [])).toEqual({ root: 0, any: 0 });
+  });
+
+  it("tenant isolation: another academy's requirement facts count none of these leads", async () => {
+    const other = await careWorld("leadscope-other");
+    const f = await safety.requirementFacts({ authData: other.owner });
+    // The other academy has its own root lead (Dana's twin) only: never Uma or Ola from here.
+    expect(f.anyLeadCount).toBe(f.leadCount);
+    expect(await academyLeadCountsOf(other.tenantId, [uma.userID, ola.userID])).toEqual({
+      root: 0,
+      any: 0,
+    });
+  });
+
   it("iam down: no names, a count of 0 (fails closed)", async () => {
     vi.spyOn(iam, "resolve").mockRejectedValue(new Error("iam unavailable"));
     const rota = await rotaNow();
@@ -271,6 +299,12 @@ describe("lead names and counts are scoped to the node asked about", () => {
         rota.map((r) => r.userId),
       ),
     ).toBe(0);
+    expect(
+      await academyLeadCountsOf(
+        w.tenantId,
+        rota.map((r) => r.userId),
+      ),
+    ).toEqual({ root: 0, any: 0 });
   });
 
   it("owner and admin still never read the case log or a case", async () => {

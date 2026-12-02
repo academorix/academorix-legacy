@@ -783,7 +783,9 @@ export namespace safety {
          * incident) when it was opened for one child and not from a session: first name, last initial,
          * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
          * and an incident report are open to them whenever), owners, admins and any other role with
-         * attendance.take on one of the child's teams, the DSL rota, or the child's guardians.
+         * attendance.take on one of the child's teams, a safeguarding lead who covers the child's node
+         * (ACA-3101: a branch lead only their branch's children, a root lead every child; the shared lead
+         * rule over the caller's session grants), or the child's guardians.
          * Anyone else, another academy and an unknown id get the same not_found. The team is the
          * caller's own team with the child where there is one, else the child's first team by name.
          * Safety read (it works while an academy is suspended, where people's profile does not).

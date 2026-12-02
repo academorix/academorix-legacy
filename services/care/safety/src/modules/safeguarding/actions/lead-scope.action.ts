@@ -12,8 +12,9 @@
  *     Ops is alerted: `safeguarding_notice.sent_to_whole_rota` (the rota count only; target
  *     `safety-late-pickups` / `safety-incident-notice` / `safety-pickup-blocked-notice`; once per
  *     academy, notice type and hour; #acx-alerts-prod).
- *   - `leadNamesWithin` (`dslNames`, a case's readers) and `rootLeadCount` (requirement facts):
- *     fail closed: no names and a count of 0 when iam or tenancy can't answer; logged.
+ *   - `leadNamesWithin` (`dslNames`, a case's readers), `rootLeadCount` and (go-live, CTO ruling
+ *     2 Dec) `academyLeadCountsOf` (requirement facts: root leads and leads anywhere in the
+ *     academy): fail closed: no names and counts of 0 when iam or tenancy can't answer; logged.
  *
  * Purpose: the I/O half of the node-scoped lead reads, shared by late pickups, incidents, blocked
  * pickups, the case log, the safety settings and the requirements page.
@@ -29,9 +30,11 @@ import { academyRootPath } from "../../dsl_rota/actions/dsl-rota-check";
 import { recordSystemAudit } from "../../safety/functions/audit-publish.function";
 import {
   WHOLE_ROTA_NOTICE_CHECK,
+  academyLeadCounts,
   leadsOfNodes,
   leadsWithin,
   wholeRotaDedupeKey,
+  type AcademyLeadCounts,
   type NoticePurpose,
   type RotaGrants,
 } from "../functions/lead-scope.function";
@@ -222,5 +225,34 @@ export async function rootLeadCount(
       error: e instanceof Error ? e.message : String(e),
     });
     return 0;
+  }
+}
+
+/**
+ * The academy's lead counts (ACA-3101 go-live, CTO ruling 2 Dec): how many rota members lead the
+ * academy root, and how many lead the root or a branch inside it. One iam resolve per rota member.
+ * Fails closed: both 0 when iam or tenancy can't answer (go-live stays blocked); logged with counts
+ * only.
+ *
+ * @param tenantId - the academy (from the caller's AuthData, never the request).
+ * @param rota - the rota's user ids.
+ * @param root - the academy root's path when the caller's session already names it.
+ */
+export async function academyLeadCountsOf(
+  tenantId: string,
+  rota: readonly string[],
+  root?: string | null,
+): Promise<AcademyLeadCounts> {
+  if (rota.length === 0) return { root: 0, any: 0 };
+  try {
+    const at = root || (await academyRootPath(tenantId));
+    return academyLeadCounts(await rotaGrants(tenantId, rota), at, new Date());
+  } catch (e) {
+    error("safety: academy leads could not be counted; none counted", {
+      tenant: tenantId,
+      rota: rota.length,
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return { root: 0, any: 0 };
   }
 }

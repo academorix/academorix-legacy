@@ -11,7 +11,9 @@
  *   the north lead and the root lead, never the south lead; a root view names everyone · a lead
  *   outside its window, revoked, conditioned or not a `dsl` grant (owner / admin) leads nothing ·
  *   (s6) the whole-rota Ops alert names the late-pickup cron or the incident notice as its check and
- *   dedupes per academy, notice type and UTC hour.
+ *   dedupes per academy, notice type and UTC hour · (go-live, CTO ruling 2 Dec) the academy's lead
+ *   counts: branch leads only count anywhere but not academy-wide; no lead counts nothing; a root
+ *   lead counts both.
  *
  * Purpose: pin the rules lead-scope.action.ts, late-pickup, incidents, athleteBasics, the access
  * log, dslNames and the requirement facts apply.
@@ -25,6 +27,7 @@ import { describe, expect, it } from "vitest";
 import {
   SAFEGUARDING_CASE_READ,
   WHOLE_ROTA_NOTICE_CHECK,
+  academyLeadCounts,
   leadsNode,
   leadsOfNodes,
   leadsWithin,
@@ -205,6 +208,41 @@ describe("lead names and counts are scoped to the node asked about (dslNames, le
       ),
     ).toEqual([NORTH]);
     expect(ownLeadNodes([g("admin", ROOT)], "usr_admin", NOW)).toEqual([]);
+  });
+});
+
+describe("the academy's lead counts for go-live (ACA-3101, CTO ruling 2 Dec)", () => {
+  it("branch leads only: two leads anywhere, none academy-wide", () => {
+    const rota = new Map([
+      ["usr_north", [dsl(NORTH)]],
+      ["usr_south", [dsl(SOUTH)]],
+    ]);
+    expect(academyLeadCounts(rota, ROOT, NOW)).toEqual({ root: 0, any: 2 });
+  });
+
+  it("no lead (an admin, a coach, an expired or revoked lead grant): nothing counts", () => {
+    const rota = new Map([
+      ["usr_admin", [g("admin", ROOT)]],
+      ["usr_coach", [g("coach", NORTH)]],
+      ["usr_old", [dsl(NORTH, { expiresAt: new Date(NOW.getTime() - HOUR) })]],
+    ]);
+    expect(academyLeadCounts(rota, ROOT, NOW)).toEqual({ root: 0, any: 0 });
+    expect(academyLeadCounts(new Map(), ROOT, NOW)).toEqual({ root: 0, any: 0 });
+  });
+
+  it("a root lead counts academy-wide and anywhere; branch leads add to anywhere only", () => {
+    expect(academyLeadCounts(new Map([["usr_root", [dsl(ROOT)]]]), ROOT, NOW)).toEqual({
+      root: 1,
+      any: 1,
+    });
+    expect(academyLeadCounts(ROTA, ROOT, NOW)).toEqual({ root: 1, any: 3 });
+  });
+
+  it("a lead of another academy's tree counts nowhere here; no root asks about nothing", () => {
+    const rota = new Map([["usr_other", [dsl("t_other"), dsl("t_other.east")]]]);
+    expect(academyLeadCounts(rota, ROOT, NOW)).toEqual({ root: 0, any: 0 });
+    expect(academyLeadCounts(ROTA, "", NOW)).toEqual({ root: 0, any: 0 });
+    expect(academyLeadCounts(ROTA, null, NOW)).toEqual({ root: 0, any: 0 });
   });
 });
 

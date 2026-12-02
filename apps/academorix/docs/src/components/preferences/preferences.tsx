@@ -10,7 +10,6 @@ import { LANG_META, LANGS, type Lang } from "@/src/functions/i18n.function";
 
 import { languageButtonLabel } from "../language-select/language-select";
 import { LANGUAGE_BUTTON } from "../switcher-style/switcher-style";
-import { HelpThemeSwitch } from "../theme-switch/theme-switch";
 
 /** The list shows at most 8 rows of 40 px (`sm:max-h-80`), then scrolls inside (the spec, Brand). */
 /** More than seven options means searchable (the spec's rule); a shorter list is a plain list. */
@@ -47,7 +46,14 @@ function deviceLang(): Lang | null {
  * name (ACA-2265).
  * To be replaced by frontend-shared's component once it lands.
  */
-export function LanguageSwitch({ lang }: { lang: Lang }) {
+export function LanguageSwitch({
+  lang,
+  variant = "field",
+}: {
+  lang: Lang;
+  /** `field`: the quiet field (a form's look); `quiet`: the header's and the footer's text control. */
+  variant?: "field" | "quiet";
+}) {
   const copy = COPY[lang].switchers;
   const pathname = usePathname() ?? `/${lang}`;
   const [open, setOpen] = useState(false);
@@ -298,7 +304,11 @@ export function LanguageSwitch({ lang }: { lang: Lang }) {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={languageButtonLabel(current, COPY[lang].chooseLanguage)}
-        className={`flex w-full items-center text-start ${LANGUAGE_BUTTON}`}
+        className={
+          variant === "quiet"
+            ? "help-link help-lang"
+            : `flex w-full items-center text-start ${LANGUAGE_BUTTON}`
+        }
         type="button"
         onClick={() => (open ? close() : show())}
       >
@@ -306,19 +316,11 @@ export function LanguageSwitch({ lang }: { lang: Lang }) {
         <span className="truncate" dir={LANG_META[lang].dir} lang={lang}>
           {current}
         </span>
-        <ChevronDown aria-hidden className="ms-auto size-3.5 shrink-0 text-fd-muted-foreground" />
+        {variant === "field" ? (
+          <ChevronDown aria-hidden className="ms-auto size-3.5 shrink-0 text-fd-muted-foreground" />
+        ) : null}
       </button>
       {panel}
     </>
-  );
-}
-
-/** The sidebar's foot, in the desktop sidebar and in the phone drawer: language, then mode. */
-export function SidebarFoot({ lang }: { lang: Lang }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <LanguageSwitch lang={lang} />
-      <HelpThemeSwitch lang={lang} />
-    </div>
   );
 }

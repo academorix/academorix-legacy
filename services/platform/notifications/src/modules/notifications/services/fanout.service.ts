@@ -5,7 +5,7 @@ import {
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, people, settings } from "~encore/clients";
 
@@ -78,7 +78,7 @@ export const ROWS_PER_TRANSACTION = 100;
  * dispatch does (ACA-2120). A failed outcome leaves its row `sending` for the reaper, never
  * `queued`, so the group size is a speed choice only: it sets how many claims a request takes.
  * Ten, not three: with three, 500 alerts took about 167 dispatch rounds and missed the 15 s target
- * (17.4 s, docs/plans/emergency-fanout-option-b-2026-11-17.md, run 2). Fifty since a group sends
+ * (17.4 s, cbc6fc6270:docs/plans/emergency-fanout-option-b-2026-11-17.md, run 2). Fifty since a group sends
  * up to the operator's concurrency at once (ACA-2249): a claim of ten pushes would leave most send
  * slots idle.
  */
@@ -120,7 +120,6 @@ interface Created extends ChunkRow {
 const READS_AT_ONCE = 8;
 
 const uuidOf = (userId: string) => fromPublicId("user", userId);
-const uuidArray = (ids: string[]) => `{${ids.join(",")}}`;
 
 /**
  * Identity's contacts and people's guardian languages for these recipients, in one call per 500
@@ -264,7 +263,7 @@ async function recordChunk(
       `SELECT user_id::text AS user_id, preference FROM preferences
         WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
           AND user_id = ANY(?::uuid[])`,
-      [uuidArray(users.map(uuidOf))],
+      [pgArrayLiteral(users.map(uuidOf))],
     ))
       own.set(r.user_id, r.preference);
     // Devices: how many live push devices each recipient has.
@@ -273,7 +272,7 @@ async function recordChunk(
       `SELECT user_id::text AS user_id, count(*)::int AS n FROM push_devices
         WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
           AND user_id = ANY(?::uuid[]) AND revoked_at IS NULL GROUP BY user_id`,
-      [uuidArray(users.map(uuidOf))],
+      [pgArrayLiteral(users.map(uuidOf))],
     ))
       devices.set(r.user_id, r.n);
     // Marketing consent (the second layer): only for recipients of a marketing intent.
@@ -288,7 +287,7 @@ async function recordChunk(
         `SELECT user_id::text AS user_id, channel, value FROM marketing_consents
           WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
             AND user_id = ANY(?::uuid[])`,
-        [uuidArray(marketers.map(uuidOf))],
+        [pgArrayLiteral(marketers.map(uuidOf))],
       )) {
         const m = consent.get(r.user_id) ?? {};
         m[r.channel] = r.value === "opt_in";

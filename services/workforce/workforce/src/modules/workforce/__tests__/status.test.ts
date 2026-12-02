@@ -14,7 +14,7 @@ import {
 } from "../../../../../../platform/service-kit/testing";
 import type * as AuditPublish from "../functions/audit-publish.function";
 import { _resetModuleCache } from "../functions/authz.function";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { runStatusSweep } from "../functions/status-sweep";
 
 // Every audit the status endpoints publish, by action and the staff member it names.
@@ -114,6 +114,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(config, "capabilityFlag").mockImplementation(async () => ({
     on: flagOn,
@@ -273,6 +274,7 @@ describe("the gates: the module, the flag and the person", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     expect(await outcomeOf(mine(A.coach))).toBe("workforce_module_off");
   });

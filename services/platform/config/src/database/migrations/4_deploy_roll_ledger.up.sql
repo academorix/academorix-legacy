@@ -1,5 +1,5 @@
 -- ACA-2851 r3 (CTO Idris 29 Nov 2026, FIG-88): the per-environment roll ledger. After every SUCCESSFUL backend roll a
--- deploy path (backend.yml, packages/academorix/cli/src/core/scripts/box/academorix-deploy, packages/academorix/cli/src/core/scripts/deploy/deploy-backend.sh) appends one record through
+-- deploy path (backend.yml, tools/box/academorix-deploy, tools/scripts/deploy-backend.sh) appends one record through
 -- POST /internal/deploy/rolls: the released commit, Encore's deploy id, and for every database the exact migration files
 -- that commit carries (file name + SHA-256 of the contents, stored once per distinct set in deploy_roll_trees) with the
 -- applied version this server read from that database at that moment. The deploy-time migration-order guard reads the

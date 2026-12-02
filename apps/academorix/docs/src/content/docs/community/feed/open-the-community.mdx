@@ -1,0 +1,50 @@
+---
+title: Get the community ready
+description: Name a moderation contact and a safeguarding lead so your academy's community can open, and know its rules.
+product: community
+section: feed
+status: community
+appliesTo: [console, app]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/dashboard/community/readiness.tsx"
+  - "apps/academorix/console/src/components/dashboard/community/community-view.tsx"
+  - "packages/academorix/api/src/core/flags.ts"
+permission: community.moderate
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+The community is your academy's members-only space: posts, stories, comments and live streams. Nothing
+in it is public. It is off until it is turned on for your academy.
+
+## Before it opens
+
+The settings page shows **Before the community opens**. The community needs two things:
+
+1. **A moderation contact members can reach**. If it says **Missing**, choose **Set the moderation contact**.
+2. **Someone on the safeguarding lead rota**. If it says **Missing**, choose **Open the safeguarding rota**.
+
+When both say **Done**, members can post, comment and go live. The community can't be switched on
+until both exist. If either goes later, it turns read-only.
+
+## The rules members accept
+
+Before anyone posts or comments, they read the **Community rules** and choose **I accept the rules**:
+
+- Be kind. Cheer people on and never put anyone down.
+- Only post children you have consent for.
+- Don't use comments to get in touch privately.
+- Report anything that worries you, without anyone knowing it was you.
+- Moderators can remove posts and comments that break the rules.
+
+While your academy is still getting ready, members see **Not open yet**. They can read what is there,
+and posting opens once it is set up.
+
+## Related
+
+- [Post to the community](/community/feed/post-to-the-community)
+- [Moderate the community](/community/feed/moderate-the-community)

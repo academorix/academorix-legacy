@@ -6,8 +6,8 @@
 export const STRINGS: Record<string, string> = {
   // Hero and plan picker
   "A bill you can read first": "Счёт, который вы видите заранее",
-  "Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start 15 days of every Pro feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.":
-    "Оплата за место превращает каждого нового тренера и каждый загруженный месяц в сюрприз. Тарифы Academorix отличаются только размером: подвигайте ползунок, посмотрите счёт и начните 15 дней со всеми функциями Pro. В каждый тариф входят приложения для тренеров, семей и спортсменов, безопасность детей и сайт академии.",
+  "Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start {{plan:trial.days}} days of every Pro feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.":
+    "Оплата за место превращает каждого нового тренера и каждый загруженный месяц в сюрприз. Тарифы Academorix отличаются только размером: подвигайте ползунок, посмотрите счёт и начните {{plan:trial.days}} дней со всеми функциями Pro. В каждый тариф входят приложения для тренеров, семей и спортсменов, безопасность детей и сайт академии.",
   "No card needed": "Карта не нужна",
   "No setup fee": "Без платы за подключение",
   "No VAT charged": "НДС не взимается",
@@ -28,13 +28,14 @@ export const STRINGS: Record<string, string> = {
     "Уведомления на 80% и 100%, лишнее оплачивается по цене, которую вы видите заранее",
 
   // Plans
-  "Four plans, sized to your academy": "Четыре тарифа под размер вашей академии",
+  "{{plan:plans.count|Word}} plans, sized to your academy":
+    "{{plan:plans.count|Word}} тарифа под размер вашей академии",
   "Academy look and e-signatures.": "Фирменный стиль академии и электронные подписи.",
-  "Adds white label, own email sender, payroll for 25 and the developer API.":
-    "Добавляет white label, собственный адрес отправителя, зарплаты на 25 сотрудников и API для разработчиков.",
-  "Adds live streaming, premium support, guided onboarding and payroll for 100.":
-    "Добавляет прямые трансляции, премиальную поддержку, запуск с наставником и зарплаты на 100 сотрудников.",
-  "15 days free, on Pro": "15 дней бесплатно, на Pro",
+  "Adds white label, own email sender, payroll for {{plan:addon.payroll.business.included}} and the developer API.":
+    "Добавляет white label, собственный адрес отправителя, зарплаты на {{plan:addon.payroll.business.included}} сотрудников и API для разработчиков.",
+  "Adds live streaming, premium support, guided onboarding and payroll for {{plan:addon.payroll.enterprise.included}}.":
+    "Добавляет прямые трансляции, премиальную поддержку, запуск с наставником и зарплаты на {{plan:addon.payroll.enterprise.included}} сотрудников.",
+  "{{plan:trial.days}} days free, on Pro": "{{plan:trial.days}} дней бесплатно, на Pro",
   "Set up with your own teams and times. After the trial the academy is read-only until you choose a plan.":
     "Настроена под ваши команды и расписание. После пробного периода академия доступна только для чтения, пока вы не выберете тариф.",
   "Card fee": "Комиссия за карты",
@@ -43,7 +44,8 @@ export const STRINGS: Record<string, string> = {
   "Apps included": "Включённые приложения",
   "{price} a month if billed yearly": "{price} в месяц при оплате за год",
   "{price} a month if billed monthly": "{price} в месяц при помесячной оплате",
-  "12 months minimum, yearly price agreed": "Минимум 12 месяцев, годовая цена по договорённости",
+  "{{plan:enterprise.term_months}} months minimum, yearly price agreed":
+    "Минимум {{plan:enterprise.term_months}} месяцев, годовая цена по договорённости",
   "No VAT charged. Also priced in SAR, QAR, KWD, BHD and OMR, each in its own currency.":
     "НДС не взимается. Цены есть также в SAR, QAR, KWD, BHD и OMR, каждая в своей валюте.",
 
@@ -97,8 +99,8 @@ export const STRINGS: Record<string, string> = {
   "Grow past a plan without hitting a wall": "Вырастайте из тарифа, не упираясь в стену",
   "Each plan comes with monthly allowances. Go over one and the academy keeps working: you are told at 80% and at 100%, and the extra is billed at a price shown in advance.":
     "В каждом тарифе есть месячные лимиты. Если вы превысили один из них, академия продолжает работать: мы предупреждаем на 80% и на 100%, а лишнее оплачивается по цене, которую вы видите заранее.",
-  "Athletes are counted on the busiest day, free up to the cap plus 5%":
-    "Спортсменов считаем в самый загруженный день, бесплатно до лимита плюс 5%",
+  "Athletes are counted on the busiest day, free up to the cap plus {{plan:plans.tolerance_pct}}%":
+    "Спортсменов считаем в самый загруженный день, бесплатно до лимита плюс {{plan:plans.tolerance_pct}}%",
   "Then {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} an athlete a month, by plan":
     "Дальше {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} или {{amount:plan.enterprise.overage}} за спортсмена в месяц, в зависимости от тарифа",
   "The card fee is a share of each family card payment, on top of the card provider's own fee":
@@ -124,14 +126,16 @@ export const STRINGS: Record<string, string> = {
     "Сообщения, которые они отправляют через пуш, почту или СМС, никогда не расходуют лимит.",
 
   // Enterprise
-  "Enterprise starts at 2,000 athletes and five academies under one organization, with a named manager and terms agreed with you.":
-    "Enterprise начинается от 2 000 спортсменов и пяти академий в одной организации, с персональным менеджером и условиями, которые мы согласуем с вами.",
-  "Five academies and unlimited branches, more by contract":
-    "Пять академий и неограниченное число филиалов, больше по договору",
+  "Enterprise starts at {{plan:enterprise.athletes}} athletes and {{plan:enterprise.academies|word}} academies under one organization, with a named manager and terms agreed with you.":
+    "Enterprise начинается от {{plan:enterprise.athletes}} спортсменов и {{plan:enterprise.academies|word}} академий в одной организации, с персональным менеджером и условиями, которые мы согласуем с вами.",
+  "{{plan:enterprise.academies|Word}} academies and unlimited branches, more by contract":
+    "{{plan:enterprise.academies|Word}} академий и неограниченное число филиалов, больше по договору",
   "A named manager and a 4-hour response": "Персональный менеджер и ответ в течение 4 часов",
   "Guided onboarding with your data imported": "Запуск с наставником и перенос ваших данных",
-  "A card fee of 0.5% on family payments": "Комиссия за карты 0.5% на платежи семей",
-  "A 12-month minimum term": "Минимальный срок 12 месяцев",
+  "A card fee of {{plan:enterprise.fee_pct}}% on family payments":
+    "Комиссия за карты {{plan:enterprise.fee_pct}}% на платежи семей",
+  "A {{plan:enterprise.term_months}}-month minimum term":
+    "Минимальный срок {{plan:enterprise.term_months}} месяцев",
   "No VAT charged. The yearly price is agreed with you.":
     "НДС не взимается. Годовая цена согласуется с вами.",
   "Compare every plan": "Сравнить все тарифы",
@@ -181,8 +185,8 @@ export const STRINGS: Record<string, string> = {
   from: "от",
   "Shown above": "Показана выше",
   "yearly price agreed": "годовая цена по договорённости",
-  "Monthly prices; yearly billing charges ten months for twelve":
-    "Цены за месяц; при оплате за год вы платите за десять месяцев из двенадцати",
+  "Monthly prices; yearly billing charges {{plan:plans.annual_months|word}} months for twelve":
+    "Цены за месяц; при оплате за год вы платите за {{plan:plans.annual_months|word}} месяцев из двенадцати",
   "No VAT charged on Academorix plans": "НДС на тарифы Academorix не взимается",
   "Dinar and rial prices show three decimals, as they are charged":
     "Цены в динарах и риалах показаны с тремя знаками после запятой, как и списываются",
@@ -211,11 +215,11 @@ export const STRINGS: Record<string, string> = {
   "No VAT is charged on Academorix plans. What families pay you shows VAT where it applies, in the app and on every invoice.":
     "НДС на тарифы Academorix не взимается. В том, что семьи платят вам, НДС указывается там, где он применяется, в приложении и в каждом счёте.",
   "What happens after the free trial?": "Что будет после бесплатного периода?",
-  "The trial runs for 15 days on Pro, with no card. We remind you on day 10 and day 14. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.":
-    "Пробный период длится 15 дней на Pro, без карты. Мы напомним на 10-й и 14-й день. Если вы не выберете тариф, академия станет доступной только для чтения: ничего не удаляется, а функции безопасности продолжают работать.",
+  "The trial runs for {{plan:trial.days}} days on Pro, with no card. We remind you on day {{plan:trial.reminder_1}} and day {{plan:trial.reminder_2}}. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.":
+    "Пробный период длится {{plan:trial.days}} дней на Pro, без карты. Мы напомним на {{plan:trial.reminder_1}}-й и {{plan:trial.reminder_2}}-й день. Если вы не выберете тариф, академия станет доступной только для чтения: ничего не удаляется, а функции безопасности продолжают работать.",
   "What if we pass our plan's athletes?": "Что, если спортсменов станет больше, чем в тарифе?",
-  "The academy keeps working. Athletes are counted on the busiest day of the month, and up to 5% above your plan's athletes is free. Past that, each athlete costs {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} a month, by plan. The free trial stops at 200 athletes, so you choose a plan to add more.":
-    "Академия продолжает работать. Спортсменов считают в самый загруженный день месяца, а до 5% сверх числа в вашем тарифе бесплатно. Дальше каждый спортсмен стоит {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} или {{amount:plan.enterprise.overage}} в месяц, в зависимости от тарифа. Пробный период ограничен 200 спортсменами, поэтому для большего числа нужно выбрать тариф.",
+  "The academy keeps working. Athletes are counted on the busiest day of the month, and up to {{plan:plans.tolerance_pct}}% above your plan's athletes is free. Past that, each athlete costs {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} a month, by plan. The free trial stops at {{plan:pro.athletes}} athletes, so you choose a plan to add more.":
+    "Академия продолжает работать. Спортсменов считают в самый загруженный день месяца, а до {{plan:plans.tolerance_pct}}% сверх числа в вашем тарифе бесплатно. Дальше каждый спортсмен стоит {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} или {{amount:plan.enterprise.overage}} в месяц, в зависимости от тарифа. Пробный период ограничен {{plan:pro.athletes}} спортсменами, поэтому для большего числа нужно выбрать тариф.",
   "Is VAT included?": "НДС включён?",
   "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT. What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.":
     "НДС не взимается: Figentra Technologies FZ-LLC не зарегистрирована как плательщик НДС, поэтому ни в одной цене, тарифе или дополнении Academorix НДС нет. То, что семьи платят вашей академии, зависит от налогового статуса вашей академии и показано в приложении и в каждом счёте.",
@@ -284,20 +288,22 @@ export const STRINGS: Record<string, string> = {
   "Billed by": "Счёт выставляет",
   "Your Unifonic or Twilio account": "Ваш аккаунт Unifonic или Twilio",
   Allowance: "Лимит",
-  "2, 4, 8 or 24 footage hours a month, by plan":
-    "2, 4, 8 или 24 часа записей в месяц, в зависимости от тарифа",
+  "{{plan:starter.video_hours}}, {{plan:pro.video_hours}}, {{plan:business.video_hours}} or {{plan:enterprise.video_hours}} footage hours a month, by plan":
+    "{{plan:starter.video_hours}}, {{plan:pro.video_hours}}, {{plan:business.video_hours}} или {{plan:enterprise.video_hours}} часа записей в месяц, в зависимости от тарифа",
   Then: "Затем",
-  "{{price:meter.video.footage_minutes}} an hour, or 10 hours for {{price:pack.video_10h}}":
-    "{{price:meter.video.footage_minutes}} за час или 10 часов за {{price:pack.video_10h}}",
-  "{{price:addon.payroll.starter}} on Starter, {{amount:addon.payroll.pro}} on Pro, with 5 employees":
-    "{{price:addon.payroll.starter}} на Starter, {{amount:addon.payroll.pro}} на Pro, с 5 сотрудниками",
+  "{{price:meter.video.footage_minutes}} an hour, or {{plan:pack.video_10h.hours}} hours for {{price:pack.video_10h}}":
+    "{{price:meter.video.footage_minutes}} за час или {{plan:pack.video_10h.hours}} часов за {{price:pack.video_10h}}",
+  "{{price:addon.payroll.starter}} on Starter, {{amount:addon.payroll.pro}} on Pro, with {{plan:addon.payroll.starter.included}} employees":
+    "{{price:addon.payroll.starter}} на Starter, {{amount:addon.payroll.pro}} на Pro, с {{plan:addon.payroll.starter.included}} сотрудниками",
   "{{price:addon.payroll.starter.unit}} an employee a month":
     "{{price:addon.payroll.starter.unit}} за сотрудника в месяц",
-  "Business for 25, Enterprise for 100": "Business на 25, Enterprise на 100",
+  "Business for {{plan:addon.payroll.business.included}}, Enterprise for {{plan:addon.payroll.enterprise.included}}":
+    "Business на {{plan:addon.payroll.business.included}}, Enterprise на {{plan:addon.payroll.enterprise.included}}",
   "Fair use": "Добросовестное использование",
-  "100,000 requests on Business, 1,000,000 on Enterprise":
-    "100 000 запросов на Business, 1 000 000 на Enterprise",
-  "{{price:meter.api.requests}} per 10,000": "{{price:meter.api.requests}} за 10 000",
+  "{{plan:addon.developer_api.business.included}} requests on Business, {{plan:addon.developer_api.enterprise.included}} on Enterprise":
+    "{{plan:addon.developer_api.business.included}} запросов на Business, {{plan:addon.developer_api.enterprise.included}} на Enterprise",
+  "{{price:meter.api.requests}} per {{plan:meter.api.requests.per}}":
+    "{{price:meter.api.requests}} за {{plan:meter.api.requests.per}}",
   "{{price:addon.live_streaming.pro}} on Pro, {{amount:addon.live_streaming.business}} on Business":
     "{{price:addon.live_streaming.pro}} на Pro, {{amount:addon.live_streaming.business}} на Business",
   "{{price:addon.ads_connector.pro}} on Pro, {{amount:addon.ads_connector.business}} on Business":
@@ -339,8 +345,8 @@ export const STRINGS: Record<string, string> = {
     "Установите ползунки по своему размеру и выберите дополнения. Мы подберём самый недорогой подходящий тариф, считая лишних спортсменов там, где это дешевле перехода на тариф выше.",
   "Estimate only, before card processing fees. Your quote is confirmed on the demo call.":
     "Только оценка, до комиссий за обработку карт. Точная цена подтверждается на демонстрации.",
-  "More than 5 branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
-    "Больше 5 филиалов — это тариф Enterprise. Цену мы рассчитываем вместе с вами по филиалам, программам и срокам запуска.",
+  "More than {{plan:business.branches}} branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
+    "Больше {{plan:business.branches}} филиалов — это тариф Enterprise. Цену мы рассчитываем вместе с вами по филиалам, программам и срокам запуска.",
   Fewer: "Меньше",
   "Best fit": "Лучший выбор",
   "a month, no VAT charged": "в месяц, НДС не взимается",
@@ -368,8 +374,10 @@ export const STRINGS: Record<string, string> = {
     "НДС не взимается. Откройте группу, чтобы увидеть её строки.",
   "Branded store app, billed yearly": "Приложение в магазине под вашим брендом, оплата за год",
   "Never counted": "Не считается никогда",
-  "Included for 25": "Входит для 25",
-  "Included for 100": "Входит для 100",
+  "Included for {{plan:addon.payroll.business.included}}":
+    "Входит для {{plan:addon.payroll.business.included}}",
+  "Included for {{plan:addon.payroll.enterprise.included}}":
+    "Входит для {{plan:addon.payroll.enterprise.included}}",
   "Needs Pro": "Требует Pro",
   "Needs Business": "Требует Business",
   "Monthly and yearly": "Помесячно и за год",
@@ -383,13 +391,14 @@ export const STRINGS: Record<string, string> = {
   "Fees and support": "Комиссии и поддержка",
   "Card fee and how we help": "Комиссия за карты и как мы помогаем",
   "Athletes, on the busiest day": "Спортсмены в самый загруженный день",
-  "Each athlete above the cap plus 5%": "Каждый спортсмен сверх лимита плюс 5%",
+  "Each athlete above the cap plus {{plan:plans.tolerance_pct}}%":
+    "Каждый спортсмен сверх лимита плюс {{plan:plans.tolerance_pct}}%",
 
   "AI credits": "ИИ-кредиты",
-  "20 GB": "20 ГБ",
-  "100 GB": "100 ГБ",
-  "200 GB": "200 ГБ",
-  "500 GB": "500 ГБ",
+  "{{plan:starter.storage_gb}} GB": "{{plan:starter.storage_gb}} ГБ",
+  "{{plan:pro.storage_gb}} GB": "{{plan:pro.storage_gb}} ГБ",
+  "{{plan:business.storage_gb}} GB": "{{plan:business.storage_gb}} ГБ",
+  "{{plan:enterprise.storage_gb}} GB": "{{plan:enterprise.storage_gb}} ГБ",
   "Video analysis, footage hours": "Видеоанализ, часы записей",
   "SMS segments": "СМС-сегменты",
   "WhatsApp messages": "Сообщения WhatsApp",
@@ -401,8 +410,10 @@ export const STRINGS: Record<string, string> = {
   "Online payments, invoices and memberships": "Онлайн-платежи, счета и абонементы",
   "Academy website, look and e-signatures": "Сайт академии, фирменный стиль и электронные подписи",
 
-  "{{price:addon.payroll.starter}} for 5": "{{price:addon.payroll.starter}} за 5 сотрудников",
-  "{{price:addon.payroll.pro}} for 5": "{{price:addon.payroll.pro}} за 5 сотрудников",
+  "{{price:addon.payroll.starter}} for {{plan:addon.payroll.starter.included}}":
+    "{{price:addon.payroll.starter}} за {{plan:addon.payroll.starter.included}} сотрудников",
+  "{{price:addon.payroll.pro}} for {{plan:addon.payroll.pro.included}}":
+    "{{price:addon.payroll.pro}} за {{plan:addon.payroll.pro.included}} сотрудников",
 
   "Background check, each": "Проверка биографии, за каждую",
 

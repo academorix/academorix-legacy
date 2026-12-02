@@ -3,7 +3,7 @@
 -- fault, a row a later reader cannot parse) would block every deploy for ever. A retire names one record of this
 -- environment (its id and digest), a reason, a proposer and a SECOND approver, with both people's SSH signatures over
 -- that exact retire (services/platform/config/deploy-retire.ts); from then on GET /internal/deploy/rolls serves the
--- record as retired and the guard ignores it, saying so (apps/academorix/docs/src/internal/runbooks/ci.md 8a). Written only through
+-- record as retired and the guard ignores it, saying so (docs/runbooks/ci.md 8a). Written only through
 -- POST /internal/deploy/retires with DeployGuardToken.
 --
 -- Number 5: config's migrations end at 3 on development and at 4 on feat/aca-2851-migration-order-gate-2026-11-29

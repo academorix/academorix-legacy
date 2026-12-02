@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
 import { idem } from "../../../../platform/service-kit/testing";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
 import { ERASED_NAME, onAccountErased } from "../modules/read_model/actions/member-erasure.action";
 import { getOrm } from "../database/orm";

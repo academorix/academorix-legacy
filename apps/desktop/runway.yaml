@@ -1,0 +1,44 @@
+# runway.yaml (version 2): the deploy description of the Electron desktop shell of the console (@academorix/desktop), as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: the Electron desktop shell of the console (@academorix/desktop): it serves the console build on app://console and replaces the Tauri shell after the cutover
+# Scope: apps/desktop.
+# Owner: console-revamp (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value. It has none in the repository.
+# yaml-language-server: $schema=../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: desktop-electron
+kind: external
+owner:
+  lane: console-revamp
+
+paths:
+  own: [apps/desktop]
+  extra:
+    - apps/academorix/console/**
+    - pnpm-lock.yaml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+
+ci:
+  stages: [typecheck, lint, test, build]
+
+environments:
+  dev:
+    trigger: "manual: `pnpm --filter @academorix/desktop package` builds an unsigned local app; no workflow publishes it (signing waits on ACA-761)"
+    target: "a local unsigned build (electron-builder, --publish never)"
+    region: none
+    data: none
+    approval: none
+
+legacy:
+  checks:
+    - "pnpm --filter @academorix/desktop typecheck"
+    - "pnpm --filter @academorix/desktop lint"
+    - "pnpm --filter @academorix/desktop test"
+    - "pnpm --filter @academorix/desktop format:check"
+  deploy:
+    by: manual
+    manual: "none yet: the Tauri shell (unit desktop) still ships; this app is built by hand with `package` until signing (ACA-761) and a release workflow exist"
+
+notes:
+  - "On the existing external driver, like the Tauri desktop shell (unit desktop); the tool plans and checks this unit and runs nothing for it."
+  - "Data none: the app keeps the session token in the OS keychain and publishes nothing; see apps/desktop/README.md."

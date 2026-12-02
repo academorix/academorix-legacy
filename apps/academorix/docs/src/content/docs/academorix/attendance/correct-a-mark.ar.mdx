@@ -1,0 +1,44 @@
+---
+title: صحّح علامة
+description: أصلح علامة رياضي واحد في سجل مرسل، مع سبب يُحفظ في سجل التدقيق.
+product: academorix
+section: attendance
+status: attendance
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/registers/session-register.tsx"
+  - "apps/academorix/console/src/components/dashboard/schedule/attendance-correction.tsx"
+  - "packages/academorix/iam/src/core/permissions/permissions.ts"
+permission: attendance.correct
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+لا يُعدَّل السجل المرسل كما تُعدَّل المسودة. ولإصلاح علامة خاطئة، تصحّح صف ذلك الرياضي. قد تستخدم
+أكاديميتك كلمات أخرى.
+
+## صحّح علامة
+
+1. افتح **الحضور** ثم **سجلات الحضور**، وافتح السجل.
+2. في صف الرياضي، اختر **تصحيح**.
+3. اختر الحالة الجديدة: **حاضر** أو **متأخر** أو **غائب** أو **معذور**. ويمكنك إضافة
+   **دقائق التأخر (اختياري)**.
+4. تحت **لماذا كانت العلامة خاطئة؟**، اكتب سببًا من 3 إلى 280 حرفًا.
+5. اختر **حفظ التصحيح**.
+
+## ماذا يحدث بعد ذلك
+
+تحلّ العلامة الجديدة محل السابقة. ويُحفظ التغيير في سجل التدقيق مع سببك. وإن كانت الحصة قد استخدمت
+أرصدة حصص، فتُعكس ثم تُطبَّق من جديد لتوافق العلامة.
+
+لا ترى **تصحيح** إلا إذا كان دورك يسمح بتصحيح السجلات. وإلا فاسأل أحد المشرفين.
+
+## ذو صلة
+
+- [سجّل الحضور](/academorix/attendance/take-a-register)
+- [الحجوزات وأرصدة الحصص](/academorix/schedule/bookings-and-credits)
+- [اقرأ سجل التدقيق](/academorix/settings-and-roles/audit-log)

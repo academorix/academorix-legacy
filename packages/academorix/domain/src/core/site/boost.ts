@@ -8,7 +8,7 @@ import { isSiteImageKey, siteImageVisible, type SiteImagePeople } from "./site-i
  * dates. Boost then runs it in two places:
  *
  *   meta        a paid advert in the academy's OWN Meta ad account (the Meta ad-account connector,
- *               services/comms/marketing/meta-ads-*.ts). The academy pays Meta directly; Academorix
+ *               services/academorix/marketing/src/modules/site/actions/meta-ads-*.ts). The academy pays Meta directly; Academorix
  *               never holds the money. Aimed at one of two audiences of Meta's own targeting
  *               inside the area (`BoostAudience`: parents nearby or adults nearby), never below
  *               `META_AGE_MIN`; no audience list, no interest and no member data ever leaves for Meta.

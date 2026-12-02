@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/src/functions/toast.function";
-import { useOfferedIncidentKinds } from "@/src/functions/use-offered-incident-kinds";
+import { useOfferedIncidentKinds } from "@/src/hooks/use-offered-incident-kinds";
 import { ChoiceChip } from "@/src/components/commerce/choice-chip";
 import { useNow } from "@/src/components/coach/use-now";
 import {

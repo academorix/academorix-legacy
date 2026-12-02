@@ -4,7 +4,7 @@ import { files, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { careFiles } from "../modules/files/services/bucket.service";
+import { careFiles } from "../infra/buckets";
 import { isDerivable } from "../modules/images/listeners/derive.listener";
 import { FileRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";

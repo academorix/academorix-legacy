@@ -913,6 +913,8 @@ export const ACADEMY_CARE_ERROR_CODES = [
   // scheduling's staff status reads (internal, ACA-1837)
   "scheduling_ask_for_at_most_200_people",
   "scheduling_staff_window_invalid",
+  // the next-session read for the athletes list (ACA-2678)
+  "scheduling_ask_for_at_most_200_teams",
   // the staff transfer clash check (scheduling/staff-transfer-clashes.ts, ACA-448)
   "scheduling_effective_date_must_be_date",
   // paper consent forms (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent

@@ -61,7 +61,7 @@ endpoints). Server only, behind the `workforce` module flag.
 - Insight and hours to pay (ACA-937, `api-insight.ts`, pure numbers in `rules-insight.ts`): read-only,
   for `workforce.view` / `workforce.manage`, narrowed by venue reach. Both read the timesheets paired from
   the clock (`api-timesheet.ts` `loadSheetData` / `narrowSheetData`). HOURS ONLY: minutes per person and
-  counts; no rate, amount or currency is read or answered here. Pay stays in `services/money/finance`,
+  counts; no rate, amount or currency is read or answered here. Pay stays in `services/pay/finance`,
   which reads hours through the internal `timesheets` contract call. Do not add a money field here.
 - Publish gate (CTO ruling 26 Nov, ACA-1340): severities live in `rules-plan.ts` (`RULED_MODES`,
   `publishReadiness`) and the academy's `workforce.rota.*Rule` settings. A `block` is never

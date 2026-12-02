@@ -1,6 +1,7 @@
 import {
   isApiError,
   newIdempotencyKey,
+  nextStepOf,
   type AccessGrantView,
   type AcademySignIn,
   type StaffInviteView,
@@ -64,6 +65,7 @@ import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { ApiKeysPanel } from "./api-keys-card";
 import { CustomRolesCard, useRoleLabel } from "./custom-roles-card";
 import { grantChangeInput, grantEnd, grantEndDay } from "./grant-change-model";
+import { leadDrawerHref } from "../setup/requirements-centre-model";
 import { InvitesCard } from "./invites-card";
 import { permissionOffered } from "./framework/module-gate";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
@@ -854,6 +856,25 @@ export function roleGroups(role: AcademorixRole) {
 
 // --- add / edit / revoke ------------------------------------------------------------------------
 
+/** A condition key the catalogue knows (the form's multiselect holds plain text). */
+const isCondition = (c: string): c is AcademorixCondition =>
+  Object.hasOwn(ACADEMORIX_CONDITIONS, c);
+
+/** The catalogue conditions among a form field's value; anything else is dropped. */
+const conditionsOf = (v: FieldValue): AcademorixCondition[] =>
+  typeof v === "object" && v !== null ? v.filter(isCondition) : [];
+
+/** What the grant drawer's form holds, before the role is known to be a catalogue role. */
+interface GrantDraft {
+  subjectId: string;
+  /** A catalogue role key or `custom:<id>`; empty when the field holds nothing. */
+  role: string;
+  scopePath: string;
+  conditions: AcademorixCondition[];
+  expiresAt: string | null;
+  note: string | null;
+}
+
 const CONDITION_OPTIONS = (Object.keys(ACADEMORIX_CONDITIONS) as AcademorixCondition[]).map(
   (c) => ({
     id: c,
@@ -888,6 +909,9 @@ function GrantDrawer({
   const [errors, setErrors] = useState<string[]>([]);
   const [refused, setRefused] = useState<string | null>(null);
   const [planLimited, setPlanLimited] = useState(false);
+  // ACA-2926: the server says the refusal is one only the safeguarding lead role confers.
+  const [namesLead, setNamesLead] = useState(false);
+  const navigate = useNavigate();
   const give = useGiveAccessGrant();
   const change = useChangeAccessGrant();
   const revoke = useRevokeAccessGrant();
@@ -933,15 +957,16 @@ function GrantDrawer({
     grant ? fields.filter((f) => f.name !== "role" && f.name !== "scope") : fields
   ).filter((f) => !(isCustom && f.name === "conditions")); // a custom role has no conditions (ADR 0032)
 
-  const toGrant = (): Omit<AcademorixGrant, "id"> => {
+  const toGrant = (): GrantDraft => {
     const path = scopes.find((n) => n.id === values.scope)?.path ?? "";
     // An unchanged day keeps the stored end exactly (it may not be 23:59:59Z): see grant-change-model.
     const exp = grantEnd(grant?.expiresAt, values.expiresAt).expiresAt;
     return {
       subjectId: person.userId,
-      role: values.role as AcademorixRole,
+      // The form's select holds a catalogue role or `custom:<id>`: kept as text, checked below.
+      role: typeof values.role === "string" ? values.role : "",
       scopePath: path,
-      conditions: isCustom ? [] : ((values.conditions as AcademorixCondition[] | null) ?? []),
+      conditions: isCustom ? [] : conditionsOf(values.conditions),
       expiresAt: exp,
       note: typeof values.note === "string" && values.note.trim() ? values.note.trim() : null,
     };
@@ -993,12 +1018,11 @@ function GrantDrawer({
         onSubmit={async () => {
           const g = toGrant();
           // A custom role isn't in the catalog: the server checks it exists and that you hold it.
-          const problems = String(g.role).startsWith("custom:")
-            ? []
-            : academorixIam.validateGrant({
-                ...g,
-                id: grant?.id ?? "new",
-              } as AcademorixGrant);
+          const role = g.role;
+          let problems: string[];
+          if (role.startsWith("custom:")) problems = [];
+          else if (!academorixIam.isRole(role)) problems = [`Unknown role "${role}".`];
+          else problems = academorixIam.validateGrant({ ...g, id: grant?.id ?? "new", role });
           setErrors(problems);
           setRefused(null);
           if (problems.length) return;
@@ -1031,6 +1055,7 @@ function GrantDrawer({
             // in the drawer so the form isn't lost. A plan cap gets the upgrade prompt.
             setRefused(isApiError(e) ? e.message : t("console.settings.users.saveFailed"));
             if (isPlanLimitFailure(e)) setPlanLimited(true);
+            setNamesLead(nextStepOf(e) === "name_safeguarding_lead");
             return;
           }
           notify.success(
@@ -1066,7 +1091,21 @@ function GrantDrawer({
             </ul>
           ) : null}
           {refused ? (
-            planLimited ? (
+            namesLead ? (
+              <div className="grid gap-2" role="alert">
+                <p className="type-small text-danger">
+                  {t("console.settings.users.nameLead.refused")}
+                </p>
+                <Button
+                  className="justify-self-start"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void navigate(leadDrawerHref())}
+                >
+                  {t("console.settings.users.nameLead.action")}
+                </Button>
+              </div>
+            ) : planLimited ? (
               <UpgradePrompt message={refused} />
             ) : (
               <p className="type-small text-danger" role="alert">

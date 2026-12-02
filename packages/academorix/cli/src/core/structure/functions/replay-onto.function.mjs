@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: carries a development range (`from`..`to`, base layout) onto a restructured tree (`onto`): every file the range changed goes to the place the restructure gave it (the move map is git's rename detection from `from` to `onto`, with a same-name fallback below its similarity; a new file goes where its folder's files went), the base and development's side are first re-pointed into the restructured layout (relative specifiers; paths named from the module's folder or a root it climbs to: file and folder URLs, the climb to the repository root, joined paths, registry strings; repo paths of moved files and of folders that moved as a whole), then merged three-way: line by line, a JSON file key by key (a key the restructure deleted stays deleted), a file its tool writes whole (the pnpm lockfile) kept for regeneration; where both sides changed the same lines development's side wins and the spot is recorded; then the move rewriter runs again over every line the restructured file did not hold, the record's edits (what no move map derives) are made, every line the transplant brought is re-checked for a stale path of any of those kinds, each carried file is proved to hold development's lines, and a line development removed that the restructure had moved into a file it made is listed.
+// Purpose: carries a development range (`from`..`to`, base layout) onto a restructured tree (`onto`): every file the range changed goes to the place the restructure gave it (the move map is git's rename detection from `from` to `onto`, a same-named pair across units re-paired inside the file's own unit, with a same-name fallback below its similarity; a new file goes where its folder's files went), the base and development's side are first re-pointed into the restructured layout (relative specifiers; paths named from the module's folder or a root it climbs to: file and folder URLs, the climb to the repository root, joined paths, registry strings; repo paths of moved files and of folders that moved as a whole), then merged three-way: line by line, a JSON file key by key (a key the restructure deleted stays deleted), a file its tool writes whole (the pnpm lockfile) kept for regeneration; where both sides changed the same lines development's side wins and the spot is recorded; then the move rewriter runs again over every line the restructured file did not hold, the record's edits (what no move map derives) are made, every line the transplant brought is re-checked for a stale path of any of those kinds, each carried file is proved to hold development's lines, and a line development removed that the restructure had moved into a file it made is listed.
 // Boundary: writes only the work tree of the repository it runs in, which must be clean and at `onto`; reads blobs with git; never stages, commits or deletes outside the files the range and the record name; a run on a tree that already holds the range writes nothing (idempotent).
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands) and apps/academorix/docs/src/internal/standards/repo-layout.md (section 4)
@@ -33,7 +33,7 @@ import {
   stepEdits,
 } from "./replay-record.function.mjs";
 import { isPinnedFingerprint } from "./gitleaks-fingerprint.function.mjs";
-import { isLegalRecordPath } from "./legal-record.function.mjs";
+import { frozenRecordKind } from "./migration-record.function.mjs";
 import { relativeSpecifiers, resolveSpecifier, specifierFor } from "./move-engine.function.mjs";
 
 /** The repository the CLI runs from: its TypeScript parses, its oxfmt formats (the tree carried into may have no install). */
@@ -125,15 +125,19 @@ export function moveMap(repoRoot, fromRef, ontoRef) {
       ontoRef,
     ),
   );
-  const renamed = repairDuplicates(
-    entries.filter((e) => e.status === "R"),
-    blobIds(repoRoot, fromRef),
-    blobIds(repoRoot, ontoRef),
+  const fromFiles = treeFiles(repoRoot, fromRef);
+  const ontoFiles = treeFiles(repoRoot, ontoRef);
+  const renamed = keepUnits(
+    repairDuplicates(
+      entries.filter((e) => e.status === "R"),
+      blobIds(repoRoot, fromRef),
+      blobIds(repoRoot, ontoRef),
+    ),
+    ontoFiles,
+    (from, to) => lineShare(blobAt(repoRoot, fromRef, from), blobAt(repoRoot, ontoRef, to)),
   );
   const deleted = new Set();
   for (const e of entries) if (e.status === "D") deleted.add(e.path);
-  const fromFiles = treeFiles(repoRoot, fromRef);
-  const ontoFiles = treeFiles(repoRoot, ontoRef);
   const children = new Map();
   for (const f of fromFiles) {
     const d = posix.dirname(f);
@@ -268,6 +272,57 @@ export function repairDuplicates(renames, fromIds, ontoIds) {
     }
   }
   return renamed;
+}
+
+/**
+ * The renames with every same-named pair across units paired again inside the file's own unit (ACA-2958 C2). Git's
+ * rename detection pairs a file with any file alike enough, and the services hold many copies of one generated file
+ * (`orm.ts`, `audit-publish.ts`), changed alike by the restructure: it paired `services/academy/workforce/orm.ts` with
+ * calendar-sync's new `src/database/orm.ts`, and the transplant then re-pointed workforce's `./orm` imports into
+ * calendar-sync. `repairDuplicates` re-pairs only copies left byte-identical; this re-pairs the changed ones too.
+ *
+ * A unit (`unitOf`) went where more than half of its renamed files went. A rename out of its unit's place is re-paired
+ * to an unclaimed file of the same name (`stem`) and extension in that place: the one holding most of the old file's lines, then
+ * the path most like its own. A rename with no such file there is a real move to another unit and is kept.
+ * @param {Map<string, string>} renamed  old path -> new path
+ * @param {Set<string>} ontoFiles  the paths of the restructured tree
+ * @param {(from: string, to: string) => number} [share]  the share of the old file's lines the new file holds (0..1)
+ * @returns {Map<string, string>}
+ */
+export function keepUnits(renamed, ontoFiles, share = () => 0) {
+  const tally = new Map();
+  for (const [from, to] of renamed) {
+    const votes = tally.get(unitOf(from)) ?? new Map();
+    votes.set(unitOf(to), (votes.get(unitOf(to)) ?? 0) + 1);
+    tally.set(unitOf(from), votes);
+  }
+  const home = new Map();
+  for (const [unit, votes] of tally) {
+    const ranked = [...votes].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    const total = ranked.reduce((s, [, v]) => s + v, 0);
+    if (ranked[0][1] * 2 > total) home.set(unit, ranked[0][0]);
+  }
+  const stray = (from, to) => home.has(unitOf(from)) && unitOf(to) !== home.get(unitOf(from));
+  const taken = new Set();
+  for (const [from, to] of renamed) if (!stray(from, to)) taken.add(to);
+  const named = new Map();
+  for (const f of ontoFiles) {
+    const k = `${unitOf(f)}\0${stem(f)}`;
+    if (!named.has(k)) named.set(k, []);
+    named.get(k).push(f);
+  }
+  const out = new Map(renamed);
+  for (const [from, to] of [...renamed].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    if (!stray(from, to)) continue;
+    const near = (named.get(`${home.get(unitOf(from))}\0${stem(from)}`) ?? [])
+      .filter((c) => !taken.has(c) && posix.extname(c) === posix.extname(from))
+      .map((c) => ({ c, share: share(from, c), like: pathLikeness(from, c) }))
+      .sort((a, b) => b.share - a.share || b.like - a.like || (a.c < b.c ? -1 : 1));
+    if (!near.length) continue;
+    out.set(from, near[0].c);
+    taken.add(near[0].c);
+  }
+  return out;
 }
 
 /** The first part of a file name: `audit-publish.function.ts` and `audit-publish.ts` are both `audit-publish`. */
@@ -1175,10 +1230,11 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto, record = n
       continue;
     }
     const ours = nowFiles.has(f.dest) ? blobAt(repoRoot, onto, f.dest) : null;
-    // a file of a versioned legal record folder is the record itself (SHA256SUMS pins it, acceptances hash it): it is
-    // carried as development's bytes, never re-pointed, normalised or merged line by line
-    const legal = isLegalRecordPath(f.dest) || isLegalRecordPath(f.path);
-    const textual = !legal && !binary(theirs) && !binary(base) && !binary(ours);
+    // a frozen record is the record itself: an applied migration (the deploy roll ledger hashes its bytes, ACA-2958 C4)
+    // or a file of a versioned legal record folder (SHA256SUMS pins it, acceptances hash it). It is carried as
+    // development's bytes, never re-pointed (not even in a comment), normalised or merged line by line
+    const frozen = frozenRecordKind(f.dest) ?? frozenRecordKind(f.path);
+    const textual = !frozen && !binary(theirs) && !binary(base) && !binary(ours);
     const nb = textual ? normalize(base, f.path, map.fromFiles, from, f.dest) : null;
     const nt = textual ? normalize(theirs, f.path, toFiles, to, f.dest) : null;
     if (nt) {
@@ -1189,7 +1245,7 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto, record = n
         if (fx.file === f.dest && editKind(fx) === "text")
           nt.text = applyTextEdit(nt.text, fx).text;
     }
-    work.push({ f, ours, base, theirs, textual, legal, nb, nt });
+    work.push({ f, ours, base, theirs, textual, frozen, nb, nt });
   }
   // both sides through the repository's formatter, as the restructured files went through it
   const fb = formatTexts(
@@ -1206,7 +1262,7 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto, record = n
     w.nt.text = ft.get(w.f.dest);
     devText.set(w.f.dest, { base: w.nb.text, theirs: w.nt.text });
   }
-  for (const { f, ours, base, theirs, textual, legal, nb, nt } of work) {
+  for (const { f, ours, base, theirs, textual, frozen, nb, nt } of work) {
     let result;
     if (ours === null) {
       result = nt ? Buffer.from(nt.text, "utf8") : theirs;
@@ -1219,10 +1275,13 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto, record = n
         spots.push({
           file: f.dest,
           path: f.path,
-          kind: legal ? "legal record" : "binary",
-          note: legal
-            ? "both sides changed a file of a versioned legal record folder: development's bytes win, as written"
-            : "both sides changed a binary file: development's side wins",
+          kind: frozen ?? "binary",
+          note:
+            frozen === "applied migration"
+              ? "both sides changed an applied migration: development's bytes win, as written"
+              : frozen
+                ? "both sides changed a file of a versioned legal record folder: development's bytes win, as written"
+                : "both sides changed a binary file: development's side wins",
         });
       }
       f.result = "merged";

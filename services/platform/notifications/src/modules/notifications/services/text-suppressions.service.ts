@@ -4,6 +4,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { readAppSecret } from "#lib/secrets";
 import { phoneHashKey } from "../../../infra/secrets";
+import { pgArrayLiteral } from "@academorix/db";
 
 /*
  * The SMS / WhatsApp suppression list (privacy ruling ACA-2203, the follow-up of ACA-1681).
@@ -59,9 +60,6 @@ export function e164(number: string): string {
   return n;
 }
 
-/** A Postgres array literal of hex HMACs (bound as one value, as elsewhere in this service). */
-const pgArray = (hmacs: string[]) => `{${hmacs.join(",")}}`;
-
 const hmac = (key: Key, number: string) =>
   createHmac("sha256", key.value)
     .update(`text-suppression\n${e164(number)}`)
@@ -89,7 +87,7 @@ export async function textSuppressed(
   const rows = await em.execute<{ n: number }[]>(
     `SELECT count(*)::int AS n FROM text_suppressions
       WHERE tenant_id = ${TENANT} AND channel = ? AND number_hmac = ANY(?::text[])`,
-    [channel, pgArray(all)],
+    [channel, pgArrayLiteral(all)],
   );
   return (rows[0]?.n ?? 0) > 0;
 }
@@ -114,7 +112,7 @@ export async function recordTextSuppression(
                          WHERE s.tenant_id = t.tenant_id AND s.channel = ?
                            AND s.number_hmac = ANY(?::text[]))
      ON CONFLICT (tenant_id, channel, number_hmac) DO NOTHING`,
-    [channel, write.hmac, write.kid, at.toISOString(), channel, pgArray(all)],
+    [channel, write.hmac, write.kid, at.toISOString(), channel, pgArrayLiteral(all)],
   );
 }
 
@@ -130,7 +128,7 @@ export async function liftTextSuppression(
                  WHERE tenant_id = ${TENANT} AND channel = ? AND number_hmac = ANY(?::text[])
                  RETURNING 1)
      SELECT count(*)::int AS n FROM d`,
-    [channel, pgArray(all)],
+    [channel, pgArrayLiteral(all)],
   );
   return rows[0]?.n ?? 0;
 }

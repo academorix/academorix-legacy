@@ -33,6 +33,7 @@ import {
   type DeferredNamespace,
 } from "./src/build/catalog-prune.plugin.ts";
 import { buildRecord, bundleMeta, deployEnvNames } from "./src/build/bundle-meta.plugin.ts";
+import { buildId, versionFile } from "./src/build/build-id.plugin.ts";
 import { desktopBuild } from "./src/build/desktop.plugin.ts";
 import { devToolsBuild, withoutDevTools } from "./src/build/dev-tools.plugin.ts";
 import { isEncoreClient, stripServiceBinds } from "./src/build/encore-binds.plugin.ts";
@@ -333,7 +334,7 @@ function apiPolicy(env: Record<string, string>) {
 
 /**
  * One copy of tailwind-variants (ACA-1974: two copies shipped ~110 KB raw of the same variant engine):
- * every import, from HeroUI, HeroUI Pro and Stackra alike, resolves to the console's own catalog copy.
+ * every import, from HeroUI and HeroUI Pro alike, resolves to the console's own catalog copy.
  * That copy is held at 3.x (pnpm-workspace.yaml, guarded by pnpm academorix check tailwind-variants): HeroUI Pro
  * passes a custom twMergeConfig when its text-shimmer loads, which 4.x throws on, so the Assistant
  * never opened while this alias followed @heroui/react 3.2.8's own pinned 4.0.2 (ACA-2378). HeroUI
@@ -405,6 +406,9 @@ export default defineConfig(({ mode }) => {
   // away, and its strings leave the catalogues (src/build/dev-tools.plugin.ts, scripts/no-dev-tools-in-prod.mjs).
   const devTools = devToolsBuild(viteEnv.VITE_APP_ENV);
   const tailwindVariants = sharedTailwindVariants();
+  // The id this build runs as and writes into `version.json`, so an open tab can tell a newer build is live
+  // (ACA-2936, src/build/build-id.plugin.ts).
+  const thisBuildId = buildId(process.env);
   return {
     // The desktop app's own code (menu, first-run welcome, keychain sign-in, shell sockets, window
     // feel, desktop strings) ships in the desktop app's build only, the one Tauri's CLI runs
@@ -412,8 +416,10 @@ export default defineConfig(({ mode }) => {
     define: {
       __DEV_TOOLS__: JSON.stringify(devTools),
       __DESKTOP__: JSON.stringify(desktopBuild(process.env)),
+      __BUILD_ID__: JSON.stringify(thisBuildId),
     },
     plugins: [
+      versionFile(thisBuildId),
       consoleCatalogs(devTools),
       encoreClientBinds(),
       ariaLocales(),

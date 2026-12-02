@@ -17,15 +17,17 @@ import { ApprovalStateChip } from "@/components/approval-kit/approval-kit";
 import { CaseOpenSheet } from "@/components/case-open-sheet/case-open-sheet";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { ExportMenu, type ExportTable } from "@/components/export-menu/export-menu";
-import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell } from "@academorix/console-kit";
-import { LiveAsOf } from "@/components/live-feed/live-feed";
 import {
+  ALL,
+  type ResourceFilter,
+  PageHeader,
+  PageShell,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
-} from "@/components/kit-console/resource-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+} from "@academorix/console-kit";
+import { LiveAsOf } from "@/components/live-feed/live-feed";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { ActionLink } from "@/components/pressable/pressable";
 import { useOffices } from "@/components/map-filters/map-filters";

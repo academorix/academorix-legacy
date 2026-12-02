@@ -2,7 +2,8 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { guard, coded } from "#lib/errors";
-import { careFiles, errorClass, isObjectNotFound } from "../../files/services/bucket.service";
+import { errorClass, isObjectNotFound } from "../../files/services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { GcsError } from "../../files/functions/gcs-video.function";
 import { getOrm } from "../../../database/orm";

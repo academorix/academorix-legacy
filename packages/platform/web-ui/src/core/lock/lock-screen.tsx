@@ -3,7 +3,7 @@ import { createI18nHooks } from "@academorix/i18n/react";
 import { PersonAvatar } from "@academorix/ui/web";
 import { ArrowRightFromSquare, Lock } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { SecondFactorPanel, type LockCodeFieldProps } from "./second-factor-panel";
 import type { UnlockActions, UnlockFactors } from "./unlock-flow";
@@ -25,6 +25,9 @@ export type { LockCodeFieldProps } from "./second-factor-panel";
  */
 
 const { useI18n } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+
+/** A store that never changes: its server snapshot is false and its client one true, so a value read from it turns true once, after mount. */
+const subscribeNever = () => () => undefined;
 
 export interface LockScreenPerson {
   name: string;
@@ -64,8 +67,11 @@ export function LockScreen({
 }) {
   const { t } = useI18n();
   // Announced once, after mount: a live region speaks changes, not what it held at first.
-  const [announce, setAnnounce] = useState(false);
-  useEffect(() => setAnnounce(true), []);
+  const announce = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
 
   return (
     <main

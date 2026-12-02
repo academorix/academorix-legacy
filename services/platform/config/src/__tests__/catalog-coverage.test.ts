@@ -176,6 +176,32 @@ const RESERVED: Record<string, string> = {
     "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
   "peripherals.labelPrinter":
     "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
+  // ADR 0084 (ACA-2961): each HIGH wave's switch is read as `contributions.<product>` by
+  // services/platform/config/src/modules/bootstrap/services/contributions.service.ts (waveFlagOf, a computed key).
+  "contributions.platform":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.id":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.academorix":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.pay":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.care":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.vision":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.studio":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.competitions":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.desk":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.showcase":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.community":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
+  "contributions.workforce":
+    "Read by config's visibleContributions through waveFlagOf(product) (ADR 0084 section 11, a computed key).",
 };
 
 describe("flag catalogue coverage", () => {

@@ -52,6 +52,7 @@ import { FamilyConsentGuard } from "@/src/components/family-consent/family-conse
 import { useAssistantToolbar } from "@/src/components/header-toolbar/header-toolbar";
 import { FONT } from "@/src/components/tab-stack/tab-stack";
 import { MessageScreen } from "@/src/components/ui/message-screen";
+import { SessionUnreachable } from "@/src/components/session/session-unreachable";
 import { AppActivityPing } from "@/src/components/activity-ping/activity-ping";
 import { AppAnalytics } from "@/src/components/analytics/analytics";
 import { BiometricLock } from "@/src/components/biometrics/biometrics";
@@ -61,7 +62,7 @@ import {
   useSettlePendingLink,
 } from "@/src/components/deep-link-runtime/deep-link-runtime";
 import { MessageDeliveryAcks } from "@/src/components/message-delivery/message-delivery";
-import { PushRepeatGuard } from "@/src/functions/push-repeat-guard";
+import { PushRepeatGuard } from "@/src/components/push-repeat-guard/push-repeat-guard";
 import { api } from "@/src/functions/api.function";
 import { reportError, withErrorReporting } from "@/src/functions/error-reporting.function";
 import { applyStoredAppearance } from "@/src/functions/appearance.function";
@@ -94,7 +95,7 @@ import { ThemeRuntime } from "@/src/components/theme-runtime/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/src/components/ui/typography";
 import { startupFonts } from "@/src/functions/typography.function";
 import { MutationQueueProvider } from "@/src/components/queue-runtime/queue-runtime";
-import { hideLaunchScreen } from "@/src/functions/launch-screen";
+import { hideLaunchScreen } from "@/src/functions/launch-screen.function";
 import { expoNetworkSource } from "@/src/functions/network-source.function";
 import { connectOnlineManager } from "@/src/functions/network-wiring.function";
 import { sheetScreens } from "@/src/functions/sheet-routes.function";
@@ -196,6 +197,9 @@ function RootStack() {
     );
 
   if (!ready) return null;
+  // The cold-start session read got no answer (ACA-2949): can't-reach with Try again, never the
+  // sign-in screen. Only a real refusal signs the member out (session.tsx).
+  if (status === "unreachable") return <SessionUnreachable />;
   // A build below the force-update version renders no signed-in screen (Requirement 1.4).
   if (gate.decision === "force") return <UpdateScreen url={gate.updateUrl} />;
   if (gate.maintenance) return <MaintenanceScreen {...gate.maintenance} />;

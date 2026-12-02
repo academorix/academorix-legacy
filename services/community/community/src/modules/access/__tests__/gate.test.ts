@@ -78,6 +78,9 @@ function everyEndpoint(
     communityHome: (a) => community.communityHome(as(a)),
     communityFeed: (a) => community.communityFeed({}, as(a)),
     communityAlbum: (a) => community.communityAlbum({ scopePath: W.u10.path }, as(a)),
+    communitySpaces: (a) => community.communitySpaces(as(a)),
+    communitySpace: (a) => community.communitySpace({ scopePath: W.u10.path }, as(a)),
+    setPostPin: (a) => community.setPostPin({ idempotencyKey: k(), postId, on: true }, as(a)),
     communityPost: (a) => community.communityPost({ postId }, as(a)),
     communityStories: (a) => community.communityStories(as(a)),
     communityTaggable: (a) => community.communityTaggable({ scopePath: W.u10.path }, as(a)),
@@ -153,6 +156,9 @@ function everyEndpoint(
  */
 const OPEN_WHILE_OFF = new Set(["communityReadiness"]);
 
+/** The service folder (encore.service.ts and src/), four levels above this __tests__ folder. */
+const SERVICE_ROOT = join(__dirname, "../../../..");
+
 /** Every source file of the service (the handlers can live in any of them). */
 function sourceFiles(): string[] {
   const out: string[] = [];
@@ -164,7 +170,7 @@ function sourceFiles(): string[] {
         out.push(join(dir, e.name));
     }
   };
-  walk(__dirname);
+  walk(SERVICE_ROOT);
   return out;
 }
 
@@ -759,6 +765,7 @@ describe("community gate: while the facts copy is gone", () => {
       on: opts === undefined,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     }));
     try {
       const seen = await feedIds(W.guardian);

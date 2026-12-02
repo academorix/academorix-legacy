@@ -23,7 +23,7 @@ import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../../../../service-kit/authz";
 import { coded, guard } from "../../../../../service-kit/errors";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { bumpVersion } from "../services/grants.service";
 import { getOrm } from "../../../database/orm";

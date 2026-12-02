@@ -447,6 +447,7 @@ export const pickupPersonPhoto = api(
     auth: true,
     method: "GET",
     path: "/safety/sessions/:eventId/pickup-photo/:authorisationId",
+    sensitive: true,
   },
   async ({
     eventId,

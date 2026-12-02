@@ -1,0 +1,64 @@
+---
+title: Community
+description: "The academy's members-only space for posts, stories and comments, and how it stays safe for children."
+product: community
+section: feed
+status: community
+appliesTo: [console, app]
+updated: 2026-11-20
+sources:
+  - "apps/academorix/console/src/components/dashboard/community/community-view.tsx"
+  - "services/community/community/src/modules/feed/actions/api-posts.action.ts"
+permission: community.view
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "coach", "parent"]} />
+
+**Community** is your academy's members-only space: posts, 24-hour stories, comments and, where your
+academy has them on, live streams. Nothing in it is public: there is no public link.
+
+<BeforeYouStart>
+
+- Your academy needs a moderation contact and a safeguarding lead before new content is accepted.
+- A child appears in a photo only with photo consent (see
+  [Consents and the access log](/care/consents/consents-and-access-log)).
+
+</BeforeYouStart>
+
+## Post something
+
+<Steps>
+  <Step title="Start a post">Choose **New post** and pick who can see it.</Step>
+  <Step title="Write or add photos">Write the text, or add photos.</Step>
+  <Step title="Tag the athletes shown">
+    Athletes without photo consent can't be tagged. Tagged names are shown to staff and the child's
+    own family only.
+  </Step>
+</Steps>
+
+Staff and coaches post by default. Posts and comments by athletes under 18 can wait for a moderator
+before they appear. Stories disappear after 24 hours.
+
+## Moderation
+
+Moderators approve, remove or escalate held and reported items in **Moderation**. A person never
+approves their own item. Reporters are never named to moderators. If a child's safety is involved,
+the item goes to the designated safeguarding lead, who is the only person who can clear it.
+
+## Privacy rules
+
+- **Replies are public to the audience.** A reply is visible to everyone who can see the post. There
+  is no private reply and no public link.
+- **Photo consent** is checked: if a guardian withdraws it, photos of the child are taken down.
+- **Who can read everything?** Only the safeguarding lead, through oversight, and every view is
+  logged.
+
+## If something doesn't work
+
+- **I can't tag an athlete.** They have no photo consent on record.
+- **My post is waiting.** Posts by athletes under 18 wait for a moderator.
+- **I can't post at all.** Your academy may not yet have a moderation contact and a safeguarding
+  lead; ask an owner or admin.

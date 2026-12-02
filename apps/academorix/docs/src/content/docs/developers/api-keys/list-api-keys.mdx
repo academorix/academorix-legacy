@@ -1,0 +1,77 @@
+---
+title: "List API keys"
+description: "Your academy's API keys. A key's secret is never in the list."
+product: developers
+section: api-keys
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "apps/e2e/src/__tests__/api/inventory.json"
+  - "services/id/identity/src/modules/identity/actions/api-keys.action.ts"
+permission: settings.tenant.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<Endpoint method="GET" path="/identity/api-keys" needs="settings.tenant.edit" />
+<ApiParams operation="identity.listApiKeys" />
+<ApiResponses operation="identity.listApiKeys" />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="request" />
+
+<Tabs items={["curl","JavaScript"]}>
+<Tab value="curl">
+
+```bash
+curl "https://api.academorix.com/identity/api-keys" \
+  -H "Authorization: Bearer $ACADEMORIX_KEY"
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```js
+const res = await fetch("https://api.academorix.com/identity/api-keys", {
+  headers: {
+    Authorization: `Bearer ${process.env.ACADEMORIX_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+</Tab>
+</Tabs>
+
+<ApiResponse status="200 OK">
+
+```json
+{
+  "keys": [
+    {
+      "id": "string",
+      "name": "string",
+      "prefix": "string",
+      "access": "read",
+      "scopePath": null,
+      "permissions": null,
+      "expiresAt": null,
+      "createdAt": "2026-11-27T18:04:12Z",
+      "createdByName": "string",
+      "lastUsedAt": null,
+      "revokedAt": null
+    }
+  ],
+  "canManage": true
+}
+```
+
+</ApiResponse>
+</ApiSample>
+<SectionFeedback section="list-api-keys" />
+</ApiColumns>

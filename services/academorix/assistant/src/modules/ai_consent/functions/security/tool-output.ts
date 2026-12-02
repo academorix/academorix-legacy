@@ -1,7 +1,7 @@
 /*
  * Threat PI (prompt injection) and EX (exfiltration), apps/academorix/docs/src/internal/security/threat-model-ai-surface.md: the
  * last gate between a tool's allow-listed facts and the model. Pure, so it is unit-tested and run
- * by the red-team set in CI (`pnpm ai:red-team`).
+ * by the red-team set in CI (`pnpm academorix test ai-red-team`).
  *
  * Every tool already copies an explicit field allow-list (context.ts, agent/tools/*-rule.ts). This
  * guard does not replace those lists; it makes three mistakes in them harmless:

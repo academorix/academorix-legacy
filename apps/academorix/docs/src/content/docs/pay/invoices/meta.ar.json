@@ -1,0 +1,4 @@
+{
+  "title": "الفواتير",
+  "pages": ["invoices", "issue-an-invoice", "remind-or-void", "payment-plans"]
+}

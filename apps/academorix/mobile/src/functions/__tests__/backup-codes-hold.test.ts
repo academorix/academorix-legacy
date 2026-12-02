@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { holdBackupCodes, takeHeldBackupCodes } from "../backup-codes-hold";
+import { holdBackupCodes, takeHeldBackupCodes } from "../backup-codes-hold.function";
 
 describe("backup codes handed to the backup-codes screen (ACA-2764)", () => {
   it("are taken once, then gone", () => {

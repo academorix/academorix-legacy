@@ -37,12 +37,8 @@ const ALLOWED = {
       "a person's own written words shown as written (a reason, a script), not a message of the product",
     ],
   ],
+  // SummaryTable and ResourceTable, the shared tables, live in @academorix/console-kit (ACA-1292).
   table: [
-    [
-      "src/components/kit-console/summary-table.tsx",
-      "SummaryTable, the shared fixed table (HeroUI Table, cards on a phone)",
-    ],
-    ["src/components/kit-console/resource-table.tsx", "the shared list table"],
     [
       "src/components/print-sheet/print-sheet.tsx",
       "the A4 print page: ink on white, no app chrome (audit 16 Nov, 3a)",

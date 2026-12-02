@@ -1,10 +1,11 @@
 import Link from "fumadocs-core/link";
-import type { Item } from "fumadocs-core/page-tree";
 
-import { Pictogram } from "@/src/components/pictogram/pictogram";
+import { Pictogram, type HelpPictogram } from "@/src/components/pictogram/pictogram";
+import { helpFolder } from "@/src/constants/catalog.constant";
 import { COPY } from "@/src/constants/copy.constant";
-import { isLang, langPath, type Lang } from "@/src/functions/i18n.function";
-import { PAGE_ICONS, SECTION_ICONS } from "@/src/functions/nav-icons.function";
+import { PRODUCT_SLUGS } from "@/src/functions/guides.function";
+import { langPath, type Lang } from "@/src/functions/i18n.function";
+import { folderIcon, PAGE_ICONS } from "@/src/functions/nav-icons.function";
 import { source } from "@/src/functions/source.function";
 
 /** A card on the surface (surface ladder): one edge, no shadow, a tint on hover. */
@@ -16,80 +17,61 @@ function Tile({
   meta,
 }: {
   href: string;
-  icon: keyof typeof PAGE_ICONS | string;
+  icon: HelpPictogram;
   title: string;
   line: string;
   meta?: string;
 }) {
   return (
-    <Link
-      className="flex gap-4 rounded-[6px] border border-fd-border bg-(--surface) p-4 no-underline transition-colors hover:bg-[color-mix(in_oklab,var(--accent)_8%,var(--surface))] focus-visible:outline-2 focus-visible:outline-fd-ring"
-      href={href}
-    >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-[6px] bg-(--accent-soft) text-(--accent-soft-foreground)">
-        <Pictogram name={icon as never} size={20} />
+    <Link className="help-tile" href={href}>
+      <span className="help-tile-pic">
+        <Pictogram name={icon} />
       </span>
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className="font-semibold text-fd-foreground">{title}</span>
-        <span className="text-sm text-fd-muted-foreground">{line}</span>
-        {meta ? (
-          <span className="text-xs text-fd-muted-foreground tabular-nums">{meta}</span>
-        ) : null}
+      <span className="help-tile-text">
+        <span className="help-tile-title">{title}</span>
+        <span className="help-tile-line">{line}</span>
+        {meta ? <span className="help-tile-meta">{meta}</span> : null}
       </span>
     </Link>
   );
 }
 
-function sectionOf(item: Item): string {
-  // The URL carries the language (`/ar/safety/…`): the section is the segment after it.
-  const [first, second] = item.url.split("/").filter(Boolean);
-  return isLang(first) ? (second ?? "") : (first ?? "");
+/** The pages under a folder path (`start` or `start/privacy`) in `lang`, in the menu's order. */
+function pagesUnder(path: string, lang: Lang) {
+  const prefix = path.split("/");
+  return source
+    .getPages(lang)
+    .filter((p) => p.slugs.length > prefix.length && prefix.every((s, i) => p.slugs[i] === s));
 }
 
-/** The sections of the Help Centre in nav order, with the title the nav shows in `lang`. */
-function sections(lang: Lang) {
-  const titles = new Map<string, string>();
-  for (const node of source.getPageTree(lang).children) {
-    if (node.type !== "folder") continue;
-    const first = node.children.find((c): c is Item => c.type === "page");
-    if (first && typeof node.name === "string") titles.set(sectionOf(first), node.name);
-  }
-  return Object.keys(SECTION_ICONS).map((slug) => ({
-    slug,
-    title: titles.get(slug) ?? slug,
-    count: source.getPages(lang).filter((p) => p.slugs[0] === slug).length,
-  }));
-}
-
-/** The home's grid: a card per section (icon, title, one line, "x articles"). */
+/** The home's grid: a card per product (icon, title, one line, "x articles"). */
 export function SectionCards({ lang }: { lang: Lang }) {
   const copy = COPY[lang];
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {sections(lang).map((s) => (
+    <div className="help-tile-grid">
+      {PRODUCT_SLUGS.map((slug) => (
         <Tile
-          key={s.slug}
-          href={langPath(`/${s.slug}`, lang)}
-          icon={SECTION_ICONS[s.slug]}
-          line={copy.sections[s.slug] ?? ""}
-          meta={copy.parts.articles(s.count)}
-          title={s.title}
+          href={langPath(`/${slug}`, lang)}
+          icon={folderIcon(slug) ?? "ui-info"}
+          key={slug}
+          line={copy.products[slug] ?? ""}
+          meta={copy.parts.articles(pagesUnder(slug, lang).length)}
+          title={helpFolder(slug, lang)?.title ?? slug}
         />
       ))}
     </div>
   );
 }
 
-/** A section's own page: its one line, then a card per article. */
-export function SectionIndex({ lang, section }: { lang: Lang; section: string }) {
-  const pages = source.getPages(lang).filter((p) => p.slugs[0] === section);
+/** A product's or a section's own page: a card per article under it. */
+export function SectionIndex({ lang, path }: { lang: Lang; path: string }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {pages.map((p) => (
+    <div className="help-tile-grid">
+      {pagesUnder(path, lang).map((p) => (
         <Tile
-          key={p.url}
           href={langPath(`/${p.slugs.join("/")}`, lang)}
-          icon={PAGE_ICONS[p.slugs.join("/")] ?? SECTION_ICONS[section]}
+          icon={PAGE_ICONS[p.slugs.join("/")] ?? folderIcon(path) ?? "ui-info"}
+          key={p.url}
           line={p.data.description ?? ""}
           title={p.data.title}
         />
@@ -98,11 +80,7 @@ export function SectionIndex({ lang, section }: { lang: Lang; section: string })
   );
 }
 
-/** The title of a section in `lang`, for its page. */
-export function sectionTitle(lang: Lang, section: string): string | undefined {
-  return sections(lang).find((s) => s.slug === section)?.title;
-}
-
-export function isSection(slug: string | undefined): slug is string {
-  return slug !== undefined && slug in SECTION_ICONS;
+/** The title of a product or section folder in `lang`, for its page. */
+export function sectionTitle(lang: Lang, path: string): string | undefined {
+  return helpFolder(path, lang)?.title;
 }

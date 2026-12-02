@@ -562,7 +562,7 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
 
 /** Held items and items with open reports, on the nodes the caller moderates. */
 export const moderationQueue = api(
-  { expose: true, auth: true, method: "GET", path: "/community/moderation" },
+  { expose: true, auth: true, method: "GET", path: "/community/moderation", sensitive: true },
   async (): Promise<{ items: ModerationItemWire[]; contact: string }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -973,7 +973,14 @@ export interface OversightPostWire {
   comments: CommentWire[];
   actions: { action: string; reason: string; actorName: string; at: string }[];
   /** What the post said before each edit, oldest first (the safeguarding lead only). */
-  versions: { body: string; taggedAthletes: number; state: string; replacedAt: string }[];
+  versions: {
+    body: string;
+    /** The poster headline it carried then; null when it had none (ACA-881). */
+    posterTitle: string | null;
+    taggedAthletes: number;
+    state: string;
+    replacedAt: string;
+  }[];
 }
 
 /**
@@ -981,7 +988,7 @@ export interface OversightPostWire {
  * the academy in any state, newest first. Each read is written to the audit log.
  */
 export const communityOversight = api(
-  { expose: true, auth: true, method: "GET", path: "/community/oversight" },
+  { expose: true, auth: true, method: "GET", path: "/community/oversight", sensitive: true },
   async (q: {
     cursor?: Query<string>;
     /** published | held | removed; absent = all. */
@@ -1029,7 +1036,13 @@ export const communityOversight = api(
 
 /** One post through oversight, with every comment (any state) and the moderation trail. Logged. */
 export const communityOversightPost = api(
-  { expose: true, auth: true, method: "GET", path: "/community/oversight/:postId" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/community/oversight/:postId",
+    sensitive: true,
+  },
   async ({ postId }: { postId: string }): Promise<OversightPostWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1061,6 +1074,7 @@ export const communityOversightPost = api(
           post: view!,
           versions: versions.map((v) => ({
             body: v.body,
+            posterTitle: v.posterTitle ?? null,
             taggedAthletes: v.taggedAthleteIds.length,
             state: v.state,
             replacedAt: v.replacedAt.toISOString(),

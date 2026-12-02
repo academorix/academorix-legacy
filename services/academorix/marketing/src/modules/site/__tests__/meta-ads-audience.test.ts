@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -28,11 +28,19 @@ const AUDIENCE_UPLOAD = [
   /\bpayload\b.*\bschema\b/i,
 ];
 
-/** This service's code (tests aside). */
+/** The service folder (encore.service.ts and src/), four levels above this __tests__ folder. */
+const SERVICE_ROOT = join(__dirname, "../../../..");
+
+/** This service's code (tests aside), every folder of it, by file name. */
 function sources(): { file: string; text: string }[] {
-  return readdirSync(__dirname)
-    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
-    .map((file) => ({ file, text: readFileSync(join(__dirname, file), "utf8") }));
+  return readdirSync(SERVICE_ROOT, { recursive: true, encoding: "utf8" })
+    .filter(
+      (f) =>
+        f.endsWith(".ts") &&
+        !f.endsWith(".test.ts") &&
+        !f.split(sep).some((d) => d === "__tests__" || d === "node_modules"),
+    )
+    .map((f) => ({ file: basename(f), text: readFileSync(join(SERVICE_ROOT, f), "utf8") }));
 }
 
 describe("no member list or custom audience is ever uploaded to Meta", () => {

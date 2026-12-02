@@ -230,6 +230,7 @@ export const operatorErasureConfirmation = api(
     auth: true,
     method: "GET",
     path: "/support/operator/tenants/:id/erasure/confirmation",
+    sensitive: true,
   },
   async (req: { id: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

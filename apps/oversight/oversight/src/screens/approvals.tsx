@@ -11,13 +11,14 @@ import { ApprovalSheet } from "@/components/approval-sheet/approval-sheet";
 import { ApprovalStateChip, useApprovalWords } from "@/components/approval-kit/approval-kit";
 import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
-import { PageHeader, PageShell } from "@academorix/console-kit";
 import {
+  PageHeader,
+  PageShell,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
-} from "@/components/kit-console/resource-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import {
   daysLeft,
   inboxQuery,

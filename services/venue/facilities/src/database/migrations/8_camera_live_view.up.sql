@@ -1,5 +1,5 @@
 -- facilities: the coach live view (ACA-2833, Cameras 4; ADR 0081; DPIA addendum
--- apps/academorix/docs/src/internal/policies/dpia-venue-recorder-addendum-2026-11-29.md section 7), behind venue.cameras.available (platform),
+-- docs/policies/dpia-venue-recorder-addendum-2026-11-29.md section 7), behind venue.cameras.available (platform),
 -- venue.cameras and venue.cameras.liveView (the academy's switches), all off everywhere.
 --
 -- A live view is a short grant (two minutes, renewed by the coach's app and decided again each time) for one coach,

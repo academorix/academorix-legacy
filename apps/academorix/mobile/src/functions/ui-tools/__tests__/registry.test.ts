@@ -1,4 +1,11 @@
-import { UI_ROUTE_IDS, UI_ROUTES, UI_SHEET_KINDS, UI_SHEETS } from "@academorix/domain";
+import {
+  UI_ROUTE_IDS,
+  UI_ROUTES,
+  UI_SHEET_KINDS,
+  UI_SHEETS,
+  uiRouteCounts,
+  uiRouteIdsFor,
+} from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -28,6 +35,11 @@ const frame = (action: string, tier: string, args: Record<string, unknown> = {})
 });
 
 describe("mobile UI registry", () => {
+  it("maps exactly the routes the domain derives for mobile (no hand-kept count)", () => {
+    expect(Object.keys(MOBILE_ROUTES).sort()).toEqual([...uiRouteIdsFor("mobile")].sort());
+    expect(Object.keys(MOBILE_ROUTES)).toHaveLength(uiRouteCounts().mobile);
+  });
+
   it("maps every mobile route and sheet, and nothing marked console-only", () => {
     for (const id of UI_ROUTE_IDS)
       expect([id, Object.hasOwn(MOBILE_ROUTES, id)]).toEqual([

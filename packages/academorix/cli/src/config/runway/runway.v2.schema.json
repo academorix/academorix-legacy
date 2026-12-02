@@ -160,10 +160,223 @@
       },
       "description": "Version 1's `build`, `checks`, `deploy` and `paths.triggers`, kept verbatim while a real workflow still does the work. Deleted when the unit is switched."
     },
-    "notes": { "type": "array", "items": { "type": "string" } }
+    "notes": { "type": "array", "items": { "type": "string" } },
+    "edge": {
+      "$ref": "#/$defs/edge"
+    }
   },
   "$defs": {
     "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the unit needs from the edge Worker (ADR 0084 section 9, wave E): the hosts it serves, its zone routes, access, maintenance behaviour. `runway gen edge` reads every unit's block, fails on two owners of one host, and writes .generated/edge/ (the edge's table, bindings, attach plan and declared routes). Literals only, per environment. Never a token, secret or id.",
+      "properties": {
+        "app": {
+          "enum": ["console", "docs", "ops", "web", "sites", "oversight", "pitch"],
+          "description": "The edge's key for the app this unit is; required when the unit serves hosts. The service binding is its upper-case name unless `binding` says otherwise."
+        },
+        "binding": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "maintenance": {
+          "enum": ["switch", "never", "own_page"],
+          "description": "switch: the app answers the outage page while maintenance is on (console, ops, oversight); never: it stays up (landing, help, pitch); own_page: it has its own outage page (the academy websites)."
+        },
+        "access": {
+          "enum": ["none", "cloudflare-access"],
+          "description": "none, or Cloudflare Access stands in front of every path (Ops). The Access application and policy are named in the runbook, never here."
+        },
+        "zone": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+          "description": "Only on the edge unit: the zone whose routes the edge attaches."
+        },
+        "platformSuffixes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*$"
+          },
+          "description": "Only on the edge unit: our own domains, never an academy's own domain (the one list the edge and the console both read)."
+        },
+        "staging": {
+          "$ref": "#/$defs/edgeEnv"
+        },
+        "production": {
+          "$ref": "#/$defs/edgeEnv"
+        }
+      }
+    },
+    "edgeEnv": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hosts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "exact": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9.-]*$"
+              },
+              "description": "Exact hosts this unit serves."
+            },
+            "families": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["suffix"],
+                "properties": {
+                  "suffix": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9.-]*$"
+                  },
+                  "join": {
+                    "enum": [".", "-"],
+                    "description": "\".\" (default): `<label>.<suffix>`; \"-\": the single-level `<label>-<suffix>`."
+                  }
+                }
+              },
+              "description": "Host families: one label joined to a suffix (the academy websites)."
+            },
+            "slug": {
+              "type": "boolean",
+              "description": "The `<slug>.<zone>` academy-host catch-all. One unit per environment."
+            },
+            "customDomains": {
+              "type": "boolean",
+              "description": "Academies' own domains (Cloudflare for SaaS). One unit per environment; the lookup stays at run time."
+            }
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edgeRoute"
+          },
+          "description": "The zone route patterns this unit's hosts use."
+        },
+        "redirects": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Permanent host to host redirects: `docs.academorix.com: help.academorix.com`."
+        },
+        "reserved": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*$"
+          },
+          "description": "Hosts nobody serves yet: the edge answers its branded 404."
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*$"
+          },
+          "description": "Hosts that stay out of the edge (the Encore gateway, downloads, assets, investors): declared by the unit that serves them."
+        },
+        "neverSwitched": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*$"
+          },
+          "description": "Hosts that never switch to the outage page, even if a request for one reaches the edge."
+        },
+        "except": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*:[a-z0-9*][a-z0-9.*-]*$"
+          },
+          "description": "Overlaps declared on purpose by the owner of the broader pattern: `<owner unit>:<host or pattern>` for every narrower claim of another unit that one of this unit's wildcard claims also covers."
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "action"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
+              },
+              "action": {
+                "enum": ["add", "strip"]
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Response headers the edge adds or strips, by name (no consumer yet)."
+        },
+        "cache": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "mode"],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "mode": {
+                "enum": ["bypass", "ttl"]
+              },
+              "ttl": {
+                "type": "integer"
+              }
+            }
+          },
+          "description": "Cache rules per path prefix (no consumer yet); never on an authenticated path."
+        }
+      }
+    },
+    "edgeRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "fallback", "state"],
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "pattern": "^[a-z0-9*][a-z0-9.*-]*/\\*$",
+          "description": "A zone route pattern, host plus `/*`."
+        },
+        "fallback": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "description": "Where the route goes when it is taken off the edge: `custom_domain` (no Worker; the unit's own Custom Domain answers) or the Worker's name."
+        },
+        "probe": {
+          "type": "string",
+          "description": "The host the post-move check requests; the pattern's host when it has no wildcard."
+        },
+        "expect": {
+          "enum": ["2xx-3xx", "404", "below-500"]
+        },
+        "zone": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+          "description": "The zone when it is not the edge's own."
+        },
+        "state": {
+          "enum": ["owned", "declared", "retired"],
+          "description": "owned: attached to the edge. declared: catalogued, not attached. retired: never to be owned again; kept so a stray attachment is handed back."
+        }
+      }
+    },
     "account": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",

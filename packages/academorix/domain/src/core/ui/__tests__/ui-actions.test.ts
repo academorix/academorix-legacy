@@ -12,6 +12,8 @@ import {
   UI_ROUTE_IDS,
   UI_ROUTES,
   UI_SHEET_KINDS,
+  uiRouteCounts,
+  uiRouteIdsFor,
 } from "../ui-routes";
 
 describe("UI action catalogue (ADR 0037)", () => {
@@ -128,6 +130,19 @@ describe("UI action catalogue (ADR 0037)", () => {
 describe("route and drawer registry: every id has a target in each app it names", () => {
   it("drawer kinds are the record types plus the named sheets", () => {
     expect([...UI_DRAWER_KINDS].sort()).toEqual([...RECORD_TYPE_KEYS, ...UI_SHEET_KINDS].sort());
+  });
+
+  it("the route counts are derived: each app's list is the ids that name it, and none is unplaced", () => {
+    const counts = uiRouteCounts();
+    expect(counts.total).toBe(UI_ROUTE_IDS.length);
+    for (const app of ["console", "mobile"] as const) {
+      const ids = uiRouteIdsFor(app);
+      expect(counts[app]).toBe(ids.length);
+      expect(ids).toEqual(UI_ROUTE_IDS.filter((id) => UI_ROUTES[id].apps.some((a) => a === app)));
+    }
+    // A place on both apps is counted in both, so the apps' counts may add up to more than the total.
+    expect(counts.console + counts.mobile).toBeGreaterThanOrEqual(counts.total);
+    for (const id of UI_ROUTE_IDS) expect(UI_ROUTES[id].apps.length).toBeGreaterThan(0);
   });
 
   // Each app checks its own map against these ids: apps/academorix/console/scripts/__tests__/ui-tools.test.mjs and

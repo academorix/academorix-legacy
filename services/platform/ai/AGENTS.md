@@ -103,6 +103,13 @@
   by the hourly `ai-video-reservation-expiry` cron. `ai.video.allowance` off = a
   reserve writes nothing (`metered: false`). Alerts per pool (`alertPool`); `GET /ai/allowances`
   is the two meters for owners / admins.
+  Carve (ACA-2797): the ledger moves to services/vision/video-allowance (`video_usage`; the pure
+  `video-pool.function.ts` already lives there, re-exported here for one release) behind
+  `carve.ai_video_usage.enabled` (global, off everywhere). On: `reserveVideo` / `settleVideo` /
+  `releaseVideo` / `aiVideoFootageOperator` forward there with a deprecation log, `videoMonth`
+  reads there, `exportVideoUsage` hands each academy's rows over once (stamps `carved_at`,
+  migration 16) and the hourly expiry here skips handed-over rows. `ai_video_usage` is dropped in
+  the follow-up release.
 - Attachments (ACA-1513, `attachments` on a step frame): file ids only, at most five
   (`parseStepAttachments`). For every step the engine asks files (`assistantAttachmentUrls`, as the
   caller) for a two-minute signed URL per file, which re-checks every rule, and adds the files to

@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 import { useId, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { SummaryTable } from "@/components/kit-console/summary-table";
+import { SummaryTable } from "@academorix/console-kit";
 import type { SurfaceExport } from "@/components/export-menu/export-menu";
 import { FigureMenu } from "@/components/figure-menu/figure-menu";
 import { useI18n } from "@/components/i18n/i18n";

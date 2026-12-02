@@ -575,7 +575,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "security",
   ),
-  // ACA-2776: a guardian helped a minor back into their own login (services/academy/people/
+  // ACA-2776: a guardian helped a minor back into their own login (services/academorix/people/
   // own-login-help.ts): sessions ended, passkeys removed, a new sign-in invite. Ids and counts only.
   "athlete_login.helped": a(
     "Guardian helped an athlete back into their own login",
@@ -1377,6 +1377,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // org-sso-sign-in.ts, tenancy org-break-glass.ts): one line per academy, actor and organization ids only
   "organization.break_glass_sign_in": a(
     "Break-glass sign-in to the organization",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  // an academy owner's break-glass passkey entry to the academy (identity realm-entry.ts): one line
+  // per session and academy, the actor's user id only (ACA-3014)
+  "academy.break_glass_entry": a(
+    "Break-glass entry to the academy",
     "access",
     "user",
     "transition",
@@ -2887,6 +2896,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "communication",
     "community_post",
     "delete",
+    "safeguarding",
+  ),
+  "community_post.pinned": a(
+    "Community post pinned on its space",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_post.unpinned": a(
+    "Community post unpinned",
+    "communication",
+    "community_post",
+    "transition",
     "safeguarding",
   ),
   "community_post.held": a(

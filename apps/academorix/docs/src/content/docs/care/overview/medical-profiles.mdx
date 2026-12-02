@@ -1,0 +1,59 @@
+---
+title: Keep an athlete's medical profile
+description: Medical staff record immunisations, an emergency plan and clinical notes on an athlete's medical profile.
+product: care
+section: overview
+status: medicalRecords
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/care/medical-view.tsx"
+  - "services/care/medical/README.md"
+  - "services/care/medical/src/modules/medical/actions/api.action.ts"
+permission: medical.profile.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["medical"]} />
+
+A medical profile holds what medical staff need beyond the family's medical card: immunisations, an
+emergency plan and clinical notes. Only staff with the restricted medical permission open it.
+Owners and admins don't get it automatically. Your academy may use other words.
+
+## Open a profile
+
+1. Open **Health & safeguarding → Medical & clearances**.
+2. Use **Search athletes**, or filter by status, to find the athlete.
+3. Choose **Medical profile**.
+
+Opening a profile is recorded in the athlete's access log, and the family can see that staff read
+it. **Needs attention** lists what is due, such as a clearance that ends soon.
+
+## Edit a profile
+
+1. In the profile, choose **Edit medical profile**.
+2. Under **Immunisations**, write one per line: the name, the day it was given and when the next
+   one is due.
+3. Fill in the **Emergency plan**: a short summary, the **Steps (one per line)** and the
+   **Hospital**.
+4. Add any clinical notes. Only medical staff can read them.
+5. Choose **Save**.
+
+Allergies, conditions, medication and emergency contacts stay on the family's medical card. The
+family keeps it up to date in the app.
+
+## Who sees what
+
+- Guardians and an adult athlete see the profile, without the clinical notes.
+- A coach on duty sees the card and the emergency plan, from 30 minutes before a session with the
+  athlete to 30 minutes after it.
+- Coaches see conditions and medication only when the guardian agreed to medical sharing.
+- Everyone else with access sees a status word only: available, injured or cleared.
+
+## Related
+
+- [Record an injury and clear an athlete](/care/incidents/injuries-and-clearances)
+- [What staff can and can't see](/care/overview/who-can-see-what)
+- [Keep your child's medical card up to date](/app/family/medical-card)

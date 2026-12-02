@@ -4,8 +4,7 @@
  * gives back exactly the list that went in, whatever characters a stored tag holds.
  */
 import { describe, expect, it } from "vitest";
-
-import { pgArrayLiteral } from "../modules/feed/services/pg-array-literal";
+import { pgArrayLiteral } from "@academorix/db";
 
 /**
  * Read a one-dimensional Postgres text[] literal the way Postgres's array input does: `{}` is

@@ -13,6 +13,7 @@ import {
   overrideRefusal,
   type AppEnv,
 } from "@academorix/api";
+import type { config } from "~encore/clients";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -28,9 +29,12 @@ import {
   moduleVerdict,
   readFlag,
   whenUnknownOf,
+  storeAnswer as storeReadResult,
+  type CapabilityFlagAnswer,
+  type FlagAnswer,
   type FlagReadResult,
   type FlagUnreadableSink,
-  type KillSwitch,
+  type ModuleFlagAnswer,
 } from "../flag-answer";
 
 /*
@@ -371,8 +375,13 @@ describe("readFlag", () => {
       source: "store",
     });
     expect(
-      await readFlag(async () => ({ on: true, source: "store", killSwitch: "engaged" })),
-    ).toEqual({ ok: true, on: true, source: "store", killSwitch: "engaged" });
+      await readFlag(async () => ({
+        on: true,
+        source: "store",
+        killSwitch: "engaged",
+        academyOff: false,
+      })),
+    ).toEqual({ ok: true, on: true, source: "store", killSwitch: "engaged", academyOff: false });
     const down = new ConfigDown();
     expect(
       await readFlag(async () => {
@@ -655,11 +664,13 @@ function storeAnswer(
   key: string,
   layers: Layers,
   env: AppEnv = "development",
-): () => Promise<{ on: boolean; source: "store"; killSwitch: KillSwitch }> {
+): () => Promise<ModuleFlagAnswer> {
   const values = layerFlags(FLAG_CATALOGUE, env, layers);
   const on = Object.entries(values).find(([k]) => k === key)?.[1] === true;
   const killSwitch = killSwitchOf(layers.global ?? {}, key);
-  return async () => ({ on, source: "store", killSwitch });
+  // The academy layer's stored OFF, as config's moduleFlag reads it (ACA-2909: always answered).
+  const academyOff = layers.tenant !== undefined && layers.tenant[key] === false;
+  return async () => ({ on, source: "store", killSwitch, academyOff });
 }
 
 const NO_LAYERS: Layers = { global: {}, tenant: {}, user: {} };
@@ -842,6 +853,74 @@ describe("moduleDecision: why the gate answered", () => {
       ok: true,
       on: true,
       source: "store",
+    });
+  });
+});
+
+/*
+ * ACA-2909: `academyOff` is required in a module flag answer. The answer types are written out
+ * (they reach config's Encore response); the type checks below fail the typecheck, not the run,
+ * when the field turns optional again, and the run checks prove every module answer reaches the
+ * gate with the field set.
+ */
+describe("the module flag answer carries academyOff (ACA-2909)", () => {
+  it("config's moduleFlag response is a ModuleFlagAnswer, field for field", () => {
+    type Answered = Awaited<ReturnType<typeof config.moduleFlag>>;
+    const same: [Answered] extends [ModuleFlagAnswer]
+      ? [ModuleFlagAnswer] extends [Answered]
+        ? true
+        : never
+      : never = true;
+    expect(same).toBe(true);
+  });
+
+  it("a module answer without academyOff, or a capability answer with it, does not type", () => {
+    // @ts-expect-error academyOff is required on a module answer
+    const missing: ModuleFlagAnswer = { on: true, source: "store", killSwitch: "clear" };
+    const capability: CapabilityFlagAnswer = {
+      on: true,
+      source: "store",
+      // @ts-expect-error a capability has no academy-off reason
+      academyOff: false,
+    };
+    // @ts-expect-error a module answer cannot pass for a capability answer by dropping a field
+    const dropped: FlagAnswer = { on: true, source: "store", killSwitch: "clear" };
+    expect([missing, capability, dropped]).toHaveLength(3);
+  });
+
+  it("storeAnswer keeps academyOff true and false, so the gate sees it on every module read", () => {
+    const base = { on: false, source: "store", killSwitch: "clear" } as const;
+    expect(storeReadResult({ ...base, academyOff: true })).toEqual({
+      ok: true,
+      ...base,
+      academyOff: true,
+    });
+    expect(storeReadResult({ ...base, academyOff: false })).toEqual({
+      ok: true,
+      ...base,
+      academyOff: false,
+    });
+  });
+
+  it("an answer that arrives without academyOff still never reads as academy off", () => {
+    // A stale config (a roll in progress) can answer without the field; the gate fails safe.
+    const stale = {
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    } as unknown as ModuleFlagAnswer;
+    const read = storeReadResult(stale);
+    expect(moduleDecision("messages", TENANT, read, ctx())).toEqual({ on: false, reason: "store" });
+  });
+
+  it("a stored OFF read through readFlag is the reason academy_off", async () => {
+    const read = await readFlag(
+      storeAnswer("messages", { ...NO_LAYERS, tenant: { messages: false } }),
+    );
+    expect(read).toMatchObject({ ok: true, on: false, academyOff: true });
+    expect(moduleDecision("messages", TENANT, read, ctx())).toEqual({
+      on: false,
+      reason: "academy_off",
     });
   });
 });

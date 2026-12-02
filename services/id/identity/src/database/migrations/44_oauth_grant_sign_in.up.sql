@@ -1,4 +1,4 @@
--- ACA-2715: SSO-aware outside-assistant connections and step-up (services/id/identity/src/modules/identity/actions/oauth).
+-- ACA-2715: SSO-aware outside-assistant connections and step-up (services/platform/identity/oauth).
 -- Each grant keeps how the consenting session was made (`signed_in_with`, a SignInMethod word:
 -- `sso`, `passkey`, `uae_pass`, `password` ...) and when that session last proved the factor the
 -- consent relied on (`step_up_at`). Every use of the grant judges both again against the academy's

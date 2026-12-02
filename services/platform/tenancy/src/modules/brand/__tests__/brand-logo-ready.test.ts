@@ -3,10 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { files, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import {
-  brandAssets,
-  careFiles,
-} from "../../../../../files/src/modules/files/services/bucket.service";
+import { brandAssets, careFiles } from "../../../../../files/src/infra/buckets";
 import { FileRow } from "../../../../../files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../files/src/database/orm";
 import {

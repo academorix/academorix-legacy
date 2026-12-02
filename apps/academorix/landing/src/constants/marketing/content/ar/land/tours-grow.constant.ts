@@ -600,28 +600,29 @@ export const STRINGS: Record<string, string> = {
 
   "500 minutes stored, 10,000 delivered": "500 دقيقة مخزنة و10,000 مُسلَّمة",
 
-  "1,000 stored, 20,000 delivered": "1,000 مخزنة و20,000 مُسلَّمة",
+  "{{plan:enterprise.stream_stored}} stored, {{plan:enterprise.stream_delivered}} delivered":
+    "{{plan:enterprise.stream_stored}} مخزنة و{{plan:enterprise.stream_delivered}} مُسلَّمة",
   "E-signatures": "التوقيعات الإلكترونية",
   "500 envelopes a month": "500 مظروف شهرياً",
   "Run the people and the money": "أدر الموظفين والمال",
   "Pay runs, payslips and the WPS file": "رواتب وقسائم رواتب وملف WPS",
 
-  "5 employees, then {{price:addon.payroll.pro.unit}} each":
-    "5 موظفين، ثم {{price:addon.payroll.pro.unit}} لكل موظف إضافي",
-  "5 employees, then {{price:addon.payroll.starter.unit}} each":
-    "5 موظفين، ثم {{price:addon.payroll.starter.unit}} لكل موظف إضافي",
+  "{{plan:addon.payroll.pro.included}} employees, then {{price:addon.payroll.pro.unit}} each":
+    "{{plan:addon.payroll.pro.included}} موظفين، ثم {{price:addon.payroll.pro.unit}} لكل موظف إضافي",
+  "{{plan:addon.payroll.starter.included}} employees, then {{price:addon.payroll.starter.unit}} each":
+    "{{plan:addon.payroll.starter.included}} موظفين، ثم {{price:addon.payroll.starter.unit}} لكل موظف إضافي",
 
-  "25, then {{price:addon.payroll.business.unit}} each":
-    "25، ثم {{price:addon.payroll.business.unit}} لكل إضافي",
-  "100, then {{price:addon.payroll.enterprise.unit}} each":
-    "100، ثم {{price:addon.payroll.enterprise.unit}} لكل إضافي",
+  "{{plan:addon.payroll.business.included}}, then {{price:addon.payroll.business.unit}} each":
+    "{{plan:addon.payroll.business.included}}، ثم {{price:addon.payroll.business.unit}} لكل إضافي",
+  "{{plan:addon.payroll.enterprise.included}}, then {{price:addon.payroll.enterprise.unit}} each":
+    "{{plan:addon.payroll.enterprise.included}}، ثم {{price:addon.payroll.enterprise.unit}} لكل إضافي",
   "Live on Business and Enterprise. Coming on Starter and Pro":
     "مباشر في خطتي الأعمال والمؤسسات. قريباً في البداية والاحترافية",
   "Extra branch": "فرع إضافي",
   "Extra academy": "أكاديمية إضافية",
 
   "By contract": "بحسب العقد",
-  "5 included": "5 مشمولة",
+  "{{plan:enterprise.academies}} included": "{{plan:enterprise.academies}} مشمولة",
   "Extra staff login": "حساب دخول إضافي لموظف",
 
   "On the pitch": "في الملعب",
@@ -630,15 +631,16 @@ export const STRINGS: Record<string, string> = {
 
   "a connected athlete": "لكل لاعب مرتبط",
 
-  "100 included": "100 مشمولة",
+  "{{plan:addon.wearables.enterprise.included}} included":
+    "{{plan:addon.wearables.enterprise.included}} مشمولة",
   "then {{price:addon.wearables.enterprise.unit}}": "ثم {{price:addon.wearables.enterprise.unit}}",
   "Match video review, in beta": "مراجعة فيديو المباريات، تجريبي",
-  "2 hours": "ساعتان",
+  "{{plan:starter.video_hours}} hours": "{{plan:starter.video_hours}} ساعات",
   "then {{price:meter.video.footage_minutes}} an hour":
     "ثم {{price:meter.video.footage_minutes}} للساعة",
-  "4 hours": "4 ساعات",
-  "8 hours": "8 ساعات",
-  "24 hours": "24 ساعة",
+  "{{plan:pro.video_hours}} hours": "{{plan:pro.video_hours}} ساعات",
+  "{{plan:business.video_hours}} hours": "{{plan:business.video_hours}} ساعات",
+  "{{plan:enterprise.video_hours}} hours": "{{plan:enterprise.video_hours}} ساعة",
   "Showcase studio": "استوديو العرض",
   "Cuts and collages from match video": "مقاطع وكولاجات من فيديو المباريات",
   "Price shown at checkout": "السعر يظهر عند الدفع",
@@ -649,7 +651,8 @@ export const STRINGS: Record<string, string> = {
 
   "light (10 hours)": "خفيف (10 ساعات)",
 
-  "12 month minimum term": "مدة دنيا 12 شهراً",
+  "{{plan:enterprise.term_months}} month minimum term":
+    "مدة دنيا {{plan:enterprise.term_months}} شهراً",
   "Coming outside Enterprise": "قريباً خارج خطة المؤسسات",
   "Identity checks": "فحص الهوية",
   "Optional, for adults. Checks a safeguarding rule requires are free":
@@ -661,8 +664,8 @@ export const STRINGS: Record<string, string> = {
 
   "For developers and growth": "للمطورين والنمو",
   "API keys and a requests meter": "مفاتيح API وعدّاد للطلبات",
-  "100,000 requests": "100,000 طلب",
-  "1,000,000 requests": "1,000,000 طلب",
+  "{{plan:business.api_requests}} requests": "{{plan:business.api_requests}} طلب",
+  "{{plan:enterprise.api_requests}} requests": "{{plan:enterprise.api_requests}} طلب",
   "Live where included": "مباشر حيث هو مشمول",
   "Ads connector": "موصّل الإعلانات",
   "Accounts, hashed audiences, lead forms": "حسابات وجماهير مشفّرة ونماذج عملاء محتملين",
@@ -727,8 +730,8 @@ export const STRINGS: Record<string, string> = {
   [`Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps ${DL_EN.outside}`]: `مزودو المحاسبة: يعالج Xero وQuickBooks البيانات في الولايات المتحدة ويحتاجان أولاً إلى سماح من المالك؛ وطلب موظف لـ QuickBooks بانتظار المالك، مع المفتاح الذي يسمح بتطبيقات ${DL_AR.outside}`,
   "For developers": "للمطورين",
   "Your own tools can listen, and ask": "يمكن لأدواتك أن تستمع، وتسأل",
-  "Webhooks are live. The developer API is included from Business, with 100,000 requests, and 1,000,000 on Enterprise.":
-    "الـ webhooks تعمل. وواجهة المطورين مشمولة من خطة الأعمال بـ 100,000 طلب، و1,000,000 في خطة المؤسسات.",
+  "Webhooks are live. The developer API is included from Business, with {{plan:business.api_requests}} requests, and {{plan:enterprise.api_requests}} on Enterprise.":
+    "الـ webhooks تعمل. وواجهة المطورين مشمولة من خطة الأعمال بـ {{plan:business.api_requests}} طلب، و{{plan:enterprise.api_requests}} في خطة المؤسسات.",
   "Signed outbound webhooks": "webhooks صادرة وموقّعة",
   "Events on your academy's records go to your endpoint, signed, with retries and a delivery log you can read. Pause an endpoint any time.":
     "تصل أحداث سجلات أكاديميتك إلى نقطتك النهائية موقّعة، مع إعادة محاولة وسجل تسليم تستطيع قراءته. أوقف أي نقطة في أي وقت.",
@@ -739,8 +742,8 @@ export const STRINGS: Record<string, string> = {
   "Create keys in Developer, see the requests meter against your plan, and get 14 days' notice before a key stops.":
     "أنشئ المفاتيح في المطورين، وراقب عدّاد الطلبات مقابل خطتك، وستصلك مهلة 14 يوماً قبل أن يتوقف أي مفتاح.",
   "Keys by name, with an expiry and who made them": "مفاتيح بأسماء، مع تاريخ انتهاء ومن أنشأها",
-  "A requests meter: 100,000 on Business, 1,000,000 on Enterprise":
-    "عدّاد طلبات: 100,000 في الأعمال، و1,000,000 في المؤسسات",
+  "A requests meter: {{plan:business.api_requests}} on Business, {{plan:enterprise.api_requests}} on Enterprise":
+    "عدّاد طلبات: {{plan:business.api_requests}} في الأعمال، و{{plan:enterprise.api_requests}} في المؤسسات",
   "Private apps your academy built, with their own approval screen":
     "تطبيقات خاصة بنتها أكاديميتك، بشاشة موافقة خاصة بها",
   "Tenant and scope come from the session, never from a request":
@@ -912,7 +915,7 @@ export const STRINGS: Record<string, string> = {
     "يُدعى الموظفون بحسب الدور ويرون بداية مصممة لعملهم",
   "Your crest and colours, free on every plan": "شعارك وألوانك، مجاناً في كل الخطط",
   "Codes for coaches and families to join the app": "رموز ينضم بها المدربون والأسر إلى التطبيق",
-  "Pricing and the 15-day trial": "الأسعار والتجربة لمدة 15 يوماً",
+  "Pricing and the {{plan:trial.days}}-day trial": "الأسعار والتجربة لمدة {{plan:trial.days}} يوماً",
   "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done":
     "اختر كيف تبدأ: استورد بياناتك أو ابدأ ببيانات نموذجية أو ابدأ فارغاً؛ وبطاقة الإعداد في الرئيسية وقد اكتملت خطوتان من 6",
   "Import step 2 of 5: six columns of the athletes workbook, each with its sample, our field and Matched, Check or Left out, a day-first or month-first question, and Back or Check the rows":
@@ -1041,7 +1044,8 @@ export const STRINGS: Record<string, string> = {
   "Import, leads, registration and households": "الاستيراد والعملاء المحتملون والتسجيل والأسر",
   "Your crest, colours and look, free on every plan": "شعارك وألوانك ومظهرك، مجاناً في كل الخطط",
   "Copy the set-up to a second site": "انسخ الإعداد إلى موقع ثانٍ",
-  "Plans, add-ons and the 15-day trial": "الخطط والإضافات والتجربة لمدة 15 يوماً",
+  "Plans, add-ons and the {{plan:trial.days}}-day trial":
+    "الخطط والإضافات والتجربة لمدة {{plan:trial.days}} يوماً",
   "Import fixes, and the Assistant everywhere": "إصلاحات الاستيراد، والمساعد في كل مكان",
   "Start with the file you already have": "ابدأ بالملف الذي لديك",
   "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or from the coach at training.":

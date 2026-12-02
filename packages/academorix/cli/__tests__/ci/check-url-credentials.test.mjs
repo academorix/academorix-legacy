@@ -368,10 +368,11 @@ test("a ruling's reason, a capability route and a dated removal (CTO rulings, 1 
 test("the repository's allow-list carries the CTO's rulings (1 Dec 2026)", () => {
   const entries = readAllowList(allowPath);
   const of = (file, name) => entries.find((e) => e.file === file && e.name === name);
-  // Row 14 is open, with the reason the CTO gave.
+  // Row 14 moved to the fragment (ACA-2989); the older query read ends 30 days after the app release.
   const row14 = of("apps/academorix/mobile/src/app/support/enter.tsx", "token");
-  assert.equal(row14.class, "open");
-  assert.match(row14.reason, /built outside this repo; to move/);
+  assert.equal(row14.class, "legacy");
+  assert.equal(row14.removeAfter, REMOVE_AFTER_PENDING);
+  assert.match(row14.reason, /moved in ACA-2989/);
   // F12: the Better Auth query token ends 30 days after the app release.
   for (const file of [
     "services/id/identity/src/modules/identity/actions/password-policy.action.ts",

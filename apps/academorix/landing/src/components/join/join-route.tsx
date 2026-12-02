@@ -22,6 +22,7 @@
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { normalizeReferralCode } from "@academorix/domain";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { PlainShell } from "@/src/components/land/shell/plain-shell";
 import { FlowHero, FlowLabel } from "@/src/components/land/sections/flows/flow-hero";
@@ -32,9 +33,15 @@ import {
   DEFAULT_LOCALE,
   copyLocale,
   isLocale,
+  localePath,
   type CopyLocale,
   type Locale,
 } from "@/src/functions/i18n/locale.function";
+import {
+  FRAGMENT_JOIN_TOKEN,
+  fragmentLocation,
+  websiteLinksInFragment,
+} from "@/src/functions/fragment-links.function";
 import { getSiteSettings } from "@/src/constants/marketing/content";
 
 interface JoinLabels {
@@ -210,6 +217,16 @@ export function joinRoute(kind: OpenInAppKind = "join") {
       const fragmentForm = kind === "join" && !rawToken;
       const rawRef = kind === "join" ? (await searchParams)?.ref : undefined;
       const ref = normalizeReferralCode(typeof rawRef === "string" ? rawRef : null);
+      // ACA-2990 (F20): with the switch on (OFF in production), an older `/join/<token>` link gets ONE
+      // redirect to `/join#token=…`; the page then takes the fragment out of the address bar (JoinOpen).
+      // A friend's referral code is not a credential and stays a query value. Nothing logs the token.
+      if (
+        kind === "join" &&
+        token &&
+        FRAGMENT_JOIN_TOKEN.test(token) &&
+        websiteLinksInFragment(process.env.NEXT_PUBLIC_LINKS_IN_FRAGMENT)
+      )
+        redirect(fragmentLocation(localePath("/join", locale), token, ref ? { ref } : {}));
       const copy = copyLocale(locale);
       const labels = ref ? { ...byLocale[copy], ...REFERRAL[copy] } : byLocale[copy];
       const settings = await getSiteSettings(locale);

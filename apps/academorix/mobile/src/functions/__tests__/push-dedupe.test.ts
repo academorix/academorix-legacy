@@ -11,7 +11,7 @@ import {
   pruneLedger,
   reconcileTray,
   rememberDelivery,
-} from "../push-dedupe";
+} from "../push-dedupe.function";
 
 const T0 = 1_800_000_000_000;
 

@@ -1,12 +1,14 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { isVersion } from "@academorix/api";
+import { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "@academorix/iam";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { commerce, iam, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
+import { can, scopeWithinGrants } from "#lib/authz";
 import { clientIpFrom, RATE_LIMITED } from "#lib/rate-limit";
 import { hintCounters } from "../../../infra/cache";
 import {
@@ -17,6 +19,11 @@ import {
   type MemberSources,
 } from "../../bootstrap/services/compose.service";
 import { etagOf, notModified } from "../../bootstrap/functions/etag.function";
+import {
+  CONTRIBUTION_REGISTRY,
+  CONTRIBUTION_REGISTRY_HASH,
+} from "../../bootstrap/generated/contributions.registry";
+import { visibleContributions } from "../../bootstrap/services/contributions.service";
 import {
   BOOTSTRAP_RULE,
   hintAllowed,
@@ -42,6 +49,11 @@ import {
  *   GET /me/config
  *       Signed in. The active academy comes from AuthData only. `Cache-Control: private,
  *       no-store`.
+ *
+ *       ADR 0084 section 5 (ACA-2961): an optional `scope=<path>` (the shell's active scope, already
+ *       resolved through `resolveActiveScope`) is honoured only inside the caller's grants
+ *       (`scopeWithinGrants`); anything else answers for the whole academy. It only narrows the
+ *       visible contribution ids; the shell refetches on every tenant and scope switch.
  *
  * Both are `api.raw` so the response can be exactly a 304 with an empty body when
  * `If-None-Match` names the current ETag (Requirement 5.2). The wire types are
@@ -100,12 +112,17 @@ export const bootstrapSources: BootstrapSources = {
   owners: hintOwners,
 };
 
+const PERMISSION_KEYS: ReadonlySet<string> = new Set<string>(ACADEMORIX_PERMISSIONS.keys);
+const isPermissionKey = (p: string): p is AcademorixPermission => PERMISSION_KEYS.has(p);
+
 /**
  * The owners for one caller. The caller's AuthData is passed on explicitly (it is also what
  * Encore would propagate from the request), so tenancy and commerce see the same tenant.
  */
-export function memberSources(auth: AuthData): MemberSources {
+export function memberSources(auth: AuthData, requestedScope: string | null = null): MemberSources {
   const opts = { authData: auth };
+  // ADR 0084 section 5: a scope outside the caller's grants is never honoured.
+  const scope = scopeWithinGrants(auth, requestedScope);
   return {
     flags: (who) => effectiveFlags(who),
     academyProfile: async (tenantId) => (await tenancy.academyProfile({ tenantId })).academy,
@@ -122,6 +139,14 @@ export function memberSources(auth: AuthData): MemberSources {
     paymentConfig: () => commerce.paymentConfig(opts),
     appearance: async () => (await identity.myAppearance(opts)).appearance,
     publishableKey: configuredPublishableKey,
+    contributions: (input) =>
+      visibleContributions({
+        ...input,
+        registry: CONTRIBUTION_REGISTRY,
+        registryHash: CONTRIBUTION_REGISTRY_HASH,
+        scope,
+        holds: (permission, at) => isPermissionKey(permission) && can(auth, permission, at),
+      }),
   };
 }
 
@@ -219,6 +244,8 @@ export const myConfig = api.raw(
       write(res, { status: 401, headers: {}, body: errorBody("unauthenticated", "sign in first") });
       return;
     }
-    write(res, await serveMember(a, req.headers["if-none-match"]));
+    const url = new URL(req.url ?? "/", "http://config.local");
+    const scope = url.searchParams.get("scope");
+    write(res, await serveMember(a, req.headers["if-none-match"], memberSources(a, scope)));
   },
 );

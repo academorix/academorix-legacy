@@ -224,7 +224,7 @@ How the generated parts work is in "The generated parts" at the end of this sect
 | `submitSecondFactor({ state, code })` | `POST /oversight/sign-in/second-factor` | - | public | no, no `Idempotency-Key` | 200; session none; body `state`, `code`; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | **Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `failed_precondition` (400) reason `state_expired` for a state that is unknown or ran out |
 | `getInvitation({ token })` | `POST /public/authority/invitations/lookup` | A | public | no, no `Idempotency-Key` | 200; session none; body `token`; `X-Oversight-Request`; service identity | the authority, the role, the **domain** of the invited address and when it ends, with the state `open`, `expired`, `used` or `unknown` (a token nobody made is a state, never a 404); names nobody |
 | `acceptInvitation({ token })` | `POST /authority/invitations/accept` | - | public | yes | 200; session none; body `token`; `X-Oversight-Request`, `Idempotency-Key`; service identity | needs the invited person's account on the sign-in host, not an authority session; idempotent; answers the first `AuthStep` of signing in with it (`redirect`, `code`), or `invitation_expired` / `invitation_used` |
-| `requestNewInvitation({ token })` | `POST /oversight/invitations/:token/request-new` | - | public | yes | 200; session none; `X-Oversight-Request`, `Idempotency-Key`; service identity; provider side (not mapped by the HTTP adapter) | asks the inviter for a new link to an expired invitation; answers when; `failed_precondition` (400) reasons `invitation_open`, `invitation_used`, `already_requested` |
+| `requestNewInvitation({ token })` | `POST /oversight/invitations/request-new` | - | public | yes | 200; session none; body `token`; `X-Oversight-Request`, `Idempotency-Key`; service identity; provider side (not mapped by the HTTP adapter) | asks the inviter for a new link to an expired invitation; answers when; `failed_precondition` (400) reasons `invitation_open`, `invitation_used`, `already_requested` |
 | `beginPasskeyRegistration()` | `POST /oversight/me/passkeys/begin` | - | signed-in official | no, no `Idempotency-Key`, step-up `security_setting` | 200; session official; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | WebAuthn creation options and a `state`; asks for a step-up (`security_setting`) |
 | `finishPasskeyRegistration({ state, credential, name? })` | `POST /oversight/me/passkeys` | - | signed-in official | yes | 201; session official; body `state`, `credential`, `name`; `X-Oversight-Request`, `Idempotency-Key`; service identity; provider side (not mapped by the HTTP adapter) | saves the passkey (`name` 1 to 40 characters); one audit line; reasons `state_expired`, `passkey_exists`, `passkey_limit` (10) |
 | `listMyPasskeys()` | `GET /oversight/me/passkeys` | B | signed-in official | no | 200; session official; service identity; provider side (not mapped by the HTTP adapter) | id, name, created, last used; never the public key |
@@ -2712,11 +2712,16 @@ so the session read is where the step-up sheet opens; the API's context call str
 
 ### 11.2 Assumed, missing or open
 
-- **The sign-in host's invitation page.** The Worker's `/auth/invitation?token=` sends the invited person to
-  `<auth host>/authority-invitation?token=&return=<host>`. That page does not exist (apps/academorix/console has none): it
-  must sign the person in or up on the sign-in host, add a passkey, `POST /authority/invitations/accept`, then
-  send the browser to `https://<return>/auth/start`. Until it exists the invitation page's Continue ends on a
-  404 there. The three non-open states (`expired`, `used`, `unknown`) need nothing from it.
+- **The sign-in host's invitation page** (built, ACA-2998 F22; `apps/academorix/console/src/routes/authority-invite.tsx`).
+  The emailed link is `<auth host>/authority-invite#token=` and the Worker's `/auth/invitation` form post
+  answers one 303 to `<auth host>/authority-invitation?return=<host>#token=`; the token is always in the
+  fragment, taken out of the address at boot and sent in a request body. The page looks the invitation up
+  (`POST /public/authority/invitations/lookup`), sends a signed-out person through the normal sign-in and back, and
+  on Accept calls `POST /authority/invitations/accept`; it then sends the browser to `https://<return>/auth/start`
+  only when the server knows `<return>` as an authority's host. Still open: adding a passkey on that page (the
+  invited person adds one in Sign-in & security, and the authority host's own second-factor step asks for it),
+  and an invited person with no Academorix account signs up through the normal sign-in first. The three non-open
+  states (`expired`, `used`, `unknown`) need nothing from it.
 - **Step-up for a passkey-only official.** `POST /identity/me/step-up` takes a TOTP or backup code and needs an
   enrolled authenticator app (`identity_step_up_no_factor` otherwise). An official who signs in with a passkey
   and never enrolled one cannot satisfy `step_up_required` or `realm_second_factor_required` from this page: the

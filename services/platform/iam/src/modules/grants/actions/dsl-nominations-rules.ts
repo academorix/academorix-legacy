@@ -885,3 +885,45 @@ export function unheldConferred<P extends string>(
   for (const p of conferred) if (!giverHolds(p)) return p;
   return null;
 }
+
+// --- ACA-2926: where an owner who tried to give the lead role directly goes next ----------------
+
+/**
+ * The next step a refused give carries in the error details (`nextStep`) when the permission the
+ * giver does not hold is one only the safeguarding lead role confers: the console links to its
+ * "Name the safeguarding lead" action. The error code stays `iam_you_cannot_give`.
+ */
+export const NAME_LEAD_NEXT_STEP = "name_safeguarding_lead";
+
+/** What a no-escalation refusal says and where it points (written out, never a computed type). */
+export interface UnheldGiveRefusal {
+  /** The English message the error carries (the console shows its own catalogue copy per locale). */
+  readonly message: string;
+  /** `name_safeguarding_lead` when only the lead role confers the permission, else null. */
+  readonly nextStep: "name_safeguarding_lead" | null;
+}
+
+/**
+ * The words for a refused give (`unheldConferred` answered a permission): when the permission is one
+ * only the `dsl` role confers (`rolesConferring` is exactly that role, decided by what the permission
+ * is and not by the role name the owner picked), the message points to "Name the safeguarding lead",
+ * the path that works (the owner names someone, they accept, Ops confirms in a one-owner academy).
+ * Otherwise the plain refusal. Words and the pointer only: the decision stays `unheldConferred`'s,
+ * and neither writes or sends anything.
+ *
+ * @param permission - The first permission the giver does not hold (`unheldConferred`'s answer).
+ * @param rolesConferring - Every role that confers `permission` (`academorixIam.rolesWith`).
+ * @returns The message and the next step, if any.
+ */
+export function unheldGiveRefusal(
+  permission: string,
+  rolesConferring: readonly string[],
+): UnheldGiveRefusal {
+  if (rolesConferring.length === 1 && rolesConferring[0] === DSL_ROLE)
+    return {
+      message:
+        'Only the safeguarding lead can give this access, and an owner doesn\'t hold it. Use "Name the safeguarding lead" instead: you name someone, they accept, and Academorix Ops confirms when the academy has one owner.',
+      nextStep: NAME_LEAD_NEXT_STEP,
+    };
+  return { message: `you can't give ${permission}`, nextStep: null };
+}

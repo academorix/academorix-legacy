@@ -12,7 +12,7 @@ import { edgeForwardHeaders } from "../edge-headers.function";
  * environment with the token in the BODY (ACA-2952 u5: never an API path, which request logs keep):
  * no credentials, nothing but the token leaves this server (the same API address rules as
  * `src/functions/share/resolve.function.ts`). Unknown, expired and stopped tokens, and a scoreboard the academy
- * switched off, all resolve to `null`. Never cached here: the page asks again every 20 seconds and
+ * switched off, all resolve to `null`. Never cached here: the page asks again about every 20 seconds and
  * a stopped link disappears at its next read.
  */
 export const SCOREBOARD_TOKEN = /^[\w-]{43}$/;

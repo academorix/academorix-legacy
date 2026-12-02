@@ -1,0 +1,35 @@
+{
+  "bindings": [
+    {
+      "app": "console",
+      "binding": "CONSOLE",
+      "worker": "academorix-console"
+    },
+    {
+      "app": "docs",
+      "binding": "DOCS",
+      "worker": "academorix-docs"
+    },
+    {
+      "app": "ops",
+      "binding": "OPS",
+      "worker": "academorix-operator"
+    },
+    {
+      "app": "web",
+      "binding": "WEB",
+      "worker": "academorix-web"
+    },
+    {
+      "app": "sites",
+      "binding": "SITES",
+      "worker": "academorix-sites"
+    },
+    {
+      "app": "pitch",
+      "binding": "PITCH",
+      "worker": "academorix-pitch"
+    }
+  ],
+  "env": "production"
+}

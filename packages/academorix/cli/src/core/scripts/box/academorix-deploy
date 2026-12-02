@@ -395,7 +395,7 @@ if $G cat-file -e "$SHA:packages/academorix/cli/src/config/ci/migration-guard.js
   GMODE=$($G cat-file blob "$SHA:packages/academorix/cli/src/config/ci/migration-guard.json" | jq -r 'if type == "object" and (.mode == "advisory" or .mode == "blocking") then .mode else "blocking" end' 2>/dev/null || echo blocking)
 else GMODE=advisory; fi
 if [ ! -r "$GUARD" ] || [ ! -r "${GUARD%/*}/migration-order-lib.mjs" ] || [ ! -x "$GUARD_ENV" ]; then
-  [ "$GMODE" = advisory ] || die "migration guard refused $SHA for $ENCORE_ENV: not installed ($GUARD + migration-order-lib.mjs + $GUARD_ENV; copies of ci/scripts and packages/academorix/cli/src/core/scripts/box) and the release is in blocking mode"
+  [ "$GMODE" = advisory ] || die "migration guard refused $SHA for $ENCORE_ENV: not installed ($GUARD + migration-order-lib.mjs + $GUARD_ENV; copies of packages/academorix/cli/src/core/scripts/ci and packages/academorix/cli/src/core/scripts/box) and the release is in blocking mode"
   log "MIGRATION GUARD WARNING (advisory): not installed ($GUARD + migration-order-lib.mjs + $GUARD_ENV); the roll goes on"
 else
   set +e

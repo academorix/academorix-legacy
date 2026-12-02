@@ -57,6 +57,10 @@ export const AUTH_PATHS: ReadonlySet<string> = new Set([
   "/sso/complete",
   // A chat linking to the Academorix Assistant (ACA-2718): the sign-in link in the chat lands here.
   "/link/chat",
+  // The Oversight invitation (ACA-2998 F22): the emailed link and the Oversight Worker's hand-off land
+  // on the sign-in host, where the invited person signs in and accepts.
+  "/authority-invite",
+  "/authority-invitation",
 ]);
 
 export interface Redirect {

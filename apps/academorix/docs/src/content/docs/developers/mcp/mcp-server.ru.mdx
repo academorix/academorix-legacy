@@ -1,0 +1,49 @@
+---
+title: "Сервер MCP"
+description: "Подключите Claude, ChatGPT, Cursor или любой клиент MCP к семейному аккаунту, чтобы простыми словами узнавать остатки и бронировать занятия."
+product: developers
+section: mcp
+status: none
+appliesTo: [app, console]
+updated: "2026-11-29"
+sources:
+  - "services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts"
+  - "services/academorix/assistant/src/modules/ai_consent/functions/mcp/protocol.ts"
+  - "services/academorix/assistant/src/modules/ai_consent/functions/mcp/legacy.ts"
+  - "packages/academorix/domain/src/core/site/ai-connector-scopes.ts"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<McpServer />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="server" />
+
+<Tabs items={["JSON"]}>
+<Tab value="JSON">
+
+```json
+{
+  "mcpServers": {
+    "academorix": {
+      "url": "https://api.academorix.com/assistant/mcp",
+      "headers": {
+        "X-Academorix-Connector": "$TOKEN"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+</ApiSample>
+<SectionFeedback section="mcp-server" />
+</ApiColumns>

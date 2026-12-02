@@ -19,10 +19,17 @@ import { Button, Chip, Dropdown, Label, SearchField } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { EmptyState, StatusChip, IconButton, PageHeader, PageShell } from "@academorix/console-kit";
+import {
+  EmptyState,
+  StatusChip,
+  IconButton,
+  PageHeader,
+  PageShell,
+  SummaryTable,
+  type SummaryColumn,
+} from "@academorix/console-kit";
 import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { Panel, QueryState } from "@/components/kit/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { MenuButton } from "@/components/menu-button/menu-button";

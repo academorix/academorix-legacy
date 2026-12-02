@@ -4,6 +4,7 @@ import { marketing, tenancy } from "~encore/clients";
 import { testSlug } from "#lib/testing";
 import { marksSourceInUse, siteMarksOf } from "../services/site-marks.service";
 import { NO_MARKS_SOURCE } from "#lib/site-marks-source";
+import type * as EnvConfig from "#lib/env-config";
 
 /*
  * The production guard of the demo verification marks (SI30), under a production environment: the write
@@ -12,7 +13,7 @@ import { NO_MARKS_SOURCE } from "#lib/site-marks-source";
  * other marks tests run under the test environment.
  */
 vi.mock("#lib/env-config", async (importOriginal) => {
-  const real = await importOriginal<typeof import("#lib/env-config")>();
+  const real = await importOriginal<typeof EnvConfig>();
   return { ...real, envConfig: () => ({ ...real.envConfig(), name: "production" as const }) };
 });
 

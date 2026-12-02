@@ -221,6 +221,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
@@ -248,6 +249,7 @@ describe("who may ask", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     const lina = A.person("Lina");
     const r = await fail(ask(A, lina, { shiftId: await shiftFor(A, lina), kind: "cover" }));

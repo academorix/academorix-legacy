@@ -8,7 +8,7 @@ import { BrandIllustration } from "@/src/components/site/spot-illustration";
 import { dropHeldToken, heldFragmentToken } from "@/src/functions/fragment-token";
 import { fill } from "@/src/constants/marketing/copy.constant";
 import type { ScoreboardLabels } from "@/src/functions/scoreboard/labels";
-import { LIVE_REFRESH_MS } from "@/src/functions/scoreboard/live-refresh";
+import { nextLiveRefreshMs } from "@/src/functions/scoreboard/live-refresh";
 
 /**
  * The live score of `/live#token=…` (L-C1; ACA-2952 u5: the token in the FRAGMENT). The server never
@@ -85,11 +85,11 @@ export function LiveScoreboard({
       }
       setAnswer({ kind: "view", view, at: new Date() });
       if (phaseOf(view.phase) === "full_time") return;
-      timer = setTimeout(tick, LIVE_REFRESH_MS);
+      timer = setTimeout(tick, nextLiveRefreshMs());
     };
     const tick = () => {
       if (document.visibilityState === "visible") void read();
-      else timer = setTimeout(tick, LIVE_REFRESH_MS);
+      else timer = setTimeout(tick, nextLiveRefreshMs());
     };
     void read();
     return () => {

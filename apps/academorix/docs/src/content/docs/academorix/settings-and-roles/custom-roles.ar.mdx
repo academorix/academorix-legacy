@@ -1,0 +1,48 @@
+---
+title: أنشئ دورًا مخصصًا
+description: ابنِ دورًا من مجموعات الصلاحيات حين لا تناسبك الأدوار الجاهزة، وغيّره لكل من يحمله.
+product: academorix
+section: settings-and-roles
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/settings/custom-roles-card.tsx"
+  - "apps/academorix/console/src/components/dashboard/settings/users-access-page.tsx"
+permission: iam.grants.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+يمنح الدور المخصص شخصًا مزيجًا من الصلاحيات لا توفّره الأدوار الجاهزة. تبنيه من مجموعات الصلاحيات، ثم
+تمنحه كأي دور آخر.
+
+## أنشئ دورًا
+
+1. افتح **الإعدادات** ثم **الأدوار والصلاحيات**.
+2. تحت **أدوار مخصصة**، اختر **إنشاء دور**.
+3. أدخل **اسم الدور** و**الغرض منه**.
+4. لكل مجال، اختر ما يستطيعه الدور: **بلا** أو **قراءة** أو **كامل**.
+5. اختر **حفظ الدور**.
+
+ثم امنح الدور للأشخاص عبر منحة. راجع
+[امنح الصلاحيات وغيّرها وأزلها](/academorix/settings-and-roles/give-access).
+
+## الحدود
+
+- لا يمنح الدور أكثر مما تملكه أنت.
+- لا يشمل الدور المخصص أبدًا صلاحيات الطب، أو حماية الطفل، أو كشف القيم في سجل التدقيق، أو الإشراف
+  على الرسائل، أو إدارة الصلاحيات نفسها.
+
+## غيّر دورًا أو احذفه
+
+- **تعديل**: تصل التغييرات إلى كل من يحمل الدور فورًا.
+- **حذف**: فقط حين لا يحمل الدور أحد. اسحبه منهم أولًا. ولا يمكن التراجع عن الحذف.
+
+## ذو صلة
+
+- [الأدوار وما يستطيعه كل دور](/academorix/settings-and-roles/roles)
+- [اعرف ما يستطيعه شخص](/academorix/settings-and-roles/explain-access)

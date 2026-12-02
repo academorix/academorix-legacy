@@ -26,6 +26,7 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | Brand, then this file, then spec 051, then component docs; look a component up before using it | [§1](#1-sources-of-truth-in-order) |
 | MUST | One component stack per surface (HeroUI / Pro on web, HeroUI Native / Native Pro on mobile, emails and PDFs from their packages) | [§2](#2-one-stack-per-surface) |
+| MUST | Help Centre articles: the help figure (a real capture at scale 1 on the stage), the Night code panel and light well, neutral method tags with DELETE alone in the danger tint, the "STEP n" eyebrow, reading progress in "On this page" | [Help centre visuals](#help-centre-visuals) |
 | MUST | The console never depends on `@stackra/*`: a Stackra component we want is copied one at a time into our own package with a `NOTICE` (ADR 0052 decision 3) and themed by our tokens; everything else is HeroUI v3 / HeroUI Pro | [§2](#base-components-copied-one-at-a-time-console-adr-0052-decision-3) |
 | MUST | Choose a component in order: platform primitive, (console) a base component already copied under ADR 0052, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
@@ -449,17 +450,36 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 
 ### Help centre visuals
 
-- **MUST** Every picture in the Help Centre (ACA-2351) sits in the ONE guide frame (`apps/academorix/docs/src/components/guide-frame/guide-frame.tsx`):
-  16:9, the 6 px surface corner, the illustration panel behind it, its content fitted inside and never cropped or
-  stretched (ACA-2290, ACA-2303). Three kinds: a plain picture (a section or a concept), a console frame (a browser,
-  for guides done in the console) and a phone frame (for guides done in the app); a short video adds a play disc.
-  Only the width changes: a 96 px search thumbnail, a card, a 176 px step, a 640 px article lead.
-- **MUST** Until a real capture exists the frame shows the guide's brand illustration; no word is drawn inside a picture
-  (the caption beside it carries the meaning, in the reader's language). A capture comes from the sample academy only,
-  never a real child, family or staff member, one per language and theme.
-- **MUST** Which picture, frame and video a guide shows, and the home's Popular and New lists, live in one data file
-  (`apps/academorix/docs/src/functions/guides.function.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
-  analytics), "New" leaves the list 60 days after its date.
+Help Centre style v2 (owner approved 29 Nov 2026; `STYLE-PROPOSAL.md` of the help v2 boards). These five
+rules replace the 26 Nov guide-frame rule for articles; the build is `apps/academorix/docs` (Fumadocs notebook layout,
+stock parts restyled through theme tokens and one help stylesheet, `src/styles/globals.css`).
+
+- **MUST Help figure.** Every picture in a help article is a real capture on the stage: the `surface` panel
+  with one `border` edge, 16 px corners and the faint dot grid, padded 24 px at the top and the inline start.
+  Inside it the fragment wears the calm frame (14 px corners, a hairline ring, soft stacked shadows) at scale
+  1, starts at its own first line and bleeds off the stage's bottom and inline-end edges, cut straight there.
+  Under it the caption: the three slanted bars, a bold line, then a muted line, in the reader's language. No
+  illustration or pictogram stands in for a capture, no browser bar (unless the address is the point), never a
+  picture of another product. Captures come from the screenshot pipeline (ACA-2688), one per language and
+  theme, from the sample academy only; a region crop is named in `apps/academorix/docs/src/constants/shots.catalogue.json`. The MDX
+  part is `<Figure>`; cards, search thumbnails and the 404 keep the 16:9 guide frame, and the Popular and New
+  lists stay in `apps/academorix/docs/src/functions/guides.function.ts` ("Popular" is an editor's list: the Help Centre keeps no analytics).
+- **MUST Code panel.** A developer page shows request and response in one Night panel, in both themes (in dark
+  it is the raised dark surface): a file-tab head (curl, JavaScript), a flat Copy with its icon, muted line
+  numbers, the method or command in `volt` bold, strings in a soft lime, comments muted italic, and "RESPONSE"
+  as a small tracked mono label over a hairline with the status chip (icon and word, "200 OK"). Inline code in
+  an article sits in a light well: `surface-secondary` inside the surface, Geist Mono 14 px, a flat Copy.
+- **MUST API method tag and endpoint bar.** A method tag is a mono tag with 4 px corners, neutral for every
+  method (the word carries the method); only DELETE takes the danger tint, because it destroys. Never a colour
+  per method, never lime (lime means chosen). The endpoint bar is one line on the surface: the method tag, the
+  path in mono, then "Needs" and the permission key at the inline end.
+- **MUST Numbered step.** A step opens with the eyebrow "STEP n" in `mark` (the accent in dark), Barlow
+  Condensed italic 800 capitals after the slanted tick, over an H3 and the step's text. No circles, no numbered
+  discs, no vertical rail. In Arabic the eyebrow follows the Arabic display rule (Changa, upright, no
+  capitals, Latin digits) and the tick mirrors.
+- **MUST Reading progress in "On this page".** The list is muted; the current heading is bold foreground with
+  no tint and no line. Under the list a 2 px track (filled in `mark`, the accent in dark) and "n % read", the
+  number in Latin digits. On a phone the list folds into one card with "n of m" and the same progress line.
 
 ### Help Centre Assistant (ACA-2732)
 
@@ -496,9 +516,10 @@ bar's "Ask the Assistant" on the article boards. Code: `apps/academorix/docs/src
   own line. None of these show "Written by Academorix AI".
 - **MUST NOT** Helpful / Not helpful buttons: the board draws them, but the Help Centre keeps no analytics and no
   store, so a vote would go nowhere. They wait for a place that keeps them (counts only).
-- **The kit.** The Stackra chat kit (`@stackra/ai` chat surface) is not yet released and pinned in this repository,
-  and the Help Centre's stack is Fumadocs (section 2), so the view is built from the Help Centre's own parts and the
-  shared rules above; it moves onto the kit's renderers when `@stackra/ai` is pinned (ACA-2729, ACA-2730).
+- **Our own assistant, not the kit.** The Help Centre view stays on `@academorix/assistant` and the Help Centre's own
+  parts (Fumadocs, section 2) with the shared rules above, per ADR 0083: one answer in the search dialog, numbered
+  citations, Turnstile. It does not move onto the Stackra chat kit's renderers (`@stackra/ai` is not pinned in the
+  docs Worker; ACA-2732, closed 1 Dec 2026).
 
 ### Base components: copied one at a time (console; ADR 0052 decision 3)
 
@@ -524,8 +545,11 @@ Stackra as a dependency (path B) is the owner's call, not a build lane's.
   drop zone and empty state stay HeroUI Pro.
 - **Same rules as before.** Every rule in this file holds for a copy exactly as for the component it sits beside:
   accessible names (an icon-only button is `IconButton` with its `label`), states, RTL, light and dark.
-- **No new import.** The `@stackra/ui` and `@stackra/tokens` imports ACA-2378 left in the console are not extended;
-  replacing them with copies is its own change, one component at a time.
+- **No import, no dependency.** The console has no `@stackra/*` dependency and imports nothing from one (ACA-2863): the
+  cards inside outside assistants took the few parts they drew (heading, text, chip, notice, figure, bar chart, table)
+  as copies, with a `NOTICE`, and the bridge stylesheet and the catalogue pins are gone. `scripts/check-no-stackra.mjs`
+  (part of the console's `lint`) fails on a `@stackra/*` entry in `package.json`, a `@stackra/*` import or a CSS
+  `@import` / `@source` of one. A new need is copied the same way, one component at a time.
 - **The mobile app is out of scope** (HeroUI Native stays).
 
 ## 3. Choosing a component (stop at the first that fits)
@@ -2445,7 +2469,7 @@ mobile lane (ACA-2333), which reuses the piece model rather than copying it.
 ## 5d. Full-screen editors with a live preview (the Website editor)
 
 The academy Website editor (`/website`, behind `sites.builder`; `apps/academorix/console/src/components/website/`,
-moving to its own app `apps/website-editor` on the same path, 5k; plan `docs/plans/sites-builder-2026-11-12.md` §3)
+moving to its own app `apps/website-editor` on the same path, 5k; plan `cbc6fc6270:docs/plans/sites-builder-2026-11-12.md` §3)
 is the pattern for any editor whose result is a
 whole surface (a site, later an email or a form). It reuses the primitives above; these are the
 parts it adds, and the next editor of the kind reuses them rather than drawing its own.
@@ -3581,7 +3605,7 @@ item open it with `?id=`: that card comes first, in any state, and its press is 
 
 **On the phone (ACA-2726).** The app's "Connect an outside assistant" form sheet (`apps/academorix/mobile/src/app/ai/connect.tsx`)
 is the same consent screen. The sign-in host's `/oauth/authorize` link opens it (associated domains and verified app
-links; `lib/oauth-connect.ts`); without the app the web page above shows. The pasted connector code is retired.
+links; `src/functions/oauth-connect.function.ts`); without the app the web page above shows. The pasted connector code is retired.
 
 - **MUST** The same content in the same order as the web card, in the sheet's own patterns: the `AiPoster` with
   "<client> wants to work for you" and the address it returns to (isolated) or "the app on this device"; the warning
@@ -3613,12 +3637,12 @@ An outside assistant (Claude, ChatGPT and other MCP Apps hosts) connected with O
 card in a sandboxed frame inside its own chat. The cards are ours, but the frame and the chat around them are the
 host's; they follow this file inside the frame. No board: each card is a composition of existing parts only.
 
-- **MUST** Four cards, one single-file bundle each, built by the console from `@stackra/ui` parts and nothing else
-  (`apps/academorix/console/src/styles/mcp-apps`, `pnpm --filter @academorix/console mcp-apps:gen`): **KPIs** (`KpiGroup` + `Kpi`), **table** (`Table`, with the
-  summary as a `KpiGroup` above it), **chart** (`BarChart`, the summary above it) and the **approval preview**
-  (`Surface` + `Text` lines + a warning `Chip` + the info `Alert`). The look is the console's: brand `tokens.css`,
-  theming `theme.css` / `roles.css` / `surfaces.css` and `stackra-bridge.css`; never Stackra's own theme, never the
-  host's colours.
+- **MUST** Four cards, one single-file bundle each, built by the console from HeroUI v3 and its own card parts
+  (`apps/academorix/console/src/styles/mcp-apps`, `card-parts.tsx`, `card-bar-chart.tsx`, `card-data-table.tsx`, copied from
+  Stackra under ADR 0052 with a `NOTICE`; `pnpm --filter @academorix/console mcp-apps:gen`): **KPIs** (`FigureBand` + `Figure`),
+  **table** (`DataTable`, with the summary as a `FigureBand` above it), **chart** (`BarChart`, the summary above it) and the
+  **approval preview** (`Surface` + `Text` lines + a warning `Chip` + the info `Notice`). The look is the console's: brand
+  `tokens.css`, theming `theme.css` / `roles.css` / `surfaces.css`; never Stackra's own theme, never the host's colours.
 - **MUST** The card draws only the card model the server attached to that one tool result, which is a projection of
   what the tool returned (`@academorix/domain` `mcpCardFor`). It never fetches, never links out, never names a record
   id and never shows a handle. Figures, money and dates come preformatted from the tool or are formatted with
@@ -4545,6 +4569,7 @@ or a `SummaryTable`; it is this pattern.
   marker or a marker in an unlisted file still fails `pnpm --filter @academorix/console lint`.
 - Example: the Shop's stocktake count sheet (`apps/academorix/console/src/components/dashboard/inventory/stocktakes-view.tsx`;
   the key rule and the totals are `entryKey` and `sheetTotals` in `stocktake-model.ts`, tested on their own).
+  Also the Development performance view's record-results grid (`apps/academorix/console/src/components/dashboard/development/performance-view.tsx`, ACA-2902): one box per athlete and test, keys move down a test's column, the totals row counts the results typed per test (it reuses `entryKey`).
 
 **Cards.** **MUST** A card is `surface` with `surface-shadow`, 6 px corners, 16 or 20 padding; a whole-card link is
 one target (HeroUI `Card` pressable) with no second button inside it; cards in a row keep one height.
@@ -4830,7 +4855,7 @@ budget.
   timeline (`@academorix/ui/opening`): ten sport pictograms cut instantly in a 120 pt centre box (the launch
   screen's symbol), stand on a 128 pt ring (32 pt, muted), the ring closes into the mark (brand mark colour,
   never an academy's) and the mark rests until 4,120 ms, when page 1 mounts. Every time, size and haptic is
-  one table (`apps/academorix/mobile/src/functions/opening-beats.ts`). The whole screen is one button, "Tap to skip", the same
+  one table (`apps/academorix/mobile/src/constants/opening-beats.constant.ts`). The whole screen is one button, "Tap to skip", the same
   words as the hint under the mark. Reduce Motion: the final frame (the mark, still) for 1,500 ms, no
   haptic. Haptics off (the app's setting, the iPhone's System Haptics, Android's Touch feedback): the same
   motion, silent. No sound. The sports and the mark hold no text and never mirror in Arabic; only the hint
@@ -5172,6 +5197,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
+| 29 Nov 2026 | Help Centre style v2 (owner approved): the help figure replaces the guide frame in articles; the code panel (Night on developer pages, a light well inline); the API method tag and endpoint bar; the numbered step ("STEP n" eyebrow); reading progress in "On this page" (2 "Help centre visuals", ACA-2680) |
 | 1 Dec 2026 | About fact cards (ACA-2945, boards LandAboutToday*, owner-approved 1 Dec): a thumbnail of the brand set per fact, six in a row from 1,200 px on a subgrid, the shield's tick upright in right to left, a Latin name after "و" isolated, the registered name never broken inside its legal form (5e "About fact cards") |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
 | 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |

@@ -3,7 +3,7 @@
  * and the operator-only routes (jobs view, dead-letter retry, and the registration kit put-back
  * retry of the ACA-1912 follow-up) refuse academy members and validate their input.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,6 +16,20 @@ import { CRON_CATALOGUE } from "../functions/cron-catalogue.function";
 import { supportWorld, type SupportWorld } from "../../../contracts/testing/test-world";
 
 const servicesDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
+
+/**
+ * The service folder of a file: the nearest folder at or above it that holds an encore.service.ts
+ * (`academorix/assistant`), never the file's own folder (ACA-2958 C5: after Window B a cron sits in
+ * `src/modules/<module>/…`, and the catalogue kept old and deep folders side by side).
+ */
+function serviceFolder(dir: string): string {
+  let d = dir;
+  while (d.startsWith(servicesDir) && d !== servicesDir) {
+    if (existsSync(join(d, "encore.service.ts"))) return relative(servicesDir, d);
+    d = dirname(d);
+  }
+  return relative(servicesDir, dir);
+}
 
 /** Every `new CronJob("name", { title, every | schedule })` under services/, sorted by name. */
 function scanCronJobs() {
@@ -35,7 +49,7 @@ function scanCronJobs() {
             name: m[1]!,
             title,
             schedule: e?.[1] === "every" ? `every ${e[2]}` : (e?.[2] ?? ""),
-            service: relative(servicesDir, dirname(p)),
+            service: serviceFolder(dirname(p)),
           });
         }
     }

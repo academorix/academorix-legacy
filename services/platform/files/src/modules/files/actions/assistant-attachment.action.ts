@@ -7,15 +7,14 @@ import {
   assistantAttachmentVerdict,
   type AssistantAttachmentRefusal,
 } from "@academorix/domain";
-import { toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { toPublicId, tryFromPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { getOrm } from "../../../database/orm";
-import { pgArrayLiteral } from "../functions/pg-array-literal.function";
 
 /*
  * Assistant attachments (ACA-1513). A person attaches up to five images or PDFs to a chat

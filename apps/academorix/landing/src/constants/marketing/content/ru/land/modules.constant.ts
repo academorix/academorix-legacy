@@ -666,8 +666,8 @@ export const STRINGS: Record<string, string> = {
   "Stop adding up your branches by hand": "Хватит складывать филиалы вручную",
   "Three sites should not mean three spreadsheets. One academy keeps each branch's own timetable, settings and prices, shows them side by side, and gives each person only the branches they are given.":
     "Три площадки не должны означать три таблицы. Одна академия хранит расписание, настройки и цены каждого филиала, показывает их рядом и даёт каждому человеку только те филиалы, которые ему назначены.",
-  "Pro includes 2 branches and Business includes 5. The trial needs no card.":
-    "В Pro входят 2 филиала, в Business — 5. Пробный период без карты.",
+  "Pro includes {{plan:pro.branches}} branches and Business includes {{plan:business.branches}}. The trial needs no card.":
+    "В Pro входят {{plan:pro.branches}} филиала, в Business — {{plan:business.branches}}. Пробный период без карты.",
   "A tree of the sample Elite Sports Academy: three branches, Downtown, Marina and Al Ain, each with athletes, attendance and money collected, adding up to an all-branches roll-up, with a branch switch":
     "Дерево примерной академии Elite Sports Academy: три филиала, Downtown, Marina и Al Ain, у каждого свои спортсмены, посещаемость и собранные деньги, складывающиеся в сводку по всем филиалам, с переключателем филиала",
   "Sample data: Elite Sports Academy, with three branches in Dubai and Al Ain.":
@@ -759,15 +759,18 @@ export const STRINGS: Record<string, string> = {
     "Переводы сотрудников между филиалами: Сара Нассер, Нур Карим и Омар Хаддад с указанием откуда, куда, даты вступления в силу и статуса, и утверждаемый перевод",
   "Plans and growth": "Тарифы и рост",
   "Branches by plan": "Филиалы по тарифам",
-  "Multi-branch is self-serve: pick Pro for two sites or Business for five, and add branches as you open them. Talk to us when it is a group of academies.":
-    "Несколько филиалов подключаются самостоятельно: выберите Pro для двух площадок или Business для пяти и добавляйте филиалы по мере открытия. Напишите нам, когда у вас группа академий.",
-  "One site, one academy": "Одна площадка, одна академия",
+  "Multi-branch is self-serve: pick Pro for {{plan:pro.branches|word}} sites or Business for {{plan:business.branches|word}}, and add branches as you open them. Talk to us when it is a group of academies.":
+    "Несколько филиалов подключаются самостоятельно: выберите Pro для {{plan:pro.branches|word}} площадок или Business для {{plan:business.branches|word}} и добавляйте филиалы по мере открытия. Напишите нам, когда у вас группа академий.",
+  "{{plan:starter.branches|Word}} site, {{plan:starter.academies|word}} academy":
+    "{{plan:starter.branches|Word}} площадка, {{plan:starter.academies|word}} академия",
   "{{price:plan.starter.month}} a month · no VAT": "{{price:plan.starter.month}} в месяц · без НДС",
-  "2 branches": "2 филиала",
-  "Two sites, self-serve": "Две площадки, самостоятельно",
+  "{{plan:pro.branches}} branches": "{{plan:pro.branches}} филиала",
+  "{{plan:pro.branches|Word}} sites, self-serve":
+    "{{plan:pro.branches|Word}} площадки, самостоятельно",
   "{{price:plan.pro.month}} a month · no VAT": "{{price:plan.pro.month}} в месяц · без НДС",
-  "5 branches": "5 филиалов",
-  "Five sites, with areas, and 3 academies": "Пять площадок, с регионами, и 3 академии",
+  "{{plan:business.branches}} branches": "{{plan:business.branches}} филиалов",
+  "{{plan:business.branches|Word}} sites, with areas, and {{plan:business.academies}} academies":
+    "{{plan:business.branches|Word}} площадок, с регионами, и {{plan:business.academies}} академии",
   "{{price:plan.business.month}} a month · no VAT":
     "{{price:plan.business.month}} в месяц · без НДС",
   "Groups and federations, through sales": "Группы и федерации, через отдел продаж",
@@ -777,8 +780,8 @@ export const STRINGS: Record<string, string> = {
   "An extra-branch add-on is next: {{price:addon.extra_branch.pro}} a month on Pro and {{price:addon.extra_branch.business}} on Business, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.":
     "Дополнительный филиал появится следующим: {{price:addon.extra_branch.pro}} в месяц на Pro и {{price:addon.extra_branch.business}} на Business, за оставшиеся дни месяца. Пока его нет, филиал сверх тарифа отклоняется, так что выберите подходящий тариф.",
   "Plans, add-ons and the estimator": "Тарифы, дополнения и калькулятор",
-  "Adding a branch beyond the plan: Pro includes 2 branches and a third is {{price:addon.extra_branch.pro}} a month, with the price for the days left in the month":
-    "Добавление филиала сверх тарифа: в Pro входят 2 филиала, а третий стоит {{price:addon.extra_branch.pro}} в месяц, с ценой за оставшиеся дни месяца",
+  "Adding a branch beyond the plan: Pro includes {{plan:pro.branches}} branches and each one more is {{price:addon.extra_branch.pro}} a month, with the price for the days left in the month":
+    "Добавление филиала сверх тарифа: в Pro входят {{plan:pro.branches}} филиала, а каждый следующий стоит {{price:addon.extra_branch.pro}} в месяц, с ценой за оставшиеся дни месяца",
   "Everything in multi-branch": "Всё в режиме нескольких филиалов",
   "What you get when you run more than one place":
     "Что вы получаете, когда управляете более чем одним местом",
@@ -824,8 +827,8 @@ export const STRINGS: Record<string, string> = {
   "Branches are sites inside one academy. Separate academies, countries or currencies sit under an organization on Enterprise, each with its own records and its own money, added up per currency.":
     "Филиалы — это площадки внутри одной академии. Отдельные академии, страны или валюты находятся под организацией в Enterprise, у каждой свои записи и свои деньги, складываемые по валютам.",
   "Organization level": "Уровень организации",
-  "One switcher for the organization and its academies, roll-ups per currency and roles with reach. Enterprise includes 5 academies.":
-    "Один переключатель для организации и её академий, сводки по валютам и роли с охватом. В Enterprise входят 5 академий.",
+  "One switcher for the organization and its academies, roll-ups per currency and roles with reach. Enterprise includes {{plan:enterprise.academies}} academies.":
+    "Один переключатель для организации и её академий, сводки по валютам и роли с охватом. В Enterprise входят {{plan:enterprise.academies}} академий.",
   "Enterprise and organizations": "Enterprise и организации",
   "Before you open a second site": "Прежде чем открыть вторую площадку",
   "The questions owners ask": "Вопросы, которые задают владельцы",
@@ -843,8 +846,8 @@ export const STRINGS: Record<string, string> = {
   "No. Branches share their academy's currency. A site that bills in another currency is its own academy under an organization on Enterprise, and money is added up per currency, never converted.":
     "Нет. Филиалы делят валюту своей академии. Площадка, которая выставляет счета в другой валюте, — это отдельная академия под организацией в Enterprise, а деньги складываются по валютам и никогда не пересчитываются.",
   "What happens at my plan's branch limit?": "Что происходит при лимите филиалов в моём тарифе?",
-  "Pro includes 2 branches and Business includes 5. Until the extra-branch add-on ships, a branch past your plan is declined, so choose the plan that fits.":
-    "В Pro входят 2 филиала, в Business — 5. Пока дополнение «Дополнительный филиал» не выпущено, филиал сверх тарифа отклоняется, так что выберите подходящий тариф.",
+  "Pro includes {{plan:pro.branches}} branches and Business includes {{plan:business.branches}}. Until the extra-branch add-on ships, a branch past your plan is declined, so choose the plan that fits.":
+    "В Pro входят {{plan:pro.branches}} филиала, в Business — {{plan:business.branches}}. Пока дополнение «Дополнительный филиал» не выпущено, филиал сверх тарифа отклоняется, так что выберите подходящий тариф.",
   "What do families see?": "Что видят семьи?",
   "Families see their own children's sessions, venues and prices at the branch they train at. Nothing about another branch's people reaches them.":
     "Семьи видят занятия, площадки и цены своих детей в том филиале, где те тренируются. Ничего о людях другого филиала до них не доходит.",
@@ -856,7 +859,8 @@ export const STRINGS: Record<string, string> = {
   "Roles, checks and transfers": "Роли, проверки и переводы",
   "Copy the set-up to a new branch": "Скопируйте настройки в новый филиал",
   "Groups of academies": "Группы академий",
-  "Plans, add-ons and the 15-day trial": "Тарифы, дополнения и 15-дневный пробный период",
+  "Plans, add-ons and the {{plan:trial.days}}-day trial":
+    "Тарифы, дополнения и {{plan:trial.days}}-дневный пробный период",
   "Keep exploring Platform and scale": "Ещё в разделе «Платформа и масштаб»",
   "Open the next site on the same academy": "Откройте следующую площадку в той же академии",
   "The check-in station locked behind a PIN, two digits entered and the next cell waiting, with a keypad":

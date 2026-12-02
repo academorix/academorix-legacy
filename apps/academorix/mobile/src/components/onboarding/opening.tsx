@@ -16,8 +16,9 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useBrandMarkColor } from "@/src/components/brand/mark-color";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useT } from "@/src/components/i18n/i18n";
-import { onLaunchScreenHidden } from "@/src/functions/launch-screen";
-import { OPENING_BEATS, type OpeningSport } from "@/src/functions/opening-beats";
+import { onLaunchScreenHidden } from "@/src/functions/launch-screen.function";
+import { OPENING_BEATS } from "@/src/constants/opening-beats.constant";
+import type { OpeningSport } from "@/src/types/opening-beats.type";
 import {
   beatCrossed,
   createOpeningRun,
@@ -31,7 +32,7 @@ import {
   type OpeningImpactKind,
   type OpeningPlan,
   type OpeningRun,
-} from "@/src/functions/opening-model";
+} from "@/src/functions/opening-model.function";
 
 /*
  * The first-open opening (ACA-2835; boards `MobileFirstOpenTimelineP1` / `P2`, `MobileFirstOpenBeats`,
@@ -41,7 +42,7 @@ import {
  * decides whether it plays and mounts page 1 at the hand-off.
  *
  * - One clock: a `useFrameCallback` started on the first frame after the launch screen is gone
- *   (`lib/launch-screen.ts`, hidden with no fade). Every layer is a pure function of it
+ *   (`functions/launch-screen.function.ts`, hidden with no fade). Every layer is a pure function of it
  *   (`pictureAt`, on the desktop's own timeline, `@academorix/ui/opening`): cuts are instant, the ring
  *   and the mark follow the desktop's curves, no springs.
  * - Impacts (`opening-beats.ts`): each fired from the frame that crosses its beat, through

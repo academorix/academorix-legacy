@@ -282,8 +282,8 @@ Found while finishing the web app; each is a fact the front end cannot fix.
   `?cursor=&limit=` like every other list; the portal's case list loads more with the foot's "Load more".
 - **`GET /public/sign-in/context` carries no `indexing`**: until identity adds the authority's choice, every host is
   `noindex` (the public register cannot be listed).
-- **The sign-in host has no authority invitation page** (`/authority-invitation`): the Worker's `/auth/invitation` sends a
-  new official there and it answers 404 until the page exists (spec 11.2).
+- **The sign-in host's authority invitation page** (`/authority-invite`, `/authority-invitation`) is built (ACA-2998 F22, spec
+  11.2): the Worker's `/auth/invitation` and the emailed link land on it. Open: a passkey step on that page.
 - **A passkey step-up** (`POST /identity/me/step-up/passkey`) does not exist: a passkey-only official cannot satisfy
   `step_up_required` (it takes an authenticator code; otherwise `identity_step_up_no_factor`).
 - **The server half of the portal door**: the Worker's portal-host hand-off and identity's portal session (decision 2).

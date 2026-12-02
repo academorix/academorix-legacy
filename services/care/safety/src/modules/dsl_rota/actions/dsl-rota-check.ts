@@ -29,7 +29,7 @@ import { iam } from "~encore/clients";
 
 import { guard } from "../../../../../../platform/service-kit/errors";
 import { authAs } from "../../../../../../platform/service-kit/synthetic-auth";
-import { recordSystemAudit } from "../../../../../../platform/files/src/modules/files/functions/audit-publish.function";
+import { recordSystemAudit } from "../../safety/functions/audit-publish.function";
 import { rememberTenant, type Em } from "../../read_model/services/core.service";
 import {
   DSL_ROLE,

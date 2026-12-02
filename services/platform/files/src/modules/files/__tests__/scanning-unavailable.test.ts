@@ -8,7 +8,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import {
@@ -235,15 +235,18 @@ describe("files stuck in scanning (ACA-2192)", () => {
       simulateNoScanner(true);
       const seen: string[] = [];
       let after: string | undefined;
+      let lastNext: string | null | undefined;
       for (let call = 0; call < 5; call++) {
         const page = await refuseStuckScans({ tenantId: w.guardian.tenantID!, after });
         seen.push(...page.files.map((f) => f.fileId));
         if (!page.more) {
-          expect(page.next).toBeNull();
+          lastNext = page.next;
           break;
         }
         after = page.next!;
       }
+      // the last page, when the loop reached it, has no next page
+      expect(lastNext ?? null).toBeNull();
       expect(seen).toContain(fileId);
     } finally {
       await withGlobal(await getOrm(), (em) =>

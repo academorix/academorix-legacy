@@ -109,8 +109,8 @@ describe("rule helpers", () => {
     expect(invalidationKeys(ok["athletes.archive"]!)).toEqual([["athletes"], ["rosters"]]);
   });
 
-  it("never caches sensitive reads", () => {
-    expect(cacheOptions({ resource: "medical", op: "get", sensitive: true })).toEqual({
+  it("never caches special-category reads", () => {
+    expect(cacheOptions({ resource: "medical", op: "get", specialCategory: true })).toEqual({
       gcTime: 0,
       meta: { persist: false },
     });

@@ -46,7 +46,7 @@ Three kinds of secret, three mechanisms, never a fourth (`.agents/rules/secrets.
 | Developer and MCP token | Infisical `/agents` (Development only) | `packages/academorix/cli/src/core/scripts/deploy/mcp.sh` injects it into the tool; agents never read it |
 
 The Infisical project is on the **EU instance**, `https://eu.infisical.com` (`.github/actions/vault-secrets/action.yml`
-sets `domain`; `docs/HANDOVER.md` 6.2). The CLI needs `infisical login` against it, run from the main checkout,
+sets `domain`; `cbc6fc6270:docs/history/HANDOVER.md` 6.2). The CLI needs `infisical login` against it, run from the main checkout,
 which holds the untracked `.infisical.json` (it is in `.gitignore` and `.easignore`).
 
 ## 2. Architecture

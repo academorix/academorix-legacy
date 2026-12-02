@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 
@@ -95,7 +95,6 @@ interface DiscountSqlRow {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
 
 const uuidOf = (kind: "discount" | "product", ref: string): string | null => {
   try {
@@ -261,13 +260,13 @@ export const siteOffers = api(
         const rows = discountIds.length
           ? await em.execute<DiscountSqlRow[]>(`${DISCOUNT_SELECT} AND d.id = ANY(?::uuid[])`, [
               tenant,
-              pgArray(discountIds),
+              pgArrayLiteral(discountIds),
             ])
           : [];
         const camps = campIds.length
           ? await em.execute<ProductSqlRow[]>(`${CAMP_SELECT} AND id = ANY(?::uuid[])`, [
               tenant,
-              pgArray(campIds),
+              pgArrayLiteral(campIds),
             ])
           : [];
         const sibling = wantsSibling ? siblingChoice((await loadSettings(em)).sibling) : null;
@@ -401,7 +400,7 @@ export async function offerRefsState(
   if (discountIds.length) {
     const rows = await em.execute<DiscountSqlRow[]>(
       `${DISCOUNT_SELECT} AND d.id = ANY(?::uuid[])`,
-      [tenant, pgArray([...new Set(discountIds)])],
+      [tenant, pgArrayLiteral([...new Set(discountIds)])],
     );
     for (const r of rows) {
       const o = sqlWire(r, today);
@@ -415,7 +414,7 @@ export async function offerRefsState(
     const rows = await em.execute<(ProductSqlRow & { active: boolean; kind: string })[]>(
       `SELECT id::text AS id, name, price_minor, currency, active, kind FROM products
         WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[])`,
-      [tenant, pgArray([...new Set(campIds)])],
+      [tenant, pgArrayLiteral([...new Set(campIds)])],
     );
     for (const r of rows) {
       if (r.kind !== "camp") continue;

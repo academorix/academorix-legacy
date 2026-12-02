@@ -433,7 +433,8 @@ export namespace people {
         /**
          * `PATCH /people/invites/:id/email` — the address was wrong: the unclaimed links move to the
          * new address's account, the old invite is revoked and a new one goes out. Audited (both
-         * addresses, as PII).
+         * addresses, as PII). The moved link keeps the old link's (frozen) consent ticks, except on a link
+         * to the athlete's own login (hotfix #6): that one takes none.
          */
         public async changeFamilyInviteEmail(id: string, params: ChangeEmailRequest): Promise<FamilyInviteWire> {
             // Convert our params into the objects we need for the request
@@ -1833,7 +1834,9 @@ export namespace people {
          * (CTO ruling, FIG-88): staff can NEVER record a consent as if the guardian gave it, so a staff
          * caller answers `people_consent_staff_cannot_record` (they put the guardian's signed paper form
          * on file through safety instead). The decision goes to the Consent Centre, the one store
-         * (`safety.recordOwnConsents`, as the guardian themself), and the mirror follows at once.
+         * (`safety.recordOwnConsents`, as the guardian themself), and the mirror follows at once. The
+         * athlete's own login (linked as their own guardian) answers `people_only_athlete_s_guardians`
+         * (hotfix #6); safety checks the same again.
          */
         public async setConsents(athleteId: string, params: SetConsentsRequest): Promise<GuardianViewWire> {
             // Convert our params into the objects we need for the request
@@ -3762,6 +3765,28 @@ export namespace people {
         } | null
         balance: MoneyWire | null
         lastAttendedOn: string | null
+        /**
+         * The athlete's next scheduled session across their active teams (ACA-2678): null when none is
+         * scheduled, or when the schedule could not be read (the list still loads).
+         */
+        nextSession: {
+            eventId: string
+            title: string
+            kind: string
+            startsAt: string
+            teamName: string
+        } | null
+
+        /**
+         * How late the family is on fees (ACA-2678): the oldest payable invoice past its due day, in whole
+         * days, and the late total. Null when nothing is late, when the caller may not see family
+         * money (`households.view` at the athlete's scope), or when commerce could not answer.
+         */
+        feeLate: {
+            daysLate: number
+            oldestDueOn: string
+            amount: MoneyWire
+        } | null
     }
 
     export interface AdminHouseholdChildWire {

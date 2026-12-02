@@ -1,0 +1,53 @@
+---
+title: Create a team
+description: Add a team to a branch and season, with its sport, age group, capacity and head coach.
+product: academorix
+section: set-up
+status: teams
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/teams-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/teams/team-create-flow.tsx"
+  - "apps/academorix/console/src/components/dashboard/teams/team-import.tsx"
+permission: teams.create
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+A team is a squad or class in one branch, for one season. Sessions, registers and enrolments all
+hang off a team. Your academy may use other words.
+
+## Create a team
+
+1. Open **Teams → Teams** and choose **Add team**.
+2. Enter the team's name, then choose its **Branch** and **Sport**.
+3. Enter the **Age group**, such as U10, and optionally its **Level**.
+4. Set the **Capacity**: from 1 to 200 places.
+5. Choose the **Season**, or **No season**.
+6. Choose the **Head coach**, or **Assign later**.
+7. Choose **Create team**.
+
+## Change a team
+
+Open the team and edit it. You can change its name, season, sport, age group, level, capacity and
+head coach. The branch stays the same: for another branch, create a new team.
+
+## Many teams at once
+
+Choose **Import CSV** on the Teams page. Teams join the season named in the file, or the academy's
+active season when the file names none.
+
+## What happens next
+
+Add athletes to the team, then schedule its sessions. If an athlete isn't offered for the team,
+check its age group and capacity.
+
+## Related
+
+- [Seasons, age groups and teams](/academorix/set-up/seasons-and-teams)
+- [Register an athlete](/academorix/people/register-an-athlete)
+- [Create sessions](/academorix/schedule/create-sessions)

@@ -1,0 +1,5 @@
+{
+  "title": "Разработчикам",
+  "root": true,
+  "pages": ["get-started", "api-keys", "webhooks", "events", "mcp", "changelog"]
+}

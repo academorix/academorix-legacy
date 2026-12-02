@@ -7,6 +7,11 @@ ByteTrack) -> shirt numbers (PaddleOCR on the shirt area, about once a second pe
 (kit colour k-means over outfield players) -> pitch (the venue calibration's homography) -> events
 and stats (the sport's thresholds from the job spec) -> result.
 
+The ball (ACA-855): the full-frame pass misses it in many frames (a few pixels wide after the model's
+resize), so a frame with no ball is read again in full-resolution tiles (``detectors/ball_pass.py``)
+and a ball tracker (``stages/ball_track.py``) keeps one consistent path and fills gaps of up to a
+second before the ``BallPath`` is built. The run report counts each source.
+
 What never happens here: a frame or crop written to disk or returned, a face looked at, an
 appearance embedding, an athlete id or name. Frames live while the stages look at them.
 
@@ -25,8 +30,10 @@ from typing import Optional
 import numpy as np
 
 from . import __version__
+from .detectors.ball_pass import tile_grid, tiles_near, wants_tiled_pass
 from .detectors.base import Detection, Frame
 from .stages.events import BallPath, PlayerPath, ball_events, goal_save_events, sprint_events
+from .stages.ball_track import BallTracker
 from .stages.frames import ffmpeg_frames, probe_video
 from .stages.paths import result_paths
 from .stages.identity import IdentifiedTrack, identify, kmeans2_farthest
@@ -76,6 +83,10 @@ class RunReport:
     ocr_s: float = 0.0
     ocr_reads: int = 0
     ocr_numbers: int = 0
+    # The ball (ACA-855): time in the tiled pass, frames it ran on, and the path's fixes by source.
+    ball_tiled_s: float = 0.0
+    ball_tiled_frames: int = 0
+    ball_fixes: dict[str, int] = field(default_factory=dict)
     detections: dict[str, int] = field(default_factory=dict)
     tracks_total: int = 0
     tracks_kept: int = 0
@@ -109,6 +120,13 @@ class RunReport:
             "detections": self.detections,
             "detectionsPerFrame": {k: round(v / frames, 2) for k, v in self.detections.items()},
             "ocr": {"reads": self.ocr_reads, "numbers": self.ocr_numbers},
+            # Ball path fixes by source: full-frame ``detected``, ``tiled`` pass, ``filled`` gaps.
+            "ball": {
+                "tiledFrames": self.ball_tiled_frames,
+                "tiledS": round(self.ball_tiled_s, 2),
+                "fixes": self.ball_fixes,
+                "framesWithBall": round(sum(self.ball_fixes.values()) / frames, 3),
+            },
             "tracking": {
                 "tracksTotal": self.tracks_total,
                 "tracksKept": self.tracks_kept,
@@ -243,9 +261,11 @@ def run_real(
     report: Optional[RunReport] = None,
     boxes_sink: Optional[dict] = None,
     tracking_sink: Optional[str] = None,
+    ball_recall: bool = True,
 ) -> dict:
     """Run the real pipeline over ``spec.video_path``; returns the result (wire dict). With
-    ``tracking_sink`` and ``trackingStore`` in the spec, the tracking file is written there (ADR 0080)."""
+    ``tracking_sink`` and ``trackingStore`` in the spec, the tracking file is written there (ADR 0080).
+    ``ball_recall`` switches the tiled ball pass (ACA-855) off for a measurement against the plain pass."""
     import supervision as sv
 
     from .detectors.ocr import PaddleShirtReader, PrecomputedReader, number_crop
@@ -289,7 +309,8 @@ def run_real(
     last_ocr: dict[int, int] = {}
     ocr_count: Counter = Counter()
     reads: dict[tuple[int, tuple[float, float, float, float]], tuple[int, float]] = {}
-    ball: list[Observation] = []
+    ball_tracker: Optional[BallTracker] = None
+    ball_tiles: list = []
     det_counts: Counter = Counter()
     people_per_frame: list[int] = []
     # Person boxes no track took (t_ms, box): always blurred by a clip step (boxes_sink only).
@@ -304,9 +325,21 @@ def run_real(
         rep.detect_s += time.perf_counter() - a
         det_counts.update(d.cls for d in dets)
         balls = [d for d in dets if d.cls == "ball"]
-        if balls:
-            best = max(balls, key=lambda d: d.score)
-            ball.append(Observation(Frame(frame.index, frame.t_ms, frame.width, frame.height), best))
+        if ball_tracker is None:
+            ball_tracker = BallTracker(fps, frame.width)
+            ball_tiles = tile_grid(frame.width, frame.height)
+        tiled = False
+        if ball_recall and wants_tiled_pass(
+            len(balls), frame.index, ball_tracker.has_recent_ball(frame.index), rep.ball_tiled_s, rep.detect_s
+        ):
+            window = ball_tracker.search_window(frame.index)
+            tiles = tiles_near(ball_tiles, window[0], window[1]) if window else ball_tiles
+            a = time.perf_counter()
+            balls = list(detector.detect_ball_tiles(frame, tiles))
+            rep.ball_tiled_s += time.perf_counter() - a
+            rep.ball_tiled_frames += 1
+            tiled = True
+        ball_tracker.update(frame.index, frame.t_ms, balls, tiled=tiled)
         people = [d for d in dets if d.cls in PEOPLE]
         people_per_frame.append(len(people))
         a = time.perf_counter()
@@ -343,6 +376,13 @@ def run_real(
     rep.frames = n
     rep.video_width, rep.video_height = frame_w, frame_h
     rep.detections = {c: int(det_counts.get(c, 0)) for c in ("ball", "goalkeeper", "player", "referee")}
+    # The ball path: tracked fixes (full-frame, tiled, gap-filled), as the observations BallPath reads.
+    ball: list[Observation] = []
+    if ball_tracker is not None:
+        rep.ball_fixes = ball_tracker.counts()
+        ball = [
+            Observation(Frame(f.frame_index, f.t_ms, frame_w, frame_h), f.as_detection()) for f in ball_tracker.fixes
+        ]
     rep.ocr_reads = reader.reads
     rep.ocr_numbers = len(reads)
     if n == 0:

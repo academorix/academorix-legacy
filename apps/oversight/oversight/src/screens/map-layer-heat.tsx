@@ -8,7 +8,7 @@ import type {
 } from "@academorix/oversight-api";
 import { Button, Disclosure } from "@heroui/react";
 
-import { type SummaryColumn, SummaryTable } from "@/components/kit-console/summary-table";
+import { type SummaryColumn, SummaryTable } from "@academorix/console-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { CountValue, QueryState, SafetyValue, useSafetyText } from "@/components/kit/kit";
 import { Stat } from "@/components/kpi/kpi";

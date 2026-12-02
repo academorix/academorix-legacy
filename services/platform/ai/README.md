@@ -152,7 +152,10 @@ packs they came from. Every call is idempotent per job id and the tenant comes f
 `ai.video.allowance` off (the default) = a reserve writes nothing and answers `metered: false`.
 80% / 100% alerts are per pool (`ai_credit_alerts.pool`; `account.ai_video_low` /
 `account.ai_video_used_up`). `GET /ai/allowances` is Settings → AI's two meters (owners / admins;
-a pool switched off is null). Nothing rolls over.
+a pool switched off is null). Nothing rolls over. The video ledger is being carved to
+`services/vision/video-allowance` (ACA-2797, `carve.ai_video_usage.enabled`, off everywhere): with
+it on the three internal names above forward there for one release and `ai_video_usage` is only
+the source of each academy's one-time copy (`POST /internal/ai/video/export`).
 
 Operator switch: `ai.capabilities.off` (comma list; `coach` covers `coach.brief`) refuses a
 capability in `gate()` with the AI-off message. Runbook: `apps/academorix/docs/src/internal/runbooks/ai-operator.md`.

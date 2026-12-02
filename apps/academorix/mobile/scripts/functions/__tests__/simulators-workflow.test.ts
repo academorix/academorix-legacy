@@ -17,7 +17,7 @@ import {
   simulatorsWorkflowProblems,
   workflowJobs,
   workflowTriggers,
-} from "../simulators-workflow.mjs";
+} from "../simulators-workflow.function.mjs";
 
 const app = fileURLToPath(new URL("../../../", import.meta.url));
 const workflow = readFileSync(join(app, ".eas/workflows/simulators.yml"), "utf8");

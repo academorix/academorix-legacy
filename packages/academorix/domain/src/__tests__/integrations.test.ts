@@ -64,7 +64,7 @@ describe("capability unlock", () => {
 describe("directory catalogue", () => {
   it("lists every connector id once; soon ones have no config page and never unlock", () => {
     expect(new Set(INTEGRATIONS.map((i) => i.id)).size).toBe(INTEGRATIONS.length);
-    for (const id of ["whatsapp", "resend", "accounting"] as const) {
+    for (const id of ["whatsapp", "resend", "accounting", "xbotgo"] as const) {
       const i = INTEGRATIONS.find((x) => x.id === id);
       expect(i?.soon).toBe(true);
       expect(i?.configurePath).toBeUndefined();

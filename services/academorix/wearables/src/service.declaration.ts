@@ -157,6 +157,11 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
       { export: "confirmFootbarConnect", file: "./modules/wearables/actions/connect.action" },
       { export: "quoteEpts", file: "./modules/wearables/actions/epts.action" },
       { export: "footbarWebhook", file: "./modules/wearables/actions/footbar-webhook.action" },
+      // internal (expose: false), the cron target of wearables-webhook-reconcile (ACA-2983); the generator writes exposed endpoints only
+      {
+        export: "reconcileFootbarWebhooks",
+        file: "./modules/wearables/actions/webhook-reconcile.action",
+      },
       { export: "demoCoverage", file: "./database/seeders/demo-data.seeder" },
       { export: "seedDemoFootbarSandbox", file: "./database/seeders/demo-data.seeder" },
       { export: "purgeAll", file: "./modules/wearables/actions/demo-purge.action" },

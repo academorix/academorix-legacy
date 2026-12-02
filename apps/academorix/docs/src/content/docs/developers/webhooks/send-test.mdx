@@ -1,0 +1,65 @@
+---
+title: "Send a test event"
+description: "Queue a webhook.test event to an enabled endpoint, to check your handler."
+product: developers
+section: webhooks
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "apps/e2e/src/__tests__/api/inventory.json"
+  - "services/platform/webhooks/src/modules/webhooks/actions/api.action.ts"
+permission: settings.tenant.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<Endpoint method="POST" path="/webhooks/endpoints/:id/test" needs="settings.tenant.edit" />
+<ApiParams operation="webhooks.sendTest" />
+<ApiResponses operation="webhooks.sendTest" />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="request" />
+
+<Tabs items={["curl","JavaScript"]}>
+<Tab value="curl">
+
+```bash
+curl -X POST "https://api.academorix.com/webhooks/endpoints/$ID/test" \
+  -H "Authorization: Bearer $ACADEMORIX_KEY" \
+  -H "Idempotency-Key: $(uuidgen)"
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```js
+const res = await fetch(`https://api.academorix.com/webhooks/endpoints/${id}/test`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.ACADEMORIX_KEY}`,
+    "Idempotency-Key": crypto.randomUUID(),
+  },
+});
+const data = await res.json();
+```
+
+</Tab>
+</Tabs>
+
+<ApiResponse status="200 OK">
+
+```json
+{
+  "deliveryId": null
+}
+```
+
+</ApiResponse>
+</ApiSample>
+<SectionFeedback section="send-test" />
+</ApiColumns>

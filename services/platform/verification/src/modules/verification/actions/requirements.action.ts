@@ -447,7 +447,13 @@ export const requirementQueue = api(
 );
 
 export const requirementReview = api(
-  { expose: true, auth: true, method: "GET", path: "/verification/review/requirements/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/verification/review/requirements/:id",
+    sensitive: true,
+  },
   async (req: { id: string }): Promise<RequirementReviewWire> =>
     guard(async () => {
       const a = await requireReviewOperator();
@@ -499,6 +505,7 @@ export const openRequirementDocument = api(
     auth: true,
     method: "POST",
     path: "/verification/review/requirements/:id/open",
+    sensitive: true,
   },
   async (req: {
     id: string;
@@ -580,6 +587,7 @@ export const revealRequirementReference = api(
     auth: true,
     method: "POST",
     path: "/verification/review/requirements/:id/reveal",
+    sensitive: true,
   },
   async (req: {
     id: string;

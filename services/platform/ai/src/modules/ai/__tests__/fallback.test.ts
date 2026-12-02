@@ -356,3 +356,60 @@ describe("modelFallbackTrigger: a Bedrock model moves on a throttle too (ACA-261
     expect(modelFallbackTrigger(retried(apiError(429), "abort"))).toBeNull();
   });
 });
+
+describe("Bedrock is the Claude API's mapped fallback; the athlete-data gate (ACA-2554, owner 2 Dec 2026)", () => {
+  it("a Claude API call on the platform default falls back to Bedrock, athlete data or not", () => {
+    for (const dataClass of ["athlete", "none", null, undefined] as const)
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          primary: "anthropic",
+          stored: "default",
+          bedrockAllowed: true,
+          dataClass,
+        }),
+        String(dataClass),
+      ).toBe("bedrock");
+  });
+
+  it("gate on: a Bedrock call with athlete data may fall back to the Claude API for a platform-default academy", () => {
+    for (const stored of ["default", null, undefined, "garbled"])
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          primary: "bedrock",
+          stored,
+          bedrockAllowed: true,
+          dataClass: "athlete",
+          anthropicAthleteData: true,
+        }),
+        String(stored),
+      ).toBe("anthropic");
+  });
+
+  it("gate off (production today): no athlete-data move to the Claude API, as under ACA-2892", () => {
+    expect(
+      fallbackProvider({
+        ...OPEN,
+        primary: "bedrock",
+        stored: "default",
+        bedrockAllowed: true,
+        dataClass: "athlete",
+        anthropicAthleteData: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("gate on: an academy that chose Bedrock never moves to the Claude API", () => {
+    expect(
+      fallbackProvider({
+        ...OPEN,
+        primary: "bedrock",
+        stored: "bedrock",
+        bedrockAllowed: true,
+        dataClass: "athlete",
+        anthropicAthleteData: true,
+      }),
+    ).toBeNull();
+  });
+});

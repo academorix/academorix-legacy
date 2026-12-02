@@ -559,8 +559,8 @@ describe("the provider switch (ai.provider.default, ai.provider.byCapability)", 
     expect(s).toMatchObject({
       provider: "bedrock",
       providerChoice: "bedrock",
-      // `ai.provider.default` unset: the platform default is Amazon Bedrock (ACA-2892).
-      defaultProvider: "bedrock",
+      // `ai.provider.default` unset: the platform default is the Claude API (ACA-2554).
+      defaultProvider: "anthropic",
       canChooseProvider: true,
       choices: ["default", "anthropic", "bedrock"],
     });

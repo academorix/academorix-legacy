@@ -36,7 +36,7 @@ the settings catalogue and `legal-gates.ts`. Do not edit by hand: when a fact ch
 | Module `medicalRecords` in production | on |
 | Module `payments` in production | on |
 | Amazon Bedrock in production | on |
-| AI platform default provider | bedrock |
+| AI platform default provider | anthropic |
 | Bedrock Region | eu-north-1 (Sweden) |
 | Claude API inference geography | us (United States) |
 | Saved AI conversations (`ai.threads`) | on |

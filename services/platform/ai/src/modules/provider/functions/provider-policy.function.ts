@@ -17,7 +17,10 @@
  * The inputs, all read per call (no deploy to switch):
  *   bedrockAllowed   `ai.provider.bedrock` (global, off) AND the current AI notice names Bedrock
  *                    (`noticeNamesBedrock(AI_NOTICE_VERSION)`, below)
- *   platformDefault  `ai.provider.default`: "anthropic" | "bedrock" (global, "bedrock")
+ *   platformDefault  `ai.provider.default`: "anthropic" | "bedrock" (global, "anthropic" since
+ *                    ACA-2554)
+ *   anthropicAthleteData  `ai.provider.anthropicAthleteData` (global, store only, off in
+ *                    production): an operator's Claude API route may carry athlete data
  *   byCapability     `ai.provider.byCapability`: a JSON object of product capability → provider,
  *                    e.g. {"assistant.web":"anthropic"} (global, empty = none)
  *   stored           the academy's Settings → AI choice: "default" (follow the platform),
@@ -40,6 +43,16 @@
  * that cannot run on Bedrock (a feature only the Claude API has, such as web search) is refused
  * with `ai_athlete_data_needs_bedrock` by the engine (api.ts `pickProvider`). Calls without athlete
  * data still follow the operator's route.
+ *
+ * ACA-2554 (owner decision, 2 Dec 2026, FIG-88): Claude models are not available to us on Bedrock,
+ * so production AI runs on the Claude API (United States, which the AI notice and the family
+ * consent already name): the platform default is "anthropic" (`PLATFORM_DEFAULT_PROVIDER`) and
+ * Bedrock is a mapped fallback route (fallback.ts; the tier map applies to both providers,
+ * routing.ts). The ACA-2892 athlete-data rule above stays until the operator gate
+ * `ai.provider.anthropicAthleteData` (`anthropicAthleteData`, read from the store only) is on:
+ * then an operator's Claude API route also carries athlete data for an academy that follows the
+ * platform default. An academy that chose Amazon Bedrock itself never has athlete data sent to
+ * the Claude API, gate or no gate. HIGH: the gate is off in production until the CTO switches it on.
  */
 
 export type AiProviderId = "bedrock" | "anthropic";
@@ -81,25 +94,27 @@ export const choiceOf = (stored: string | null | undefined): ProviderChoice =>
   providerOf(stored) ?? "default";
 
 /**
- * The platform default while Ops has not set `ai.provider.default`: Amazon Bedrock in every
- * environment (ACA-2892, CTO 30 Nov 2026; before it production followed the Claude API, ACA-2132).
- * It only applies where Bedrock is allowed at all (`ai.provider.bedrock` on, a notice that names
- * it, the AI route gate): elsewhere `resolveProvider` never reads the default.
+ * The platform default while Ops has not set `ai.provider.default`: the Claude API in every
+ * environment (ACA-2554, owner decision 2 Dec 2026: Claude models are not available to us on
+ * Bedrock; Bedrock stays a mapped fallback route). Before it: Amazon Bedrock (ACA-2892, 30 Nov),
+ * and the Claude API before that (ACA-2132). It only applies where Bedrock is allowed at all
+ * (`ai.provider.bedrock` on, a notice that names it, the AI route gate): elsewhere
+ * `resolveProvider` never reads the default and every call that may run runs on the Claude API.
  */
-export const PLATFORM_DEFAULT_PROVIDER: AiProviderId = "bedrock";
+export const PLATFORM_DEFAULT_PROVIDER: AiProviderId = "anthropic";
 
 /**
- * The provider an environment follows while Ops has not set `ai.provider.default`: Bedrock in
- * every environment now (`PLATFORM_DEFAULT_PROVIDER`), so it no longer reads the Encore
+ * The provider an environment follows while Ops has not set `ai.provider.default`: the Claude API
+ * in every environment now (`PLATFORM_DEFAULT_PROVIDER`), so it does not read the Encore
  * environment's name (kept as a function: the Ops switch shows the environment's default).
  */
 export const environmentDefaultProvider = (): AiProviderId => PLATFORM_DEFAULT_PROVIDER;
 
 /**
  * `ai.provider.default`: a blank or unset value follows the environment's default
- * (`environmentDefaultProvider`, Bedrock); an exact "anthropic" or "bedrock" is Ops' choice;
- * anything else (a typo) follows the environment's default too, so a garbled value never moves
- * academies on the platform default to the Claude API.
+ * (`environmentDefaultProvider`, the Claude API); an exact "anthropic" or "bedrock" is Ops'
+ * choice; anything else (a typo) follows the environment's default too. Athlete data still meets
+ * the athlete-data rule (`resolveProvider`) whatever this says.
  */
 export const defaultProviderFrom = (
   value: string | null | undefined,
@@ -204,6 +219,29 @@ export interface ProviderInputs {
    * "athlete" (fails closed). A read that only shows a provider and sends nothing passes "none".
    */
   dataClass?: AiDataClass | null;
+  /**
+   * The operator gate `ai.provider.anthropicAthleteData`, read from the store only (ACA-2554):
+   * an operator's Claude API route may carry athlete data for an academy that follows the
+   * platform default. Absent = off (the ACA-2892 rule holds).
+   */
+  anthropicAthleteData?: boolean;
+}
+
+/**
+ * Whether a call's athlete data may go to the Claude API for this academy (ACA-2892, ACA-2554):
+ * always when the academy chose the Claude API itself; for an academy that follows the platform
+ * default (no explicit choice) only while the operator gate is on; never for an academy that
+ * chose Amazon Bedrock. A call without athlete data may always go there.
+ */
+export function athleteDataMayUseAnthropic(i: {
+  stored: string | null | undefined;
+  dataClass?: AiDataClass | null;
+  anthropicAthleteData?: boolean;
+}): boolean {
+  if (!carriesAthleteData(i.dataClass)) return true;
+  const chosen = providerOf(i.stored);
+  if (chosen === "anthropic") return true;
+  return chosen === null && i.anthropicAthleteData === true;
 }
 
 /**
@@ -231,9 +269,9 @@ export function resolveProvider(i: ProviderInputs): ProviderDecision {
   const chosen = providerOf(i.stored);
   if (!i.bedrockAllowed) {
     // ACA-2892: Bedrock off never moves athlete data to the Claude API on its own; only the
-    // academy's own Claude API choice (Settings → AI) sends it there.
-    if (carriesAthleteData(i.dataClass) && chosen !== "anthropic")
-      return { provider: null, source: "athlete_data_refused" };
+    // academy's own Claude API choice (Settings → AI) sends it there, or (ACA-2554) the operator
+    // gate for an academy that follows the platform default.
+    if (!athleteDataMayUseAnthropic(i)) return { provider: null, source: "athlete_data_refused" };
     return { provider: "anthropic", source: "bedrock_off" };
   }
   const override = i.capability ? i.byCapability?.[i.capability] : undefined;
@@ -246,9 +284,10 @@ export function resolveProvider(i: ProviderInputs): ProviderDecision {
         ? { provider: chosen, source: "academy" }
         : { provider: i.platformDefault, source: "platform" };
   // ACA-2892 fix round: an operator's route (the platform default or an override) never sends
-  // athlete data to the Claude API; only the academy's own choice does. Bedrock is allowed here,
-  // so the call runs there.
-  if (decided.provider === "anthropic" && chosen !== "anthropic" && carriesAthleteData(i.dataClass))
+  // athlete data to the Claude API; only the academy's own choice does, or (ACA-2554) the
+  // operator gate for an academy that follows the platform default. Bedrock is allowed here, so
+  // the call runs there otherwise.
+  if (decided.provider === "anthropic" && !athleteDataMayUseAnthropic(i))
     return { provider: "bedrock", source: "athlete_data_bedrock" };
   return decided;
 }

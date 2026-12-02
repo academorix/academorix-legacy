@@ -1411,18 +1411,23 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The platform's AI provider: "bedrock" (Amazon Bedrock, the default in every environment since
-   * ACA-2892, 30 Nov 2026: Anthropic declined zero data retention) or "anthropic" (the Claude API).
-   * Used by academies whose Settings → AI says "Platform default", and only while
-   * `ai.provider.bedrock` is on; while it is off, a call with athlete data is refused unless the
-   * academy chose the Claude API itself (services/platform/ai/src/modules/provider/functions/provider-policy.function.ts). Read per call, so
-   * switching needs no deploy. Global only.
+   * The platform's AI provider: "anthropic" (the Claude API, in the United States) or "bedrock"
+   * (Amazon Bedrock, eu-north-1). Owner decision, 2 Dec 2026 (ACA-2554, FIG-88): Claude models are
+   * not available to us on Bedrock, so the Claude API is the default in every environment and
+   * Bedrock stays a mapped fallback route (the tier map applies to both providers, routing.ts;
+   * the cross-provider fallback, `ai.fallback.crossProvider`). Before it, Bedrock was the default
+   * (ACA-2892, 30 Nov 2026). Used by academies whose Settings → AI says "Platform default", and
+   * only while `ai.provider.bedrock` is on. A call with athlete data follows this route to the
+   * Claude API only while `ai.provider.anthropicAthleteData` is on; while it is off, such a call
+   * runs on Bedrock (or is refused while Bedrock is off) unless the academy chose the Claude API
+   * itself (services/platform/ai/src/modules/provider/functions/provider-policy.function.ts). Read
+   * per call, so switching needs no deploy. Global only.
    */
   "ai.provider.default": {
     label: "Academorix AI: platform provider (anthropic | bedrock)",
     kind: "capability",
     type: "string",
-    default: { development: "bedrock", staging: "bedrock", production: "bedrock" },
+    default: { development: "anthropic", staging: "anthropic", production: "anthropic" },
     format: { kind: "enum", values: ["anthropic", "bedrock"] },
     tenantOverridable: false,
     userOverridable: false,
@@ -1446,6 +1451,27 @@ export const CAPABILITY_FLAGS = {
       maxLength: 4000,
       example: '{"assistant.web":"anthropic"}',
     },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Whether an OPERATOR's route to the Claude API (the platform default `ai.provider.default`, or an
+   * `ai.provider.byCapability` override) may carry athlete data, for academies that follow the
+   * platform default (ACA-2554, owner decision 2 Dec 2026: production AI runs on the Claude API in
+   * the United States, which the AI notice and the family consent already name). Off: the
+   * ACA-2892 rule holds (such a call runs on Bedrock, or is refused while Bedrock is off, unless
+   * the academy chose the Claude API itself). On: it runs on the Claude API, and Bedrock is its
+   * fallback. An academy that chose Amazon Bedrock itself never has athlete data sent to the Claude
+   * API either way. HIGH (athlete data, children): off in production until the CTO switches it on
+   * (the owner's signed Anthropic no-training / zero-retention settings filed, ACA-2554); on in
+   * staging; off in development (no key in CI). Read from the flag store only (an unreadable store
+   * reads as off, provider-policy.ts `flagOnFromStore`). Global only.
+   */
+  "ai.provider.anthropicAthleteData": {
+    label: "Academorix AI: Claude API route may carry athlete data (platform default)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

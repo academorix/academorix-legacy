@@ -1,8 +1,9 @@
 /*
  * The provider policy's pure rules (provider-policy.ts, bedrock-policy.ts, provider-features.ts):
- * which provider a call runs on, the athlete-data rule (ACA-2892: Bedrock by default, athlete data
- * never sent to the Claude API because Bedrock is off unless the academy chose it; fix round: an
- * operator's Claude API route never takes athlete data either), the Bedrock allow-lists and the
+ * which provider a call runs on, the athlete-data rule (ACA-2892: athlete data never sent to the
+ * Claude API because Bedrock is off unless the academy chose it; fix round: an operator's Claude
+ * API route never takes athlete data either), the Claude API as the platform default with the
+ * operator's athlete-data gate (ACA-2554, owner 2 Dec 2026), the Bedrock allow-lists and the
  * capability matrix. No Encore.
  */
 import { describe, expect, it } from "vitest";
@@ -37,6 +38,7 @@ import {
   NO_ATHLETE_DATA_CAPABILITIES,
   PLATFORM_DEFAULT_PROVIDER,
   PROVIDER_CHOICES,
+  athleteDataMayUseAnthropic,
   athleteDataRefused,
   byCapabilityFrom,
   capabilityExceptions,
@@ -161,39 +163,62 @@ describe("provider resolution (one pure function)", () => {
     );
   });
 
-  it('reads the platform default strictly: only an exact "anthropic" is the Claude API (ACA-2892)', () => {
+  it('reads the platform default strictly: an exact "anthropic" or "bedrock" (ACA-2554)', () => {
     expect(defaultProviderFrom("bedrock")).toBe("bedrock");
     expect(defaultProviderFrom(" bedrock ")).toBe("bedrock");
     expect(defaultProviderFrom("anthropic")).toBe("anthropic");
     expect(defaultProviderFrom(" anthropic ")).toBe("anthropic");
-    // Unset, blank or a typo follows the default, which is Bedrock.
+    // Unset, blank or a typo follows the default, which is the Claude API (ACA-2554).
     for (const v of ["", "Anthropic", "Bedrock", "aws", "claude", null, undefined])
-      expect(defaultProviderFrom(v), String(v)).toBe("bedrock");
+      expect(defaultProviderFrom(v), String(v)).toBe("anthropic");
   });
 
-  it("the platform default is Bedrock in every environment (ACA-2892)", () => {
-    expect(PLATFORM_DEFAULT_PROVIDER).toBe("bedrock");
-    expect(environmentDefaultProvider()).toBe("bedrock");
-    // Unset follows the environment (Bedrock); an explicit value is Ops' choice.
-    expect(defaultProviderFrom("", environmentDefaultProvider())).toBe("bedrock");
+  it("the platform default is the Claude API in every environment (ACA-2554, owner 2 Dec 2026)", () => {
+    expect(PLATFORM_DEFAULT_PROVIDER).toBe("anthropic");
+    expect(environmentDefaultProvider()).toBe("anthropic");
+    // Unset follows the environment (the Claude API); an explicit value is Ops' choice.
+    expect(defaultProviderFrom("", environmentDefaultProvider())).toBe("anthropic");
     expect(defaultProviderFrom(undefined, "bedrock")).toBe("bedrock");
     expect(defaultProviderFrom("anthropic", "bedrock")).toBe("anthropic");
     expect(defaultProviderFrom("bedrock", "anthropic")).toBe("bedrock");
     expect(defaultProviderFrom("aws", "bedrock")).toBe("bedrock");
     // The flag catalogue's default says the same in every environment.
     for (const env of ["development", "staging", "production"] as const)
-      expect(FLAG_CATALOGUE["ai.provider.default"].default[env], env).toBe("bedrock");
-    // An academy on "Platform default" with Bedrock allowed runs on Bedrock, athlete data or not.
+      expect(FLAG_CATALOGUE["ai.provider.default"].default[env], env).toBe("anthropic");
+    const platformDefault = defaultProviderFrom("", environmentDefaultProvider());
+    // A call without athlete data on "Platform default" runs on the Claude API.
+    expect(
+      resolveProvider({
+        stored: "default",
+        bedrockAllowed: true,
+        platformDefault,
+        capability: "website.section",
+        dataClass: "none",
+      }),
+    ).toEqual({ provider: "anthropic", source: "platform" });
+    // Athlete data with the gate off (production today): Bedrock, the ACA-2892 rule.
+    for (const dataClass of ["athlete", null, undefined] as const)
+      expect(
+        resolveProvider({
+          stored: "default",
+          bedrockAllowed: true,
+          platformDefault,
+          capability: "coach.brief",
+          dataClass,
+        }),
+      ).toEqual({ provider: "bedrock", source: "athlete_data_bedrock" });
+    // Athlete data with the gate on: the Claude API, the platform default.
     for (const dataClass of ["athlete", "none", null, undefined] as const)
       expect(
         resolveProvider({
           stored: "default",
           bedrockAllowed: true,
-          platformDefault: defaultProviderFrom("", environmentDefaultProvider()),
+          platformDefault,
           capability: "coach.brief",
           dataClass,
+          anthropicAthleteData: true,
         }),
-      ).toEqual({ provider: "bedrock", source: "platform" });
+      ).toEqual({ provider: "anthropic", source: "platform" });
   });
 
   it("reads per-capability overrides entry by entry; anything malformed is ignored", () => {
@@ -516,7 +541,7 @@ describe("Bedrock is always on in staging and production; a global off is the ki
       }
   });
 
-  it("with it on, an academy on the platform default runs athlete data on Bedrock", () => {
+  it("with it on, an academy on the platform default runs athlete data on Bedrock while the gate is off", () => {
     expect(
       resolveProvider({
         stored: "default",
@@ -524,7 +549,17 @@ describe("Bedrock is always on in staging and production; a global off is the ki
         platformDefault: defaultProviderFrom(null),
         capability: "coach.brief",
       }),
-    ).toEqual({ provider: "bedrock", source: "platform" });
+    ).toEqual({ provider: "bedrock", source: "athlete_data_bedrock" });
+    // ACA-2554: with the operator gate on, the same call runs on the Claude API.
+    expect(
+      resolveProvider({
+        stored: "default",
+        bedrockAllowed: bedrockOn("production"),
+        platformDefault: defaultProviderFrom(null),
+        capability: "coach.brief",
+        anthropicAthleteData: true,
+      }),
+    ).toEqual({ provider: "anthropic", source: "platform" });
   });
 });
 
@@ -674,5 +709,140 @@ describe("operator flags fail closed (review F2)", () => {
     // The store could not be read: a catalogue default (on for ai.engine in development) is not trusted.
     expect(flagOnFromStore({ on: true, source: "defaults" })).toBe(false);
     expect(flagOnFromStore({ on: true })).toBe(false);
+  });
+});
+
+describe("the Claude API default and the athlete-data gate (ACA-2554, owner 2 Dec 2026, HIGH)", () => {
+  const G = "ai.provider.anthropicAthleteData";
+  const opsDefault = {
+    bedrockAllowed: true,
+    platformDefault: "anthropic" as const,
+    byCapability: {},
+  };
+
+  it("the gate is off in production and development, on in staging, global only", () => {
+    expect(FLAG_CATALOGUE[G].default).toEqual({
+      development: false,
+      staging: true,
+      production: false,
+    });
+    expect(FLAG_CATALOGUE[G].tenantOverridable).toBe(false);
+    expect(FLAG_CATALOGUE[G].userOverridable).toBe(false);
+  });
+
+  it("athleteDataMayUseAnthropic: the academy's own choice always, the platform default only with the gate, never an academy that chose Bedrock", () => {
+    for (const anthropicAthleteData of [false, true, undefined]) {
+      expect(
+        athleteDataMayUseAnthropic({
+          stored: "anthropic",
+          dataClass: "athlete",
+          anthropicAthleteData,
+        }),
+      ).toBe(true);
+      expect(
+        athleteDataMayUseAnthropic({
+          stored: "bedrock",
+          dataClass: "athlete",
+          anthropicAthleteData,
+        }),
+      ).toBe(false);
+      // No athlete data: always allowed.
+      for (const stored of ["default", "bedrock", "anthropic", null, undefined])
+        expect(
+          athleteDataMayUseAnthropic({ stored, dataClass: "none", anthropicAthleteData }),
+        ).toBe(true);
+    }
+    for (const stored of ["default", null, undefined, "garbled"]) {
+      for (const dataClass of ["athlete", null, undefined] as const) {
+        expect(athleteDataMayUseAnthropic({ stored, dataClass })).toBe(false);
+        expect(athleteDataMayUseAnthropic({ stored, dataClass, anthropicAthleteData: false })).toBe(
+          false,
+        );
+        expect(athleteDataMayUseAnthropic({ stored, dataClass, anthropicAthleteData: true })).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it("gate off: nothing changes from the ACA-2892 rule, whatever the default", () => {
+    for (const platformDefault of ["anthropic", "bedrock"] as const)
+      for (const stored of ["default", "bedrock", "anthropic", null]) {
+        const base = {
+          stored,
+          bedrockAllowed: true,
+          platformDefault,
+          byCapability: {},
+          capability: "coach.brief",
+        };
+        expect(resolveProvider({ ...base, anthropicAthleteData: false })).toEqual(
+          resolveProvider(base),
+        );
+        const off2 = { ...base, bedrockAllowed: false };
+        expect(resolveProvider({ ...off2, anthropicAthleteData: false })).toEqual(
+          resolveProvider(off2),
+        );
+      }
+  });
+
+  it("gate on: an academy that chose Bedrock keeps athlete data off the Claude API, even under an override", () => {
+    const byCapability = { "coach.brief": "anthropic" as const };
+    expect(
+      resolveProvider({
+        stored: "bedrock",
+        ...opsDefault,
+        byCapability,
+        capability: "coach.brief",
+        anthropicAthleteData: true,
+      }),
+    ).toEqual({ provider: "bedrock", source: "athlete_data_bedrock" });
+    expect(
+      resolveProvider({
+        stored: "bedrock",
+        ...opsDefault,
+        capability: "coach.brief",
+        anthropicAthleteData: true,
+      }),
+    ).toEqual({ provider: "bedrock", source: "academy" });
+    // An override to the Claude API carries athlete data for a platform-default academy.
+    expect(
+      resolveProvider({
+        stored: "default",
+        ...opsDefault,
+        platformDefault: "bedrock",
+        byCapability,
+        capability: "coach.brief",
+        anthropicAthleteData: true,
+      }),
+    ).toEqual({ provider: "anthropic", source: "capability" });
+  });
+
+  it("gate on, Bedrock off (the kill switch): the platform-default academy runs on the Claude API; an academy that chose Bedrock is refused", () => {
+    expect(
+      resolveProvider({
+        stored: "default",
+        ...off,
+        capability: "coach.brief",
+        anthropicAthleteData: true,
+      }),
+    ).toEqual({ provider: "anthropic", source: "bedrock_off" });
+    expect(
+      resolveProvider({
+        stored: "bedrock",
+        ...off,
+        capability: "coach.brief",
+        anthropicAthleteData: true,
+      }),
+    ).toEqual({ provider: null, source: "athlete_data_refused" });
+  });
+
+  it("what Settings → AI shows follows the gate", () => {
+    expect(providerShown({ stored: "default", ...opsDefault })).toBe("bedrock");
+    expect(providerShown({ stored: "default", ...opsDefault, anthropicAthleteData: true })).toBe(
+      "anthropic",
+    );
+    expect(
+      capabilityExceptions({ stored: "default", ...opsDefault, anthropicAthleteData: true }),
+    ).toEqual([]);
   });
 });

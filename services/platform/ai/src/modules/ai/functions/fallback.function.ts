@@ -1,7 +1,7 @@
 import { routeOf, routeRefusal } from "./bedrock-route-gate.function";
 import type { InferenceGeo } from "./inference-geo.function";
 import {
-  carriesAthleteData,
+  athleteDataMayUseAnthropic,
   providerOf,
   type AiDataClass,
   type AiProviderId,
@@ -41,6 +41,13 @@ import {
  * zero data retention, so a call that carries athlete data (provider-policy.ts `dataClassOf`; an
  * unknown class counts) moves to the Claude API only for an academy that chose the Claude API
  * itself. A call without athlete data keeps the fallback as above.
+ *
+ * ACA-2554 (owner decision, 2 Dec 2026): the Claude API is the platform default and Amazon Bedrock
+ * its mapped fallback route (a Claude API call that failed on Anthropic's side runs once more on
+ * Bedrock, on the capability's Bedrock tier). While the operator gate
+ * `ai.provider.anthropicAthleteData` is on, an academy that follows the platform default may also
+ * have an athlete-data call fall back to the Claude API (`athleteDataMayUseAnthropic`); an academy
+ * that chose Bedrock itself never does.
  */
 
 export type FallbackTrigger = "timeout" | "overload" | "server_error" | "throttle";
@@ -156,6 +163,8 @@ export interface FallbackInputs {
    * null = not known, read as "athlete" (fails closed).
    */
   dataClass?: AiDataClass | null;
+  /** The operator gate `ai.provider.anthropicAthleteData` (store only; absent = off), ACA-2554. */
+  anthropicAthleteData?: boolean;
 }
 
 /**
@@ -173,8 +182,7 @@ export function fallbackProvider(i: FallbackInputs): AiProviderId | null {
   const other: AiProviderId = i.primary === "anthropic" ? "bedrock" : "anthropic";
   const chosen = providerOf(i.stored);
   if (chosen !== null && chosen !== other) return null;
-  if (other === "anthropic" && chosen !== "anthropic" && carriesAthleteData(i.dataClass))
-    return null;
+  if (other === "anthropic" && !athleteDataMayUseAnthropic(i)) return null;
   const route = routeOf(other, i.bedrockRegion, i.inferenceGeo);
   if (routeRefusal(route, i.legalVersion) !== null) return null;
   return other;

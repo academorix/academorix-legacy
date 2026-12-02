@@ -243,17 +243,36 @@ async function bedrockFlagOn(): Promise<boolean> {
 }
 
 /**
+ * The operator gate `ai.provider.anthropicAthleteData` (ACA-2554): an operator's Claude API route
+ * may carry athlete data for an academy that follows the platform default. It widens where athlete
+ * data may go, so it counts as on only when read from the flag store (`flagOnFromStore`): an
+ * unreadable store reads as off and the ACA-2892 rule holds.
+ */
+async function anthropicAthleteDataOn(): Promise<boolean> {
+  return flagOnFromStore(await flags.capabilityFlag({ key: "ai.provider.anthropicAthleteData" }));
+}
+
+/**
  * Everything the provider decision reads, per call (switchable without a deploy): Bedrock allowed,
- * the platform default (`ai.provider.default`) and the per-capability overrides
- * (`ai.provider.byCapability`). With Bedrock off the other two are not even read.
+ * the platform default (`ai.provider.default`, the Claude API since ACA-2554), the per-capability
+ * overrides (`ai.provider.byCapability`) and the athlete-data gate
+ * (`ai.provider.anthropicAthleteData`). With Bedrock off the default and the overrides are not
+ * even read.
  */
 async function providerFlags(): Promise<{
   bedrockAllowed: boolean;
   platformDefault: AiProvider;
   byCapability: Record<string, AiProvider>;
+  anthropicAthleteData: boolean;
 }> {
-  if (!(await bedrockAllowed()))
-    return { bedrockAllowed: false, platformDefault: "anthropic", byCapability: {} };
+  const [allowed, athleteGate] = await Promise.all([bedrockAllowed(), anthropicAthleteDataOn()]);
+  if (!allowed)
+    return {
+      bedrockAllowed: false,
+      platformDefault: "anthropic",
+      byCapability: {},
+      anthropicAthleteData: athleteGate,
+    };
   const [d, c] = await Promise.all([
     flags.capabilityText({ key: "ai.provider.default" }),
     flags.capabilityText({ key: "ai.provider.byCapability" }),
@@ -262,6 +281,7 @@ async function providerFlags(): Promise<{
     bedrockAllowed: true,
     platformDefault: defaultProviderFrom(d.value, environmentDefaultProvider()),
     byCapability: byCapabilityFrom(c.value),
+    anthropicAthleteData: athleteGate,
   };
 }
 
@@ -299,8 +319,9 @@ function tierFlag(tier: ModelTier): Promise<{ value: string }> {
 /**
  * The model a call runs on, and the tier it was metered as (routing.ts, ACA-2616). Bedrock: the
  * capability's tier (`TIER_MAP`), else the product's own; the tier's flag must name a model on the
- * tier's allow-list, else the call is refused before anything is spent. The Claude API: the
- * product's own tier, today's behaviour (fast = `ai.anthropic.smallModel`). Deep and fast only
+ * tier's allow-list, else the call is refused before anything is spent. The Claude API: the same
+ * capability map (ACA-2554, owner 2 Dec 2026: the map applies to both providers), else the
+ * product's own tier; fast = `ai.anthropic.smallModel`, main and deep = `ai.anthropic.model`. Deep and fast only
  * while the operator's `ai.routing.smallModel` flag is on; off, every text call runs on main. A
  * Bedrock call that carries an image runs on the vision tier (`ai.model.vision`) whatever its tier
  * and whatever the routing flag: an image never goes to a text-only model (image-input.ts). On the
@@ -1369,8 +1390,10 @@ export async function fallbackFor(
       legalVersion: liveLegalVersion(),
       bedrockRegion: regionFlag.value,
       inferenceGeo: geo,
-      // ACA-2892: athlete data never falls back to the Claude API the academy did not choose.
+      // ACA-2892: athlete data never falls back to the Claude API the academy did not choose,
+      // unless (ACA-2554) the operator gate is on and the academy follows the platform default.
       dataClass: callDataClass(x.route),
+      anthropicAthleteData: picked.anthropicAthleteData,
     });
     if (!target) return null;
     const pick = await pickFor(

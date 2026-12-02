@@ -23,10 +23,21 @@ Figentra account, through the Cloudflare API with the bodies below, after the fi
 ACA-2952 f5 the same applications and policies are also declared as code (`infra/cloudflare/access`, scope `figentra`,
 every application `mode = "off"`; `packages/academorix/cli/__tests__/ci/infra-cloudflare-access.test.mjs` keeps them equal to the bodies below):
 until the CTO adopts them there (import, `infra/cloudflare/README.md` "Wave f5"), these bodies stay the way they are
-made, as for the Ops hosts (`apps/academorix/docs/src/internal/runbooks/ops-access.md`). The identity providers are the ones that page sets up (Zoho, one-time PIN).
+made, as for the Ops hosts (`apps/academorix/docs/src/internal/runbooks/ops-access.md`). That page now describes the
+Academorix account only (One-time PIN and Cloudflare account login, corrected 30 Nov, ACA-2928); this page assumed
+the Figentra account has a Zoho provider and the one-time PIN, which is unverified (below).
 The staff applications leave `allowed_idps` out, so every login method of the account is offered; the two
 admin applications (`Figentra Desk (super admin)`, `Figentra CRM (setup)`) name the Zoho provider only
 (`ZOHO_IDP_ID`) and never offer the one-time PIN (CTO, 28 Nov).
+
+> **Unverified (2 Dec 2026, ACA-2957): the Figentra account's identity providers.** Nobody has checked that the
+> Figentra Cloudflare account has a Zoho identity provider. Every Zoho line on this page (the `ZOHO_IDP_ID` in the
+> two admin application bodies, the MFA paragraph of section 2, the checks of section 6, and `zoho_only` /
+> `zoho_idp_id` in `infra/cloudflare/access`) rests on that assumption. The Academorix account turned out to have
+> no Zoho provider (ACA-2928), so this page may have the same drift. The CTO lists the Figentra account's Access
+> identity providers the next time that account is touched (Zero Trust → Integrations → Identity providers) and,
+> before any admin application is sent or adopted, corrects this page and `infra/cloudflare/access` to match in one
+> pull request, then removes this note. Agents do not read the account and do not guess the list.
 
 **How Access picks an application.** The application with the most specific matching path wins, so an Allow
 application on the whole host and a Bypass application on a few paths of it work together. A path covers its
@@ -102,7 +113,8 @@ policy above also requires the `mfa` method, which passes only when the provider
 `amr` claim of the login). There is **no one-time PIN option and no per-policy MFA fallback** (no Cloudflare
 authenticator-app or security-key setting on this policy) for these two applications: an admin whose Zoho
 account has no two-factor sign-in is refused, and a break-glass route does not exist here. Idris checks this
-with a named admin before the first serve (section 6).
+with a named admin before the first serve (section 6). Whether the Figentra account has a Zoho provider at all is
+unverified (2 Dec 2026, ACA-2957; see the note before section 1).
 
 `BYPASS_POLICY_ID`:
 

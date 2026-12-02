@@ -125,7 +125,7 @@ async function requireModesOn(): Promise<void> {
 }
 
 export const aiQualityModes = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/quality-modes" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/quality-modes" },
   async (): Promise<AiQualityModesWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -197,7 +197,7 @@ export function qualityModeChanges(
 }
 
 export const updateAiQualityModes = api(
-  { expose: true, auth: true, method: "PUT", path: "/ai/quality-modes" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/ai/quality-modes" },
   async (req: UpdateAiQualityModesRequest): Promise<AiQualityModesWire> =>
     guard(async () => {
       const a = tenantCaller();

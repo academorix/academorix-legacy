@@ -109,7 +109,7 @@ async function childFacts(
 }
 
 export const childOffers = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/offers" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/offers" },
   async (req: { athleteId: Query<"athleteId"> }): Promise<ChildOffersWire> =>
     guard(async () => {
       const a = me();

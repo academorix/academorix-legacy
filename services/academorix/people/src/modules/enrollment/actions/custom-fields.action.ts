@@ -76,6 +76,7 @@ export const changedKeys = (before: CustomValues, after: CustomValues): string[]
 export const setEnrollmentCustomAttributes = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/people/enrollments/:enrollmentId/custom-attributes",

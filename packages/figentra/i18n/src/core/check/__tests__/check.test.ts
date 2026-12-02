@@ -14,6 +14,7 @@ import {
   legalTextKeys,
   usedKeys,
 } from "../check";
+import { parseLegalFallbackKeys } from "../legal-detector";
 
 const pkg = fileURLToPath(new URL("../../../..", import.meta.url));
 
@@ -93,7 +94,12 @@ describe("compareCatalogs", () => {
     });
     // Russian has no native review recorded (CTO ruling of 29 Nov 2026, fail closed): it lacks
     // exactly its legal and consent texts and its hosting texts, which show the approved English.
-    const legal = new Set(legalTextKeys(en, config.legalTexts));
+    // The legal and consent texts are the list's AND legal-fallback.keys' (ACA-2987, main hotfix
+    // #1136: the detector's generated list, without a namespace; a desktop: key is not here).
+    const fallback = parseLegalFallbackKeys(
+      readFileSync(new URL("../../../../legal-fallback.keys", import.meta.url), "utf8"),
+    ).keys.filter((k) => !k.includes(":"));
+    const legal = new Set([...legalTextKeys(en, config.legalTexts), ...fallback]);
     const doha = new RegExp(config.fallbackToEnglish.pattern);
     const hosting = new Set<string>(config.fallbackToEnglish.keys);
     const english = (k: string): boolean => {

@@ -131,7 +131,7 @@ const rolloverPlan = async (a: ReturnType<typeof tenantCaller>, fromId: string, 
 
 /** `GET /tenancy/rollover/preview` — what rolling `fromSeasonId` into `toSeasonId` would create. */
 export const adminRolloverPreview = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/rollover/preview" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/rollover/preview" },
   async (req: {
     fromSeasonId: string;
     toSeasonId: string;
@@ -166,7 +166,7 @@ export const adminRolloverPreview = api(
  * chosen `teamIds`); a team the target already has is skipped, so a repeat creates nothing.
  */
 export const rolloverSeason = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/rollover" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/rollover" },
   async (
     req: Idem & { fromSeasonId: string; toSeasonId: string; teamIds?: string[] },
   ): Promise<{ created: TeamWire[]; skipped: RolloverItemWire[] }> =>
@@ -264,7 +264,13 @@ export const rolloverSeason = api(
 
 /** `POST /tenancy/seasons/:seasonId/windows` — create (no `windowId`) or edit a registration window. */
 export const upsertRegistrationWindow = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/seasons/:seasonId/windows" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/seasons/:seasonId/windows",
+  },
   async (
     req: Idem & {
       seasonId: string;
@@ -391,7 +397,13 @@ export const upsertRegistrationWindow = api(
 
 /** `POST /tenancy/seasons/:seasonId/age-rules` — create (no `ruleId`) or edit an age rule. */
 export const upsertAgeRule = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/seasons/:seasonId/age-rules" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/seasons/:seasonId/age-rules",
+  },
   async (
     req: Idem & {
       seasonId: string;

@@ -77,6 +77,7 @@ interface RetryRegistrationKitPutBackRequest {
 export const retryRegistrationKitPutBack = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/people/registrations/:id/kit/put-backs/retry",

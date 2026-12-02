@@ -108,7 +108,13 @@ const inTenant = async <T>(a: Caller, fn: (em: EntityManager) => Promise<T>) =>
 
 /** `GET /notifications/admin/providers/sms` — the academy's SMS provider (no credential value). */
 export const smsProviderConfig = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/admin/providers/sms" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/notifications/admin/providers/sms",
+  },
   async (): Promise<SmsProviderViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -124,7 +130,13 @@ export const smsProviderConfig = api(
 
 /** `GET /notifications/admin/providers/usage` — this month's managed sends against the limits (BYO is unlimited). */
 export const messagingUsage = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/admin/providers/usage" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/notifications/admin/providers/usage",
+  },
   async (): Promise<{ items: ManagedUsage[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -189,7 +201,13 @@ interface SmsProviderInputWire extends Idem {
 
 /** `PUT /notifications/admin/providers/sms` — choose provider, account model and sender. */
 export const updateSmsProviderConfig = api(
-  { expose: true, auth: true, method: "PUT", path: "/notifications/admin/providers/sms" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/notifications/admin/providers/sms",
+  },
   async (req: SmsProviderInputWire): Promise<SmsProviderViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -367,7 +385,13 @@ interface SmsVerifyWire extends Idem {
  * a paused channel (7.7).
  */
 export const verifySmsProviderConfig = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/admin/providers/sms/verify" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/admin/providers/sms/verify",
+  },
   async (req: SmsVerifyWire): Promise<{ status: SmsProviderViewWire["status"]; message: string }> =>
     guard(async () => {
       const a = tenantCaller();

@@ -106,7 +106,7 @@ export function wireOf(
 }
 
 export const websiteRedirects = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/redirects" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/website/operator/redirects" },
   async (req: {
     q?: Query<string>;
     /** all (default), problems, permanent, temporary. */
@@ -209,7 +209,13 @@ export async function liveCheck(
 }
 
 export const websiteRedirectCheck = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/redirects/check" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/redirects/check",
+  },
   async (req: {
     from: Query<string>;
     to: Query<string>;
@@ -251,7 +257,13 @@ async function mustBeSavable(
 }
 
 export const createWebsiteRedirect = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/redirects" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/redirects",
+  },
   async (
     req: Idem & { from: string; to: string; kind?: string; locales?: boolean; reason?: string },
   ): Promise<WebsiteRedirect> =>
@@ -330,7 +342,13 @@ async function one(id: string): Promise<WebsiteRedirect> {
 }
 
 export const updateWebsiteRedirect = api(
-  { expose: true, auth: true, method: "PUT", path: "/website/operator/redirects/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/website/operator/redirects/:id",
+  },
   async (
     req: Idem & {
       id: string;
@@ -411,7 +429,13 @@ export const updateWebsiteRedirect = api(
 );
 
 export const deleteWebsiteRedirect = api(
-  { expose: true, auth: true, method: "DELETE", path: "/website/operator/redirects/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/website/operator/redirects/:id",
+  },
   async (
     req: Idem & { id: string; reason?: Query<string> },
   ): Promise<{ removed: boolean; from: string }> =>
@@ -473,7 +497,13 @@ async function judged(csv: string) {
 }
 
 export const previewWebsiteRedirectImport = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/redirects/import-preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/redirects/import-preview",
+  },
   async (req: Idem & { csv: string }): Promise<WebsiteRedirectImportPreview> =>
     contentGuard(async () => {
       await operatorToRead();
@@ -498,7 +528,13 @@ export const previewWebsiteRedirectImport = api(
 );
 
 export const importWebsiteRedirects = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/redirects/import" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/redirects/import",
+  },
   async (req: Idem & { csv: string; reason?: string }): Promise<WebsiteRedirectImportResult> =>
     contentGuard(async () => {
       const o = await operatorToWrite({ stepUp: true });
@@ -561,7 +597,7 @@ export const importWebsiteRedirects = api(
 // --- public: the document the landing edge reads, and the use counter ---------------------------
 
 export const publicWebsiteRedirects = api(
-  { expose: true, auth: false, method: "GET", path: "/website/public/redirects" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/website/public/redirects" },
   async (): Promise<PublicRedirects> =>
     guard(async () => {
       await limited(CONTENT_PUBLIC_RULE);
@@ -583,7 +619,13 @@ export const publicWebsiteRedirects = api(
 
 /** The landing edge counts one use of a redirect (no personal data: the path only; an unknown `from` is not counted). */
 export const publicWebsiteRedirectHit = api(
-  { expose: true, auth: false, method: "POST", path: "/website/public/redirect-hit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/website/public/redirect-hit",
+  },
   async (req: { from: string }): Promise<PublicRedirectHitCounted> =>
     guard(async () => {
       await limitedBeacon(BEACON_RULE);

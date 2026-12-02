@@ -67,6 +67,7 @@ const limitsWire = () => ({
 export const getAnswerMediaSettings = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/answer-media/settings",
@@ -94,6 +95,7 @@ export interface SetAnswerMediaSettingsRequest {
 export const setAnswerMediaSettings = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/oversight/answer-media/settings",
@@ -167,6 +169,7 @@ export interface PermitAnswerRecordingResponse {
 export const permitAnswerRecording = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/oversight/answer-media/permits",

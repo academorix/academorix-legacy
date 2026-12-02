@@ -208,7 +208,13 @@ async function codeOr404(a: AuthData, codeId: string): Promise<RecorderCodeRecor
 
 /** Where a pairing code stands ("Waiting for the recorder", paired, run out, cancelled). Never the code itself. */
 export const recorderCode = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/recorder-codes/:codeId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/recorder-codes/:codeId",
+  },
   async (req: { codeId: string }): Promise<RecorderCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -221,7 +227,13 @@ export const recorderCode = api(
 
 /** Cancel a waiting code (the dialog's Cancel, or closing it): the box can no longer use it. */
 export const cancelRecorderCode = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/recorder-codes/:codeId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/recorder-codes/:codeId/cancel",
+  },
   async (req: { codeId: string; idempotencyKey: string }): Promise<RecorderCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -312,7 +324,13 @@ const recorderWire = (
  * recorders with the cameras they found (the VenueCameras page). `cameras.view` at the venue's scope.
  */
 export const venueCameras = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/cameras" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/venues/:venueId/cameras",
+  },
   async (req: { venueId: string }): Promise<VenueCamerasWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -497,7 +515,13 @@ export interface AddRecorderCameraInput {
 
 /** Recorders' found cameras become venue cameras ("Add 3 cameras"). Each watches a space under the recorder's venue. */
 export const addRecorderCameras = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/recorders/:recorderId/cameras" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/recorders/:recorderId/cameras",
+  },
   async (req: {
     recorderId: string;
     idempotencyKey: string;
@@ -657,7 +681,13 @@ export async function cameraOr404(
 
 /** Rename a camera or change the space it watches (a space under the same venue). */
 export const updateVenueCamera = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/cameras/:cameraId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/cameras/:cameraId",
+  },
   async (req: {
     cameraId: string;
     idempotencyKey: string;
@@ -746,7 +776,13 @@ export const updateVenueCamera = api(
 
 /** Remove a camera: the recorder stops recording it at its next poll; its recordings follow the 30-day rule. */
 export const removeVenueCamera = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/cameras/:cameraId/remove" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/cameras/:cameraId/remove",
+  },
   async (req: {
     cameraId: string;
     idempotencyKey: string;
@@ -803,7 +839,13 @@ export const removeVenueCamera = api(
  * it holds is accepted any more. A lost or stolen box is cut off here.
  */
 export const unpairRecorder = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/recorders/:recorderId/unpair" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/recorders/:recorderId/unpair",
+  },
   async (req: {
     recorderId: string;
     idempotencyKey: string;
@@ -860,7 +902,13 @@ export const unpairRecorder = api(
  * session's space still records only while the consent gate arms. `cameras.manage` at the session's own scope.
  */
 export const setSessionRecording = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/sessions/:eventId/recording" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/sessions/:eventId/recording",
+  },
   async (req: {
     eventId: string;
     idempotencyKey: string;

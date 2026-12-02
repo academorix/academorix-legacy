@@ -124,7 +124,7 @@ const clean = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0,
 const safe = (s: string) => !!s && specialTerms(s).length === 0;
 
 export const draftStudioSession = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/ai/session-draft" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/ai/session-draft" },
   async (req: SessionDraftRequest): Promise<SessionDraftWire> =>
     guard(async () => {
       const a = tenantCaller();

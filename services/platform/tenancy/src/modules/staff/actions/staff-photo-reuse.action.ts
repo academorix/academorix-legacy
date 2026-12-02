@@ -173,7 +173,8 @@ async function previewOf(a: Caller, s: Source) {
         purpose: STAFF_PHOTO_PURPOSE,
         variant: "256",
       },
-      { authData: authAs({ tenantID: s.tenantId, userID: a.userID, name: a.displayName }) },
+      // No `name`: a member's name never rides in AuthData (ACA-2952).
+      { authData: authAs({ tenantID: s.tenantId, userID: a.userID }) },
     );
     return urls[0] ?? null;
   } catch (e) {
@@ -192,7 +193,13 @@ async function previewOf(a: Caller, s: Source) {
  * here (only staff add an official photo).
  */
 export const photosElsewhere = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff/me/photo/elsewhere" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/staff/me/photo/elsewhere",
+  },
   async (): Promise<StaffPhotosElsewhereWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -229,7 +236,13 @@ export const photosElsewhere = api(
  * here as it is now (a retry included).
  */
 export const reuseMyStaffPhoto = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/staff/me/photo/reuse" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/staff/me/photo/reuse",
+  },
   async (
     req: Idem & { fromAcademyId: string; consent: boolean; consentVersion?: string },
   ): Promise<MyStaffPhotoWire> =>

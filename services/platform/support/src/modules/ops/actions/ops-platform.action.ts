@@ -60,7 +60,7 @@ async function namesOf(ids: readonly string[]): Promise<Map<string, string>> {
 // --- Releases ------------------------------------------------------------------------------------
 
 export const operatorReleases = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/releases" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/releases" },
   async (): Promise<{ releases: OperatorReleaseWire[]; canEdit: boolean }> =>
     guard(async () => {
       const a = await operatorFor(false);
@@ -92,7 +92,13 @@ export function versionBelow(a: string, b: string): boolean {
 }
 
 export const setOperatorRelease = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/releases/:platform" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/releases/:platform",
+  },
   async (req: ReleaseWrite): Promise<OperatorReleaseWire> =>
     guard(async () => {
       const a = await operatorWith("releases", { stepUp: true });
@@ -143,7 +149,7 @@ export const setOperatorRelease = api(
 // --- Roster (operator roles) ---------------------------------------------------------------------
 
 export const operatorRoster = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/roster" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/roster" },
   async (): Promise<{ operators: OperatorRosterEntryWire[] }> =>
     guard(async () => {
       const a = await operatorWith("roster");
@@ -172,7 +178,13 @@ interface RosterWrite extends Idem {
 }
 
 export const setOperatorRoster = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/roster/:userId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/roster/:userId",
+  },
   async (req: RosterWrite): Promise<{ userId: string; capabilities: string[] }> =>
     guard(async () => {
       const a = await operatorWith("roster", { stepUp: true });
@@ -215,7 +227,13 @@ const INVITE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * address-confirmation mail for a new account; tell the person to open Ops.
  */
 export const inviteOperator = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/roster/invite" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/roster/invite",
+  },
   async (
     req: RosterInvite,
   ): Promise<{ userId: string; capabilities: string[]; enrolUntil: string | null }> =>
@@ -274,7 +292,13 @@ export const inviteOperator = api(
 );
 
 export const removeOperatorRoster = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/roster/:userId/remove" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/roster/:userId/remove",
+  },
   async (req: Idem & { userId: string; reason: string }): Promise<{ removed: boolean }> =>
     guard(async () => {
       const a = await operatorWith("roster", { stepUp: true });
@@ -305,6 +329,7 @@ export const removeOperatorRoster = api(
 export const resetOperatorFactor = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/roster/:userId/reset-factor",
@@ -336,7 +361,7 @@ export const resetOperatorFactor = api(
 // --- Operator trail ------------------------------------------------------------------------------
 
 export const operatorTrail = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/trail" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/trail" },
   async (req: { limit?: Query<number> }): Promise<{ entries: OperatorTrailEntryWire[] }> =>
     guard(async () => {
       const a = await operatorWith("roster");
@@ -433,7 +458,13 @@ export function keyMatches(filter: string | undefined, key: string | null): bool
  * nothing else about a person or an academy is read.
  */
 export const operatorChangeHistory = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/change-history" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/change-history",
+  },
   async (
     req: ChangeHistoryRequest,
   ): Promise<{ entries: OperatorChangeWire[]; sources: OperatorChangeSource[] }> =>

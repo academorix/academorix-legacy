@@ -349,7 +349,6 @@ describe("a guardian helps a minor back into their own login", () => {
       ...fresh(A.guardianAuth(f.guardianId)),
       actingFor: {
         operatorUserID: "usr_operator",
-        operatorName: "Ops",
         grantID: "sag_1",
         grantScope: "academy",
         sessionID: "ims_1",

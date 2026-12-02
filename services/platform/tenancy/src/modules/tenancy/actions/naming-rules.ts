@@ -49,7 +49,7 @@ const storeRead =
     settings.tenantValuesInternal({ tenantId, prefix: "tenancy." });
 
 export const namingRules = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/naming-rules" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/naming-rules" },
   async (): Promise<NamingRulesWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -72,7 +72,7 @@ interface UpdateNamingRulesRequest {
 }
 
 export const updateNamingRules = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/naming-rules" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/tenancy/naming-rules" },
   async (req: UpdateNamingRulesRequest): Promise<NamingRulesWire> =>
     guard(async () => {
       const a = tenantCaller();

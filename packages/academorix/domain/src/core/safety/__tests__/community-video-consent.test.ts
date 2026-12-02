@@ -57,7 +57,7 @@ const entry = (
 describe("community_video: its own Consent Centre kind and version", () => {
   it("is a Consent Centre kind with its own versioned wording", () => {
     expect(CONSENT_CENTER_KINDS).toContain("community_video");
-    expect(COMMUNITY_VIDEO_CONSENT_TEXT_VERSION).toBe("2026-12-02.1");
+    expect(COMMUNITY_VIDEO_CONSENT_TEXT_VERSION).toBe("2026-12-03.1");
     expect(consentTextVersion("community_video")).toBe(COMMUNITY_VIDEO_CONSENT_TEXT_VERSION);
     expect(CONSENT_PURPOSES[consentPurposeForKind("community_video")!].kind).toBe(
       "community_video",
@@ -80,7 +80,7 @@ describe("community_video: its own Consent Centre kind and version", () => {
       ai: "2026-11-30.2",
       video_analysis: "2026-11-27.1",
       skills_challenges: "2026-11-27.1",
-      community_video: "2026-12-02.1",
+      community_video: "2026-12-03.1",
     });
   });
 
@@ -132,6 +132,12 @@ describe("community video gates", () => {
     expect(consentGrantCurrent("community_video", s)).toBe(false);
     // A yes recorded with no wording version (an old app) is asked again too.
     expect(communityVideoGranted([entry("community_video", true, null)], ath, NOW)).toBe(false);
+  });
+
+  it("a yes given to the placeholder words (2026-12-02.1) is asked again under the signed ones", () => {
+    const placeholderYes = [entry("community_video", true, "2026-12-02.1")];
+    expect(communityVideoGranted(placeholderYes, ath, NOW)).toBe(false);
+    expect(currentConsents(placeholderYes, ath, { now: NOW }).community_video.askAgain).toBe(true);
   });
 
   it("the latest decision wins (withdrawal)", () => {

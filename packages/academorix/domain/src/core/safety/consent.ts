@@ -88,18 +88,26 @@ export function visibleConsentKinds(
 }
 
 /**
- * ACA-3163: the marker of the community video consent's placeholder text. The real words are drafted
- * by the privacy agent and signed by the owner; until then every shipped copy (this label, the
- * console's `community` and the phone's `community.phone` locale namespaces) carries this marker,
- * and the guard test (@academorix/api `community-video-placeholder.test.ts`) FAILS if it could reach a
- * family: while it is present, community video stays off everywhere (`community.video.available`)
- * and the community module off in production. Never ship a build that asks families with it.
+ * ACA-3163: the marker the community video consent words carried while they were a placeholder.
+ * The owner signed the words on 3 Dec 2026 (FIG-88) and they replaced it everywhere (this label,
+ * the console's `community` and the phone's `community.phone` locale namespaces, en + ar). The
+ * guard test (@academorix/api `community-video-placeholder.test.ts`) fails if the marker ever
+ * returns to any of them.
  */
 export const COMMUNITY_VIDEO_CONSENT_PLACEHOLDER_MARKER =
   "PLACEHOLDER-ACA-3163-COMMUNITY-VIDEO-TEXT";
 
-/** ACA-3163: the placeholder sentence (marker + why); replaced by the owner-signed text. */
-export const COMMUNITY_VIDEO_CONSENT_PLACEHOLDER_TEXT = `${COMMUNITY_VIDEO_CONSENT_PLACEHOLDER_MARKER} - privacy agent draft pending owner signature`;
+/**
+ * ACA-3163: the owner-signed community video consent words in English (signed 3 Dec 2026, FIG-88;
+ * the community DPIA's 3 Dec 2026 addition, section 4). Never re-word: a change is a new text for
+ * the owner to sign and a new `COMMUNITY_VIDEO_CONSENT_TEXT_VERSION`. The Arabic signed words live
+ * in the apps' `ar` locale namespaces; every other language shows these English words with the
+ * "translation pending review" line (ACA-2987 legal fallback).
+ */
+export const COMMUNITY_VIDEO_CONSENT_SIGNED_TEXT_EN = {
+  title: "Community video",
+  body: "I agree that my child may appear in live streams, clips and replays in the academy's community. Only signed-in members of this academy can watch. Cloudflare, our video provider, handles the video and may process and serve it outside the UAE. Replays are kept for the academy's replay period, 30 days at most. If I say no, staff must keep my child out of the camera's view. I can withdraw at any time in the Consent Centre. Clips tagged with my child are hidden within minutes and deleted within 30 days, except items kept as evidence for an open safety review, which are deleted 30 days after the review closes. Replays that may show my child are deleted. This is separate from coaching video.",
+} as const;
 
 export const CONSENT_CENTER_LABELS: Record<
   ConsentCenterKind,
@@ -179,12 +187,11 @@ export const CONSENT_CENTER_LABELS: Record<
       "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are hosted on Google Cloud in Doha, Qatar. They are analysed on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there. Clips are deleted within 30 days.",
   },
   // ACA-3163 (CTO ruling 2 Dec, FIG-88): community live, clips and replays shown to the academy's
-  // members, apart from the coaching `video` consent. The words are a PLACEHOLDER until the privacy
-  // agent's draft is signed by the owner (COMMUNITY_VIDEO_CONSENT_PLACEHOLDER_MARKER; a guard test
-  // fails if it could reach a family). Opt-in: no decision = no (`communityVideoGranted`).
+  // members, apart from the coaching `video` consent. The words are the owner-signed text of
+  // 3 Dec 2026 (FIG-88), never re-worded. Opt-in: no decision = no (`communityVideoGranted`).
   community_video: {
-    label: "Community video",
-    description: COMMUNITY_VIDEO_CONSENT_PLACEHOLDER_TEXT,
+    label: COMMUNITY_VIDEO_CONSENT_SIGNED_TEXT_EN.title,
+    description: COMMUNITY_VIDEO_CONSENT_SIGNED_TEXT_EN.body,
   },
 };
 
@@ -267,10 +274,11 @@ export const PHOTO_CONSENT_TEXT_VERSION = "2026-11-27.1";
  * decision records it; a yes to another version is asked again by the existing re-ask
  * (`consentGrantCurrent` / `consentInForce`), never a new mechanism. Bump it whenever the text
  * changes, so the owner-signed text that replaces the placeholder gets a new version too.
- * 2026-12-02.1: the first version (the placeholder, PENDING OWNER SIGNATURE). Nothing is migrated
- * from the coaching `video` kind: families are asked fresh.
+ * 2026-12-02.1: the first version (the placeholder). Nothing is migrated from the coaching `video`
+ * kind: families are asked fresh. 2026-12-03.1: the owner-signed words (3 Dec 2026, FIG-88); a yes
+ * given to the placeholder is asked again.
  */
-export const COMMUNITY_VIDEO_CONSENT_TEXT_VERSION = "2026-12-02.1";
+export const COMMUNITY_VIDEO_CONSENT_TEXT_VERSION = "2026-12-03.1";
 
 /** The wording version per consent kind; a kind not listed has no versioned text yet. */
 export const CONSENT_TEXT_VERSIONS: Readonly<Partial<Record<ConsentCenterKind, string>>> = {

@@ -15,11 +15,15 @@ import type { EnvConfig } from "../../../../../../../platform/service-kit/env-co
  *
  * Local runs and `encore test` have no Worker in front: there the issuer is the API itself.
  *
- * The audiences (RFC 8707) are the MCP server's resource addresses (ACA-2725,
- * services/academorix/assistant/src/modules/ai_consent/functions/mcp/): its own host `mcp.<apex>/mcp`, where the environment has an
- * apex, and the same endpoint on the API (`<api>/mcp`: local runs, `encore test`, staging). A token
- * names exactly one of them and is refused everywhere else, the rest of the API included. The
- * session endpoint `/assistant/mcp` never takes these tokens (ACA-2726 retires it).
+ * The audience (RFC 8707) is the MCP server's resource address (ACA-2725,
+ * services/academorix/assistant/src/modules/ai_consent/functions/mcp/): its endpoint on the API,
+ * `<api>/mcp`, in every environment. ACA-3137 FLAG 6 (CTO 3 Dec): `mcp.<apex>/mcp` is NOT an
+ * audience until `mcp.academorix.com` has a DNS record and a route to the API (today no Worker,
+ * edge row or record serves it, and the edge would hand the label to the console catch-all); add it
+ * back here, first in the list, in the same change that routes it. A token names exactly that
+ * address and is refused everywhere else, the rest of the API included. The session endpoint
+ * `/assistant/mcp` never takes these tokens (ACA-2726 retires it). `ai.oauth` stays off in
+ * production (`OAUTH_DISCOVERY_ON` below).
  */
 
 /** The environments whose machine endpoints (metadata, registration, keys) answer at all. */
@@ -54,14 +58,12 @@ export function oauthIssuer(env: Pick<EnvConfig, "name" | "authUrl" | "apiBaseUr
 export const authorizationEndpoint = (env: Pick<EnvConfig, "authUrl">): string =>
   `${trim(env.authUrl)}/oauth/authorize`;
 
-/** The resources a token may be issued for, primary first (the MCP host where there is one). */
-export function oauthResources(
-  env: Pick<EnvConfig, "apiBaseUrl" | "sessionCookieDomain">,
-): string[] {
-  const out: string[] = [];
-  if (env.sessionCookieDomain) out.push(`https://mcp.${env.sessionCookieDomain}/mcp`);
-  out.push(`${trim(env.apiBaseUrl)}/mcp`);
-  return out;
+/**
+ * The resources a token may be issued for: only the MCP endpoint on the API, `<api>/mcp`, until
+ * `mcp.<apex>` is routed (ACA-3137 FLAG 6).
+ */
+export function oauthResources(env: Pick<EnvConfig, "apiBaseUrl">): string[] {
+  return [`${trim(env.apiBaseUrl)}/mcp`];
 }
 
 /** RFC 8414 authorization server metadata. */

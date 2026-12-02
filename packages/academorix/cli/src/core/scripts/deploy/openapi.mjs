@@ -101,14 +101,15 @@ const NOTE =
 
 /**
  * The production hosts the document names (services/platform/service-kit/env-config.ts, the
- * production origins: `authUrl`, `sessionCookieDomain`; services/id/identity's
+ * production origins: `authUrl`, the API origin; services/id/identity's
  * modules/identity/actions/oauth/config.ts builds the endpoints and the MCP address from them). The test reads both files and fails when
- * they move apart.
+ * they move apart. The MCP address is the API's `/mcp` (ACA-3137 FLAG 6): `mcp.academorix.com`
+ * has no DNS record or route yet.
  */
 export const PRODUCTION = Object.freeze({
   authUrl: "https://auth.academorix.com",
-  mcpUrl: "https://mcp.academorix.com/mcp",
-  mcpResourceMetadata: "https://mcp.academorix.com/.well-known/oauth-protected-resource/mcp",
+  mcpUrl: "https://api.academorix.com/mcp",
+  mcpResourceMetadata: "https://api.academorix.com/.well-known/oauth-protected-resource/mcp",
   helpUrl: "https://help.academorix.com",
 });
 /** The MCP versions the server speaks (services/academorix/assistant, functions/mcp/protocol.ts). */

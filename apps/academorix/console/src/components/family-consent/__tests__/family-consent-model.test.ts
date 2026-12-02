@@ -95,7 +95,8 @@ test("the storage and processing points use the map pin, then the place in words
   assert.doesNotMatch(src, /<Icon[^>]*rtl:/);
   // The pin is decorative; the place is the words beside it.
   assert.match(src, /<Icon aria-hidden className="size-4" \/>/);
-  assert.match(src, /<p className="type-small text-muted">\{t\(p\.body\)\}<\/p>/);
+  // ACA-3020: the body is drawn through `T`, which marks an English fallback (lang, dir).
+  assert.match(src, /<p className="type-small text-muted">\s*<T k=\{p\.body\} \/>\s*<\/p>/);
 });
 
 test("the step answers with the words this bundle carries, and asks to reload otherwise", () => {

@@ -1,8 +1,8 @@
 -- Media day sets (ACA-867, slice 1 of the server shape the CTO approved on 2 Dec 2026): the academy
 -- look, team sets, their members, reference photos, the one family ask and the processing
 -- acceptance; plus `portrait_jobs.set_id`. No endpoint uses them yet; the module flag `mediaday`
--- stays OFF. Numbered 6: migration 4 is taken by the AI-portrait consent branch (ACA-1969) and 5 by
--- the write-freeze journal (renumber lane), which lands last.
+-- stays OFF. Numbered 4: it lands first (CTO 2 Dec land order), then the AI-portrait consent branch
+-- (ACA-1969) as 5 and the write-freeze journal (renumber lane) as 6, which lands last.
 --
 -- Every table is tenant-owned: RLS ENABLE + FORCE, a policy on app.tenant_id (the session's tenant,
 -- never client input) and the migration bypass, the same loop as migration 1. Photos are platform/files

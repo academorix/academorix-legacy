@@ -125,7 +125,7 @@ audited.
 | --- | --- |
 | `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `support-recorder.ts`, `audit-publish.ts` | the service wiring, as every tenant-data service |
 | `entities.ts`, `migrations/1_mediaday.up.sql` | `portrait_jobs`, `portrait_events`; RLS ENABLE + FORCE; the partial unique index of one live job per athlete; the claim and the account-erasure tenant functions |
-| `migrations/6_media_day_sets.up.sql` | ACA-867 slice 1: `look_versions`, `team_sets`, `set_members`, `reference_photos`, `ai_portrait_asks`, `processing_acceptances` (RLS ENABLE + FORCE each), `portrait_jobs.set_id`; one look in use, one live set per team, one active reference photo, one ask per athlete ever; append-only acceptances (trigger); the account-erasure function reads every new `*_by` column. No endpoint uses them yet (flag `mediaday` off). Pure rules: `mediaday-set.ts` in @academorix/domain |
+| `migrations/4_media_day_sets.up.sql` | ACA-867 slice 1: `look_versions`, `team_sets`, `set_members`, `reference_photos`, `ai_portrait_asks`, `processing_acceptances` (RLS ENABLE + FORCE each), `portrait_jobs.set_id`; one look in use, one live set per team, one active reference photo, one ask per athlete ever; append-only acceptances (trigger); the account-erasure function reads every new `*_by` column. No endpoint uses them yet (flag `mediaday` off). Pure rules: `mediaday-set.ts` in @academorix/domain |
 | `authz.ts` | `managerCaller`, `assertModuleOn`, ids and paging |
 | `provider.ts` | the registry: the allow-list is `PORTRAIT_PROVIDER_ALLOW` in the domain package |
 | `portrait-files.ts` | every call to platform/files |

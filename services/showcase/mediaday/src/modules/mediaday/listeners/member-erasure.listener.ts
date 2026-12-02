@@ -33,7 +33,7 @@ export interface MediadayErasureCounts {
   setupCleared: number;
 }
 
-/** The set-up tables' author / actor columns (migration 6); fixed names, never input. */
+/** The set-up tables' author / actor columns (migration 4); fixed names, never input. */
 const SETUP_LINKS: readonly (readonly [string, string])[] = [
   ["look_versions", "created_by"],
   ["team_sets", "started_by"],

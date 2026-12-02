@@ -20,7 +20,7 @@ import { portraitProvider } from "../functions/provider.function";
  * yet, because the AI-portrait consent kind (MD-2) does not exist. Every step is safe to repeat,
  * and the rows go last so a failure part-way is retried instead of orphaning files.
  *
- * Media day sets (ACA-867, migration 6): the athlete's reference photos (same `portrait_reference`
+ * Media day sets (ACA-867, migration 4): the athlete's reference photos (same `portrait_reference`
  * slot, so their files go with the slot above) lose their rows, and a member of a live set is left
  * out with `consent_missing` (`mediadayWithdrawalPlan` in @academorix/domain is the pure rule). The
  * family ask stays: it is the record that the family was asked once.

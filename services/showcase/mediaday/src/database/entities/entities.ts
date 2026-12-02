@@ -2,7 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
- * mediaday's tables. All tenant-owned: tenant filter + RLS ENABLE + FORCE (migrations 1 and 6). Files
+ * mediaday's tables. All tenant-owned: tenant filter + RLS ENABLE + FORCE (migrations 1 and 4). Files
  * are platform/files ids (no bytes, no URL); the athlete is a people id (no cross-service key).
  * There is no prompt column: the method is a product-owned constant (`PORTRAIT_METHOD`).
  */
@@ -41,7 +41,7 @@ export const PortraitJobRow = defineEntity({
     costMicros: p.integer().nullable(),
     /** A retry waits until this instant (backoff: attempts minutes after a failed attempt). */
     retryAfter: ts().nullable(),
-    /** The team set the job was made for (migration 6); its kit photos are then the academy look's. */
+    /** The team set the job was made for (migration 4); its kit photos are then the academy look's. */
     setId: publicIdRef("mediadaySet").nullable(),
     createdAt: ts(),
     startedAt: ts().nullable(),
@@ -68,7 +68,7 @@ export const PortraitEventRow = defineEntity({
   },
 });
 
-// --- Media day sets (ACA-867 slice 1, migration 6). Closed words: `mediaday-set.ts` in @academorix/domain.
+// --- Media day sets (ACA-867 slice 1, migration 4). Closed words: `mediaday-set.ts` in @academorix/domain.
 
 /** One version of the academy look. Append-only: a change is a new version. */
 export const LookVersionRow = defineEntity({

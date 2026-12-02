@@ -33,7 +33,7 @@ table before changing anything.
 
 ## Media day sets (ACA-867, slice 1: tables only)
 
-- Six tables from migration 6: `look_versions`, `team_sets`, `set_members`, `reference_photos`,
+- Six tables from migration 4: `look_versions`, `team_sets`, `set_members`, `reference_photos`,
   `ai_portrait_asks`, `processing_acceptances`, plus `portrait_jobs.set_id`. All RLS ENABLE + FORCE
   (tenant from the session); the isolation proof is `src/__tests__/sets-isolation.test.ts`.
 - No endpoint uses them yet. The pure rules live in `@academorix/domain` `mediaday-set.ts`:

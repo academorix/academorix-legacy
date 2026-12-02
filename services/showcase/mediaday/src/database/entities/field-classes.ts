@@ -41,7 +41,7 @@ export const FIELD_CLASSES = defineFieldClasses({
     at: "internal",
     actorId: "internal",
   },
-  // Media day sets (ACA-867, migration 6). The look's kit photos are objects (never a person), so
+  // Media day sets (ACA-867, migration 4). The look's kit photos are objects (never a person), so
   // internal; an athlete id and a reference photo's file id are a child's, so personal.
   LookVersionRow: {
     id: "internal",

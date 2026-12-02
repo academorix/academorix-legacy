@@ -6,7 +6,7 @@ import { getOrm } from "../database/orm";
 const TENANT_TABLES = [
   "portrait_jobs",
   "portrait_events",
-  // Media day sets (ACA-867, migration 6).
+  // Media day sets (ACA-867, migration 4).
   "look_versions",
   "team_sets",
   "set_members",

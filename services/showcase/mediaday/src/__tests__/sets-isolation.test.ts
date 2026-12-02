@@ -6,7 +6,7 @@ import { getOrm } from "../database/orm";
 import { eraseMemberIn } from "../modules/mediaday/listeners/member-erasure.listener";
 
 /*
- * Tenant isolation of the Media day set-up tables (ACA-867 slice 1, migration 6;
+ * Tenant isolation of the Media day set-up tables (ACA-867 slice 1, migration 4;
  * security-tenancy-isolation-test). No endpoint exists yet (flag `mediaday` off), so the proof is at
  * the table: academy B can't list, read, change or delete academy A's look, sets, members,
  * reference photos, asks or acceptances; a row can't be written into another academy; an unwrapped

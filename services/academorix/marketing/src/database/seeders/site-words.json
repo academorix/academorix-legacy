@@ -4253,7 +4253,7 @@
   {
     "key": "kinds.bannerSharedLabel",
     "en": "Get the Academorix app, open at {academy}",
-    "ar": "تنزيل تطبيق Academorix مفتوحًا على {academy}",
+    "ar": "تنزيل تطبيق أكاديموريكس مفتوحًا على {academy}",
     "ru": "Скачать приложение Academorix, открыть на {academy}",
     "where": ["app/banner"],
     "limit": 90
@@ -4349,7 +4349,7 @@
   {
     "key": "kinds.faq.1.a",
     "en": "The {app} app shows {academy} only. For another academy, use the Academorix app with the same account.",
-    "ar": "يعرض تطبيق {app} أكاديمية {academy} وحدها. للأكاديمية الأخرى استخدموا تطبيق Academorix بالحساب نفسه.",
+    "ar": "يعرض تطبيق {app} أكاديمية {academy} وحدها. للأكاديمية الأخرى استخدموا تطبيق أكاديموريكس بالحساب نفسه.",
     "ru": "Приложение {app} показывает только {academy}. Для другой академии используйте приложение Academorix с тем же аккаунтом.",
     "where": ["generated/app"],
     "limit": 200
@@ -4357,7 +4357,7 @@
   {
     "key": "kinds.faq.1.aShared",
     "en": "The Academorix app shows every academy your children go to, with one account.",
-    "ar": "يعرض تطبيق Academorix كل أكاديمية يذهب إليها أطفالكم، بحساب واحد.",
+    "ar": "يعرض تطبيق أكاديموريكس كل أكاديمية يذهب إليها أطفالكم، بحساب واحد.",
     "ru": "Приложение Academorix показывает все академии ваших детей в одном аккаунте.",
     "where": ["generated/app"],
     "limit": 130
@@ -4589,7 +4589,7 @@
   {
     "key": "kinds.getShared",
     "en": "Get the Academorix app, then find {academy}",
-    "ar": "حمّلوا تطبيق Academorix، ثم ابحثوا عن {academy}",
+    "ar": "حمّلوا تطبيق أكاديموريكس، ثم ابحثوا عن {academy}",
     "ru": "Скачайте приложение Academorix и найдите {academy}",
     "where": ["app/parts", "generated/app"],
     "limit": 80
@@ -4717,7 +4717,7 @@
   {
     "key": "kinds.leadShared",
     "en": "{academy} uses the Academorix app for families. This link opens it with {academy} already chosen, so there is no address to type.",
-    "ar": "تستخدم {academy} تطبيق Academorix للعائلات. يفتح هذا الرابط التطبيق و{academy} مختارة، فلا تحتاجون إلى كتابة أي عنوان.",
+    "ar": "تستخدم {academy} تطبيق أكاديموريكس للعائلات. يفتح هذا الرابط التطبيق و{academy} مختارة، فلا تحتاجون إلى كتابة أي عنوان.",
     "ru": "{academy} использует для семей приложение Academorix. Эта ссылка открывает его сразу с выбранной {academy}, ничего вводить не нужно.",
     "where": ["generated/app", "sections/app"],
     "limit": 220

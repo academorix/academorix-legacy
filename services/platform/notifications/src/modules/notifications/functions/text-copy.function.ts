@@ -111,7 +111,7 @@ const KIND: Record<string, Line> = {
   },
   "announcements.family_invite": {
     en: "You're invited to join your family's academy on Academorix. Accept the invite:",
-    ar: "أنت مدعو للانضمام إلى أكاديمية عائلتك على Academorix. اقبل الدعوة:",
+    ar: "أنت مدعو للانضمام إلى أكاديمية عائلتك على أكاديموريكس. اقبل الدعوة:",
     ru: "Вас приглашают присоединиться к академии вашей семьи в Academorix. Примите приглашение:",
   },
 };

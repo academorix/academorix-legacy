@@ -14,7 +14,7 @@ const a = (id: string, en: string, ar: string): HelpArticleDef => ({ id, title: 
 
 export const HELP_ARTICLES: Readonly<Record<string, readonly HelpArticleDef[]>> = {
   "/": [
-    a("getting-started", "Getting started with Academorix", "البدء مع Academorix"),
+    a("getting-started", "Getting started with Academorix", "البدء مع أكاديموريكس"),
     a("support-access", "Letting support see your account", "السماح للدعم بالاطلاع على حسابك"),
   ],
   "/people/athletes": [

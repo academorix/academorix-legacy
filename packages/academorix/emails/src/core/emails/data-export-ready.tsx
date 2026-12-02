@@ -31,7 +31,7 @@ const copy = bilingual({
     reason: "This email was sent because you asked for a copy of your data.",
   },
   ar: {
-    subject: "بياناتك في Academorix جاهزة للتنزيل",
+    subject: "بياناتك في أكاديموريكس جاهزة للتنزيل",
     preview: "نسخة بياناتك الشخصية التي طلبتها جاهزة.",
     eyebrow: "الخصوصية",
     title: "بياناتك جاهزة",

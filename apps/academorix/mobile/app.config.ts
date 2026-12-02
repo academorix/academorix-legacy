@@ -185,7 +185,7 @@ const deskFramework = (name: string): string | undefined => process.env[name]?.t
 /** iOS's local network purpose string for a network printer: English base, Arabic and Russian (ACA-2792). */
 const DESK_LOCAL_NETWORK_USAGE = {
   en: "Academorix connects to the receipt printer on your academy's own network to print desk receipts.",
-  ar: "يتصل Academorix بطابعة الإيصالات على شبكة أكاديميتك لطباعة إيصالات مكتب الاستقبال.",
+  ar: "يتصل أكاديموريكس بطابعة الإيصالات على شبكة أكاديميتك لطباعة إيصالات مكتب الاستقبال.",
   ru: "Academorix подключается к принтеру чеков в сети вашей академии, чтобы печатать чеки на стойке.",
 };
 /**
@@ -204,8 +204,8 @@ const DESK_CARD_TERMINAL_USAGE = {
       "Academorix uses your location so card payments at the desk are accepted where they happen.",
   },
   ar: {
-    bluetooth: "يستخدم Academorix البلوتوث للاتصال بقارئ البطاقات في الأكاديمية.",
-    location: "يستخدم Academorix موقعك لقبول المدفوعات بالبطاقة في مكتب الاستقبال حيث تتم.",
+    bluetooth: "يستخدم أكاديموريكس البلوتوث للاتصال بقارئ البطاقات في الأكاديمية.",
+    location: "يستخدم أكاديموريكس موقعك لقبول المدفوعات بالبطاقة في مكتب الاستقبال حيث تتم.",
   },
   ru: {
     bluetooth: "Academorix использует Bluetooth для подключения к кард-ридеру академии.",

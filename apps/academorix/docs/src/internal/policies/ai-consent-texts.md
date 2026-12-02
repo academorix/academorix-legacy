@@ -260,6 +260,10 @@ open decision 1 (default applied); the live catalog still says "Academorix AI".
    only) in the coach brief. The AI services do not read wearable data today. If they start to, the
    consent description (A2) and the notice (A1) must name it, and `AI_NOTICE_VERSION` must change.
 3. **Adult athletes** have their own first-person text on fix/ai-launch (A2a).
+4. **Arabic name, 2 Dec 2026 (owner, FIG-88).** The Arabic product name changed from «ذكاء أكاديموريكس»
+   to «أكاديموريكس AI» in the notice (A1) and the consent texts (A2, A2a). Name only, non-material:
+   no re-consent, `AI_NOTICE_VERSION` (2026-11-30.1) and `AI_CONSENT_TEXT_VERSION` (2026-11-30.2) are
+   unchanged; counsel confirms after launch.
 
 ### A9. Corrected wording for where processing happens (in code 2026-11-13)
 

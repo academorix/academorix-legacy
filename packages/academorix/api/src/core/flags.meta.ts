@@ -480,7 +480,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "platform",
     expires: "2027-03-31",
     reason:
-      "refuses every care-files write where no malware scanner runs (ACA-3142): off everywhere by default, turned on by the production-selfhost runbook until the self-host scan path exists; then removed",
+      "refuses every care-files write where no malware scanner runs (ACA-3142): off everywhere by default; a self-host behaves as if it were on whatever it says (staging only with its .env override) until the self-host scan path exists; then removed",
     removal: "services/platform/files/AGENTS.md (Care-files writes refused without a scanner)",
   },
   "care.safeguardingTypeMinimum": {

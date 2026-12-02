@@ -1141,11 +1141,13 @@ export const CAPABILITY_FLAGS = {
    * `services/platform/files/src/modules/files/actions/scan.action.ts`, `careUploadGate`). ON refuses
    * every write of new content into the private `care-files` bucket (an upload link, the bytes, a
    * completed upload, a generated file, a reuse or media copy, a staff photo copy) with
-   * `files_scanning_unavailable`, before any row, link or object exists. Read per request by files;
-   * a read that fails refuses on a self-hosted environment (fail closed) and leaves Encore Cloud,
-   * whose scanner gate already fails closed, as it was. OFF by default everywhere, so Encore Cloud
-   * is unchanged; the production-selfhost runbook (ACA-3137) turns it on until the self-host scan
-   * path exists. Global only.
+   * `files_scanning_unavailable`, before any row, link or object exists. Read per request by files.
+   * OFF by default everywhere, so Encore Cloud is unchanged (a read that fails is open there, whose
+   * scanner gate already fails closed). On a self-hosted environment the files service's self-host
+   * guard behaves as if it were ON whatever it says (OFF or unreadable refuses too, and the boot
+   * check logs an error naming this key), so a production self-host never depends on a runbook step
+   * to turn it on; a staging self-host follows it only with
+   * `ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER=staging` in its `.env`. Global only.
    */
   "files.careFiles.requireScanner": {
     label: "Refuse care-file uploads where no malware scanner runs (self-host)",

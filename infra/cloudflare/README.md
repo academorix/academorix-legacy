@@ -548,9 +548,11 @@ terraform plan -var-file=envs/academorix-staging.tfvars.json -out=access.tfplan
 ```
 
 The plan must show "import" and only in-place changes the CTO accepts (the cookie settings above, a name). A
-"must be replaced" line means a new AUD tag: stop. The figentra scope also needs `TF_VAR_zoho_idp_id` (the Zoho
-provider's id in the Figentra account) and `TF_VAR_named_admin_emails` (the owner's and the CTO's addresses) for
-its two admin applications.
+"must be replaced" line means a new AUD tag: stop. The figentra scope's account has the One-time PIN and the built-in
+Cloudflare login and **no Zoho identity provider** (CTO, 2 Dec, ACA-2957), so `zoho_only` is false and `TF_VAR_zoho_idp_id`
+stays empty. Its two admin applications need MFA, which neither provider reports, so they stay `off` until an
+MFA-capable provider is added to the account (an owner step; then `TF_VAR_zoho_idp_id` and `zoho_only`);
+`TF_VAR_named_admin_emails` (the owner's and the CTO's addresses) is needed once they go on.
 
 **Switch on the gaps** (staging scope, in this order, each its own pull request and apply):
 

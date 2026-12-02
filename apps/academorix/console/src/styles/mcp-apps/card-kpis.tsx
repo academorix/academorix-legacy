@@ -1,7 +1,7 @@
-import { Text } from "@stackra/ui/react";
 import type { ReactElement } from "react";
 
 import { CardFigures } from "./card-figures";
+import { Text } from "./card-parts";
 import { CardHeader, type CardBodyProps } from "./card-shell";
 import { formatCell } from "./card-words";
 

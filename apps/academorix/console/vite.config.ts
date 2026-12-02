@@ -334,7 +334,7 @@ function apiPolicy(env: Record<string, string>) {
 
 /**
  * One copy of tailwind-variants (ACA-1974: two copies shipped ~110 KB raw of the same variant engine):
- * every import, from HeroUI, HeroUI Pro and Stackra alike, resolves to the console's own catalog copy.
+ * every import, from HeroUI and HeroUI Pro alike, resolves to the console's own catalog copy.
  * That copy is held at 3.x (pnpm-workspace.yaml, guarded by pnpm academorix check tailwind-variants): HeroUI Pro
  * passes a custom twMergeConfig when its text-shimmer loads, which 4.x throws on, so the Assistant
  * never opened while this alias followed @heroui/react 3.2.8's own pinned 4.0.2 (ACA-2378). HeroUI

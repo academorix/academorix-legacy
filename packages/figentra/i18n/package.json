@@ -66,8 +66,8 @@
       "types": "./dist/src/web/fallback.d.mts",
       "default": "./dist/src/web/fallback.mjs"
     },
-    "./locales/parts.json": "./locales/parts.json",
-    "./locales/*/venue.json": "./locales/*/venue.json"
+    "./locales/parts.json": "./assets/lang/parts.json",
+    "./locales/*/venue.json": "./assets/lang/*/venue.json"
   },
   "scripts": {
     "build": "tsdown",

@@ -1,3 +1,4 @@
+export { customDomainFromHost, isCustomHost, PLATFORM_SUFFIXES } from "./custom-domain";
 export { hostTenantHint, setHostAcademy } from "./tenant-hint";
 export {
   currentWorkspaceHint,

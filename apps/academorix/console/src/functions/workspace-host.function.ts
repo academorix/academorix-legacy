@@ -1,5 +1,6 @@
 import {
   currentWorkspaceHint as hintFor,
+  customDomainFromHost,
   isWorkspaceSlug,
   movedWorkspaceUrl as movedUrl,
   PRODUCTION_WORKSPACE_APEX,
@@ -11,7 +12,6 @@ import {
   workspaceHostOf,
 } from "@academorix/tenancy/host";
 
-import { isCustomHost } from "../worker/custom-host";
 import { afterSignInOrigin, authHost, consoleHost } from "../worker/hosts";
 
 /*
@@ -86,10 +86,9 @@ export const movedWorkspaceUrl = (
 
 /** The page's host when it is a custom domain (the server checks it is verified), else null. */
 export function customDomainFromLocation(host: string): string | null {
-  const h = host.toLowerCase().replace(/:\d+$/, "");
-  if (!isCustomHost(h)) return null;
-  // A configured base domain (VITE_CONSOLE_APEX) is ours too.
-  return CONSOLE_APEX && (h === CONSOLE_APEX || h.endsWith(`.${CONSOLE_APEX}`)) ? null : h;
+  // The rule is `@academorix/tenancy/host` (ACA-2653 R2), so every product app reads it the same way; a
+  // configured base domain (VITE_CONSOLE_APEX) is ours too.
+  return customDomainFromHost(host, CONSOLE_APEX);
 }
 
 /** The hint for the current page (browser only). */

@@ -24,3 +24,35 @@ const VENUE_LOCAL_STORES: ProductLocalStores = {
 export const PRODUCT_LOCAL_STORES: { readonly venue: ProductLocalStores } = {
   venue: VENUE_LOCAL_STORES,
 };
+
+/*
+ * Whose a stored key is, by name only (ACA-2653 R2): both apps read these rules, so a sign-in in either one removes
+ * what another person left on this device and keeps the same person's data for any academy (two tabs on two
+ * academies are allowed). The storage calls themselves are each app's.
+ */
+
+/**
+ * The person a localStorage key of a product names (`<prefix>.<academy>.<person>.<record>`), or null for a key of
+ * another product, an older one with no person, or a damaged one.
+ */
+export function localKeyPerson(stores: ProductLocalStores, key: string): string | null {
+  const prefix = `${stores.localStoragePrefix}.`;
+  if (!key.startsWith(prefix)) return null;
+  const parts = key.slice(prefix.length).split(".");
+  return parts.length === 3 && parts[1] ? parts[1] : null;
+}
+
+/** The person an IndexedDB key of a product names (`<academy>:<person>:<record>`), or null. */
+export function indexedKeyPerson(key: string): string | null {
+  const parts = key.split(":");
+  return parts.length === 3 && parts[1] ? parts[1] : null;
+}
+
+/** Of `keys`, those that belong to somebody else than `userId`: another person's, or no person's. No `userId` takes all. */
+export function keysOfOthers(
+  keys: readonly string[],
+  userId: string | null | undefined,
+  personOf: (key: string) => string | null,
+): string[] {
+  return keys.filter((k) => !userId || personOf(k) !== userId);
+}

@@ -152,3 +152,41 @@ R1 moved the parts below, mechanically, with the console re-exporting each old p
 Not in R1 (the plan puts them later): the rail primitives and the scope switcher (§2), the `@stackra/ui` theme bridge,
 and moving the other parts' keys out of `console.*` into shared namespaces (a moved part still reads its `console.*`
 keys from the catalogue the app loads; R2's Venue provider loads the `venue` part and those namespaces).
+
+## 8. R2 status (2 Dec 2026): the shell, and where the rest of §2 landed
+
+The Venue app is `apps/academorix/venue` (`@academorix/venue-app`): ADR 0072 puts every app under its product folder, so
+the `apps/venue` of the ADR and of ui.md 5k reads `apps/academorix/venue` on this layout. Its Vite `base` is `/venue/`
+and its router's basename is `/venue`. R2 builds the shell and an empty canvas at `/venue`; the views are R3, the deploy
+wiring is R4. The pieces §2 left for later, and the few the shell needed that no row named, moved in R2 the same way
+(mechanically, the console keeping a re-export at the old path):
+
+| Piece | Now |
+| --- | --- |
+| Rail primitives: count chip and pip, pin action, icon tooltip (the key cap comes in as a node), the open-groups and folded-flyout models, the count types | `@academorix/web-ui/rail` (`src/core/rail/`); `rail-model.ts` keeps what counts which page |
+| `@stackra/ui` theme bridge | `@academorix/theming/stackra-bridge.css`; the console's `styles.css` and the MCP cards import it from there |
+| The app base both apps draw with (corner roles, brand colours, collapse motion, `type-*` roles, bidi rules) | `@academorix/theming/app-base.css`; Venue imports it. The console still carries its own copy until its ratchet and typography tests read the import instead |
+| Boot splash, full-page `StatePage` | `@academorix/web-ui` (root export), `@academorix/web-ui/states` |
+| The one code field (the lock screen needs it) | `@academorix/web-ui/code-field` |
+| The signed-in page's lock wiring (store, server follow, idle, ⌘L) | `useSessionLock` in `@academorix/web-ui/lock` |
+| Purging what another person left in this browser, by the names of `PRODUCT_LOCAL_STORES` | `@academorix/web-ui/local-stores`; the rules of whose a key is: `localKeyPerson`, `indexedKeyPerson`, `keysOfOthers` in `@academorix/domain` (the editor's `mirrorPersonOf` and `underlayPersonOf` read them) |
+| The active scope's path outside React, the scope's browser storage | `activeScope` in `@academorix/tenancy`, `browserScopeStorage` in `@academorix/tenancy/web` |
+| `TenantLabels` (the academy's level renames) | `@academorix/tenancy` |
+| `consoleCan` (`useCan` over iam) | `consoleCan` in `@academorix/iam` |
+| Which host is an academy's own custom domain | `customDomainFromHost`, `isCustomHost`, `PLATFORM_SUFFIXES` in `@academorix/tenancy/host`; the console Worker keeps its own list (a Worker bundle cannot import a workspace package) and a console test fails if the two differ |
+| The region English dates and numbers follow | `@academorix/console-kit/format-region` |
+
+What the shell does: the Bootstrap Config before the session (the host's academy as the tab's `X-Tenant-Hint`,
+maintenance), the session read (a visitor with no session goes to `/sign-in?next=/venue/…` by a full-document load; a
+read with no answer is an outage state with Retry), the lock gate and lock screen (the console's store and channel, so
+one unlock opens both apps), the tenancy provider (tenant and scope from the session, `useCan`), the rail (the
+console's places as full-document links, Venue marked current, the lockup as the way back, the scope switcher), the top
+bar, the `venue` catalogue part and the states. Product local stores are purged at boot by name.
+
+Not in R2, and why (each is reported with the wave): the `ThemeProvider` and `ThemeSync` stay in the console, so Venue
+applies the stored pre-paint theme (the academy's colours and the person's mode, written by the console on this origin)
+and does not recompute it; the "Confirm it's you" step-up prompt is still the console's, so a request refused with
+`step_up_required` shows the server's refusal; the catalogue's build plugins (pruning, trie, index) live in the
+console's `src/build`, so Venue loads the unpruned catalogues until R3 measures the budget; the realm sign-in redirect
+(`me.realmSignIn`) is not mirrored (the server already withholds the academy).
+

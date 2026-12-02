@@ -66,7 +66,7 @@ const PARTS = [
 /** The files outside src/mcp-apps a bundle is made of (repo-relative). */
 const EXTRA_INPUTS = [
   "apps/academorix/console/scripts/mcp-apps.mjs",
-  "apps/academorix/console/src/styles/stackra-bridge.css",
+  "packages/figentra/theming/assets/css/stackra-bridge.css",
   "packages/academorix/domain/src/core/site/ai-mcp-cards.ts",
   "packages/academorix/brand/assets/css/tokens.css",
   "packages/figentra/theming/assets/css/theme.css",

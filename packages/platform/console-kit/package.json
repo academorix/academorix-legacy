@@ -33,6 +33,11 @@
       "types": "./dist/core/page-crumb.d.mts",
       "default": "./dist/core/page-crumb.mjs"
     },
+    "./format-region": {
+      "academorix-source": "./src/core/format-region.ts",
+      "types": "./dist/core/format-region.d.mts",
+      "default": "./dist/core/format-region.mjs"
+    },
     "./use-persistent-flag": {
       "academorix-source": "./src/core/use-persistent-flag.ts",
       "types": "./dist/core/use-persistent-flag.d.mts",

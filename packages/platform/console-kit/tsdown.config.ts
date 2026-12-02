@@ -7,6 +7,7 @@ export default defineConfig({
     "src/core/datetime.ts",
     "src/core/number-format.ts",
     "src/core/page-crumb.ts",
+    "src/core/format-region.ts",
     "src/core/use-persistent-flag.ts",
     "src/core/toolbar-toggle.tsx",
   ],

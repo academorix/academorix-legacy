@@ -30,7 +30,7 @@
 @import "@academorix/theming/theme.css";
 @import "@academorix/theming/roles.css";
 @import "@academorix/theming/surfaces.css";
-@import "../stackra-bridge.css";
+@import "@academorix/theming/stackra-bridge.css";
 
 @source "./";
 @source "../../node_modules/@stackra/ui/src/react";

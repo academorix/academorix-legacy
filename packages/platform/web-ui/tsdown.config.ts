@@ -10,6 +10,8 @@ export default defineConfig({
     "src/core/overlays/*.ts",
     "src/core/pickers/*.ts",
     "src/core/kpi/*.ts",
+    "src/core/rail/*.ts",
+    "src/core/code-field/*.ts",
     "src/core/mark.tsx",
     "src/core/use-latest.ts",
     "!src/**/__tests__/**",

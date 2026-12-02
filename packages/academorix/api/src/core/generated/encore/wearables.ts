@@ -214,7 +214,9 @@ export namespace wearables {
         }
 
         /**
-         * `POST /integrations/footbar/webhook?token=<token>` — PUBLIC by necessity (Footbar → us), unsigned
+         * `POST /integrations/footbar/webhook?token=<token>` — PUBLIC by necessity (Footbar → us), open on
+         * purpose in flags.gates.ts (ACA-3064): the token is checked (404 otherwise); an academy with
+         * `wearables` off imports nothing from the delivery (processFootbarWebhook). Unsigned
          * (Footbar offers no signature and publishes no source ranges; checked 1 Dec 2026). The URL secret
          * rides the QUERY of this sensitive raw endpoint, never a path segment (ACA-2952 trace leak f2):
          * Encore records the path (`/integrations/footbar/webhook`) and keeps no query on a sensitive

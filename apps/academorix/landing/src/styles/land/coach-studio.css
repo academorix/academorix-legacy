@@ -1499,7 +1499,9 @@
    each plane's own lift is `--pz` (1 flush, 0 apart). Transform and opacity only. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 560px) {
   .csl-scrub {
-    --csl-run: 130svh;
+    /* the scroll the pin is held for: about one screen on a desktop, 45 % of one on a phone (ACA-2816:
+       130 % / 60 % left a screen of empty Night under the board once the layers were apart) */
+    --csl-run: 90svh;
     /* tilt and lift eased with smoothstep: t * t * (3 - 2 * t) */
     --tt: clamp(0, calc(var(--sp, 0) / 0.16), 1);
     --p-tilt: calc(1 - var(--tt) * var(--tt) * (3 - 2 * var(--tt)));
@@ -1511,16 +1513,33 @@
     height: var(--csl-run);
   }
   .csl-scrub > .csl-scrub-pin {
-    position: sticky;
+    position: var(--csl-pos, sticky);
     top: calc(var(--lk-pbar-h, 0px) + 12px);
     z-index: 1;
     /* the pin is the screen under the bar, the chips and the stage in its middle */
-    min-height: calc(100svh - var(--lk-pbar-h, 0px) - 24px);
+    min-height: var(--csl-pin-h, calc(100svh - var(--lk-pbar-h, 0px) - 24px));
     justify-content: center;
+  }
+  /* The scroll driver's own promise (ACA-2816). The server draws the combined board in the pin's
+     boxes so nothing snaps when the script starts, and `useScrollScrub` marks the track `data-scrub`
+     the moment it runs. A track that is still unmarked three seconds after the stylesheet applied
+     has no driver (a blocked or failed script bundle): it settles to the finished stack, every label
+     in place, with no pin and no reserved run, as the picture reads without scripting. Custom
+     properties only, so each flips at once; the mark ends it, so a slow start still scrubs. */
+  .csl-scrub:not([data-scrub]) {
+    animation: csl-no-driver 1ms 3s forwards;
+  }
+  @keyframes csl-no-driver {
+    to {
+      --sp: 1;
+      --csl-run: 0px;
+      --csl-pos: static;
+      --csl-pin-h: 0px;
+    }
   }
   @media (max-width: 899px) {
     .csl-scrub {
-      --csl-run: 60svh;
+      --csl-run: 45svh;
     }
     /* a phone keeps the chips right under the bar; the stage follows */
     .csl-scrub > .csl-scrub-pin {

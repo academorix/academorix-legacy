@@ -455,10 +455,9 @@ describe("safety lines: what can never be a scope", () => {
   });
 
   it("no scope can open a never-tool service's area", () => {
-    for (const svc of NEVER_TOOL_SERVICES) {
-      const area = svc.split("/")[1] ?? svc;
-      expect(scopeCatalogueProblem([`${area}.read`]), svc).not.toBeNull();
-    }
+    // NEVER_TOOL_SERVICES holds Encore service names (`messaging`), the area a scope would name.
+    for (const svc of NEVER_TOOL_SERVICES)
+      expect(scopeCatalogueProblem([`${svc}.read`]), svc).not.toBeNull();
     expect(NEVER_SCOPE_WORDS.length).toBeGreaterThan(15);
   });
 

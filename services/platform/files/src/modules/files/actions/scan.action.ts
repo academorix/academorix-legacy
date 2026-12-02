@@ -14,7 +14,7 @@ import { recordSystemAudit } from "../functions/audit-publish.function";
 import { publishBrandAsset } from "../../images/functions/brand-assets.function";
 import { isDerivable } from "../../images/listeners/derive.listener";
 import { hasPdfMagic, needsPdfMagic } from "../functions/pdf-magic.function";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow, type FileEntity } from "../../../database/entities/entities";
 import {
   brandLogoReady,

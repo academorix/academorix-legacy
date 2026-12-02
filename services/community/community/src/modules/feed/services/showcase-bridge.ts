@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import { tenantCaller } from "../../../../../../platform/service-kit/authz";
 import { coded, guard } from "../../../../../../platform/service-kit/errors";
 import { removePost } from "../actions/api-posts.action";
-import { recordSystemAudit } from "../../../../../../academorix/messaging/src/modules/messaging/functions/audit-publish.function";
+import { recordSystemAudit } from "../../community/functions/audit-publish.function";
 import { PostRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { reviewOf, underReview } from "../../moderation/functions/review.function";

@@ -2992,9 +2992,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -3002,10 +3003,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -3058,25 +3058,6 @@ export namespace support {
          */
         canConfirm: boolean
     }
-
-    /**
-     * The rota's routing health, as the internal read `GET /internal/safety/dsl-rota-delivery/health`
-     * answers it to the Pub/Sub canary: a yes / no, the reasons and three counts. Tenant-free; no
-     * message id, person, grant or case.
-     */
-    export interface DslRotaHealth {
-        healthy: boolean
-        reasons: DslRotaUnhealthyReason[]
-        /**
-         * Whole minutes, rounded down; null when nothing is undelivered.
-         */
-        oldestUndeliveredMinutes: number | null
-
-        retryingMessages: number
-        deadLetters: number
-    }
-
-    export type DslRotaUnhealthyReason = "routing_delayed" | "failed_attempts" | "dead_letter"
 
     /**
      * * Operator override of the automatic suspension stages (row 2.71, D-10): hold an unpaid academy
@@ -4301,6 +4282,28 @@ export namespace support {
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
     export type AssistActionKind = "note" | "trial" | "plan" | "suspend" | "reinstate" | "live"
+
+    /**
+     * The rota's routing health, as the internal read `GET /internal/safety/dsl-rota-delivery/health`
+     * answers it to the Pub/Sub canary: a yes / no, the reasons and three counts. Tenant-free; no
+     * message id, person, grant or case.
+     */
+    export interface DslRotaHealth {
+        healthy: boolean
+        reasons: DslRotaUnhealthyReason[]
+        /**
+         * Whole minutes, rounded down; null when nothing is undelivered.
+         */
+        oldestUndeliveredMinutes: number | null
+
+        retryingMessages: number
+        deadLetters: number
+    }
+
+    /**
+     * Why the rota's routing is not healthy (the canary withholds its ping).
+     */
+    export type DslRotaUnhealthyReason = "routing_delayed" | "failed_attempts" | "dead_letter"
 
     export interface EnteredSessionWire {
         sessionId: string

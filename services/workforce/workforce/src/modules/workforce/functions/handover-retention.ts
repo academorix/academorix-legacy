@@ -5,7 +5,7 @@ import { warn } from "encore.dev/log";
 import { guard } from "../../../../../../platform/service-kit/errors";
 import { recordSystemAudit } from "./audit-publish.function";
 import { HandoverRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 
 /*
  * ACA-1507: a shift handover is kept 90 days (`expires_at`), then deleted. Daily: the academies

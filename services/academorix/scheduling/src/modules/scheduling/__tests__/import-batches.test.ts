@@ -6,7 +6,7 @@ import { scheduling } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../../../../../platform/service-kit/testing";
 import { ImportBatchRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../messaging/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { dayFromNow, opsWorld, type OpsWorld } from "../../../__tests__/test-world";
 
 /*

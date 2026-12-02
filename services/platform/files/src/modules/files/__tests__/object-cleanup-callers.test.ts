@@ -7,7 +7,8 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { brandAssets, careFiles, variantKey } from "../services/bucket.service";
+import { variantKey } from "../services/bucket.service";
+import { brandAssets, careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { sweepObjectCleanup } from "../actions/object-cleanup.action";
 import { getOrm } from "../../../database/orm";

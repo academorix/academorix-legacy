@@ -31,10 +31,10 @@ const {
   slugOfAddOn,
   storeEnv,
   storeShelves,
-} = await import("../../src/constants/marketing/content/apps-store.ts");
-const appsStore = await import("../../src/constants/marketing/content/apps-store.ts");
+} = await import("../../src/constants/marketing/content/apps-store.constant.ts");
+const appsStore = await import("../../src/constants/marketing/content/apps-store.constant.ts");
 const { storeAvailabilityIn, storePageApps } =
-  await import("../../src/functions/apps-store/catalogue.ts");
+  await import("../../src/functions/apps-store/catalogue.function.ts");
 const { PHOTOS } = await import("../../src/functions/marketing/photos.function.ts");
 const { INTEGRATION_DIRECTORY } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
@@ -46,9 +46,10 @@ const { APP_STORE_CATEGORY_IDS, STORE_CATEGORY_OF_ADD_ON } =
   await import("../../../../../packages/academorix/domain/src/core/site/app-store.ts");
 const { addOnChipKey, statusOf } =
   await import("../../src/constants/marketing/content/docs/land/addons-prices.constant.ts");
-const { DOCS } = await import("../../src/constants/marketing/content/docs/land/apps-store.ts");
+const { DOCS } =
+  await import("../../src/constants/marketing/content/docs/land/apps-store.constant.ts");
 const { codePriceTable } = await import("../../src/constants/marketing/prices/book.constant.ts");
-const { fillSearchLine } = await import("../../src/functions/apps-store/search.ts");
+const { fillSearchLine } = await import("../../src/functions/apps-store/search.function.ts");
 
 const doc = DOCS[0];
 const home = doc.sections.find((s) => s._type === "appsStoreHome");

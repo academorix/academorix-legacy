@@ -23,7 +23,7 @@ import { Stagger } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { DpaForm } from "./dpa-form";
-import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text";
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text.constant";
 import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { PlaceChip } from "./place-chip";
 import { resolvePlaces } from "./places";

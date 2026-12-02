@@ -13,7 +13,7 @@ import {
   type AcademyPlanId,
 } from "../../../../../functions/marketing/plan-facts.function";
 
-import { planValue } from "../../../prices/plan-tokens";
+import { planValue } from "../../../prices/plan-tokens.constant";
 import { price as priceTok } from "../../../prices/tokens.constant";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";

@@ -17,7 +17,7 @@ const { COLLECTIONS, collectionOfHub, hubMode, itemsOf, libraryPath } = await im
   `${C}/collections.constant.ts`
 );
 const { docIndexing } = await import("../src/functions/marketing/indexing.function.ts");
-const { isListablePath } = await import("../src/functions/marketing/sitemap-rules.ts");
+const { isListablePath } = await import("../src/functions/marketing/sitemap-rules.function.ts");
 const { FACTS_PATH } = await import("../src/functions/marketing/facts-labels.function.ts");
 
 /** `siteSettings.careersVisible` is false: the page is switched off (`hiddenPaths`). */

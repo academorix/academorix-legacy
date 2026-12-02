@@ -16,7 +16,7 @@ import {
   useRememberedAudioPlayer,
   useRememberedAudioPlayerStatus,
 } from "@/src/components/messages/audio-player-hooks";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
@@ -152,19 +152,16 @@ export function VoiceRecorder({
           })}
         </Text>
       </View>
-      <Button
+      <BusyButton
+        busy={phase === "finishing"}
         isIconOnly
         testID="messagesThread.voice.send"
         accessibilityLabel={tr("mobile.messages.voice.send")}
         isDisabled={phase !== "recording" || state.durationMillis < 1000}
         onPress={() => void finish()}
       >
-        {phase === "finishing" ? (
-          <ButtonSpinner />
-        ) : (
-          <Icon as={Send} mirror size={18} color="accent-foreground" />
-        )}
-      </Button>
+        <Icon as={Send} mirror size={18} color="accent-foreground" />
+      </BusyButton>
     </View>
   );
 }
@@ -219,7 +216,8 @@ export function VoiceNote({
         />
       ) : (
         <View className="flex-row items-center gap-2">
-          <Button
+          <BusyButton
+            busy={open && !problem}
             isIconOnly
             size="sm"
             variant="secondary"
@@ -236,8 +234,8 @@ export function VoiceNote({
             }}
             className="size-11"
           >
-            {open && !problem ? <ButtonSpinner /> : <Icon as={Play} size={16} color="foreground" />}
-          </Button>
+            <Icon as={Play} size={16} color="foreground" />
+          </BusyButton>
           <Icon as={Mic} size={14} color="muted" />
           <Text className="flex-1 font-body text-sm text-foreground">
             {tr("mobile.messages.voice.label")}

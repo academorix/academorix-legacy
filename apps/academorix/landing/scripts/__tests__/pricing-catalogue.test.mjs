@@ -154,8 +154,10 @@ const { AI_PLANS_ANSWER: AI_PLANS_ANSWER_TOKENS } =
   await import("../../src/constants/marketing/content/docs/land/ai.constant.ts");
 // The documents carry plan-value tokens (`{{plan:pro.ai_credits}}`); the page prints them filled from
 // the plan tables, so the guardrail checks what a visitor reads.
-const { resolvePlanValues } = await import("../../src/constants/marketing/prices/plan-tokens.ts");
-const { codePlanValues } = await import("../../src/constants/marketing/prices/plan-values.ts");
+const { resolvePlanValues } =
+  await import("../../src/constants/marketing/prices/plan-tokens.constant.ts");
+const { codePlanValues } =
+  await import("../../src/constants/marketing/prices/plan-values.constant.ts");
 const shown = (value) => resolvePlanValues(value, { locale: "en", table: codePlanValues() });
 const AI_PLANS_ANSWER = shown(AI_PLANS_ANSWER_TOKENS);
 const compareRow = (feature) => {
@@ -213,7 +215,7 @@ test("a table without the visitor's currency shows AED, never a converted or zer
 // number typed into the dataset; a currency the book does not author is left out (AED shows).
 test("plan cards take their prices from the price book, whatever the dataset typed (ACA-2366)", async () => {
   const { planPrices, withBookPlanPrices } =
-    await import("../../src/constants/marketing/prices/plans.ts");
+    await import("../../src/constants/marketing/prices/plans.constant.ts");
   const at = new Date();
   const prices = planPrices(null, at);
   const card = (id, typed) => ({
@@ -247,7 +249,7 @@ test("plan cards take their prices from the price book, whatever the dataset typ
 // code book; a currency it leaves out keeps the book's amount.
 test("the catalogue's plan amounts lie over the price book, the book fills the rest (ACA-2366)", async () => {
   const { planPrices, withBookPlanPrices } =
-    await import("../../src/constants/marketing/prices/plans.ts");
+    await import("../../src/constants/marketing/prices/plans.constant.ts");
   const at = new Date();
   const codeBook = planPrices(null, at).pro;
   const amount = (amountMinor) => ({ amountMinor, formatted: "" });

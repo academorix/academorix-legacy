@@ -20,7 +20,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Illustration } from "@/src/components/brand/illustration";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
@@ -212,18 +212,18 @@ export function PushPrimer({
     </Button>
   ) : (
     <View className="gap-2">
-      <Button
+      <BusyButton
+        busy={busy}
         size={sheet ? "lg" : "md"}
         isDisabled={busy || !online}
         onPress={() => void turnOn()}
         testID="push-primer.turn-on"
         accessibilityLabel={t("mobile.notifications.push.turnOn")}
       >
-        {busy ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t("mobile.notifications.push.turnOn")}
         </Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? (
         <Text
           testID="push-primer.offlineNote"

@@ -12,7 +12,7 @@ import { Button } from "heroui-native";
 import { Gift } from "lucide-react-native";
 import { Text } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { ProductLockup } from "@/src/components/ui/product-lockup";
@@ -72,18 +72,19 @@ export function LoyaltyPanel({
       ) : null}
       {facts.rewardReady && onUseReward ? (
         <Rise index={3}>
-          <Button
+          <BusyButton
+            busy={busy}
             testID="loyalty.useReward"
             isDisabled={busy}
             onPress={onUseReward}
             accessibilityLabel={t("mobile.loyalty.useReward.a11y")}
             className="min-h-11"
           >
-            {busy ? <ButtonSpinner /> : <Icon as={Gift} size={18} color="accent-foreground" />}
+            <Icon as={Gift} size={18} color="accent-foreground" />
             <Button.Label className="font-body-semibold">
               {t("mobile.loyalty.useReward.label")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         </Rise>
       ) : null}
       {empty ? (

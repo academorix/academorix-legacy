@@ -31,7 +31,7 @@ const {
   normaliseSearch,
   searchTokens,
   stripArticle,
-} = await import("../../src/functions/apps-store/search-normalise.ts");
+} = await import("../../src/functions/apps-store/search-normalise.function.ts");
 const {
   MIN_QUERY_LENGTH,
   SEARCH_DEBOUNCE_MS,
@@ -40,26 +40,29 @@ const {
   requestPrefill,
   searchStore,
   searchableOf,
-} = await import("../../src/functions/apps-store/search.ts");
+} = await import("../../src/functions/apps-store/search.function.ts");
 const { STORE_PARTNER_WORDS, STORE_SEARCH_EXAMPLES, STORE_APP_SOURCES } =
-  await import("../../src/functions/apps-store/catalogue-source.ts");
+  await import("../../src/functions/apps-store/catalogue-source.function.ts");
 const { MIN_SEARCH_WORDS, searchWordsProblems, storeSourceProblems, wordsProblems } =
-  await import("../../src/functions/apps-store/catalogue-check.ts");
-const { storeAppId } = await import("../../src/functions/apps-store/catalogue.ts");
-const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.ts");
+  await import("../../src/functions/apps-store/catalogue-check.function.ts");
+const { storeAppId } = await import("../../src/functions/apps-store/catalogue.function.ts");
+const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.function.ts");
 const { STORE_SEARCHABLE, storeAppLine, storeSearchExamples, storeSearchIndex } =
-  await import("../../src/functions/apps-store/search-data.ts");
+  await import("../../src/functions/apps-store/search-data.function.ts");
 const { SEARCH_OUT, generate, loadInputs, upToDate } =
   await import("../gen-apps-store-catalogue.mjs");
-const { DOCS } = await import("../../src/constants/marketing/content/docs/land/apps-store.ts");
-const { STRINGS: AR } = await import("../../src/constants/marketing/content/ar/land/apps-store.ts");
-const { STRINGS: RU } = await import("../../src/constants/marketing/content/ru/land/apps-store.ts");
+const { DOCS } =
+  await import("../../src/constants/marketing/content/docs/land/apps-store.constant.ts");
+const { STRINGS: AR } =
+  await import("../../src/constants/marketing/content/ar/land/apps-store.constant.ts");
+const { STRINGS: RU } =
+  await import("../../src/constants/marketing/content/ru/land/apps-store.constant.ts");
 const { STRINGS: AR_HELP } =
   await import("../../src/constants/marketing/content/ar/land/help-chat.constant.ts");
 const { STRINGS: RU_HELP } =
   await import("../../src/constants/marketing/content/ru/land/help-chat.constant.ts");
 const { addOnKey, storeShelves } =
-  await import("../../src/constants/marketing/content/apps-store.ts");
+  await import("../../src/constants/marketing/content/apps-store.constant.ts");
 
 /** The generated catalogue: every entry as the generator wrote it. */
 const catalogue = JSON.parse(read("src/functions/apps-store/catalogue.generated.json"));
@@ -727,7 +730,7 @@ describe("the index is the catalogue's, as plain data", () => {
     assert.equal(searchStore(bare, "facebook").state, "empty");
     assert.equal(searchStore(STORE_SEARCH_INDEX, "salaries").state, "found");
     assert.equal(searchStore(STORE_SEARCH_INDEX, "facebook").state, "found");
-    const src = read("src/functions/apps-store/search-data.ts");
+    const src = read("src/functions/apps-store/search-data.function.ts");
     assert.match(src, /import searchData from "\.\/search\.generated\.json";/);
     assert.match(src, /buildStoreSearchIndex\(list\)/);
     assert.doesNotMatch(
@@ -1033,7 +1036,7 @@ describe("the search is wired to the store home", () => {
       "seeAll",
     ])
       assert.ok(studio.includes(`"${k}"`), `Studio lacks ${k}`);
-    const schema = read("src/constants/marketing/content/schema/land/apps-store.ts");
+    const schema = read("src/constants/marketing/content/schema/land/apps-store.constant.ts");
     assert.ok(schema.includes("search: AppsStoreSearchWords"));
   });
 
@@ -1103,12 +1106,12 @@ describe("the search is wired to the store home", () => {
     assert.ok(!/analytics|posthog|gtag|trackEvent|localStorage|sessionStorage/i.test(client));
     for (const [match] of client.matchAll(/track="[^"]*"/g))
       assert.match(match, /^track="cta\.store\.search\.request"$/);
-    for (const lib of ["search.ts", "search-normalise.ts"]) {
+    for (const lib of ["search.function.ts", "search-normalise.function.ts"]) {
       const src = read(`src/functions/apps-store/${lib}`);
       for (const m of src.matchAll(/^import (type )?[^;]*from "([^"]+)";/gms)) {
         const [, isType, from] = m;
         if (isType) continue;
-        assert.ok(from === "./search-normalise", `${lib} imports ${from} at run time`);
+        assert.ok(from === "./search-normalise.function", `${lib} imports ${from} at run time`);
       }
     }
   });

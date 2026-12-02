@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { Illustration, type SpotName } from "@/src/components/brand/illustration";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Title } from "@/src/components/ui/typography";
 import { useSheetAnnouncement } from "@/src/functions/announce.function";
@@ -156,18 +156,18 @@ export function PermissionPrimer({
   const denied = status === "denied";
   const actions = (
     <View className="gap-2">
-      <Button
+      <BusyButton
+        busy={busy}
         size={sheet ? "lg" : "md"}
         isDisabled={busy}
         testID={`primer.${kind}.allow`}
         accessibilityLabel={t(denied ? "mobile.primer.openSettings" : "mobile.primer.turnOn")}
         onPress={() => (denied ? void Linking.openSettings() : void turnOn())}
       >
-        {busy ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t(denied ? "mobile.primer.openSettings" : "mobile.primer.turnOn")}
         </Button.Label>
-      </Button>
+      </BusyButton>
       <Button
         size={sheet ? "lg" : "md"}
         variant="ghost"

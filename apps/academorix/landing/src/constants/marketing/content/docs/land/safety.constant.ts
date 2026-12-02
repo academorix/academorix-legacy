@@ -20,7 +20,7 @@
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 
 /* ---------------------------------------------------------------------------------- shots */
 

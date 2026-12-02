@@ -1,4 +1,9 @@
-import { isStoreLink, resolveStoreLink, storeOpen, storeOrigin } from "../apps-store/hosts.mjs";
+import {
+  isStoreLink,
+  resolveStoreLink,
+  storeOpen,
+  storeOrigin,
+} from "../apps-store/hosts.function.mjs";
 import { resolveHref } from "../marketing/site.function";
 import { DEFAULT_LOCALE, localePath, type Locale } from "./locale.function";
 

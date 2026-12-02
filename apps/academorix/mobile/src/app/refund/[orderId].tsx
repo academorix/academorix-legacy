@@ -21,7 +21,7 @@ import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { initialRefundAmountText } from "@/src/components/commerce/refund-return-model";
 import { Callout } from "@/src/components/safety/callout";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { QueryPending } from "@/src/components/ui/screen";
 import { RefundProgress } from "@/src/components/commerce/refund-progress";
@@ -214,7 +214,8 @@ export default function RequestRefund() {
 
       {submitted && problem && problem !== amountProblem ? <FormError>{problem}</FormError> : null}
 
-      <Button
+      <BusyButton
+        busy={request.isPending}
         size="lg"
         isDisabled={request.isPending}
         onPress={() => void submit()}
@@ -224,7 +225,6 @@ export default function RequestRefund() {
             : t("mobile.refund.a11yNoAmount")
         }
       >
-        {request.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {request.isPending
             ? t("common.sending")
@@ -232,7 +232,7 @@ export default function RequestRefund() {
               ? t("mobile.refund.requestAmount", { amount: amountStr })
               : t("mobile.refund.request")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </FormScreen>
   );
 }

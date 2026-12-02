@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AppsStoreApp } from "@/src/components/land/sections/apps-store/app-page";
-import { storeAppName } from "@/src/functions/apps-store/app-page";
-import { storeOpen, storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.mjs";
+import { storeAppName } from "@/src/functions/apps-store/app-page.function";
+import { storeOpen, storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.function.mjs";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   getPage,
@@ -15,7 +15,7 @@ import { pathMetadata } from "@/src/functions/marketing/seo.function";
 
 /**
  * An app page of the Apps store (ACA-2605): `/app/<id>` on the store host (apps.academorix.com,
- * rewritten here by `lib/apps-store/hosts.mjs`), `/store/app/<id>` elsewhere. The id is the
+ * rewritten here by `src/functions/apps-store/hosts.function.mjs`), `/store/app/<id>` elsewhere. The id is the
  * catalogue's; an app has a page only when the store's page document carries its words
  * (`appPage.items`), and the page answers 404 for any other id and for an app the store does not
  * list (`storeAppPage`). Public and read only: no session, no tenant, nothing written.

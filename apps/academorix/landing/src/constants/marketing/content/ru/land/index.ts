@@ -28,7 +28,7 @@ import * as integrations from "./integrations.constant";
 import * as helpChat from "./help-chat.constant";
 import * as addons from "./addons.constant";
 import * as publicPages from "./public-pages.constant";
-import * as appsStore from "./apps-store";
+import * as appsStore from "./apps-store.constant";
 import * as followUp from "./follow-up.constant";
 
 export const LAND_PARTS: DictionaryPart[] = [

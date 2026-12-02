@@ -70,10 +70,10 @@ describe("mediaday account erasure", () => {
   it("clears the staff link and keeps the job, its event and the other academy's rows", async () => {
     const u = fromPublicId("user", STAFF);
     const first = await withTenant(orm, { tenantID: A }, (em) => eraseMemberIn(em, u));
-    expect(first).toEqual({ jobsCleared: 1, eventsCleared: 1 });
+    expect(first).toEqual({ jobsCleared: 1, eventsCleared: 1, setupCleared: 0 });
     expect(await count(A, "portrait_jobs")).toBe(1);
     const again = await withTenant(orm, { tenantID: A }, (em) => eraseMemberIn(em, u));
-    expect(again).toEqual({ jobsCleared: 0, eventsCleared: 0 });
+    expect(again).toEqual({ jobsCleared: 0, eventsCleared: 0, setupCleared: 0 });
     // B still names the person: this academy's call never touches it.
     const b = await withTenant(orm, { tenantID: B }, async (em) => {
       const [r] = await em.execute<{ n: number }[]>(

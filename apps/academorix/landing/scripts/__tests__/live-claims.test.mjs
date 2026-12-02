@@ -12,7 +12,7 @@
  *      word entry (`fallbackStatus`) say Coming, their pricing card, comparison rows and Apps row
  *      carry the Coming chip, its providers are Coming in the integrations directory, and no node
  *      about it anywhere on the landing has a Live status;
- *   2. the landing's own list (`src/functions/marketing/production-config.ts`) names every add-on the price
+ *   2. the landing's own list (`src/functions/marketing/production-config.function.ts`) names every add-on the price
  *      book sells for such a gate, and names nothing production can run (a stale entry fails too);
  *   3. words (gates with names): no served string names it outside a Coming context, in English and
  *      as each of the fourteen other languages renders it (the Arabic and Russian dictionaries, the
@@ -99,16 +99,17 @@ const { ADDON_OF, ADDON_SLUGS, statusOf, titleFor } = await import(
 );
 const { ADD_ONS } = await import("../../src/functions/marketing/plan-facts.function.ts");
 const { NOT_CONFIGURED_ADD_ONS, NOT_CONFIGURED_CHANNELS } =
-  await import("../../src/functions/marketing/production-config.ts");
+  await import("../../src/functions/marketing/production-config.function.ts");
 const { integrationBySlug } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
 const { addOnChipKey } = await import(`${P}/addons-prices.constant.ts`);
-const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.ts");
-const { STORE_APP_SOURCES } = await import("../../src/functions/apps-store/catalogue-source.ts");
-const { storeAppId } = await import("../../src/functions/apps-store/catalogue.ts");
+const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.function.ts");
+const { STORE_APP_SOURCES } =
+  await import("../../src/functions/apps-store/catalogue-source.function.ts");
+const { storeAppId } = await import("../../src/functions/apps-store/catalogue.function.ts");
 const { COMING_LINE_START, STORE_ENVS, storeTagline } =
-  await import("../../src/functions/apps-store/catalogue-model.ts");
-const { HUB_APP_OF } = await import("../../src/functions/apps-store/hub.ts");
+  await import("../../src/functions/apps-store/catalogue-model.function.ts");
+const { HUB_APP_OF } = await import("../../src/functions/apps-store/hub.function.ts");
 const STORE_CATALOGUE = JSON.parse(
   readFileSync(resolve(WEB, "src/functions/apps-store/catalogue.generated.json"), "utf8"),
 );
@@ -116,7 +117,8 @@ const STORE_SEARCH = JSON.parse(
   readFileSync(resolve(WEB, "src/functions/apps-store/search.generated.json"), "utf8"),
 );
 const { EXAMPLE_USAGE } = await import("../../src/constants/marketing/prices/example.constant.ts");
-const { storeAddOnConfig } = await import("../../src/constants/marketing/content/apps-store.ts");
+const { storeAddOnConfig } =
+  await import("../../src/constants/marketing/content/apps-store.constant.ts");
 const { PROVIDER_ENVS, addOnEnvConfig, notConfiguredAddOns, providerEnvOf } =
   await import("../../../../../packages/academorix/domain/src/core/site/add-on-availability.ts");
 const { VAT_REGISTERED } =

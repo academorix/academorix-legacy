@@ -380,6 +380,12 @@ export interface LocaleNamespaceContribution {
   visibility: LocaleVisibility;
   /** Legal or consent keys and the rule that holds them (read by the coverage ratchet and the legal tests). */
   legal: readonly { key: string; rule: string }[];
+  /**
+   * The flat catalogue prefix the words came from (`console.website`), while the move runs: gen
+   * writes each key's old -> new pair into the key map, and `contribution-duplicate-id` fails a key
+   * still in the flat catalogue too. Null for a namespace that never lived there.
+   */
+  movedFrom?: string | null;
 }
 
 /** A published event a read model consumes. */
@@ -452,6 +458,8 @@ export interface ActionAiDeclaration {
   /** Its own feature flag; required when `origin` is `declared`. */
   flag: string | null;
   origin: AiOrigin;
+  /** The hand tool it replaces while its wave runs (feeds the flag manifest and the key map). */
+  replaces?: readonly ContributionReplaces[];
   /** The id of its eval case; gen fails a tool without one. */
   eval: string;
   default: false;

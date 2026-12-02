@@ -2,9 +2,9 @@
  * @file dsl-lead-testing.ts
  * @description Test support for ACA-3088 (one safeguarding lead rule): a `dsl` grant written straight
  * into iam's table on any node and with any conditions, with no event, so a suite can hold a person
- * who has the iam role but is not a lead (a branch or a conditioned grant) next to one who is (the
- * academy root, unconditioned). `writeDslGrantRow` (grant-changed-testing.ts) stays the root-only
- * helper of the ACA-2929 suites.
+ * who leads only a branch, holds a conditioned grant, or holds a grant with a window, next to the
+ * academy root's lead (ACA-3088 rework: grants ∩ scope). `writeDslGrantRow`
+ * (grant-changed-testing.ts) stays the root-only helper of the ACA-2929 suites.
  *
  * Purpose: let the safety and iam suites prove the rota and iam agree on who is a lead.
  * Boundary: test-only; used by Encore suites, never by a service. iam's own table only; ids only.
@@ -25,6 +25,10 @@ export interface DslGrantAt {
   scopePath: string;
   /** The grant's conditions (`own-records` …); empty for an unconditioned grant. */
   conditions?: string[];
+  /** When the grant starts (its window); absent = already started. */
+  startsAt?: Date | null;
+  /** When the grant ends, exclusive (its window); absent = open-ended. */
+  expiresAt?: Date | null;
 }
 
 /**
@@ -48,8 +52,8 @@ export async function writeDslGrantAt(
       role: "dsl",
       permission: null,
       conditions: (at.conditions ?? []) as never,
-      startsAt: null,
-      expiresAt: null,
+      startsAt: at.startsAt ?? null,
+      expiresAt: at.expiresAt ?? null,
       note: "test: written without an event (ACA-3088)",
       createdBy: null,
       createdAt: now,

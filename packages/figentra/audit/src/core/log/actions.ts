@@ -1467,6 +1467,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  // ACA-3088: a concern was raised in a branch with no safeguarding lead of its own, so it went to
+  // the academy root's leads; the case id and the count of root leads only, never a child or a
+  // name. Routed to Ops (#acx-alerts-prod).
+  "safeguarding_case.routed_to_root": a(
+    "Concern routed to the academy's leads (no branch lead)",
+    "safety",
+    "safeguarding_case",
+    "update",
+    "safeguarding",
+  ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
   // Training hours against a credential (ACA-1507; flag `safety.trainingHours`): minutes, the
   // day and ids only; never the course title or the certificate.

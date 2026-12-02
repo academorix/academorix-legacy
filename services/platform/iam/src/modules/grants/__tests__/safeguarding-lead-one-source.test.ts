@@ -1,14 +1,14 @@
 /**
  * @file safeguarding-lead-one-source.test.ts
- * @description Encore suite for ACA-3088 (CTO ruling 2 Dec), from iam's side and through the
- * endpoints only: safety's rota and iam's `safeguardingLeadHolders` name the same safeguarding
- * leads, because both decide with one shared rule. Written for box 1 (`encore test`); not run on
- * box 2.
+ * @description Encore suite for ACA-3088 (CTO ruling and rework ruling, 2 Dec), from iam's side and
+ * through the endpoints only: safety's rota and iam's `safeguardingLeadHolders` name the same
+ * safeguarding leads, because both decide with one shared rule (grants ∩ scope). Written for box 1
+ * (`encore test`); not run on box 2.
  *
- *   on the rota → a lead in both: a `dsl` grant on the academy root is listed by iam and put on the
- *   rota by safety's check · off the rota but holding the iam role → a lead in neither: a branch
- *   `dsl` grant and a conditioned one are not listed by iam and the check never puts them on the
- *   rota · a second check finds nothing to repair (the two agree).
+ *   a root `dsl` grant and a branch `dsl` grant are both leads (the branch one for its branch): iam
+ *   lists both and safety's check puts both on the rota · a conditioned `dsl` grant is not listed
+ *   and never put on the rota · a second check finds nothing to repair (the two agree) · the drawer's
+ *   academy-wide holders (`dslHolders` on the root) still count the root lead only.
  *
  * Purpose: prove the agreement end to end from iam's suite.
  * Boundary: test-only; provisions its own academy; made-up member ids; reads safety's rota table
@@ -24,7 +24,9 @@ import { DslRow } from "../../../../../../care/safety/src/database/entities/enti
 import { getOrm as safetyOrm } from "../../../../../../care/safety/src/database/orm";
 import { authAs, grant, testSlug } from "../../../../../service-kit/testing";
 import { writeDslGrantAt } from "../actions/dsl-lead-testing";
+import { dslHolders } from "../actions/dsl-store";
 import { writeDslGrantRow } from "../actions/grant-changed-testing";
+import { getOrm as iamOrm } from "../../../database/orm";
 
 /** The user ids on safety's rota table for the academy. */
 async function rotaRows(tenantId: string): Promise<string[]> {
@@ -34,7 +36,7 @@ async function rotaRows(tenantId: string): Promise<string[]> {
 }
 
 describe("safety's rota and iam name the same safeguarding leads (ACA-3088)", () => {
-  it("on the rota is a lead in both; a branch or conditioned dsl holder is a lead in neither", async () => {
+  it("root and branch leads are leads in both; a conditioned dsl holder in neither", async () => {
     const t = await tenancy.provisionTenant({
       accountId: null,
       accountName: "sglone group",
@@ -60,17 +62,24 @@ describe("safety's rota and iam name the same safeguarding leads (ACA-3088)", ()
       conditions: ["own-records"],
     });
 
-    // iam: only the root, unconditioned holder is a lead.
-    expect((await iam.safeguardingLeadHolders({ authData: owner })).userIds).toEqual([lead]);
+    // iam: the root lead and the branch lead (a real lead for its branch); never the conditioned one.
+    expect((await iam.safeguardingLeadHolders({ authData: owner })).userIds).toEqual(
+      [lead, branch].sort(),
+    );
+    // The drawer's academy-wide question, on the root: the root lead only.
+    const held = await withTenant(await iamOrm(), { tenantID: t.tenantId }, (em) =>
+      dslHolders(em, root.path, new Date()),
+    );
+    expect([...held]).toEqual([lead]);
 
-    // safety: the check (no event was published) puts exactly that person on the rota.
+    // safety: the check (no event was published) puts exactly those two on the rota.
     const first = await safety.dslRotaCheck({ tenantIds: [t.tenantId] });
-    expect(first).toMatchObject({ academies: 1, repaired: 1, added: 1, removed: 0, failed: 0 });
-    expect(await rotaRows(t.tenantId)).toEqual([lead]);
+    expect(first).toMatchObject({ academies: 1, repaired: 1, added: 2, removed: 0, failed: 0 });
+    expect(await rotaRows(t.tenantId)).toEqual([lead, branch].sort());
 
     // They agree now: nothing to repair.
     const second = await safety.dslRotaCheck({ tenantIds: [t.tenantId] });
     expect(second).toMatchObject({ academies: 1, repaired: 0, added: 0, removed: 0, failed: 0 });
-    expect(await rotaRows(t.tenantId)).toEqual([lead]);
+    expect(await rotaRows(t.tenantId)).toEqual([lead, branch].sort());
   });
 });

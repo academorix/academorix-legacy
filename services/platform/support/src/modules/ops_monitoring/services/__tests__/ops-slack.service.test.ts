@@ -101,6 +101,32 @@ describe("ops slack (row 20.41)", () => {
     expect(photos?.text).toContain("left: 3");
   });
 
+  it("ACA-3088: a concern in a branch with no lead reaches the alerts channel with a count only", () => {
+    const m = opsSlackMessage(
+      {
+        ...base,
+        target: {
+          type: "safeguarding_case",
+          id: "sgc_1",
+          label: null,
+          athleteId: null,
+          eventId: null,
+          parent: null,
+        },
+        action: "safeguarding_case.routed_to_root",
+        changes: [
+          { field: "rootLeads", after: 2, class: "internal" },
+          { field: "summary", after: "a child's words", class: "special" },
+        ],
+      },
+      "prod",
+    );
+    expect(m?.channel).toBe("#acx-alerts-prod");
+    expect(m?.text).toContain("safeguarding_case sgc_1");
+    expect(m?.text).toContain("rootLeads: 2");
+    expect(m?.text).not.toContain("child");
+  });
+
   it("routes only catalogued actions", () => {
     const known = new Set(Object.keys(AUDIT_ACTIONS));
     const missing = Object.keys(OPS_SLACK_ROUTES).filter((a) => !known.has(a));

@@ -6,15 +6,16 @@
  * stub.
  *
  *   a stale "given" after a "revoked" never re-adds the lead (iam says not a lead) · a duplicate
- *   "given" is a no-op (one rota row, no second write, no owner alert) · ACA-3088: a `dsl` grant on
- *   a branch or with a condition never joins the rota, and a rota member left holding only such a
- *   grant is taken off (a lead in neither safety nor iam).
+ *   "given" is a no-op (one rota row, no second write, no owner alert) · ACA-3088 (rework, grants ∩
+ *   scope): a `dsl` grant on a branch joins the rota (a lead of its branch), a conditioned one never
+ *   does (no case to hold its conditions), and a rota member left holding only a conditioned or
+ *   ended grant is taken off.
  *
  * Purpose: the handler trusts iam's answer now, never the message, so Pub/Sub's lack of order and
  * its redeliveries can't put a replaced lead back or double anything.
  * Boundary: test-only; no Encore runtime, database or client; made-up ids.
  * Runtime: vitest (plain).
- * Governing contract: Linear ACA-2929; ACA-3088 (one lead rule).
+ * Governing contract: Linear ACA-2929; ACA-3088 (one lead rule, grants ∩ scope).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -197,23 +198,30 @@ describe("safety-dsl-rota: the given / revoked race (pure, fake iam)", () => {
 });
 
 describe("safety-dsl-rota: one lead rule with iam (ACA-3088, pure, fake iam)", () => {
-  it("a dsl grant on a branch or with a condition never joins the rota", async () => {
+  it("a dsl grant on a branch joins the rota: a real lead for its branch", async () => {
     fake.extra.set(`${TENANT}:${LEAD}`, [
       { role: "dsl", scopePath: "root.branch", conditions: [] },
+    ]);
+    await onGrantChanged(msg("given", "g1"));
+    expect(onRota()).toEqual([LEAD]);
+    expect(fake.counts.creates).toBe(1);
+  });
+
+  it("a dsl grant with a condition never joins the rota", async () => {
+    fake.extra.set(`${TENANT}:${LEAD}`, [
       { role: "dsl", scopePath: "root", conditions: ["own-records"] },
+      { role: "dsl", scopePath: "root.branch", conditions: ["own-teams"] },
     ]);
     await onGrantChanged(msg("given", "g1"));
     expect(onRota()).toEqual([]);
     expect(fake.counts.creates).toBe(0);
-    // The handler read the academy root to decide (the same root iam's holders read).
-    expect(fake.counts.roots).toBeGreaterThanOrEqual(1);
   });
 
-  it("a rota member left holding only a branch dsl grant is taken off", async () => {
-    // On the rota from before; iam now holds only a branch grant for them (lead in neither).
+  it("a rota member left holding only a conditioned dsl grant is taken off", async () => {
+    // On the rota from before; iam now holds only a conditioned grant for them (a lead nowhere).
     fake.rota.push({ tenantId: TENANT, userId: LEAD, name: "Lead", updatedAt: new Date(0) });
     fake.extra.set(`${TENANT}:${LEAD}`, [
-      { role: "dsl", scopePath: "root.branch", conditions: [] },
+      { role: "dsl", scopePath: "root.branch", conditions: ["own-records"] },
     ]);
     await onGrantChanged(msg("given", "g1"));
     expect(onRota()).toEqual([]);
@@ -222,9 +230,6 @@ describe("safety-dsl-rota: one lead rule with iam (ACA-3088, pure, fake iam)", (
 
   it("a dsl grant on the root, unconditioned, joins the rota", async () => {
     fake.leads.add(`${TENANT}:${LEAD}`);
-    fake.extra.set(`${TENANT}:${LEAD}`, [
-      { role: "dsl", scopePath: "root.branch", conditions: [] },
-    ]);
     await onGrantChanged(msg("given", "g1"));
     expect(onRota()).toEqual([LEAD]);
   });

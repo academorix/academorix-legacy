@@ -67,7 +67,11 @@
  * ACA-2886 (deputy, training filter, Change); ACA-2910 (holders, condition changes).
  */
 
-import { isSafeguardingLeadGrant, SAFEGUARDING_LEAD_ROLE } from "@academorix/iam";
+import {
+  isSafeguardingLeadGrant,
+  SAFEGUARDING_LEAD_ROLE,
+  type SafeguardingScopeNode,
+} from "@academorix/iam";
 
 /** The restricted role a nominee receives on acceptance (the shared lead rule's role, ACA-3088). */
 export const DSL_ROLE = SAFEGUARDING_LEAD_ROLE;
@@ -270,22 +274,28 @@ export function isActiveStaff(grants: readonly GrantFact[], now: Date): boolean 
 }
 
 /**
- * A grant that makes its holder the academy's safeguarding lead or deputy (ACA-2910): the `dsl`
- * role on the academy root itself (in reach of the whole academy), in force, without conditions.
- * A conditioned `dsl` grant (`own-records` …) or one on a branch is never a holder: it can't stand
- * in for the lead, never blocks naming that person ("already a lead"), never makes an acceptance
- * give nothing, and never counts in the drawer's holders. As `academyWide` for owners (B1).
+ * A grant that makes its holder a safeguarding lead or deputy for `node` (ACA-2910, ACA-3088): the
+ * `dsl` role, in force, its node covering `node` (iam's scope subtree), every condition holding by
+ * iam's own evaluator. The drawer and the accept path ask the academy-wide question, so they pass the
+ * academy root: there a branch or conditioned `dsl` grant is never a holder (it can't stand in for
+ * the lead, never blocks naming that person "already a lead", never makes an acceptance give
+ * nothing, never counts in the drawer's holders). The rota asks at each grant's own node, so a branch
+ * lead is on it for their branch (`isRotaLeadGrant`).
  *
  * ACA-3088: this is the shared lead rule (`isSafeguardingLeadGrant`, @academorix/iam), the same
- * function safety's rota (`holdsDslNow`) decides with, so iam and the rota can never disagree. Never
- * re-implement it here.
+ * function safety decides with (`holdsDslNow`, case access, routing), so iam and safety can never
+ * disagree. Never re-implement it here.
  */
-export const isDslHolderGrant = (g: GrantFact, rootPath: string, now: Date): boolean =>
-  isSafeguardingLeadGrant(g, rootPath, now);
+export const isDslHolderGrant = (g: GrantFact, node: SafeguardingScopeNode, now: Date): boolean =>
+  isSafeguardingLeadGrant(g, node, now);
 
-/** Already a safeguarding lead: holds an academy-wide, unconditioned `dsl` grant in force. */
+/** A grant that puts its holder on the rota: a lead at its own node (ACA-3088). */
+export const isRotaLeadGrant = (g: GrantFact, now: Date): boolean =>
+  isDslHolderGrant(g, { scopePath: g.scopePath }, now);
+
+/** Already the academy's safeguarding lead: a `dsl` grant leading the academy root, in force. */
 export function holdsDslRole(grants: readonly GrantFact[], rootPath: string, now: Date): boolean {
-  return grants.some((g) => isDslHolderGrant(g, rootPath, now));
+  return grants.some((g) => isDslHolderGrant(g, { scopePath: rootPath }, now));
 }
 
 // --- ACA-2910: changing the conditions of a restricted grant ------------------------------------

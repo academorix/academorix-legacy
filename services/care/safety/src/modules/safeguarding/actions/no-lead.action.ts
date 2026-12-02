@@ -51,11 +51,21 @@ export async function openCasesWithoutLead(tenantId: string): Promise<number> {
  * Tell the academy's owners and admins that a case has no reader. Answers how many people it went
  * to (0: nothing to say, or the hand-off failed). Idempotent per day: a second call the same day
  * is the same notice (the dedupe key), never a second one.
+ *
+ * ACA-3088: a raise passes `unrouted` when the case it just saved reached no lead of its node (no
+ * root lead and no lead of its branch), which can happen while the rota holds only other branches'
+ * leads; the notice then counts those cases instead of reading "is the rota empty".
+ *
+ * @param unrouted - cases the caller knows reached no lead (a count only); absent = count them here.
  */
-export async function tellOwnersNoLead(tenantId: string, now: Date = new Date()): Promise<number> {
+export async function tellOwnersNoLead(
+  tenantId: string,
+  now: Date = new Date(),
+  unrouted?: number,
+): Promise<number> {
   let cases = 0;
   try {
-    cases = await openCasesWithoutLead(tenantId);
+    cases = Math.max(unrouted ?? 0, await openCasesWithoutLead(tenantId));
   } catch {
     // The case is already saved: a failed count must not fail the request that saved it. The daily
     // reminder tries again. Logged without detail.

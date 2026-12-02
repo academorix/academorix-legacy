@@ -9,6 +9,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../academorix/scheduling/src/__tests__/test-world";
+import { writeDslGrantRow } from "../../../../platform/iam/src/modules/grants/actions/grant-changed-testing";
 import { clearStaff } from "./testing";
 
 /*
@@ -115,6 +116,9 @@ export async function careWorld(label = "care"): Promise<CareWorld> {
   );
   await safety.syncPerson({ userId: medic.userID, name: "Noor Medic", kind: "staff" }, o);
   await safety.syncPerson({ userId: teen.userID, name: "Kid5 Family5", kind: "athlete" }, o);
+  // ACA-3088: case routing reads each rota member's grants from iam, so the DSL holds a real
+  // academy-root `dsl` grant there (written straight to iam's table, no event), as in production.
+  await writeDslGrantRow(w.tenantId, dsl.userID, { root: { id: w.rootScopeId, path: w.rootPath } });
   await safety.syncDslRota({ members: [{ userId: dsl.userID, name: "Dana DSL" }] }, o);
   return {
     ...w,

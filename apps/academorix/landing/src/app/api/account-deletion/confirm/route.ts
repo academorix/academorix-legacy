@@ -1,5 +1,9 @@
-import { confirmDeletionLink } from "@/src/functions/account-deletion/api";
-import { DELETION_TOKEN, confirmAnswer, prop } from "@/src/functions/account-deletion/state";
+import { confirmDeletionLink } from "@/src/functions/account-deletion/api.function";
+import {
+  DELETION_TOKEN,
+  confirmAnswer,
+  prop,
+} from "@/src/functions/account-deletion/state.function";
 
 /**
  * PUBLIC BY DESIGN — "Delete my account" on `/delete-account/<token>` (ACA-2557). The emailed

@@ -18,7 +18,7 @@ import { useReducedMotion } from "@/src/components/motion/motion";
 import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Illustration, type SpotName } from "@/src/components/brand/illustration";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
@@ -186,17 +186,17 @@ export function StepShell({
         {children}
       </ScrollView>
       <View className="gap-2 border-t border-separator px-5 pb-2 pt-3">
-        <Button
+        <BusyButton
+          busy={busy === "continue"}
           size="lg"
           testID={nav.testID ? `${nav.testID}.continue` : "onboarding.next"}
           isDisabled={!canContinue || Boolean(busy)}
           onPress={() => void run("continue", onContinue)}
         >
-          {busy === "continue" ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {continueLabel ?? t("mobile.onb.continue")}
           </Button.Label>
-        </Button>
+        </BusyButton>
         <View className="flex-row gap-2">
           {nav.back ? (
             <Button

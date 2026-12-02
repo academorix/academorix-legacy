@@ -11,7 +11,7 @@ import { Alert, Platform, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { CalmNotice } from "@/src/components/security/calm-notice";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormField } from "@/src/components/ui/form-field";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill, type Tone } from "@/src/components/ui/pill";
@@ -248,7 +248,8 @@ function PhoneBody({
           <Text maxFontSizeMultiplier={1.6} className="px-1 font-body text-sm leading-5 text-muted">
             {t("mobile.workforce.phone.setUpBody")}
           </Text>
-          <Button
+          <BusyButton
+            busy={busy}
             size="lg"
             testID="workPhone.setUp"
             accessibilityLabel={
@@ -260,13 +261,12 @@ function PhoneBody({
             isDisabled={busy || !online}
             onPress={() => void setUp()}
           >
-            {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {state.kind === "active"
                 ? t("mobile.workforce.phone.replace")
                 : t("mobile.workforce.phone.setUp")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           {!online ? (
             <Text maxFontSizeMultiplier={1.6} className="px-1 font-body text-sm text-muted">
               {t("mobile.workforce.phone.offline")}
@@ -276,7 +276,8 @@ function PhoneBody({
       ) : null}
 
       {device && canStopHere(state) ? (
-        <Button
+        <BusyButton
+          busy={revoke.isPending}
           variant="danger-soft"
           testID="workPhone.stop"
           accessibilityLabel={t("mobile.workforce.phone.stop.action")}
@@ -284,11 +285,10 @@ function PhoneBody({
           isDisabled={revoke.isPending || !online}
           onPress={() => stop(device.id)}
         >
-          {revoke.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.workforce.phone.stop.action")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : null}
     </View>
   );

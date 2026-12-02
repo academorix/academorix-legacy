@@ -336,6 +336,25 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     description:
       "Needs the athlete's photo consent and, once built, the separate AI portrait consent; the portrait stays hidden until the athlete's guardian approves it.",
   },
+  // Media day sets (ACA-867, CTO 2 Dec): the academy look, team sets and the download. Behind the
+  // `mediaday` module flag (off). The look holds no personal data (kit objects, presets, an age).
+  "mediaday.look": {
+    group: "Media",
+    label: "Set the academy's Media day look",
+    description:
+      "Studio look, pose, minimum age and the kit photos (shirt, crest, tracksuit). Kit photos show objects, never a person.",
+  },
+  "mediaday.run": {
+    group: "Media",
+    label: "Run Media day sets for their teams",
+    description:
+      "Start, stop and send a team's portrait set. A portrait is made only with the athlete's photo and AI portrait consent, checked when each job starts.",
+  },
+  "mediaday.download": {
+    group: "Media",
+    label: "Download Media day portraits families chose to use",
+    description: "Short-lived links only; every download is audited.",
+  },
   "wearables.view": { group: "Wearables", label: "View wearable session data" },
   "wearables.connect": { group: "Wearables", label: "Connect a wearable" },
   "wearables.epts.fetch": { group: "Wearables", label: "Fetch EPTS sessions" },

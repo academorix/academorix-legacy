@@ -26,7 +26,7 @@ import { FilterSegment, filterToolbar } from "@/src/components/bottom-toolbar/bo
 import { ATTENDANCE_ICON, RegisterTile } from "@/src/components/coach/register-tile";
 import { attendanceOpen, useNow } from "@/src/components/coach/use-now";
 import { ATTENDANCE } from "@/src/components/status/status";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
@@ -519,29 +519,29 @@ function Register({
                   {t("mobile.sync.submitOffline")}
                 </Text>
               ) : null}
-              <Button
+              <BusyButton
+                busy={save.isPending && save.variables?.submit}
                 testID="attendance.submit"
                 onPress={() => submitWith(true)}
                 isDisabled={save.isPending || !online}
                 accessibilityLabel={t("mobile.attendance.submitA11y")}
               >
-                {save.isPending && save.variables?.submit ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {t("mobile.attendance.submit")}
                 </Button.Label>
-              </Button>
-              <Button
+              </BusyButton>
+              <BusyButton
+                busy={save.isPending && !save.variables?.submit}
                 testID="attendance.saveDraft"
                 variant="secondary"
                 onPress={handleSaveDraft}
                 isDisabled={save.isPending || !dirty}
                 accessibilityLabel={t("mobile.attendance.saveDraftA11y")}
               >
-                {save.isPending && !save.variables?.submit ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {t("mobile.attendance.saveDraft")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
               {hasQueued ? (
                 <Pill
                   label={t("mobile.sync.waiting", { count: queuedMarks.length })}

@@ -13,7 +13,7 @@ import { useState } from "react";
 import { Check, Minus, X } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { Face } from "@/src/components/ui/staff-avatar";
@@ -259,7 +259,8 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
             />
           );
         })}
-        <Button
+        <BusyButton
+          busy={update.isPending}
           testID="grading.enter"
           variant="secondary"
           className="min-h-11"
@@ -289,11 +290,10 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
             )
           }
         >
-          {update.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.gradings.enter", { count: picked.size })}
           </Button.Label>
-        </Button>
+        </BusyButton>
         {!online ? (
           <Text
             testID="grading.enter.offline"
@@ -316,7 +316,8 @@ function Complete({ d }: { d: GradingSessionDetail }) {
   const blocked = d.session.tally.pending > 0 || d.candidates.length === 0;
   return (
     <View className="gap-2">
-      <Button
+      <BusyButton
+        busy={complete.isPending}
         testID="grading.complete"
         size="lg"
         className="min-h-12"
@@ -338,9 +339,8 @@ function Complete({ d }: { d: GradingSessionDetail }) {
           )
         }
       >
-        {complete.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t("mobile.gradings.complete")}</Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? (
         <Text
           testID="grading.complete.offline"

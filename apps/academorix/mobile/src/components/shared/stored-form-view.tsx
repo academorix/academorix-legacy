@@ -11,7 +11,7 @@ import { Text, View } from "react-native";
 
 import { FilterChip } from "@/src/components/coach/filter-chip";
 import { LocalizedFormField } from "@/src/components/shared/localized-form-field";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import * as Haptics from "@/src/functions/haptics.function";
 
 const SLOTS: NativeFieldSlots = {
@@ -71,15 +71,15 @@ export function StoredFormView({
           </View>
         );
       })}
-      <Button
+      <BusyButton
+        busy={rhf.formState.isSubmitting}
         testID="form.submit"
         size="lg"
         isDisabled={rhf.formState.isSubmitting}
         onPress={() => void send()}
       >
-        {rhf.formState.isSubmitting ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{submitLabel}</Button.Label>
-      </Button>
+      </BusyButton>
     </View>
   );
 }

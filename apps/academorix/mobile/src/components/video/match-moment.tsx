@@ -15,7 +15,7 @@ import { Text, View } from "react-native";
 import { useAssistant } from "@/src/components/ai/assistant";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { AiAction } from "@/src/components/ui/ai-action";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { Card, Section } from "@/src/components/ui/section";
@@ -172,7 +172,8 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
             {q.error instanceof Error ? q.error.message : t("mobile.video.moment.openFailed")}
           </Text>
         ) : null}
-        <Button
+        <BusyButton
+          busy={open.isPending}
           testID="video.moment.open"
           accessibilityLabel={t("mobile.video.moment.openA11y", { time })}
           isDisabled={!d || !d.surfaceId || d.sample || open.isPending || !online}
@@ -180,9 +181,8 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
           className="min-h-11"
           onPress={() => void submit()}
         >
-          {open.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.video.moment.open")}</Button.Label>
-        </Button>
+        </BusyButton>
         {d?.sample ? (
           <Text
             testID="video.moment.sampleRefused"

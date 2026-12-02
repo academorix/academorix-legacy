@@ -2,7 +2,8 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Archive, Trash2, type LucideIcon } from "lucide-react-native";
 import { ScrollView, Text, View } from "react-native";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 
 import { CalmNotice } from "@/src/components/security/calm-notice";
 import { ExternalLink } from "@/src/components/ui/external-mark";
@@ -161,7 +162,8 @@ export default function AccountDeletionScreen() {
       ) : null}
 
       <View style={{ gap: 12, paddingTop: 8 }}>
-        <Button
+        <BusyButton
+          busy={isDeleting}
           testID="accountDeletion.confirm"
           variant="danger"
           size="lg"
@@ -169,11 +171,10 @@ export default function AccountDeletionScreen() {
           onPress={handleConfirm}
           accessibilityLabel={t("accountDeletion.deleteButton")}
         >
-          {isDeleting ? <Spinner size="sm" /> : null}
           <Button.Label className="font-body-semibold">
             {isDeleting ? t("accountDeletion.deleting") : t("accountDeletion.deleteButton")}
           </Button.Label>
-        </Button>
+        </BusyButton>
         <Button
           variant="secondary"
           size="lg"

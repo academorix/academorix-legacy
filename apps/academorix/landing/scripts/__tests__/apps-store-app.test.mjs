@@ -51,14 +51,16 @@ const {
   relatedApps,
   storeAppName,
   storeAppPage,
-} = await import("../../src/functions/apps-store/app-page.ts");
-const { storePageApps } = await import("../../src/functions/apps-store/catalogue.ts");
+} = await import("../../src/functions/apps-store/app-page.function.ts");
+const { storePageApps } = await import("../../src/functions/apps-store/catalogue.function.ts");
 const { storeFactSourceIn, storeListedApps } =
-  await import("../../src/functions/apps-store/category.ts");
+  await import("../../src/functions/apps-store/category.function.ts");
 const { addOnChipKey } =
   await import("../../src/constants/marketing/content/docs/land/addons-prices.constant.ts");
-const { slugOfAddOn } = await import("../../src/constants/marketing/content/apps-store.ts");
-const { DOCS } = await import("../../src/constants/marketing/content/docs/land/apps-store.ts");
+const { slugOfAddOn } =
+  await import("../../src/constants/marketing/content/apps-store.constant.ts");
+const { DOCS } =
+  await import("../../src/constants/marketing/content/docs/land/apps-store.constant.ts");
 const { codePriceTable } = await import("../../src/constants/marketing/prices/book.constant.ts");
 const { priceText } = await import("../../src/constants/marketing/prices/money.constant.ts");
 const { resolveText } = await import("../../src/constants/marketing/prices/resolve.constant.ts");
@@ -70,8 +72,10 @@ const { ACADEMY_PLAN_IDS } =
   await import("../../../../../packages/academorix/domain/src/core/billing/academy-plans.ts");
 const { ADD_ON_BILLING_READY } =
   await import("../../../../../packages/academorix/domain/src/core/site/app-install.ts");
-const { STRINGS: AR } = await import("../../src/constants/marketing/content/ar/land/apps-store.ts");
-const { STRINGS: RU } = await import("../../src/constants/marketing/content/ru/land/apps-store.ts");
+const { STRINGS: AR } =
+  await import("../../src/constants/marketing/content/ar/land/apps-store.constant.ts");
+const { STRINGS: RU } =
+  await import("../../src/constants/marketing/content/ru/land/apps-store.constant.ts");
 const catalogueFile = (
   await import("../../src/functions/apps-store/catalogue.generated.json", {
     with: { type: "json" },
@@ -263,7 +267,7 @@ describe("T1: prices are the price book's, displayed and never computed", () => 
 
   it("no date, proration or partial-month arithmetic in the page or its facts", () => {
     for (const file of [
-      "src/functions/apps-store/app-page.ts",
+      "src/functions/apps-store/app-page.function.ts",
       "src/components/land/sections/apps-store/app-page.tsx",
       "src/components/land/sections/apps-store/app-gallery.tsx",
     ]) {
@@ -668,7 +672,7 @@ describe("T8: exactly one primary action on every app page (r5, CTO ruling 30 No
 describe("T6: a public page with no session or tenant", () => {
   it("the page and its facts read no session, tenant or cookie", () => {
     for (const file of [
-      "src/functions/apps-store/app-page.ts",
+      "src/functions/apps-store/app-page.function.ts",
       "src/components/land/sections/apps-store/app-page.tsx",
       "src/app/[locale]/(apps-store)/store/app/[id]/page.tsx",
     ]) {
@@ -745,7 +749,7 @@ describe("related apps and the gallery", () => {
 
 describe("store cards link to the app page", () => {
   it("only an app with words has a page; a card with an Install links its name, never nests links", async () => {
-    const { appPageHref } = await import("../../src/functions/apps-store/app-page.ts");
+    const { appPageHref } = await import("../../src/functions/apps-store/app-page.function.ts");
     const href = appPageHref(home.appPage.items, "", "https://apps.academorix.com");
     assert.equal(href("own-domain"), "https://apps.academorix.com/app/own-domain");
     assert.equal(href("stripe"), null);

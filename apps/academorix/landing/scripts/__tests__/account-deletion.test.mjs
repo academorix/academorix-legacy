@@ -15,7 +15,7 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (...p) => readFileSync(join(WEB, ...p), "utf8");
 const { DELETION_TOKEN, confirmAnswer, confirmViewOf, prop, requestAnswer } =
-  await import("../../src/functions/account-deletion/state.ts");
+  await import("../../src/functions/account-deletion/state.function.ts");
 const C = "../lib/marketing/content";
 const { legalDoc } = await import(`${C}/docs/legal.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);

@@ -13,7 +13,7 @@ import { Text, View } from "react-native";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { GoalDateField } from "@/src/components/goals/goal-date-field";
 import { isoDay } from "@/src/components/goals/labels";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { QueryState } from "@/src/components/ui/screen";
 import { Eyebrow } from "@/src/components/ui/typography";
@@ -144,7 +144,8 @@ export function CoachExceptions({ staffId }: { staffId: Id<"staff"> }) {
             label: t(`mobile.availability.exceptions.reason.${r}`),
           }))}
         />
-        <Button
+        <BusyButton
+          busy={add.isPending}
           size="md"
           variant="secondary"
           isDisabled={busy}
@@ -152,11 +153,10 @@ export function CoachExceptions({ staffId }: { staffId: Id<"staff"> }) {
           accessibilityLabel={t("mobile.availability.exceptions.add")}
           onPress={submit}
         >
-          {add.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.availability.exceptions.add")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       </View>
     </View>
   );

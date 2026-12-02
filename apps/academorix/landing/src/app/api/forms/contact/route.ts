@@ -1,5 +1,5 @@
 import { formHandler } from "@/src/functions/forms/handler.function";
-import { turnstileStatus, type TurnstileEnv } from "@/src/functions/forms/turnstile";
+import { turnstileStatus, type TurnstileEnv } from "@/src/functions/forms/turnstile.function";
 
 /**
  * Public form endpoint (no auth by design): validated, rate-limited, honeypot-guarded. The

@@ -22,7 +22,7 @@ import { Illustration } from "@/src/components/brand/illustration";
 import { NeedsConnection } from "@/src/components/ai/read-failed";
 import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { Icon } from "@/src/components/ui/icon";
 import { Title } from "@/src/components/ui/typography";
@@ -127,16 +127,16 @@ export default function GrantSupportAccess() {
           </Text>
         </View>
         {created.canRevoke ? (
-          <Button
+          <BusyButton
+            busy={revoke.isPending}
             size="lg"
             variant="danger-soft"
             isDisabled={revoke.isPending || !online}
             onPress={() => confirmRevoke(created)}
             accessibilityLabel={t("support.grants.revoke")}
           >
-            {revoke.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{t("support.grants.revoke")}</Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
         {created.canRevoke && !online ? (
           <NeedsConnection testID="help-grant-revoke-offline" />
@@ -217,15 +217,15 @@ export default function GrantSupportAccess() {
         />
       </ListGroup>
 
-      <Button
+      <BusyButton
+        busy={create.isPending}
         size="lg"
         isDisabled={create.isPending || !online}
         onPress={() => void submit()}
         accessibilityLabel={t("support.grant.submit")}
       >
-        {create.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t("support.grant.submit")}</Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? <NeedsConnection testID="help-grant-offline" /> : null}
     </FormScreen>
   );

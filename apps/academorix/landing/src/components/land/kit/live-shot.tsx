@@ -2,7 +2,7 @@ import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
 import { LIVE_SHOTS } from "@/src/constants/marketing/live-shots";
-import { liveScreenTheme } from "@/src/functions/marketing/frame-theme";
+import { liveScreenTheme } from "@/src/functions/marketing/frame-theme.function";
 
 import { realFlags } from "./live-shot-flags";
 import { hostedHere } from "./live-shot-hosting";

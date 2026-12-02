@@ -15,7 +15,7 @@ import { Button } from "heroui-native";
 import { FileText } from "lucide-react-native";
 import { Linking, Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { shortDate } from "@/src/functions/format.function";
@@ -110,18 +110,18 @@ export function PaperFormCard({
         </Button>
       ) : null}
       <View className="flex-row gap-2">
-        <Button
+        <BusyButton
+          busy={pending}
           className="flex-1"
           testID={`consents.paper.${paperForm.id}.confirm`}
           accessibilityLabel={t("mobile.safety.consents.paper.confirmA11y", { label })}
           isDisabled={pending}
           onPress={onConfirm}
         >
-          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.safety.consents.paper.confirm")}
           </Button.Label>
-        </Button>
+        </BusyButton>
         <Button
           className="flex-1"
           variant="secondary"

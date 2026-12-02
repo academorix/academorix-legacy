@@ -25,9 +25,9 @@ import { LandPerson } from "@/src/components/land/kit/land-person";
 import { intlTag, isLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import {
   aiSidekickCoach,
+  aiSidekickCoachAr,
   type AiSidekickCoachCopy,
 } from "@/src/constants/marketing/content/ai-sidekick-coach.constant";
-import { aiSidekickCoachAr } from "@/src/constants/marketing/content/ar/ai-sidekick-coach.constant";
 import { siteTerminology } from "@/src/functions/marketing/sport-terms.function";
 
 import {

@@ -35467,5 +35467,16 @@
   "console.settings.modules.requirements.item.person_registry": "Academorix kişi kaydı",
   "console.settings.modules.requirements.item.mediaday_dpia": "Medya günü gizlilik değerlendirmesi, Academorix tarafından imzalı",
   "console.settings.modules.requirements.item.showcase_renderer": "Showcase video motoru",
-  "console.settings.modules.requirements.item.showcase_dpia": "Showcase gizlilik değerlendirmesi, Academorix tarafından imzalı"
+  "console.settings.modules.requirements.item.showcase_dpia": "Showcase gizlilik değerlendirmesi, Academorix tarafından imzalı",
+  "auth.account.docTitle": "Hesabınız · Academorix",
+  "auth.account.title": "Hesabınız",
+  "auth.account.subtitle": "Nasıl giriş yaptığınız ve hesabınızı silme. Akademi tercihleri her akademide kalır.",
+  "auth.account.loading": "Hesabınız yükleniyor…",
+  "auth.account.linked.title": "Bağlı girişler",
+  "auth.account.linked.body": "Academorix'e giriş yapabileceğiniz yollar.",
+  "auth.account.linked.empty": "Bu hesap için giriş yöntemi bulunamadı.",
+  "auth.account.linked.unlinked": "Giriş yönteminin bağlantısı kaldırıldı",
+  "auth.account.linked.onlyOne": "Tek giriş yönteminiz",
+  "auth.account.linked.unlinkTitle": "{method} bağlantısı kaldırılsın mı?",
+  "auth.account.linked.unlinkBody": "Artık {method} ile giriş yapamazsınız. Giriş yapmışken daha sonra yeniden bağlayabilirsiniz."
 }

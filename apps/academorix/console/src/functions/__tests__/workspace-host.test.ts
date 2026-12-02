@@ -57,6 +57,11 @@ describe("afterSignInUrl", () => {
     assert.equal(afterSignInUrl("/", "localhost"), null);
   });
 
+  it("stays on the sign-in host for the account page (ACA-2852)", () => {
+    assert.equal(afterSignInUrl("/account", "auth.academorix.com"), null);
+    assert.equal(afterSignInUrl("/account?uaepass=linked", "auth.academorix.com"), null);
+  });
+
   it("stays on the sign-in host for a custom domain's hand-off", () => {
     assert.equal(
       afterSignInUrl("/custom-host?return=portal.example.com&state=s", "auth.academorix.com"),

@@ -38556,5 +38556,16 @@
   "console.settings.modules.requirements.item.person_registry": "Academorix व्यक्ति रजिस्ट्री",
   "console.settings.modules.requirements.item.mediaday_dpia": "मीडिया डे का गोपनीयता आकलन, Academorix द्वारा हस्ताक्षरित",
   "console.settings.modules.requirements.item.showcase_renderer": "Showcase वीडियो इंजन",
-  "console.settings.modules.requirements.item.showcase_dpia": "Showcase का गोपनीयता आकलन, Academorix द्वारा हस्ताक्षरित"
+  "console.settings.modules.requirements.item.showcase_dpia": "Showcase का गोपनीयता आकलन, Academorix द्वारा हस्ताक्षरित",
+  "auth.account.docTitle": "आपका खाता · Academorix",
+  "auth.account.title": "आपका खाता",
+  "auth.account.subtitle": "आप कैसे साइन इन करते हैं, और खाता हटाना। अकादमी की प्राथमिकताएँ हर अकादमी में ही रहती हैं।",
+  "auth.account.loading": "आपका खाता लोड हो रहा है…",
+  "auth.account.linked.title": "लिंक किए गए साइन-इन",
+  "auth.account.linked.body": "Academorix में साइन इन करने के तरीके।",
+  "auth.account.linked.empty": "इस खाते के लिए कोई साइन-इन तरीका नहीं मिला।",
+  "auth.account.linked.unlinked": "साइन-इन तरीके का लिंक हटा दिया गया",
+  "auth.account.linked.onlyOne": "आपका एकमात्र साइन-इन तरीका",
+  "auth.account.linked.unlinkTitle": "{method} का लिंक हटाएँ?",
+  "auth.account.linked.unlinkBody": "आप अब {method} से साइन इन नहीं कर पाएँगे। साइन इन रहते हुए आप इसे बाद में फिर से लिंक कर सकते हैं।"
 }

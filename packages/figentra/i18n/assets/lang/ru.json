@@ -38827,5 +38827,16 @@
   "console.settings.modules.requirements.item.person_registry": "Реестр людей Academorix",
   "console.settings.modules.requirements.item.mediaday_dpia": "Оценка конфиденциальности медиадня, подписанная Academorix",
   "console.settings.modules.requirements.item.showcase_renderer": "Видеодвижок Showcase",
-  "console.settings.modules.requirements.item.showcase_dpia": "Оценка конфиденциальности Showcase, подписанная Academorix"
+  "console.settings.modules.requirements.item.showcase_dpia": "Оценка конфиденциальности Showcase, подписанная Academorix",
+  "auth.account.docTitle": "Ваш аккаунт · Academorix",
+  "auth.account.title": "Ваш аккаунт",
+  "auth.account.subtitle": "Как вы входите и как удалить аккаунт. Настройки академии остаются в каждой академии.",
+  "auth.account.loading": "Загружаем ваш аккаунт…",
+  "auth.account.linked.title": "Привязанные способы входа",
+  "auth.account.linked.body": "Способы, которыми вы можете войти в Academorix.",
+  "auth.account.linked.empty": "Для этого аккаунта не найдено способов входа.",
+  "auth.account.linked.unlinked": "Способ входа отвязан",
+  "auth.account.linked.onlyOne": "Ваш единственный способ входа",
+  "auth.account.linked.unlinkTitle": "Отвязать {method}?",
+  "auth.account.linked.unlinkBody": "Вы больше не сможете входить через {method}. Позже его можно привязать снова, когда вы войдёте в аккаунт."
 }

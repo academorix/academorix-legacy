@@ -142,7 +142,7 @@ export function currentWorkspaceHint(): string | null {
 /**
  * Where a finished sign-in continues (ADR 0014 §1): on the sign-in host it is the academy host
  * the person came from (`?workspace=`, already a validated slug) or `console.`; elsewhere null —
- * stay on this host. `next` is a same-origin path (`safeNext`).
+ * stay on this host. `next` is a same-origin path (`safeNext`); `/account` stays on the sign-in host too.
  */
 export function afterSignInUrl(
   next: string,
@@ -151,6 +151,8 @@ export function afterSignInUrl(
 ): string | null {
   // The custom-domain hand-off runs on the sign-in host itself (routes/auth-status.tsx).
   if (!apex || host !== authHost(apex) || next.startsWith("/custom-host?")) return null;
+  // The account page (ACA-2852) lives on the sign-in host itself: it belongs to no academy.
+  if (next === "/account" || next.startsWith("/account?")) return null;
   return `${afterSignInOrigin(currentWorkspaceHint(), apex)}${next}`;
 }
 

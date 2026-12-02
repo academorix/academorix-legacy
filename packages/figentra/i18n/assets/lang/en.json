@@ -39157,5 +39157,16 @@
   "console.settings.modules.requirements.item.person_registry": "Academorix person registry",
   "console.settings.modules.requirements.item.mediaday_dpia": "Media day privacy assessment, signed by Academorix",
   "console.settings.modules.requirements.item.showcase_renderer": "Showcase video engine",
-  "console.settings.modules.requirements.item.showcase_dpia": "Showcase privacy assessment, signed by Academorix"
+  "console.settings.modules.requirements.item.showcase_dpia": "Showcase privacy assessment, signed by Academorix",
+  "auth.account.docTitle": "Your account · Academorix",
+  "auth.account.title": "Your account",
+  "auth.account.subtitle": "How you sign in, and deleting your account. Academy preferences stay in each academy.",
+  "auth.account.loading": "Loading your account…",
+  "auth.account.linked.title": "Linked sign-ins",
+  "auth.account.linked.body": "The ways you can sign in to Academorix.",
+  "auth.account.linked.empty": "No sign-in methods were found for this account.",
+  "auth.account.linked.unlinked": "Sign-in method unlinked",
+  "auth.account.linked.onlyOne": "Your only sign-in method",
+  "auth.account.linked.unlinkTitle": "Unlink {method}?",
+  "auth.account.linked.unlinkBody": "You will no longer be able to sign in with {method}. You can link it again later while you are signed in."
 }

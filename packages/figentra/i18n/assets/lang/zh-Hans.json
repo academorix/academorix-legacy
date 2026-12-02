@@ -7537,5 +7537,16 @@
   "console.settings.webhooks.api.helper": "基于公开 API 开发。参考文档为每个调用提供可直接复制的请求；请使用 API 密钥。",
   "console.settings.webhooks.api.open": "打开 API 参考",
   "console.settings.webhooks.api.events": "Webhook 事件",
-  "console.settings.webhooks.api.base": "API 基础地址"
+  "console.settings.webhooks.api.base": "API 基础地址",
+  "auth.account.docTitle": "你的账号 · Academorix",
+  "auth.account.title": "你的账号",
+  "auth.account.subtitle": "你如何登录，以及删除账号。学院的偏好设置保留在各个学院中。",
+  "auth.account.loading": "正在加载你的账号…",
+  "auth.account.linked.title": "已关联的登录方式",
+  "auth.account.linked.body": "你可以用来登录 Academorix 的方式。",
+  "auth.account.linked.empty": "此账号没有找到任何登录方式。",
+  "auth.account.linked.unlinked": "已取消关联登录方式",
+  "auth.account.linked.onlyOne": "你唯一的登录方式",
+  "auth.account.linked.unlinkTitle": "取消关联 {method}？",
+  "auth.account.linked.unlinkBody": "你将无法再使用 {method} 登录。登录状态下，你之后可以重新关联。"
 }

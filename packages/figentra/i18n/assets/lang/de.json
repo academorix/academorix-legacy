@@ -35467,5 +35467,16 @@
   "console.settings.modules.requirements.item.person_registry": "Personenregister von Academorix",
   "console.settings.modules.requirements.item.mediaday_dpia": "Datenschutz-Folgenabschätzung des Medientags, von Academorix unterzeichnet",
   "console.settings.modules.requirements.item.showcase_renderer": "Video-Engine von Showcase",
-  "console.settings.modules.requirements.item.showcase_dpia": "Datenschutz-Folgenabschätzung von Showcase, von Academorix unterzeichnet"
+  "console.settings.modules.requirements.item.showcase_dpia": "Datenschutz-Folgenabschätzung von Showcase, von Academorix unterzeichnet",
+  "auth.account.docTitle": "Dein Konto · Academorix",
+  "auth.account.title": "Dein Konto",
+  "auth.account.subtitle": "Wie du dich anmeldest, und das Löschen deines Kontos. Die Einstellungen einer Akademie bleiben in der jeweiligen Akademie.",
+  "auth.account.loading": "Dein Konto wird geladen …",
+  "auth.account.linked.title": "Verknüpfte Anmeldungen",
+  "auth.account.linked.body": "Die Wege, auf denen du dich bei Academorix anmelden kannst.",
+  "auth.account.linked.empty": "Für dieses Konto wurde keine Anmeldemethode gefunden.",
+  "auth.account.linked.unlinked": "Anmeldemethode getrennt",
+  "auth.account.linked.onlyOne": "Deine einzige Anmeldemethode",
+  "auth.account.linked.unlinkTitle": "{method} trennen?",
+  "auth.account.linked.unlinkBody": "Du kannst dich dann nicht mehr mit {method} anmelden. Du kannst die Verknüpfung später wieder herstellen, während du angemeldet bist."
 }

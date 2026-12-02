@@ -38738,5 +38738,16 @@
   "console.settings.modules.requirements.item.person_registry": "Registre des personnes Academorix",
   "console.settings.modules.requirements.item.mediaday_dpia": "Analyse d'impact de la journée média, signée par Academorix",
   "console.settings.modules.requirements.item.showcase_renderer": "Moteur vidéo de Showcase",
-  "console.settings.modules.requirements.item.showcase_dpia": "Analyse d'impact de Showcase, signée par Academorix"
+  "console.settings.modules.requirements.item.showcase_dpia": "Analyse d'impact de Showcase, signée par Academorix",
+  "auth.account.docTitle": "Votre compte · Academorix",
+  "auth.account.title": "Votre compte",
+  "auth.account.subtitle": "Comment vous vous connectez, et la suppression de votre compte. Les préférences d'une académie restent dans chaque académie.",
+  "auth.account.loading": "Chargement de votre compte…",
+  "auth.account.linked.title": "Connexions liées",
+  "auth.account.linked.body": "Les moyens de vous connecter à Academorix.",
+  "auth.account.linked.empty": "Aucune méthode de connexion n'a été trouvée pour ce compte.",
+  "auth.account.linked.unlinked": "Méthode de connexion dissociée",
+  "auth.account.linked.onlyOne": "Votre seule méthode de connexion",
+  "auth.account.linked.unlinkTitle": "Dissocier {method} ?",
+  "auth.account.linked.unlinkBody": "Vous ne pourrez plus vous connecter avec {method}. Vous pourrez la lier de nouveau plus tard, une fois connecté."
 }

@@ -38755,5 +38755,16 @@
   "console.settings.modules.requirements.item.person_registry": "Registro de pessoas da Academorix",
   "console.settings.modules.requirements.item.mediaday_dpia": "Avaliação de privacidade do dia de fotos, assinada pela Academorix",
   "console.settings.modules.requirements.item.showcase_renderer": "Mecanismo de vídeo do Showcase",
-  "console.settings.modules.requirements.item.showcase_dpia": "Avaliação de privacidade do Showcase, assinada pela Academorix"
+  "console.settings.modules.requirements.item.showcase_dpia": "Avaliação de privacidade do Showcase, assinada pela Academorix",
+  "auth.account.docTitle": "Sua conta · Academorix",
+  "auth.account.title": "Sua conta",
+  "auth.account.subtitle": "Como você entra e a exclusão da conta. As preferências da academia ficam em cada academia.",
+  "auth.account.loading": "Carregando sua conta…",
+  "auth.account.linked.title": "Acessos vinculados",
+  "auth.account.linked.body": "As formas de entrar no Academorix.",
+  "auth.account.linked.empty": "Nenhum método de acesso foi encontrado para esta conta.",
+  "auth.account.linked.unlinked": "Método de acesso desvinculado",
+  "auth.account.linked.onlyOne": "Seu único método de acesso",
+  "auth.account.linked.unlinkTitle": "Desvincular {method}?",
+  "auth.account.linked.unlinkBody": "Você não poderá mais entrar com {method}. Você pode vinculá-lo de novo depois, com o acesso iniciado."
 }

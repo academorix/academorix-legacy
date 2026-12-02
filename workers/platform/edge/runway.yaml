@@ -21,6 +21,10 @@ paths:
     - .github/workflows/frontends.yml
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
+    - apps/academorix/ops/src/worker/maintenance.ts
+    - packages/academorix/brand/src/core/illustrations.ts
+    - packages/academorix/domain/src/core/site/status-file.ts
+    - packages/figentra/i18n/src/core/rtl.ts
 
 ci:
   stages: [typecheck, lint, test, format]

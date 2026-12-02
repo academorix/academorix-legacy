@@ -4,7 +4,6 @@ import {
   isLegalLocale,
   SIGNUP_COUNTRY_CURRENCY,
   FOUNDING_OFFER_KEY,
-  TRIAL_PLAN,
   normalizeWorkspaceSlug,
   parseId,
   validateAcademySignup,

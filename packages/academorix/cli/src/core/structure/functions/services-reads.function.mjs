@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { join, posix } from "node:path";
 
 const CODE = /\.[cm]?[jt]sx?$/;
-const BASES = new Set(["__dirname", "here", "import.meta.dirname", "HERE", "thisDir"]);
+const _BASES = new Set(["__dirname", "here", "import.meta.dirname", "HERE", "thisDir"]);
 const norm = (p) => posix.normalize(p.split("\\").join("/"));
 
 /**

@@ -22,7 +22,7 @@ const MAX_LIFETIME_MS = 30 * 60_000;
  */
 export const stream = api.streamOut<MessagingFrame>(
   { expose: true, auth: true, path: "/messaging/stream" },
-  async (stream) => {
+  async (out) => {
     const a = await gatedCaller();
     const id = randomUUID();
     let finish: () => void = () => undefined;
@@ -36,7 +36,7 @@ export const stream = api.streamOut<MessagingFrame>(
     const send = (frame: MessagingFrame) => {
       if (!open) return;
       try {
-        const r = stream.send(frame) as Promise<unknown> | undefined;
+        const r = out.send(frame) as Promise<unknown> | undefined;
         if (r && typeof r.catch === "function") r.catch(stop);
       } catch {
         stop();
@@ -58,7 +58,7 @@ export const stream = api.streamOut<MessagingFrame>(
       clearTimeout(lifetime);
       hub.close(id);
       try {
-        await stream.close();
+        await out.close();
       } catch {
         // already closed by the client
       }

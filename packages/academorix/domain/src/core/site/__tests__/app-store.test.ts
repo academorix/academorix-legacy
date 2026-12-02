@@ -83,10 +83,8 @@ describe("the console mapping", () => {
 
   it("has an answer for every add-on of the price book, and no other key", () => {
     expect(Object.keys(STORE_CATEGORY_OF_ADD_ON).sort()).toEqual([...ADD_ON_IDS].sort());
-    for (const id of ADD_ON_IDS) {
-      const category = storeCategoryOfAddOn(id);
-      if (category !== null) expect(APP_STORE_CATEGORY_IDS).toContain(category);
-    }
+    const categories = ADD_ON_IDS.map((id) => storeCategoryOfAddOn(id)).filter((c) => c !== null);
+    for (const category of categories) expect(APP_STORE_CATEGORY_IDS).toContain(category);
   });
 
   it("leaves plan parts and capacity out of the store", () => {

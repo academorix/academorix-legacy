@@ -130,7 +130,7 @@ describe("finance-ops gate: which endpoints it covers", () => {
         "upsertProduct",
       ].sort(),
     );
-    const dir = join(__dirname, "../finance");
+    const _dir = join(__dirname, "../finance");
     expect(
       endpointsGatedAs(
         [

@@ -67,7 +67,7 @@ describe("applyScriptTypography on native", () => {
     expect(calls).toHaveLength(2);
     for (const vars of calls)
       for (const [name, value] of Object.entries(vars)) {
-        if (name.startsWith("--tracking-")) expect(typeof value, name).toBe("number");
+        expect(name.startsWith("--tracking-") ? typeof value : "number", name).toBe("number");
         expect(String(value), name).not.toMatch(/em$|px$|oklch/);
       }
   });

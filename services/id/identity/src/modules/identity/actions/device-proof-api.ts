@@ -77,6 +77,9 @@ const BIND_LIMIT = {
 const NOT_CONFIGURED = "device proof isn't set up for this environment yet";
 const REFUSED_MESSAGE = "the device couldn't be verified; try again";
 
+/** A WebAuthn value as the wire type that names it: the library's JSON and the contract describe the same document. */
+const wireAs = <T>(value: unknown): T => value as T;
+
 function party(): DeviceProofParty {
   const c = envConfig();
   if (!c.passkeyRpId) throw coded.failedPrecondition("identity_not_configured", NOT_CONFIGURED);
@@ -162,7 +165,7 @@ export const deviceKeyOptions = api(
         exclude: keys.map((k) => ({ credentialId: k.credential_id, transports: k.transports })),
       });
       await saveBindingChallenge(userId, purpose, challengeDigest(options.challenge));
-      return { options: options as unknown as PasskeyCreationOptionsWire };
+      return { options: wireAs<PasskeyCreationOptionsWire>(options) };
     }),
 );
 
@@ -212,7 +215,7 @@ export const addDeviceKey = api(
             throw refusedError();
           const v = await verifyBinding({
             party: p,
-            response: req.response as unknown as RegistrationResponseJSON,
+            response: wireAs<RegistrationResponseJSON>(req.response),
             challenge: client.challenge,
           });
           if (!v.ok) throw refusedError();
@@ -322,7 +325,7 @@ export const deviceProofOptions = api(
         challenge: req.challenge,
         keys: keys.map((k) => ({ credentialId: k.credential_id, transports: k.transports })),
       });
-      return { options: options as unknown as PasskeyRequestOptionsWire, bound: keys.length > 0 };
+      return { options: wireAs<PasskeyRequestOptionsWire>(options), bound: keys.length > 0 };
     }),
 );
 
@@ -381,7 +384,7 @@ export const verifyDeviceProof = api(
       const from = counterOf(row);
       const v = await verifyProof({
         party: party(),
-        response: req.response as unknown as AuthenticationResponseJSON,
+        response: wireAs<AuthenticationResponseJSON>(req.response),
         challenge: req.challenge,
         key: {
           credentialId: row.credential_id,

@@ -1678,6 +1678,9 @@ export interface AssigneeWire {
 }
 
 /** Console users a case can be assigned to: holders of `cases.manage` (iam), with names. */
+/** One field of a settings object by name (for the audit's before / after pairs). */
+const fieldOf = (source: object, key: string): unknown => (source as Record<string, unknown>)[key];
+
 async function caseAssignees(): Promise<AssigneeWire[]> {
   const { holders } = await iam.permissionHolders({ permission: "cases.manage" });
   const names = await loadNames(
@@ -2576,8 +2579,8 @@ export const updateCommerceSettings = api(
             target: { type: "settings", id: "commerce", label: "Invoicing & payments" },
             changes: Object.keys(patch).map((k) => ({
               field: k,
-              before: (before as unknown as Record<string, unknown>)[k],
-              after: (next as unknown as Record<string, unknown>)[k],
+              before: fieldOf(before, k),
+              after: fieldOf(next, k),
               class: "public",
             })),
           });

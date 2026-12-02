@@ -3,7 +3,7 @@
  * notice, 48-hour update), zone handling, the printout, the option parser, and that the breach
  * procedure and runbooks in the repository state the same clock.
  *
- * Run: `node --test packages/academorix/cli/__tests__/gen/breach-clock.test.mjs` (`pnpm breach:clock:test`).
+ * Run: `node --test packages/academorix/cli/__tests__/gen/breach-clock.test.mjs` (`pnpm academorix test gen`).
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";

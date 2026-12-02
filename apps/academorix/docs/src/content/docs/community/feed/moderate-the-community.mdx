@@ -1,0 +1,45 @@
+---
+title: Moderate the community
+description: Review held and reported posts, remove what breaks the rules, and send worries to the safeguarding lead.
+product: community
+section: feed
+status: community
+appliesTo: [console, app]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/dashboard/community/moderation.tsx"
+  - "apps/academorix/console/src/components/dashboard/community/oversight.tsx"
+  - "apps/academorix/mobile/src/app/community/moderation.tsx"
+  - "packages/academorix/iam/src/core/permissions/roles.ts"
+permission: community.moderate
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+Moderators review posts that wait for approval and anything members report. Owners, admins and branch
+managers can moderate.
+
+## Review an item
+
+1. In **Community**, open the **Moderation** tab.
+2. Open an item. It shows its **Content**, **Audience**, **Author** and **Reports**.
+3. Choose what to do:
+   - **Remove**: it disappears for members. Give a **Reason**: it is kept in the record.
+   - **Send to safeguarding lead**: say what worries you. The safeguarding lead takes it from there.
+   - **Resume the stream**, for a live stream paused for review.
+
+**Reporters are never named.** An item reported again after you dismissed it shows how many times. When
+the list is empty, it says **Nothing to review**.
+
+## Oversight
+
+The safeguarding lead also has the **Oversight** tab. It reads any post or comment, with its
+**Moderation trail**. **Every view here is logged. Open only what you need to review.**
+
+## Related
+
+- [Report a post or block a member](/community/feed/report-or-block)
+- [Approve story drafts](/community/feed/story-drafts)

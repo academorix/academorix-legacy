@@ -20,10 +20,10 @@ import { tenantById } from "../services/tree.service";
 export const entityDocumentUrl = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "GET",
     path: "/account/entities/:entityId/documents/:fileId",
+    sensitive: true,
   },
   async (req: { entityId: string; fileId: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

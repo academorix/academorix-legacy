@@ -150,6 +150,22 @@ test("universal links claim /join, invoice /pay and /documents/sign on iOS and A
   assert.equal(prefixes.includes("/pay/"), false);
 });
 
+/*
+ * ACA-2990 (F18): `/join#token=…` (the fragment form, ACA-2952) is the bare `/join` page, so both stores
+ * claim it, and the Arabic and Russian pages too. Android's `pathPrefix "/join/"` never matched `/join`.
+ */
+test("the app links claim /join (bare and with a token) in every locale, iOS and Android (F18)", () => {
+  const aasa = read(APP, ".well-known", "apple-app-site-association", "route.ts");
+  for (const p of ["/join", "/ar/join", "/ru/join", "/join/*", "/ar/join/*", "/ru/join/*"])
+    assert.ok(aasa.includes(`"/": "${p}"`), `iOS ${p}`);
+  const appJson = JSON.parse(read(WEB, "..", "mobile", "app.json"));
+  const data = appJson.expo.android.intentFilters.flatMap((f) => f.data);
+  const has = (key, value) => data.some((d) => d.host === "academorix.com" && d[key] === value);
+  for (const p of ["/join", "/ar/join", "/ru/join"]) assert.ok(has("path", p), `Android path ${p}`);
+  for (const p of ["/join/", "/ar/join/", "/ru/join/"])
+    assert.ok(has("pathPrefix", p), `Android pathPrefix ${p}`);
+});
+
 test("site metadata carries the Smart App Banner for the shipped App Store app (11.6)", () => {
   const seo = read(WEB, "src", "functions", "marketing", "seo.function.ts");
   const eas = JSON.parse(read(WEB, "..", "mobile", "eas.json"));

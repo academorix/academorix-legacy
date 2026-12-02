@@ -101,6 +101,14 @@ function useBuild<L extends string>(
 }
 
 const noop = () => undefined;
+
+/**
+ * The context holds the widest value (any locale, any key). Each hook reads it as its own locale
+ * and key types: the provider is built from the same catalogs, so the narrowing is the caller's
+ * declaration, not a conversion.
+ */
+const asCtx = <L extends string, K extends string>(value: unknown): I18nContextValue<L, K> =>
+  value as I18nContextValue<L, K>;
 const EMPTY: Catalog = {};
 
 export function I18nProvider<L extends string>({
@@ -125,11 +133,7 @@ export function I18nProvider<L extends string>({
     html.dir = value.dir;
   }, [syncDocument, value.locale, value.dir, value.definition]);
 
-  return (
-    <I18nContext.Provider value={value as unknown as I18nContextValue}>
-      {children}
-    </I18nContext.Provider>
-  );
+  return <I18nContext.Provider value={asCtx(value)}>{children}</I18nContext.Provider>;
 }
 
 /**
@@ -158,7 +162,7 @@ export function useI18n<L extends string = string, K extends string = string>():
 > {
   const ctx = useContext(I18nContext);
   if (!ctx) throw new Error("useI18n must be used inside <I18nProvider>");
-  return ctx as unknown as I18nContextValue<L, K>;
+  return asCtx<L, K>(ctx);
 }
 
 /**
@@ -169,7 +173,8 @@ export function useOptionalI18n<
   L extends string = string,
   K extends string = string,
 >(): I18nContextValue<L, K> | null {
-  return useContext(I18nContext) as unknown as I18nContextValue<L, K> | null;
+  const ctx = useContext(I18nContext);
+  return ctx ? asCtx<L, K>(ctx) : null;
 }
 
 export function useT<K extends string = string>(): Translate<K> {

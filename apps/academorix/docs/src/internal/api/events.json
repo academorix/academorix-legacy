@@ -3,9 +3,9 @@
  "version": 1,
  "totals": {
   "topics": 138,
-  "subscriptions": 328,
-  "cronJobs": 163,
-  "services": 50
+  "subscriptions": 329,
+  "cronJobs": 164,
+  "services": 51
  },
  "topics": [
   {
@@ -3271,6 +3271,11 @@
      "source": "services/platform/verification/src/modules/verification/listeners/erasure.listener.ts"
     },
     {
+     "name": "video-allowance-tenant-erasure",
+     "service": "video-allowance",
+     "source": "services/vision/video-allowance/src/modules/video_allowance/listeners/erasure.listener.ts"
+    },
+    {
      "name": "video-analysis-tenant-erasure",
      "service": "video-analysis",
      "source": "services/vision/video-analysis/src/modules/video_analysis/listeners/erasure.listener.ts"
@@ -4688,6 +4693,13 @@
    "schedule": "55 3 * * *",
    "every": null,
    "source": "services/vision/video-analysis/src/infra/cron.ts"
+  },
+  {
+   "name": "wearables-webhook-reconcile",
+   "service": "wearables",
+   "schedule": "40 3 * * *",
+   "every": null,
+   "source": "services/academorix/wearables/src/infra/cron.ts"
   },
   {
    "name": "webhooks-purge-deliveries",

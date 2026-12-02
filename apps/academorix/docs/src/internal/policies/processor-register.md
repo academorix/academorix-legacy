@@ -99,6 +99,31 @@ so a script nobody added (a compromised tag, an injected dependency) is seen. It
   (CTO, 1 Dec 2026): it had been switched on there earlier that day, and nothing had been collected (0 scripts,
   0 page URLs on both zones). It goes on there again only through a reviewed change after the DPIA addendum's checks.
 
+## Oversight authorities (a recipient, not a sub-processor)
+
+Status: **DRAFT (ACA-2917), counsel reviews (an outside-party step).** A sports authority that licenses an academy is
+a recipient and its own controller, not a processor of ours, so it has no row in the register below and no entry in
+`PROCESSOR_CATALOGUE`. This is its record-of-processing line for the one case where a named person's data leaves an
+academy for it: a named record shared for an approved request (`apps/academorix/docs/src/internal/policies/dpia-oversight.md`,
+flow 3 and "Erasure and an authority's copy of a named record").
+
+- **Purpose:** the authority's supervision of an academy it licenses, for one approved request at a time.
+- **Data:** the documents the academy attaches to the shared record (document purposes only; never medical,
+  safeguarding, a photo of a person, a video or a message), with size and SHA-256; no file name.
+- **Data subjects:** athletes (mostly minors), their guardians and the academy's staff named in those documents.
+- **Recipients:** the authority's officials inside their reach (the requester and the second approver), through a
+  five-minute signed link; the authority is the controller of its copy.
+- **Location:** the authority's regional cell (the UAE today, ADR 0046), `authority/<aut id>/…` in the private
+  `care-files` bucket (`authority_files`, ACA-2880).
+- **Retention:** the authority's own legal retention, **not the academy's erasure** (CTO working position, 30 Nov
+  2026); at most 366 days on the platform, then purged. The source tenant and file ids (`source_tenant_id`,
+  `source_file_id`) are kept, never shown to an official, so a cascade stays possible.
+- **Legal basis:** the basis the requester states and the academy's own decision to share; per authority, **for
+  counsel**.
+- **When it runs:** only with the `oversightNamedRecords` flag on; off in production.
+- **Open question (DPO and counsel):** should an academy's erasure cascade to the authority's copies (delete them,
+  tell the authority so it decides, or none as now)? No cascade rule is built; the ids above are kept so one can be.
+
 ## The register
 
 As of the catalogue date in `PROCESSOR_CATALOGUE_AS_OF`, with the rows added since. "Not yet confirmed" means the

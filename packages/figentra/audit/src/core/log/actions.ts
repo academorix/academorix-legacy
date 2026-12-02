@@ -1429,6 +1429,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // an academy owner's break-glass passkey entry to the academy (identity realm-entry.ts): one line
+  // per session and academy, the actor's user id only (ACA-3014)
+  "academy.break_glass_entry": a(
+    "Break-glass entry to the academy",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   // an organization owner or admin ended its members' sessions ("Sign everyone out now", tenancy
   // org-sign-out.ts): one line per academy, actor and organization ids only
   "organization.sessions_ended": a(

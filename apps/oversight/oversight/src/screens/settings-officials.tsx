@@ -20,14 +20,17 @@ import { useEffect, useState } from "react";
 import { ExportMenu } from "@/components/export-menu/export-menu";
 import { DeliveryList } from "@/components/scheduled-runs/scheduled-runs";
 import { PersonAvatar, QueryState } from "@/components/kit/kit";
-import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import {
+  ALL,
+  Filters,
+  type ResourceFilter,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
-} from "@/components/kit-console/resource-table";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+  SummaryTable,
+  type SummaryColumn,
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { Notice } from "@/components/notice/notice";
 import { OverlayConfirm } from "@/components/overlay/overlay";
 import { ActionLink } from "@/components/pressable/pressable";

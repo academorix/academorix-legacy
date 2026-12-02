@@ -138,3 +138,22 @@ export interface TwoFactorEnrollment {
   /** One-time recovery codes. Shown once, never stored client-side. */
   backupCodes: readonly string[];
 }
+
+/**
+ * What an Oversight invitation is for (`POST /public/authority/invitations/lookup`, ACA-2998 F22): the
+ * state of the link and, for a link that was made, the authority, the role and the domain of the
+ * invited address. A token nobody made is the state `unknown` (never a 404); the answer names nobody.
+ * The token travels in the request BODY.
+ */
+export interface AuthorityInvitationLookup {
+  state: "open" | "expired" | "used" | "unknown";
+  authority: { shortName: string; name: string } | null;
+  role: string | null;
+  emailDomain: string | null;
+  expiresAt: string | null;
+}
+
+/** An accepted Oversight invitation (`POST /authority/invitations/accept`): the authority joined. */
+export interface AuthorityInvitationAccepted {
+  authority: { shortName: string; name: string };
+}

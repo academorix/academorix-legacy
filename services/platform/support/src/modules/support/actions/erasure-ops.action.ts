@@ -240,10 +240,10 @@ export const cancelOperatorErasure = api(
 export const operatorErasureConfirmation = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "GET",
     path: "/support/operator/tenants/:id/erasure/confirmation",
+    sensitive: true,
   },
   async (req: { id: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

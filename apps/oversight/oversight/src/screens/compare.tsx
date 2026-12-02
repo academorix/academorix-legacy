@@ -4,10 +4,17 @@ import { useCompare } from "@academorix/oversight-api/react";
 import { CircleCheck, CircleDashed, CircleXmark, Xmark } from "@gravity-ui/icons";
 import { useSearchParams } from "react-router";
 
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  EmptyState,
+  IconButton,
+  PageHeader,
+  PageShell,
+  StatusChip,
+} from "@academorix/console-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { ExportMenu } from "@/components/export-menu/export-menu";
-import { EmptyState, IconButton, PageHeader, PageShell, StatusChip } from "@academorix/console-kit";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import {
   AsOfLine,

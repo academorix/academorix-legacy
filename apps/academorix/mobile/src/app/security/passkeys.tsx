@@ -23,10 +23,10 @@ import { QueryState, Screen } from "@/src/components/ui/screen";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { passkeyCancelled } from "@/src/functions/auth-errors.function";
-import { holdBackupCodes } from "@/src/functions/backup-codes-hold";
+import { holdBackupCodes } from "@/src/functions/backup-codes-hold.function";
 import { identity } from "@/src/functions/identity.function";
 import { passkeysSupported } from "@/src/functions/passkey.function";
-import { reportPasskeyFailure } from "@/src/functions/passkey-report";
+import { reportPasskeyFailure } from "@/src/functions/passkey-report.function";
 import { useFactorsChanged, usePasskeys } from "@/src/functions/security.function";
 import { FormField } from "@/src/components/ui/form-field";
 

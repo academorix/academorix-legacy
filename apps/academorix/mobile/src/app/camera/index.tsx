@@ -21,7 +21,7 @@ import {
   cameraCredential,
   forgetCameraCredential,
   keepCameraCredential,
-} from "@/src/functions/camera-phone";
+} from "@/src/functions/camera-phone.function";
 import {
   cleanCode,
   codeComplete,
@@ -31,12 +31,12 @@ import {
   publishTarget,
   recordAction,
   shouldPublish,
-} from "@/src/functions/camera-phone-words";
+} from "@/src/functions/camera-phone-words.function";
 import {
   cameraPublisherReady,
   startPublishing,
   stopPublishing,
-} from "@/src/functions/camera-publisher";
+} from "@/src/functions/camera-publisher.function";
 import { time } from "@/src/functions/format.function";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";

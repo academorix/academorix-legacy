@@ -4,8 +4,7 @@ import { useState } from "react";
 
 import { DayField } from "@/components/fields/fields";
 import { QueryState } from "@/components/kit/kit";
-import { EmptyState } from "@academorix/console-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { EmptyState, SummaryTable, type SummaryColumn } from "@academorix/console-kit";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";

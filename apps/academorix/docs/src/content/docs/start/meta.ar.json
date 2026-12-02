@@ -1,0 +1,13 @@
+{
+  "title": "ابدأ من هنا",
+  "root": true,
+  "pages": [
+    "welcome",
+    "choose-your-role",
+    "sign-in",
+    "your-account",
+    "privacy",
+    "troubleshooting",
+    "contact-support"
+  ]
+}

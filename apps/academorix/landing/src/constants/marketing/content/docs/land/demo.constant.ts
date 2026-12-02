@@ -17,10 +17,10 @@
  * The answer about changing or cancelling the time follows today's email flow; it names the confirmation email's
  * change and cancel links once the scheduler exists.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
 
 import { START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, PageDoc } from "../../schema";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 
 /** The three steps, word for word as in the acknowledgement email (`lead-acknowledged`, demo). */
 const NEXT = [
@@ -85,7 +85,7 @@ const DEMO: PageDoc = {
           hint: "You can unsubscribe at any time.",
         },
         trialPrompt: "Rather try it yourself first?",
-        trial: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+        trial: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
         formTitle: "Tell us about your academy",
         consentName: "Permission to contact you",
         privacy: `${HOSTED}. Read the {link}.`,
@@ -204,7 +204,7 @@ const DEMO: PageDoc = {
       items: [
         {
           q: "Can I try it without a call?",
-          a: `Yes. Start a ${TRIAL_DAYS}-day free trial and set it up yourself. You can still book a demo later.`,
+          a: `Yes. Start a ${TRIAL_DAYS_TOKEN}-day free trial and set it up yourself. You can still book a demo later.`,
         },
         {
           q: "Do I need to prepare anything?",
@@ -250,7 +250,7 @@ const DEMO: PageDoc = {
           pictogram: "guardian",
         },
         {
-          title: `${TRIAL_DAYS}-day free trial`,
+          title: `${TRIAL_DAYS_TOKEN}-day free trial`,
           body: "Try it yourself, before or after the call.",
           href: START_TRIAL_HREF,
           pictogram: "next",

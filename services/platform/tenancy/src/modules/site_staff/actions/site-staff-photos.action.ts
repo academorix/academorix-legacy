@@ -1,4 +1,10 @@
-import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withTenant,
+  pgArrayLiteral,
+} from "@academorix/db";
 import { api } from "encore.dev/api";
 import { files } from "~encore/clients";
 
@@ -39,9 +45,6 @@ export type SiteStaffPhotoSize = keyof typeof SITE_STAFF_PHOTO_BOUND;
 
 const PURPOSE = "staff_official_photo";
 
-/** A Postgres uuid[] literal (the ORM would expand an array). */
-const pgArray = (ids: readonly string[]): string => `{${ids.join(",")}}`;
-
 /**
  * The approved photo rows of these staff records, by the links endpoint's clause, less the coaches
  * the notice gate keeps to initials for this viewer (the public unless `viewerUserId`).
@@ -60,7 +63,7 @@ async function approvedRows(
         WHERE p.tenant_id = ?::uuid AND p.staff_id = ANY(?::uuid[])
           AND p.approved_file_id IS NOT NULL AND p.left_at IS NULL
           AND s.profile->>'status' = 'active'`,
-      [fromPublicId("tenant", tenantId), pgArray(staffUuids)],
+      [fromPublicId("tenant", tenantId), pgArrayLiteral(staffUuids)],
     ),
   );
   if (!rows.length) return [];

@@ -8,6 +8,7 @@
 # or <name>:<dotted key> for a catalogue check.config.json legalNamespaces names
 # (desktop: apps/academorix/console/src/constants/desktop-strings/<locale>.json).
 ai.attach.notice.consent
+auth.authorityInvite.accept
 consent.acceptAll
 consent.alwaysOn
 consent.analytics
@@ -78,6 +79,10 @@ console.myProfile.website.showMe
 console.ops.schedule.feed.privacy
 console.paperForm.attest
 console.playerCard.avatar.confirmBody
+console.settings.modules.requirements.item.community_dpia
+console.settings.modules.requirements.item.footbar_guardian_consent
+console.settings.modules.requirements.item.mediaday_dpia
+console.settings.modules.requirements.item.showcase_dpia
 console.settings.privacy.privacyLeadBody
 console.settings.privacy.regionHelper
 console.settings.privacy.regionRowBody

@@ -1,0 +1,14 @@
+{
+  "title": "Webhooks",
+  "pages": [
+    "catalog",
+    "list-endpoints",
+    "create-endpoint",
+    "update-endpoint",
+    "send-test",
+    "rotate-secret",
+    "list-deliveries",
+    "replay-delivery",
+    "webhook-delivery-object"
+  ]
+}

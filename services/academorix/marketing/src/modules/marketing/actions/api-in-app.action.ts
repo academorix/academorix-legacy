@@ -128,7 +128,7 @@ export function renderInApp(
 
 /** `GET /me/marketing/in-app?format=` — the member's newest active banner or pop-up, or null. */
 export const myInAppMessage = api(
-  { expose: true, sensitive: true, auth: true, method: "GET", path: "/me/marketing/in-app" },
+  { expose: true, auth: true, method: "GET", path: "/me/marketing/in-app", sensitive: true },
   async (req: { format?: Query<"format"> }): Promise<{ message: MyInAppMessageWire | null }> =>
     guard(async () => {
       const a = me();

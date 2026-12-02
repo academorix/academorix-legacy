@@ -18,6 +18,8 @@ export const LEGACY_QUERY_CREDENTIALS: readonly { path: string; keys: readonly s
   { path: "/reset-password", keys: ["token"] },
   { path: "/security/wasnt-me", keys: ["token"] },
   { path: "/email/undo", keys: ["token"] },
+  { path: "/authority-invite", keys: ["token"] },
+  { path: "/authority-invitation", keys: ["token"] },
   { path: "/ai/approve", keys: ["s"] },
   { path: "/ai/brief/stop", keys: ["t"] },
   { path: "/connect/", keys: ["code"] },

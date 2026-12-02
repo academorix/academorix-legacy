@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   applyAllow,
   ARRAY_PARAM_ALLOW,
+  arrayLiteralCopies,
   arrayParamProblems,
   directQueries,
   isEndpointFile,
@@ -253,3 +254,42 @@ for (const fn of ["matchesOf", "sourcesBySha", "connectPayoutPayments"])
 assert.equal(MIN_EXECUTE_CALLS, 2100);
 
 console.log("guard-queries array-param self-test passed");
+
+// Rule 3 (ACA-3001): a local array literal builder fails; the shared one, a mapped call to it and
+// inline use do not; a marked non-array builder passes.
+{
+  const copies = (src) =>
+    arrayLiteralCopies(ts, ts.createSourceFile("x.ts", src, ts.ScriptTarget.Latest, true)).map(
+      (p) => `${p.line}:${p.fn}`,
+    );
+  assert.deepEqual(
+    copies('const pgArray = (xs: readonly string[]): string => `{${xs.join(",")}}`;'),
+    ["1:pgArray"],
+  );
+  assert.deepEqual(
+    copies(
+      'const a = 1;\nexport function pgArray(v: readonly string[]): string {\n  return `{${v.map((x) => `"${x}"`).join(",")}}`;\n}',
+    ),
+    ["2:pgArray"],
+  );
+  assert.deepEqual(
+    copies('function f() {\n  const pg = (ids: string[]) => `{${ids.join(",")}}`;\n}'),
+    ["2:pg"],
+  );
+  assert.deepEqual(
+    copies(
+      'const uuids = (ids: string[]) => pgArrayLiteral(ids.map((u) => fromPublicId("user", u)));',
+    ),
+    [],
+  );
+  assert.deepEqual(copies('await em.execute(sql, [`{${ids.join(",")}}`]);'), []);
+  assert.deepEqual(copies('const csv = (xs: string[]) => `${xs.join(",")}`;'), []);
+  assert.deepEqual(copies('const semi = (xs: string[]) => `{${xs.join(";")}}`;'), []);
+  assert.deepEqual(
+    copies(
+      '// guard-queries: not-array a JSON object\nconst obj = (kv: string[]) => `{${kv.join(",")}}`;',
+    ),
+    [],
+  );
+}
+console.log("guard-queries array-literal-copy self-test passed");

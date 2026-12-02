@@ -4,7 +4,7 @@
 //          native device module or a card terminal SDK; nothing anywhere imports Stackra's peripherals or platform
 //          packages (ADR 0052: copy, don't depend).
 // Boundary: reads source files only; never writes. Exit 0 when clean, 1 on any finding. Wired into
-//           `@academorix/peripherals lint`, `pnpm peripherals:imports:check` and CI (ci.yml "Repository checks").
+//           `@academorix/peripherals lint`, `pnpm academorix check peripherals-imports` and CI (ci.yml "Repository checks").
 // Runtime: Node 24, no dependencies.
 // Governing contract: ACA-2792 (rule: no screen or service imports a driver or an Expo device module directly);
 //                     ADR 0052 decisions 2 and 3.

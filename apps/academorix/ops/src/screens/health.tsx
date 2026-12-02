@@ -3,12 +3,25 @@ import type {
   OperatorReviewSeedRun,
   OperatorSmsCodeCheck,
 } from "@academorix/api";
-import { useAiProviderHealth, useOperatorHealth } from "@academorix/api/react";
-import { Chip } from "@heroui/react";
+import {
+  useAiProviderHealth,
+  useClearOperatorDslRotaDeadLetters,
+  useOperatorDslRotaHealth,
+  useOperatorHealth,
+  useSupportSession,
+} from "@academorix/api/react";
+import { Button, Chip } from "@heroui/react";
+import { useState } from "react";
 
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
 import { useI18n } from "@/components/i18n/i18n";
+import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog/ops-dialog";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { canDo } from "@/functions/capabilities.function";
+import { reasonOk } from "@/functions/go-live.function";
 import {
+  ActionError,
   Facts,
   LoadError,
   Loading,
@@ -24,6 +37,9 @@ import {
  * AI providers (AI-D10, ACA-1389): one health line per provider from the recorded outcome of the
  * last real call or model check; reading it never calls a provider.
  * SMS sign-in code (ACA-721): the code length identity reads from SMS Verify, against six.
+ * Safeguarding routing (ACA-2960): the delivery health of the safeguarding rota's subscription
+ * (counts only) and, for the roster's `support`, the audited clear of its dead-letter count after
+ * the replay (a fresh second factor and a reason; the server checks both again).
  */
 export function HealthScreen() {
   const { t, format } = useI18n();
@@ -107,6 +123,7 @@ export function HealthScreen() {
           ) : null}
         </Section>
         <AiProvidersSection />
+        <DslRotaSection />
         <SmsCodeSection check={h.smsCode ?? null} />
         <ReviewSeedSection run={h.reviewSeed} />
       </div>
@@ -278,5 +295,131 @@ function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
       )}
       <p className="mt-3 type-caption text-muted">{t("ops.health.reviewHint")}</p>
     </Section>
+  );
+}
+
+/**
+ * The safeguarding rota's delivery health (ACA-2960): a word and a tone (never colour alone), then
+ * the three counts the monitor keeps. For an operator with `support`, a dead-letter count above
+ * zero offers the clear; whether it may run is the server's answer.
+ */
+function DslRotaSection() {
+  const { t, format } = useI18n();
+  const q = useOperatorDslRotaHealth();
+  const caps = useSupportSession().data?.capabilities;
+  const [open, setOpen] = useState(false);
+  const [cleared, setCleared] = useState<number | null>(null);
+  const n = (v: number | null) => (v === null ? "—" : format.number(v));
+  return (
+    <Section title={t("ops.health.dsl.title")}>
+      {q.isPending ? (
+        <Loading rows={2} />
+      ) : q.isError ? (
+        <p className="text-sm text-muted">{t("ops.health.dsl.unavailable")}</p>
+      ) : (
+        <div className="space-y-3">
+          <ToneChip
+            label={t(
+              q.data.healthy ? "ops.health.dsl.state.healthy" : "ops.health.dsl.state.unhealthy",
+            )}
+            tone={q.data.healthy ? "success" : "danger"}
+          />
+          <Facts
+            items={[
+              { label: t("ops.health.dsl.oldest"), value: n(q.data.oldestUndeliveredMinutes) },
+              { label: t("ops.health.dsl.retrying"), value: n(q.data.retryingMessages) },
+              { label: t("ops.health.dsl.deadLetters"), value: n(q.data.deadLetters) },
+            ]}
+          />
+          {cleared !== null ? (
+            <p
+              className="rounded-control border border-separator bg-surface px-3 py-2 text-sm"
+              role="status"
+            >
+              {t("ops.health.dsl.cleared", { count: format.number(cleared) })}
+            </p>
+          ) : null}
+          {canDo(caps, "dslRota") && q.data.deadLetters > 0 ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setCleared(null);
+                setOpen(true);
+              }}
+            >
+              {t("ops.health.dsl.clear")}
+            </Button>
+          ) : null}
+        </div>
+      )}
+      <p className="mt-3 text-xs text-muted">{t("ops.health.dsl.hint")}</p>
+      <ClearDslRotaDialog
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        onDone={(count) => {
+          setOpen(false);
+          setCleared(count);
+        }}
+      />
+    </Section>
+  );
+}
+
+/** The reason dialog of the clear; the transport's step-up dialog asks for the fresh second factor. */
+function ClearDslRotaDialog({
+  isOpen,
+  onClose,
+  onDone,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onDone: (count: number) => void;
+}) {
+  const { t } = useI18n();
+  const rule = useReasonRule();
+  const act = useClearOperatorDslRotaDeadLetters();
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const ok = reasonOk(reason, rule);
+
+  const reset = () => {
+    setReason("");
+    setTried(false);
+    act.reset();
+  };
+  const close = () => {
+    reset();
+    onClose();
+  };
+  const confirm = () => {
+    setTried(true);
+    if (!ok) return;
+    act.mutate(
+      { reason: reason.trim() },
+      {
+        onSuccess: (r) => {
+          reset();
+          onDone(r.cleared);
+        },
+      },
+    );
+  };
+
+  return (
+    <OpsDialogFrame
+      canConfirm
+      cancelLabel={t("ops.tenants.cancel")}
+      confirmLabel={t("ops.health.dsl.clear")}
+      isOpen={isOpen}
+      isPending={act.isPending}
+      title={t("ops.health.dsl.clearTitle")}
+      onClose={close}
+      onConfirm={confirm}
+    >
+      <p className="text-sm text-muted">{t("ops.health.dsl.clearBody")}</p>
+      <OpsReasonField fullWidth invalid={tried && !ok} value={reason} onChange={setReason} />
+      <ActionError error={act.error} />
+    </OpsDialogFrame>
   );
 }

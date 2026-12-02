@@ -144,6 +144,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
@@ -174,6 +175,7 @@ describe("who may clock", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     const r = await fail(
       workforce.clock({ idempotencyKey: idem(), kind: "in" }, { authData: A.staff }),

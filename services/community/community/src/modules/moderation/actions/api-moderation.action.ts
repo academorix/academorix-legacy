@@ -563,7 +563,7 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
 
 /** Held items and items with open reports, on the nodes the caller moderates. */
 export const moderationQueue = api(
-  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/moderation" },
+  { expose: true, auth: true, method: "GET", path: "/community/moderation", sensitive: true },
   async (): Promise<{ items: ModerationItemWire[]; contact: string }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -988,7 +988,7 @@ export interface OversightPostWire {
  * the academy in any state, newest first. Each read is written to the audit log.
  */
 export const communityOversight = api(
-  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/oversight" },
+  { expose: true, auth: true, method: "GET", path: "/community/oversight", sensitive: true },
   async (q: {
     cursor?: Query<string>;
     /** published | held | removed; absent = all. */
@@ -1038,10 +1038,10 @@ export const communityOversight = api(
 export const communityOversightPost = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "GET",
     path: "/community/oversight/:postId",
+    sensitive: true,
   },
   async ({ postId }: { postId: string }): Promise<OversightPostWire> =>
     guard(async () => {

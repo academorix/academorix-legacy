@@ -17,13 +17,7 @@
  * geometry in board pixels. Numbers come from code: the trial's length, prices, capacities and
  * terms from the price book in `@academorix/domain`.
  */
-import {
-  ACADEMY_PLAN_CURRENCY,
-  ACADEMY_PLANS,
-  ANNUAL_MONTHS_CHARGED,
-  PLAN_CATALOGUE,
-  TRIAL_DAYS,
-} from "../../../../../functions/marketing/plan-facts.function";
+import { ACADEMY_PLANS } from "../../../../../functions/marketing/plan-facts.function";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import { price as priceToken } from "../../../prices/tokens.constant";
@@ -36,10 +30,11 @@ import type {
   RoleArtLayer,
   SolutionDoc,
 } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 
 /* ─── Shared words and actions ──────────────────────────────────────────────────────────── */
 
-const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 const FINE = "The trial needs no card.";
 const COUNTER = "Job {n} of {total}";
 
@@ -57,10 +52,9 @@ const closing = (eyebrow: string, title: string, body: string): CtaSection => ({
 
 /* ─── Price book reads (the schools page's plans card and procurement notes) ─────────────── */
 
-const n = (v: number) => v.toLocaleString("en-US");
 const BUSINESS = ACADEMY_PLANS.business;
 const ENTERPRISE = ACADEMY_PLANS.enterprise;
-const ENTERPRISE_TERM = PLAN_CATALOGUE.enterprise.minimumTermMonths;
+const ENTERPRISE_TERM = planValue("enterprise.term_months");
 /** Plans with no limit on staff logins, by name: "Business and Enterprise". */
 const UNLIMITED_STAFF = (() => {
   const names = Object.values(ACADEMY_PLANS)
@@ -72,13 +66,13 @@ const UNLIMITED_STAFF = (() => {
 })();
 type Plan = (typeof ACADEMY_PLANS)[keyof typeof ACADEMY_PLANS];
 const athletesOf = (p: Plan) =>
-  p.limits.athletes === null ? "Unlimited athletes" : `${n(p.limits.athletes)} athletes`;
+  p.limits.athletes === null ? "Unlimited athletes" : `${planValue(`${p.id}.athletes`)} athletes`;
 /** "750 athletes · unlimited staff" (the staff logins the plan allows). */
 const staffCapacity = (p: Plan) =>
-  `${athletesOf(p)} · ${p.limits.staffLogins === null ? "unlimited staff" : `${n(p.limits.staffLogins)} staff logins`}`;
+  `${athletesOf(p)} · ${p.limits.staffLogins === null ? "unlimited staff" : `${planValue(`${p.id}.staff_logins`)} staff logins`}`;
 /** "2,000 athletes · 5 academies" (the academies the plan holds). */
 const academyCapacity = (p: Plan) =>
-  `${athletesOf(p)} · ${p.organization.academies === null ? "unlimited academies" : `${n(p.organization.academies)} academies`}`;
+  `${athletesOf(p)} · ${p.organization.academies === null ? "unlimited academies" : `${planValue(`${p.id}.academies`)} academies`}`;
 const price = (p: Plan) => `${p.priceFrom ? "From " : ""}${priceToken(`plan.${p.id}.month`)}`;
 
 /* ─── Captured shots ────────────────────────────────────────────────────────────────────── */
@@ -564,7 +558,7 @@ const ACADEMY_OWNERS: SolutionDoc = {
       items: [
         {
           title: "Start",
-          body: `Book a demo, or start the ${TRIAL_DAYS}-day free trial with no card.`,
+          body: `Book a demo, or start the ${TRIAL_DAYS_TOKEN}-day free trial with no card.`,
         },
         {
           title: "Bring your data",
@@ -2456,12 +2450,12 @@ const SCHOOLS: SolutionDoc = {
         {
           icon: "calendar",
           title: "Monthly or yearly",
-          body: `Pay monthly, or once a year and pay for ${ANNUAL_MONTHS_CHARGED} months. ${ENTERPRISE.name} is a ${ENTERPRISE_TERM}-month contract that can start with your school year.`,
+          body: `Pay monthly, or once a year and pay for ${planValue("plans.annual_months")} months. ${ENTERPRISE.name} is a ${ENTERPRISE_TERM}-month contract that can start with your school year.`,
         },
         {
           icon: "receipt",
           title: "One invoice from us",
-          body: `The organisation that subscribes gets one invoice from us for all its sites, in ${ACADEMY_PLAN_CURRENCY}. No VAT is charged on Academorix prices.`,
+          body: `The organisation that subscribes gets one invoice from us for all its sites, in ${planValue("plans.currency")}. No VAT is charged on Academorix prices.`,
         },
         {
           icon: "persons",

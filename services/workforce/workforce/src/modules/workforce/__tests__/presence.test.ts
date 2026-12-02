@@ -114,6 +114,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(iam, "effectiveHolders").mockImplementation((async () => ({
     userIds: managers,
@@ -465,6 +466,7 @@ describe("manual entry and the contract", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     const r = await workforce.usePresenceProof(
       {

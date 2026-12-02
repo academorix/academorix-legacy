@@ -1,4 +1,10 @@
-import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withTenant,
+  pgArrayLiteral,
+} from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { guard } from "#lib/errors";
@@ -38,9 +44,6 @@ export interface SiteTeamPlace {
 }
 
 const SPORT_KEY = /^[a-z_]{2,30}$/;
-
-/** A uuid list as one Postgres array literal for `= ANY(?::uuid[])` (the ORM would expand an array). */
-const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
 
 const age = (n: unknown): number | null =>
   typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 120 ? n : null;
@@ -82,7 +85,7 @@ export const siteTeamPlaces = api(
                     ORDER BY nlevel(b.path) DESC LIMIT 1) AS branch_name
              FROM structure_teams t
             WHERE t.tenant_id = ?::uuid AND t.team_id = ANY(?::uuid[])`,
-          [fromPublicId("tenant", req.tenantId), pgArray(refs.map((r) => r.id))],
+          [fromPublicId("tenant", req.tenantId), pgArrayLiteral(refs.map((r) => r.id))],
         ),
       );
       const byId = new Map(rows.map((r) => [r.team_id, r]));

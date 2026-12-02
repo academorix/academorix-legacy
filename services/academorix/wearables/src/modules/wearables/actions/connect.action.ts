@@ -250,7 +250,7 @@ export function previewAuthorizeUrl(redirectUri: string, state: string): string 
 
 /** Record the consent and start the authorization: returns the Footbar authorize URL. */
 export const connectFootbar = api(
-  { expose: true, sensitive: true, auth: true, method: "POST", path: "/wearables/footbar/connect" },
+  { expose: true, auth: true, method: "POST", path: "/wearables/footbar/connect", sensitive: true },
   async (req: ConnectRequest): Promise<ConnectStartWire> =>
     guard(async () => {
       const a = tenantCaller();

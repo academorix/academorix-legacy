@@ -12,7 +12,7 @@
  *      apps/academorix/console/src/constants/desktop-strings/*.json), whose keys it lists as `desktop:<dotted key>`.
  * Exit 1 on any error. Node 24 runs the TS module directly (type stripping).
  *
- * --ratchet (pnpm locales:baseline): exit 1 only on an error that .generated/locale-coverage-baseline.json
+ * --ratchet (pnpm academorix check locale-baseline): exit 1 only on an error that .generated/locale-coverage-baseline.json
  * does not hold (or, with --base <ref>, a baseline count above the one at <ref>); --ratchet --write lowers the
  * baseline to the errors there are now and refuses a new one (packages/academorix/cli/src/core/scripts/deploy/locale-coverage-baseline.mjs).
  */
@@ -253,7 +253,7 @@ if (argv.includes("--ratchet")) {
   for (const p of problems) console.error(`  ✗ ${p}`);
   if (fixed.length && !problems.length)
     console.log(
-      `  ${fixed.length} known error(s) fixed: run \`pnpm locales:baseline:write\` to lower the baseline.`,
+      `  ${fixed.length} known error(s) fixed: run \`pnpm academorix check locale-baseline --write\` to lower the baseline.`,
     );
   process.exit(problems.length ? 1 : 0);
 }

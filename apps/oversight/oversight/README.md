@@ -355,7 +355,7 @@ For an authority's own host (not the demo address) the build lane also needs:
 - **`/api` proxy:** nothing to set up beyond `API_ORIGIN`; the API does no CORS for an authority host.
 - **The sign-in host:** its `/custom-host` page must hand back to `https://<host>/auth/callback` for an
   authority host (it does for any registered realm host), and an invitation page at `/authority-invitation`
-  (spec 11.2).
+  (the emailed link's `/authority-invite` too; built, ACA-2998 F22, spec 11.2).
 - **CSP:** `connect-src 'self'` plus the map's tile origins and the object store; a new outside host is a binding
   (`MAP_TILE_ORIGINS`, `OBJECT_STORE_ORIGIN`), and `src/worker/headers.ts` and "Production mode" say which directive it joins.
 

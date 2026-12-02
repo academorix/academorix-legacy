@@ -90,8 +90,8 @@ export const STRINGS: Record<string, string> = {
   "Tell us about yourself": "Расскажите о себе",
   "We read every message.": "Мы читаем каждое сообщение.",
   "See open roles": "Смотреть вакансии",
-  "Our first academies shape what we build next. See it with your own squads in a demo, or start a 15-day free trial.":
-    "Наши первые академии определяют, что мы будем делать дальше. Посмотрите продукт на ваших группах в демонстрации или начните бесплатный пробный период на 15 дней.",
+  "Our first academies shape what we build next. See it with your own squads in a demo, or start a {{plan:trial.days}}-day free trial.":
+    "Наши первые академии определяют, что мы будем делать дальше. Посмотрите продукт на ваших группах в демонстрации или начните бесплатный пробный период на {{plan:trial.days}} дней.",
   "Choose the route that fits. We'll get you to the right person, and a person replies.":
     "Выберите подходящий путь. Мы направим вас к нужному человеку, и вам ответит человек.",
   "Write to us": "Напишите нам",

@@ -18,7 +18,6 @@ import {
   ACADEMY_PLANS,
   ACADEMY_PLAN_CURRENCY,
   ADD_ONS,
-  TRIAL_DAYS,
   type AcademyPlanId,
   type AddOnId,
 } from "../../../../../functions/marketing/plan-facts.function";
@@ -38,7 +37,6 @@ import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/
 import { NOT_ON_SALE_TEXT } from "../../../prices/book.constant";
 import { price } from "../../../prices/tokens.constant";
 import { formatPrice } from "../../../prices/money.constant";
-import { formatFeeBps } from "../../../prices/percent.constant";
 import type {
   AnyDoc,
   IntegrationBodySection,
@@ -50,6 +48,7 @@ import type {
   ProductShot,
   Section,
 } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 import { ADDON_SLUGS, ADDON_OF, titleFor } from "./addons-prices.constant";
 
@@ -60,11 +59,10 @@ const DL_EN = DATA_LOCATION.en;
 const PLAN = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].name;
 const andList = (names: string[], word = "and"): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${word} ${names.at(-1)}`;
-const count = (n: number) => new Intl.NumberFormat("en").format(n);
 
 const FREE = "Free · every plan";
 const INCLUDED = "Included";
-const TRIAL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 const FINE = "The trial needs no card. No VAT is charged on Academorix prices.";
 /** Where a price would be for an add-on that is not on sale (the resolver prints the same words). */
 const NOT_ON_SALE = NOT_ON_SALE_TEXT;
@@ -110,7 +108,7 @@ function apiTerms(): string {
   const on = def.perPlan[plan];
   const qty = on.kind === "included" && on.quantity ? on.quantity : null;
   return qty
-    ? `Included from ${PLAN(plan)}, with ${count(qty)} requests a month.`
+    ? `Included from ${PLAN(plan)}, with ${planValue(`addon.developer_api.${plan}.included`)} requests a month.`
     : `Included from ${PLAN(plan)}.`;
 }
 
@@ -162,6 +160,7 @@ const BLURB: Record<string, string> = {
   odoo: "Post invoices and payments to your Odoo books as they happen.",
   "google-calendar": "Sessions in the calendar staff and families already open. Outlook follows.",
   footbar: "Bring measured session data into athlete records, with a guardian's yes.",
+  xbotgo: "In development: match recordings from your XbotGo camera, on your sessions and matches.",
   meta: "Facebook and Instagram: audiences, lead forms and results from your console.",
   tiktok: "Reach families on TikTok from the same ads app.",
   "uae-pass": "Let adults sign in with their UAE PASS.",
@@ -674,7 +673,7 @@ function accounting(e: IntegrationEntry): DetailWords {
 /** An amount of the sample screens, from integer minor units. */
 const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const PAID_PLANS = ["starter", "pro", "business", "enterprise"] as const;
-const payFee = (id: AcademyPlanId) => formatFeeBps(ACADEMY_PLANS[id].payFeeBps);
+const payFee = (id: AcademyPlanId) => `${planValue(`${id}.fee_pct`)}%`;
 
 /**
  * Stripe's page (ACA-2280): the console's Stripe and Connectors copy (`console.settings.connect.*`,
@@ -874,6 +873,14 @@ function detailWords(e: IntegrationEntry): DetailWords {
         sees: [...CONSOLE.footbar.sees],
         faq: disconnect(CONSOLE.footbar),
         off: CONSOLE.footbar,
+      };
+    // ACA-2628: in development; what it will do is decided once XbotGo answers on its API and terms.
+    case "xbotgo":
+      return {
+        title: "Match recordings from your XbotGo camera",
+        mark: "your XbotGo camera",
+        lead: blurb(e),
+        faq: [whenShips(e.name)],
       };
     case "meta":
       return {

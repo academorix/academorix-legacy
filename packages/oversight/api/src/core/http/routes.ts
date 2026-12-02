@@ -564,10 +564,10 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
   },
   requestNewInvitation: {
     verb: "POST",
-    path: "/oversight/invitations/:token/request-new",
-    pathParams: ["token"],
+    path: "/oversight/invitations/request-new",
+    pathParams: [],
     query: [],
-    body: [],
+    body: ["token"],
     headers: ["X-Oversight-Request", "Idempotency-Key"],
     level: "A",
     levels: "-",

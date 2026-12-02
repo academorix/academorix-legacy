@@ -1,0 +1,45 @@
+---
+title: Consents and the access log
+description: What guardians have agreed to, how to withdraw it, and who has viewed a child's data.
+product: care
+section: consents
+status: consents
+appliesTo: [app, console]
+updated: 2026-11-30
+sources:
+  - "services/care/safety/src/modules/family_safety/actions/family-consent.action.ts"
+  - "services/care/safety/src/modules/safety_admin/services/consent-policy.service.ts"
+  - "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx"
+  - "apps/academorix/mobile/src/app/safety/access/[athleteId].tsx"
+  - "apps/academorix/console/src/components/dashboard/safety/consent-report-view.tsx"
+permission: none
+shots: []
+review: pending
+assistant: true
+---
+
+## Consents
+
+**Consents** lists what each guardian agreed to and when, such as photos and video, transport to
+away fixtures, first aid, marketing messages, wearable data or AI features. Every change records
+who made it and when.
+
+- A guardian can **withdraw** a consent at any time; it applies from that moment.
+- Staff see consents in the console but can't change them. The guardian changes them in the app.
+- Some features work only with consent. For example, without photo consent, photos and video of
+  the child are not published.
+
+## The access log
+
+Guardians can see who viewed their child's data: the access log is a record that can't be edited.
+It lists each view with the reason, and can be read person by person. Console staff can see it too.
+If an entry looks wrong, a guardian can contact the academy.
+
+Reads by the designated safeguarding lead are not shown in the family's log, to protect any
+safeguarding case.
+
+## Related
+
+- [Check which consents are missing](/care/consents/consent-report)
+- [Read the access log](/care/consents/read-the-access-log)
+- [Give or withdraw a consent](/app/family/consents)

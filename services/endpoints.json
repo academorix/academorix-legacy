@@ -39,7 +39,7 @@
     "resource": "assistant",
     "invalidates": ["assistant"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "assistant.matchReports": {
     "expose": true,
@@ -624,7 +624,7 @@
     "resource": "hireQuotes",
     "invalidates": ["hireQuotes"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.createHireExtra": {
     "expose": true,
@@ -652,7 +652,7 @@
     "resource": "hireQuotes",
     "invalidates": ["hireQuotes"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.endLiveView": {
     "expose": true,
@@ -683,7 +683,7 @@
     "method": "GET",
     "path": "/facilities/hire/quotes/:quoteId",
     "resource": "hireQuotes",
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.hireQuotes": {
     "expose": true,
@@ -691,7 +691,7 @@
     "method": "GET",
     "path": "/facilities/hire/quotes",
     "resource": "hireQuotes",
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.hireTerms": {
     "expose": true,
@@ -708,7 +708,7 @@
     "resource": "liveViews",
     "invalidates": ["liveViews"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.replaceHireQuote": {
     "expose": true,
@@ -718,7 +718,7 @@
     "resource": "hireQuotes",
     "invalidates": ["hireQuotes"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.sendPackagePayLink": {
     "expose": true,
@@ -728,7 +728,7 @@
     "resource": "hireQuotes",
     "invalidates": ["hireQuotes"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.setHireExtraActive": {
     "expose": true,
@@ -756,7 +756,7 @@
     "resource": "hireQuotes",
     "invalidates": ["hireQuotes"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.setHireTerms": {
     "expose": true,
@@ -802,7 +802,7 @@
     "resource": "hireQuotes",
     "invalidates": ["hireQuotes"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.addRecorderCameras": {
     "expose": true,
@@ -855,7 +855,7 @@
     "resource": "phoneCodes",
     "invalidates": ["phoneCodes"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.createRecorderCode": {
     "expose": true,
@@ -865,7 +865,7 @@
     "resource": "recorderCodes",
     "invalidates": ["recorderCodes"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.createStreamCamera": {
     "expose": true,
@@ -891,7 +891,7 @@
     "resource": "liveViews",
     "invalidates": ["liveViews"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.pairPhone": {
     "expose": true,
@@ -900,7 +900,7 @@
     "path": "/facilities/phone/pair",
     "resource": "phoneCamera",
     "invalidates": ["phoneCamera"],
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.phoneCode": {
     "expose": true,
@@ -916,7 +916,7 @@
     "path": "/facilities/phone/record",
     "resource": "phoneCamera",
     "invalidates": ["phoneCamera"],
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.phoneState": {
     "expose": true,
@@ -925,7 +925,7 @@
     "path": "/facilities/phone/state",
     "resource": "phoneCamera",
     "invalidates": ["phoneCamera"],
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.recorderCode": {
     "expose": true,
@@ -960,7 +960,7 @@
     "resource": "streamCameras",
     "invalidates": ["streamCameras"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "facilities.streamCamera": {
     "expose": true,
@@ -1173,7 +1173,7 @@
     "resource": "security",
     "invalidates": ["security"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "identity.myTrustedDevices": {
     "expose": true,
@@ -1260,7 +1260,7 @@
     "method": "GET",
     "path": "/medical/profiles/:athleteId",
     "resource": "medical",
-    "sensitive": true
+    "specialCategory": true
   },
   "medical.medicalRoster": {
     "expose": true,
@@ -1268,7 +1268,7 @@
     "method": "GET",
     "path": "/medical/roster",
     "resource": "medical",
-    "sensitive": true
+    "specialCategory": true
   },
   "medical.recordClearance": {
     "expose": true,
@@ -1294,7 +1294,7 @@
     "method": "GET",
     "path": "/medical/teams/:teamId/status",
     "resource": "medical",
-    "sensitive": true
+    "specialCategory": true
   },
   "medical.updateMedicalProfile": {
     "expose": true,
@@ -1338,7 +1338,7 @@
     "method": "GET",
     "path": "/ocr/jobs/:id",
     "resource": "ocr",
-    "sensitive": true
+    "specialCategory": true
   },
   "ocr.retryJob": {
     "expose": true,
@@ -1923,7 +1923,7 @@
     "method": "GET",
     "path": "/support/operator/tickets/:id",
     "resource": "opsTickets",
-    "sensitive": true
+    "specialCategory": true
   },
   "support.operatorTenantRequests": {
     "expose": true,
@@ -2236,7 +2236,7 @@
     "resource": "verification",
     "invalidates": ["verification"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "verification.recordConsent": {
     "expose": true,
@@ -2276,7 +2276,7 @@
     "method": "GET",
     "path": "/verification/review/requirements/:id",
     "resource": "verification",
-    "sensitive": true
+    "specialCategory": true
   },
   "verification.revealRequirementReference": {
     "expose": true,
@@ -2286,7 +2286,7 @@
     "resource": "verification",
     "invalidates": ["verification"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "verification.reviewCase": {
     "expose": true,
@@ -2294,7 +2294,7 @@
     "method": "GET",
     "path": "/verification/review/cases/:id",
     "resource": "verification",
-    "sensitive": true
+    "specialCategory": true
   },
   "verification.reviewQueue": {
     "expose": true,
@@ -2980,7 +2980,7 @@
     "method": "GET",
     "path": "/video/highlights/:id",
     "resource": "highlights",
-    "sensitive": true
+    "specialCategory": true
   },
   "video-analysis.fixtureHighlightReels": {
     "expose": true,
@@ -3337,6 +3337,106 @@
     "path": "/workforce/hours-to-pay",
     "resource": "workforceInsight"
   },
+  "workforce.createShift": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/shifts",
+    "resource": "workforceShifts",
+    "invalidates": ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+    "idempotent": true
+  },
+  "workforce.assignShift": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/shifts/:id/assign",
+    "resource": "workforceShifts",
+    "invalidates": ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+    "idempotent": true
+  },
+  "workforce.cancelShift": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/shifts/:id/cancel",
+    "resource": "workforceShifts",
+    "invalidates": [
+      "workforceShifts",
+      "workforcePlan",
+      "workforceInsight",
+      "workforceBoard",
+      "workforceTasks",
+      "workforceChecklists"
+    ],
+    "idempotent": true
+  },
+  "workforce.listOpenShifts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/open-shifts",
+    "resource": "workforceShifts"
+  },
+  "workforce.listTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/templates",
+    "resource": "workforceRotaTemplates"
+  },
+  "workforce.createTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/templates",
+    "resource": "workforceRotaTemplates",
+    "invalidates": ["workforceRotaTemplates"],
+    "idempotent": true
+  },
+  "workforce.updateTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/workforce/templates/:id",
+    "resource": "workforceRotaTemplates",
+    "invalidates": ["workforceRotaTemplates"],
+    "idempotent": true
+  },
+  "workforce.archiveTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/templates/:id/archive",
+    "resource": "workforceRotaTemplates",
+    "invalidates": ["workforceRotaTemplates"],
+    "idempotent": true
+  },
+  "workforce.applyTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/templates/:id/apply",
+    "resource": "workforceRotaTemplates",
+    "invalidates": ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+    "idempotent": true
+  },
+  "workforce.planCheck": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/plan/check",
+    "resource": "workforcePlan"
+  },
+  "workforce.publishRota": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/shifts/publish",
+    "resource": "workforceShifts",
+    "invalidates": ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+    "idempotent": true
+  },
   "workforce.listDevices": {
     "expose": true,
     "auth": true,
@@ -3379,7 +3479,7 @@
     "resource": "workforcePresence",
     "invalidates": ["workforcePresence"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "workforce.listClock": {
     "expose": true,
@@ -3396,7 +3496,7 @@
     "resource": "workforceClock",
     "invalidates": ["workforceClock", "workforcePresence", "workforceInsight"],
     "idempotent": true,
-    "sensitive": true
+    "specialCategory": true
   },
   "commerce.wallet": {
     "expose": true,
@@ -3950,6 +4050,20 @@
     "path": "/support/help",
     "resource": "support"
   },
+  "support.consoleContent": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/public/console-content",
+    "resource": "support"
+  },
+  "support.whatsNew": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/whats-new",
+    "resource": "support"
+  },
   "support.listTickets": {
     "expose": true,
     "auth": true,
@@ -4173,7 +4287,7 @@
     "method": "GET",
     "path": "/medical/card-prompts",
     "resource": "safety",
-    "sensitive": true
+    "specialCategory": true
   },
   "safety.pickupPersonPhoto": {
     "expose": true,
@@ -4181,7 +4295,7 @@
     "method": "GET",
     "path": "/safety/sessions/:eventId/pickup-photo/:authorisationId",
     "resource": "safety",
-    "sensitive": true
+    "specialCategory": true
   },
   "safety.incidents": {
     "expose": true,
@@ -4189,7 +4303,7 @@
     "method": "GET",
     "path": "/safety/incidents",
     "resource": "safety",
-    "sensitive": true
+    "specialCategory": true
   },
   "safety.incident": {
     "expose": true,
@@ -4197,7 +4311,7 @@
     "method": "GET",
     "path": "/safety/incidents/:id",
     "resource": "safety",
-    "sensitive": true
+    "specialCategory": true
   },
   "safety.incidentAttachmentUrl": {
     "expose": true,
@@ -4205,7 +4319,7 @@
     "method": "GET",
     "path": "/safety/incidents/:incidentId/attachments/:fileId",
     "resource": "safety",
-    "sensitive": true
+    "specialCategory": true
   },
   "safety.myEmergencyAlerts": {
     "expose": true,
@@ -4241,7 +4355,7 @@
     "method": "GET",
     "path": "/safety/safeguarding/cases",
     "resource": "safety",
-    "sensitive": true
+    "specialCategory": true
   },
   "safety.safeguardingCase": {
     "expose": true,
@@ -4249,7 +4363,7 @@
     "method": "GET",
     "path": "/safety/safeguarding/cases/:id",
     "resource": "safety",
-    "sensitive": true
+    "specialCategory": true
   },
   "safety.credentialBoard": {
     "expose": true,
@@ -4299,7 +4413,7 @@
     "method": "GET",
     "path": "/safety/admin/incidents",
     "resource": "safety",
-    "sensitive": true
+    "specialCategory": true
   },
   "safety.adminIncidentReporting": {
     "expose": true,
@@ -4734,7 +4848,7 @@
     "method": "GET",
     "path": "/marketing/consent",
     "resource": "marketing",
-    "sensitive": true
+    "specialCategory": true
   },
   "marketing.personMarketingConsent": {
     "expose": true,
@@ -4742,7 +4856,7 @@
     "method": "GET",
     "path": "/marketing/consent/:userId",
     "resource": "marketing",
-    "sensitive": true
+    "specialCategory": true
   },
   "marketing.myMarketingConsent": {
     "expose": true,
@@ -4750,7 +4864,7 @@
     "method": "GET",
     "path": "/me/marketing-consent",
     "resource": "marketing",
-    "sensitive": true
+    "specialCategory": true
   },
   "notifications.smsProviderConfig": {
     "expose": true,
@@ -4786,7 +4900,7 @@
     "method": "GET",
     "path": "/me/marketing/in-app",
     "resource": "marketing",
-    "sensitive": true
+    "specialCategory": true
   },
   "marketing.siteEditor": {
     "expose": true,
@@ -8472,7 +8586,7 @@
     "method": "GET",
     "path": "/community/moderation",
     "resource": "community",
-    "sensitive": true
+    "specialCategory": true
   },
   "community.communityExternalStatus": {
     "expose": true,
@@ -8501,7 +8615,7 @@
     "method": "GET",
     "path": "/community/oversight",
     "resource": "community",
-    "sensitive": true
+    "specialCategory": true
   },
   "community.communityOversightPost": {
     "expose": true,
@@ -8509,7 +8623,7 @@
     "method": "GET",
     "path": "/community/oversight/:postId",
     "resource": "community",
-    "sensitive": true
+    "specialCategory": true
   },
   "community.liveSessions": {
     "expose": true,
@@ -9662,6 +9776,6 @@
     "method": "GET",
     "path": "/messages/threads/:threadId",
     "resource": "messages",
-    "sensitive": true
+    "specialCategory": true
   }
 }

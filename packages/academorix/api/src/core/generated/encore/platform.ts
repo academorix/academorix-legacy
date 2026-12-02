@@ -109,13 +109,6 @@ export namespace platform {
      */
     export type RequirementsKind = "academy" | "single_coach" | "school"
 
-    export type ReviewDecision = "approve" | "ask_again" | "reject"
-
-    /**
-     * The items a person at Academorix reviews: what the academy uploads or types.
-     */
-    export type ReviewKey = "trade_licence" | "owner_identity" | "coach_identity" | "signatory_authority" | "sms_sender_name"
-
     export type SecondFactorRule = "off" | "staff" | "everyone"
 
     /**

@@ -12,7 +12,7 @@
  * child. Section anchors are the product bar's topics for the page (canvas-v21-4/kit/pages.json).
  * The billing currency comes from the price book; Oversight itself has no price yet ("Coming").
  */
-import { ACADEMY_PLAN_CURRENCY } from "../../../../../functions/marketing/plan-facts.function";
+import { planValue } from "../../../prices/plan-tokens";
 
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 
@@ -469,7 +469,7 @@ const OVERSIGHT_PAGE: PageDoc = {
           { term: "Academies", value: "Reporting is free, on Academorix or through the portal" },
           {
             term: "Billing",
-            value: `One invoice from us, in ${ACADEMY_PLAN_CURRENCY}. No VAT charged`,
+            value: `One invoice from us, in ${planValue("plans.currency")}. No VAT charged`,
           },
         ],
       },

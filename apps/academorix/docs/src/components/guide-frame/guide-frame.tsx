@@ -60,21 +60,21 @@ export function GuideFrame({
             <span className="help-frame-address" />
           </span>
           <span className="help-frame-screen">
-            <BrandIllustration className="w-[36%]" name={name} />
+            <BrandIllustration className="help-frame-drawing" name={name} />
           </span>
         </span>
       ) : kind === "phone" ? (
         <span aria-hidden className="help-frame-phone">
           <span className="help-frame-screen">
-            <BrandIllustration className="w-[72%]" name={name} />
+            <BrandIllustration className="help-frame-drawing" name={name} />
           </span>
         </span>
       ) : (
-        <BrandIllustration className="w-[40%] max-w-48" name={name} />
+        <BrandIllustration className="help-frame-drawing" name={name} />
       )}
       {playable ? (
         <span aria-hidden className="help-frame-play">
-          <PlayIcon className="ms-[6%] size-[45%]" />
+          <PlayIcon className="help-frame-play-icon" />
         </span>
       ) : null}
       {playable && videoLabel ? <span className="sr-only">{videoLabel}</span> : null}

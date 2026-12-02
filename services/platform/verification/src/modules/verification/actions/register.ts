@@ -5,6 +5,7 @@ import {
   tryFromPublicId,
   withGlobal,
   withTenant,
+  pgArrayLiteral,
 } from "@academorix/db";
 import {
   REVIEW_KEYS,
@@ -211,7 +212,7 @@ export const fileOwnerOf = (r: Pick<RegisterDbRow, "id" | "file_owner_id">): str
 
 /** A Postgres uuid[] literal of public file ids. */
 export const fileUuids = (ids: readonly string[]): string =>
-  `{${ids.map((id) => fromPublicId("file", id)).join(",")}}`;
+  pgArrayLiteral(ids.map((id) => fromPublicId("file", id)));
 
 async function currentRow(
   em: EntityManager,
@@ -570,6 +571,7 @@ export const registerDocumentUrl = api(
     auth: true,
     method: "GET",
     path: "/internal/verification/register/:kind/documents/:fileId",
+    sensitive: true,
   },
   async (req: { kind: string; fileId: string }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {

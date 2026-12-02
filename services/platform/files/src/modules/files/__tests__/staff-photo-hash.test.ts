@@ -14,7 +14,10 @@ import {
   imageHashes,
   matchVerdict,
   MAX_FRAMES,
+  MAX_FRAMES_TOTAL,
+  MAX_SNIFF_BYTES,
   pixelCandidates,
+  sniffedMime,
   UNCHECKED_UPLOAD_PURPOSES,
   type ImageHashes,
   type StaffPhotoMatch,
@@ -193,6 +196,14 @@ describe("which uploads are compared", () => {
     expect(hashCheckedUpload("document", "application/pdf")).toBe(false);
     expect(hashCheckedUpload("message", "audio/mp4")).toBe(false);
     expect(hashCheckedUpload("community_media", "image/heic")).toBe(true);
+  });
+
+  it("a declared video is read for an image too, in a family-visible slot only (ACA-2993 item 2)", () => {
+    expect(sniffedMime("video/mp4")).toBe(true);
+    expect(sniffedMime("image/png")).toBe(false);
+    expect(hashCheckedUpload("community_media", "video/mp4")).toBe(true);
+    expect(hashCheckedUpload("staff_document", "video/mp4")).toBe(false);
+    expect(MAX_SNIFF_BYTES).toBe(10 * 1024 * 1024);
   });
 });
 
@@ -386,6 +397,26 @@ describe("adversarial re-uploads (ACA-683 #8d d3)", () => {
   it("a still image has no further frames, and frames are bounded", async () => {
     expect((await decodedImageForms(staffPng, "image/png")).frames).toEqual([]);
     expect(MAX_FRAMES).toBeGreaterThan(1);
+    expect(MAX_FRAMES_TOTAL).toBeGreaterThan(MAX_FRAMES);
+  });
+
+  it("a staff photo past the 100th frame of a long animation is refused (ACA-2993 item 3)", async () => {
+    const rows = await store({ bytes: staffPng, mime: "image/png", fileId: "fil_staff" });
+    const frames: Buffer[] = [];
+    for (let i = 0; i < MAX_FRAMES + 20; i++)
+      frames.push(
+        await raw(Buffer.alloc(W * H * 4, i % 200))
+          .png()
+          .toBuffer(),
+      );
+    frames[MAX_FRAMES + 10] = staffPng;
+    const animated = await sharp(frames, { join: { animated: true } })
+      .webp({ lossless: true })
+      .toBuffer();
+    const forms = await decodedImageForms(animated, "image/webp");
+    expect(forms.frames.length).toBeGreaterThan(MAX_FRAMES);
+    expect(forms.truncated).toBeUndefined();
+    expect(await refusedFor(rows, animated, "image/webp")).toBe(true);
   });
 
   it("a PNG declared as HEIC is decoded by its bytes, not its label, and refused", async () => {

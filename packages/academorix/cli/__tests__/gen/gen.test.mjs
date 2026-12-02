@@ -47,15 +47,22 @@ test("gen:check runs every stage and names each one that drifted", () => {
   assert.deepEqual(runStages(STAGES, { check: true, run: recorder().run }), []);
 });
 
-test("the root scripts are the pipeline, and pre-commit does not run it (encore gen client is slow)", () => {
+test("the pipeline is the `gen api` command, no root script runs it, and pre-commit does not run it (encore gen client is slow)", () => {
   const pkg = JSON.parse(
     readFileSync(new URL("../../../../../package.json", import.meta.url), "utf8"),
   );
-  assert.equal(pkg.scripts.gen, "node packages/academorix/cli/src/core/scripts/deploy/gen.mjs");
   assert.equal(
-    pkg.scripts["gen:check"],
-    "node packages/academorix/cli/src/core/scripts/deploy/gen.mjs --check",
+    pkg.scripts.gen,
+    undefined,
+    "ACA-2999: a repository task is a command, not a root script",
   );
+  // the one alias left is for full-checks.sh, a gate file (config/root-scripts.config.mjs)
+  assert.equal(pkg.scripts["gen:check"], "pnpm academorix gen api --check");
+  const command = readFileSync(
+    new URL("../../src/core/commands/gen/api.command.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.match(command, /deploy\/gen\.mjs/);
   const lefthook = readFileSync(new URL("../../../../../lefthook.yml", import.meta.url), "utf8");
   assert.doesNotMatch(lefthook, /gen:check|gen\.mjs/);
 });

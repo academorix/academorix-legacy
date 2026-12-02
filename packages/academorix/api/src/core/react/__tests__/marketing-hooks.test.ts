@@ -30,7 +30,7 @@ describe("generated marketing hooks", () => {
       "myMarketingConsent",
       "myInAppMessageFor",
     ] as const)
-      expect(E[name], name).toMatchObject({ sensitive: true });
+      expect(E[name], name).toMatchObject({ specialCategory: true });
   });
 
   it("every write refreshes the whole marketing root", () => {

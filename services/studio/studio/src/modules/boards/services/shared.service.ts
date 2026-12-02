@@ -170,7 +170,7 @@ export function boardView(
     sportKey: b.sportKey,
     teamId: b.teamId ?? null,
     ownerUserId: b.ownerUserId,
-    content: b.content as unknown as BoardContentWire,
+    content: contentAs<BoardContentWire>(b.content),
     sharedWithAthletes: b.sharedWithAthletes,
     drillId: b.drillId ?? null,
     version: b.version,
@@ -187,8 +187,17 @@ export function boardView(
   };
 }
 
+/**
+ * Stored JSON read as its schema type, and a schema value stored as JSON. The `content` columns are
+ * `Record<string, unknown>` and the writer validates the shape (`validContent`, the zod parsers),
+ * so this is the one place the studio reads or writes that boundary and callers carry no cast.
+ */
+export function contentAs<T>(value: unknown): T {
+  return value as T;
+}
+
 export function boardSummary(b: Board, team: TeamInfo | null): StudioBoardSummaryWire {
-  const c = b.content as unknown as BoardContent;
+  const c = contentAs<BoardContent>(b.content);
   return {
     id: b.id,
     title: b.title,
@@ -232,7 +241,7 @@ export const canReadDrill = (a: AuthData, d: DrillEntity) =>
 
 export function drillView(a: AuthData, d: DrillEntity, usedInPlans = 0): StudioDrillViewWire {
   return {
-    ...(drillOf(d) as unknown as StudioDrillViewWire),
+    ...contentAs<StudioDrillViewWire>(drillOf(d)),
     canEdit: canEditDrill(a, d),
     updatedByName: d.updatedByName ?? null,
     usedInPlans,
@@ -244,7 +253,7 @@ export function planSummary(
   team: TeamInfo | null,
   startsAt: string | null = null,
 ): StudioPlanSummaryWire {
-  const c = p.content as unknown as PlanContent;
+  const c = contentAs<PlanContent>(p.content);
   return {
     id: p.id,
     title: p.title,
@@ -284,7 +293,7 @@ export function planView(
   team: TeamInfo | null,
   session: StudioSessionRefWire | null,
 ): StudioPlanViewWire {
-  const c = p.content as unknown as PlanContent;
+  const c = contentAs<PlanContent>(p.content);
   return {
     id: p.id,
     title: p.title,
@@ -315,7 +324,7 @@ export function planView(
 }
 
 export function lineupSummary(l: LineupEntity, team: TeamInfo): StudioLineupSummaryWire {
-  const c = l.content as unknown as LineupContentWire;
+  const c = contentAs<LineupContentWire>(l.content);
   return {
     id: l.id,
     title: l.title,
@@ -336,7 +345,7 @@ export function lineupView(
   session: StudioSessionRefWire | null,
   formation: StudioFormationWire | null = null,
 ): StudioLineupViewWire {
-  const c = l.content as unknown as LineupContentWire;
+  const c = contentAs<LineupContentWire>(l.content);
   return {
     ...c,
     formationVersion: c.formationVersion ?? null,

@@ -285,6 +285,28 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     processors: ["footbar"],
     pilotFlag: "wearables",
   },
+  // ACA-2628: XbotGo AI sports camera, in development (nothing to disclose yet). Name tile, no logo.
+  {
+    ref: { kind: "connection", slug: "xbotgo" },
+    icon: { kind: "nameTile", partner: "xbotgo" },
+    tagline: {
+      en: "Bring match recordings from your XbotGo camera to your sessions and matches.",
+      ar: "أضف تسجيلات المباريات من كاميرا XbotGo إلى حصصك ومبارياتك.",
+    },
+    comingTagline: {
+      en: "Coming: match recordings from your XbotGo camera, now in development.",
+      ar: "قريباً: تسجيلات المباريات من كاميرا XbotGo، قيد التطوير الآن.",
+    },
+    searchWords: {
+      en: ["camera", "sports camera", "ai camera", "match video", "match recording", "video"],
+      ar: ["كاميرا", "كاميرا رياضية", "فيديو المباراة", "تسجيل المباريات", "تصوير المباريات"],
+    },
+    screens: { none: "notBuilt" },
+    worksWith: ["xbotgo"],
+    permission: "settings.tenant.edit",
+    access: "notBuilt",
+    processors: [],
+  },
   {
     ref: { kind: "connection", slug: "meta" },
     category: "grow",
@@ -910,6 +932,7 @@ export const STORE_PARTNER_WORDS: Readonly<Record<string, StoreWords>> = {
     ar: ["تقويم قوقل", "تقويم جوجل", "قوقل كالندر", "جوجل كالندر"],
   },
   footbar: { en: ["foot bar"], ar: ["فوتبار", "فوت بار"] },
+  xbotgo: { en: ["xbot go", "xbot"], ar: ["إكس بوت جو", "اكس بوت قو"] },
   meta: {
     en: ["facebook", "instagram", "meta ads", "meta pixel", "fb"],
     ar: ["ميتا", "فيسبوك", "فيس بوك", "انستغرام", "إنستجرام"],

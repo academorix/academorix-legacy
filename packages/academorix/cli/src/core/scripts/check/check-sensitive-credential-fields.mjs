@@ -80,6 +80,15 @@
 // routingCode, wpsPersonId, molId and wpsEmployerRoutingCode fire, and a bank field is never
 // allow-listed as "not a credential": its endpoint says `sensitive: true`.
 //
+// A short-lived bearer link counts the same way (ACA-3002 item 1; security.md "A short-lived bearer
+// link is a sensitive endpoint"). A link that is live for a few minutes is a bearer credential while
+// it lives: whoever holds it can upload, download, pay, authorise or sign in. A field is link-shaped
+// when two of its words in a row make a bearer-link phrase (BEARER_LINK_PHRASES: uploadUrl, startUrl,
+// checkoutUrl, authorizeUrl, launchUrl, signedUrl ...), so a new one is caught by name. A link under a
+// bare `url` is not name-shaped, so the endpoints that answer one are listed by hand in `bearerLinks`
+// (the signed file links, the Stripe portal and connect links, the erasure confirmation link): each
+// must be `sensitive: true`, and a bearer link is never allow-listed as "not a credential".
+//
 // The allow-list names the reviewed non-credentials, each with a reason:
 //   fields     { "<field path suffix>": "<reason>" }: a field that is never a credential anywhere
 //              in the API (idempotencyKey, sportKey, errors[].code). It matches a field whose path
@@ -91,6 +100,10 @@
 //              non-sensitive because nothing on its wire is a credential (the step-up code sender:
 //              the code goes by email only). It changes no verdict; it records the review, and goes
 //              stale when the endpoint is gone or turns sensitive.
+//   bearerLinks [{ endpoint: "<METHOD> <path>", where: "<field or source of the link>", reason }]: an
+//              endpoint that answers or takes a short-lived bearer link under a name this check cannot
+//              read (a bare `url`, or a raw endpoint's query). It FAILS unless the endpoint is
+//              `sensitive: true`; it goes stale when the endpoint is gone.
 // An entry that matches nothing is reported as stale (delete it), never failed, so a fix elsewhere
 // never breaks the gate.
 //
@@ -108,8 +121,19 @@
 // folded into sensitive-credential-fields.test.mjs (ACA-2952 fold-in): every assertion it made is a
 // case there ("the u5 moved-token endpoints"), and the file is gone.
 //
+// The two meanings of `sensitive` (ACA-3002 item 3). `meta.sensitive` in a service declaration, as
+// services/endpoints.json carries it under the key `specialCategory`, means special-category data:
+// the client never keeps the read (gcTime 0) and the endpoint is no AI tool. Encore's
+// `api({ sensitive: true })` means the request and response stay out of traces. The names collided,
+// so the registry key was renamed (CTO, 1 Dec 2026): `sensitive` is Encore's word only, and it is
+// never a key in services/endpoints.json (registrySensitiveKeys fails on one). The rule is one way
+// and written down: an endpoint the registry calls `specialCategory` is also `sensitive: true` in
+// Encore (a child's medical card must not land in a trace because its flag lives in another file).
+// The check reads services/endpoints.json beside the inventory and fails on a `specialCategory`
+// endpoint the inventory does not mark sensitive (specialCategoryDisagreements).
+//
 // Exit 0 when every credential-shaped field is on a sensitive endpoint or allow-listed and every
-// bank-shaped field is on a sensitive endpoint, 1 otherwise.
+// bank-shaped or link-shaped field and every listed bearer link is on a sensitive endpoint, 1 otherwise.
 // The repository run is part of `pnpm ci:scripts:test` (sensitive-credential-fields.test.mjs), so
 // the existing CI gate (ci.yml) runs it.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -202,8 +226,38 @@ export function isBankName(name) {
   );
 }
 
-/** True when a field named `name` must sit on a sensitive endpoint: a credential or a bank field. */
-export const isSensitiveName = (name) => isCredentialName(name) || isBankName(name);
+/**
+ * Two words that make a short-lived bearer link together (ACA-3002): the URL a client opens or PUTs
+ * to once (uploadUrl, startUrl, checkoutUrl, authorizeUrl, launchUrl, signedUrl, downloadUrl,
+ * confirmationUrl) and the OAuth link. Written out; security.md names the same list.
+ */
+export const BEARER_LINK_PHRASES = [
+  ["upload", "url"],
+  ["download", "url"],
+  ["signed", "url"],
+  ["start", "url"],
+  ["checkout", "url"],
+  ["authorize", "url"],
+  ["launch", "url"],
+  ["confirmation", "url"],
+  ["oauth", "url"],
+  ["oauth", "link"],
+];
+
+/** True when two words in a row of `name` make a bearer-link phrase (uploadUrl, startUrl). */
+export function isBearerLinkName(name) {
+  const words = nameWords(name);
+  return BEARER_LINK_PHRASES.some(([a, b]) =>
+    words.some((w, i) => w === a && (words[i + 1] === b || words[i + 1] === `${b}s`)),
+  );
+}
+
+/**
+ * True when a field named `name` must sit on a sensitive endpoint: a credential, a bank field or a
+ * short-lived bearer link.
+ */
+export const isSensitiveName = (name) =>
+  isCredentialName(name) || isBankName(name) || isBearerLinkName(name);
 
 /**
  * True when a field of this inventory schema can carry a secret: a free string (not an enum, not a
@@ -282,6 +336,8 @@ export function readAllowList(path) {
   const fields = data.fields ?? {};
   const endpoints = data.endpoints ?? [];
   const reviewed = data.reviewed ?? [];
+  const bearerLinks = data.bearerLinks ?? [];
+  if (!Array.isArray(bearerLinks)) throw new Error(`${path}: "bearerLinks" is an array`);
   if (typeof fields !== "object" || Array.isArray(fields))
     throw new Error(`${path}: "fields" is an object of { "<field path suffix>": "<reason>" }`);
   if (!Array.isArray(endpoints)) throw new Error(`${path}: "endpoints" is an array`);
@@ -294,6 +350,10 @@ export function readAllowList(path) {
     if (isBankName(leaf))
       throw new Error(
         `${path} field "${rule}": a bank field is never allow-listed; its endpoints say \`sensitive: true\``,
+      );
+    if (isBearerLinkName(leaf))
+      throw new Error(
+        `${path} field "${rule}": a bearer link is never allow-listed; its endpoints say \`sensitive: true\``,
       );
     if (!isCredentialName(leaf))
       throw new Error(`${path} field "${rule}": not credential-shaped, so it needs no entry`);
@@ -316,6 +376,10 @@ export function readAllowList(path) {
       throw new Error(
         `${at}: a bank field is never allow-listed; the endpoint says \`sensitive: true\``,
       );
+    if (isBearerLinkName(leaf))
+      throw new Error(
+        `${at}: a bearer link is never allow-listed; the endpoint says \`sensitive: true\``,
+      );
     if (!isCredentialName(leaf))
       throw new Error(`${at}: "field" is not credential-shaped, so it needs no entry`);
     if (typeof e.reason !== "string" || e.reason.trim().length < 12)
@@ -336,7 +400,19 @@ export function readAllowList(path) {
     if (seenReviewed.has(e.endpoint)) throw new Error(`${at}: listed twice`);
     seenReviewed.add(e.endpoint);
   });
-  return { fields, endpoints, reviewed };
+  const seenLinks = new Set();
+  bearerLinks.forEach((e, i) => {
+    const at = `${path} bearerLinks ${i} (${e?.endpoint ?? "?"})`;
+    if (typeof e?.endpoint !== "string" || !/^[A-Z*,]+ \/\S*$/.test(e.endpoint))
+      throw new Error(`${at}: "endpoint" is "<METHOD> <path>", as the check prints it`);
+    if (typeof e.where !== "string" || e.where.trim().length < 3)
+      throw new Error(`${at}: "where" names the field or source that carries the link`);
+    if (typeof e.reason !== "string" || e.reason.trim().length < 12)
+      throw new Error(`${at}: "reason" must say how the link works (what it opens, how long)`);
+    if (seenLinks.has(e.endpoint)) throw new Error(`${at}: listed twice`);
+    seenLinks.add(e.endpoint);
+  });
+  return { fields, endpoints, reviewed, bearerLinks };
 }
 
 /**
@@ -347,7 +423,10 @@ export function readAllowList(path) {
  *             gone or now sensitive (reported, never failed)
  *   counted   how many endpoints hold a credential-shaped field, and how many of them are sensitive
  */
-export function compare(inventory, allow = { fields: {}, endpoints: [], reviewed: [] }) {
+export function compare(
+  inventory,
+  allow = { fields: {}, endpoints: [], reviewed: [], bearerLinks: [] },
+) {
   const rules = Object.keys(allow.fields ?? {});
   const usedRules = new Set();
   const byEndpoint = new Map();
@@ -368,8 +447,9 @@ export function compare(inventory, allow = { fields: {}, endpoints: [], reviewed
     const listed = byEndpoint.get(id);
     const open = [];
     for (const field of fields) {
-      // A bank field is never covered by an entry: its endpoint is sensitive or the check fails.
-      if (isBankName(leafOf(field))) {
+      // A bank field or a bearer link is never covered by an entry: its endpoint is sensitive or the
+      // check fails.
+      if (isBankName(leafOf(field)) || isBearerLinkName(leafOf(field))) {
         open.push(field);
         continue;
       }
@@ -388,7 +468,20 @@ export function compare(inventory, allow = { fields: {}, endpoints: [], reviewed
     if (open.length && !endpoint.sensitive)
       unlisted.push({ endpoint: id, source: endpoint.source ?? "", fields: open });
   }
+  // The hand-listed bearer links (a bare `url`, a raw endpoint's query): each is sensitive.
+  const goneLinks = [];
+  for (const link of allow.bearerLinks ?? []) {
+    const found = (inventory.endpoints ?? []).find((x) => endpointId(x) === link.endpoint);
+    if (!found) goneLinks.push(link.endpoint);
+    else if (!found.sensitive)
+      unlisted.push({
+        endpoint: link.endpoint,
+        source: found.source ?? "",
+        fields: [`link:${link.where}`],
+      });
+  }
   const stale = [
+    ...goneLinks.map((e) => `bearerLinks "${e}" (gone)`),
     ...rules.filter((r) => !usedRules.has(r)).map((r) => `field "${r}"`),
     ...(allow.endpoints ?? [])
       .filter((e) => !usedEntries.has(e))
@@ -1015,6 +1108,36 @@ export function actorLabelGaps(root, policy = { actorLabels: { fixtures: [] } })
 
 const MODES = ["fields", "exposed", "token-paths", "actor-labels"];
 
+/**
+ * The endpoints the registry (services/endpoints.json: `specialCategory`, from `meta.sensitive`,
+ * special-category data) marks that Encore does not call sensitive (the inventory has no
+ * `sensitive: true`): their request and response would land in traces. Keys are
+ * "<service>.<endpoint>", as the registry writes them.
+ * Returns [{ key, endpoint, source }]; an endpoint the inventory no longer has is skipped.
+ */
+export function specialCategoryDisagreements(inventory, registry) {
+  const byKey = new Map((inventory.endpoints ?? []).map((e) => [`${e.service}.${e.endpoint}`, e]));
+  const out = [];
+  for (const [key, row] of Object.entries(registry ?? {})) {
+    if (row?.specialCategory !== true) continue;
+    const e = byKey.get(key);
+    if (e && !e.sensitive) out.push({ key, endpoint: endpointId(e), source: e.source ?? "" });
+  }
+  return out;
+}
+
+/**
+ * The guard of ACA-3002 item 3: `sensitive` is Encore's word (traces) and is never a key of
+ * services/endpoints.json, whose per-endpoint flag is `specialCategory`. Returns the registry keys
+ * ("<service>.<endpoint>") of every row that still has an own `sensitive` key, sorted.
+ */
+export function registrySensitiveKeys(registry) {
+  return Object.entries(registry ?? {})
+    .filter(([, row]) => row !== null && typeof row === "object" && Object.hasOwn(row, "sensitive"))
+    .map(([key]) => key)
+    .sort();
+}
+
 export function main(argv = process.argv.slice(2), log = console.log, err = console.error) {
   const here = dirname(fileURLToPath(import.meta.url));
   const { values } = parseArgs({
@@ -1025,6 +1148,7 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
       allow: { type: "string" },
       policy: { type: "string" },
       only: { type: "string" },
+      registry: { type: "string" },
       list: { type: "boolean", default: false },
       json: { type: "boolean", default: false },
     },
@@ -1153,10 +1277,22 @@ function fieldsMain(values, root, inventory, log, err, results) {
     );
   const allow = existsSync(allowPath)
     ? readAllowList(allowPath)
-    : { fields: {}, endpoints: [], reviewed: [] };
+    : { fields: {}, endpoints: [], reviewed: [], bearerLinks: [] };
   const result = compare(inventory, allow);
+  // The registry is read beside the repository's own inventory; a planted inventory has none unless
+  // the caller names one with --registry.
+  const registryPath =
+    values.registry ?? (values.inventory ? null : join(root, "services/endpoints.json"));
+  const registry =
+    registryPath && existsSync(registryPath)
+      ? JSON.parse(readFileSync(registryPath, "utf8"))
+      : null;
+  const disagreements = registry ? specialCategoryDisagreements(inventory, registry) : [];
+  const retired = registry ? registrySensitiveKeys(registry) : [];
+  result.disagreements = disagreements;
+  result.registrySensitiveKeys = retired;
   results.fields = result;
-  if (values.json) return result.unlisted.length ? 1 : 0;
+  if (values.json) return result.unlisted.length || disagreements.length || retired.length ? 1 : 0;
   if (values.list)
     for (const e of inventory.endpoints ?? []) {
       const fields = credentialFields(e);
@@ -1164,14 +1300,27 @@ function fieldsMain(values, root, inventory, log, err, results) {
         log(`${e.sensitive ? "sensitive" : "-        "}  ${endpointId(e)}  ${fields.join(" ")}`);
     }
   for (const s of result.stale) log(`stale allow-list entry (delete it): ${s}`);
-  if (!result.unlisted.length) {
+  if (disagreements.length) {
+    err(
+      "The registry (services/endpoints.json) marks these endpoints `specialCategory` (special-category data) but Encore does not call them sensitive: add `sensitive: true` to their api() options so no request or response lands in a trace (apps/academorix/docs/src/internal/standards/security.md, 'The two meanings of sensitive'):",
+    );
+    for (const d of disagreements) err(`  ${d.endpoint}  (${d.source})  registry ${d.key}`);
+  }
+  if (retired.length) {
+    err(
+      "services/endpoints.json has a `sensitive` key (ACA-3002 item 3): the registry flag is `specialCategory`, and `sensitive` stays Encore's word for traces. Regenerate the rows (`pnpm academorix gen service --all --registry`) or rename the key by hand on a hand-written row:",
+    );
+    for (const k of retired) err(`  ${k}`);
+  }
+  if (!result.unlisted.length && !disagreements.length && !retired.length) {
     log(
       `sensitive-credential-fields: ${result.counted.withCredentials} endpoints hold a credential-shaped field; ${result.counted.sensitive} are sensitive, the rest allow-listed with a reason.`,
     );
     return 0;
   }
+  if (!result.unlisted.length) return 1;
   err(
-    "A credential or a full bank value in a request or response means `sensitive: true` (apps/academorix/docs/src/internal/standards/security.md):",
+    "A credential, a full bank value or a short-lived bearer link in a request or response means `sensitive: true` (apps/academorix/docs/src/internal/standards/security.md):",
   );
   for (const u of result.unlisted) err(`  ${u.endpoint}  (${u.source})  ${u.fields.join(" ")}`);
   err(

@@ -1,0 +1,77 @@
+---
+title: "API reference"
+description: "The public part of the Academorix API: API keys and webhooks. Requests are JSON over https."
+product: developers
+section: get-started
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "apps/academorix/docs/src/internal/api/actions.json"
+  - "apps/e2e/src/__tests__/api/inventory.json"
+  - "services/id/identity/src/modules/identity/services/api-key-lookup.service.ts"
+  - "packages/academorix/iam/src/core/access/api-keys.ts"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<ApiIntro />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="first" />
+
+<Tabs items={["curl","JavaScript"]}>
+<Tab value="curl">
+
+```bash
+curl "https://api.academorix.com/identity/api-keys" \
+  -H "Authorization: Bearer $ACADEMORIX_KEY"
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```js
+const res = await fetch("https://api.academorix.com/identity/api-keys", {
+  headers: {
+    Authorization: `Bearer ${process.env.ACADEMORIX_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+</Tab>
+</Tabs>
+
+<ApiResponse status="200 OK">
+
+```json
+{
+  "keys": [
+    {
+      "id": "string",
+      "name": "string",
+      "prefix": "string",
+      "access": "read",
+      "scopePath": null,
+      "permissions": null,
+      "expiresAt": null,
+      "createdAt": "2026-11-27T18:04:12Z",
+      "createdByName": "string",
+      "lastUsedAt": null,
+      "revokedAt": null
+    }
+  ],
+  "canManage": true
+}
+```
+
+</ApiResponse>
+</ApiSample>
+<SectionFeedback section="introduction" />
+</ApiColumns>

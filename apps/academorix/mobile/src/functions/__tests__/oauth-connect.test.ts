@@ -11,7 +11,7 @@ import {
   oauthErrorView,
   requestQueryOf,
   scopeLabelKey,
-} from "../oauth-connect";
+} from "../oauth-connect.function";
 
 const QUERY =
   "response_type=code&client_id=https%3A%2F%2Fclaude.ai%2Foauth%2Fclient.json&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&code_challenge=abc&code_challenge_method=S256&state=xyz&scope=billing.read";

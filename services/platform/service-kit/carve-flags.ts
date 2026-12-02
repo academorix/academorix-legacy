@@ -1,0 +1,12 @@
+/*
+ * The flags that switch a carve (a part of one service moved into its own service) from the old
+ * service to the new one. Global capability flags, off everywhere until the carve is checked on
+ * staging; each service reads them through its own `config.platformCapabilityFlag` call (a call
+ * from this shared file would be attributed to the wrong service).
+ */
+
+/**
+ * ACA-2796: the Video Analytics packs (`video_top_ups`, `video_top_up_spends`) run in
+ * services/vision/video-allowance instead of platform/tenancy.
+ */
+export const VIDEO_ALLOWANCE_CARVE_FLAG = "carve.video_allowance.enabled";

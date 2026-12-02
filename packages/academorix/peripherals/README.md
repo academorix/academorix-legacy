@@ -17,7 +17,7 @@ It is a local copy of Stackra's peripherals core (`@stackra/peripherals` `src/co
 | `@academorix/peripherals/memory` | driver homes and tests | the memory driver of each port |
 | `@academorix/peripherals/testing` | tests | `portContractCases`, the shared port test |
 
-`packages/academorix/cli/src/core/scripts/deploy/check-peripherals-imports.mjs` (in this package's `lint`, `pnpm peripherals:imports:check` and CI)
+`packages/academorix/cli/src/core/scripts/deploy/check-peripherals-imports.mjs` (in this package's `lint`, `pnpm academorix check peripherals-imports` and CI)
 refuses any other import: no screen or service imports a driver, an encoder, a native device module or a Stripe
 Terminal SDK, and nothing imports `@stackra/peripherals`, `@stackra/platform` or `@stackra/native-*`. The driver homes
 are listed in that script: this package, `apps/desktop/src/peripherals/` (wave h2), `apps/academorix/console/src/styles/peripherals/`

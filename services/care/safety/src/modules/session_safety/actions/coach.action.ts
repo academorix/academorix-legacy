@@ -449,11 +449,11 @@ export const safetyAthleteName = api(
 export const pickupPersonPhoto = api(
   {
     expose: true,
-    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/sessions/:eventId/pickup-photo/:authorisationId",
+    sensitive: true,
   },
   async ({
     eventId,

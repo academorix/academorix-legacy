@@ -1491,6 +1491,92 @@
       "untracedProvider": false
     },
     {
+      "id": "xbotgo",
+      "ref": {
+        "kind": "connection",
+        "slug": "xbotgo"
+      },
+      "category": "pitch",
+      "pilotFlag": null,
+      "availability": {
+        "development": {
+          "status": "coming"
+        },
+        "staging": {
+          "status": "coming"
+        },
+        "production": {
+          "status": "coming"
+        }
+      },
+      "icon": {
+        "kind": "nameTile",
+        "partner": "xbotgo"
+      },
+      "name": {
+        "en": "XbotGo",
+        "ar": "XbotGo"
+      },
+      "tagline": {
+        "en": "Bring match recordings from your XbotGo camera to your sessions and matches.",
+        "ar": "أضف تسجيلات المباريات من كاميرا XbotGo إلى حصصك ومبارياتك."
+      },
+      "comingTagline": {
+        "en": "Coming: match recordings from your XbotGo camera, now in development.",
+        "ar": "قريباً: تسجيلات المباريات من كاميرا XbotGo، قيد التطوير الآن."
+      },
+      "searchWords": {
+        "en": [
+          "camera",
+          "sports camera",
+          "ai camera",
+          "match video",
+          "match recording",
+          "video"
+        ],
+        "ar": [
+          "كاميرا",
+          "كاميرا رياضية",
+          "فيديو المباراة",
+          "تسجيل المباريات",
+          "تصوير المباريات"
+        ]
+      },
+      "screens": {
+        "none": "notBuilt"
+      },
+      "worksWith": [
+        {
+          "key": "xbotgo",
+          "name": "XbotGo",
+          "mark": false,
+          "alsoCalled": {
+            "en": [
+              "xbot go",
+              "xbot"
+            ],
+            "ar": [
+              "إكس بوت جو",
+              "اكس بوت قو"
+            ]
+          }
+        }
+      ],
+      "requirements": {
+        "plans": [
+          "starter",
+          "pro",
+          "business",
+          "enterprise"
+        ],
+        "minimumPlan": null,
+        "permission": "settings.tenant.edit"
+      },
+      "access": "notBuilt",
+      "processing": [],
+      "untracedProvider": false
+    },
+    {
       "id": "meta",
       "ref": {
         "kind": "connection",

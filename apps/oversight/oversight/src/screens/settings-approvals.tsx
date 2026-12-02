@@ -21,13 +21,12 @@ import { Button, Chip, Label, Switch } from "@heroui/react";
 import { Fragment, useState } from "react";
 
 import { useApprovalWords } from "@/components/approval-kit/approval-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn, EmptyState } from "@academorix/console-kit";
 import { ExportMenu } from "@/components/export-menu/export-menu";
 import { AddChainSheet } from "@/components/settings/add-chain-sheet";
 import { CountedText, DayField } from "@/components/fields/fields";
 import { PersonLine, QueryState } from "@/components/kit/kit";
-import { ErrorState } from "@/components/kit-console/error-state";
-import { EmptyState } from "@academorix/console-kit";
+import { ErrorState } from "@/components/error-state/error-state";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";

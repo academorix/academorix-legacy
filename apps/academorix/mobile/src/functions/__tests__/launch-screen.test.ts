@@ -14,7 +14,7 @@ describe("the launch screen hand-off (ACA-2835)", () => {
   });
 
   it("hides once, with no fade, then starts whoever waits for it", async () => {
-    const m = await import("../launch-screen");
+    const m = await import("../launch-screen.function");
     const waiting = vi.fn();
     const cancelled = vi.fn();
     m.onLaunchScreenHidden(waiting);
@@ -35,7 +35,7 @@ describe("the launch screen hand-off (ACA-2835)", () => {
 
   it("counts a failed hide as hidden, so the opening never waits forever", async () => {
     splash.hideAsync.mockRejectedValueOnce(new Error("no splash"));
-    const m = await import("../launch-screen");
+    const m = await import("../launch-screen.function");
     const waiting = vi.fn();
     m.onLaunchScreenHidden(waiting);
     await m.hideLaunchScreen();

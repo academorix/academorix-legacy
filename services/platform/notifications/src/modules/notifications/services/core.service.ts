@@ -32,6 +32,7 @@ import {
   type EmailLocale,
   type EventNoticeKind,
   type FullCopy,
+  type InvoiceFacts,
   type RenderedEmail,
   type SafeguardingNoticeKind,
   type StaffTaskKind,
@@ -985,6 +986,26 @@ function money(data: Record<string, unknown>, digits: Digits = "latn") {
 
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
+/**
+ * The money of an invoice notification as integer minor units plus the ISO currency, and its due
+ * date, for the email's Gmail Invoice markup (ACA-2874). The visible amount keeps `money()`
+ * (`formatMoney`); this is the machine-readable twin. Null unless both amount and currency are
+ * really on the notification: markup never guesses a currency.
+ */
+function invoiceFacts(d: Record<string, unknown>): InvoiceFacts | null {
+  const amountMinor = d.amountMinor;
+  const currency = str(d.currency);
+  if (typeof amountMinor !== "number" || !Number.isSafeInteger(amountMinor) || amountMinor < 0)
+    return null;
+  if (!currency) return null;
+  return {
+    amountMinor,
+    currency,
+    dueOn: str(d.dueOn),
+    balanceMinor: typeof d.balanceMinor === "number" ? d.balanceMinor : null,
+  };
+}
+
 /** A requirement kind in the reader's language (ACA-2444): a system value, never typed text. */
 const REQUIREMENT_WORDS: Record<EmailLocale, Readonly<Record<string, string>>> = {
   en: {
@@ -1433,6 +1454,8 @@ export async function emailFor(
         // Billing day 1 (item 10, review L3): the due date before it is overdue ("due soon",
         // "due today"); the "Pay by" day (due + grace) only once it is overdue — as the push says.
         dueOn: day(d.phase === "overdue" && d.payBy ? d.payBy : d.dueOn, locale, digits),
+        // The invoice's own due date (not the "Pay by" day), as ISO, for the Invoice markup.
+        invoice: invoiceFacts(d),
         // The app's pay screen (`/pay/inv_…`, a universal link on the site), not the inbox link.
         payUrl:
           hostedPayUrl ??
@@ -1456,6 +1479,7 @@ export async function emailFor(
               ? "Карта была отклонена"
               : "The card was declined"),
         pausesOn: null,
+        invoice: invoiceFacts(d),
         updateCardUrl: `${APP_URL}/payment-methods`,
         preferencesUrl,
       });
@@ -1471,6 +1495,7 @@ export async function emailFor(
             ? money({ amountMinor: d.balanceMinor, currency: d.currency }, digits)
             : null,
         reference: str(d.number) ?? str(d.invoiceId),
+        invoice: invoiceFacts(d),
         url,
         preferencesUrl,
       });

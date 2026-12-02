@@ -1176,7 +1176,7 @@ export const markDelivered = api(
 
 /** Opening a thread marks it read for the caller. */
 export const messageThread = api(
-  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/threads/:threadId" },
+  { expose: true, auth: true, method: "GET", path: "/messages/threads/:threadId", sensitive: true },
   async ({ threadId }: { threadId: string }): Promise<ThreadDetailWire> =>
     guard(async () => {
       const a = await gatedCaller();

@@ -55,8 +55,9 @@ That breaks three things:
    items and its logic. The product map on development counts 1,549 crossings and 162 shell mounts
    (`.generated/product-map.json`).
 2. **Drift.** Each central list is hand-kept, so a new module item is a change in two or three places (the module,
-   the console list, the mobile list, the desktop menu, the assistant), and the lists drift apart: the console has
-   23 UI routes for the assistant, the phone 28, and the desktop menu hard-codes "Register an athlete".
+   the console list, the mobile list, the desktop menu, the assistant), and the lists drift apart: the assistant's route
+   lists were quoted by hand and disagreed with the code (ACA-2967; the apps' maps are now checked against `uiRouteIdsFor(app)` in the
+   domain package, and `uiRouteCounts()` gives the numbers), and the desktop menu hard-codes "Register an athlete".
 3. **Review.** A reviewer can't see a module's whole surface in the module, and can't refuse a widget, a menu or
    an AI tool declared outside the module that owns its data.
 
@@ -67,8 +68,8 @@ Two parts already work the target way and show it is practical:
   (`services/platform/settings/src/modules/settings/functions/definitions.function.ts`, 28 hand-kept entries).
 - **Generated AI tools** (ADR 0054, ACA-2721): `packages/academorix/cli/src/core/scripts/api/action-catalogue.script.mjs` scans every endpoint into
   `apps/academorix/docs/src/internal/api/actions.json`, `packages/academorix/cli/src/core/scripts/deploy/mcp-manifest.mjs` keeps the rows that may be tools, and
-  `pnpm ai:tool-table` writes `services/academorix/assistant/src/modules/assistant/generated/tool-table.ts` (395 rows, all off behind
-  `ai.tools.generated`). `ActionMeta.tool` (`services/platform/service-kit/kit/action-meta.ts`) is already the seed of a per-action
+  `pnpm ai:tool-table` writes `services/academorix/assistant/src/modules/assistant/generated/tool-table.ts` (one row per generated tool, count derived by
+  `pnpm ai:tool-table:check`; all off behind `ai.tools.generated`). `ActionMeta.tool` (`services/platform/service-kit/kit/action-meta.ts`) is already the seed of a per-action
   AI declaration.
 
 Stackra decided the same rule for itself (ADR 0111): a feature module declares everything it contributes in its own
@@ -100,9 +101,9 @@ and modules whose items the file lists.
 | 15 | `services/platform/notifications/src/modules/notifications/actions/whatsapp-assistant-templates.ts` | WhatsApp templates for the assistant channel | platform/notifications | 10 | assistant |
 | 16 | `services/insights/assistant/agent/tools/` (`names.ts`, `index.ts`) | the hand-written AI tools, their rule files and inputs | assistant | 36 files, 44 tool names, 11 rule files | development (athlete goals), scheduling (schedule, sessions, teams), attendance (marking), commerce (booking, billing, invoices, reminders), finance, front desk (trials, leads, check-in), people (lookup, family), reports (overview, trends, write-ups), facilities (venue), studio (boards), video analysis (match stats and events) |
 | 17 | `services/insights/assistant/agent/*-facts.ts`, `studio-boards.ts`, `match-reports.ts`, `match-context.ts` | domain facts the assistant builds itself | assistant | about 8 files | vision, studio, development |
-| 18 | `services/academorix/assistant/src/modules/assistant/generated/tool-table.ts` | generated AI tools (ADR 0054), off by default | assistant (generated from `apps/academorix/docs/src/internal/api/mcp-manifest.json`) | 395 rows | every service (already generated per row; lives in the assistant) |
+| 18 | `services/academorix/assistant/src/modules/assistant/generated/tool-table.ts` | generated AI tools (ADR 0054), off by default | assistant (generated from `apps/academorix/docs/src/internal/api/mcp-manifest.json`) | one row per generated tool (`pnpm ai:tool-table:check` prints the count) | every service (already generated per row; lives in the assistant) |
 | 19 | `services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts` | the guardian billing tools of the MCP server | assistant | 5 tools | commerce |
-| 20 | `packages/academorix/domain/src/core/ui/ui-routes.ts`, `apps/academorix/console/src/components/platform/ui-tools/registry.ts`, `apps/academorix/mobile/src/functions/ui-tools/registry.function.ts` | the UI registry for AI client tools (ADR 0037) | domain package, console, mobile | 23 routes, 14 sheets, 5 lists; 28 routes on the phone | every product |
+| 20 | `packages/academorix/domain/src/core/ui/ui-routes.ts`, `apps/academorix/console/src/components/platform/ui-tools/registry.ts`, `apps/academorix/mobile/src/functions/ui-tools/registry.function.ts` | the UI registry for AI client tools (ADR 0037) | domain package, console, mobile | routes per app from `uiRouteIdsFor(app)`, drawer kinds from `UI_DRAWER_KINDS`, lists from `UI_LIST_IDS` (counts: `uiRouteCounts()`, never typed here) | every product |
 | 21 | `packages/academorix/domain/src/core/integrations.ts`, `apps/academorix/console/src/components/dashboard/settings/connectors/registry.ts` | third-party connectors | domain package, console | 9 integrations | calendar-sync, wearables, webhooks, SMS, pay |
 | 22 | `packages/academorix/api/src/core/flags.ts` | feature flags and module flags (rule 5 item) | api package | 132 flags, 163 module-flag keys | every product |
 | 23 | `packages/academorix/iam/src/core/permissions/permissions.ts` | the permission catalogue (rule 5 item) | iam package | 160 keys | every product |

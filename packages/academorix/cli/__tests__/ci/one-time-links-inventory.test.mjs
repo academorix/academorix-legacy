@@ -66,11 +66,11 @@ const PUBLIC_GET = {
   ],
   "GET /.well-known/oauth-protected-resource": [
     "READ",
-    "RFC 9728 protected-resource metadata of /mcp at the bare well-known path: public facts, no link, no session",
+    "RFC 9728 protected-resource metadata of /mcp (public facts, multi-use)",
   ],
   "GET /.well-known/oauth-protected-resource/mcp": [
     "READ",
-    "RFC 9728 protected-resource metadata of /mcp: public facts, no link, no session",
+    "RFC 9728 protected-resource metadata of /mcp (public facts, multi-use)",
   ],
   "GET /assistant/public/help/status": ["READ", "help assistant availability"],
   "GET /assistant/public/docs-help/status": ["READ", "Help Centre Assistant availability"],
@@ -147,6 +147,10 @@ const PUBLIC_GET = {
     "READ",
     "LEGACY invitation lookup (ACA-2952 u5, f2; the body form is POST /public/authority/invitations/lookup): answers only `unknown` until it is deleted after 2026-12-15; accepting is POST with a session",
   ],
+  "GET /public/console-content": [
+    "READ",
+    "the console sign-in / sign-up slides (public words, rate-limited per visitor, no person)",
+  ],
   "GET /public/marketing/l/:code": [
     "READ",
     "marketing short link lookup, counts a scan (multi-use)",
@@ -188,7 +192,7 @@ const PUBLIC_GET = {
   ],
   "GET /sites/tours": [
     "READ",
-    "academy website venue tours (marketing/site-tours.ts): the published places of a live site, no person, rate-limited",
+    "the academy's published venue tours (places only, no person; rate-limited, the same not_found for every miss)",
   ],
   "GET /sites/widget-access": [
     "READ",

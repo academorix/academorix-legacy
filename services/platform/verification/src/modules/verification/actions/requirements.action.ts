@@ -455,10 +455,10 @@ export const requirementQueue = api(
 export const requirementReview = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "GET",
     path: "/verification/review/requirements/:id",
+    sensitive: true,
   },
   async (req: { id: string }): Promise<RequirementReviewWire> =>
     guard(async () => {
@@ -508,10 +508,10 @@ async function openingsToday(a: AuthData, now = new Date()) {
 export const openRequirementDocument = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "POST",
     path: "/verification/review/requirements/:id/open",
+    sensitive: true,
   },
   async (req: {
     id: string;
@@ -596,10 +596,10 @@ export const requirementOpenings = api(
 export const revealRequirementReference = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "POST",
     path: "/verification/review/requirements/:id/reveal",
+    sensitive: true,
   },
   async (req: {
     id: string;

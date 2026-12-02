@@ -1,0 +1,11 @@
+{
+  "title": "الأحداث",
+  "pages": [
+    "athlete-registered",
+    "invoice-issued",
+    "invoice-paid",
+    "invoice-voided",
+    "attendance-submitted",
+    "webhook-test"
+  ]
+}

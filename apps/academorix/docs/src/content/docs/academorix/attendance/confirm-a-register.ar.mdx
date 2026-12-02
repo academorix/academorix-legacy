@@ -1,0 +1,49 @@
+---
+title: أكّد سجلًا أو أعده
+description: راجع سجلًا مرسلًا، وأقفله، أو أعده إلى المدرب مع ملاحظة.
+product: academorix
+section: attendance
+status: attendance
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/registers/registers-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/registers/session-register.tsx"
+  - "services/academorix/attendance/src/modules/attendance/actions/api.action.ts"
+permission: attendance.take
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "coach"]} />
+
+ينتظر السجل المرسل أن يؤكّده كبير المدربين أو مدير. وبعد تأكيده يُقفل. قد تستخدم أكاديميتك كلمات أخرى.
+
+## اعثر على السجلات التي تحتاج إلى مراجعة
+
+1. افتح **الحضور** ثم **سجلات الحضور**.
+2. صفِّ حسب الحالة. فالسجلات بحالة **مُرسَل** تنتظرك، أما **مفتوح** و**متأخر** فما زالت تحتاج إلى المدرب.
+3. للسجل المتأخر، اختر **تابع مع المدرب**.
+
+## أكّد سجلًا
+
+1. افتح السجل المرسل.
+2. راجع العلامات والملاحظات.
+3. اختر **تأكيد وإقفال**.
+
+يصبح السجل بعدها **مؤكَّد** وللقراءة فقط.
+
+## أعد سجلًا
+
+1. افتح السجل المرسل واختر **إعادة للتصحيح**.
+2. تحت **ما الذي يحتاج إلى تصحيح**، اذكر الخطأ.
+3. أكّد.
+
+يعود السجل إلى المسودة ليصحّحه المدرب الذي سجّله. ويرى ملاحظتك، ويعرض السجل **يحتاج إلى تصحيح** حتى
+يرسله من جديد.
+
+## ذو صلة
+
+- [سجّل الحضور](/academorix/attendance/take-a-register)
+- [صحّح علامة](/academorix/attendance/correct-a-mark)

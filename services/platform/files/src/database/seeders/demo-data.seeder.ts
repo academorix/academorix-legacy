@@ -114,7 +114,7 @@ export const seedDemoFiles = api(
  * Demo environments only.
  */
 export const seedDemoUpload = api(
-  { expose: false, method: "POST", path: "/internal/files/demo/upload" },
+  { expose: false, method: "POST", path: "/internal/files/demo/upload", sensitive: true },
   async (req: { uploadUrl: string; mime: string; base64: string }): Promise<{ ok: true }> => {
     assertDemoSeedAllowed();
     const token = req.uploadUrl.split("?")[0]!.split("/").pop() ?? "";

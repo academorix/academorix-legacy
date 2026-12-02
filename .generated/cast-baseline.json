@@ -14,7 +14,7 @@
   },
   "apps/academorix/console": {
    "never": 73,
-   "unknownAs": 23,
+   "unknownAs": 21,
    "any": 0,
    "tests": {
     "never": 51,
@@ -23,7 +23,7 @@
    }
   },
   "apps/academorix/docs": {
-   "never": 1,
+   "never": 0,
    "unknownAs": 1,
    "any": 0,
    "tests": {
@@ -34,8 +34,8 @@
   },
   "apps/academorix/landing": {
    "never": 5,
-   "unknownAs": 25,
-   "any": 3,
+   "unknownAs": 9,
+   "any": 0,
    "tests": {
     "never": 0,
     "unknownAs": 0,
@@ -44,7 +44,7 @@
   },
   "apps/academorix/mobile": {
    "never": 26,
-   "unknownAs": 6,
+   "unknownAs": 2,
    "any": 0,
    "tests": {
     "never": 60,
@@ -104,7 +104,7 @@
   },
   "apps/sites/sites": {
    "never": 3,
-   "unknownAs": 12,
+   "unknownAs": 4,
    "any": 0,
    "tests": {
     "never": 0,
@@ -114,10 +114,10 @@
   },
   "packages/academorix/api": {
    "never": 37,
-   "unknownAs": 20,
+   "unknownAs": 12,
    "any": 0,
    "tests": {
-    "never": 31,
+    "never": 30,
     "unknownAs": 49,
     "any": 0
    }
@@ -164,7 +164,7 @@
   },
   "packages/academorix/emails": {
    "never": 4,
-   "unknownAs": 3,
+   "unknownAs": 0,
    "any": 0,
    "tests": {
     "never": 11,
@@ -274,7 +274,7 @@
   },
   "packages/figentra/i18n": {
    "never": 0,
-   "unknownAs": 3,
+   "unknownAs": 0,
    "any": 0,
    "tests": {
     "never": 0,
@@ -314,7 +314,7 @@
   },
   "packages/figentra/pdf": {
    "never": 1,
-   "unknownAs": 9,
+   "unknownAs": 1,
    "any": 0,
    "tests": {
     "never": 0,
@@ -374,7 +374,7 @@
   },
   "packages/oversight/api": {
    "never": 28,
-   "unknownAs": 22,
+   "unknownAs": 20,
    "any": 0,
    "tests": {
     "never": 74,
@@ -423,8 +423,8 @@
    }
   },
   "services/academorix": {
-   "never": 1370,
-   "unknownAs": 29,
+   "never": 1373,
+   "unknownAs": 19,
    "any": 0,
    "tests": {
     "never": 434,
@@ -474,7 +474,7 @@
   },
   "services/desk": {
    "never": 41,
-   "unknownAs": 3,
+   "unknownAs": 1,
    "any": 0,
    "tests": {
     "never": 8,
@@ -484,7 +484,7 @@
   },
   "services/id": {
    "never": 12,
-   "unknownAs": 9,
+   "unknownAs": 5,
    "any": 0,
    "tests": {
     "never": 15,
@@ -504,7 +504,7 @@
   },
   "services/pay": {
    "never": 434,
-   "unknownAs": 9,
+   "unknownAs": 7,
    "any": 0,
    "tests": {
     "never": 63,
@@ -523,12 +523,12 @@
    }
   },
   "services/platform": {
-   "never": 618,
+   "never": 619,
    "unknownAs": 12,
    "any": 0,
    "tests": {
     "never": 349,
-    "unknownAs": 33,
+    "unknownAs": 37,
     "any": 0
    }
   },
@@ -538,7 +538,7 @@
    "any": 0,
    "tests": {
     "never": 27,
-    "unknownAs": 10,
+    "unknownAs": 11,
     "any": 0
    }
   },
@@ -574,7 +574,7 @@
   },
   "services/studio": {
    "never": 80,
-   "unknownAs": 26,
+   "unknownAs": 3,
    "any": 0,
    "tests": {
     "never": 24,

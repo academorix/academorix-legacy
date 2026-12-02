@@ -82,7 +82,9 @@ import { importSession, schedulingEvents, type EventSource } from "../services/s
  *   3. the worker re-fetches the session through the API with the stored token.
  * With `wearables.webhookAuthV2` on (ACA-2952): the token may be a rotation pair `<new>,<old>`,
  * a value under 32 characters counts as unset, events outside the replay window are dropped, the
- * dedupe keys expire after WEBHOOK_DEDUPE_TTL_DAYS, and each client network is rate limited.
+ * dedupe keys expire after WEBHOOK_DEDUPE_TTL_DAYS, and each client network is rate limited. A
+ * dropped stale event is counted on the user's link rows and a daily reconcile imports what it
+ * missed (ACA-2983, webhook-reconcile.action.ts).
  * `authorized: "false"` revokes the connection and purges its tokens: flag off on the body's word
  * (as before); flag on (ACA-2981) only once the Footbar API refuses the stored token (401 or
  * invalid_grant). Unreachable: "check pending" and a bounded retry; a valid token: the claim is
@@ -141,7 +143,25 @@ export async function acceptFootbarWebhook(
           ...(authV2 && e.kind === "deauthorized" ? { network: options.network ?? null } : {}),
         });
       },
+      noteStale: authV2 ? (e) => countStaleDrop(e.userId) : undefined,
     },
+  );
+}
+
+/**
+ * A stale delivery was dropped (flag on; ACA-2983): count it on the Footbar user's link rows, so
+ * the daily reconcile (webhook-reconcile.action.ts) reads that user's recent sessions. A user we
+ * don't know matches no row. The count carries no body value and no session id.
+ */
+async function countStaleDrop(userId: number): Promise<void> {
+  const orm = await getOrm();
+  await withGlobal(orm, (em) =>
+    em.execute(
+      `UPDATE footbar_users
+          SET stale_events = stale_events + 1, stale_since = COALESCE(stale_since, now())
+        WHERE external_user_id = ?`,
+      [String(userId)],
+    ),
   );
 }
 

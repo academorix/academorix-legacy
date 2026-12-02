@@ -52,10 +52,10 @@ export function sessionFailure(e: unknown): APIError {
 export const createSession = api(
   {
     expose: true,
-    sensitive: true,
     auth: true,
     method: "POST",
     path: "/verification/cases/:id/sessions",
+    sensitive: true,
   },
   async (req: SessionRequest): Promise<SessionWire> =>
     guard(async () => {

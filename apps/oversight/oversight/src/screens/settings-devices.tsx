@@ -15,7 +15,7 @@ import { useNavigate } from "react-router";
 import { useGuardedSignOut } from "@/components/inspector-status/inspector-status";
 import { BoundDevicesBlock } from "@/components/presence/bound-devices";
 import { Loading } from "@/components/kit/kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { StatusChip } from "@academorix/console-kit";
 import { OverlayConfirm } from "@/components/overlay/overlay";
 import { MyOfficialPhotoBlock } from "@/components/settings/official-photo";

@@ -35173,5 +35173,16 @@
   "console.video.analytics.report.ball.title": "Topla ne yaptı?",
   "console.video.analytics.report.ball.help": "Videodan goller, şutlar ve paslar",
   "console.video.analytics.report.shared": "Aileyle paylaşılır",
-  "console.video.analytics.report.held": "Paylaşılmaz"
+  "console.video.analytics.report.held": "Paylaşılmaz",
+  "auth.account.docTitle": "Hesabınız · Academorix",
+  "auth.account.title": "Hesabınız",
+  "auth.account.subtitle": "Nasıl giriş yaptığınız ve hesabınızı silme. Akademi tercihleri her akademide kalır.",
+  "auth.account.loading": "Hesabınız yükleniyor…",
+  "auth.account.linked.title": "Bağlı girişler",
+  "auth.account.linked.body": "Academorix'e giriş yapabileceğiniz yollar.",
+  "auth.account.linked.empty": "Bu hesap için giriş yöntemi bulunamadı.",
+  "auth.account.linked.unlinked": "Giriş yönteminin bağlantısı kaldırıldı",
+  "auth.account.linked.onlyOne": "Tek giriş yönteminiz",
+  "auth.account.linked.unlinkTitle": "{method} bağlantısı kaldırılsın mı?",
+  "auth.account.linked.unlinkBody": "Artık {method} ile giriş yapamazsınız. Giriş yapmışken daha sonra yeniden bağlayabilirsiniz."
 }

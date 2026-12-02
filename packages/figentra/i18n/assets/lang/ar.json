@@ -38899,5 +38899,16 @@
   "console.video.analytics.report.ball.title": "ماذا فعل بالكرة؟",
   "console.video.analytics.report.ball.help": "الأهداف والتسديدات والتمريرات من الفيديو",
   "console.video.analytics.report.shared": "يُشارَك مع الأسرة",
-  "console.video.analytics.report.held": "لا يُشارَك"
+  "console.video.analytics.report.held": "لا يُشارَك",
+  "auth.account.docTitle": "حسابك · Academorix",
+  "auth.account.title": "حسابك",
+  "auth.account.subtitle": "طريقة تسجيل دخولك وحذف حسابك. تبقى تفضيلات الأكاديمية داخل كل أكاديمية.",
+  "auth.account.loading": "جارٍ تحميل حسابك…",
+  "auth.account.linked.title": "طرق تسجيل الدخول المرتبطة",
+  "auth.account.linked.body": "الطرق التي يمكنك بها تسجيل الدخول إلى Academorix.",
+  "auth.account.linked.empty": "لم يتم العثور على أي طريقة لتسجيل الدخول لهذا الحساب.",
+  "auth.account.linked.unlinked": "تم إلغاء ربط طريقة تسجيل الدخول",
+  "auth.account.linked.onlyOne": "طريقة تسجيل الدخول الوحيدة لديك",
+  "auth.account.linked.unlinkTitle": "إلغاء ربط {method}؟",
+  "auth.account.linked.unlinkBody": "لن تتمكن بعد الآن من تسجيل الدخول عبر {method}. يمكنك ربطها مجددًا لاحقًا أثناء تسجيل دخولك."
 }

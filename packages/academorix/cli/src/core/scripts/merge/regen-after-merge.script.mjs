@@ -34,6 +34,9 @@ export const STEPS = [
   // The services' generated files from each service.declaration.ts, before the API pipeline (its Encore client)
   // and the inventory that read their endpoints (ACA-2464).
   { id: "service-declarations", pkg: null, gen: "gen:service", check: "gen:service:check" },
+  // The cron gateway's dispatch table (ACA-3137) from every CronJob in services/; the gateway service imports it, so
+  // it comes before the API pipeline (Encore parses the service). Its check fails on a cron missing or extra.
+  { id: "cron-dispatch", pkg: null, gen: "crons:dispatch", check: "crons:dispatch:check" },
   // The API pipeline (packages/academorix/cli/src/core/scripts/deploy/gen.mjs): the Encore client, then the contract client, then hooks + the
   // console's Refine map, in that order.
   // `stages`: the per-stage checks `gen:check` runs (gen.mjs --check: client, contract, hooks). On Window B each is

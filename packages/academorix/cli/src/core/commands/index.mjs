@@ -143,6 +143,13 @@ export const commands = [
     load: () => import("./gen/openapi.command.mjs"),
   },
   {
+    group: "gen",
+    name: "cron-dispatch",
+    summary:
+      "the cron gateway's dispatch table from every CronJob in services/ (--check: a cron missing or extra, ACA-3137)",
+    load: () => import("./gen/cron-dispatch.command.mjs"),
+  },
+  {
     group: "db",
     name: "seed",
     summary:

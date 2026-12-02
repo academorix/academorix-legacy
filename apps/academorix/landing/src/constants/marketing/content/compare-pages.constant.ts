@@ -13,6 +13,13 @@
  *     a fact is never invented. No competitor fact has a cited public source in the repository yet,
  *     so every competitor cell is a placeholder today.
  *
+ * The claims rule (owner, FIG-88, 2 Dec, ACA-3056 / ACA-3094): a claim about a competitor goes live
+ * only with a dated public source, an `https://` page and the `YYYY-MM-DD` day it was read or
+ * published there (`citationProblems`). A claim missing either is cut, never reworded into a softer
+ * one: `competitorCell` shows the neutral placeholder for it, and `compare-claims-cited.test.mjs`
+ * fails while one is in `COMPETITOR_FACTS`. The connecting words (`compare-words.constant.ts`) name
+ * a competitor only through `{name}` and say nothing about it.
+ *
  * Publishing: `COMPARE_PUBLISHED` is the one gate, false for every page. While a page is not
  * published it answers 404 (a draft-mode preview still renders it, `noindex`), the hub lists only
  * published pages, and nothing links to either. A page may be published only when every topic has
@@ -64,14 +71,17 @@ export interface CompetitorFact {
   readonly source: CompetitorSource;
 }
 
+/** Competitor facts by product and topic (the shape of `COMPETITOR_FACTS`). */
+export type CompetitorFacts = Readonly<
+  Record<CompetitorId, Readonly<Partial<Record<CompareTopic, CompetitorFact>>>>
+>;
+
 /**
  * Every cited competitor fact, by product and topic. Empty: no fact about these products has a
  * cited public source in the repository yet (ACA-3094), so none is written; the legal re-read adds
  * each with its source.
  */
-export const COMPETITOR_FACTS: Readonly<
-  Record<CompetitorId, Readonly<Partial<Record<CompareTopic, CompetitorFact>>>>
-> = {
+export const COMPETITOR_FACTS: CompetitorFacts = {
   spond: {},
   "360player": {},
   teamsnap: {},
@@ -83,15 +93,78 @@ export type CompetitorCell =
   | { readonly kind: "fact"; readonly fact: CompetitorFact }
   | { readonly kind: "placeholder" };
 
-/** The competitor cell of one topic. */
-export function competitorCell(id: CompetitorId, topic: CompareTopic): CompetitorCell {
-  const fact = COMPETITOR_FACTS[id][topic];
-  return fact ? { kind: "fact", fact } : { kind: "placeholder" };
+/** Today in UTC, as `YYYY-MM-DD`. */
+const todayUtc = (): string => new Date().toISOString().slice(0, 10);
+
+/** True for a `YYYY-MM-DD` that names a real calendar day. */
+function isCalendarDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const date = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
+}
+
+/** True for an `https://` address with a host name (a public page, not a path or a draft). */
+function isPublicHttps(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && u.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Why a competitor claim may not be shown: no words, no `https://` public source, no `YYYY-MM-DD`
+ * day it was read or published there, or a day after `today`. Empty when the claim is cited and
+ * may go live. Takes `unknown` so a check can hand it a fact missing a field.
+ */
+export function citationProblems(fact: unknown, today: string = todayUtc()): readonly string[] {
+  const f = (fact ?? {}) as {
+    readonly text?: unknown;
+    readonly source?: { readonly url?: unknown; readonly checkedOn?: unknown } | null;
+  };
+  const problems: string[] = [];
+  if (typeof f.text !== "string" || f.text.trim() === "") problems.push("no words");
+  const url = f.source?.url;
+  if (typeof url !== "string" || !isPublicHttps(url)) problems.push("no https:// public source");
+  const day = f.source?.checkedOn;
+  if (typeof day !== "string" || !isCalendarDay(day)) problems.push("no YYYY-MM-DD date");
+  else if (day > today) problems.push(`a date after today (${day})`);
+  return problems;
+}
+
+/** Every uncited claim in `facts`, as `<product> <topic>: <problem>` (empty when all are cited). */
+export function uncitedCompetitorFacts(
+  facts: CompetitorFacts = COMPETITOR_FACTS,
+  today: string = todayUtc(),
+): readonly string[] {
+  return COMPETITOR_IDS.flatMap((id) =>
+    Object.entries(facts[id] ?? {}).flatMap(([topic, fact]) =>
+      citationProblems(fact, today).map((problem) => `${id} ${topic}: ${problem}`),
+    ),
+  );
+}
+
+/**
+ * The competitor cell of one topic: the fact only while it is cited (a dated public source);
+ * otherwise the neutral placeholder, so an uncited claim is never shown.
+ */
+export function competitorCell(
+  id: CompetitorId,
+  topic: CompareTopic,
+  facts: CompetitorFacts = COMPETITOR_FACTS,
+): CompetitorCell {
+  const fact = facts[id]?.[topic];
+  return fact && citationProblems(fact).length === 0
+    ? { kind: "fact", fact }
+    : { kind: "placeholder" };
 }
 
 /** True when every topic of a page has a cited fact: the condition for publishing it. */
-export const isPublishable = (id: CompetitorId): boolean =>
-  COMPARE_TOPICS.every((topic) => competitorCell(id, topic).kind === "fact");
+export const isPublishable = (
+  id: CompetitorId,
+  facts: CompetitorFacts = COMPETITOR_FACTS,
+): boolean => COMPARE_TOPICS.every((topic) => competitorCell(id, topic, facts).kind === "fact");
 
 /** The publish gate of each page (all false until counsel's re-read, ACA-3094). */
 export const COMPARE_PUBLISHED: Readonly<Record<CompetitorId, boolean>> = {

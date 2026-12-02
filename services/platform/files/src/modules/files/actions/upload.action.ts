@@ -13,7 +13,7 @@ import {
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { uploadSlots, type UploadSlot } from "../../../infra/cache";
-import { SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan.action";
+import { careUploadsOpen, SCANNING_UNAVAILABLE_MESSAGE } from "./scan.action";
 import { svgRenders } from "../../images/functions/svg-raster.function";
 import { uploadTokenOf, uploadUrlFor } from "./upload-url";
 import {
@@ -56,8 +56,9 @@ export async function storeUpload(
   const slot = TOKEN.test(token) ? await uploadSlots.get({ token }) : undefined;
   const expired = { status: 404, message: "This upload link has expired — try again" };
   if (!slot) return expired;
-  // No scanner here (ACA-2192): a link issued before stores nothing (`requestUpload` refuses first).
-  if (!scanAvailable())
+  // No scanner here (ACA-2192), or care-files writes refused by the flag (ACA-3142): a link
+  // issued before stores nothing (`requestUpload` refuses first).
+  if (!(await careUploadsOpen()))
     return {
       status: 503,
       message: SCANNING_UNAVAILABLE_MESSAGE,

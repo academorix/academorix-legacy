@@ -5,7 +5,7 @@ import { api } from "encore.dev/api";
 import { readAppSecret } from "#lib/secrets";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { iam } from "~encore/clients";
+import { config, iam } from "~encore/clients";
 
 import { envConfig } from "#lib/env-config";
 import { coded } from "#lib/errors";
@@ -14,6 +14,12 @@ import { recordSystemAudit } from "../functions/audit-publish.function";
 import { publishBrandAsset } from "../../images/functions/brand-assets.function";
 import { isDerivable } from "../../images/listeners/derive.listener";
 import { hasPdfMagic, needsPdfMagic } from "../functions/pdf-magic.function";
+import {
+  CARE_FILES_REQUIRE_SCANNER_FLAG,
+  careUploadDecision,
+  type CareFlagRead,
+  type CareUploadDecision,
+} from "../functions/care-upload-gate.function";
 import { careFiles } from "../../../infra/buckets";
 import { FileRow, type FileEntity } from "../../../database/entities/entities";
 import {
@@ -271,6 +277,85 @@ export function scanAvailable(): boolean {
 /** The refusal's English words; the clients show `error.code.files_scanning_unavailable`. */
 export const SCANNING_UNAVAILABLE_MESSAGE =
   "Uploads aren't available yet. You can carry on without one.";
+
+// --- the care-files write gate (ACA-3142) ------------------------------------------------------------
+
+/*
+ * One gate in front of every `care-files` write that brings new content into the bucket: an upload
+ * link (`requestUpload`), the bytes (`PUT /file-uploads`), `completeUpload`, a generated file, a
+ * reuse or media copy, a staff photo copy and a video job's output link. It refuses when no scanner
+ * is configured here (`scanAvailable`, ACA-2192) or when the platform flag
+ * `files.careFiles.requireScanner` is ON (CTO ruling 2 Dec: production-selfhost has no scanner yet,
+ * so its runbook turns the flag on). A flag that can't be read refuses on a self-hosted environment
+ * (fail closed). The refusal is `files_scanning_unavailable` (the code the clients already show),
+ * before any row, link or object exists; its typed reason is logged. The decision itself is pure:
+ * functions/care-upload-gate.function.ts.
+ */
+
+/** How the flag is read: config's platform capability, or a test double. */
+type CareFlagReader = () => Promise<CareFlagRead>;
+
+const readCareFlagFromConfig: CareFlagReader = async () => {
+  try {
+    const f = await config.platformCapabilityFlag({ key: CARE_FILES_REQUIRE_SCANNER_FLAG });
+    return { ok: true, on: f.on, source: f.source };
+  } catch {
+    return { ok: false };
+  }
+};
+
+let careFlagOverride: CareFlagReader | null = null;
+
+/**
+ * The test seam for the flag (ACA-3142): answer its read with `read` (a store ON or OFF, or a
+ * failed read) instead of config. Refuses outside `encore test` and previews.
+ */
+export function overrideCareFlagRead(read: CareFlagReader | null): void {
+  if (read) assertFakesAllowed("overrideCareFlagRead");
+  careFlagOverride = read;
+}
+
+/**
+ * The gate's decision now: the scanner state, then the flag (read only when a scanner exists).
+ * `scanner: false` skips the scanner half: a copy of a file that already has its verdict (a media
+ * library or Showcase copy) never asked for a scanner and answers the flag only.
+ */
+export async function careUploadGate(opts: { scanner?: boolean } = {}): Promise<CareUploadDecision> {
+  const scanner = opts.scanner === false ? true : scanAvailable();
+  const flag: CareFlagRead = scanner
+    ? await (careFlagOverride ?? readCareFlagFromConfig)()
+    : { ok: false };
+  return careUploadDecision({ scanner, flag, encoreEnvName: appMeta().environment.name });
+}
+
+/** Whether a care-files write may happen now (logs the reason of a flag refusal). */
+export async function careUploadsOpen(opts: { scanner?: boolean } = {}): Promise<boolean> {
+  const d = await careUploadGate(opts);
+  if (!d.open && d.reason !== "scanner_missing")
+    warn("files: care-files write refused", {
+      code: "files_care_uploads_refused",
+      reason: d.reason,
+    });
+  return d.open;
+}
+
+/** The refusal every gated write throws: the clients' `files_scanning_unavailable`. */
+export const careUploadsRefused = () =>
+  coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+
+/** Throws the refusal unless a care-files write may happen now. */
+export async function assertCareUploadsOpen(): Promise<void> {
+  if (!(await careUploadsOpen())) throw careUploadsRefused();
+}
+
+/**
+ * Throws the refusal while the flag refuses care-files writes (ACA-3142), for a copy of a file
+ * that already has its verdict: the scanner state is not asked, so a copy is unchanged where the
+ * flag is OFF.
+ */
+export async function assertCareCopiesOpen(): Promise<void> {
+  if (!(await careUploadsOpen({ scanner: false }))) throw careUploadsRefused();
+}
 
 /** Minutes a file may wait for a verdict before the sweeper alerts. */
 export const OVERDUE_MINUTES = 15;
@@ -840,9 +925,11 @@ export const refuseStuckScanFiles = api(
 /**
  * Whether this environment accepts uploads at all (`scanAvailable`, ACA-2222). The demo-world
  * seed asks before its file steps and skips them, with a logged count, where it answers false
- * (staging-gcp until its scanner is deployed), so staging can be reseeded. Internal only.
+ * (staging-gcp until its scanner is deployed), so staging can be reseeded. It answers the
+ * care-files write gate (ACA-3142), so the flag `files.careFiles.requireScanner` ON answers false
+ * too. Internal only.
  */
 export const uploadsAvailable = api(
   { expose: false, method: "GET", path: "/internal/files/uploads-available" },
-  async (): Promise<{ available: boolean }> => ({ available: scanAvailable() }),
+  async (): Promise<{ available: boolean }> => ({ available: await careUploadsOpen() }),
 );

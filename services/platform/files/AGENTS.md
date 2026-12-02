@@ -222,6 +222,23 @@
   global OFF is a kill switch no academy ON overrides, an academy's stored OFF beats a global ON;
   an operator turns it on for a pilot academy first. Never `platformCapabilityFlag` for it (config
   refuses a per-academy key there).
+- Care-files writes refused without a scanner (ACA-3142, CTO ruling 2 Dec): every write of new
+  content into `care-files` passes `careUploadGate` (`scan.action.ts`; the decision is pure in
+  `functions/care-upload-gate.function.ts`): `requestUpload` (and the reuse copy inside it),
+  `PUT /file-uploads`, `completeUpload` (a pending row is removed), `storeGenerated` and every
+  generated or video-job output store, `copyStaffPhoto`, and the media library / Showcase copies
+  (those ask the flag only, never the scanner, as before). It refuses with
+  `files_scanning_unavailable` when no scanner is configured here (ACA-2192) or when the platform
+  flag `files.careFiles.requireScanner` is ON; a flag read that fails (or a catalogue-only answer)
+  refuses on a self-hosted environment (an Encore environment name with `selfhost`, ACA-3137) and
+  is open elsewhere, where the scanner gate already fails closed. `uploadsAvailable` answers the
+  same gate. The flag is OFF by default in every environment (Encore Cloud unchanged); the
+  production-selfhost runbook turns it ON until the self-host scan path exists. Refusals log
+  `files_care_uploads_refused` with the reason only. Not gated: server-made objects that are not
+  new content (image variants, erasure certificates and tombstones, brand-asset copies) and the
+  video job output links (`video-job-files.action.ts`; an output becomes a file only through the
+  gated generated-file store, and a gate there would close an import cycle through
+  `object-cleanup.action.ts`).
 
 ## PII
 

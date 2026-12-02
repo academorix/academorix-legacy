@@ -476,6 +476,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "a retried safeguarding lead refusal does not notify the owners again (ACA-2911): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
     removal: "services/platform/iam/AGENTS.md (Owner rank)",
   },
+  "files.careFiles.requireScanner": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "refuses every care-files write where no malware scanner runs (ACA-3142): off everywhere by default, turned on by the production-selfhost runbook until the self-host scan path exists; then removed",
+    removal: "services/platform/files/AGENTS.md (Care-files writes refused without a scanner)",
+  },
   "care.safeguardingTypeMinimum": {
     owner: "safety",
     expires: "2027-03-31",

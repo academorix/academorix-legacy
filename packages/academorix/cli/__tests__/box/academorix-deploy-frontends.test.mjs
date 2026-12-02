@@ -16,6 +16,10 @@
 //     removed, skip-worktree and assume-unchanged marks are cleared, the clean never runs outside the deploy checkout
 //     (nor touches a folder a linked checkout points to), and the run stops before any key or install when the
 //     checkout is not exact (mutants of the clean step fail these tests);
+//   - no ad name comes from the box path (console-no-pixel r2, ACA-2867; restored from 991bd5235b): the wrapper never
+//     names, takes, exports or passes the landing's production ad switch or the console's three ad ids, from its folder
+//     or from the caller (any VITE_* / NEXT_PUBLIC_* name the caller exported is dropped, with or without FE_CLEAN);
+//     production ad pixels switch on only through the landing's reviewed code (ad-pixels.function.ts, G13);
 // and that the wrapper is still the thin layer the deploy tool needs (checkout, lock, empty environment, log lines).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -79,6 +83,28 @@ const VALUES = [
   FAKE_ENCORE_ID,
 ];
 const DEFAULT_DOMAIN = "https://eu.infisical.com/api";
+// The landing's production ad switch (the name the ad-tags work gave it, ACA-2867). The box path never takes it, so
+// the tests below plant it everywhere the box could see it: in both folders and in the caller's environment.
+const PROD_AD_SWITCH = "NEXT_PUBLIC_AD_PIXELS_PRODUCTION";
+// The console's three former ad ids (its sign-up pixel and Google Ads tag): the console carries no ad tag (CTO ruling,
+// console-no-pixel), so the box never passes them either.
+const CONSOLE_AD_KEYS = [
+  "VITE_META_PIXEL_ID",
+  "VITE_GOOGLE_ADS_ID",
+  "VITE_GOOGLE_ADS_SIGNUP_LABEL",
+];
+// Every ad name the box path must never take, name, export or pass.
+const NEVER_FROM_BOX = [...CONSOLE_AD_KEYS, PROD_AD_SWITCH];
+// The approved path for production ad pixels: the landing's reviewed code (G13, ACA-2109), never a build name.
+const LANDING_AD_PIXELS = join(
+  here,
+  "..",
+  "..",
+  "..",
+  "..",
+  "..",
+  "apps/academorix/landing/src/functions/ad-pixels.function.ts",
+);
 
 let tmp;
 let wrapper;
@@ -136,12 +162,13 @@ if [ -n "$top" ]; then
   for rel in ${PLANTED_LIST}; do if [ -e "$top/$rel" ]; then left="$left $rel"; fi; done
   printf '%s %s %s leftovers:%s\\n' "$(basename "$PWD")" "$(basename "$0")" "\${1:-}" "\${left:- none}" >> ${calls}.leftover
 fi
-printf '%s token=%s ga=%s dsie=%s sentry=%s gaid=%s posthog=%s aud=%s account=%s seed=%s encore=%s inftoken=%s idsecret=%s crm=%s vitex=%s ldp=%s nodeopt=%s path=%s\\n' \\
+printf '%s token=%s ga=%s dsie=%s sentry=%s gaid=%s posthog=%s aud=%s account=%s seed=%s encore=%s inftoken=%s idsecret=%s crm=%s vitex=%s ldp=%s nodeopt=%s adprod=%s consolead=%s path=%s\\n' \\
   "$(basename "$0")" "\${CLOUDFLARE_API_TOKEN:+set}" "\${GITHUB_ACTIONS:-unset}" "\${DEPLOY_SECRETS_IN_ENV:-unset}" \\
   "\${VITE_SENTRY_DSN:+set}" "\${NEXT_PUBLIC_GA_ID:+set}" "\${VITE_POSTHOG_KEY:+set}" "\${CF_ACCESS_AUD:+set}" \\
   "\${CLOUDFLARE_ACCOUNT_ID:+set}" "\${SEED_KEY:+set}" "\${ENCORE_CLIENT_SECRET:+set}\${ENCORE_CLIENT_ID:+set}" \\
   "\${INFISICAL_TOKEN:+set}" "\${INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET:+set}" "\${CRM_HANDOFF:+set}" \\
-  "\${VITE_FEATURE_FAKE:+set}" "\${LD_PRELOAD:+set}" "\${NODE_OPTIONS:+set}" "$PATH" >> ${calls}.env
+  "\${VITE_FEATURE_FAKE:+set}" "\${LD_PRELOAD:+set}" "\${NODE_OPTIONS:+set}" "\${${PROD_AD_SWITCH}+set}" \\
+  "\${VITE_META_PIXEL_ID+set}\${VITE_GOOGLE_ADS_ID+set}\${VITE_GOOGLE_ADS_SIGNUP_LABEL+set}" "$PATH" >> ${calls}.env
 pat="$(cat ${failFile} 2>/dev/null || true)"
 if [ -n "$pat" ] && printf '%s' "$line" | grep -Eq -- "$pat"; then
   echo "stub: failing on purpose: $line" >&2
@@ -291,12 +318,13 @@ function identity({ text = IDENTITY_TEXT, mode = 0o400 } = {}) {
 }
 
 // The folder <env>:/box/deploy, in the CLI's dotenv format. Besides the names the wrapper takes it holds encore-login's
-// names, a server switch, an unlisted VITE_ name and names that would steer the shell, the loader, node, git or CI:
-// none of them may reach a step.
+// names, a server switch, the landing's production ad switch, an unlisted VITE_ name and names that would steer the
+// shell, the loader, node, git or CI: none of them may reach a step.
 const HOSTILE = [
   `ENCORE_CLIENT_ID='${FAKE_ENCORE_ID}'`,
   `ENCORE_CLIENT_SECRET='${FAKE_ENCORE_SECRET}'`,
   "CRM_HANDOFF='on'",
+  `${PROD_AD_SWITCH}='on'`,
   "VITE_FEATURE_FAKE='on'",
   "PATH='/nonexistent-fake-path'",
   "LD_PRELOAD='/nonexistent/fake-preload.so'",
@@ -1321,6 +1349,11 @@ test("only the names a target takes reach its steps: nothing else of the folder,
         / encore= inftoken= idsecret= crm= vitex= ldp= nodeopt= /,
         `encore-login's names, the token, the identity, CRM_HANDOFF, an unlisted VITE_ name, LD_PRELOAD and NODE_OPTIONS stay out: ${l}`,
       );
+      assert.match(
+        l,
+        / adprod= consolead= path=/,
+        `the production ad switch in the folder stays out: ${l}`,
+      );
       assert.doesNotMatch(l, /nonexistent-fake-path/, l);
       assert.doesNotMatch(l, / ga=1 /, l);
     }
@@ -1631,18 +1664,190 @@ test("the wrapper's commands: git, infisical login (Universal Auth) and export, 
   assert.doesNotMatch(code, /DEPLOY_IDENTITY|\$\{INFISICAL_API_URL/);
 });
 
-test("the public build keys the wrapper takes are exactly deploy-frontends.sh's VITE_* / NEXT_PUBLIC_* optional keys", () => {
-  const list = (text, name) => {
-    const m = new RegExp(`^${name}=\\(([^)]*)\\)`, "m").exec(text);
-    assert.ok(m, `${name} is defined`);
-    return m[1].split(/\s+/).filter(Boolean);
-  };
-  const wrapperKeys = list(readFileSync(WRAPPER_SRC, "utf8"), "PUBLIC_KEYS");
-  const scriptKeys = list(readFileSync(DEPLOY_SCRIPT, "utf8"), "OPTIONAL_KEYS").filter((k) =>
-    /^(VITE|NEXT_PUBLIC)_/.test(k),
+// --- no ad name from the box path (console-no-pixel r2, ACA-2867; restored from 991bd5235b) ------------------------
+
+// A NAME=(…) list of a script, as written.
+const shellList = (text, name) => {
+  const m = new RegExp(`^${name}=\\(([^)]*)\\)`, "m").exec(text);
+  assert.ok(m, `${name} is defined`);
+  return m[1].split(/\s+/).filter(Boolean);
+};
+
+test("the public build keys the wrapper takes are deploy-frontends.sh's VITE_* / NEXT_PUBLIC_* optional keys less every ad name", () => {
+  const wrapperKeys = shellList(readFileSync(WRAPPER_SRC, "utf8"), "PUBLIC_KEYS");
+  const scriptKeys = shellList(readFileSync(DEPLOY_SCRIPT, "utf8"), "OPTIONAL_KEYS");
+  assert.deepEqual(
+    wrapperKeys,
+    scriptKeys.filter((k) => /^(VITE|NEXT_PUBLIC)_/.test(k) && !NEVER_FROM_BOX.includes(k)),
   );
-  assert.deepEqual(wrapperKeys, scriptKeys);
+  for (const k of NEVER_FROM_BOX) assert.ok(!wrapperKeys.includes(k), `PUBLIC_KEYS holds ${k}`);
   assert.ok(!wrapperKeys.includes("CRM_HANDOFF"));
+});
+
+test("the wrapper never names an ad name, and its allow-lists, exports and clean environments cannot carry one", () => {
+  const src = readFileSync(WRAPPER_SRC, "utf8");
+  // Not in the code and not in a comment: nothing in the box path reads, takes or passes one by name.
+  for (const k of NEVER_FROM_BOX) assert.ok(!src.includes(k), `the wrapper names ${k}`);
+  assert.doesNotMatch(
+    src,
+    /AD_PIXELS/,
+    "nor any part of the switch's name a pattern could build it from",
+  );
+  const code = wrapperCode();
+  // The names a target takes are fixed names plus PUBLIC_KEYS; nothing is taken by pattern.
+  const lists = Array.from(code.matchAll(/^\s*(REQUIRED|OPTIONAL)=\(([^)]*)\)/gm));
+  assert.equal(lists.length, 4, "REQUIRED and OPTIONAL, once per kind of target");
+  for (const m of lists)
+    for (const n of m[2].split(/\s+/).filter(Boolean))
+      assert.match(n, /^([A-Z][A-Z0-9_]*|"\$\{PUBLIC_KEYS\[@\]\}")$/, `${m[1]} holds ${n}`);
+  // A folder name is exported only once wanted() said this target takes it; the only other export is the box switch.
+  const exported = Array.from(code.matchAll(/^\s*export\s+(\S+)/gm), (m) => m[1]);
+  assert.deepEqual([...new Set(exported)].sort(), ['"${key?}"', "DEPLOY_SECRETS_IN_ENV=1"]);
+  assert.match(code, /wanted "\$key" \|\| continue/);
+  // Each empty-environment start passes fixed box names only, never a public build name.
+  const starts = Array.from(code.matchAll(/\/usr\/bin\/env -i ([^\n]*)/g), (m) => m[1]);
+  assert.equal(starts.length, 2, "the restart and the install");
+  for (const s of starts) {
+    const names = Array.from(s.matchAll(/(?:^|\s)([A-Z_][A-Z0-9_]*)=/g), (m) => m[1]);
+    for (const n of names)
+      assert.ok(
+        ["FE_CLEAN", "FE_ENV", "HOME", "PATH", "LANG", "TZ", "CI"].includes(n),
+        `env -i passes ${n}`,
+      );
+  }
+  // The Infisical CLI is asked for exactly the box folder, never /ci (where CI's own keys live).
+  assert.doesNotMatch(code, /--path=\/ci|infisical run/);
+  // A caller's VITE_* / NEXT_PUBLIC_* name is dropped before the folder is read.
+  assert.match(code, /case "\$exported" in VITE_\* \| NEXT_PUBLIC_\*\) unset "\$exported" ;; esac/);
+  const load = code.slice(code.indexOf("load_secrets() {"));
+  assert.ok(
+    load.indexOf("VITE_* | NEXT_PUBLIC_*") < load.indexOf("read_identity"),
+    "the caller's public names are dropped before the folder is read",
+  );
+});
+
+test("production ad pixels switch on only through the landing's reviewed code, never through a value the deploy script sets", () => {
+  // The approved path (G13, ACA-2109): apps/academorix/landing/src/functions/ad-pixels.function.ts reads no ad id at
+  // all in production. Changing that is a reviewed code change there, never a build name handed over by the box.
+  const gate = readFileSync(LANDING_AD_PIXELS, "utf8");
+  assert.match(
+    gate,
+    /if \(env\.NODE_ENV === "production"\) return \{ offerAdvertising: false \};/,
+    "the landing reads no ad id in production (if this changed, the box tests above must be reviewed with it)",
+  );
+  // deploy-frontends.sh never gives the switch a value; at most it lists the name once, for CI's own /ci keys.
+  const script = readFileSync(DEPLOY_SCRIPT, "utf8");
+  assert.doesNotMatch(
+    script,
+    new RegExp(`\\b${PROD_AD_SWITCH}=`),
+    "deploy-frontends.sh sets the switch",
+  );
+  assert.ok(
+    shellList(script, "OPTIONAL_KEYS").filter((k) => k === PROD_AD_SWITCH).length <= 1,
+    "deploy-frontends.sh lists the switch at most once",
+  );
+});
+
+test("no ad name comes from the box path: not from the folder, not from the caller, in either environment", () => {
+  // Both folders hold every ad name (the switch as 'on'); the caller exports them as well, with and without FE_CLEAN
+  // (which skips the empty-environment restart), beside an unlisted public name and a listed one.
+  const adLines = [
+    `${PROD_AD_SWITCH}='on'`,
+    ...CONSOLE_AD_KEYS.map((k) => `${k}='fake-folder-console-ad-id'`),
+  ];
+  setup({
+    vault: {
+      staging: [...STAGING_VAULT.filter((l) => !l.startsWith(`${PROD_AD_SWITCH}=`)), ...adLines],
+      prod: [...PROD_VAULT.filter((l) => !l.startsWith(`${PROD_AD_SWITCH}=`)), ...adLines],
+    },
+  });
+  const noRestart = {
+    FE_CLEAN: "1",
+    PATH: `${paths.bin}:/usr/local/bin:/usr/bin:/bin`,
+    HOME: paths.home,
+  };
+  const planted = {
+    [PROD_AD_SWITCH]: "on",
+    VITE_META_PIXEL_ID: "fake-caller-console-ad-id",
+    VITE_FEATURE_FAKE: "on",
+    VITE_SENTRY_DSN: "fake-caller-dsn",
+  };
+  for (const opts of [
+    { target: "everything" },
+    { env: "prod", target: "all" },
+    { env: "prod", target: "edge" },
+    { target: "everything", callerEnv: planted },
+    { env: "prod", target: "all", callerEnv: planted },
+    { target: "everything", callerEnv: { ...noRestart, ...planted } },
+    { env: "prod", target: "all", callerEnv: { ...noRestart, ...planted } },
+    { env: "prod", target: "edge", callerEnv: { ...noRestart, ...planted } },
+  ]) {
+    const what = JSON.stringify(opts);
+    const r = run(opts);
+    assert.equal(r.rc, 0, `${what}: ${r.out}`);
+    const prod = opts.env === "prod";
+    assert.ok(
+      r.lines.includes(prod ? PROD_KEYS : STAGING_KEYS),
+      `${what}: the keys taken, by name: ${r.out}`,
+    );
+    for (const l of r.lines)
+      for (const k of NEVER_FROM_BOX)
+        assert.ok(!l.includes(k), `${what}: the wrapper names ${k}: ${l}`);
+    const steps = r.callEnv.split("\n").filter((l) => l && !l.startsWith("infisical "));
+    assert.ok(steps.length > 1, `${what}: the install and at least one step ran`);
+    for (const l of steps) {
+      assert.match(l, / adprod= consolead= path=/, `${what}: an ad name reached a step: ${l}`);
+      assert.match(
+        l,
+        / vitex= /,
+        `${what}: an unlisted public name of the caller reached a step: ${l}`,
+      );
+      // A listed name holds the folder's value or nothing: production's folder has no Sentry DSN.
+      if (prod)
+        assert.match(
+          l,
+          / sentry= /,
+          `${what}: the caller's Sentry DSN stood in for the folder's: ${l}`,
+        );
+    }
+    assert.doesNotMatch(
+      r.out + r.log + r.calls,
+      /fake-caller-dsn|fake-caller-console-ad-id|fake-folder-console-ad-id/,
+      what,
+    );
+  }
+});
+
+test("a caller-exported production ad switch never reaches the install or a build step, with and without FE_CLEAN", () => {
+  // The folders hold no ad name at all here, so only the caller could hand the switch over: this proves the caller
+  // drop itself (FE_CLEAN skips the empty-environment restart, which would otherwise have dropped it first).
+  const noAds = (lines) => lines.filter((l) => !NEVER_FROM_BOX.some((k) => l.startsWith(`${k}=`)));
+  setup({ vault: { staging: noAds(STAGING_VAULT), prod: noAds(PROD_VAULT) } });
+  const noRestart = {
+    FE_CLEAN: "1",
+    PATH: `${paths.bin}:/usr/local/bin:/usr/bin:/bin`,
+    HOME: paths.home,
+  };
+  for (const [env, target] of [
+    ["staging", "everything"],
+    ["prod", "all"],
+    ["prod", "edge"],
+  ])
+    for (const callerEnv of [
+      { [PROD_AD_SWITCH]: "on" },
+      { ...noRestart, [PROD_AD_SWITCH]: "on" },
+    ]) {
+      const what = JSON.stringify({ env, target, callerEnv });
+      const r = run({ env, target, callerEnv });
+      assert.equal(r.rc, 0, `${what}: ${r.out}`);
+      const stubs = r.callEnv.split("\n").filter((l) => l && !l.startsWith("infisical "));
+      assert.ok(stubs.length > 1, `${what}: the install and at least one step ran`);
+      assert.match(stubs[0], /^pnpm /, `${what}: the install ran first`);
+      for (const l of stubs)
+        assert.match(l, / adprod= /, `${what}: the caller's switch reached ${l}`);
+      for (const l of r.lines)
+        assert.ok(!l.includes(PROD_AD_SWITCH), `${what}: the wrapper names it: ${l}`);
+    }
 });
 
 // --- deploy split (owner yes "split", FIG-88, 30 Nov 2026; ACA-2928) ------------------------------------------------

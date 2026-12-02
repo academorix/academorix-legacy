@@ -58,12 +58,14 @@
 # is fixed (the caller's environment is dropped, so no DEPLOY_IDENTITY, INFISICAL_TOKEN or INFISICAL_API_URL of the
 # caller can point the run at another identity, folder or server).
 #   deploy targets: CLOUDFLARE_API_TOKEN (REQUIRED), optional CLOUDFLARE_ACCOUNT_ID, CF_ACCESS_AUD and the public build
-#                   keys in PUBLIC_KEYS below (the VITE_* / NEXT_PUBLIC_* names deploy-frontends.sh lists);
+#                   keys in PUBLIC_KEYS below (the VITE_* / NEXT_PUBLIC_* names deploy-frontends.sh lists, less every
+#                   ad name: the console's three former ad ids and the landing's production ad switch; ACA-2867);
 #   seed (staging): SEED_KEY and SEED_API_URL (both REQUIRED), nothing else.
 # Only those names are taken: everything else in the folder (ENCORE_CLIENT_ID / _SECRET, any other name) stays
-# unread by the steps. A missing required name, an empty folder, a refused login or an unreadable folder refuses the
-# run (fail closed) and names what is missing. No value is printed, logged, written to a file or put on a command
-# line: the CLI gets the identity and its token from its environment, the folder's dotenv text is held in a shell
+# unread by the steps, and any other VITE_* / NEXT_PUBLIC_* name the caller left in the environment is dropped (even
+# when the caller set FE_CLEAN and so skipped the empty-environment restart). A missing required name, an empty
+# folder, a refused login or an unreadable folder refuses the run (fail closed) and names what is missing. No value
+# is printed, logged, written to a file or put on a command line: the CLI gets the identity and its token from its environment, the folder's dotenv text is held in a shell
 # variable (a pipe, never a file) and the values reach deploy-frontends.sh through its environment only, as
 # DEPLOY_SECRETS_IN_ENV=1 (no Infisical call there, no typed-commit prompt: the tool's gates are the approval).
 # The wrapper starts with an empty environment (PATH, HOME, LANG, TZ only) so nothing the caller exported
@@ -147,14 +149,19 @@ case "$TARGET" in
   *) STEPS=("$TARGET") ;;
 esac
 
-# The public build keys taken from the folder: exactly the VITE_* / NEXT_PUBLIC_* names of deploy-frontends.sh's
-# OPTIONAL_KEYS (a test holds the two lists equal). Its other optional name, CRM_HANDOFF, is a server switch, not a
-# public key, and stays off here.
+# The public build keys taken from the folder: the VITE_* / NEXT_PUBLIC_* names of deploy-frontends.sh's
+# OPTIONAL_KEYS, less every ad name the box must never pass (a test holds the two lists to exactly that; ACA-2867):
+#   - the console's three ad ids (its sign-up pixel and Google Ads tag): the console carries no ad tag (CTO ruling,
+#     console-no-pixel), so the box never builds one into it;
+#   - the landing's production ad switch, should deploy-frontends.sh ever list one: the box never names, reads, takes,
+#     exports or passes it. Production ad pixels switch on only through the landing's reviewed code
+#     (apps/academorix/landing/src/functions/ad-pixels.function.ts: no id is read in production, G13 / ACA-2109),
+#     never through a build name the box hands over.
+# Its other optional name, CRM_HANDOFF, is a server switch, not a public key, and stays off here.
 PUBLIC_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN
-  NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL
-  VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL
-  NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID NEXT_PUBLIC_LINKEDIN_PARTNER_ID
-  NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID)
+  NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID
+  NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID
+  NEXT_PUBLIC_LINKEDIN_PARTNER_ID NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID)
 # The names this target takes from Infisical <env>:/box/deploy, and which of them must be there.
 if [ "$TARGET" = seed ]; then
   REQUIRED=(SEED_KEY SEED_API_URL)
@@ -294,6 +301,12 @@ load_secrets() {
   # Whatever the caller left under a name this target takes is dropped first, so only the folder can fill it (even
   # when FE_CLEAN came from the caller and the empty-environment restart above was skipped).
   unset "${REQUIRED[@]}" ${OPTIONAL[@]+"${OPTIONAL[@]}"}
+  # So is every other public build name the caller exported (VITE_* / NEXT_PUBLIC_*): a name this target does not take
+  # never reaches a step from the caller either, whatever its name (the ad names above among them, ACA-2867).
+  local exported
+  while IFS= read -r exported; do
+    case "$exported" in VITE_* | NEXT_PUBLIC_*) unset "$exported" ;; esac
+  done < <(compgen -e)
   read_identity
   command -v infisical >/dev/null || die "the Infisical CLI is not on PATH ($PATH)"
   local api="${ID_API:-$DEFAULT_INFISICAL_API}" token dump line key val missing=() n

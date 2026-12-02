@@ -195,11 +195,17 @@ so no other identity, folder or Infisical server can be pointed at.
 | `CLOUDFLARE_API_TOKEN`                         | every deploy     | staging, prod | **required**: a missing one refuses the run, naming it     |
 | `CLOUDFLARE_ACCOUNT_ID`                        | every deploy     | staging, prod | optional (an id; `apps/*/wrangler.jsonc` name it too)      |
 | `CF_ACCESS_AUD`                                | every deploy     | staging       | optional: unset, staging's Dev tools refuse every call     |
-| the public build keys (`PUBLIC_KEYS` in the wrapper: the `VITE_*` / `NEXT_PUBLIC_*` names of `deploy-frontends.sh`) | every deploy | staging, prod | optional: an unset one turns its feature off (Sentry, Google sign-in, analytics) |
+| the public build keys (`PUBLIC_KEYS` in the wrapper: the `VITE_*` / `NEXT_PUBLIC_*` names of `deploy-frontends.sh`, less every ad name: the console's `VITE_META_PIXEL_ID`, `VITE_GOOGLE_ADS_ID`, `VITE_GOOGLE_ADS_SIGNUP_LABEL` and the landing's production ad switch `NEXT_PUBLIC_AD_PIXELS_PRODUCTION`) | every deploy | staging, prod | optional: an unset one turns its feature off (Sentry, Google sign-in, analytics) |
 | `SEED_KEY`, `SEED_API_URL`                     | `seed`           | staging       | **required** for `seed`                                    |
 
 Only those names are taken. Everything else in the folder (`ENCORE_CLIENT_ID` / `ENCORE_CLIENT_SECRET`, any other
-name) never reaches a step, and `seed` takes no Cloudflare token. A value of `__unset__` counts as not set. A
+name) never reaches a step, and `seed` takes no Cloudflare token. No ad name ever comes from the box (ACA-2867,
+restored from `991bd5235b`): the wrapper never names, reads, exports or passes the console's three ad ids or the
+landing's production ad switch `NEXT_PUBLIC_AD_PIXELS_PRODUCTION`, from the folder or from the caller (any `VITE_*` /
+`NEXT_PUBLIC_*` name the caller exported is dropped before the folder is read, with or without `FE_CLEAN`), so a box
+build carries no ad tag. Production ad pixels switch on only through the landing's reviewed code
+(`apps/academorix/landing/src/functions/ad-pixels.function.ts`: no ad id is read in production, G13 / ACA-2109), never
+through a build name. A value of `__unset__` counts as not set. A
 refused login, an unreadable folder, a missing required name, a value that is not one line or a name listed twice
 refuses the run before the install (exit 1); the log line names what is missing, never a value.
 
@@ -269,7 +275,8 @@ goes to `/work/state/deploy/fe-deploy.log`, the install output to `/work/state/d
      `staging:/ci`) and `SEED_API_URL` (the `staging-gcp` GitHub Environment's `SEED_API_URL` variable) for `seed`;
      each public build key of the table above that has a real value in `staging:/ci`, same value.
    - environment `prod`: `CLOUDFLARE_API_TOKEN` (required); `CLOUDFLARE_ACCOUNT_ID` =
-     `8c6048c0174bc3ae148c88792e7db5a9`; each public build key that has a real value in `prod:/ci`. Nothing else.
+     `8c6048c0174bc3ae148c88792e7db5a9`; each public build key that has a real value in `prod:/ci`. Nothing else
+     (never an ad name: the wrapper would not take one anyway).
    - The machine identity `academorix-box-deploy` already reads `/box/deploy` in both environments: no change.
 3. **Box 1**: if `/etc/academorix-deploy` still holds `frontends-staging.env`, `frontends-prod.env`,
    `public-build-staging.env` or `public-build-prod.env` (placed for the first version of this wrapper), delete each
@@ -439,8 +446,10 @@ do not add a flag or change a config.
    CHECK: `git hash-object /usr/local/lib/academorix-deploy/academorix-deploy-frontends` prints the same id as
    `sudo -u academorix-deploy git rev-parse '<sha>:packages/academorix/cli/src/core/scripts/box/academorix-deploy-frontends'`,
    and on the installed file `grep -c 'clean --quiet -ffdx'` prints `1`, `grep -c 'nested_git_path'` prints `4`,
-   `grep -c 'update-index --no-skip-worktree -z'` prints `1` and `grep -c 'compgen -e'` prints `1`. Otherwise the
-   `<sha>` does not carry the hardening: stop and tell the CTO.
+   `grep -c 'update-index --no-skip-worktree -z'` prints `1` and `grep -c 'compgen -e'` prints `2` (`1` for the
+   hardening alone, without ACA-2867's caller drop). Otherwise the `<sha>` does not carry the hardening: stop and tell
+   the CTO. With ACA-2867 (the ad-switch guard), `grep -cE 'VITE_META_PIXEL_ID|AD_PIXELS'` on the installed file
+   prints `0` and `grep -c 'VITE_\* | NEXT_PUBLIC_\*) unset'` prints `1`.
 
 8. Dry run (it cleans the checkout like a real run). `<launch sha>` is one the deploy tool accepts for a staging
    `frontends-only` (a `launch/*` tip with its quick check and the API gate, as in the Oversight steps above):

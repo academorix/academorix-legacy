@@ -35,7 +35,7 @@ import { Card, Section } from "@/src/components/ui/section";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 import { useIsOnline } from "@/src/functions/connectivity.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
 
 /**
@@ -48,6 +48,7 @@ import { useReducedMotion } from "@/src/components/motion/motion";
  */
 export default function PaymentMethods() {
   const { t } = useI18n();
+  const tn = useTn();
   const reduced = useReducedMotion();
   const q = useSavedPaymentMethods();
   const online = useIsOnline();
@@ -134,7 +135,7 @@ export default function PaymentMethods() {
               <View className="flex-row items-center gap-2 px-1">
                 <Icon as={Lock} size={14} color="muted" />
                 <Text className="flex-1 font-body text-xs text-muted">
-                  {t("mobile.paymentMethods.privacy")}
+                  {tn("mobile.paymentMethods.privacy")}
                 </Text>
               </View>
               <ProductLockup product="pay" testID="paymentMethods.lockup" />

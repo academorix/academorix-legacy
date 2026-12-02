@@ -4,14 +4,19 @@ import type { CSSProperties } from "react";
 
 import { copyLocale, type Locale } from "@/src/functions/i18n/locale.function";
 import type { PhotoRef } from "@/src/constants/marketing/content";
+import { isChildPhoto } from "@/src/functions/marketing/photo-children.function";
 import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos.function";
 import { sanityLoader, urlFor } from "@/src/functions/sanity/image.function";
 
 import { Cap } from "./base";
 
-/** True when `id` is a photo in the library (`src/functions/marketing/photos.function.ts`). */
+/**
+ * True when `id` is a photo in the library (`src/functions/marketing/photos.function.ts`) that a page
+ * may draw. A photo of a child never is (ACA-3126), even when the id comes from the CMS: the slot
+ * shows its fallback instead.
+ */
 export function hasPhoto(id: string | undefined): id is PhotoId {
-  return Boolean(id && id in PHOTOS);
+  return Boolean(id && id in PHOTOS && !isChildPhoto(id));
 }
 
 /**

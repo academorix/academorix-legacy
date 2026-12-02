@@ -320,7 +320,11 @@ const phoneCard = (
   ],
 });
 
-/** The scene of an organisation page with no board of its own: a library photo in the panel. */
+/**
+ * The scene of an organisation page with no board of its own: a library photo in the panel. A
+ * place or an adult, never a realistic photo of a child (ACA-2814); a page for every sport takes the
+ * multi-sport venue, not one sport's kit.
+ */
 const scene = (photo: string): RoleArt => ({
   width: 620,
   height: 560,
@@ -2639,7 +2643,7 @@ const SPORTS_ACADEMIES: SolutionDoc = {
         { label: "See pricing", href: "/pricing", variant: "secondary" },
         { label: "How academies sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-304"),
+      art: scene("img-175"),
     },
     {
       _type: "painOutcome",
@@ -2877,7 +2881,7 @@ const CLUBS: SolutionDoc = {
         { label: "See pricing", href: "/pricing", variant: "secondary" },
         { label: "How clubs sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-136"),
+      art: scene("img-175"),
     },
     {
       _type: "painOutcome",
@@ -3111,7 +3115,7 @@ const SWIM_SCHOOLS: SolutionDoc = {
         { label: "See swimming", href: "/sports/swimming", variant: "secondary" },
         { label: "How swim schools sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-206"),
+      art: scene("img-068"),
     },
     {
       _type: "painOutcome",
@@ -3570,7 +3574,7 @@ const GYMS: SolutionDoc = {
         { label: "See pricing", href: "/pricing", variant: "secondary" },
         { label: "How centres sign up", href: "#buy", variant: "tertiary" },
       ],
-      art: scene("img-024"),
+      art: scene("img-047"),
     },
     {
       _type: "painOutcome",

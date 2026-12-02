@@ -9,7 +9,7 @@ import { feedState } from "../notifications/r183-model";
 import { notify } from "@/components/platform/notify";
 import { useState } from "react";
 
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
@@ -32,6 +32,7 @@ export function SubscribeDrawer({
   onOpenChange: (o: boolean) => void;
 }) {
   const t = useT();
+  const tn = useTn();
   const feeds = useFeeds(isOpen);
   const command = useScheduleCommand<CalendarFeedCreated>();
   const [choice, setChoice] = useState<string | null>(null);
@@ -141,7 +142,7 @@ export function SubscribeDrawer({
                     </li>
                   </ul>
                 </section>
-                <Description>{t("console.ops.schedule.feed.privacy")}</Description>
+                <Description>{tn("console.ops.schedule.feed.privacy")}</Description>
               </div>
             ) : (
               <div className="space-y-4">

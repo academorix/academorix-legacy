@@ -106,9 +106,10 @@ Rules for every surface:
   three-quarter, over the surface pattern.
 - **The back never draws a photo of a child.** It repeats the card's data in full (every stat, the
   chips, the age group), not the picture.
-- **Marketing, demos and boards** use the fictional cast (`/cast/photo-*` and `/cast/char-*` on the
-  landing; Player Card Lab's ten athletes, one per sport). Never a real child, academy or sportswear
-  brand. The kit carries the demo academy's crest; the card's corner carries the Academorix mark.
+- **Marketing, demos and boards** use the fictional cast's drawn 3D characters (`/cast/char-*` on the
+  landing; Player Card Lab's ten athletes, one per sport); never a realistic generated child face on a
+  published page (ACA-2814). An athlete without a character of their own shows the sport's pictogram,
+  never another athlete's face. Never a real child, academy or sportswear brand. The kit carries the demo academy's crest; the card's corner carries the Academorix mark.
 
 ## 5. The flip
 

@@ -29,7 +29,12 @@ import { PauseControl, ShelfProgress, SportStage } from "./sport-cards-client";
 export function HomeSportCards({ section, site }: SectionProps<HomeSportCardsSection>) {
   const id = section.anchor ?? section._key;
   const labels = section.labels;
-  const views = section.cards.map((c) => playerCardView(c.card, section.cardLabels));
+  // The sport's name in the page's language (its page title), not the registry's English one:
+  // the caption under the stage and the card's sport line read it (ACA-2822).
+  const views = section.cards.map((c) => {
+    const v = playerCardView(c.card, section.cardLabels);
+    return { ...v, sportName: site.sportNames[v.sport] ?? v.sportName };
+  });
   return (
     <Section head={false} id={id} stage="picture" tone={section.tone} className="hsc-sec">
       <MotionRuntime />
@@ -54,7 +59,7 @@ export function HomeSportCards({ section, site }: SectionProps<HomeSportCardsSec
         captions={views.map((v, i) => ({ name: v.sportName, what: section.cards[i]?.what ?? "" }))}
         keys={views.map((v) => v.key)}
         labels={labels}
-        photos={views.map((v) => v.portrait)}
+        photos={views.flatMap((v) => (v.portrait ? [v.portrait] : []))}
         shelf={
           <Rail
             className="hsc-rail"
@@ -71,7 +76,7 @@ export function HomeSportCards({ section, site }: SectionProps<HomeSportCardsSec
                   mode="pick"
                   pickLabel={fill(labels.pickCard, {
                     name: v.name,
-                    sport: v.sportName.toLocaleLowerCase("en"),
+                    sport: v.sportName.toLocaleLowerCase(site.locale),
                   })}
                   view={v}
                 />

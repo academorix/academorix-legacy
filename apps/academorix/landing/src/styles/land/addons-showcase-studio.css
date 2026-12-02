@@ -931,6 +931,10 @@
     inset: 4px 0 0;
     background: url("/cast/char-zayd.webp") center bottom / contain no-repeat;
   }
+  /* the drawn stand-in when no yes is on file: another cast character, never a silhouette */
+  .ao-ss-char {
+    background-image: url("/cast/char-lina.webp");
+  }
   .ao-ss-out b {
     font: 600 17px / 1.3 var(--font-sans);
   }

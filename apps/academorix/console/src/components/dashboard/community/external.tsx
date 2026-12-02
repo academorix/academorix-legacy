@@ -23,7 +23,7 @@ import {
   errorSentence,
   notify,
 } from "@/components/platform";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate, formatDateTime } from "../format";
@@ -108,6 +108,7 @@ export function ExternalShareSheet({
 
 function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose: () => void }) {
   const t = useT();
+  const tn = useTn();
   const status = useCommunityExternalStatus();
   const check = useCommunityExternalCheck(post.id);
   const publish = usePublishPostExternal();
@@ -211,7 +212,7 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
                       <Checkbox.Control>
                         <Checkbox.Indicator />
                       </Checkbox.Control>
-                      <Label>{t("console.community.external.textConfirm")}</Label>
+                      <Label>{tn("console.community.external.textConfirm")}</Label>
                       <Description>{t("console.community.external.textConfirm.help")}</Description>
                     </Checkbox.Content>
                   </Checkbox>

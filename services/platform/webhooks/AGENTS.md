@@ -13,7 +13,7 @@ Webhooks signing, retries with backoff and the delivery log with replay.
   every resolved address is re-checked at connect time (`publicLookup`), so DNS rebinding to a
   private address fails as `blocked_address`.
 - Secret: `WebhookSecretKeyring` (`secrets.ts`), value set by a human.
-- Inbound: `verifyInboundDelivery` (`functions/inbound-verify.function.ts`, ACA-2984, ADR 0047 amendment, Proposed)
+- Inbound: `verifyInboundDelivery` (`functions/inbound-verify.function.ts`, ACA-2984, ADR 0047 amendment, Accepted 2 Dec 2026)
   is the one verifier for signed deliveries **to** Academorix (Standard Webhooks v1, per-academy or per-app secret,
   5-minute window, optional egress list). Pure: the caller reads the secret, dedupes on `messageId` and rate limits.
   A refusal reason is a value-free code; never log the headers, the body or the secret. No Connection uses it yet.

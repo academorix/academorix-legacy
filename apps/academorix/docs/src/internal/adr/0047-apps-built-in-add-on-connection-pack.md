@@ -4,8 +4,8 @@
   price and the two new add-ons on 2026-11-15 (sections 1 to 3, 7 and 8). The catalogue index and the gate
   (sections 4 to 6) are a design; nothing in them is built.
 - Superseded by: ADR 0053 (sections 4 to 6), 2026-11-16
-- Amendment proposed: 2026-12-01 (ACA-2984), the inbound webhook standard for Connections and partner apps
-  (see "Amendment: inbound webhook standard" below). Proposed, not accepted: it waits for the owner or the CTO
+- Amendment accepted: 2026-12-02 (ACA-2984, accepted by the CTO), the inbound webhook standard for Connections
+  and partner apps (see "Amendment: inbound webhook standard" below). Proposed 2026-12-01
 - Date: 2026-11-15
 - Deciders: the owner (decisions of 2026-11-13 to 2026-11-15); Claude (design)
 - Builds on: pricing decisions D1 to D29 (`packages/academorix/domain/src/pricing-catalogue.ts`), row 20.40
@@ -333,10 +333,10 @@ Decided, **not yet in `pricing-catalogue.ts`** (`AddOnId` has no `shop` or `oper
 Revisit when add-on purchase (D28) is designed, when the first partner app is proposed, or when the owner
 changes the never-gated list.
 
-## Amendment: inbound webhook standard (Proposed, 2026-12-01, ACA-2984)
+## Amendment: inbound webhook standard (Accepted, 2026-12-02, ACA-2984)
 
-- Status: **Proposed**. Acceptance waits for the owner or the CTO (ledger: "needs owner/CTO: accept the ADR 0047
-  amendment"). Until then the verifier below exists in code but no Connection uses it.
+- Status: **Accepted** by the CTO on 2 December 2026 (proposed 1 December 2026). The verifier below exists in code;
+  no Connection uses it yet (see "Later work").
 - Asked by: the owner, 1 Dec 2026: "should the Apps marketplace be the answer to Footbar not signing its webhooks?"
 - Builds on: ADR 0022 (outbound webhooks, Standard Webhooks signing), Footbar fixes F6 (`61ad118b0d`) and F1.
 
@@ -346,7 +346,7 @@ Each Connection that receives deliveries from a provider checks them its own way
 do not sign at all. Partner apps, the later fifth kind in section 1, will send deliveries too. There is no one
 rule a sender must meet and no one place that checks it.
 
-### Decision (proposed)
+### Decision
 
 1. **One inbound standard.** A signed delivery to Academorix follows [Standard Webhooks](https://www.standardwebhooks.com)
    v1, the scheme our own outbound deliveries already use (ADR 0022):
@@ -385,3 +385,9 @@ rule a sender must meet and no one place that checks it.
   listing requirement.
 - The standard is the same one our outbound webhooks document, so an integrator who verifies ours already knows
   how to sign theirs.
+
+### Later work
+
+Moving Connections onto `verifyInboundDelivery` is later work, one issue per Connection, and only where the provider
+signs its deliveries. A Connection whose provider does not sign keeps its compensating controls (decision 7) and
+is not moved. Accepting this amendment changes no Connection by itself.

@@ -108,10 +108,19 @@ test("a plain GET never consumes a token: the pages never call an API with it", 
   // in the body and not in the address, and there is no PUT, PATCH, DELETE or consume call.
   const resolveSrc = read("src", "functions", "share", "resolve.function.ts");
   assert.doesNotMatch(resolveSrc, /method:\s*["'](PUT|PATCH|DELETE)/i);
-  assert.doesNotMatch(resolveSrc, /\b(redeem|consume|verifyToken)\s*\(|\/(redeem|consume|accept|revoke)\b/i);
-  const methods = [...resolveSrc.matchAll(/method:\s*["'](\w+)["']/g)].map((m) => m[1].toUpperCase());
+  assert.doesNotMatch(
+    resolveSrc,
+    /\b(redeem|consume|verifyToken)\s*\(|\/(redeem|consume|accept|revoke)\b/i,
+  );
+  const methods = [...resolveSrc.matchAll(/method:\s*["'](\w+)["']/g)].map((m) =>
+    m[1].toUpperCase(),
+  );
   assert.deepEqual(methods, ["POST"], "the share resolver makes one POST, the snapshot read");
-  assert.match(resolveSrc, /fetch\(`\$\{origin\}\/public\/shares\/view`/, "the read-only view endpoint");
+  assert.match(
+    resolveSrc,
+    /fetch\(`\$\{origin\}\/public\/shares\/view`/,
+    "the read-only view endpoint",
+  );
   assert.match(resolveSrc, /body:\s*JSON\.stringify\(\{ token \}\)/, "the token is in the body");
   assert.doesNotMatch(resolveSrc, /fetch\(`[^`]*token/, "the token is never part of an address");
 });

@@ -19,14 +19,18 @@ test("sport stage: follow and stop are stable callbacks, so the wipe effect and 
   // the kit's in-view rule), so the stable callbacks that join dependency lists are `follow` and
   // `stop`. `follow` only touches the shelf ref, the window and the row's own scroll: no
   // dependencies, one identity for the life of the component.
-  const follow = /const follow = useCallback\(\(i: number, instant = false\) => \{([\s\S]*?)\n {2}\}, \[\]\);/.exec(
-    src,
-  );
+  const follow =
+    /const follow = useCallback\(\(i: number, instant = false\) => \{([\s\S]*?)\n {2}\}, \[\]\);/.exec(
+      src,
+    );
   assert.ok(follow, "follow is a useCallback with no dependencies");
   assert.doesNotMatch(follow[1], /\bset[A-Z]\w*\(|\bindex\b|\bon\b/, "follow reads no state");
   assert.match(src, /const box = useRef<HTMLDivElement>\(null\);/);
   // `stop` only calls state setters: stable too.
-  assert.match(src, /const stop = useCallback\(\(\) => \{\n\s+setOn\(false\);\n\s+setWipe\(null\);\n\s+\}, \[\]\);/);
+  assert.match(
+    src,
+    /const stop = useCallback\(\(\) => \{\n\s+setOn\(false\);\n\s+setWipe\(null\);\n\s+\}, \[\]\);/,
+  );
   // the leave handler reads `on` through a ref, so the in-view hook gets no changing dependency
   assert.match(src, /const onRef = useRef\(on\);/);
   assert.match(src, /if \(!onRef\.current\) return;/);

@@ -78,10 +78,13 @@ describe("granting an organization role to a guest", () => {
   afterAll(() => setOrgGuestDepsForTests(null));
 
   it("refuses an off-domain guest offered admin or owner", async () => {
-    const roles: ("admin" | "owner")[] = ["admin", "owner"];
-    for (const role of roles)
+    // Admin: the guest rule (failed_precondition). Owner: the role is never given by an add, only by
+    // an ownership transfer, so the member rule refuses first with permission_denied (ACA-2774,
+    // 22e74d2e35 memberChangeProblem).
+    const codes = { admin: "failed_precondition", owner: "permission_denied" } as const;
+    for (const role of ["admin", "owner"] as const)
       await expect(add(await person(`gst${role}`, guestDomain), role)).rejects.toMatchObject({
-        code: "failed_precondition",
+        code: codes[role],
       });
   });
 

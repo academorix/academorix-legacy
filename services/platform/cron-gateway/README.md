@@ -13,8 +13,9 @@ X-Academorix-Cron-Key: <the CronGatewayKey value of this environment>
 | Answer | When |
 | --- | --- |
 | `200 { cron, ms }` | the cron's endpoint ran |
-| `permission_denied` | no `CronGatewayKey` in this environment (Encore Cloud), or the header is missing or wrong |
-| `not_found` | the key is right but the name is no cron of the app |
+| `not_found` (`endpoint not found`) | not a self-hosted deployment (no `ACADEMORIX_SELFHOST=1`, e.g. Encore Cloud), whatever the key: the same answer as an unknown route |
+| `permission_denied` | self-hosted, but no `CronGatewayKey` in this environment, or the header is missing or wrong |
+| `not_found` (`endpoint not found`) | the key is right but the name is no cron of the app |
 | `internal` | the cron's endpoint threw (its own logs say why) |
 
 The scheduler (CRONS-PROD.md: `supercronic` on the same host) turns each cron's schedule into a crontab line and calls
@@ -34,3 +35,8 @@ pnpm academorix gen cron-dispatch --check   # fail when it is stale (box gate li
 
 `CronGatewayKey` (`src/infra/secrets.ts`), value set by a human in self-hosted environments only. Unset keeps the
 gateway closed.
+
+## Self-host marker
+
+The gateway runs a cron only when the process has `ACADEMORIX_SELFHOST=1` (exactly `1`; the self-host image sets it).
+Encore Cloud never sets it, so there the endpoint answers `not_found` for every call, even with a matching key.

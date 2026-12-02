@@ -1,6 +1,6 @@
 // Academorix file contract:
-// Purpose: unit tests of the cron gateway's gate (ACA-3137): fail closed with no configured key, constant-time key comparison, unknown names refused, one audit line per call with the cron name and outcome only.
-// Boundary: pure: a fake dispatch table, a fake audit sink and a fake clock; no Encore runtime, no secret, no real cron endpoint.
+// Purpose: unit tests of the cron gateway's gate (ACA-3137): not_found without the self-host marker (before any key check), fail closed with no configured key, constant-time key comparison, unknown names refused, one audit line per call with the cron name and outcome only.
+// Boundary: pure: a fake dispatch table, a fake audit sink and a fake clock; no Encore runtime, no secret, no environment read, no real cron endpoint.
 // Runtime: node (vitest)
 // Governing contract: services/platform/cron-gateway/AGENTS.md
 import * as crypto from "node:crypto";
@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   type CronAuditLine,
   type CronGateDeps,
+  isSelfHostMarker,
   keysMatch,
   MAX_KEY_LENGTH,
   runCronGate,
@@ -23,7 +24,10 @@ vi.mock("node:crypto", async (importOriginal) => {
 
 const KEY = "k".repeat(48);
 
-/** A gate world: two crons with spies, an audit sink that keeps its lines, a fixed clock. */
+/**
+ * A gate world: two crons with spies, an audit sink that keeps its lines, a fixed clock. Self-hosted
+ * (the ACADEMORIX_SELFHOST=1 marker) unless an override says otherwise.
+ */
 function world(configuredKey: string | undefined, overrides: Partial<CronGateDeps> = {}) {
   const lines: CronAuditLine[] = [];
   const ocrSweep = vi.fn(async () => undefined);
@@ -32,6 +36,7 @@ function world(configuredKey: string | undefined, overrides: Partial<CronGateDep
   });
   let t = 1_000;
   const deps: CronGateDeps = {
+    selfHost: true,
     configuredKey,
     table: { "ocr-sweep": ocrSweep, "broken-cron": broken },
     audit: (line) => lines.push(line),
@@ -41,7 +46,77 @@ function world(configuredKey: string | undefined, overrides: Partial<CronGateDep
   return { deps, lines, ocrSweep, broken };
 }
 
-describe("cron gateway: no configured key (Encore Cloud default)", () => {
+describe("cron gateway: the self-host marker (CTO ruling 2 Dec, option 1)", () => {
+  it("answers no_selfhost_marker (not_found) for the correct key without the marker, and never dispatches", async () => {
+    const w = world(KEY, { selfHost: false });
+    const r = await runCronGate({ name: "ocr-sweep", key: KEY }, w.deps);
+    expect(r).toEqual({ outcome: "no_selfhost_marker" });
+    expect(w.ocrSweep).not.toHaveBeenCalled();
+    expect(w.lines).toEqual([{ cron: UNCHECKED_CRON, outcome: "no_selfhost_marker" }]);
+  });
+
+  it("dispatches for the correct key with the marker", async () => {
+    const w = world(KEY, { selfHost: true });
+    const r = await runCronGate({ name: "ocr-sweep", key: KEY }, w.deps);
+    expect(r).toEqual({ outcome: "ran", cron: "ocr-sweep", ms: 25 });
+    expect(w.ocrSweep).toHaveBeenCalledTimes(1);
+    expect(w.lines).toEqual([{ cron: "ocr-sweep", outcome: "ran" }]);
+  });
+
+  it("refuses a wrong key with the marker", async () => {
+    const w = world(KEY, { selfHost: true });
+    const r = await runCronGate({ name: "ocr-sweep", key: "x".repeat(48) }, w.deps);
+    expect(r).toEqual({ outcome: "denied" });
+    expect(w.ocrSweep).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, ""])(
+    "refuses every call with the marker when the key is %j",
+    async (configured) => {
+      const w = world(configured, { selfHost: true });
+      const r = await runCronGate({ name: "ocr-sweep", key: KEY }, w.deps);
+      expect(r).toEqual({ outcome: "disabled" });
+      expect(w.ocrSweep).not.toHaveBeenCalled();
+    },
+  );
+
+  it("without the marker answers the same for every key and name, before comparing any key", async () => {
+    const spy = vi.mocked(crypto.timingSafeEqual);
+    spy.mockClear();
+    for (const configured of [KEY, undefined, ""]) {
+      const w = world(configured, { selfHost: false });
+      for (const key of [KEY, "wrong", "", undefined]) {
+        for (const name of ["ocr-sweep", "no-such-cron", "__proto__"]) {
+          expect(await runCronGate({ name, key }, w.deps)).toEqual({
+            outcome: "no_selfhost_marker",
+          });
+        }
+      }
+      expect(w.ocrSweep).not.toHaveBeenCalled();
+      expect(w.broken).not.toHaveBeenCalled();
+      expect(w.lines).toHaveLength(12);
+      for (const line of w.lines)
+        expect(line).toEqual({ cron: UNCHECKED_CRON, outcome: "no_selfhost_marker" });
+    }
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["1", true],
+    [undefined, false],
+    ["", false],
+    ["0", false],
+    ["true", false],
+    ["yes", false],
+    [" 1", false],
+    ["1 ", false],
+    ["01", false],
+  ])("isSelfHostMarker(%j) is %s: only the exact value 1 counts", (value, expected) => {
+    expect(isSelfHostMarker(value)).toBe(expected);
+  });
+});
+
+describe("cron gateway: no configured key", () => {
   it.each([undefined, ""])(
     "refuses every call when the key is %j, and never dispatches",
     async (configured) => {

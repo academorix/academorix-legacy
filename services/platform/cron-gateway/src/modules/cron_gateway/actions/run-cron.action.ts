@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `POST /internal/cron/:name` (ACA-3137): the one endpoint a self-hosted scheduler calls to run an Encore cron job by name, guarded by the X-Academorix-Cron-Key header against the CronGatewayKey secret; it makes the same internal call Encore Cloud's cron trigger makes.
+// Purpose: `POST /internal/cron/:name` (ACA-3137): the one endpoint a self-hosted scheduler calls to run an Encore cron job by name, only on a deployment marked ACADEMORIX_SELFHOST=1 and guarded by the X-Academorix-Cron-Key header against the CronGatewayKey secret; it makes the same internal call Encore Cloud's cron trigger makes.
 // Boundary: maps the gate's decision (functions/cron-gate.function.ts) onto Encore errors and the audit log line; the allow-list is the generated table; it calls the crons' endpoints only through `~encore/clients` and changes none of them.
 // Runtime: node (Encore service platform/cron-gateway)
 // Governing contract: services/platform/cron-gateway/AGENTS.md
@@ -9,7 +9,8 @@ import { info } from "encore.dev/log";
 import { readAppSecret } from "#lib/secrets";
 
 import { cronGatewayKey } from "../../../infra/secrets";
-import { runCronGate, type CronAuditLine } from "../functions/cron-gate.function";
+import { readSelfHostMarker } from "../../../infra/selfhost";
+import { isSelfHostMarker, runCronGate, type CronAuditLine } from "../functions/cron-gate.function";
 import { CRON_DISPATCH } from "../generated/cron-dispatch.registry";
 
 /** A gateway call: which cron to run, and the gateway key. */
@@ -26,6 +27,9 @@ interface RunCronResponse {
   ms: number;
 }
 
+/** The `not_found` message: the same words Encore's router answers for a path it does not know. */
+const NOT_FOUND_MESSAGE = "endpoint not found";
+
 /** The audit line of a call: one structured log line, the cron name and the outcome only. */
 function auditLine(line: CronAuditLine): void {
   info("cron gateway call", { cron: line.cron, outcome: line.outcome });
@@ -34,9 +38,10 @@ function auditLine(line: CronAuditLine): void {
 /**
  * Runs one cron job by name for a scheduler outside Encore Cloud (self-hosted production has no
  * cron trigger). Public on purpose: the self-host image routes only exposed endpoints, and every
- * cron endpoint is private. Fail closed: with no CronGatewayKey configured (Encore Cloud) every call
- * is `permission_denied`; a missing or wrong key is `permission_denied`; a name that is no cron of the
- * app is `not_found`; a cron that throws is `internal`. `sensitive`: the key header never reaches a trace.
+ * cron endpoint is private. Fail closed: without the ACADEMORIX_SELFHOST=1 marker (Encore Cloud) every
+ * call is `not_found` like an unknown route, before the key is looked at; with no CronGatewayKey
+ * configured, or a missing or wrong key, `permission_denied`; a name that is no cron of the app is
+ * `not_found`; a cron that throws is `internal`. `sensitive`: the key header never reaches a trace.
  */
 export const runCron = api(
   { expose: true, auth: false, method: "POST", path: "/internal/cron/:name", sensitive: true },
@@ -44,6 +49,7 @@ export const runCron = api(
     const result = await runCronGate(
       { name: req.name, key: req.key },
       {
+        selfHost: isSelfHostMarker(readSelfHostMarker()),
         configuredKey: readAppSecret(cronGatewayKey),
         table: CRON_DISPATCH,
         audit: auditLine,
@@ -54,8 +60,9 @@ export const runCron = api(
         return { cron: result.cron, ms: result.ms };
       case "failed":
         throw APIError.internal("the cron job failed");
+      case "no_selfhost_marker":
       case "unknown":
-        throw APIError.notFound("no such cron job");
+        throw APIError.notFound(NOT_FOUND_MESSAGE);
       case "disabled":
       case "denied":
         throw APIError.permissionDenied("cron gateway key required");

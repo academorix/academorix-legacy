@@ -65,7 +65,7 @@ import {
 } from "./plan-bounds";
 import { ShapeCard } from "./shape-card";
 import type { CalibrationPoints, EditorTool, Selection, Underlay } from "./types";
-import "../venue-plan.css";
+import "../plan/venue-plan.css";
 
 /*
  * The editor's plan: the venue flat and to scale, drawn from the same model and the same markings as the Plan

@@ -69,7 +69,7 @@ import { useStored } from "@/components/live/use-stored";
 import { LazyVenue3D } from "@/components/plan/venue-3d";
 import { VenuePlan } from "@/components/plan/venue-plan";
 import { benchPlace } from "@/components/wall/bench-place";
-import "./venue-plan.css";
+import "../plan/venue-plan.css";
 
 /*
  * The Venue bench (Venue in 3D, step 1; VENUE-3D-REQUIREMENTS 9.3): a developer tool that opens any venue of

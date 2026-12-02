@@ -13,8 +13,12 @@ import type { SectionProps } from "../types";
 import { ScrollJourney, type JourneyChapterData } from "./scroll-journey";
 import { aiFigures, fillAi } from "./tokens";
 
-/** The match video the vision case reads (a library photo of the fictional cast). */
-const MATCH_PHOTO = "/photos/img-008.webp";
+/**
+ * The match video the vision case reads: the session on the venue's pitch (`img-175`), shown as a
+ * close crop (scenes.tsx `ZOOM`). The players are far off, no face readable (ACA-3126: no realistic
+ * child face on a public page).
+ */
+const MATCH_PHOTO = "/photos/img-175.webp";
 
 /**
  * The shape each case's bars take, by the case's first scene: a sport, the Sidekick mark, a gauge,

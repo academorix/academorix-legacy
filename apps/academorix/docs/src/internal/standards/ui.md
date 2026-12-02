@@ -4030,6 +4030,12 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
   the live shots (a cast athlete wears their own character, a guardian the drawn guardian, staff their official
   photo). An athlete without a character of their own shows the sport's pictogram, never another child's face.
   Guard: `apps/academorix/landing/scripts/__tests__/child-imagery.test.mjs`.
+- **MUST** Child photo ids (ACA-3126): every library photo is classified in
+  `apps/academorix/landing/src/functions/marketing/photo-children.function.ts` (`CHILD_PHOTO_IDS` or
+  `NO_CHILD_PHOTO_IDS`) before any page uses it. No landing route, menu, content file, constant or live shot
+  names a child photo, and the photo kit (`hasPhoto`) refuses one wherever its id comes from, the CMS included.
+  A scene with children only far off and unreadable (the venue at dusk, a coach with the session behind) is not
+  a child photo. Guard: `apps/academorix/landing/scripts/__tests__/child-photo-ids.test.mjs`.
 
 ### 5g.2 Layout and responsive
 

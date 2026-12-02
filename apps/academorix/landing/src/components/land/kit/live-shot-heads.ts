@@ -9,12 +9,17 @@
  * text after it):
  *
  * - a cast athlete (Hana, Idris, Layla, Lina, Maya, Musa, Noura, Zayd) wears their own character;
- * - a guardian on an old drawn head wears the brand's drawn guardian, never a child's character;
+ * - a guardian on an old drawn head wears the brand's drawn guardian, never a child's character, and
+ *   so does every other adult a shot can only name by what they do: a relative on a pickup list, and
+ *   the payer of an invoice ("Fatima Al Zaabi · INV-2026-1163 · Card", the Stripe payout row; ACA-3126);
  * - any other name wears the character its name hashes to, so the same name is the same face in every
  *   row and every shot; a head with no name falls back to a hash of the old picture's address;
  * - a staff member with an official library photo (`STAFF_PHOTOS`) wears that photo wherever the shot
  *   names them, so a toast never shows another person's photograph. Other photographs (`/photos/...`)
  *   are adults and are never turned into a character.
+ *
+ * The pickup dialog's collector photo (`.att-photo`) was captured as an empty box with a person glyph:
+ * it shows the drawn guardian too (`collectorPhotos`), never a stock photo (ACA-2814 item 5).
  */
 
 export const CAST_HEADS = [
@@ -43,6 +48,12 @@ export const STAFF_PHOTOS: Readonly<Record<string, string>> = {
   "Leila Farouk": "/photos/img-042.webp",
   "Noor Kareem": "/photos/img-048.webp",
 };
+
+/** The words under a name that make the person an adult (their role on the list). */
+const ADULT_ROLE = /^(?:Guardian|Parent|Mother|Father|Relative)\b/i;
+
+/** A payer's line: the name, then the invoice it pays ("Fatima Al Zaabi · INV-2026-1163 · Card"). */
+const PAYER = /\bINV-\d/;
 
 /** FNV-1a: stable across builds and machines. */
 function stable(value: string): number {
@@ -84,7 +95,7 @@ export function faceFor(name: string, role: string, oldSrc: string): string {
   const given = /^[^\s,.·]+/.exec(bare(name))?.[0]?.toLowerCase() ?? "";
   const own = CAST_HEADS.find((id) => id === `char-${given}`);
   if (own) return castHead(own);
-  if (/^(?:Guardian|Parent|Mother|Father)\b/i.test(role.trim())) return GUARDIAN_HEAD;
+  if (ADULT_ROLE.test(role.trim()) || PAYER.test(name)) return GUARDIAN_HEAD;
   const seed = bare(name) || oldSrc;
   return castHead(CAST_HEADS[stable(seed) % CAST_HEADS.length]!);
 }
@@ -101,7 +112,35 @@ function texts(html: string): string[] {
     .filter(Boolean);
 }
 
-export function characterHeads(html: string): string {
+/** The collector photo slot of the pickup dialog as captured: an empty box with a person glyph. */
+const EMPTY_COLLECTOR = /<span class="att-photo"><svg\b[^>]*>[\s\S]*?<\/svg><\/span>/g;
+
+/** The picture fills the slot (inline: live-shots.css is generated from the board). */
+const COLLECTOR_PIC = "width: 100%; height: 100%; object-fit: cover; border-radius: inherit";
+
+/**
+ * The pickup dialog's collector photo, drawn: the brand's drawn guardian stands in the empty slot
+ * (the person on a pickup list is an adult), never a stock photo and never a child's character.
+ *
+ * @param html - a shot's markup
+ * @returns the markup with each empty collector slot filled
+ */
+export function collectorPhotos(html: string): string {
+  if (!html.includes("att-photo")) return html;
+  return html.replace(
+    EMPTY_COLLECTOR,
+    `<span class="att-photo"><img class="att-pic" src="${GUARDIAN_HEAD}" alt="" loading="lazy" decoding="async" style="${COLLECTOR_PIC}"></span>`,
+  );
+}
+
+/**
+ * Every face of a shot, chosen by `faceFor`, once the empty collector slots are filled.
+ *
+ * @param input - a shot's markup
+ * @returns the markup with each old drawn head (and a mismatched staff photo) replaced
+ */
+export function characterHeads(input: string): string {
+  const html = collectorPhotos(input);
   if (!html.includes("<img")) return html;
   return html.replace(IMG, (tag: string, at: number) => {
     const src = /\bsrc="([^"]*)"/.exec(tag)?.[1];

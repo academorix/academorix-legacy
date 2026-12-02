@@ -312,8 +312,8 @@ export interface HoloCardData {
   /** First name only. */
   name: string;
   /**
-   * A consented cut-out photo from the library (`img-003`); without it the card shows `avatar`,
-   * the child's own drawn character.
+   * A cut-out photo from the library. Never drawn on a public page (ACA-2814, ACA-3126): the card
+   * always shows `avatar`, the child's own drawn character.
    */
   photo?: string;
   /** The drawn character (a file under `/shots/…/avatars/`). */

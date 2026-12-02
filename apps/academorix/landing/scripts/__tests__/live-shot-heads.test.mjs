@@ -6,6 +6,7 @@ import {
   GUARDIAN_HEAD,
   STAFF_PHOTOS,
   characterHeads,
+  collectorPhotos,
 } from "../../src/components/land/kit/live-shot-heads.ts";
 
 const old = (src, extra = "", alt = "") =>
@@ -88,4 +89,48 @@ test("a staff member wears their own official photo wherever the shot names them
   assert.equal(characterHeads(right), right);
   const other = `${old("/photos/img-066.webp")}<b>Maya</b>`;
   assert.equal(characterHeads(other), other);
+});
+
+test("a relative on a pickup list and an invoice payer are adults: the drawn guardian (ACA-3126)", () => {
+  const blob = "/shots/_blob/2cce5e88d9ddaa6c1d842e649803dad8.svg";
+  assert.deepEqual(srcs(characterHeads(row(blob, "Huda Haddad", "Relative · on the list"))), [
+    GUARDIAN_HEAD,
+  ]);
+  // The Stripe payout row: the name and the invoice in one line, the amount after it.
+  assert.deepEqual(
+    srcs(characterHeads(row(blob, "Fatima Al Zaabi · INV-2026-1163 · Card", "AED 500.00"))),
+    [GUARDIAN_HEAD],
+  );
+  // A cast athlete keeps their own character even beside an invoice.
+  assert.deepEqual(srcs(characterHeads(row(blob, "Zayd Al Zaabi · INV-2026-1163", ""))), [
+    "/cast/char-zayd.webp",
+  ]);
+});
+
+test("the shipped Stripe payout row shows the drawn guardian, not a child's character", async () => {
+  const { default: shot } =
+    await import("../../src/constants/marketing/live-shots/generated/tours-run/pay-case.constant.ts");
+  const out = srcs(characterHeads(shot.html)).filter((s) => !s.startsWith("data:"));
+  assert.ok(out.includes(GUARDIAN_HEAD), "the payer wears the drawn guardian");
+  assert.deepEqual(
+    out.filter((s) => s.startsWith("/cast/")),
+    [],
+  );
+});
+
+test("the pickup dialog's empty collector photo shows the drawn guardian (ACA-2814 item 5)", async () => {
+  const glyph = `<span class="att-photo"><svg class="ic s32" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 21v-3a7 7 0 0 1 14 0v3"></path></svg></span>`;
+  const out = collectorPhotos(`<div>${glyph}<b>Huda Haddad</b></div>`);
+  assert.doesNotMatch(out, /<svg/);
+  assert.deepEqual(srcs(out), [GUARDIAN_HEAD]);
+  assert.equal(collectorPhotos("<p>no slot</p>"), "<p>no slot</p>");
+  for (const area of ["safety/pickup-desk", "roles/desk-pickup"]) {
+    const { default: shot } = await import(
+      `../../src/constants/marketing/live-shots/generated/${area}.constant.ts`
+    );
+    assert.match(shot.html, /class="att-photo"><svg/, `${area} was captured with the empty slot`);
+    const drawn = characterHeads(shot.html);
+    assert.doesNotMatch(drawn, /class="att-photo"><svg/, area);
+    assert.ok(srcs(drawn).includes(GUARDIAN_HEAD), area);
+  }
 });

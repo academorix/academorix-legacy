@@ -442,7 +442,9 @@ const BASE: NavigationDoc = {
         badge: "Module",
         body: "Draw drills on your sport's own surface, plan the session and share it to the touchline.",
         link: { label: "Explore Studio", href: "/product/coach-studio" },
-        photo: "img-004",
+        // An adult or a place, never a child: the menu is on every page (ACA-3126). A coach with
+        // the cones of a drill; the session behind is far off and unreadable.
+        photo: "img-069",
         seconds: 12,
       },
       foot: [
@@ -487,7 +489,8 @@ const BASE: NavigationDoc = {
         title: "One platform, every role",
         body: "Each person gets their own screens and sees only what their role allows.",
         link: { label: "All solutions", href: "/solutions" },
-        photo: "img-024",
+        // The front desk: one of the roles, an adult (ACA-3126).
+        photo: "img-047",
       },
     },
     {
@@ -520,7 +523,8 @@ const BASE: NavigationDoc = {
         title: "Everything we publish",
         body: "Guides, templates and every release, in plain words.",
         link: { label: "All resources", href: "/resources" },
-        photo: "img-016",
+        // Marketing with a laptop: the person who publishes, an adult (ACA-3126).
+        photo: "img-049",
       },
     },
   ],

@@ -1,6 +1,6 @@
 /**
  * Purpose: `DeskTerminalServer`, what the Stripe Terminal drivers ask our server for: a connection token, the reader
- *          location, and a card-present payment for an order (our StripeTerminalServer in services/money/commerce).
+ *          location, and a card-present payment for an order (our StripeTerminalServer in services/pay/commerce).
  * Boundary: a type only. The desk hardware home binds it to the `use*` mutation and query hooks of
  *           `@academorix/api/react` (each write with an idempotency key); the app holds no Stripe key, account or
  *           location of its own. Each call rejects when the server refuses (switch off, Terminal not offered in the

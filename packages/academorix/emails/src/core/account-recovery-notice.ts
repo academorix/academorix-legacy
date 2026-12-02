@@ -2,7 +2,7 @@ import { bilingual, type EmailLocale, type FullCopy } from "./i18n";
 
 /**
  * The words of a member's self-serve recovery notices that do NOT go by email (ACA-2768,
- * services/platform/identity member-recovery.ts): the inbox and push notice on the member's devices
+ * services/id/identity member-recovery.ts): the inbox and push notice on the member's devices
  * and the text message to their verified number. Two stages:
  *
  *   requested  someone proved the mailbox and asked to remove the second step. The notice opens

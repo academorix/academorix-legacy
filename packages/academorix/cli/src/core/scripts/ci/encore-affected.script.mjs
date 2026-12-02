@@ -2,7 +2,7 @@
 /*
  * Which Encore test files a change needs: one selection, two users.
  *
- *   - the local pre-push hook (ci/scripts/pre-push.mjs): the NEAREST tests, under a cap
+ *   - the local pre-push run (`academorix ci encore-affected`): the NEAREST tests, under a cap
  *     (planEncoreTests: changed tests, x.test.ts next to a changed x.ts, the test files importing a
  *     changed file, then the changed services' tests while they fit);
  *   - CI (backend.yml, the `changes` job of a pull request into development, staging, integrate/** or
@@ -106,7 +106,7 @@ export const SMOKE_TEST = "platform/service-kit/__tests__/errors.test.ts";
  */
 export const AUTH_HANDLER = "services/id/identity/src/modules/identity/services/auth.service.ts";
 /**
- * The services' shared code (development's services/lib): it has no encore.service.ts and sits under
+ * The services' shared code (development's services/platform/service-kit): it has no encore.service.ts and sits under
  * platform/, so its tests group as one unit of their own, never under "platform"; services import it
  * as `#lib/<file>` (services/tsconfig.json paths), which the import scan reads as that folder
  * (Window B, ACA-2958).
@@ -732,7 +732,7 @@ export function foundationReason(path, backendPackages) {
     path === "package.json" ||
     path === "pnpm-workspace.yaml" ||
     path === ".npmrc" ||
-    path === "tsconfig.base.json"
+    path === "packages/academorix/typescript-config/base.json"
   )
     return `${path} (dependencies or workspace config)`;
   if (path === ".github/workflows/backend.yml" || path.startsWith(".github/actions/"))

@@ -5,7 +5,7 @@
 - Date: 2026-11-29 (refresh). The first pass read batch-22 (`1147b89fec`), the recheck batch-22b
   (`70e4baf4b5`); this refresh reads the batch-22c head (`c5d491ff2c`) plus the client fixes on branch
   `feat/unblock-o1-ops-boards-2026-11-29`.
-- Code: `apps/operator/src` (Ops is `apps/academorix/ops`; there is no `apps/ops`). Routes in `src/app.tsx`, the
+- Code: `apps/operator/src` (Ops is `apps/academorix/ops`; there is no `apps/academorix/ops`). Routes in `src/app.tsx`, the
   rail in `src/lib/nav.ts`.
 - How it was compared: a markup comparison. The text, regions, controls, states and accessible labels drawn on
   each board against the screens' JSX, message keys (English catalogue), hooks and the navigation model. No
@@ -19,7 +19,7 @@
 The eight Ops boards are not in the repository. They are in the console design site of 18 Nov, kept outside
 the repo as a hub input (`/work/hub-inputs/design-site-sites-2026-11-18.tar.gz`, `sites/design/console/b/<Board>.html`,
 each drawing in the iframe `srcdoc`), read only for this comparison. Board names follow
-`docs/plans/console-revamp-map-2026-11-16.md` section 5 ("Ops"). The only Ops design sources inside the repo
+`cbc6fc6270:docs/plans/console-revamp-map-2026-11-16.md` section 5 ("Ops"). The only Ops design sources inside the repo
 are `apps/academorix/docs/src/internal/product/design/ai-sources/OpsSwitch{Night,Paper}{En,Ar}.dc.html`, which draw the AI provider switch, not any
 of these eight screens. So every screen below is **board needed (in the repo)**: its board has to be brought
 into the design repository before a design lane can sign it off. No board was invented here.

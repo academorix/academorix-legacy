@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the venue recorder, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the venue recorder, as it is TODAY (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: the box in a venue's equipment room that records its IP cameras for booked, consented sessions and uploads the
 #          files to the academy's private video storage (ACA-2832; DPIA addendum apps/academorix/docs/src/internal/policies/dpia-venue-recorder-addendum-2026-11-29.md).
 # Scope: workers/venue-recorder.

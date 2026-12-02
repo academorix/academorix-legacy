@@ -575,7 +575,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "security",
   ),
-  // ACA-2776: a guardian helped a minor back into their own login (services/academy/people/
+  // ACA-2776: a guardian helped a minor back into their own login (services/academorix/people/
   // own-login-help.ts): sessions ended, passkeys removed, a new sign-in invite. Ids and counts only.
   "athlete_login.helped": a(
     "Guardian helped an athlete back into their own login",

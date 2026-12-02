@@ -758,7 +758,14 @@ describe("budgets", () => {
   });
 
   it("has no video worker budget: the AWS GPU video stack was retired and never deployed", () => {
-    expect(COMPONENTS).toEqual(["ops-apps", "security", "upload-scan", "status", "ci-cache"]);
+    expect(COMPONENTS).toEqual([
+      "ops-apps",
+      "security",
+      "upload-scan",
+      "status",
+      "ci-cache",
+      "log-forwarding",
+    ]);
     expect(Object.keys(DEFAULT_COMPONENT_BUDGET_USD).sort()).toEqual([...COMPONENTS].sort());
     const names = resources(b, "AWS::Budgets::Budget").map(
       ([, bud]) => bud.Properties.Budget.BudgetName,
@@ -767,6 +774,7 @@ describe("budgets", () => {
       "academorix-account",
       "academorix-bedrock",
       "academorix-ci-cache",
+      "academorix-log-forwarding",
       "academorix-ops-apps",
       "academorix-security",
       "academorix-status",

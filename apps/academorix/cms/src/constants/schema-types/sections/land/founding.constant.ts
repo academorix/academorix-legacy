@@ -67,7 +67,7 @@ export const foundingHero = defineSection(
           required: true,
           description: 'Beside the large figure (the free months): "months free on {plan}".',
         }),
-        str("after", { required: true, description: '"Then {list} a month, no VAT charged".' }),
+        str("after", { required: true, description: '"Then {list} a month, excluding VAT".' }),
         term("offerTerm", false),
         placesLeft("placesLeft", '"{left} of {places} places left".'),
         str("placesSource", { required: true }),

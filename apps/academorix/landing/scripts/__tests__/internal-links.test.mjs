@@ -17,7 +17,9 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const C = "../../src/constants/marketing/content";
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
 const { LOCAL_LIBRARY } = await import(`${C}/library/index.ts`);
 
 const configSource = readFileSync(join(WEB, "next.config.mjs"), "utf8");

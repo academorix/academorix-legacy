@@ -125,7 +125,8 @@ export const STRINGS: Record<string, string> = {
   "Price, a month": "Цена в месяц",
   "How you get it": "Как это получить",
   "In the plan": "В тарифе",
-  "No VAT charged on Academorix prices.": "НДС на цены Academorix не начисляется.",
+  "Prices exclude VAT; VAT is added where the law requires it.":
+    "Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "Plain answers": "Ответы без обиняков",
   "Do I need to buy a domain?": "Нужно ли мне покупать домен?",
   "Yes, you bring your own. You buy it from a company of your choice, and it stays yours.":

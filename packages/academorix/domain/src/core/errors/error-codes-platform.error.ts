@@ -17,6 +17,7 @@ export const PLATFORM_ERROR_CODES = [
   // shared guards (services/platform/service-kit)
   "operator_not_in_session",
   "support_session_financial_refused",
+  "support_session_first_party_only",
   "staff_not_cleared",
   "seed_not_available",
   "seed_review_purge_only",

@@ -237,8 +237,10 @@ export function collectDisplayWords(value, allow, isTechnical) {
 export async function collectEnglish({ withMarks = false } = {}) {
   await import("../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs");
   const C = "../src/constants/marketing/content";
-  const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-  const { translate, isTechnical } = await import(`${C}/translate.ts`);
+  const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+    `${C}/local.constant.ts`
+  );
+  const { translate, isTechnical } = await import(`${C}/translate.constant.ts`);
   const empty = { strings: {}, marks: {} };
 
   const targets = [];

@@ -176,8 +176,8 @@ export const STRINGS: Record<string, string> = {
   // Prices
   Prices: "Цены",
   "Your brand, by plan": "Ваш бренд по тарифам",
-  "A month, in {{currency}}, no VAT charged. Each add-on has one price, bought once in Apps.":
-    "В месяц, в {{currency}}, НДС не взимается. У каждого дополнения одна цена, оно подключается один раз в Apps.",
+  "A month, in {{currency}}, excluding VAT. Each add-on has one price, bought once in Apps.":
+    "В месяц, в {{currency}}, без НДС. У каждого дополнения одна цена, оно подключается один раз в Apps.",
   "See every add-on": "Все дополнения",
   "Brand add-ons by plan": "Дополнения для бренда по тарифам",
   "Crest, colours and name": "Герб, цвета и название",

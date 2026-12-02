@@ -40,7 +40,7 @@ const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
 const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 const TRIAL: Cta = { label: TRIAL_LABEL, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
-const FINE = "The trial needs no card. No VAT on Academorix prices.";
+const FINE = "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.";
 
 const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 
@@ -1987,7 +1987,7 @@ const SHOP: PageDoc = {
       anchor: "pricing",
       eyebrow: "Price and first version",
       title: "An add-on, priced plainly",
-      lede: "Shop is an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.",
+      lede: "Shop is an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.",
       plans: [
         { name: starter.name, value: "Add-on", sub: SHOP_PRICE },
         { name: pro.name, value: "Add-on", sub: SHOP_PRICE },

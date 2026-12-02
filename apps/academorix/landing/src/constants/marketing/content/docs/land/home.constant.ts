@@ -1183,7 +1183,7 @@ const PRICING: HomePricingSection = {
     },
     { text: "Child safety is never counted or capped on any plan" },
     { text: "Add-ons such as your own domain or payroll live in Apps, priced once" },
-    { text: "No VAT charged on Academorix prices" },
+    { text: "Prices exclude VAT; VAT is added where the law requires it" },
   ],
 };
 
@@ -1316,7 +1316,7 @@ const SECTIONS: Section[] = [
     body: `Start a ${TRIAL_DAYS_TOKEN}-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.`,
     primary: { label: "Book a demo", href: DEMO_HREF },
     secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
-    fine: "The trial needs no card. No VAT charged on Academorix prices.",
+    fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
   },
 ];
 

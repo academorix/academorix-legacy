@@ -59,7 +59,7 @@ const DL_EN = DATA_LOCATION.en;
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
 const TRIAL: Cta = { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
-const FINE = "The trial needs no card. No VAT on Academorix prices.";
+const FINE = "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.";
 const PLATFORM = { label: "Platform overview", href: "/product" };
 const PREVIOUS = "Previous";
 const NEXT = "Next";
@@ -1817,7 +1817,7 @@ const branchWord = (plan: "starter" | "pro" | "business", n: number) =>
   `${planValue(`${plan}.branches`)} ${n === 1 ? "branch" : "branches"}`;
 const BRANCHES_OF = (plan: "pro" | "business") => planValue(`${plan}.branches`);
 const perMonth = (plan: "starter" | "pro" | "business" | "enterprise") =>
-  `${price(`plan.${plan}.month`)} a month · no VAT`;
+  `${price(`plan.${plan}.month`)} a month · excluding VAT`;
 /** The extra-branch add-on's price on Pro and on Business: price tokens. */
 const PRO_BRANCH_ADD_ON = price("addon.extra_branch.pro");
 const BUSINESS_BRANCH_ADD_ON = price("addon.extra_branch.business");
@@ -1984,7 +1984,7 @@ const BRANCHES: PageDoc = {
         },
       ],
       footnote:
-        "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices carry no VAT.",
+        "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices exclude VAT.",
     },
     {
       _type: "moduleOverview",

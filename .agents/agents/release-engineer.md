@@ -57,7 +57,7 @@ Tier: standard. The model and effort come from the tier map, never from this fil
 ## Academorix
 
 1. **Files**: `runway.yaml` beside each deployable unit and a root `runway.yaml` listing the products (branch `feat/deploy-units-2026-11-16`: the schema takes an optional `product` key, rule P1; the backend is one unit, the Encore app with every service, so a product key labels only the apps and the worker: desktop, oversight, sites, video-analysis).
-2. **Writer**: `node tools/scripts/product-keys.mjs --root <tree> --apply` writes the keys and refuses until that schema is on the base.
+2. **Writer**: `pnpm academorix gen product-keys --root <tree> --apply` writes the keys and refuses until that schema is on the base.
 3. **Workflows** that do the work today: `backend.yml` (dev, staging, prod; rollout API), `frontends.yml`, `release.yml`, `infra-platform.yml` (`video-worker.yml` is tests only since the AWS GPU stack was retired on 27 Nov 2026; Vision runs on GCP); production approval is `approve-production.yml` on the "Approve production" issue: agents never comment `/approve` or `/deny`.
 4. **Data residency**: environments are in the UAE; staging may sit in the Irish account only as the owner's record says.
 5. **Files**: the tier map is `.agents/models.yaml`; the procedures are the files under `.agents/rules/`.

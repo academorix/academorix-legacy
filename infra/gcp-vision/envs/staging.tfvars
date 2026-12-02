@@ -32,7 +32,7 @@ enable_gpu_us_fallback = false
 # Stage 2: the two worker images, pinned by DIGEST (a tag is refused by validation and by `ci.sh ready`).
 # Empty until the image job (infra-gcp-vision.yml, "Run workflow" on main with `images` ticked; runbook
 # section 5) has built and pushed them once stage 1 has made the registries; it opens the pull request
-# that sets these two lines and nothing else (ci/scripts/vision-image-pin.mjs). That same pull request
+# that sets these two lines and nothing else (packages/academorix/cli/src/core/scripts/ci/vision-image-pin.script.mjs). That same pull request
 # then sets enable_worker_job = true; enable_gpu_job stays false until the Doha face-blur pass is in
 # (owner / CTO ruling, 28 Nov: nothing leaves for the GPU unblurred):
 #   worker_image     = "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker@sha256:<64 hex>"
@@ -45,7 +45,7 @@ gpu_worker_image = ""
 callback_url = "https://staging.api.academorix.com/video/worker/callback"
 
 # The detector weights: the generic RF-DETR Small COCO checkpoint (Apache-2.0), in the Doha models bucket.
-# The SHA-256 is the one in the worker's weights register (workers/video-analysis/worker/detectors/weights.py,
+# The SHA-256 is the one in the worker's weights register (workers/vision/video-analysis/src/worker/detectors/weights.py,
 # record rfdetr-small-coco, ADR 0073); the worker hashes the fetched file and stops before any video on a
 # mismatch. The owner uploads the file (runbook section 6).
 detector_weights = "rfdetr-small-coco"

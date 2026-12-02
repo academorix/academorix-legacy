@@ -1,6 +1,6 @@
 /*
- * Re-renders the sample documents the demo seed uploads (services/lib/seed/demo-pdf.ts) into
- * services/lib/seed/assets/documents/, for anyone who wants to see them without running the
+ * Re-renders the sample documents the demo seed uploads (services/platform/service-kit/seed/demo-pdf.ts) into
+ * services/platform/service-kit/seed/assets/documents/, for anyone who wants to see them without running the
  * seed. The seed renders its own copy per athlete at run time; these are made out to one
  * fictional athlete. `pnpm --filter @academorix/backend seed:documents`.
  */
@@ -8,10 +8,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { demoDocumentFileName, renderDemoDocumentPdf } from "../lib/seed/demo-pdf.ts";
+import {
+  demoDocumentFileName,
+  renderDemoDocumentPdf,
+} from "../platform/service-kit/seed/demo-pdf.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = resolve(here, "../lib/seed/assets/documents");
+const out = resolve(here, "../platform/service-kit/seed/assets/documents");
 mkdirSync(out, { recursive: true });
 
 const athlete = { athleteName: "Adam Al Mansoori", dateOfBirth: "2017-04-14", gender: "male" };

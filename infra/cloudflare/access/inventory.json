@@ -1,5 +1,5 @@
 {
-  "$comment": "ACA-2952 f5: every internal (and near-internal) host of the Academorix and Figentra Cloudflare accounts, what guards it today and the application that covers it in code. today: access = behind Access (made by hand), access-unverified = said to be, not provable from this repository, none = NOT behind Access, runbook = an application the CTO makes by hand per a runbook, machine = a machine endpoint (bypass or its own token), public = public by design, not-served, retired, unknown. Read by access.mjs and ci/scripts/infra-cloudflare-access.test.mjs.",
+  "$comment": "ACA-2952 f5: every internal (and near-internal) host of the Academorix and Figentra Cloudflare accounts, what guards it today and the application that covers it in code. today: access = behind Access (made by hand), access-unverified = said to be, not provable from this repository, none = NOT behind Access, runbook = an application the CTO makes by hand per a runbook, machine = a machine endpoint (bypass or its own token), public = public by design, not-served, retired, unknown. Read by access.mjs and packages/academorix/cli/__tests__/ci/infra-cloudflare-access.test.mjs.",
   "hosts": [
     {
       "host": "ops.academorix.com",
@@ -7,7 +7,7 @@
       "today": "access",
       "scope": "academorix-production",
       "app": "ops",
-      "note": "Made by hand on 26 Nov (\"Academorix Ops (production)\", 8h). The Ops Worker also checks the token itself (apps/operator/worker/access.ts)."
+      "note": "Made by hand on 26 Nov (\"Academorix Ops (production)\", 8h). The Ops Worker also checks the token itself (apps/academorix/ops/src/worker/access.ts)."
     },
     {
       "host": "staging.ops.academorix.com",
@@ -31,7 +31,7 @@
       "today": "access",
       "scope": "academorix-staging",
       "app": "console-dev-routes",
-      "note": "Made by hand on 27 Nov; its AUD is pinned in services/lib/env-config.ts (expected_audiences). The rest of the staging console is public staging."
+      "note": "Made by hand on 27 Nov; its AUD is pinned in services/platform/service-kit/env-config.ts (expected_audiences). The rest of the staging console is public staging."
     },
     {
       "host": "360.academorix.online",
@@ -155,7 +155,7 @@
     },
     {
       "host": "routecheck.academorix.online",
-      "tool": "Sites route probe (tools/scripts/lib/sites-routes.mjs)",
+      "tool": "Sites route probe (packages/academorix/cli/src/core/deploy/functions/sites-routes.function.mjs)",
       "today": "machine",
       "scope": "academorix-staging",
       "app": "online-zone-machine",
@@ -175,7 +175,7 @@
       "today": "runbook",
       "scope": "figentra",
       "app": "errors",
-      "note": "docs/runbooks/figentra-ops-cloudflare-access.md: the CTO makes it by hand before the first DSN points at the host; the ingest paths are a Bypass (errors-ingest)."
+      "note": "apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md: the CTO makes it by hand before the first DSN points at the host; the ingest paths are a Bypass (errors-ingest)."
     },
     {
       "host": "desk.figentra.com",
@@ -207,7 +207,7 @@
       "today": "public",
       "scope": null,
       "app": null,
-      "note": "Public by design: shared by link, noindex, no personal data (apps/pitch/README.md)."
+      "note": "Public by design: shared by link, noindex, no personal data (apps/academorix/pitch/README.md)."
     },
     {
       "host": "investors.academorix.com",
@@ -223,7 +223,7 @@
       "today": "machine",
       "scope": null,
       "app": null,
-      "note": "Machine endpoint with its own token (docs/runbooks/infra-platform.md); Access would need a service token in CI (finding)."
+      "note": "Machine endpoint with its own token (apps/academorix/docs/src/internal/runbooks/infra-platform.md); Access would need a service token in CI (finding)."
     },
     {
       "host": "support.academorix.com, crm.academorix.com, errors.academorix.com",

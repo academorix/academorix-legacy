@@ -1,0 +1,30 @@
+# Sign out from ANY persona tab set and land on the sign-in form. Spec 050, criterion 6.4.
+# Coach and athlete: tab "Me" (mobile.tab.me). Family: tab "Family". Both render
+# src/components/shared/me-screen.tsx, whose `me.signOut` row opens the "Sign out?" alert.
+# Tabs have no testID (NativeTabs.Trigger takes none), so they stay addressed by label.
+appId: app.academorix.mobile
+---
+- runFlow:
+    when:
+      visible: "Me"
+    commands:
+      - tapOn: "Me"
+- runFlow:
+    when:
+      notVisible: "Me"
+    commands:
+      - tapOn: "Family"
+- scrollUntilVisible:
+    element:
+      id: "me.signOut"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "me.signOut"
+- tapOn:
+    text: "Sign out"
+    index: 1 # the destructive action in the native "Sign out?" alert (no testID on an Alert)
+- extendedWaitUntil:
+    visible:
+      id: "signIn.email"
+    timeout: 20000

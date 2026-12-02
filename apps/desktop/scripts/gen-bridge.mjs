@@ -20,7 +20,7 @@ export const OUTPUTS = {
   preload: "src/bridges/generated/preload.cts",
   allowList: "src/bridges/generated/allow-list.constant.ts",
   dispatch: "src/bridges/generated/dispatch.function.ts",
-  consoleClient: "../console/src/lib/desktop-bridge.generated.ts",
+  consoleClient: "../academorix/console/src/functions/desktop-bridge.generated.ts",
 };
 
 const KEY_SHAPE = /^[a-z]+(?:\.[a-z_]+)+$/;

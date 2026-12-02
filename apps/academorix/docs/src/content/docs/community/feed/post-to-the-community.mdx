@@ -1,0 +1,55 @@
+---
+title: Post to the community
+description: Share a post or a story with a team, a branch or the whole academy, and tag only athletes with consent.
+product: community
+section: feed
+status: community
+appliesTo: [console, app]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/dashboard/community/composer.tsx"
+  - "apps/academorix/mobile/src/app/community/compose.tsx"
+  - "packages/academorix/iam/src/core/permissions/roles.ts"
+permission: community.post
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach", "admin"]} />
+
+A post stays inside your academy. You choose which team, branch or the academy can see it.
+Your academy may use other words.
+
+## Write a post
+
+1. Choose **New post**.
+2. Under **What to share**, choose **Post** or **Story**.
+3. Choose **Who can see it**. You can only pick the places you may post to.
+4. Write the **Post text** and add **Photos** if you like. They are checked before anyone can see them.
+5. Under **Athletes in the photos**, tick each athlete shown, or choose **No athletes are shown**.
+6. Choose **Post**, or **Share story**.
+
+A story is one photo and disappears after 24 hours. To stop comments on a post, choose
+**Turn off comments**.
+
+## Photos and consent
+
+Only athletes with photo consent on file can be tagged. An athlete without it says **No photo consent**
+and can't be ticked. An athlete in a video needs a video "yes" from a guardian in the Consent Centre.
+If you add photos and tag nobody, you must confirm that no athletes are shown.
+
+## If your post waits
+
+Some members' posts wait for a moderator. The post then says
+**Sent. It will appear once a moderator approves it.**
+
+## Who can post
+
+Owners, admins and branch managers post anywhere in their reach. Coaches post to their own teams. Other
+members read, react and comment.
+
+## Related
+
+- [Report a post or block a member](/community/feed/report-or-block)
+- [Share a post to your social channels](/community/feed/share-to-social)

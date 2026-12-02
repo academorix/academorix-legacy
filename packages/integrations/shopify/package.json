@@ -1,0 +1,7 @@
+{
+  "name": "@academorix/shopify-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Academorix for Shopify: the embedded app Worker (academorix-app/) and the theme app extension (academorix-widgets/), each with its own package.json.",
+  "type": "module"
+}

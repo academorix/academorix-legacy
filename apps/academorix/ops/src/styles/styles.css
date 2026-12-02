@@ -1,0 +1,117 @@
+/* Ops console styles — the console's stack: brand tokens + the shared theme + HeroUI + Pro (apps/academorix/docs/src/internal/standards/ui.md). */
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@heroui-pro/react/css";
+@import "@academorix/brand/tokens.css";
+@import "@academorix/brand/ai.css";
+@import "@academorix/brand/illustrations.css";
+@import "@academorix/theming/theme.css";
+/* Corner roles, the one field look, fonts, density and the component layer (packages/figentra/theming, R1-01, R1-38). */
+@import "@academorix/theming/roles.css";
+/* The C look (rules C1 to C10): after roles.css, so it wins by order. */
+@import "@academorix/theming/controls.css";
+@import "@academorix/theming/controls-rows.css";
+/* The surface ladder by default: Card and Table on the surface, one edge, no shadow
+   (apps/academorix/docs/src/internal/standards/ui.md "Surfaces"). After the C look, so the ladder wins by order. */
+@import "@academorix/theming/surfaces.css";
+/* PersonAvatar (apps/academorix/docs/src/internal/standards/ui.md "J PersonAvatar"): a person is their photo or cast character, never
+   initials. Its own file, without the rest of the shared parts (the landing takes those). */
+@import "@academorix/ui/person-avatar.css";
+/* The feedback family (apps/academorix/docs/src/internal/standards/ui.md "Feedback"): toasts and notices take ONE look shared with the
+   console, Oversight and the website. Last, after HeroUI and the theming layer, so it wins by order; Ops
+   defines no toast style of its own. */
+@import "@academorix/ui/feedback.css";
+
+@source "../../node_modules/@heroui-pro/react/dist";
+/* @academorix/web-ui: the parts both apps draw (the lockup, the lock screen). */
+@source "../../../../packages/platform/web-ui/src";
+
+@custom-variant dark (&:is(.dark *));
+
+/* The other scripts of LANGUAGES-15.md (ur, fa, hi, bn, ml, zh) take their own faces from
+   @academorix/theming/roles.css, after the academy fonts; their font files are imported in main.tsx. */
+
+/* The screens' `font-heading` titles use the display face (the families themselves are declared once,
+   in @academorix/theming/roles.css: fonts, the product mark, cursors, density). */
+@theme inline {
+  --font-heading: var(--font-display);
+}
+
+/*
+ * The brand's type roles as utilities, the same set and values as the console's (apps/academorix/docs/src/internal/standards/ui.md):
+ * screens write `type-*`, never a raw `text-sm` or `text-[13px]`. Weight, colour and tracking are
+ * added by their own utilities after the role. The caption role names the brand's Geist; Ops does
+ * not ship it, so the caption takes the app's own sans stack (Barlow, Tajawal in Arabic).
+ */
+@utility type-display-xl {
+  font: var(--display-xl);
+  letter-spacing: var(--display-xl-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-display {
+  font: var(--display);
+  letter-spacing: var(--display-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-title {
+  font: var(--title);
+  letter-spacing: var(--title-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-h1 {
+  font: var(--h1);
+  letter-spacing: var(--h1-letter-spacing);
+}
+@utility type-h2 {
+  font: var(--h2);
+  letter-spacing: var(--h2-letter-spacing);
+}
+@utility type-h3 {
+  font: var(--h3);
+  letter-spacing: var(--h3-letter-spacing);
+}
+@utility type-body-lg {
+  font: var(--body-lg);
+}
+@utility type-body {
+  font: var(--body);
+}
+@utility type-small {
+  font: var(--small);
+}
+@utility type-data {
+  font: var(--data);
+  font-variant-numeric: tabular-nums;
+}
+@utility type-label {
+  font: var(--label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-caption {
+  font: var(--caption);
+  font-family: var(--font-sans);
+}
+
+/* Every link shows the theme's focus ring to keyboard users (apps/academorix/docs/src/internal/standards/ui.md, states). Base layer, so a
+   component's own focus style (utilities) still wins. */
+@layer base {
+  a:where(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}

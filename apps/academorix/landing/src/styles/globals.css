@@ -1,0 +1,428 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@heroui-pro/react/css";
+/* Academorix Brand System v1 — HeroUI roles + brand scales, light (:root) and dark (.dark). */
+@import "@academorix/brand/tokens.css";
+/* THE semantic theme (light + dark), shared 1:1 with the console and the mobile app. Generated
+   from packages/figentra/theming/src/core/semantic.ts — filled fields with one 1 px edge, radius, every role. */
+@import "@academorix/theming/theme.css";
+/* The one control look (4 px controls, 6 px surfaces, one 1 px field edge): roles on top of the theme, as in the console. */
+@import "@academorix/theming/roles.css";
+/* The C look (owner, 17 Nov: the ledge on the main action, lit-and-flat choices, one press motion), as in the console. */
+@import "@academorix/theming/controls.css";
+@import "@academorix/theming/controls-rows.css";
+/* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
+@import "@academorix/brand/patterns.css";
+/* Illustration tokens (--illustration-*): apps/academorix/docs/src/internal/standards/ui.md, "Illustrations". */
+@import "@academorix/brand/illustrations.css";
+/* The Academorix AI ink, edge and thinking motion (the website help chat). */
+@import "@academorix/brand/ai.css";
+/* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
+@import "./fonts.css";
+/* The marketing layer: type scale, section rhythm and the parts of a public page (ld-*). */
+@import "./land.css";
+/* The top stack's adaptive glass: one recipe per tone of the section under it (ui.md, "The landing's top stack"). */
+@import "./land/glass.css";
+/* One file per area of the redesign, for what utilities and land.css do not cover. */
+@import "./land/home.css";
+@import "./land/player-card.css";
+@import "./land/integrations.css";
+@import "./land/oversight.css";
+@import "./land/modules.css";
+/* PersonAvatar (apps/academorix/docs/src/internal/standards/ui.md "J PersonAvatar"): a person is their cast character, never initials. */
+@import "@academorix/ui/person-avatar.css";
+@import "./land/kanban.css";
+@import "./land/pricing.css";
+@import "./land/founding.css";
+@import "./land/platform.css";
+@import "./land/tours-run.css";
+@import "./land/tours-grow.css";
+@import "./land/coach-studio.css";
+@import "./land/roles.css";
+@import "./land/orgs.css";
+@import "./land/sports.css";
+@import "./land/safety.css";
+@import "./land/trust.css";
+/* How academies are verified: the verification mark and the page (components/land/sections/verification). */
+@import "./land/verification.css";
+@import "./land/ai.css";
+/* The Academorix AI sidekick on the home page (ACA-2386): its shell and its four role demos. */
+@import "./land/ai-sidekick-shell.css";
+@import "./land/ai-sidekick-owner.css";
+@import "./land/ai-sidekick-coach.css";
+@import "./land/ai-sidekick-family.css";
+@import "./land/ai-sidekick-vision.css";
+@import "./land/white-label.css";
+@import "./land/company.css";
+@import "./land/demo.css";
+@import "./land/apps.css";
+/* The Apps store at apps.academorix.com (ACA-2603): app tiles, store cards, spotlights, partners. */
+@import "./land/apps-store.css";
+@import "./land/library.css";
+/* The template previews on their trays: unlayered, over the live shot's own rules (ACA-2343). */
+@import "./land/library-templates.css";
+@import "./land/flows.css";
+@import "./land/certificate-check.css";
+/* The website's search page (`/search`, ACA-2482). */
+@import "./land/site-search.css";
+/* The states: error pages, cookie banner, preview bar, announcement entrance (components/land/states). */
+@import "./land/states.css";
+/* The end of a product page: one row of related cards. */
+@import "./land/related.css";
+/* The sixteen add-on pages (/pricing/add-ons/<slug>): shared parts and one block per page. */
+@import "./land/addons.css";
+@import "./land/addons-showcase-studio.css";
+/* Own domain, White label, Own email sender, Own WhatsApp number: their own parts. */
+@import "./land/addons-brand.css";
+@import "./land/addons-sms-sender.css";
+/* Developer API, Live streaming, Ads connector, Background check: their own parts. */
+@import "./land/addons-developer-tools.css";
+/* Right to left and Arabic: the marker never cut, upright display type (PAGE-TYPES 22, 25). */
+@import "./land/rtl.css";
+/* Type per script for the fifteen languages: stacks, upright display, taller lines (hi bn ml ur fa zh-Hans). */
+@import "./land/scripts.css";
+/* The motion primitives and sideways rows (src/components/land/kit/motion.tsx, rail.tsx). */
+@import "./land/motion.css";
+/* The progress line in a tab of an auto-advancing carousel or rail (src/components/land/util/tab-progress.tsx). */
+@import "./land/tab-progress.css";
+/* The theme switch: its chosen state (ui 5g.10). */
+@import "./land/theme-switch.css";
+/* The generic entrance of frames, cards and numbers: counts, bars, charts, rows (kit/enter-client.ts). */
+@import "./land/enter.css";
+@import "./land/live-frame.css";
+@import "./land/help-chat.css";
+/* Chips, buttons, arrow and external links, frame chrome (components/land/kit, PAGE-TYPES 21 and 22). */
+@import "./land/kit-rules.css";
+/* States, second group: forms, resource states (boards LandFormStates, LandResourceStates). */
+@import "./land/states-forms.css";
+/* The ONE selected and hover look of every landing menu, sub-nav, sidebar and selectable list (ACA-2286). */
+@import "./land/selection.css";
+/* A drawing scaled to its box, measured (src/components/land/kit/fit-scale.tsx): live shots, role
+   pictures, the trust scene, the video analysis pitch; Safari miscomputes the CSS trig form. */
+@import "./land/fit.css";
+/* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
+@import "./land/live-shots.css";
+/* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */
+@import "./land/live-shots-box.css";
+/* Hand-written, after the generated sheets: every product picture sits on the page's ground (ACA-2304). */
+@import "./land/frame-grounds.css";
+/* Phones (375 to 430 px): the landing's phone layouts, one file per area (ACA-2291). Loaded last
+   and unlayered so a phone rule wins over the desktop rule it replaces; every rule sits inside a
+   max-width 767px query. */
+@import "./land/phone/index.css";
+
+/* The kit's rules for what is inside a frame: surface ladder, feedback recipe, one frame scale. */
+@import "./land/frame-content.css";
+/* One edge per product picture: a frame's screen root never draws a second edge (owner, 26 Nov). */
+@import "./land/frame-edge.css";
+/* The Staff page's frames: one ring, no grey slab, a one-surface story card (board Section A; ACA-2595). */
+@import "./land/staff-frames.css";
+/* The top navigation: the floating sub-nav pill, the one-bar header's action, the mega-menu tiles
+   (ACA-2939). After selection.css: its state rules refine the one hover and selected look there. */
+@import "./land/top-nav.css";
+
+@source "../../node_modules/@heroui-pro/react/dist";
+/* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic
+   detection skips it behind node_modules). */
+@source "../../../../packages/figentra/analytics/src/core/web";
+/* @academorix/i18n/web — the shared language switcher (header, phone menu, footer). */
+@source "../../../../packages/figentra/i18n/src/core/web";
+/* Build output (dev, e2e, OpenNext) is minified JS whose mangled names Tailwind
+   would otherwise read as arbitrary-value classes and emit invalid CSS. */
+@source not "../.next";
+@source not "../.next-e2e";
+@source not "../.open-next";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * src/styles/fonts.css declares the brand families (--font-barlow …); point the brand's font
+ * variables at them. Everything else (colours, radius, motion, elevation) comes from
+ * the brand tokens unchanged.
+ */
+:root {
+  /* Roboto / Roboto Condensed (Cyrillic subset only): the Cyrillic fallback; Latin stays Barlow. */
+  --font-sans: var(--font-barlow), var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-barlow-condensed), var(--font-roboto-condensed), var(--font-barlow),
+    var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: var(--font-geist), var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", "Menlo", monospace;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-endorse: var(--font-endorse);
+  --font-mono: var(--font-mono);
+
+  --color-volt: var(--volt);
+  --color-volt-100: var(--volt-100);
+  --color-volt-300: var(--volt-300);
+  --color-volt-700: var(--volt-700);
+  --color-volt-900: var(--volt-900);
+  --color-grass-volt: var(--grass-volt);
+  --color-amber: var(--amber);
+  --color-amber-100: var(--amber-100);
+  --color-amber-900: var(--amber-900);
+  --color-signal: var(--signal);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-night: var(--night);
+  --color-chalk: var(--chalk);
+  --color-graphite: var(--graphite);
+  --color-mark: var(--mark);
+
+  --color-programme-team: var(--programme-team);
+  --color-programme-aquatic: var(--programme-aquatic);
+  --color-programme-individual: var(--programme-individual);
+  --color-programme-academic: var(--programme-academic);
+  --color-programme-combat: var(--programme-combat);
+  --color-programme-youth: var(--programme-youth);
+  --color-programme-elite: var(--programme-elite);
+  --color-programme-community: var(--programme-community);
+
+  --ease-burst: var(--ease-burst);
+  --ease-press: var(--ease-press);
+}
+
+body {
+  font: var(--body);
+  font-family: var(--font-sans);
+}
+
+/* Brand type roles as utilities: display/title in Barlow Condensed, UI in Barlow. */
+@utility type-display-xl {
+  font: var(--display-xl);
+  letter-spacing: var(--display-xl-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-display {
+  font: var(--display);
+  letter-spacing: var(--display-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-title {
+  font: var(--title);
+  letter-spacing: var(--title-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-h1 {
+  font: var(--h1);
+  letter-spacing: var(--h1-letter-spacing);
+}
+@utility type-h2 {
+  font: var(--h2);
+  letter-spacing: var(--h2-letter-spacing);
+}
+@utility type-h3 {
+  font: var(--h3);
+  letter-spacing: var(--h3-letter-spacing);
+}
+@utility type-body-lg {
+  font: var(--body-lg);
+}
+@utility type-body {
+  font: var(--body);
+}
+@utility type-small {
+  font: var(--small);
+}
+@utility type-data {
+  font: var(--data);
+  font-variant-numeric: tabular-nums;
+}
+@utility type-label {
+  font: var(--label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-caption {
+  font: var(--caption);
+}
+
+/*
+ * Arabic (`/ar`, `<html lang="ar" dir="rtl">`): the brand's Arabic families — Tajawal for text,
+ * Changa for display, IBM Plex Sans Arabic for endorse — with the Latin faces behind them for
+ * brand names and numerals. Arabic display is never uppercased or italicised (no case, and a
+ * slanted Arabic face is a synthesised oblique).
+ */
+:root:lang(ar) {
+  --font-sans: var(--font-tajawal), var(--font-barlow), system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-display:
+    var(--font-changa), var(--font-tajawal), var(--font-barlow-condensed), system-ui, sans-serif;
+  --font-endorse:
+    var(--font-plex-arabic), var(--font-geist), system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-arabic: var(--font-tajawal), system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-arabic-display: var(--font-changa), var(--font-tajawal), system-ui, sans-serif;
+  --font-endorse-arabic: var(--font-plex-arabic), system-ui, sans-serif;
+}
+:lang(ar) .type-display-xl,
+:lang(ar) .type-display,
+:lang(ar) .type-title {
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+/* The Academorix Engine illustration: dashes flowing along the data arrows. Static when the
+   reader prefers reduced motion. */
+@keyframes engine-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+.engine-flow {
+  animation: engine-flow 1.1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .engine-flow {
+    animation: none;
+  }
+}
+
+/*
+ * Bidi (apps/academorix/docs/src/internal/standards/console-conventions.md → RTL rules). Content that is inherently left-to-right keeps its own order
+ * inside Arabic: keyboard shortcuts (⌘K, not K⌘), phone numbers (digit groups would otherwise
+ * run right-to-left), emails and URLs — in inputs and in links. `unicode-bidi: isolate` keeps
+ * each one from reordering the Arabic sentence around it. Labels, placeholders' fields and
+ * everything else stay in the page direction.
+ */
+@layer base {
+  kbd,
+  .kbd,
+  [data-slot="kbd"],
+  a[href^="tel:"],
+  a[href^="mailto:"],
+  .bidi-ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  input:is([type="email"], [type="tel"], [type="url"]) {
+    direction: ltr;
+  }
+  :root[dir="rtl"] input:is([type="email"], [type="tel"], [type="url"]) {
+    /* rtl-physical: an LTR value in an RTL form lines up with the form's start edge (right) */
+    text-align: right;
+  }
+  bdi,
+  .bidi-isolate {
+    unicode-bidi: isolate;
+  }
+}
+
+/*
+ * A user-entered name (academy, workspace, scope) that may be Latin inside Arabic or the
+ * reverse carries dir="auto" + .bidi-name: it truncates at its own end ("Elite Sports Ac…",
+ * not "…ports Academy") while still lining up with the page's start edge.
+ */
+:root[dir="rtl"] .bidi-name {
+  /* rtl-physical: dir="auto" resolves a Latin name to LTR; keep it on the RTL start edge */
+  text-align: right;
+}
+
+/*
+ * An inline suffix/prefix span with a logical margin ("Reem Aziz <span class=ms-2>Owner</span>",
+ * "Active <span class=ms-1>3</span>"): without isolation a Latin name and a Latin suffix merge
+ * into one LTR run inside the Arabic line, and the margin lands on the far side ("Reem
+ * AzizOwner "). Isolated, the suffix follows the page direction and the gap stays between.
+ */
+@layer base {
+  :root[dir="rtl"]
+    span:is([class^="ms-"], [class*=" ms-"], [class^="me-"], [class*=" me-"]):not([dir]) {
+    unicode-bidi: isolate;
+  }
+}
+
+/*
+ * Product mockups (`role="img"` drawings of the console and the app) carry English demo data.
+ * In Arabic their layout mirrors with the page, and each line of text takes its own direction,
+ * so "6 sessions running" doesn't render as "sessions running 6".
+ */
+@layer base {
+  :root[dir="rtl"] [role="img"] :is(p, span, li, dt, dd, h3, h4, h5, strong, small) {
+    unicode-bidi: plaintext;
+  }
+}
+
+/* The one keyboard focus ring (C-25.04). Every focusable element shows a 2px ring in `--focus`
+   (5.7:1 on the light ground, 16:1 on Night, ink on a lime band: all above the 3:1 of WCAG 2.2
+   focus appearance) when the browser says the focus came from the keyboard (`:focus-visible`,
+   never a mouse click). It sits in the base layer at zero specificity (`:where`), so every
+   deliberate state (the kit buttons, HeroUI components, a `.xx:focus-visible` rule, a `focus-visible:`
+   utility) still wins; it only fills the gaps. The offset is 2px and the ring is drawn outside
+   the box, so a parent with `overflow: hidden` is the one thing that can clip it: such a card
+   takes the second rule, which draws the ring on the card itself, inside its edge. */
+@layer base {
+  :where(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* A card with a link (or a stretched link) inside and a clipping edge: the ring goes on the
+     card, inset, while the link inside keeps its own. Opt in with `data-card-focus` on the card. */
+  :where([data-card-focus]):has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
+
+/* Cursors (apps/academorix/docs/src/internal/standards/ui.md §4), as in the console's styles.css. HeroUI v3 and Pro set their
+   own on every component (and a disabled HeroUI control takes no pointer events, so it never
+   shows the hand). Tailwind v4's preflight leaves a plain <button>, <summary> or role-only control
+   on the arrow: this fills that gap at zero specificity, so a component's own rule and any utility
+   class still win. */
+@layer base {
+  :where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="row"][data-hovered],
+    [role="row"][data-href],
+    label:has(input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"],
+      [type="color"],
+      [type="range"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"]
+    )
+  ) {
+    cursor: pointer;
+  }
+  :where(
+    button,
+    summary,
+    select,
+    input,
+    textarea,
+    a[href],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="row"]
+  ):where(:disabled, [aria-disabled="true"], [data-disabled="true"]),
+  :where(label:has(input:disabled)) {
+    cursor: not-allowed;
+  }
+}

@@ -1,0 +1,197 @@
+// Cloudflare Workers config for the landing site via OpenNext.
+// Build: `pnpm --filter @academorix/landing build:cf`. Local Workers preview: `preview:cf`.
+// Deploys run from CI (frontends.yml through packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh): staging on push
+// to main (`--env staging`), dev on a green push to integrate/launch (`--env dev`), production
+// behind the `production` GitHub environment (a human approves); previews.yml per pull request.
+// NEXT_PUBLIC_* values are inlined at build time, so each environment needs its own build.
+// Runtime values (Sanity read token, revalidate secret) are Worker secrets a human sets with
+// `wrangler secret put <NAME>`; never put a value in this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "academorix-web",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-28",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // esbuild keep_names wraps functions in __name(); functions Next stringifies into inline
+  // <script> tags (theme / consent bootstraps) then throw "__name is not defined" in the browser.
+  "keep_names": false,
+  // wrangler 4 uploads the Worker's source maps unless told not to. The landing's reached 61.6 MiB
+  // and Cloudflare refuses more than 60 MiB (error 10021, train/staging-now-4, 27 Nov), so none are
+  // uploaded: Workers Logs show minified stack traces. Inherited by every env below.
+  // packages/academorix/cli/src/core/scripts/deploy/check-worker-size.script.mjs fails any Worker whose uploaded maps would pass 55 MiB.
+  "upload_source_maps": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    {
+      // Self-reference binding, required by OpenNext; must match "name".
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "academorix-web",
+    },
+  ],
+  "images": {
+    "binding": "IMAGES",
+  },
+  // Page cache (OpenNext): prerendered + ISR pages in KV, revalidateTag timestamps in D1, so a
+  // visit serves a cached page instead of rendering (Workers CPU). Populated on deploy
+  // (opennextjs-cloudflare deploy); Sanity publishes refresh pages through /api/revalidate.
+  "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "aea14efc433e477fad1a4a5ba1622eae" }],
+  "d1_databases": [
+    {
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_name": "academorix-web-tags",
+      "database_id": "13e32cb9-03b6-4ac8-b3d6-729d4da4f613",
+    },
+  ],
+  // L.6: the landing forms' edge rate limit (src/functions/forms/rate-limit.function.ts), keyed on hashed network /
+  // email per form; the in-memory window in the same file sets the exact Retry-After.
+  "ratelimits": [
+    {
+      "name": "FORMS_RATE_LIMITER",
+      "namespace_id": "2001",
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
+  // ACA-2952 R2 (CTO 1 Dec): Workers Logs keep this Worker's own log lines, but no invocation log:
+  // that per-request record holds the full request URL, which an older credential link or a
+  // capability address (/pay, /s, /c, /~preview) carries. packages/academorix/cli/__tests__/ci/workers-invocation-logs.test.mjs
+  // pins it. Old records age out; nothing is deleted.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // academorix.com is attached to this Worker (owner, 2026-09-30); declared here so a deploy
+  // keeps it rather than detaching a dashboard-only domain.
+  // www.academorix.com is attached too; the app redirects it to the apex (next.config.mjs).
+  // ACA-2603: the Apps store (apps.academorix.com) is a route group of this Worker
+  // (lib/apps-store/hosts.mjs); as a Custom Domain, Cloudflare makes its DNS record and certificate
+  // on deploy, and the deploy's host-route step adds its exclusion from the console's catch-all.
+  "routes": [
+    { "pattern": "academorix.com", "custom_domain": true },
+    { "pattern": "www.academorix.com", "custom_domain": true },
+    { "pattern": "apps.academorix.com", "custom_domain": true },
+  ],
+
+  // Staging landing: `wrangler deploy --env staging` (OpenNext: `opennextjs-cloudflare deploy -- --env staging`).
+  // wrangler does not inherit `services` or `images`, so both are repeated here.
+  "env": {
+    "staging": {
+      "name": "academorix-web-staging",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      // ACA-2603: the staging Apps store (apps-staging.academorix.com) is not a Custom Domain here:
+      // the staging edge owns its route and hands it to this Worker (workers/platform/edge/src/functions/owned.function.ts, WEB).
+      "routes": [{ "pattern": "staging.academorix.com", "custom_domain": true }],
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "academorix-web-staging",
+        },
+      ],
+      "images": {
+        "binding": "IMAGES",
+      },
+      // wrangler does not inherit bindings either: the staging page cache.
+      "kv_namespaces": [
+        { "binding": "NEXT_INC_CACHE_KV", "id": "f40ff087b5df46ca9852ea7e0edfb486" },
+      ],
+      "d1_databases": [
+        {
+          "binding": "NEXT_TAG_CACHE_D1",
+          "database_name": "academorix-web-staging-tags",
+          "database_id": "58c22879-777b-4cb1-a1a7-f03a275e3092",
+        },
+      ],
+      "ratelimits": [
+        {
+          "name": "FORMS_RATE_LIMITER",
+          "namespace_id": "2002",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
+    },
+    // staging-aws (UAE): the production host map on academorix.online (owner direction
+    // 2026-11-13; apps/academorix/docs/src/internal/runbooks/review-loop.md). Deployed only once the repository variable
+    // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
+    "staging-aws": {
+      "name": "academorix-web-staging-aws",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      // The apex and www of academorix.online; the owner makes the proxied DNS records by hand.
+      "routes": [
+        { "pattern": "academorix.online/*", "zone_name": "academorix.online" },
+        { "pattern": "www.academorix.online/*", "zone_name": "academorix.online" },
+      ],
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "academorix-web-staging-aws",
+        },
+      ],
+      "images": {
+        "binding": "IMAGES",
+      },
+      // Its own page cache: no ids here (packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs finds or creates
+      // them at deploy, as for dev).
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      "d1_databases": [
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-web-staging-aws-tags" },
+      ],
+      "ratelimits": [
+        {
+          "name": "FORMS_RATE_LIMITER",
+          "namespace_id": "2005",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
+    },
+    // Dev (tracks integrate/launch): https://academorix-web-dev.academorix.workers.dev only.
+    // Page cache: no ids here. packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs (run by deploy-frontends.sh)
+    // finds or creates `academorix-web-dev-cache` and the D1 database below and writes their ids
+    // into the deploy checkout only.
+    "dev": {
+      "name": "academorix-web-dev",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": true,
+      "routes": [],
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-web-dev" }],
+      "images": { "binding": "IMAGES" },
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      "d1_databases": [
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-web-dev-tags" },
+      ],
+      "ratelimits": [
+        {
+          "name": "FORMS_RATE_LIMITER",
+          "namespace_id": "2003",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
+    },
+    // Pull-request previews (previews.yml): never on a route; each PR uploads a version with the
+    // alias `pr-<N>` (https://pr-<N>-academorix-web-preview.academorix.workers.dev). Versions
+    // share this Worker's page cache (OpenNext keys it by build id).
+    "preview": {
+      "name": "academorix-web-preview",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": true,
+      "routes": [],
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-web-preview" }],
+      "images": { "binding": "IMAGES" },
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      "d1_databases": [
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-web-preview-tags" },
+      ],
+      "ratelimits": [
+        {
+          "name": "FORMS_RATE_LIMITER",
+          "namespace_id": "2004",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
+    },
+  },
+}

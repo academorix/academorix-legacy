@@ -5,10 +5,10 @@
 #
 # What runs (one matrix row per project shard, `--workers=2` each, Chromium only):
 #   journeys         the apps against the live backend (console dev server on :3200)
-#   console          tests/e2e/console incl. studio-*.spec.ts (built console preview on :4200)
+#   console          apps/e2e/src/__tests__/console incl. studio-*.test.ts (built console preview on :4200)
 #   a11y, a11y-rtl   axe over the public console routes, English and Arabic
 #   console-mocked   the console against a mocked API and chat socket: the Assistant streams (a11y row)
-#   landing          apps/web built and served on :4100
+#   landing          apps/academorix/landing built and served on :4100
 #   mobile-contract  the mobile app's API contract (request context, no browser)
 # Left out: api (api-e2e.yml, manual, ~45 min), preview (needs a PR's Encore preview environment),
 # smoke* (deployed staging / prod), console-firefox / -webkit / landing-firefox / -webkit (extra
@@ -22,7 +22,7 @@
 # runner (backend.yml's seed job: 877-1650 s per run under `encore test`), which every row used to pay
 # before its first test. Job `e2e-world` loads it once and saves every database's rows as an artifact;
 # each backend row starts its own backend, restores the rows (a minute or two) and runs. A row whose
-# artifact is missing fails; it never seeds a world of its own. The shell side is tests/e2e/ci/backend.sh;
+# artifact is missing fails; it never seeds a world of its own. The shell side is apps/e2e/scripts/ci/backend.sh;
 # every job finds its Postgres container by its own Encore namespace only, and removes the app, the
 # container and the namespace at its end (`if: always()`, so also after a cancel).
 #
@@ -31,20 +31,20 @@
 # self-hosted runners and then ran for 8-12; the backend rows also ran one at a time, because rows sharing a
 # machine shared the console's :3200 / :4200 (the only local origins the API accepts) and the Encore daemon's
 # fixed ports. One VM per row shares nothing, so all seven backend rows now start together (no `max-parallel`).
-# No job here holds a deploy credential (ci/scripts/prod-jobs-hosted.mjs); the only secrets are the HeroUI /
-# Uniwind Pro licence tokens, as ci.yml's hosted-production-path passes them. ci/scripts/e2e-hosted.test.mjs pins
-# this shape. Hosted minutes of a run: `node ci/scripts/hosted-minutes.mjs --run <id>` (docs/runbooks/ci.md).
+# No job here holds a deploy credential (packages/academorix/cli/src/core/scripts/ci/prod-jobs-hosted.script.mjs); the only secrets are the HeroUI /
+# Uniwind Pro licence tokens, as ci.yml's hosted-production-path passes them. packages/academorix/cli/__tests__/ci/e2e-hosted.test.mjs pins
+# this shape. Hosted minutes of a run: `node packages/academorix/cli/bin/academorix.mjs ci hosted-minutes --run <id>` (apps/academorix/docs/src/internal/runbooks/ci.md).
 #
 # Ports: a row without a backend gets its own console / landing port (E2E_CONSOLE_PORT, E2E_LANDING_PORT),
 # a backend row its own API port (`encore run --port`) and Encore namespace (its own Postgres cluster);
 # the backend refuses to start on a port something already listens on. On one VM per job these never clash;
-# they stay so that tests/e2e/ci/backend.sh behaves the same on a developer's machine.
+# they stay so that apps/e2e/scripts/ci/backend.sh behaves the same on a developer's machine.
 name: e2e
 
 on:
   pull_request:
     # development and staging too (CTO, 25 Nov): a pull request into either base runs the same suites as one into
-    # integrate/**. ci/scripts/pr-trigger-branches.test.mjs pins the list.
+    # integrate/**. packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs pins the list.
     branches: [main, development, staging, "integrate/**"]
   push:
     # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
@@ -100,8 +100,8 @@ jobs:
         with:
           name: e2e-${{ matrix.id }}
           path: |
-            tests/e2e/playwright-report
-            tests/e2e/test-results
+            apps/e2e/playwright-report
+            apps/e2e/test-results
           if-no-files-found: warn
           retention-days: 7
 
@@ -127,7 +127,7 @@ jobs:
       # seed's own bounds protect a 512 MiB production instance; a hosted box has no instance to protect): 8 internal RPCs in
       # flight instead of 2 (the box has 4 cores and one Postgres; 16 only if 8 is clean and the job's CPU and memory lines
       # show headroom), and no pause between the seed's writes. The pause switch is REFUSED by the code in any Encore cloud
-      # environment (services/lib/seed/breathe.ts: fail closed).
+      # environment (services/platform/service-kit/seed/breathe.ts: fail closed).
       DEMO_RPC_LIMIT: "8"
       ACADEMORIX_CI_SKIP_BREATHE: "1"
       # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
@@ -137,7 +137,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Machine (proof lines)
         # Size, memory, disk and Docker of the machine this job got: the first run on the larger runner prints them.
-        run: tests/e2e/ci/backend.sh machine
+        run: apps/e2e/scripts/ci/backend.sh machine
       - uses: ./.github/actions/setup
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
@@ -156,16 +156,16 @@ jobs:
       - name: Restore proof (audit_events stays append-only)
         # A real Postgres with the real audit migrations, 3 seconds: the restore function passes and a plain DELETE / UPDATE /
         # TRUNCATE of audit_events is still refused afterwards (red item 41). One throw-away container, removed at the end.
-        run: bash tests/e2e/ci/restore-append-only.test.sh
+        run: bash apps/e2e/scripts/ci/__tests__/restore-append-only.test.sh
       - name: Port proof (two demo-world jobs on one machine, ACA-1931)
         # Two backend.sh `start`s at the same moment against stub programs: each gets a free port of its own, each cleanup frees
         # only its own port and process tree, nothing is killed by pattern. About 10 seconds, no Encore, no Docker.
-        run: bash tests/e2e/ci/backend-port.test.sh
+        run: bash apps/e2e/scripts/ci/__tests__/backend-port.test.sh
       - name: Start the backend, seed the demo world, dump it
         run: |
-          tests/e2e/ci/backend.sh start
-          tests/e2e/ci/backend.sh seed
-          tests/e2e/ci/backend.sh dump "$RUNNER_TEMP/demo-world"
+          apps/e2e/scripts/ci/backend.sh start
+          apps/e2e/scripts/ci/backend.sh seed
+          apps/e2e/scripts/ci/backend.sh dump "$RUNNER_TEMP/demo-world"
       - uses: actions/upload-artifact@v7
         with:
           name: e2e-demo-world
@@ -193,7 +193,7 @@ jobs:
       - name: Stop the backend and remove its database
         # Also after a failure or a cancel: nothing of this job outlives it (the app, its Postgres container, its namespace).
         if: always()
-        run: tests/e2e/ci/backend.sh cleanup
+        run: apps/e2e/scripts/ci/backend.sh cleanup
 
   e2e-backend:
     name: e2e ${{ matrix.name }}
@@ -255,9 +255,9 @@ jobs:
           path: ${{ runner.temp }}/demo-world
       - name: Start the backend and restore the demo world
         run: |
-          tests/e2e/ci/backend.sh start
+          apps/e2e/scripts/ci/backend.sh start
           rc=0
-          tests/e2e/ci/backend.sh restore "$RUNNER_TEMP/demo-world" || rc=$?
+          apps/e2e/scripts/ci/backend.sh restore "$RUNNER_TEMP/demo-world" || rc=$?
           if [ "$rc" -ne 0 ]; then
             echo "::error::the demo world was not restored (exit $rc; 3 = no usable dump in the artifact)"
             tail -n 60 "$RUNNER_TEMP/encore-run.log"
@@ -291,12 +291,12 @@ jobs:
         with:
           name: e2e-${{ matrix.id }}
           path: |
-            tests/e2e/playwright-report
-            tests/e2e/test-results
+            apps/e2e/playwright-report
+            apps/e2e/test-results
           if-no-files-found: warn
           retention-days: 7
       - name: Stop the backend and the console server, remove the database
         # Also after a failure or a cancel: nothing of this job outlives it (the app, the console dev server,
         # its Postgres container, its namespace).
         if: always()
-        run: tests/e2e/ci/backend.sh cleanup
+        run: apps/e2e/scripts/ci/backend.sh cleanup

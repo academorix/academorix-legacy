@@ -45,8 +45,9 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `billingPortal`             | POST   | `/tenancy/billing/portal`                  | yes      | `settings.billing.manage`; Stripe-hosted portal link (card, receipts, cancel); read-only exempt |
 | `buyAiTopUp`                | POST   | `/tenancy/billing/ai-top-up`               | yes      | `settings.billing.manage` + a paid plan; one-time Checkout for an AI top-up pack (row 20.32) in the billing currency; granted on `checkout.session.completed` (once per session, `ai_credit_top_ups`); idempotent; audited `ai_credits.purchased`. On sale: the answer packs, or — with `billing.packs.sidekick` and `ai.credits.tokenPriced` on — the Sidekick packs of 500 / 2,000 / 10,000 credits (AED 49 / 169 / 699, SAR the same, USD 13 / 46 / 189) |
 | `aiTopUpBalance` / `consumeAiTopUp` | POST | `/internal/tenancy/ai-top-up/*`      | no       | the AI gate: purchased credits left; spend one, oldest-expiring first. With `tokenPriced: true` (the gate with `ai.credits.tokenPriced` on) old answer packs convert once at 2.5 credits per answer left (migration 42). Without it only answer packs never converted are read or spent: converted and Sidekick packs (credits) wait untouched if token pricing is switched off again |
-| `buyVideoTopUp`             | POST   | `/tenancy/billing/video-top-up`            | yes      | owner decision 2026-11-12: `settings.billing.manage` + a paid plan + `billing.packs.video` on; one-time Checkout for one pack of 10 footage hours = 5 two-hour videos (`video_10h`, AED 269, SAR the same, USD 76; owner decision D5, 2026-11-15), valid 12 months; granted on `checkout.session.completed` kind `video_top_up` (`video_top_ups`); idempotent; audited `video_allowance.purchased` |
-| `videoTopUpBalanceOf` / `spendVideoTopUp` / `refundVideoTopUp` | POST | `/internal/tenancy/video-top-up/*` | no | the video pool (ai): videos left; spend for one job, oldest first, recorded per job (`video_top_up_spends`); give a failed / cancelled job's videos back once |
+| `buyVideoTopUp`             | POST   | `/tenancy/billing/video-top-up`            | yes      | owner decision 2026-11-12: `settings.billing.manage` + a paid plan + `billing.packs.video` on; one-time Checkout for one pack of 10 footage hours = 5 two-hour videos (`video_10h`, AED 269, SAR the same, USD 76; owner decision D5, 2026-11-15), valid 12 months; granted on `checkout.session.completed` kind `video_top_up` (`video_top_ups`); idempotent; audited `video_allowance.purchased`. The checkout and webhook stay here (platform Stripe); with `carve.video_allowance.enabled` on the pack is granted, and the balance read, in video-allowance (ACA-2796) |
+| `videoTopUpBalanceOf` / `spendVideoTopUp` / `refundVideoTopUp` | POST | `/internal/tenancy/video-top-up/*` | no | the video pool (ai): videos left; spend for one job, oldest first, recorded per job (`video_top_up_spends`); give a failed / cancelled job's videos back once. **Carved (ACA-2796):** with `carve.video_allowance.enabled` on these are one-release aliases of `video-allowance.*` (services/vision/video-allowance), each use logged as deprecated; ai calls the new names itself |
+| `exportVideoTopUps`         | POST   | `/internal/tenancy/video-top-up/export`    | no       | ACA-2796: the caller's academy's packs and spends for video-allowance's one-time copy (RLS as the caller), stamps `carved_at` (migration 78); refused with the carve off |
 | `stripeBillingWebhook`      | POST (raw) | `/webhooks/stripe/billing`             | **public** | `StripeBillingWebhookSecret`; `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → dunning → plan status |
 | `planLimits`                | POST   | `/internal/tenancy/plan-limits`            | internal | the caller's plan id + status (people / iam enforce the limits)                                      |
 | `planState`                 | POST   | `/internal/tenancy/plan-state`             | internal | whether a tenant is read-only — called by identity's authHandler                                     |
@@ -145,7 +146,7 @@ operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-ho
 
 ## Academy closure, erasure and the certificate of erasure — `erasure.ts`, `erasure-certificate*.ts`
 
-The lifecycle and the carve-outs are in `docs/policies/tenant-erasure.md`.
+The lifecycle and the carve-outs are in `apps/academorix/docs/src/internal/policies/tenant-erasure.md`.
 
 | Endpoint | Method | Path | Auth | Notes |
 | --- | --- | --- | --- | --- |
@@ -185,7 +186,7 @@ branding page's owner and is not built yet; hook `useBrandImportPreview`).
   at most 2 MB, PNG / JPEG / WebP by their bytes, never SVG) into an unattached `brand_logo` file of
   the caller's; the theme save attaches it. The browser never opens the provider's logo address
   (safety finding #26). Audited as `branding.import_logo_copied` with the domain only.
-- Not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` (DRAFT; not in
+- Not live until the owner signs `apps/academorix/docs/src/internal/policies/dpia-brand-import-context-dev.md` (DRAFT; not in
   the public sub-processor list).
 
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
@@ -204,7 +205,7 @@ the source of truth for coach grants — iam follows `team-changed`, see iam's R
 one derived from the country until saved) and `structure_nodes` (branch / organization profiles),
 RLS ENABLE + FORCE. Seasons, registration windows, age rules and the rollover live only here
 (`structure_seasons`, `structure_registration_windows`, `structure_age_rules`; `seasons-rules.ts`) —
-`services/academy/structure` keeps no copy (row 2.40).
+`services/academorix/structure` keeps no copy (row 2.40).
 Fixed: moving a scope node (`saveNode`) failed with "invalid positions" (ltree `subpath` on the
 node itself).
 
@@ -236,7 +237,7 @@ completion, the D3 clash check, the People 360 timeline and the console screen (
 ## Demo world (owner decision 2026-10-04) — `demo-run.ts`, `demo-ops.ts`, `demo-world-*.ts`
 
 Every non-production environment holds the same full demo world; production never seeds or wipes,
-refused in code (`../../lib/seed/policy.ts`).
+refused in code (`../../platform/service-kit/seed/policy.ts`).
 
 | Endpoint | Exposure | Does |
 | --- | --- | --- |
@@ -249,14 +250,14 @@ refused in code (`../../lib/seed/policy.ts`).
 The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.seedGoalsDemo`,
 `commerce.seedCommerceDemo`, `notifications.seedOpsDemo` / `seedCompetitionDemo`), the areas
 (`demo-world-platform|operations|money|development|care.ts`, through `~encore/clients`), then every
-service's `demoCoverage` (rows per tenant-owned table; `../../lib/seed/tenant-data.ts`). Each service's
+service's `demoCoverage` (rows per tenant-owned table; `../../platform/service-kit/seed/tenant-data.ts`). Each service's
 `demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
 Every area block is timed, beats the heartbeat, is cut off after 120 s and followed by `breathe()`
 (`blockRunner`, `demo-world-context.ts`); the world is built once per step (`ctx.world`).
 The platform area is two chain steps (`area.platform`: plan … structure mirror; `area.platform-extras`:
 reports … app sessions), so one step stays well inside the instance's memory.
-Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
-`docs/DEMO-ACCOUNTS.md`.
+Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `apps/academorix/docs/src/internal/runbooks/staging.md`; accounts:
+`apps/academorix/docs/src/internal/standards/demo-accounts.md`.
 
 **Subscription billing** (ADR 0006, `billing.ts`, `billing-provider.ts`, `tenant_subscriptions`,
 RLS ENABLE + FORCE, migration 10): Stripe Billing on the platform account. Prices are found by
@@ -307,7 +308,7 @@ ids (`data-region.test.ts` compares them).
 - One live region today: `uae` (AWS me-central-1; Encore environments `staging-aws` and `prod-aws`,
   plus Encore Cloud's `staging` as the demo environment and `prod` as the legacy one). `ksa` is
   coming soon; `bhr` is planned and shown in no UI.
-- `services/lib/env-config.ts` `currentRegion()` is the region this cell serves, from the Encore
+- `services/platform/service-kit/env-config.ts` `currentRegion()` is the region this cell serves, from the Encore
   environment name. Local runs, tests and previews resolve to the default region.
 - A cell stores only its own region's academies: `provisionTenant` and `POST /signup/academy`
   accept an optional `dataRegion` and refuse any region other than the cell's own live one with
@@ -316,4 +317,4 @@ ids (`data-region.test.ts` compares them).
 - The sign-up choice ("Where should your academy's data be stored?") is behind the capability flag
   `tenancy.signup.regionPicker` (off everywhere; a Platform Operator turns it on globally).
 - The region is read-only everywhere it is returned (`dataRegion`). Moving an academy is a runbook,
-  not a feature. Phase 1 (directory, edge routing, per-region cookies): `docs/plans/regions-phase1.md`.
+  not a feature. Phase 1 (directory, edge routing, per-region cookies): `cbc6fc6270:docs/plans/regions-phase1.md`.

@@ -5,7 +5,7 @@ academy, an Academy Owner — grants Academorix support access for 1, 4, 24 or 7
 (24 hours by default, 7 days at most: owner decision P-11) with a reason; an operator on the roster enters an **Impersonation Session** that sees what the member
 sees; every request is recorded and audited with both identities; the grant expires on its own
 and the grantor can revoke it at any moment. Plus in-app help (route topics published from the Studio's `helpTopic` documents — read from
-Sanity's public CDN, cached 5 minutes, filtered to the caller's personas (from their grant roles; untagged topics are for everyone), falling back to `help-articles.ts`, and to the getting-started ("/") topics when a route has none, so the panel is never empty; seeded by `apps/studio` `pnpm seed:help` — the Help Centre,
+Sanity's public CDN, cached 5 minutes, filtered to the caller's personas (from their grant roles; untagged topics are for everyone), falling back to `help-articles.ts`, and to the getting-started ("/") topics when a route has none, so the panel is never empty; seeded by `apps/academorix/cms` `pnpm seed:help` — the Help Centre,
 contact-support tickets) and the support chat provider (`support.chat.provider`: none, the only
 choice, so the apps load no chat; support runs on Zoho Desk).
 
@@ -21,6 +21,8 @@ choice, so the apps load no chat; support runs on Zoho Desk).
 | `exitSession`                                | PUT    | `/support/sessions/:id/exit`       | the session's operator, or the session itself            |
 | `help`                                       | GET    | `/support/help?route=&locale=`     | member                                                   |
 | `createTicket`                               | POST   | `/support/tickets`                 | member (mailbox notified, member copied)                 |
+| `consoleContent`                             | GET    | `/public/console-content?locale=&context=` | anyone (sign-in panel slides, ACA-757): Studio `signInSlide` over Sanity's public CDN (no token), cached 5 minutes per locale, rate-limited per network (`console-content-ip`, 600 / 10 min); empty (= the console's built-in slides) while `console.content.sanity` is off (production default), nothing is published or the CDN is down |
+| `whatsNew`                                   | GET    | `/support/whats-new?locale=`       | member: Studio `whatsNewNote` for the caller's personas, newest 10, same cache and flag; empty = the console's built-in release notes (ACA-757) |
 | `listTickets` / `getTicket`                  | GET    | `/support/tickets[/:id]`           | own tickets; owners / admins see the academy's          |
 | `postTicketMessage`                          | POST   | `/support/tickets/:id/messages`    | as above; reopens a waiting / resolved ticket           |
 | `closeTicket`                                | PUT    | `/support/tickets/:id/close`       | as above; idempotent, audited (ids + counts)             |

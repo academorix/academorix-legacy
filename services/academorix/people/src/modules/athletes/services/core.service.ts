@@ -1,0 +1,858 @@
+import {
+  CONSENT_KINDS,
+  checkEnrollment,
+  DEFAULT_COMMUNICATION,
+  isIsoDate,
+  normalizeGuardianOrder,
+  type AthleteStatus,
+  type CommunicationPrefs,
+  type Relationship,
+  type SquadRole,
+} from "@academorix/domain";
+import { DeadlockException } from "@mikro-orm/core";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import type { AcademorixPermission } from "@academorix/iam";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { identity, tenancy } from "~encore/clients";
+import { coded } from "#lib/errors";
+
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
+import {
+  AthleteHandoverRow,
+  AthleteRow,
+  EnrollmentRow,
+  AthleteConsentRow,
+  GuardianLinkRow,
+  GuardianRow,
+  TeamRefRow,
+  TenantRootRow,
+  type Athlete,
+  type EnrollmentEntity,
+  type AthleteConsentEntity,
+  type GuardianLinkEntity,
+  type TeamRef,
+} from "../../../database/entities/entities";
+import {
+  athleteRegistered,
+  athleteUpdated,
+  enrollmentChanged,
+  guardianLinked,
+  type AthleteRegisteredV1,
+} from "../../../infra/topics";
+import { latestLegacy, linkLegacyRows } from "../actions/consent-legacy-rows";
+import { mirrorGranted } from "../actions/consent-mirror";
+import { getOrm } from "../../../database/orm";
+import { selfLoginOf } from "../functions/self-access.function";
+import { eligibilityFor, today } from "./views.service";
+
+/*
+ * Write building blocks shared by the endpoints, the CSV import and the CRM flows (accepting
+ * a registration or an offer places a child through the same code as the console's create
+ * flow). Everything that talks to another service (identity for accounts, tenancy for the
+ * root node) runs before the transaction; everything else runs inside one.
+ */
+
+export interface Actor {
+  userId: string | null;
+  name: string;
+}
+export const actorOf = (a: AuthData): Actor => ({ userId: a.userID, name: a.displayName });
+
+export interface ScopeRef {
+  scopeId: string;
+  path: string;
+}
+
+// --- scope ---------------------------------------------------------------------------------
+
+const covers = (grant: string, path: string) => path === grant || path.startsWith(`${grant}.`);
+
+/**
+ * Where a row with no team lands: the tenant root when the caller holds a grant there, else
+ * the caller's own top node (so they keep seeing what they created). The root is cached in
+ * `tenant_roots` (also fed by `scope-changed`). With `permission`, only nodes where the caller
+ * holds it count: a branch manager with an unrelated root grant (the DSL rota) lands on their
+ * branch, not on the root they can't write to.
+ */
+export async function homeScope(
+  a: AuthData & { tenantID: string },
+  permission?: AcademorixPermission,
+): Promise<ScopeRef> {
+  const covered = (path: string) => a.grantedPaths.some((g) => covers(g, path));
+  const orm = await getOrm();
+  const cached = await withTenant(orm, a, (em) =>
+    em.findOne(TenantRootRow, { tenantId: a.tenantID as never }),
+  );
+  const cachedRef = cached ? { scopeId: cached.scopeId, path: cached.path } : null;
+  if (cachedRef && covered(cachedRef.path) && (!permission || can(a, permission, cachedRef.path)))
+    return cachedRef;
+  const snap = await tenancy.context();
+  const root = snap.scopes.find((n) => n.parentId === null);
+  if (root) await rememberRoot(a.tenantID, root.id, root.path);
+  const candidates = [
+    ...(root ? [{ scopeId: root.id, path: root.path }] : []),
+    ...snap.scopes
+      .filter((n) => a.grantedPaths.includes(n.path))
+      .sort((x, y) => x.path.split(".").length - y.path.split(".").length)
+      .map((n) => ({ scopeId: n.id, path: n.path })),
+  ].filter((c) => covered(c.path));
+  // Without a node that carries the permission, keep the old choice: the caller's own check
+  // then answers permission_denied rather than "no scope".
+  const pick =
+    candidates.find((c) => !permission || can(a, permission, c.path)) ?? candidates[0] ?? cachedRef;
+  if (pick) return pick;
+  throw coded.failedPrecondition(
+    "people_no_scope_to_place_this_record",
+    "no scope to place this record in",
+  );
+}
+
+/** The root for system writes (the public registration link). */
+export async function tenantRoot(tenantId: string): Promise<ScopeRef | null> {
+  const orm = await getOrm();
+  const r = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.findOne(TenantRootRow, { tenantId: tenantId as never }),
+  );
+  return r ? { scopeId: r.scopeId, path: r.path } : null;
+}
+
+export async function rememberRoot(tenantId: string, scopeId: string, path: string) {
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    await em.execute(
+      `INSERT INTO tenant_roots (tenant_id, scope_id, path, updated_at) VALUES (?, ?, ?, now())
+       ON CONFLICT (tenant_id) DO UPDATE SET scope_id = EXCLUDED.scope_id, path = EXCLUDED.path, updated_at = now()`,
+      [fromPublicId("tenant", tenantId), fromPublicId("scope", scopeId), path],
+    );
+  });
+}
+
+/** The branch scope an athlete belongs to once placed on `team`. */
+export const branchScopeOf = (t: TeamRef): ScopeRef => ({
+  scopeId: t.branchScopeId,
+  path: t.branchPath,
+});
+
+// --- guardians ------------------------------------------------------------------------------
+
+export interface GuardianInput {
+  relationship: Relationship;
+  /**
+   * Who asked for the link (spec 052): `staff` typed the address (it must be claimed through an
+   * invite), `family` asked for it themselves (registration / offer: a verified address confirms
+   * it). Default `staff`.
+   */
+  via?: "staff" | "family";
+  isPrimary?: boolean;
+  custodyNote?: string | null;
+  /** The academy's custody record: false = no parental authority (ACA-2776). Default true. */
+  parentalAuthority?: boolean;
+  canPickUp?: boolean;
+  communication?: CommunicationPrefs;
+}
+
+export type GuardianIdentityInput =
+  | { userId: string }
+  | { firstName: string; lastName: string; email: string; phone?: string | null };
+
+export interface ResolvedGuardian {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  /** A brand-new contact record in this academy. */
+  isNew: boolean;
+}
+
+/**
+ * An existing guardian of this academy (by user id), or a new one by email — the identity
+ * account with that email is reused, else created passwordless (magic link / passkey).
+ */
+export async function resolveGuardian(
+  tenantID: string,
+  g: GuardianIdentityInput,
+): Promise<ResolvedGuardian> {
+  const orm = await getOrm();
+  if ("userId" in g) {
+    fromPublicId("user", g.userId);
+    const row = await withTenant(orm, { tenantID }, (em) =>
+      em.findOne(GuardianRow, { userId: g.userId as never }),
+    );
+    if (!row) throw coded.notFound("people_guardian_not_found", "guardian not found");
+    return {
+      userId: row.userId,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      email: row.email,
+      phone: row.phone ?? null,
+      isNew: false,
+    };
+  }
+  const email = g.email.trim().toLowerCase();
+  const { userId } = await identity.createUser({
+    email,
+    name: `${g.firstName.trim()} ${g.lastName.trim()}`,
+    password: null,
+    givenName: g.firstName.trim(),
+    familyName: g.lastName.trim(),
+    // Staff typed this address: it proves nothing until the invitee verifies it.
+    verified: false,
+  });
+  const existing = await withTenant(orm, { tenantID }, (em) =>
+    em.findOne(GuardianRow, { userId: userId as never }),
+  );
+  return {
+    userId,
+    firstName: g.firstName.trim(),
+    lastName: g.lastName.trim(),
+    email,
+    phone: g.phone?.trim() || null,
+    isNew: !existing,
+  };
+}
+
+/**
+ * Upsert the academy's contact record for a guardian. One writer per guardian at a time (an
+ * advisory lock held to the end of the transaction): two imports of the same family, or a slow
+ * first attempt and its resume, would otherwise both find nothing and both insert.
+ */
+export async function saveGuardian(em: EntityManager, tenantId: string, g: ResolvedGuardian) {
+  const now = new Date();
+  await em.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", [
+    `guardian:${tenantId}:${g.userId}`,
+  ]);
+  const row = await em.findOne(GuardianRow, { userId: g.userId as never });
+  if (row) {
+    row.firstName = g.firstName;
+    row.lastName = g.lastName;
+    row.email = g.email;
+    if (g.phone) row.phone = g.phone;
+    row.updatedAt = now;
+    return row;
+  }
+  return em.create(GuardianRow, {
+    tenantId: tenantId as never,
+    userId: g.userId as never,
+    firstName: g.firstName,
+    lastName: g.lastName,
+    email: g.email,
+    phone: g.phone,
+    createdAt: now,
+    updatedAt: now,
+  });
+}
+
+/**
+ * The link's frozen consent columns (ACA-2584): people no longer records a consent on a guardian
+ * link (the Consent Centre is the one store, read here through the mirror). A new link starts with
+ * every kind undecided; an existing link keeps its history untouched.
+ */
+export function consentsFrom(prev?: GuardianLinkEntity) {
+  const consents: Record<string, boolean> = { ...prev?.consents };
+  const consentLog: Record<
+    string,
+    { by: string | null; at: string | null; byName?: string | null }
+  > = { ...prev?.consentLog };
+  for (const k of CONSENT_KINDS) {
+    if (consents[k] === undefined) consents[k] = false;
+    if (!consentLog[k]) consentLog[k] = { by: null, at: null };
+  }
+  return { consents, consentLog };
+}
+
+/** Link (or relink) a guardian and renumber the athlete's contact order. */
+export async function linkGuardian(
+  em: EntityManager,
+  tenantId: string,
+  athleteId: string,
+  g: ResolvedGuardian,
+  input: GuardianInput & { order?: number },
+): Promise<GuardianLinkEntity> {
+  await saveGuardian(em, tenantId, g);
+  const now = new Date();
+  const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
+  let link = links.find((l) => l.userId === g.userId);
+  const { consents, consentLog } = consentsFrom(link);
+  if (!link) {
+    // ACA-2775: an athlete who took over at 18 decides who sees their record; a guardian added
+    // afterwards starts `former` (no access) until the athlete shares with them.
+    const handedOver = await em.findOne(AthleteHandoverRow, {
+      athleteId: toPublicId("athlete", fromPublicId("athlete", athleteId)),
+      stage: "handed_over",
+    });
+    const status = handedOver ? "former" : await newLinkStatus(em, g.userId, input.via ?? "staff");
+    link = em.create(GuardianLinkRow, {
+      tenantId: tenantId as never,
+      athleteId: athleteId as never,
+      userId: g.userId as never,
+      relationship: input.relationship,
+      isPrimary: !!input.isPrimary,
+      order: links.length + 1,
+      consents,
+      consentLog,
+      custodyNote: input.custodyNote ?? null,
+      parentalAuthority: input.parentalAuthority ?? true,
+      canPickUp: input.canPickUp ?? true,
+      communication: toComm(input.communication ?? DEFAULT_COMMUNICATION),
+      status,
+      shared: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+    links.push(link);
+  } else {
+    link.relationship = input.relationship;
+    if (input.isPrimary !== undefined) link.isPrimary = input.isPrimary;
+    if (input.custodyNote !== undefined) link.custodyNote = input.custodyNote;
+    if (input.parentalAuthority !== undefined) link.parentalAuthority = input.parentalAuthority;
+    if (input.canPickUp !== undefined) link.canPickUp = input.canPickUp;
+    if (input.communication) link.communication = toComm(input.communication);
+    link.updatedAt = now;
+  }
+  if (input.isPrimary) for (const l of links) if (l.userId !== g.userId) l.isPrimary = false;
+  renumber(links, input.order ? { userId: g.userId, toOrder: input.order } : undefined);
+  return link;
+}
+
+export type LinkStatus =
+  | "pending_claim"
+  | "pending_confirmation"
+  | "active"
+  | "suspended"
+  | "former";
+
+/**
+ * A new link's status (spec 052). A guardian who already holds an active link here is a known,
+ * claimed family: a sibling is active at once. Otherwise a staff-typed address waits for the
+ * invite to be claimed, and the family's own request waits for a verified address.
+ */
+export async function newLinkStatus(
+  em: EntityManager,
+  userId: string,
+  via: "staff" | "family",
+): Promise<LinkStatus> {
+  const claimed = await em.count(GuardianLinkRow, { userId: userId as never, status: "active" });
+  if (claimed > 0) return "active";
+  return via === "family" ? "pending_confirmation" : "pending_claim";
+}
+
+/** The athlete's guardians whose link grants access (the only ones events may carry). */
+export async function activeGuardiansOf(
+  tenantId: string,
+  athleteId: string,
+): Promise<{ userId: string; isPrimary: boolean }[]> {
+  const links = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.find(
+      GuardianLinkRow,
+      { athleteId: athleteId as never, status: "active" },
+      { orderBy: { order: "asc" } },
+    ),
+  );
+  return links.map((l) => ({ userId: l.userId as string, isPrimary: l.isPrimary }));
+}
+
+export const toComm = (c: CommunicationPrefs) => ({
+  channels: [...c.channels] as string[],
+  language: c.language as string,
+});
+
+/** Apply `normalizeGuardianOrder` to the managed rows. */
+export function renumber(
+  links: GuardianLinkEntity[],
+  move?: { userId: string; toOrder: number },
+): void {
+  const plan = normalizeGuardianOrder(
+    links.map((l) => ({ userId: l.userId as never, order: l.order, isPrimary: !!l.isPrimary })),
+    move,
+  );
+  for (const p of plan) {
+    const l = links.find((x) => x.userId === p.userId)!;
+    l.order = p.order;
+    l.isPrimary = p.isPrimary;
+  }
+}
+
+// --- enrollment -----------------------------------------------------------------------------
+
+export interface EnrollInput {
+  squadRole?: SquadRole;
+  jerseyNumber?: number | null;
+  startedOn?: string;
+  ageOverride?: boolean;
+  transferId?: string | null;
+  attributes?: Record<string, number | string | boolean>;
+  attributeSetVersion?: number;
+}
+
+/** Serialise enrollments on one team (capacity + jersey checks see each other). */
+export async function lockTeam(em: EntityManager, teamId: string): Promise<TeamRef> {
+  await em.execute(
+    "SELECT 1 FROM team_refs WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND id = ? FOR UPDATE",
+    [fromPublicId("team", teamId)],
+  );
+  const t = await em.findOne(TeamRefRow, { id: teamId as never }, { filters: { scope: false } });
+  if (!t) throw coded.notFound("people_team_not_found", "team not found");
+  return t;
+}
+
+export async function activeOnTeam(em: EntityManager, teamId: string) {
+  return em.find(
+    EnrollmentRow,
+    { teamId: teamId as never, endedOn: null },
+    { filters: { scope: false } },
+  );
+}
+
+/**
+ * Why the athlete can't join the team (capacity, duplicate, jersey, archived, age), or null.
+ * An age miss with `ageOverride` passes only for callers holding `athletes.override_age` on
+ * the team; anyone else asking for the override gets permission_denied.
+ */
+export async function enrollmentBlocker(
+  em: EntityManager,
+  a: AuthData,
+  athlete: Pick<Athlete, "id" | "firstName" | "status" | "dateOfBirth">,
+  team: TeamRef,
+  input: EnrollInput,
+): Promise<{ why: string | null; ageFail: string | null }> {
+  const teamActive = await activeOnTeam(em, team.id);
+  const athleteActive = athlete.id
+    ? await em.find(
+        EnrollmentRow,
+        { athleteId: athlete.id as never, endedOn: null },
+        { filters: { scope: false } },
+      )
+    : [];
+  const why = checkEnrollment({
+    athlete: { firstName: athlete.firstName, status: athlete.status as AthleteStatus },
+    team: {
+      id: team.id as never,
+      name: team.name,
+      status: team.status as "active" | "archived",
+      capacity: team.capacity,
+    },
+    season: { name: team.seasonName, status: team.seasonStatus as never },
+    teamEnrollments: teamActive.map((e) => ({
+      athleteId: e.athleteId as never,
+      jerseyNumber: e.jerseyNumber ?? null,
+    })),
+    athleteEnrollments: athleteActive.map((e) => ({ teamId: e.teamId as never })),
+    jerseyNumber: input.jerseyNumber ?? null,
+  });
+  const age = eligibilityFor(athlete, team, []).checks.find(
+    (c) => c.key === "age" && c.state === "fail",
+  );
+  if (why) return { why, ageFail: age?.detail ?? null };
+  if (!age) return { why: null, ageFail: null };
+  if (!input.ageOverride)
+    return { why: `${athlete.firstName}: ${age.detail}`, ageFail: age.detail };
+  if (!can(a, "athletes.override_age", team.scopePath))
+    throw coded.permissionDenied(
+      "people_only_owner_or_admin",
+      "only the owner or an admin can enroll outside the age group",
+    );
+  return { why: null, ageFail: age.detail };
+}
+
+/** Create the enrollment row (checks done by the caller). Moves an unplaced athlete to the team's branch. */
+export async function createEnrollment(
+  em: EntityManager,
+  tenantId: string,
+  athlete: Athlete,
+  team: TeamRef,
+  input: EnrollInput,
+  by: Actor,
+  hadActive: boolean,
+): Promise<EnrollmentEntity> {
+  const now = new Date();
+  const startedOn = input.startedOn ?? today(now);
+  if (!isIsoDate(startedOn))
+    throw coded.invalidArgument(
+      "people_startedon_must_be_yyyy_mm_dd",
+      "startedOn must be YYYY-MM-DD",
+    );
+  const e = em.create(EnrollmentRow, {
+    id: newPublicId("enrollment"),
+    tenantId: tenantId as never,
+    scopeId: team.scopeId as never,
+    scopePath: team.scopePath,
+    athleteId: athlete.id as never,
+    teamId: team.id as never,
+    seasonId: team.seasonId as never,
+    sportKey: team.sportKey,
+    squadRole: input.squadRole ?? "player",
+    jerseyNumber: input.jerseyNumber ?? null,
+    startedOn,
+    endedOn: null,
+    endReason: null,
+    transferId: (input.transferId ?? null) as never,
+    attributeSetVersion: input.attributeSetVersion ?? 1,
+    attributes: input.attributes ?? {},
+    createdBy: (by.userId ?? null) as never,
+    createdAt: now,
+    updatedAt: now,
+  });
+  if (!hadActive) {
+    athlete.scopeId = team.branchScopeId as never;
+    athlete.scopePath = team.branchPath;
+    athlete.updatedAt = now;
+  }
+  return e;
+}
+
+// --- after-commit side effects ----------------------------------------------------------------
+
+export async function publishEnrollment(
+  tenantId: string,
+  e: EnrollmentEntity,
+  kind: "started" | "ended",
+): Promise<void> {
+  const athlete = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.findOne(AthleteRow, { id: e.athleteId as never }, { filters: { scope: false } }),
+  );
+  await enrollmentChanged.publish({
+    version: 1,
+    dedupeKey: `enrollment.${kind}:${e.id}`,
+    tenantId,
+    scopePath: e.scopePath,
+    kind,
+    enrollmentId: e.id,
+    athleteId: e.athleteId,
+    teamId: e.teamId,
+    seasonId: e.seasonId,
+    sportKey: e.sportKey,
+    on: kind === "started" ? e.startedOn : (e.endedOn ?? today()),
+    endReason: e.endReason ?? null,
+    transferId: (e.transferId as string | null) ?? null,
+    occurredAt: new Date().toISOString(),
+    athlete: athlete
+      ? {
+          firstName: athlete.firstName,
+          lastName: athlete.lastName,
+          dateOfBirth: athlete.dateOfBirth,
+        }
+      : null,
+    jerseyNumber: e.jerseyNumber ?? null,
+    squadRole: e.squadRole,
+  });
+  await announce(
+    recordChanged.publish(
+      recordChange(
+        tenantId,
+        e.scopePath,
+        "enrollment",
+        e.id,
+        kind === "started" ? "create" : "update",
+      ),
+    ),
+  );
+  // A first placement or a branch transfer moves the athlete's scope path (snapshot field).
+  await publishAthleteUpdated(tenantId, e.athleteId as string);
+}
+
+/** `athlete-updated` with the athlete's current facts (after-commit; redelivery-safe). */
+/** Live: the athlete's rows (guardians, documents, invites, clearance) refresh (ids only). */
+export function liveAthlete(
+  tenantId: string,
+  athlete: { id: string; scopePath: string },
+): Promise<void> {
+  return announce(
+    recordChanged.publish(
+      recordChange(tenantId, athlete.scopePath, "athlete", athlete.id, "update"),
+    ),
+  );
+}
+
+/**
+ * The snapshot's `photoConsent` (ACA-2584): the Consent Centre's photo answer, from the mirror. A
+ * paper form on file counts (the ruling makes paper count as on file); a migrated staff-recorded
+ * yes counts as the Consent Centre reads it when it is mirrored. The mirror holds the answer IN
+ * FORCE as safety resolved it (re-ask and grace, ACA-1883, R5): a migrated staff yes or an
+ * unversioned photo yes past its grace reads false here (`mirrorGranted`), so development's cards
+ * and avatars follow; the facts sweep republishes when the grace ends.
+ *
+ * Until an academy's old decisions are handed over (`consent-legacy-export.ts`, minutes after the
+ * deploy) an athlete with no mirrored answer is read from the frozen links exactly as the hand-over
+ * will keep them (D5: `linkLegacyRows` + `latestLegacy`, as `consentSummary` reads them), and only
+ * a guardian's OWN standing yes counts: a staff-recorded yes or a tick nobody's name was recorded
+ * with is never in force for development before safety resolved it.
+ */
+export function snapshotPhotoConsent(
+  photo: Pick<AthleteConsentEntity, "granted" | "inForceUntil"> | null,
+  links: readonly Pick<
+    GuardianLinkEntity,
+    "athleteId" | "userId" | "consents" | "consentLog" | "createdAt"
+  >[],
+  now: Date = new Date(),
+  /** The athlete's date of birth: a legacy row from after their 18th birthday never counts (r8). */
+  dateOfBirth: string | null = null,
+): boolean {
+  if (photo) return mirrorGranted(photo, now);
+  const standing = latestLegacy(
+    links.flatMap((l) =>
+      linkLegacyRows({
+        athleteId: l.athleteId,
+        userId: l.userId,
+        guardianName: "",
+        consents: l.consents,
+        consentLog: l.consentLog,
+        linkedAt: l.createdAt.toISOString(),
+      }),
+    ),
+    () => dateOfBirth,
+  ).find((r) => r.kind === "photo");
+  return standing?.granted === true && standing.basis === "person";
+}
+
+export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
+  const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    // Every writer of the snapshot's data (the athlete row, a guardian link) bumps
+    // `athletes.facts_seq` under the athlete's row lock (DB triggers, migration 17). FOR SHARE
+    // waits for an uncommitted writer and then blocks new ones until we commit, so the seq and
+    // the data below belong to one committed state: ordering is commit order, not a clock.
+    const seqRows = (await em.execute(
+      `SELECT facts_seq::text AS seq FROM athletes WHERE id = ? FOR SHARE`,
+      [fromPublicId("athlete", athleteId)],
+    )) as { seq: string }[];
+    if (seqRows.length === 0) return null;
+    const x = await em.findOne(
+      AthleteRow,
+      { id: athleteId as never },
+      { filters: { scope: false } },
+    );
+    if (!x) return null;
+    const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
+    const photo = await em.findOne(AthleteConsentRow, { athleteId, kind: "photo" });
+    return {
+      x,
+      sourceSeq: Number(seqRows[0]!.seq),
+      photoConsent: snapshotPhotoConsent(photo, links, new Date(), x.dateOfBirth),
+    };
+  });
+  if (!facts) return;
+  const { x, photoConsent, sourceSeq } = facts;
+  await athleteUpdated.publish({
+    version: 1,
+    dedupeKey: `athlete.updated:${x.id}:${sourceSeq}`,
+    tenantId,
+    athleteId: x.id,
+    scopePath: x.scopePath,
+    firstName: x.firstName,
+    lastName: x.lastName,
+    dateOfBirth: x.dateOfBirth,
+    gender: x.gender,
+    photoConsent,
+    selfUserId: selfLoginOf(x),
+    status: x.status,
+    sourceSeq,
+    occurredAt: new Date().toISOString(),
+  });
+  // Only after Pub/Sub accepted it: until then `facts_seq > facts_published_seq` stays true and
+  // the sweep republishes. Moving the published seq alone doesn't raise the facts seq (trigger).
+  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `UPDATE athletes SET facts_published_seq = ? WHERE id = ? AND facts_published_seq < ?`,
+      [sourceSeq, fromPublicId("athlete", x.id), sourceSeq],
+    ),
+  );
+}
+
+/**
+ * Take the athlete rows' locks in one global order (uuid ascending) before writing their guardian
+ * links: a link write locks its athlete row (the facts_seq trigger), so a writer touching several
+ * athletes (decline of a multi-child invite) and the bulk scope rebase would otherwise deadlock.
+ */
+export async function lockAthletesInOrder(
+  em: EntityManager,
+  athleteIds: readonly string[],
+): Promise<void> {
+  if (athleteIds.length === 0) return;
+  await em.execute(
+    `SELECT id FROM athletes WHERE id IN (${athleteIds.map(() => "?::uuid").join(", ")}) ORDER BY id FOR UPDATE`,
+    athleteIds.map((id) => fromPublicId("athlete", id)),
+  );
+}
+
+/** Run a write once more when Postgres picked it as a deadlock victim (SQLSTATE 40P01). */
+export async function retryOnDeadlock<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof DeadlockException) return fn();
+    throw e;
+  }
+}
+
+/**
+ * Tenants with athletes whose snapshot is owed (ids only, oldest first), found through the partial
+ * index by `athletes_owing_facts_tenants()` (migration 18): no marker table to keep in step.
+ */
+/**
+ * ACA-1883: turn off mirrored yeses whose in-force time passed (`athlete_consents_lapse`), up to
+ * `limit`; each raises its athlete's facts seq, so the owed-facts pass republishes the snapshot.
+ */
+export async function lapseMirroredConsents(limit: number): Promise<number> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ athlete_consents_lapse: number }[]>(`SELECT athlete_consents_lapse(?::int)`, [
+      limit,
+    ]),
+  );
+  return Number(rows[0]?.athlete_consents_lapse ?? 0);
+}
+
+export async function tenantsOwingFacts(limit: number): Promise<string[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ athletes_owing_facts_tenants: string }[]>(
+      `SELECT athletes_owing_facts_tenants(?::int)`,
+      [limit],
+    ),
+  );
+  return rows.map((r) => toPublicId("tenant", r.athletes_owing_facts_tenants) as string);
+}
+
+/**
+ * Athletes of one tenant whose snapshot is owed (a committed change nobody published yet: a
+ * crash or a failing step between commit and publish, a half-done scope rebase), oldest first,
+ * leaving out `skip` (ids that failed earlier in this run, so one bad row can't starve the rest).
+ */
+export async function athletesOwingFacts(
+  tenantId: string,
+  limit: number,
+  skip: readonly string[] = [],
+): Promise<string[]> {
+  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const rows = await em.execute<{ id: string }[]>(
+      `SELECT id FROM athletes WHERE facts_seq > facts_published_seq
+          AND NOT (id = ANY(?::uuid[])) ORDER BY updated_at LIMIT ?`,
+      [`{${skip.map((id) => fromPublicId("athlete", id)).join(",")}}`, limit],
+    );
+    return rows.map((r) => toPublicId("athlete", r.id) as string);
+  });
+}
+
+/**
+ * Family membership (identity, synchronous) + `guardian-linked` (iam grants the role, safety and
+ * scheduling follow). Only an `active` link (spec 052) — or a `pending_confirmation` one whose
+ * address is now verified, which becomes active here — grants anything; `pending_claim` and
+ * `suspended` links publish nothing. `childCount` counts active links only. Returns false when
+ * nothing was granted.
+ */
+export async function afterGuardianLinked(
+  tenantId: string,
+  athleteId: string,
+  userId: string,
+  kind: "linked" | "unlinked",
+): Promise<boolean> {
+  const orm = await getOrm();
+  if (kind === "linked") {
+    const link = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.findOne(GuardianLinkRow, { athleteId: athleteId as never, userId: userId as never }),
+    ).catch(() => null);
+    if (!link || (link.status !== "active" && link.status !== "pending_confirmation")) return false;
+    // An unverified address gets no access: the membership stays pending and nothing is
+    // published until identity.email-verified re-runs this (subscriptions.ts).
+    const m = await identity
+      .addMembership({ userId, tenantId, personas: ["family"] })
+      .catch(() => undefined);
+    // Fail closed: continue only on a confirmed active membership.
+    if (!m?.active) return false;
+    if (link.status === "pending_confirmation")
+      await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.nativeUpdate(
+          GuardianLinkRow,
+          {
+            athleteId: athleteId as never,
+            userId: userId as never,
+            status: "pending_confirmation",
+          },
+          { status: "active", updatedAt: new Date() },
+        ),
+      );
+  }
+  const { active, any } = await withTenant(orm, { tenantID: tenantId }, async (em) => ({
+    active: await em.count(GuardianLinkRow, { userId: userId as never, status: "active" }),
+    any: await em.count(GuardianLinkRow, { userId: userId as never }),
+  }));
+  // An invitee with no child left: drop the pending membership so verifying admits no one.
+  if (kind === "unlinked" && any === 0)
+    await identity.removePendingMembership({ userId, tenantId }).catch(() => undefined);
+  await guardianLinked.publish({
+    version: 1,
+    dedupeKey: `guardian.${kind}:${athleteId}:${userId}:${Date.now()}`,
+    tenantId,
+    athleteId,
+    userId,
+    kind,
+    childCount: active,
+    occurredAt: new Date().toISOString(),
+  });
+  return true;
+}
+
+export async function publishRegistered(
+  msg: Omit<AthleteRegisteredV1, "version" | "dedupeKey" | "occurredAt">,
+): Promise<void> {
+  await athleteRegistered.publish({
+    version: 1,
+    dedupeKey: `athlete.registered:${msg.athleteId}:${msg.enrollment?.enrollmentId ?? "none"}`,
+    occurredAt: new Date().toISOString(),
+    ...msg,
+  });
+}
+
+/** A new athlete row (not yet flushed). */
+export function newAthleteRow(
+  em: EntityManager,
+  tenantId: string,
+  scope: ScopeRef,
+  p: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    gender: string;
+    medicalNotes?: string | null;
+    payerUserId?: string | null;
+  },
+  by: Actor,
+): Athlete {
+  const now = new Date();
+  return em.create(AthleteRow, {
+    id: newPublicId("athlete"),
+    tenantId: tenantId as never,
+    scopeId: scope.scopeId as never,
+    scopePath: scope.path,
+    firstName: p.firstName.trim(),
+    lastName: p.lastName.trim(),
+    dateOfBirth: p.dateOfBirth,
+    gender: p.gender,
+    photoUrl: null,
+    status: "active",
+    personId: null,
+    medicalNotes: p.medicalNotes ?? null,
+    userId: null,
+    payerUserId: (p.payerUserId ?? null) as never,
+    createdBy: (by.userId ?? null) as never,
+    createdAt: now,
+    updatedAt: now,
+  });
+}
+
+/** Name + DOB duplicate within the tenant. */
+export async function duplicateOf(
+  em: EntityManager,
+  p: { firstName: string; lastName: string; dateOfBirth: string },
+): Promise<Athlete | null> {
+  const rows = await em.find(
+    AthleteRow,
+    { dateOfBirth: p.dateOfBirth },
+    { filters: { scope: false } },
+  );
+  const k = (s: string) => s.trim().toLowerCase();
+  return (
+    rows.find((r) => k(r.firstName) === k(p.firstName) && k(r.lastName) === k(p.lastName)) ?? null
+  );
+}

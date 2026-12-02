@@ -24,7 +24,12 @@ android/
 # IDE and editor
 .DS_Store
 .idea/
-.vscode/
+# Shared VS Code files are committed (Stackra template rule); everything else in .vscode/ stays local.
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
 *.swp
 *.swo
 *~
@@ -55,15 +60,15 @@ secrets.json
 *.generated.tsx
 # …except the theming baseline: source the services and apps import (spec 043; `pnpm --filter @academorix/theming build:tokens`)
 !packages/figentra/theming/src/core/baseline.generated.ts
-# …and the legal v1.0 text the landing renders (ACA-2108; `node tools/scripts/legal-v1.mjs`, checked by the web tests)
-!apps/web/lib/marketing/content/docs/legal-v1.generated.ts
-!apps/web/lib/marketing/content/ar/legal-v1.generated.ts
+# …and the legal v1.0 text the landing renders (ACA-2108; `node packages/academorix/cli/bin/academorix.mjs gen legal`, checked by the web tests)
+!apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts
+!apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts
+# …and the legal v2.2 text, built but not served until the owner flips legal.version (`node packages/academorix/cli/bin/academorix.mjs gen legal-v22`)
 # …and the Electron shell's command names the console reads (ACA-1201; `pnpm --filter @academorix/desktop bridge:gen`, checked by its --check)
-!apps/console/src/lib/desktop-bridge.generated.ts
+!apps/academorix/console/src/functions/desktop-bridge.generated.ts
 # …and the DevTools console notice the web apps print (ACA-2865; `pnpm --filter @academorix/console-notice gen`, checked by its tests)
 !packages/academorix/console-notice/src/core/notice.generated.ts
-# …and the legal v2.2 text, built but not served until the owner flips legal.version (`node tools/scripts/legal-v22.mjs`)
-!apps/web/lib/marketing/content/docs/legal-v22.generated.ts
+!apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts
 
 # Local config (may contain secrets)
 .infisical.json
@@ -91,8 +96,8 @@ licenses.json
 sbom.cdx.json
 
 # Local Expo modules keep their native sources in git (the generated app dirs above stay ignored)
-!apps/mobile/modules/*/ios/
-!apps/mobile/modules/*/android/
+!apps/academorix/mobile/modules/*/ios/
+!apps/academorix/mobile/modules/*/android/
 
 # Terraform (infra/gcp-*, ACA-2103; infra/figentra-ops): provider downloads and local plans; the lock file is committed
 infra/gcp-*/**/.terraform/

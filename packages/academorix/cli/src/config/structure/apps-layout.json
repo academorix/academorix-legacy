@@ -1,0 +1,3643 @@
+{
+  "apps": {
+    "edge": {
+      "rules": [
+        {
+          "from": "src/",
+          "kind": "loose"
+        }
+      ],
+      "entries": ["src/index.ts", "src/main.ts"],
+      "fixups": [
+        {
+          "file": "apps/edge/package.json",
+          "from": "src/*.test.ts",
+          "to": "src/__tests__/*.test.ts"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "read(\"../edge/src/owned.ts\")",
+          "to": "read(\"../edge/src/functions/owned.ts\")"
+        },
+        {
+          "file": "apps/academorix/docs/src/internal/runbooks/edge.md",
+          "from": "in `ROUTES` (src/table.ts)",
+          "to": "in `ROUTES` (src/functions/table.ts)"
+        },
+        {
+          "file": ".github/workflows/frontends.yml",
+          "from": "# src/owned.ts → zone routes",
+          "to": "# src/functions/owned.ts → zone routes"
+        },
+        {
+          "file": "apps/edge/src/__tests__/edge.test.ts",
+          "from": "  const sources = readdirSync(import.meta.dirname).filter(\n    (f) => f.endsWith(\".ts\") && !f.endsWith(\".test.ts\") && !f.endsWith(\".d.ts\"),\n  );\n  assert.ok(sources.includes(\"index.ts\") && sources.includes(\"table.ts\"), \"the Worker's sources\");\n  for (const file of sources) {\n    const src = readFileSync(join(import.meta.dirname, file), \"utf8\");\n",
+          "to": "  const srcDir = join(import.meta.dirname, \"..\");\n  const sources = readdirSync(srcDir, { recursive: true, encoding: \"utf8\" }).filter(\n    (f) =>\n      f.endsWith(\".ts\") &&\n      !f.endsWith(\".test.ts\") &&\n      !f.endsWith(\".d.ts\") &&\n      !f.startsWith(\"__tests__\"),\n  );\n  assert.ok(\n    sources.includes(\"index.ts\") && sources.includes(\"functions/table.ts\"),\n    \"the Worker's sources\",\n  );\n  for (const file of sources) {\n    const src = readFileSync(join(srcDir, file), \"utf8\");\n"
+        }
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md", "README.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "src/index.ts",
+            "to": "src/main.ts"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "workers/video-analysis/requirements-cpu.txt",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "workers/video-analysis/requirements-gpu.txt",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "workers/video-analysis/requirements-ml.txt",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "workers/video-analysis/worker/detectors/base.py",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "workers/video-analysis/worker/detectors/rfdetr.py",
+          "from": "tools/ci/check-ai-deps.mjs",
+          "to": "packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs"
+        },
+        {
+          "file": "apps/edge/src/__tests__/edge.test.ts",
+          "from": "sources.includes(\"index.ts\") && sources.includes",
+          "to": "sources.includes(\"main.ts\") && sources.includes"
+        }
+      ]
+    },
+    "pitch": {
+      "rules": [],
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "deck/",
+            "to": "src/content/deck/"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/pitch/scripts/build-decks.sh",
+          "from": "$here/deck/",
+          "to": "$here/src/content/deck/"
+        },
+        {
+          "file": "apps/pitch/scripts/build-decks.sh",
+          "from": "(deck/content) and media (deck/media)",
+          "to": "(src/content/deck/content) and media (src/content/deck/media)"
+        },
+        {
+          "file": "apps/pitch/scripts/finalize.mjs",
+          "from": "createRequire(join(root, \"../../apps/e2e/package.json\"))",
+          "to": "createRequire(join(root, \"../../../apps/e2e/package.json\"))"
+        }
+      ]
+    },
+    "wordpress-plugin": {
+      "rules": [
+        {
+          "from": "tests/",
+          "kind": "assets",
+          "to": "__tests__"
+        }
+      ],
+      "fixups": [
+        {
+          "file": "apps/wordpress-plugin/README.md",
+          "from": "`tests/harness`",
+          "to": "`__tests__/harness`"
+        },
+        {
+          "file": "apps/wordpress-plugin/academorix-widgets/includes/widgets.php",
+          "from": "checked by apps/wordpress-plugin/tests.",
+          "to": "checked by apps/wordpress-plugin/__tests__."
+        }
+      ],
+      "authored": ["AGENTS.md", "turbo.jsonc", "CHANGELOG.md", "LICENSE"],
+      "refine": {
+        "move": [
+          {
+            "from": "academorix-widgets/",
+            "to": "src/core/academorix-widgets/"
+          },
+          {
+            "from": "build.sh",
+            "to": "scripts/build.sh"
+          },
+          {
+            "from": "tools/",
+            "to": "scripts/tools/"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/wordpress-plugin/scripts/build.sh",
+          "from": "src=\"$here/academorix-widgets\"",
+          "to": "root=\"$(cd \"$here/..\" && pwd)\"\nsrc=\"$root/src/core/academorix-widgets\""
+        },
+        {
+          "file": "apps/wordpress-plugin/scripts/build.sh",
+          "from": "$here/dist",
+          "to": "$root/dist"
+        }
+      ]
+    },
+    "shopify-app": {
+      "rules": [
+        {
+          "from": "academorix-app/src/",
+          "kind": "loose",
+          "src": "academorix-app/src"
+        },
+        {
+          "from": "academorix-app/tests/",
+          "kind": "assets",
+          "to": "academorix-app/__tests__"
+        },
+        {
+          "from": "academorix-widgets/tests/",
+          "kind": "assets",
+          "to": "academorix-widgets/__tests__"
+        }
+      ],
+      "entries": ["academorix-app/src/index.ts"],
+      "fixups": [
+        {
+          "file": "apps/shopify-app/academorix-app/package.json",
+          "from": "tests/*.test.mjs",
+          "to": "__tests__/*.test.mjs"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/screen.test.mjs",
+          "from": "read(\"src/shopify.ts\")",
+          "to": "read(\"src/functions/shopify.ts\")"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/package.json",
+          "from": "node --test tests/",
+          "to": "node --test __tests__/"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/screen.test.mjs",
+          "from": "abs.includes(\"/tests/\")",
+          "to": "abs.includes(\"/__tests__/\")"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/README.md",
+          "from": "  tests/                    node --test",
+          "to": "  __tests__/                node --test"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/README.md",
+          "from": "# node --test tests/ (Node",
+          "to": "# node --test __tests__/ (Node"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/jwt.test.mjs",
+          "from": " *   node --test tests/        (from",
+          "to": " *   node --test __tests__/    (from"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/__tests__/extension.test.mjs",
+          "from": " *   node --test tests/        (from",
+          "to": " *   node --test __tests__/    (from"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/README.md",
+          "from": "  tests/extension.test.mjs          node",
+          "to": "  __tests__/extension.test.mjs      node"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/README.md",
+          "from": "node --test tests/               # schemas",
+          "to": "node --test __tests__/           # schemas"
+        }
+      ],
+      "authored": [
+        "AGENTS.md",
+        "README.md",
+        "turbo.jsonc",
+        "CHANGELOG.md",
+        "LICENSE",
+        "academorix-app/AGENTS.md",
+        "academorix-app/CHANGELOG.md",
+        "academorix-app/LICENSE",
+        "academorix-app/turbo.jsonc",
+        "academorix-widgets/AGENTS.md",
+        "academorix-widgets/CHANGELOG.md",
+        "academorix-widgets/LICENSE",
+        "academorix-widgets/turbo.jsonc"
+      ],
+      "refine": {
+        "move": [
+          {
+            "from": "academorix-app/src/functions/",
+            "to": "academorix-app/src/core/"
+          },
+          {
+            "from": "academorix-app/public/",
+            "to": "academorix-app/assets/"
+          },
+          {
+            "from": "academorix-widgets/extensions/",
+            "to": "academorix-widgets/assets/extensions/"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/shopify-app/academorix-app/wrangler.jsonc",
+          "from": "\"directory\": \"public\"",
+          "to": "\"directory\": \"assets\""
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/shopify.app.toml",
+          "from": "../academorix-widgets/extensions",
+          "to": "../academorix-widgets/assets/extensions"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/package.json",
+          "from": "--path extensions/academorix-widgets",
+          "to": "--path assets/extensions/academorix-widgets"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/scripts/generate-blocks.mjs",
+          "from": "  \"..\",\n  \"extensions\",\n",
+          "to": "  \"..\",\n  \"assets\",\n  \"extensions\",\n"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/screen.test.mjs",
+          "from": "public/assets/",
+          "to": "assets/assets/"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/__tests__/extension.test.mjs",
+          "from": "join(project, \"extensions\", \"academorix-widgets\")",
+          "to": "join(project, \"assets\", \"extensions\", \"academorix-widgets\")"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/__tests__/extension.test.mjs",
+          "from": "\\.\\.\\/academorix-widgets\\/extensions\\/",
+          "to": "\\.\\.\\/academorix-widgets\\/assets\\/extensions\\/"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/package.json",
+          "from": "\"typecheck\": \"node ../../../apps/sites/sites/node_modules/typescript/bin/tsc --noEmit -p .\"",
+          "to": "\"typecheck\": \"node ../../../../apps/sites/sites/node_modules/typescript/bin/tsc --noEmit -p .\""
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/screen.test.mjs",
+          "from": "const repo = join(project, \"..\", \"..\", \"..\");",
+          "to": "const repo = join(project, \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/README.md",
+          "from": "Infisical `/packages/integrations/shopify`",
+          "to": "Infisical `/apps/shopify-app`"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/wrangler.jsonc",
+          "from": "Infisical (/packages/integrations/shopify, env",
+          "to": "Infisical (/apps/shopify-app, env"
+        }
+      ]
+    },
+    "cms": {
+      "rules": [
+        {
+          "from": "structure.ts",
+          "kind": "file",
+          "to": "src/functions/structure.ts"
+        },
+        {
+          "from": "env.ts",
+          "kind": "file",
+          "to": "src/constants/env.ts"
+        },
+        {
+          "from": "presentation/",
+          "kind": "module",
+          "name": "presentation"
+        },
+        {
+          "from": "schemaTypes/",
+          "kind": "constants",
+          "name": "schema-types"
+        }
+      ],
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/cms/scripts/__tests__/legal-republish.test.ts",
+          "from": "resolve(import.meta.dirname, \"..\", \"..\", \"web\", \"public\", \"i18n\")",
+          "to": "resolve(import.meta.dirname, \"..\", \"..\", \"..\", \"landing\", \"public\", \"i18n\")"
+        },
+        {
+          "file": "apps/landing/runway.yaml",
+          "from": "apps/cms/schemaTypes",
+          "to": "apps/cms/src/constants/schema-types"
+        },
+        {
+          "file": "apps/landing/AGENTS.md",
+          "from": "apps/cms/schemaTypes",
+          "to": "apps/cms/src/constants/schema-types"
+        },
+        {
+          "file": "apps/landing/src/components/land/README.md",
+          "from": "apps/cms/schemaTypes",
+          "to": "apps/cms/src/constants/schema-types"
+        },
+        {
+          "file": "apps/cms/sanity.cli.ts",
+          "from": "GROQ queries live in the landing; the generated types are written beside them.",
+          "to": "GROQ queries live in the landing; the generated types go to its src/types/sanity."
+        },
+        {
+          "file": "apps/cms/sanity.cli.ts",
+          "from": "../landing/lib/sanity/**",
+          "to": "../landing/src/functions/sanity/**"
+        },
+        {
+          "file": "apps/cms/README.md",
+          "from": "`typegen` reads the GROQ in `apps/landing/lib/sanity/**` and writes the result types next to it.",
+          "to": "`typegen` reads the GROQ in `apps/landing/src/functions/sanity/**` and writes the result types to `apps/landing/src/types/sanity/`."
+        },
+        {
+          "file": "apps/cms/runway.yaml",
+          "from": "Its typegen writes into apps/landing/lib/sanity.",
+          "to": "Its typegen reads apps/landing/src/functions/sanity and writes into apps/landing/src/types/sanity."
+        },
+        {
+          "file": "apps/cms/runway.yaml",
+          "from": "apps/landing/lib/sanity and two apps/console files",
+          "to": "apps/landing/src/functions/sanity and two apps/console files"
+        }
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "assets/",
+            "to": "src/assets/"
+          }
+        ]
+      }
+    },
+    "oversight-mobile": {
+      "rules": [
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "types/",
+          "kind": "types"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": "check rtl app components lib",
+          "to": "check rtl app src"
+        },
+        {
+          "file": "apps/oversight-mobile/vitest.config.ts",
+          "from": "include: [\"lib/**/*.test.ts\",",
+          "to": "include: [\"src/**/*.test.ts\","
+        },
+        {
+          "file": "apps/oversight-mobile/scripts/check-no-fixtures.mjs",
+          "from": "for (const dir of [\"app\", \"components\", \"lib\"])",
+          "to": "for (const dir of [\"app\", \"src\"])"
+        },
+        {
+          "file": "apps/oversight-mobile/scripts/people-art.mjs",
+          "from": "join(app, \"lib\", \"people-art.ts\")",
+          "to": "join(app, \"src\", \"functions\", \"people-art.ts\")"
+        },
+        {
+          "file": "apps/oversight-mobile/src/functions/__tests__/catalogue-keys.test.ts",
+          "from": "new URL(\"..\", import.meta.url)",
+          "to": "new URL(\"../../..\", import.meta.url)"
+        },
+        {
+          "file": "apps/oversight-mobile/src/functions/__tests__/catalogue-keys.test.ts",
+          "from": "const code = [\"app\", \"components\", \"lib\"]",
+          "to": "const code = [\"app\", \"src\"]"
+        },
+        {
+          "file": "packages/figentra/i18n/check.config.json",
+          "from": "\"dir\": \"apps/oversight-mobile/components\"",
+          "to": "\"dir\": \"apps/oversight-mobile/src/components\""
+        },
+        {
+          "file": "packages/figentra/i18n/check.config.json",
+          "from": "lib/catalogue-keys.test.ts there checks",
+          "to": "src/functions/__tests__/catalogue-keys.test.ts there checks"
+        },
+        {
+          "file": "apps/landing/scripts/data-location-copy.test.mjs",
+          "from": "  \"apps/oversight-mobile/components\",\n  \"apps/oversight-mobile/lib\",\n",
+          "to": "  \"apps/oversight-mobile/src\",\n"
+        }
+      ],
+      "authored": ["CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "assets/",
+            "to": "src/assets/"
+          },
+          {
+            "from": "global.css",
+            "to": "src/styles/global.css"
+          },
+          {
+            "from": "metro-react-native-passthrough.js",
+            "to": "scripts/metro-react-native-passthrough.js"
+          },
+          {
+            "from": "uniwind-types.d.ts",
+            "to": "src/uniwind-types.d.ts"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": "--root app --root src/components",
+          "to": "--root src/components"
+        },
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": " rtl app src",
+          "to": " rtl src"
+        },
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": " pressables app src/components",
+          "to": " pressables src/components"
+        },
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": " illustrations app src",
+          "to": " illustrations src"
+        },
+        {
+          "file": "apps/oversight-mobile/scripts/check-no-fixtures.mjs",
+          "from": "for (const dir of [\"app\", \"src\"]) walk(join(root, dir));",
+          "to": "for (const dir of [\"src\"]) walk(join(root, dir));"
+        },
+        {
+          "file": "apps/oversight-mobile/tsconfig.json",
+          "from": "\".expo/types/**/*.ts\", \"uniwind-types.d.ts\"]",
+          "to": "\".expo/types/**/*.ts\"]"
+        },
+        {
+          "file": "apps/oversight-mobile/src/functions/__tests__/catalogue-keys.test.ts",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        }
+      ]
+    },
+    "docs": {
+      "rules": [
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "styles/",
+          "kind": "styles"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/docs/package.json",
+          "from": "--root app --root components &&",
+          "to": "--root app --root src/components &&"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": "check rtl app components lib styles",
+          "to": "check rtl app src"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": "check illustrations app components lib\"",
+          "to": "check illustrations app src\""
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": "\"test\": \"node --test scripts/*.test.mjs\"",
+          "to": "\"test\": \"node --test scripts/__tests__/*.test.mjs\""
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/content.test.mjs",
+          "from": "for (const f of [\"search-dialog.tsx\", \"search-page.tsx\"])",
+          "to": "for (const f of [\"search-dialog/search-dialog.tsx\", \"search-page/search-page.tsx\"])"
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/og-cards.test.mjs",
+          "from": "new URL(`../public/og/help-${lang}.png`, import.meta.url)",
+          "to": "new URL(`../../public/og/help-${lang}.png`, import.meta.url)"
+        },
+        {
+          "file": "apps/docs/scripts/check-worker-entry.mjs",
+          "from": "/from \"\\.\\/lib\\/edge\\.mjs\"/",
+          "to": "/from \"\\.\\/src\\/functions\\/edge\\.mjs\"/"
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/content.test.mjs",
+          "from": "join(app, \"components\", f)",
+          "to": "join(app, \"src\", \"components\", f)"
+        }
+      ],
+      "refine": {
+        "move": [
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "content/",
+            "to": "src/content/"
+          },
+          {
+            "from": "custom-worker.mjs",
+            "to": "src/worker/custom-worker.mjs"
+          }
+        ],
+        "keep": ["src/internal/"]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/docs/package.json",
+          "from": "--root app --root src/components",
+          "to": "--root src/components"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": " rtl app src",
+          "to": " rtl src"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": " pressables app src/components",
+          "to": " pressables src/components"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": " illustrations app src",
+          "to": " illustrations src"
+        },
+        {
+          "file": "apps/docs/wrangler.jsonc",
+          "from": "\"main\": \"custom-worker.mjs\"",
+          "to": "\"main\": \"src/worker/custom-worker.mjs\""
+        },
+        {
+          "file": "apps/docs/scripts/check-worker-entry.mjs",
+          "from": "export const ENTRY = \"custom-worker.mjs\";",
+          "to": "export const ENTRY = \"src/worker/custom-worker.mjs\";"
+        },
+        {
+          "file": "apps/docs/tsconfig.json",
+          "from": "\"custom-worker.mjs\"]",
+          "to": "\"src/worker/custom-worker.mjs\"]"
+        },
+        {
+          "file": "apps/docs/source.config.ts",
+          "from": "dir: \"content/docs\"",
+          "to": "dir: \"src/content/docs\""
+        },
+        {
+          "file": "apps/docs/scripts/public-build.mjs",
+          "from": "[\"content\", \"app\", \"components\", \"lib\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/docs/src/worker/custom-worker.mjs",
+          "from": "\"./.open-next/worker.js\"",
+          "to": "\"../../.open-next/worker.js\""
+        },
+        {
+          "file": "apps/docs/scripts/check-worker-entry.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/edge\\.function\\.mjs\"",
+          "to": "from \"\\.\\.\\/functions\\/edge\\.function\\.mjs\""
+        },
+        {
+          "file": "apps/docs/scripts/check-worker-entry.mjs",
+          "from": "./src/functions/edge.function.mjs",
+          "to": "../functions/edge.function.mjs"
+        },
+        {
+          "file": "apps/docs/src/components/guide-frame/guide-frame.tsx",
+          "from": "(ACA-2351, apps/academorix/docs/src/internal/standards/ui.md \"Help centre visuals\")",
+          "to": "(ACA-2351, the UI standard, \"Help centre visuals\")"
+        },
+        {
+          "file": "apps/docs/src/components/parts/parts.tsx",
+          "from": "(apps/academorix/docs/src/internal/standards/ui.md; SURFACE-LADDER.md)",
+          "to": "(the UI standard and its surface ladder)"
+        },
+        {
+          "file": "apps/docs/src/components/brand-illustration/brand-illustration.tsx",
+          "from": " * apps/academorix/docs/src/internal/standards/ui.md, \"Illustrations\")",
+          "to": " * the UI standard, \"Illustrations\")"
+        },
+        {
+          "file": "apps/docs/src/functions/guides.function.ts",
+          "from": "the brand illustration (apps/academorix/docs/src/internal/standards/ui.md,",
+          "to": "the brand illustration (the UI standard,"
+        },
+        {
+          "file": "apps/docs/src/functions/shots.function.ts",
+          "from": "(an address from apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md)",
+          "to": "(an address from the demo accounts list)"
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/content.test.mjs",
+          "from": "const root = resolve(app, \"../..\");",
+          "to": "const root = resolve(app, \"../../..\");"
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/content.test.mjs",
+          "from": "join(app, \"src\", \"src\", \"app\",",
+          "to": "join(app, \"src\", \"app\","
+        }
+      ]
+    },
+    "ops": {
+      "rules": [
+        {
+          "from": "src/lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "src/components/",
+          "kind": "components"
+        },
+        {
+          "from": "src/",
+          "kind": "loose"
+        }
+      ],
+      "entries": ["src/main.tsx", "src/app.tsx"],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "src"
+        }
+      ],
+      "testsInto": ["worker/"],
+      "fixups": [
+        {
+          "file": "apps/ops/package.json",
+          "from": "--test worker/*.test.ts src/lib/*.test.ts src/lib/website/*.test.ts",
+          "to": "--test \\\"worker/__tests__/*.test.ts\\\" \\\"src/**/__tests__/*.test.ts\\\""
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/feedback-wiring.test.ts",
+          "from": "existsSync(new URL(\"./notify.tsx\", import.meta.url))",
+          "to": "existsSync(new URL(\"../notify.tsx\", import.meta.url))"
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/feedback-wiring.test.ts",
+          "from": "existsSync(new URL(\"./feedback.ts\", import.meta.url))",
+          "to": "existsSync(new URL(\"../feedback.ts\", import.meta.url))"
+        },
+        {
+          "file": "apps/ops/worker/__tests__/ops-claim.test.ts",
+          "from": "const dir = new URL(\".\", import.meta.url);",
+          "to": "const dir = new URL(\"..\", import.meta.url);"
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/passkey-cancel.test.ts",
+          "from": "read(`../../../../packages/figentra/i18n/locales/${lang}.json`)",
+          "to": "read(`../../../../../packages/figentra/i18n/locales/${lang}.json`)"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "from": "states: [{ name: \"StatePage\", prop: \"illustration\", def: \"src/components/state-page.tsx\" }],",
+          "to": "states: [\n      { name: \"StatePage\", prop: \"illustration\", def: \"src/components/state-page/state-page.tsx\" },\n    ],"
+        }
+      ],
+      "authored": ["CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "worker/",
+            "to": "src/worker/"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/ops/package.json",
+          "from": "--test \\\"worker/__tests__/*.test.ts\\\" \\\"src/**",
+          "to": "--test \\\"src/**"
+        },
+        {
+          "file": "apps/ops/tsconfig.json",
+          "from": "\"exclude\": [\"node_modules\", \"dist\"]",
+          "to": "\"exclude\": [\"node_modules\", \"dist\", \"src/worker\"]"
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/passkey-cancel.test.ts",
+          "from": "read(`../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "read(`../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/type-roles.test.ts",
+          "from": "new URL(\"../../../node_modules/@academorix/brand/tokens.css\", import.meta.url)",
+          "to": "new URL(import.meta.resolve(\"@academorix/brand/tokens.css\"))"
+        }
+      ]
+    },
+    "oversight": {
+      "rules": [
+        {
+          "from": "src/config-failure.ts",
+          "kind": "file",
+          "to": "src/boot/config-failure.ts"
+        },
+        {
+          "from": "src/lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "src/components/",
+          "kind": "components"
+        },
+        {
+          "from": "src/demo/",
+          "kind": "module",
+          "name": "demo"
+        },
+        {
+          "from": "src/",
+          "kind": "loose"
+        }
+      ],
+      "entries": ["src/main.tsx", "src/app.tsx"],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "src"
+        }
+      ],
+      "testsInto": ["worker/"],
+      "fixups": [
+        {
+          "file": "apps/oversight/package.json",
+          "from": "--test src/lib/*.test.ts worker/*.test.ts",
+          "to": "--test \\\"src/**/__tests__/*.test.ts\\\" \\\"worker/__tests__/*.test.ts\\\""
+        },
+        {
+          "file": "apps/oversight/scripts/check-no-fixtures.mjs",
+          "from": "\"^src/(components/(demo-menu|academy-side-kit)|screens/(demo-access|demo-sign-in|academy-side-[a-z]+)|lib/demo-gate)\\\\.tsx?$\"",
+          "to": "\"^src/(components/(demo-menu|academy-side-kit)/\\\\2|screens/(demo-access|demo-sign-in|academy-side-[a-z]+)|functions/demo-gate)\\\\.tsx?$\""
+        },
+        {
+          "file": "apps/oversight/scripts/check-console-rules.mjs",
+          "from": "toast: [[\"src/lib/notify.ts\", \"the one notify wrapper\"]]",
+          "to": "toast: [[\"src/components/notify/notify.tsx\", \"the one notify wrapper\"]]"
+        },
+        {
+          "file": "apps/oversight/scripts/check-console-rules.mjs",
+          "from": "toast -> notify (@/lib/notify)",
+          "to": "toast -> notify (@/components/notify/notify)"
+        },
+        {
+          "file": "apps/oversight/scripts/check-console-rules.mjs",
+          "from": "@heroui/react outside lib/notify,",
+          "to": "@heroui/react outside components/notify,"
+        }
+      ],
+      "authored": ["CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "tests/",
+            "to": "__tests__/"
+          },
+          {
+            "from": "worker/",
+            "to": "src/worker/"
+          },
+          {
+            "from": "src/boot/",
+            "to": "src/functions/boot/"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/oversight/package.json",
+          "from": " \\\"worker/__tests__/*.test.ts\\\"",
+          "to": ""
+        },
+        {
+          "file": "apps/oversight/tsconfig.json",
+          "from": "\"src/**/*.tsx\", \"worker/**/*.ts\", ",
+          "to": "\"src/**/*.tsx\", "
+        },
+        {
+          "file": ".oxlintrc.jsonc",
+          "from": "\"**/tests/**\", \"apps/e2e/**\"]",
+          "to": "\"**/tests/**\", \"**/__tests__/**\", \"apps/e2e/**\"]"
+        },
+        {
+          "file": "apps/oversight/scripts/check-no-fixtures.mjs",
+          "from": "join(app, \"../../packages/figentra/i18n/assets/lang\")",
+          "to": "join(app, \"../../../packages/figentra/i18n/assets/lang\")"
+        },
+        {
+          "file": "apps/oversight/scripts/check-strings.mjs",
+          "from": "const locales = join(app, \"../../packages/figentra/i18n/assets/lang\");",
+          "to": "const locales = join(app, \"../../../packages/figentra/i18n/assets/lang\");"
+        },
+        {
+          "file": "apps/oversight/scripts/check-no-fixtures.mjs",
+          "from": "  const rel = relative(app, file);\n  const lines = readFileSync(file, \"utf8\").split(\"\\n\");\n",
+          "to": "  const rel = relative(app, file);\n  // src/worker/ is the app's Worker (it sat beside src/ before the apps refine): it calls the network by design\n  if (rel.startsWith(\"src/worker/\")) continue;\n  const lines = readFileSync(file, \"utf8\").split(\"\\n\");\n"
+        },
+        {
+          "file": "apps/oversight/scripts/check-console-rules.mjs",
+          "from": "    if (statSync(p).isDirectory()) walk(p);\n",
+          "to": "    // src/worker/ is the app's Worker (beside src/ before the apps refine), not a screen: it calls the network by design\n    if (statSync(p).isDirectory()) {\n      if (p !== join(SRC, \"worker\")) walk(p);\n    }\n"
+        },
+        {
+          "file": "apps/oversight/src/functions/__tests__/catalogues.test.ts",
+          "from": "`../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "`../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/oversight/src/functions/__tests__/mode-catalogue.test.ts",
+          "from": "`../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "`../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/oversight/src/functions/__tests__/text-keys.test.ts",
+          "from": "`../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "`../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/oversight/scripts/import-rules.mjs",
+          "from": "export const DEEP = new RegExp(`${QUOTE}${BODY}oversight-api/src/`);",
+          "to": "export const DEEP = new RegExp(`${QUOTE}${BODY}oversight(?:-api|/api)/src/`);"
+        },
+        {
+          "file": "apps/oversight/scripts/import-rules.mjs",
+          "from": "(`../../../packages/…/oversight-api/src/…`)",
+          "to": "(`../../../packages/oversight/api/src/…`, or `…/oversight-api/src/…` by the package name)"
+        }
+      ]
+    },
+    "sites": {
+      "rules": [
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "styles/",
+          "kind": "styles"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/sites/package.json",
+          "from": "check rtl app components lib styles",
+          "to": "check rtl app src"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": "check pressables app components &&",
+          "to": "check pressables app src/components &&"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": "check illustrations app components lib &&",
+          "to": "check illustrations app src &&"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/people-avatars.test.mjs",
+          "from": "[...sources(\"app\"), ...sources(\"components\"), ...sources(\"lib\")]",
+          "to": "[...sources(\"app\"), ...sources(\"src\")]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-booking.test.mjs",
+          "from": "join(\"components\", \"site\",",
+          "to": "join(\"src\", \"components\", \"site\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "[\"app\", \"components\", \"lib\"].flatMap(walk)",
+          "to": "[\"app\", \"src\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "join(\"lib\", \"edge-request.ts\")",
+          "to": "join(\"src\", \"functions\", \"edge-request.ts\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-l10.test.mjs",
+          "from": "walk(\"components/site\")",
+          "to": "walk(\"src/components/site\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-live.test.mjs",
+          "from": "join(\"components\", \"site\",",
+          "to": "join(\"src\", \"components\", \"site\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "[\"app\", \"components\", \"lib\"].flatMap(walk)",
+          "to": "[\"app\", \"src\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "walk(\"components\").concat(walk(\"lib\"), walk(\"styles\"))",
+          "to": "walk(\"src\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "const words = [\"app\", \"components\", \"lib\"]",
+          "to": "const words = [\"app\", \"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "[\"components\", \"site\",",
+          "to": "[\"src\", \"components\", \"site\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "[\"app\", \"components\", \"lib\"].flatMap(walk)",
+          "to": "[\"app\", \"src\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "existsSync(join(SITES, \"lib\", \"v2-labels.ts\"))",
+          "to": "existsSync(join(SITES, \"src\", \"functions\", \"v2-labels.ts\"))"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "existsSync(join(SITES, \"lib\", \"strings\"))",
+          "to": "existsSync(join(SITES, \"src\", \"functions\", \"strings\"))"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-seo.test.mjs",
+          "from": "for (const dir of [\"app\", \"lib\", \"components\"])",
+          "to": "for (const dir of [\"app\", \"src\"])"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "rel = \"components/site/x.tsx\"",
+          "to": "rel = \"src/components/site/x.tsx\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "for (const dir of [\"app\", \"components\"])",
+          "to": "for (const dir of [\"app\", \"src/components\"])"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "join(\"components\", \"site\", \"frame.tsx\")",
+          "to": "join(\"src\", \"components\", \"site\", \"frame.tsx\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "all(join(\"styles\", \"v3\"))",
+          "to": "all(join(\"src\", \"styles\", \"v3\"))"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "walk(join(\"components\", \"site\"))",
+          "to": "walk(join(\"src\", \"components\", \"site\"))"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "rel = \"components/site/x.tsx\"",
+          "to": "rel = \"src/components/site/x.tsx\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "[\"app\", \"components\"].flatMap(walk)",
+          "to": "[\"app\", \"src/components\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "[\"components\", \"app\"].flatMap(walk)",
+          "to": "[\"src/components\", \"app\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "for (const folder of [\"app\", \"components\"])",
+          "to": "for (const folder of [\"app\", \"src/components\"])"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "\"lib/v2-labels.ts\", \"lib/strings\"]",
+          "to": "\"src/functions/v2-labels.ts\",\n    \"src/functions/strings\",\n  ]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "const src = [\"app\", \"components\"]",
+          "to": "const src = [\"app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/sites/scripts/build-css.mjs",
+          "from": "  join(root, \"src\", \"components\"),\n  join(root, \"lib\"),\n",
+          "to": "  join(root, \"src\", \"components\"),\n  join(root, \"src\", \"functions\"),\n  join(root, \"src\", \"constants\"),\n  join(root, \"src\", \"types\"),\n"
+        },
+        {
+          "file": "apps/sites/scripts/check-no-copy.mjs",
+          "from": "const FOLDERS = [\"app\", \"components\"];",
+          "to": "const FOLDERS = [\"app\", \"src/components\"];"
+        },
+        {
+          "file": "apps/sites/scripts/check-owner-ui.mjs",
+          "from": "const FOLDERS = [\"app\", \"components\"];",
+          "to": "const FOLDERS = [\"app\", \"src/components\"];"
+        },
+        {
+          "file": "apps/sites/scripts/check-owner-ui.mjs",
+          "from": "rel.startsWith(\"components/site/widgets/\")",
+          "to": "rel.startsWith(\"src/components/site/widgets/\")"
+        },
+        {
+          "file": "apps/sites/scripts/check-owner-ui.mjs",
+          "from": "the widget frames (components/site/widgets:",
+          "to": "the widget frames (src/components/site/widgets:"
+        },
+        {
+          "file": "apps/sites/scripts/check-states.mjs",
+          "from": "\"styles/v3: the sheet-wide",
+          "to": "\"src/styles/v3: the sheet-wide"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "/import \"@/src/styles/fonts.csscss\";/",
+          "to": "/import \"@\\/src\\/styles\\/fonts\\.css\";/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "for (const file of [\"worker-smoke.mjs\", \"site-v2.test.mjs\"])",
+          "to": "for (const file of [\"worker-smoke.mjs\", \"__tests__/site-v2.test.mjs\"])"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "/import \\{ V3_STYLESHEET_GZIP_BUDGET \\} from \"\\.\\/budgets\\.mjs\";/,",
+          "to": "/import \\{ V3_STYLESHEET_GZIP_BUDGET \\} from \"\\.\\.?\\/budgets\\.mjs\";/,"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-ld.test.mjs",
+          "from": "emittedTypes([\"../lib\", \"../../app\"], import.meta.url)",
+          "to": "emittedTypes(\n    [\"../../src/functions\", \"../../src/constants\", \"../../src/types\", \"../../app\"],\n    import.meta.url,\n  )"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "from": "    dirs: [\"app\", \"components\", \"lib\"],\n    renderers: [\"Illustration\"],",
+          "to": "    dirs: [\"app\", \"src\"],\n    renderers: [\"Illustration\"],"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "from": "calls: [{ name: \"statePageHtml\", key: \"art\", def: \"lib/state-page.ts\" }],",
+          "to": "calls: [{ name: \"statePageHtml\", key: \"art\", def: \"src/functions/state-page.ts\" }],"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/check/pressables.command.mjs",
+          "from": "\"apps/sites/components\",",
+          "to": "\"apps/sites/src/components\","
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "    \"apps/sites/components\",\n  ].map((d) => join(repo, d));",
+          "to": "    \"apps/sites/src/components\",\n  ].map((d) => join(repo, d));"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-illustrations.test.mjs",
+          "from": "    \"apps/sites/components\",\n    \"apps/sites/lib\",\n",
+          "to": "    \"apps/sites/src\",\n"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-matrix.test.mjs",
+          "from": "const SECTIONS = \"apps/sites/components/site/sections/\";",
+          "to": "const SECTIONS = \"apps/sites/src/components/site/sections/\";"
+        },
+        {
+          "file": "apps/e2e/support/sites-revamp/hardcoded-sweep.mjs",
+          "from": "  \"apps/sites/components\",\n  \"apps/sites/lib\",\n",
+          "to": "  \"apps/sites/src\",\n"
+        },
+        {
+          "file": "apps/e2e/support/sites-revamp/matrix.ts",
+          "from": "a file of `apps/sites/components/site/sections/`.",
+          "to": "a file of `apps/sites/src/components/site/sections/`."
+        },
+        {
+          "file": "apps/landing/scripts/data-location-copy.test.mjs",
+          "from": "  \"apps/sites/components\",\n  \"apps/sites/lib\",\n",
+          "to": "  \"apps/sites/src\",\n"
+        },
+        {
+          "file": ".oxfmtrc.jsonc",
+          "from": "apps/sites/scripts/build-css.mjs from apps/sites/styles/v3",
+          "to": "apps/sites/scripts/build-css.mjs from apps/sites/src/styles/v3"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "join(root, \"apps/sites/components/site\")",
+          "to": "join(root, \"apps/sites/src/components/site\")"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "join(root, \"apps/sites/components\")], {",
+          "to": "join(root, \"apps/sites/src/components\")], {"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "/apps\\/sites\\/components\\/site\\/sections\\/contact\\.tsx: 1 anchor site/",
+          "to": "/apps\\/sites\\/src\\/components\\/site\\/sections\\/contact\\.tsx: 1 anchor site/"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-shared-logic.test.mjs",
+          "from": "/apps\\/sites\\/lib\\/offers\\.ts: 1 intl site/",
+          "to": "/apps\\/sites\\/src\\/functions\\/offers\\.ts: 1 intl site/"
+        }
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "custom-worker.mjs",
+            "to": "src/worker/custom-worker.mjs"
+          },
+          {
+            "from": "embed/",
+            "to": "src/assets/embed/"
+          },
+          {
+            "from": "no-site/",
+            "to": "src/content/no-site/"
+          },
+          {
+            "from": "outage/",
+            "to": "src/content/outage/"
+          },
+          {
+            "from": "locale-codes.mjs",
+            "to": "src/constants/locale-codes.mjs"
+          },
+          {
+            "from": "security-headers.mjs",
+            "to": "src/functions/security-headers.mjs"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/sites/package.json",
+          "from": "--root app --root src/components",
+          "to": "--root src/components"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": " rtl app src",
+          "to": " rtl src"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": " pressables app src/components",
+          "to": " pressables src/components"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": " illustrations app src",
+          "to": " illustrations src"
+        },
+        {
+          "file": "apps/sites/scripts/check-no-copy.mjs",
+          "from": "const FOLDERS = [\"app\", \"src/components\"];",
+          "to": "const FOLDERS = [\"src/app\", \"src/components\"];"
+        },
+        {
+          "file": "apps/sites/scripts/check-owner-ui.mjs",
+          "from": "const FOLDERS = [\"app\", \"src/components\"];",
+          "to": "const FOLDERS = [\"src/app\", \"src/components\"];"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/people-avatars.test.mjs",
+          "from": "[...sources(\"app\"), ...sources(\"src\")]",
+          "to": "[...sources(\"src\")]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "[\"app\", \"[locale]\", \"layout.tsx\"]",
+          "to": "[\"src\", \"app\", \"[locale]\", \"layout.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "[\"app\", \"[locale]\", \"[[...path]]\", \"page.tsx\"]",
+          "to": "[\"src\", \"app\", \"[locale]\", \"[[...path]]\", \"page.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "[\"app\", \"[locale]\", \"layout.tsx\"]",
+          "to": "[\"src\", \"app\", \"[locale]\", \"layout.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "[\"app\", \"embed\", \"[locale]\", \"[widget]\", \"layout.tsx\"]",
+          "to": "[\"src\", \"app\", \"embed\", \"[locale]\", \"[widget]\", \"layout.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "[\"app\", \"site-preview\", \"[locale]\", \"[token]\", \"layout.tsx\"]",
+          "to": "[\"src\", \"app\", \"site-preview\", \"[locale]\", \"[token]\", \"layout.tsx\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "[\"src/components\", \"app\"]",
+          "to": "[\"src/components\", \"src/app\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/people-avatars.test.mjs",
+          "from": "(\"app\")",
+          "to": "(\"src/app\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-seo.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-seo.test.mjs",
+          "from": "(\"app\", \"share-image.png\")",
+          "to": "(\"src\", \"app\", \"share-image.png\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "(\"app\", \"api\", \"revalidate\", \"route.ts\")",
+          "to": "(\"src\", \"app\", \"api\", \"revalidate\", \"route.ts\")"
+        },
+        {
+          "file": "apps/sites/src/worker/custom-worker.mjs",
+          "from": "\"./.open-next/worker.js\"",
+          "to": "\"../../.open-next/worker.js\""
+        },
+        {
+          "file": "apps/sites/scripts/check-worker-entry.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/edge-request\\.function\\.ts\"",
+          "to": "from \"\\.\\.\\/functions\\/edge-request\\.function\\.ts\""
+        },
+        {
+          "file": "apps/sites/scripts/check-worker-entry.mjs",
+          "from": "./src/functions/edge-request.function.ts",
+          "to": "../functions/edge-request.function.ts"
+        },
+        {
+          "file": "apps/sites/wrangler.jsonc",
+          "from": "\"main\": \"custom-worker.mjs\"",
+          "to": "\"main\": \"src/worker/custom-worker.mjs\""
+        },
+        {
+          "file": "apps/sites/scripts/check-worker-entry.mjs",
+          "from": "export const ENTRY = \"custom-worker.mjs\";",
+          "to": "export const ENTRY = \"src/worker/custom-worker.mjs\";"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-no-site.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-state-pages.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-embed.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-visibility.test.mjs",
+          "from": "from \"\\.\\/src\\/functions\\/",
+          "to": "from \"\\.\\.\\/functions\\/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "'\"custom-worker.mjs\"'",
+          "to": "'\"src/worker/custom-worker.mjs\"'"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": "node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src && ",
+          "to": "node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src/app src/components src/constants src/functions src/types && "
+        },
+        {
+          "file": "apps/sites/scripts/build-css.mjs",
+          "from": "join(root, \"..\", \"..\", \"packages\", \"figentra\", \"theming\")",
+          "to": "join(root, \"..\", \"..\", \"..\", \"packages\", \"figentra\", \"theming\")"
+        },
+        {
+          "file": "apps/sites/scripts/gen-state-art.mjs",
+          "from": "const OUT = join(root, \"src\", \"content\", \"src\", \"content\", \"outage\", \"art.json\");",
+          "to": "const OUT = join(root, \"src\", \"content\", \"outage\", \"art.json\");"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "read(\"../edge/src/functions/owned.function.ts\")",
+          "to": "read(\"../../../workers/platform/edge/src/functions/owned.function.ts\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-embed.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-embed.test.mjs",
+          "from": "\"src\", \"assets\", \"src\", \"assets\"",
+          "to": "\"src\", \"assets\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-embed.test.mjs",
+          "from": "SITES,\n      \"..\",\n      \"..\",\n      \"packages\",",
+          "to": "SITES,\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-image.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-indexnow.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "\"src\", \"assets\", \"src\", \"assets\"",
+          "to": "\"src\", \"assets\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "SITES, \"..\", \"..\", \"packages\"",
+          "to": "SITES, \"..\", \"..\", \"..\", \"packages\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "\"domain\", \"src\", f)",
+          "to": "\"domain\", \"src\", \"core\", f)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "SITES, \"..\", \"..\", \"packages\",",
+          "to": "SITES, \"..\", \"..\", \"..\", \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "SITES,\n      \"..\",\n      \"..\",\n      \"packages\",",
+          "to": "SITES,\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-ld.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-library.test.mjs",
+          "from": "SITES, \"..\", \"..\", \"packages\"",
+          "to": "SITES, \"..\", \"..\", \"..\", \"packages\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-library.test.mjs",
+          "from": "SITES, \"..\", \"..\", \"packages\",",
+          "to": "SITES, \"..\", \"..\", \"..\", \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-live.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-live.test.mjs",
+          "from": "read(\"..\", \"..\", \"packages\",",
+          "to": "read(\"..\", \"..\", \"..\", \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-live.test.mjs",
+          "from": "read(\n    \"..\",\n    \"..\",\n    \"packages\",",
+          "to": "read(\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "read(\n    \"..\",\n    \"..\",\n    \"packages\",",
+          "to": "read(\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-no-site.test.mjs",
+          "from": "\"src\", \"content\", \"src\", \"content\"",
+          "to": "\"src\", \"content\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-outage.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-outage.test.mjs",
+          "from": "\"src\", \"content\", \"src\", \"content\"",
+          "to": "\"src\", \"content\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "read(\"..\", \"console\", \"src\", \"components\", \"website\", \"website-model.ts\")",
+          "to": "read(\"..\", \"..\", \"academorix\", \"console\", \"src\", \"components\", \"website\", \"website-model.ts\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "read(\n      \"..\",\n      \"..\",\n      \"packages\",",
+          "to": "read(\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-seo.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-state-pages.test.mjs",
+          "from": "\"src\", \"content\", \"src\", \"content\"",
+          "to": "\"src\", \"content\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-visibility.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3j.test.mjs",
+          "from": "SITES,\n    \"..\",\n    \"..\",\n    \"packages\",",
+          "to": "SITES,\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w5.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "\"src\", \"assets\", \"src\", \"assets\"",
+          "to": "\"src\", \"assets\""
+        },
+        {
+          "file": "apps/sites/scripts/dev-api.mjs",
+          "from": "  \"..\",\n  \"..\",\n  \"..\",\n  \"services\",\n  \"comms\",\n  \"marketing\",\n  \"seed\",\n  \"site-words.json\",",
+          "to": "  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"services\",\n  \"academorix\",\n  \"marketing\",\n  \"src\",\n  \"database\",\n  \"seeders\",\n  \"site-words.json\","
+        },
+        {
+          "file": "apps/sites/scripts/fixtures/words.mjs",
+          "from": "  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"services\",\n  \"comms\",\n  \"marketing\",\n  \"seed\",\n  \"site-words.json\",",
+          "to": "  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"services\",\n  \"academorix\",\n  \"marketing\",\n  \"src\",\n  \"database\",\n  \"seeders\",\n  \"site-words.json\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "/export \\* from \"\\.\\/\\.open-next\\/worker\\.js\"/",
+          "to": "/export \\* from \"\\.\\.\\/\\.\\.\\/\\.open-next\\/worker\\.js\"/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "/import \\{ (?:isConsoleOrigin, )?isPreviewPath, withPreviewHeaders \\} from \"\\.\\.\\/functions\\/preview\\.function\\.ts\"/",
+          "to": "/import \\{\\s*(?:isConsoleOrigin,\\s*)?isPreviewPath,\\s*withPreviewHeaders,?\\s*\\} from \"\\.\\.\\/functions\\/preview\\.function\\.ts\"/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "read(\n    \"src\",\n    \"src\",\n    \"app\",",
+          "to": "read(\n    \"src\",\n    \"app\","
+        },
+        {
+          "file": "apps/sites/scripts/worker-smoke.mjs",
+          "from": "        \"..\",\n        \"src\",\n        \"src\",\n        \"app\",",
+          "to": "        \"..\",\n        \"src\",\n        \"app\","
+        },
+        {
+          "file": "apps/sites/scripts/gen-share-fonts.mjs",
+          "from": "const FONTS = join(SITES, \"..\", \"web\", \"assets\", \"og\");",
+          "to": "const FONTS = join(SITES, \"..\", \"..\", \"academorix\", \"landing\", \"src\", \"assets\", \"og\");"
+        },
+        {
+          "file": "apps/sites/scripts/gen-share-fonts.mjs",
+          "from": "const FACES = { Roboto: \"Roboto-Bold.ttf\", Tajawal: \"Tajawal-Bold.ttf\" };",
+          "to": "const FACES = { Roboto: \"roboto-bold.ttf\", Tajawal: \"tajawal-bold.ttf\" };"
+        },
+        {
+          "file": "apps/sites/scripts/gen-share-fonts.mjs",
+          "from": "join(SITES, \"src\", \"src\", \"app\", \"share-image.png\", \"fonts.embedded.ts\")",
+          "to": "join(SITES, \"src\", \"app\", \"share-image.png\", \"fonts.embedded.ts\")"
+        }
+      ]
+    },
+    "landing": {
+      "rules": [
+        {
+          "from": "lib/marketing/content/",
+          "kind": "constants",
+          "name": "marketing/content"
+        },
+        {
+          "from": "lib/marketing/live-shots/",
+          "kind": "constants",
+          "name": "marketing/live-shots"
+        },
+        {
+          "from": "lib/marketing/og/",
+          "kind": "functions",
+          "name": "marketing/og"
+        },
+        {
+          "from": "lib/marketing/prices/",
+          "kind": "constants",
+          "name": "marketing/prices"
+        },
+        {
+          "from": "lib/marketing/regions/",
+          "kind": "constants",
+          "name": "marketing/regions"
+        },
+        {
+          "from": "lib/marketing/",
+          "kind": "module",
+          "name": "marketing"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "styles/",
+          "kind": "styles"
+        },
+        {
+          "from": "scripts/lib/",
+          "kind": "assets",
+          "to": "scripts/functions"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/landing/package.json",
+          "from": "check-cursors.mjs --root app --root components &&",
+          "to": "check-cursors.mjs --root app --root src/components &&"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "check rtl app components lib styles",
+          "to": "check rtl app src"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "check pressables app components &&",
+          "to": "check pressables app src/components &&"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "check illustrations app components lib &&",
+          "to": "check illustrations app src &&"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "scripts/check-states.mjs components/land",
+          "to": "scripts/check-states.mjs src/components/land"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "const SKIP_PREFIX = [\"lib/marketing/content/\", \"lib/marketing/live-shots/\"];",
+          "to": "const SKIP_PREFIX = [\"src/constants/marketing/content/\", \"src/constants/marketing/live-shots/\"];"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "...[\"app\", \"components\", \"lib\"].flatMap((d) => walk(join(WEB, d))),",
+          "to": "...[\"app\", \"src\"].flatMap((d) => walk(join(WEB, d))),"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "inDirs(\"app\", \"components\")",
+          "to": "inDirs(\"app\", \"src/components\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "...inDirs(\"lib\")]",
+          "to": "...inDirs(\"src/functions\", \"src/constants\", \"src/types\")]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/content-boundary.test.mjs",
+          "from": "const file = join(WEB, \"components\", \"x.tsx\");",
+          "to": "const file = join(WEB, \"src\", \"components\", \"x.tsx\");"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "  const M = join(WEB, \"lib\", \"marketing\");\n",
+          "to": "  const M = join(WEB, \"src\", \"functions\", \"marketing\");\n  const K = join(WEB, \"src\", \"constants\", \"marketing\");\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(M, \"content\",",
+          "to": "join(K, \"content\","
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/heading-structure.test.mjs",
+          "from": "rel(hit.file).startsWith(\"components/\")",
+          "to": "rel(hit.file).startsWith(\"src/components/\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/land-section.test.mjs",
+          "from": "const S = \"components/land/sections/\";",
+          "to": "const S = \"src/components/land/sections/\";"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/locale-table.test.mjs",
+          "from": "for (const d of [\"app\", \"components\", \"lib\"]) walk(d);",
+          "to": "for (const d of [\"app\", \"src\"]) walk(d);"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/page-route-single.test.mjs",
+          "from": "    ...walk(join(WEB, \"lib\")),\n",
+          "to": "    ...walk(join(WEB, \"src\", \"functions\")),\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/page-route-single.test.mjs",
+          "from": "existsSync(join(WEB, \"components/site/translation-notice.tsx\"))",
+          "to": "existsSync(join(WEB, \"src/components/site/translation-notice.tsx\"))"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/people-avatars.test.mjs",
+          "from": "[...sources(\"components\"), ...sources(\"app\")]",
+          "to": "[...sources(\"src/components\"), ...sources(\"app\")]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "const M = \"../lib/marketing\";\n",
+          "to": "const M = \"../../src/functions/marketing\";\nconst K = \"../../src/constants/marketing\";\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "${M}/prices/",
+          "to": "${K}/prices/"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "${M}/content/",
+          "to": "${K}/content/"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "join(WEB, \"lib/marketing\")",
+          "to": "join(WEB, \"src/functions/marketing\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "callersOf(\"lib/marketing/plan-facts\")",
+          "to": "callersOf(\"src/functions/marketing/plan-facts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "callersOf(\"lib/marketing/residency\")",
+          "to": "callersOf(\"src/functions/marketing/residency\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/prices-in-content.test.mjs",
+          "from": "[\"components/land\", \"lib/marketing/og\", \"lib/marketing/prices\", \"lib/website\"]",
+          "to": "[\n    \"src/components/land\",\n    \"src/functions/marketing/og\",\n    \"src/constants/marketing/prices\",\n    \"src/functions/website\",\n    \"src/constants/website\",\n  ]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/prices-in-content.test.mjs",
+          "from": "join(WEB, \"lib/marketing\"",
+          "to": "join(WEB, \"src/functions/marketing\""
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/resources-index.test.mjs",
+          "from": "join(WEB, \"..\", \"docs\", \"lib\", \"site.ts\")",
+          "to": "join(WEB, \"..\", \"docs\", \"src\", \"functions\", \"site.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/self-hosted-fonts.test.mjs",
+          "from": "const SOURCE_DIRS = [\"app\", \"components\", \"lib\", \"styles\"];",
+          "to": "const SOURCE_DIRS = [\"app\", \"src\"];"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/enter-format.test.mjs",
+          "from": "resolve(fileURLToPath(import.meta.url), \"../../lib/marketing/live-shots/generated\")",
+          "to": "resolve(\n    fileURLToPath(import.meta.url),\n    \"../../../src/constants/marketing/live-shots/generated\",\n  )"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/brand-palette.test.mjs",
+          "from": "read(`../public/press/logos/${file}`)",
+          "to": "read(`../../public/press/logos/${file}`)"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/motion-kit.test.mjs",
+          "from": "join(KIT, \"..\", \"..\", \"..\", \"src\", \"components\", \"land\", \"kit\", ",
+          "to": "join(KIT, "
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "scripts\\/([\\w.-]+\\.test\\.mjs)",
+          "to": "scripts\\/(?:__tests__\\/)?([\\w.-]+\\.test\\.mjs)"
+        },
+        {
+          "file": "apps/landing/scripts/check-pickers.mjs",
+          "from": "const roots = args.length ? args : [\"components\", \"app\", \"lib\"];",
+          "to": "const roots = args.length ? args : [\"src\", \"app\"];"
+        },
+        {
+          "file": "apps/landing/scripts/check-states.mjs",
+          "from": ": [\"components/land\"];",
+          "to": ": [\"src/components/land\"];"
+        },
+        {
+          "file": "apps/landing/scripts/check-states.mjs",
+          "from": "\"styles/land\"",
+          "to": "\"src/styles/land\""
+        },
+        {
+          "file": "apps/landing/scripts/check-words.mjs",
+          "from": ": [\"components/land\", \"app\"];",
+          "to": ": [\"src/components/land\", \"app\"];"
+        },
+        {
+          "file": "apps/landing/scripts/css-cascade-proof.mjs",
+          "from": "o.rest[0] ?? \"styles\"",
+          "to": "o.rest[0] ?? \"src/styles\""
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "/from \"@\\/(components\\/[^\"]+)\"/.exec(src)",
+          "to": "/from \"@\\/(src\\/components\\/[^\"]+)\"/.exec(src)"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
+          "from": "`apps/landing/lib/marketing/content/${locale}/legal.ts`",
+          "to": "`apps/landing/src/constants/marketing/content/${locale}/legal.ts`"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
+          "from": "  \"apps/landing/src/components\",\n  \"apps/landing/lib\",\n",
+          "to": "  \"apps/landing/src\",\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/json-ld.test.mjs",
+          "from": "for (const r of [\"../lib\", \"../../src/components\", \"../../app\"]) walk(r);",
+          "to": "for (const r of [\n    \"../../src/functions\",\n    \"../../src/constants\",\n    \"../../src/components\",\n    \"../../app\",\n  ])\n    walk(r);"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/llms.test.mjs",
+          "from": "assert.match(facts, /from \"\\.\\/content\"/);",
+          "to": "assert.match(facts, /from \"\\.\\.\\/\\.\\.\\/constants\\/marketing\\/content\"/);"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/live-frame.test.mjs",
+          "from": "/import\\(\"@\\/lib\\/marketing\\/live-shots\"\\)/",
+          "to": "/import\\(\"@\\/src\\/constants\\/marketing\\/live-shots\"\\)/"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "...walk(join(WEB, \"src/functions/marketing\"))].filter(",
+          "to": "...walk(join(WEB, \"src/functions/marketing\")), ...walk(join(WEB, \"src/constants/marketing\"))].filter("
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/company-name.test.mjs",
+          "from": "const DOCS = \"apps/landing/lib/marketing/content/docs/\";",
+          "to": "const DOCS = \"apps/landing/src/constants/marketing/content/docs/\";"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/landing-ui-pins.test.mjs",
+          "from": ")scripts/${name.replace(",
+          "to": ")scripts/__tests__/${name.replace("
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs",
+          "from": "join(ROOT, \"apps/landing/lib/marketing/content\")",
+          "to": "join(ROOT, \"apps/landing/src/constants/marketing/content\")"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
+          "from": "[\"apps/landing/lib/marketing/\"]",
+          "to": "[\n    \"apps/landing/src/functions/marketing/\",\n    \"apps/landing/src/constants/marketing/\",\n  ]"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/commands/check/pressables.command.mjs",
+          "from": "\"apps/landing/components\",",
+          "to": "\"apps/landing/src/components\","
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "    \"apps/landing/components\",\n",
+          "to": "    \"apps/landing/src/components\",\n"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-illustrations.test.mjs",
+          "from": "    \"apps/landing/src/components\",\n    \"apps/landing/lib\",\n",
+          "to": "    \"apps/landing/src\",\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "from": "    root: \"apps/landing\",\n    alias: \"\",\n    dirs: [\"app\", \"components\"],",
+          "to": "    root: \"apps/landing\",\n    alias: \"\",\n    dirs: [\"app\", \"src/components\"],"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/ci/box-green-split.script.mjs",
+          "from": "      \"scripts/legal-v1.test.mjs\",\n    ],\n    cwd: \"apps/landing\",",
+          "to": "      \"scripts/__tests__/legal-v1.test.mjs\",\n    ],\n    cwd: \"apps/landing\","
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/ci/box-green-split.test.mjs",
+          "from": "assert.equal(frozen.args.at(-1), \"scripts/legal-v1.test.mjs\");",
+          "to": "assert.equal(frozen.args.at(-1), \"scripts/__tests__/legal-v1.test.mjs\");"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/ci/box-green-split.test.mjs",
+          "from": "[\"scripts/run-node-tests.mjs\", \"scripts/legal-v1.test.mjs\"]",
+          "to": "[\"scripts/run-node-tests.mjs\", \"scripts/__tests__/legal-v1.test.mjs\"]"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/ci/box-green-split.test.mjs",
+          "from": "assert.match(calls[1], /scripts\\/legal-v1\\.test\\.mjs$/);",
+          "to": "assert.match(calls[1], /scripts\\/__tests__\\/legal-v1\\.test\\.mjs$/);"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-plain-shell.test.mjs",
+          "from": "[\"components\", \"join\", \"join-route.tsx\"]",
+          "to": "[\"src\", \"components\", \"join\", \"join-route.tsx\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-plain-shell.test.mjs",
+          "from": "[\"components\", \"auth\", \"magic-link-route.tsx\"]",
+          "to": "[\"src\", \"components\", \"auth\", \"magic-link-route.tsx\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-plain-shell.test.mjs",
+          "from": "[\"components\", \"share\", \"share-route.tsx\"]",
+          "to": "[\"src\", \"components\", \"share\", \"share-route.tsx\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-plain-shell.test.mjs",
+          "from": "[\"components\", \"pay\", \"pay-route.tsx\"]",
+          "to": "[\"src\", \"components\", \"pay\", \"pay-route.tsx\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"components\", \"join\", \"join-route.tsx\")",
+          "to": "read(WEB, \"src\", \"components\", \"join\", \"join-route.tsx\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"components\", \"pay\", \"pay-route.tsx\")",
+          "to": "read(WEB, \"src\", \"components\", \"pay\", \"pay-route.tsx\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"components\", \"auth\", \"magic-link-route.tsx\")",
+          "to": "read(WEB, \"src\", \"components\", \"auth\", \"magic-link-route.tsx\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"lib\", \"marketing\", \"seo.ts\")",
+          "to": "read(WEB, \"src\", \"functions\", \"marketing\", \"seo.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/pay-route.test.mjs",
+          "from": "[\"lib\", \"pay\", \"api.ts\"]",
+          "to": "[\"src\", \"functions\", \"pay\", \"api.ts\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/pay-route.test.mjs",
+          "from": "[\"lib\", \"share\", \"resolve.ts\"]",
+          "to": "[\"src\", \"functions\", \"share\", \"resolve.ts\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/legal-record-private.test.mjs",
+          "from": "    \"apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts\",\n    \"apps/landing/src/constants/marketing/content/docs/legal.ts\",\n    \"apps/landing/src/constants/marketing/content/legal-pin.ts\",\n    // The company-name rule names the v2.2 files it exempts (CTO-approved entries) and its test\n    // checks those entries; neither reads them.\n    \"apps/landing/scripts/company-name-rule.mjs\",\n    \"apps/landing/scripts/__tests__/company-name.test.mjs\",\n    \"apps/landing/scripts/__tests__/legal-record-private.test.mjs\",\n    \"apps/landing/scripts/__tests__/legal-v22.test.mjs\",\n",
+          "to": "    // The company-name rule names the v2.2 files it exempts (CTO-approved entries) and its test\n    // checks those entries; neither reads them.\n    \"apps/landing/scripts/__tests__/company-name.test.mjs\",\n    \"apps/landing/scripts/__tests__/legal-record-private.test.mjs\",\n    \"apps/landing/scripts/__tests__/legal-v22.test.mjs\",\n    \"apps/landing/scripts/company-name-rule.mjs\",\n    \"apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts\",\n    \"apps/landing/src/constants/marketing/content/docs/legal.ts\",\n    \"apps/landing/src/constants/marketing/content/legal-pin.ts\",\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "import { readdirSync, readFileSync } from \"node:fs\";",
+          "to": "import { existsSync, readdirSync, readFileSync } from \"node:fs\";"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "test(\"the test script names no file that does not exist\", () => {",
+          "to": "test(\"the test script names no file outside scripts/ that does not exist\", () => {\n  const outside = [\n    ...testScript.matchAll(/(?:^|\\s)((?:src|app)\\/[\\w./-]+\\.test\\.mjs)(?=\\s|$)/g),\n  ].map((m) => m[1]);\n  assert.ok(\n    outside.includes(\"src/components/land/kit/__tests__/link-url.test.mjs\"),\n    \"the guard sees the link-url test\",\n  );\n  const gone = outside.filter((p) => !existsSync(new URL(`../../${p}`, import.meta.url)));\n  assert.deepEqual(gone, [], `named in the test script but missing on disk: ${gone.join(\", \")}`);\n});\n\ntest(\"the test script names no file under scripts/ that does not exist\", () => {"
+        },
+        {
+          "file": ".gitignore",
+          "from": "!apps/landing/lib/marketing/content/docs/legal-v1.generated.ts",
+          "to": "!apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts"
+        },
+        {
+          "file": ".gitignore",
+          "from": "!apps/landing/lib/marketing/content/ar/legal-v1.generated.ts",
+          "to": "!apps/landing/src/constants/marketing/content/ar/legal-v1.generated.ts"
+        },
+        {
+          "file": ".gitignore",
+          "from": "!apps/landing/lib/marketing/content/docs/legal-v22.generated.ts",
+          "to": "!apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/company-name.test.mjs",
+          "from": "apps/landing/lib/marketing/x.ts",
+          "to": "apps/landing/src/functions/marketing/x.ts"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "scripts/header-volt.test.mjs ",
+          "to": ""
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "((?:src|app)\\/[\\w./-]+\\.test\\.mjs)",
+          "to": "((?:scripts|src|app)\\/[\\w./-]+\\.test\\.mjs)"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "the test script names no file outside scripts/ that does not exist",
+          "to": "the test script names no test file that does not exist at the path it names"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "const outside = [",
+          "to": "const named = ["
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "outside.includes(",
+          "to": "named.includes("
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "outside.filter(",
+          "to": "named.filter("
+        }
+      ],
+      "regenerate": [
+        {
+          "file": ".generated/pressables-baseline.json",
+          "env": "PRESSABLES_BASELINE",
+          "argv": [
+            "packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs",
+            "apps/landing/app",
+            "apps/landing/src/components",
+            "--write"
+          ]
+        }
+      ],
+      "authored": ["CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "assets/",
+            "to": "src/assets/"
+          },
+          {
+            "from": "fonts.d.ts",
+            "to": "src/fonts.d.ts"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/landing/package.json",
+          "from": "--root app --root src/components",
+          "to": "--root src/components"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": " rtl app src",
+          "to": " rtl src"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": " pressables app src/components",
+          "to": " pressables src/components"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": " illustrations app src",
+          "to": " illustrations src"
+        },
+        {
+          "file": "apps/landing/scripts/check-pickers.mjs",
+          "from": "args.length ? args : [\"src\", \"app\"]",
+          "to": "args.length ? args : [\"src\"]"
+        },
+        {
+          "file": "apps/landing/scripts/check-words.mjs",
+          "from": "[\"src/components/land\", \"app\"]",
+          "to": "[\"src/components/land\", \"src/app\"]"
+        },
+        {
+          "file": "apps/landing/src/constants/marketing/content/ar/legal-v1.generated.ts",
+          "from": "tools/scripts/legal-v1.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"
+        },
+        {
+          "file": "apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
+          "from": "tools/scripts/legal-v1.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"
+        },
+        {
+          "file": "apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts",
+          "from": "tools/scripts/legal-v22.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs",
+          "from": "tools/scripts/legal-v1.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs",
+          "from": "tools/scripts/legal-v22.mjs",
+          "to": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs"
+        },
+        {
+          "file": "apps/landing/scripts/company-name-rule.mjs",
+          "from": "  \"AGENTS.md\",\n  \"REMAINING-TASKS.md\",\n];",
+          "to": "  \"AGENTS.md\",\n];"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/company-name.test.mjs",
+          "from": "    \"LICENSE\",\n    \"REMAINING-TASKS.md\",\n    undefined,",
+          "to": "    \"LICENSE\",\n    undefined,"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/company-name.test.mjs",
+          "from": "README.md, AGENTS.md and\n *      REMAINING-TASKS.md;",
+          "to": "README.md and AGENTS.md;"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/self-hosted-fonts.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/people-avatars.test.mjs",
+          "from": "(\"app\")",
+          "to": "(\"src/app\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/locale-table.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "(\"app\", \"src/components\")",
+          "to": "(\"src/app\", \"src/components\")"
+        },
+        {
+          "file": "apps/landing/scripts/gen-og-assets.mjs",
+          "from": "const FONT_FILES = [\n  \"BarlowCondensed-ExtraBoldItalic.ttf\",\n  \"Barlow-Medium.ttf\",\n  \"Barlow-Bold.ttf\",\n  \"Changa-ExtraBold.ttf\",\n  \"Tajawal-Medium.ttf\",\n  \"Tajawal-Bold.ttf\",\n  \"RobotoCondensed-ExtraBoldItalic.ttf\",\n  \"Roboto-Medium.ttf\",\n  \"Roboto-Bold.ttf\",\n];",
+          "to": "/** The name each font is embedded under (the names the share-card code asks for) and the file that holds it. */\nconst FONT_FILES = {\n  \"BarlowCondensed-ExtraBoldItalic.ttf\": \"barlow-condensed-extra-bold-italic.ttf\",\n  \"Barlow-Medium.ttf\": \"barlow-medium.ttf\",\n  \"Barlow-Bold.ttf\": \"barlow-bold.ttf\",\n  \"Changa-ExtraBold.ttf\": \"changa-extra-bold.ttf\",\n  \"Tajawal-Medium.ttf\": \"tajawal-medium.ttf\",\n  \"Tajawal-Bold.ttf\": \"tajawal-bold.ttf\",\n  \"RobotoCondensed-ExtraBoldItalic.ttf\": \"roboto-condensed-extra-bold-italic.ttf\",\n  \"Roboto-Medium.ttf\": \"roboto-medium.ttf\",\n  \"Roboto-Bold.ttf\": \"roboto-bold.ttf\",\n};"
+        },
+        {
+          "file": "apps/landing/scripts/gen-og-assets.mjs",
+          "from": "  const fonts = FONT_FILES.map(\n    (f) =>\n      `  ${JSON.stringify(f)}: ${JSON.stringify(readFileSync(join(FONTS, f)).toString(\"base64\"))},`,\n  );",
+          "to": "  const fonts = Object.entries(FONT_FILES).map(\n    ([key, file]) =>\n      `  ${JSON.stringify(key)}: ${JSON.stringify(readFileSync(join(FONTS, file)).toString(\"base64\"))},`,\n  );"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "\"mobile\", \"app\", \"share-academy.tsx\"",
+          "to": "\"mobile\", \"src\", \"app\", \"share-academy.tsx\""
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/content-boundary.test.mjs",
+          "from": "library(?:\\/[\\w-]+)?)(?:\\.[jt]sx?)?$/;",
+          "to": "library(?:\\/[\\w-]+)?)(?:\\.constant)?(?:\\.[jt]sx?)?$/;"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "resolve(WEB, \"../../packages/figentra/analytics/src\")",
+          "to": "resolve(WEB, \"../../../packages/figentra/analytics/src\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "join(PKG, \"react/context.tsx\")",
+          "to": "join(PKG, \"core/react/context.tsx\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "join(PKG, \"adapters/",
+          "to": "join(PKG, \"core/adapters/"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "join(PKG, \"adapters\", ",
+          "to": "join(PKG, \"core\", \"adapters\", "
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "const ROOT = resolve(WEB, \"..\", \"..\");",
+          "to": "const ROOT = resolve(WEB, \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/frame-family.test.mjs",
+          "from": "read(\"../../packages/platform/ui/assets/css/feedback.css\")",
+          "to": "read(\"../../../packages/platform/ui/assets/css/feedback.css\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"..\", \"services\", \"platform\", \"notifications\", \"core.ts\")",
+          "to": "read(WEB, \"..\", \"..\", \"..\", \"services\", \"platform\", \"notifications\", \"src\", \"modules\", \"notifications\", \"services\", \"core.service.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"..\", \"services\", \"academy\", \"people\", \"invites.ts\")",
+          "to": "read(WEB, \"..\", \"..\", \"..\", \"services\", \"academorix\", \"people\", \"src\", \"modules\", \"family_invites\", \"actions\", \"invites.action.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"..\", \"services\", \"lib\", \"env-config.ts\")",
+          "to": "read(WEB, \"..\", \"..\", \"..\", \"services\", \"platform\", \"service-kit\", \"env-config.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/landing-ui-pins.test.mjs",
+          "from": "const ROOT = resolve(WEB, \"../..\");",
+          "to": "const ROOT = resolve(WEB, \"../../..\");"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/legal-record-private.test.mjs",
+          "from": "const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"..\", \"..\");",
+          "to": "const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/landing/scripts/gen-og-assets.mjs",
+          "from": "const BRAND = join(WEB, \"..\", \"..\", \"packages\", \"academorix\", \"brand\", \"assets\");",
+          "to": "const BRAND = join(WEB, \"..\", \"..\", \"..\", \"packages\", \"academorix\", \"brand\", \"assets\");"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/pay-route.test.mjs",
+          "from": "read(\"src\", \"src\", \"app\",",
+          "to": "read(\"src\", \"app\","
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/ai-motion.test.mjs",
+          "from": "resolve(web, \"../../packages/academorix/brand/assets/css/tokens.css\")",
+          "to": "resolve(web, \"../../../packages/academorix/brand/assets/css/tokens.css\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/ld-price-exponent.test.mjs",
+          "from": "const D = \"../../../../../packages/academorix/domain/src\";",
+          "to": "const D = \"../../../../../packages/academorix/domain/src/core\";"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/motion-tokens.test.mjs",
+          "from": "resolve(WEB, \"../../packages/academorix/brand/assets/css/tokens.css\")",
+          "to": "resolve(WEB, \"../../../packages/academorix/brand/assets/css/tokens.css\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/legal-record-private.test.mjs",
+          "from": "const git = (...args) => execFileSync(\"git\", args, { cwd: ROOT, encoding: \"utf8\" });",
+          "to": "const git = (...args) =>\n  execFileSync(\"git\", args, { cwd: ROOT, encoding: \"utf8\", maxBuffer: 1 << 28 });"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(K, \"content\", \"docs\", \"land\", \"founding.ts\"),",
+          "to": "join(K, \"content\", \"docs\", \"land\", \"founding.constant.ts\"),"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(K, \"content\", \"docs\", \"land\", \"pricing.ts\"),",
+          "to": "join(K, \"content\", \"docs\", \"land\", \"pricing.constant.ts\"),"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(M, \"product-bar.ts\"),",
+          "to": "join(M, \"product-bar.function.ts\"),"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(K, \"content\", l, \"land\", `${f}.ts`)),",
+          "to": "join(K, \"content\", l, \"land\", `${f}.constant.ts`)),"
+        }
+      ]
+    },
+    "mobile": {
+      "rules": [
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "types/",
+          "kind": "types"
+        },
+        {
+          "from": "scripts/lib/",
+          "kind": "assets",
+          "to": "scripts/functions"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "fixups": [
+        {
+          "file": "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
+          "from": "`scripts/lib/device-qa-allow.mjs` refuses",
+          "to": "`scripts/functions/device-qa-allow.mjs` refuses"
+        },
+        {
+          "file": "apps/mobile/package.json",
+          "from": "check query-keys app lib components",
+          "to": "check query-keys app src"
+        },
+        {
+          "file": "apps/mobile/package.json",
+          "from": "check illustrations app components lib",
+          "to": "check illustrations app src"
+        },
+        {
+          "file": "apps/mobile/vitest.config.ts",
+          "from": "      \"lib/**/*.test.ts\",\n",
+          "to": "      \"src/**/*.test.ts\",\n"
+        },
+        {
+          "file": "apps/mobile/vitest.config.ts",
+          "from": "      \"components/**/*.test.ts\",\n",
+          "to": ""
+        },
+        {
+          "file": "apps/mobile/scripts/check-a11y-pressables.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-hex.mjs",
+          "from": "for (const d of [\"app\", \"components\", \"lib\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-i18n-literals.mjs",
+          "from": "const files = [\"app\", \"components\"]",
+          "to": "const files = [\"app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-pressed-state.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-query-pending.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-query-title.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-rtl-icons.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-toast-haptics.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/hex-colours.mjs",
+          "from": "  \"components/studio/\",\n",
+          "to": "  \"src/components/studio/\",\n"
+        },
+        {
+          "file": "apps/mobile/scripts/hex-colours.mjs",
+          "from": "  \"components/player-card/\",\n",
+          "to": "  \"src/components/player-card/\",\n"
+        },
+        {
+          "file": "apps/mobile/scripts/hex-colours.mjs",
+          "from": "  \"components/brand/\",\n",
+          "to": "  \"src/components/brand/\",\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
+          "from": "  \"apps/mobile/components\",\n  \"apps/mobile/lib\",\n",
+          "to": "  \"apps/mobile/src\",\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"mobile\", \"lib\", \"referral.ts\")",
+          "to": "read(WEB, \"..\", \"mobile\", \"src\", \"functions\", \"referral.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"mobile\", \"lib\", \"site-url.ts\")",
+          "to": "read(WEB, \"..\", \"mobile\", \"src\", \"functions\", \"site-url.ts\")"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-illustrations.test.mjs",
+          "from": "    \"apps/mobile/components\",\n    \"apps/mobile/lib\",\n",
+          "to": "    \"apps/mobile/src\",\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs",
+          "from": "join(root, \"apps/mobile/components\")",
+          "to": "join(root, \"apps/mobile/src/components\")"
+        },
+        {
+          "file": "packages/academorix/domain/src/core/sports/sport-illustrations.ts",
+          "from": "`apps/mobile/lib/sport-illustrations.test.ts`",
+          "to": "`apps/mobile/src/functions/__tests__/sport-illustrations.test.ts`"
+        },
+        {
+          "file": "packages/figentra/i18n/check.config.json",
+          "from": "\"shellDirs\": [\"apps/mobile/app\", \"apps/mobile/components\", \"apps/mobile/lib\", \"apps/console/src\"]",
+          "to": "\"shellDirs\": [\"apps/mobile/app\", \"apps/mobile/src\", \"apps/console/src\"]"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "from": "    root: \"apps/mobile\",\n    alias: \"\",\n    dirs: [\"app\", \"components\"],",
+          "to": "    root: \"apps/mobile\",\n    alias: \"\",\n    dirs: [\"app\", \"src/components\"],"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
+          "from": "def: \"components/ui/message-screen.tsx\"",
+          "to": "def: \"src/components/ui/message-screen.tsx\""
+        },
+        {
+          "file": "apps/mobile/scripts/check-route-inventory.mjs",
+          "from": "/from\\s*\"(@\\/components\\/[^\"]+)\"/g",
+          "to": "/from\\s*\"(@\\/src\\/components\\/[^\"]+)\"/g"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/contract.ts",
+          "from": "const ROOT = join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"..\");",
+          "to": "const ROOT = join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/mobile/src/components/video/__tests__/processed-in-notice.test.ts",
+          "from": "read(`../../../../packages/figentra/i18n/locales/${lang}.json`)",
+          "to": "read(`../../../../../../packages/figentra/i18n/locales/${lang}.json`)"
+        },
+        {
+          "file": "apps/mobile/src/components/video/__tests__/sample-result-notice.test.ts",
+          "from": "read(`../../../../packages/figentra/i18n/locales/${lang}.json`)",
+          "to": "read(`../../../../../../packages/figentra/i18n/locales/${lang}.json`)"
+        },
+        {
+          "file": "apps/mobile/src/components/notifications/__tests__/push-primer.test.ts",
+          "from": "[\"app\", \"components\", \"lib\", \"walkthroughs\"]",
+          "to": "[\"app\", \"src\", \"walkthroughs\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/app-icon.test.ts",
+          "from": "[\"app\", \"components\", \"lib\", \"walkthroughs\"]",
+          "to": "[\"app\", \"src\", \"walkthroughs\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/catalogs.test.ts",
+          "from": "for (const d of [\"app\", \"components\", \"lib\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/haptics.test.ts",
+          "from": "[\"app\", \"components\", \"lib\", \"walkthroughs\", \"store\"]",
+          "to": "[\"app\", \"src\", \"walkthroughs\", \"store\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "[...walk(\"app\"), ...walk(\"components\")]",
+          "to": "[...walk(\"app\"), ...walk(\"src/components\")]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "\"components/studio/\": ",
+          "to": "\"src/components/studio/\": "
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "[...walk(\"app\"), ...walk(\"components\"), ...walk(\"lib\")]",
+          "to": "[...walk(\"app\"), ...walk(\"src\")]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/typography.test.ts",
+          "from": "for (const d of [\"app\", \"components\", \"lib\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/src/components/ui/__tests__/count-up.test.ts",
+          "from": "for (const dir of [\"app\", \"components\"])",
+          "to": "for (const dir of [\"app\", \"src/components\"])"
+        },
+        {
+          "file": "apps/mobile/src/components/onboarding/__tests__/permission-primer.test.ts",
+          "from": "[\"app\", \"components\", \"lib\"]",
+          "to": "[\"app\", \"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/attendance.states.test.ts",
+          "from": "join(APP_ROOT, \"components\", \"front-desk\")",
+          "to": "join(APP_ROOT, \"src\", \"components\", \"front-desk\")"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/studio-help.states.test.ts",
+          "from": "for (const dir of [\"app/ai\", \"components/ai\"])",
+          "to": "for (const dir of [\"app/ai\", \"src/components/ai\"])"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "join(\"components\", ",
+          "to": "join(\"src\", \"components\", "
+        },
+        {
+          "file": "apps/mobile/src/components/wallet/__tests__/hand-off.test.ts",
+          "from": "  ...readdirSync(__dirname)\n",
+          "to": "  ...readdirSync(join(__dirname, \"..\"))\n"
+        },
+        {
+          "file": "apps/mobile/src/components/wallet/__tests__/hand-off.test.ts",
+          "from": "    .map((f) => join(__dirname, f)),\n",
+          "to": "    .map((f) => join(__dirname, \"..\", f)),\n"
+        },
+        {
+          "file": "apps/mobile/src/constants/__tests__/interface-constants.test.ts",
+          "from": "read(\"../../src/components/commerce/receipt-status-model.ts\")",
+          "to": "read(\"../../components/commerce/receipt-status-model.ts\")"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/family-consent.test.ts",
+          "from": "\"../../src/components/family-consent/family-consent-guard.tsx\"",
+          "to": "\"../../components/family-consent/family-consent-guard.tsx\""
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/format-preferences.test.ts",
+          "from": "src(\"format.ts\")",
+          "to": "src(\"../format.ts\")"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/format-preferences.test.ts",
+          "from": "src(\"../../src/components/settings/format-preferences.tsx\")",
+          "to": "src(\"../../components/settings/format-preferences.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/components/clips/__tests__/saved-clip-model.test.ts",
+          "from": "join(fileURLToPath(new URL(\".\", import.meta.url)), \"saved-clips-list.tsx\")",
+          "to": "join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"saved-clips-list.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/components/messages/__tests__/audio-player-hooks.test.ts",
+          "from": "join(fileURLToPath(new URL(\".\", import.meta.url)), \"voice.tsx\")",
+          "to": "join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"voice.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/followups-g3.test.ts",
+          "from": "read(\"../../.maestro/journeys/family-shop-basket.yaml\")",
+          "to": "read(\"../../../../.maestro/journeys/family-shop-basket.yaml\")"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/attendance.states.test.ts",
+          "from": "`components/front-desk/${f}`",
+          "to": "`src/components/front-desk/${f}`"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "from \"(@\\/components\\/(ui\\/",
+          "to": "from \"(@\\/src\\/components\\/(ui\\/"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/format-preferences.test.ts",
+          "from": "src(\"i18n.tsx\")",
+          "to": "src(\"../../components/i18n/i18n.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/constants/__tests__/interface-constants.test.ts",
+          "from": "\"../../src/components/staff/me-claims.tsx\"",
+          "to": "\"../../components/staff/me-claims.tsx\""
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/family-consent.test.ts",
+          "from": "\"../../src/components/family-consent/child-consent-notice.tsx\"",
+          "to": "\"../../components/family-consent/child-consent-notice.tsx\""
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/studio-help.states.test.ts",
+          "from": "from\\s*\"(?:@\\/components\\/ai|\\.\\.?)\\/read-failed\"",
+          "to": "from\\s*\"(?:@\\/src\\/components\\/ai|\\.\\.?)\\/read-failed\""
+        }
+      ],
+      "testsInto": ["scripts/", "store/", "walkthroughs/"],
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": ".maestro/",
+            "to": "__tests__/maestro/"
+          },
+          {
+            "from": "app/",
+            "to": "src/app/"
+          },
+          {
+            "from": "assets/",
+            "to": "src/assets/"
+          },
+          {
+            "from": "device-qa/",
+            "to": "scripts/device-qa/"
+          },
+          {
+            "from": "global.css",
+            "to": "src/styles/global.css"
+          },
+          {
+            "from": "metro-react-native-passthrough.js",
+            "to": "scripts/metro-react-native-passthrough.js"
+          },
+          {
+            "from": "modules/",
+            "to": "src/build/modules/"
+          },
+          {
+            "from": "shims/",
+            "to": "src/build/shims/"
+          },
+          {
+            "from": "store/",
+            "to": "src/content/store/"
+          },
+          {
+            "from": "walkthroughs/",
+            "to": "src/components/walkthroughs/"
+          },
+          {
+            "from": "uniwind-types.d.ts",
+            "to": "src/uniwind-types.d.ts"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/mobile/tsconfig.json",
+          "from": "\"expo-env.d.ts\", \"uniwind-types.d.ts\"]",
+          "to": "\"expo-env.d.ts\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/ai-mark-set.test.ts",
+          "from": "packages/figentra/theming/test/status-contrast.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/status-contrast.test.ts"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "[...walk(\"app\"), ...walk(\"src\")]",
+          "to": "[...walk(\"src\")]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-rtl-icons.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-toast-haptics.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-i18n-literals.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-hex.mjs",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-query-pending.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-a11y-pressables.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-query-title.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-pressed-state.mjs",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/notifications/__tests__/push-primer.test.ts",
+          "from": "[\"app\", \"src\", \"walkthroughs\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/ui/__tests__/count-up.test.ts",
+          "from": "[\"app\", \"src/components\"]",
+          "to": "[\"src/app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "(\"app\", \"staff\")",
+          "to": "(\"src\", \"app\", \"staff\")"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "(\"app\", \"shop\", \"checkout.tsx\")",
+          "to": "(\"src\", \"app\", \"shop\", \"checkout.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "(\"app\", \"shop\")",
+          "to": "(\"src\", \"app\", \"shop\")"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "(\"app\", \"orders\")",
+          "to": "(\"src\", \"app\", \"orders\")"
+        },
+        {
+          "file": "apps/mobile/src/components/onboarding/__tests__/permission-primer.test.ts",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/haptics.test.ts",
+          "from": "[\"app\", \"src\", \"walkthroughs\", \"store\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "(\"app\")",
+          "to": "(\"src/app\")"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/typography.test.ts",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/catalogs.test.ts",
+          "from": "[\"app\", \"src\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/app-icon.test.ts",
+          "from": "[\"app\", \"src\", \"walkthroughs\"]",
+          "to": "[\"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/global-css.test.ts",
+          "from": "import.meta.url)), \"global.css\")",
+          "to": "import.meta.url)), \"src\", \"styles\", \"global.css\")"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/attendance.states.test.ts",
+          "from": "`app/front-desk/${f}`",
+          "to": "`src/app/front-desk/${f}`"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/studio-help.states.test.ts",
+          "from": "[\"app/ai\", \"src/components/ai\"]",
+          "to": "[\"src/app/ai\", \"src/components/ai\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/ui/__tests__/calm-screens.test.ts",
+          "from": "  \"app/",
+          "to": "  \"src/app/"
+        },
+        {
+          "file": "apps/mobile/vitest.config.ts",
+          "from": "      \"walkthroughs/**/*.test.ts\",\n",
+          "to": ""
+        },
+        {
+          "file": "apps/mobile/vitest.config.ts",
+          "from": "      \"store/**/*.test.ts\",\n",
+          "to": ""
+        },
+        {
+          "file": "apps/mobile/package.json",
+          "from": "\"main\": \"expo-router/entry\",",
+          "to": "\"main\": \"expo-router/entry\",\n  \"expo\": {\n    \"autolinking\": {\n      \"nativeModulesDir\": \"./src/build/modules\"\n    }\n  },",
+          "unless": "\"nativeModulesDir\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/wallet/__tests__/pass-wording.test.ts",
+          "from": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/wallet/__tests__/hand-off.test.ts",
+          "from": "join(ROOT, \"src\", \"src\", ",
+          "to": "join(ROOT, \"src\", "
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/amount-read.test.ts",
+          "from": "resolve(\n        __dirname,\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"packages\"",
+          "to": "resolve(\n        __dirname,\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts",
+          "from": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts",
+          "from": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/dark-mode.test.ts",
+          "from": "join(ROOT, \"src\", \"src\", ",
+          "to": "join(ROOT, \"src\", "
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/assistant-sheet-host.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/ai-mark-set.test.ts",
+          "from": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/constants/__tests__/motion-tokens.test.ts",
+          "from": "join(\n    __dirname,\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\"",
+          "to": "join(\n    __dirname,\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/walkthroughs/__tests__/stories.test.ts",
+          "from": "`../../../../../../packages/",
+          "to": "`../../../../../../../packages/"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/video/__tests__/video-who-flag.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/__tests__/tab-stack-layouts.test.ts",
+          "from": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "join(ROOT, \"src\", \"src\", ",
+          "to": "join(ROOT, \"src\", "
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/security/__tests__/account-deletion-wording.test.ts",
+          "from": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/security/__tests__/account-deletion-wording.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/safety/__tests__/medical-card-wording.test.ts",
+          "from": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/safety/__tests__/incident-kind-change.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/safety/__tests__/consent-wording.test.ts",
+          "from": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/safety/__tests__/consent-wording.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/pilot-states/__tests__/safeguarding-offline.test.ts",
+          "from": "resolve(\n        __dirname,\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"packages\"",
+          "to": "resolve(\n        __dirname,\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/messages/__tests__/member-role-line.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/family/__tests__/rsvp-reason-model.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/enrollment/__tests__/invite-preview-model.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/enrollment/__tests__/invite-failure.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/receipt-status-model.test.ts",
+          "from": "join(\n        fileURLToPath(new URL(\".\", import.meta.url)),\n        \"..\",\n        \"..\",\n        \"..\",\n        \"src\",\n        \"app\"",
+          "to": "join(\n        fileURLToPath(new URL(\".\", import.meta.url)),\n        \"..\",\n        \"..\",\n        \"..\",\n        \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/receipt-status-model.test.ts",
+          "from": "join(\n      fileURLToPath(new URL(\".\", import.meta.url)),\n      \"..\",\n      \"..\",\n      \"..\",\n      \"src\",\n      \"app\"",
+          "to": "join(\n      fileURLToPath(new URL(\".\", import.meta.url)),\n      \"..\",\n      \"..\",\n      \"..\",\n      \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/pay-amount-fit.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/messages/__tests__/unread-label.test.ts",
+          "from": "const root = join(import.meta.dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");",
+          "to": "const root = join(import.meta.dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/video/__tests__/processed-in-notice.test.ts",
+          "from": "read(`../../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "read(`../../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/video/__tests__/sample-result-notice.test.ts",
+          "from": "`../../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "`../../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/security/__tests__/two-factor-no-password.test.ts",
+          "from": "const LOCALES = join(ROOT, \"..\", \"..\", \"packages\", \"figentra\", \"i18n\", \"assets\", \"lang\");",
+          "to": "const LOCALES = join(ROOT, \"..\", \"..\", \"..\", \"packages\", \"figentra\", \"i18n\", \"assets\", \"lang\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/unit-conditions.test.ts",
+          "from": "const repo = join(app, \"..\", \"..\");",
+          "to": "const repo = join(app, \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/sms-runbook.test.ts",
+          "from": "const ROOT = join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"..\", \"..\", \"..\", \"..\");",
+          "to": "const ROOT = join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/desk-receipt.test.ts",
+          "from": "  const root = resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\");",
+          "to": "  const root = resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/desk-receipt.test.ts",
+          "from": "resolve(root, \"packages/academorix/api/src\", p)",
+          "to": "resolve(root, \"packages/academorix/api/src/core\", p)"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/ai-states.test.ts",
+          "from": "const root = join(here, \"..\", \"..\", \"..\", \"..\", \"..\");",
+          "to": "const root = join(here, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/staff/__tests__/expense-new-level.test.ts",
+          "from": "read(\"../../packages/figentra/i18n/",
+          "to": "read(\"../../../packages/figentra/i18n/"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/amount-read.test.ts",
+          "from": "readFileSync(resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"package.json\"), \"utf8\"),",
+          "to": "readFileSync(resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"package.json\"), \"utf8\"),"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts",
+          "from": "const SHEET = join(BRAND, \"docs/generated/illustrations.html\");",
+          "to": "const SHEET = join(BRAND, \"assets/docs/generated/illustrations.html\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts",
+          "from": "const TOKENS_CSS = join(BRAND, \"illustrations.css\");",
+          "to": "const TOKENS_CSS = join(BRAND, \"assets/css/illustrations.css\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts",
+          "from": "const SHEET = join(BRAND, \"docs/generated/avatars.html\");",
+          "to": "const SHEET = join(BRAND, \"assets/docs/generated/avatars.html\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts",
+          "from": "const TOKENS_CSS = join(BRAND, \"avatars.css\");",
+          "to": "const TOKENS_CSS = join(BRAND, \"assets/css/avatars.css\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/ai-mark-set.test.ts",
+          "from": "const AI_CSS = join(BRAND, \"ai.css\");",
+          "to": "const AI_CSS = join(BRAND, \"assets/css/ai.css\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "const web = join(app, \"..\", \"web\", \"public\", \"cast\");",
+          "to": "const web = join(app, \"..\", \"landing\", \"public\", \"cast\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/card-failure-model.test.ts",
+          "from": "      here,\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\",",
+          "to": "      here,\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\","
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/front-desk/__tests__/desk-confirm-figure.test.ts",
+          "from": "join(root, \"src\", \"src\", \"app\",",
+          "to": "join(root, \"src\", \"app\","
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/front-desk/__tests__/desk-payer-resolve.test.ts",
+          "from": "resolve(root, \"src\", \"src\", \"app\",",
+          "to": "resolve(root, \"src\", \"app\","
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/front-desk/__tests__/pickup-offline-notice.test.ts",
+          "from": "join(root, \"src\", \"src\", \"app\",",
+          "to": "join(root, \"src\", \"app\","
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "require(\"@/assets/cast/${id}.webp\")",
+          "to": "require(\"@/src/assets/cast/${id}.webp\")"
+        },
+        {
+          "file": "apps/mobile/scripts/check-route-inventory.mjs",
+          "from": "  \"../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\",",
+          "to": "  \"../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\","
+        },
+        {
+          "file": "apps/mobile/scripts/check-route-inventory.mjs",
+          "from": "const apiSrc = join(root, \"../../packages/academorix/api/src\");",
+          "to": "const apiSrc = join(root, \"../../../packages/academorix/api/src/core\");"
+        },
+        {
+          "file": "apps/mobile/scripts/maestro-tours.mjs",
+          "from": "        \"../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\",",
+          "to": "        \"../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\","
+        },
+        {
+          "file": "apps/mobile/scripts/maestro-tours.mjs",
+          "from": "join(root, \"../../packages/academorix/api/src/core/flags.ts\")",
+          "to": "join(root, \"../../../packages/academorix/api/src/core/flags.ts\")"
+        },
+        {
+          "file": "apps/mobile/scripts/parity-list.mjs",
+          "from": "join(root, \"../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\")",
+          "to": "join(\n    root,\n    \"../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md\",\n  )"
+        },
+        {
+          "file": "apps/mobile/scripts/parity-list.mjs",
+          "from": "join(root, \"src\", \"src\", \"app\", \"_layout.tsx\")",
+          "to": "join(root, \"src\", \"app\", \"_layout.tsx\")"
+        },
+        {
+          "file": "apps/mobile/scripts/parity-list.mjs",
+          "from": "  \"../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md\",",
+          "to": "  \"../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md\","
+        },
+        {
+          "file": "apps/mobile/package.json",
+          "from": "\"lint\": \"oxlint -c ../../.oxlintrc.jsonc . && ",
+          "to": "\"lint\": \"oxlint -c ../../../.oxlintrc.jsonc . && "
+        },
+        {
+          "file": "apps/mobile/package.json",
+          "from": "node ../../ci/scripts/check-query-keys.mjs app lib components && node ../../ci/scripts/check-illustrations.mjs app components lib && node ../../ci/scripts/check-state-illustrations.mjs mobile",
+          "to": "node ../../../packages/academorix/cli/bin/academorix.mjs check query-keys src/app src/components src/constants src/functions src/hooks src/types && node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src/app src/components src/constants src/functions src/hooks src/types && node ../../../packages/academorix/cli/bin/academorix.mjs check state-illustrations mobile"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/schedule.states.test.ts",
+          "from": "\"src/app/events/[id].event.tsx\",",
+          "to": "\"src/app/events/[id].tsx\","
+        },
+        {
+          "file": "apps/mobile/runway.yaml",
+          "from": "apps/academorix/mobile/src/app.config.ts",
+          "to": "apps/academorix/mobile/app.config.ts"
+        }
+      ]
+    },
+    "e2e": {
+      "rules": [
+        {
+          "from": "a11y/sites-revamp-playwright.config.ts",
+          "kind": "file",
+          "to": "config/sites-revamp-playwright.config.ts"
+        }
+      ],
+      "fixups": [
+        {
+          "file": "apps/e2e/config/sites-revamp-playwright.config.ts",
+          "from": "testDir: \".\",",
+          "to": "testDir: \"../a11y\","
+        }
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md", "README.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "a11y/",
+            "to": "src/__tests__/a11y/"
+          },
+          {
+            "from": "api/",
+            "to": "src/__tests__/api/"
+          },
+          {
+            "from": "config/",
+            "to": "src/__tests__/config/"
+          },
+          {
+            "from": "console/",
+            "to": "src/__tests__/console/"
+          },
+          {
+            "from": "console-mocked/",
+            "to": "src/__tests__/console-mocked/"
+          },
+          {
+            "from": "journeys/",
+            "to": "src/__tests__/journeys/"
+          },
+          {
+            "from": "landing/",
+            "to": "src/__tests__/landing/"
+          },
+          {
+            "from": "mobile-contract/",
+            "to": "src/__tests__/mobile-contract/"
+          },
+          {
+            "from": "pilot/",
+            "to": "src/__tests__/pilot/"
+          },
+          {
+            "from": "preview/",
+            "to": "src/__tests__/preview/"
+          },
+          {
+            "from": "screens/",
+            "to": "src/__tests__/screens/"
+          },
+          {
+            "from": "sites/",
+            "to": "src/__tests__/sites/"
+          },
+          {
+            "from": "smoke/",
+            "to": "src/__tests__/smoke/"
+          },
+          {
+            "from": "support/",
+            "to": "src/__tests__/support/"
+          },
+          {
+            "from": "ci/",
+            "to": "scripts/ci/"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./a11y\"",
+          "to": "testDir: \"./src/__tests__/a11y\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./api\"",
+          "to": "testDir: \"./src/__tests__/api\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./console\"",
+          "to": "testDir: \"./src/__tests__/console\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./console-mocked\"",
+          "to": "testDir: \"./src/__tests__/console-mocked\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./journeys\"",
+          "to": "testDir: \"./src/__tests__/journeys\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./landing\"",
+          "to": "testDir: \"./src/__tests__/landing\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./mobile-contract\"",
+          "to": "testDir: \"./src/__tests__/mobile-contract\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./pilot\"",
+          "to": "testDir: \"./src/__tests__/pilot\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./preview\"",
+          "to": "testDir: \"./src/__tests__/preview\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./screens\"",
+          "to": "testDir: \"./src/__tests__/screens\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./sites\"",
+          "to": "testDir: \"./src/__tests__/sites\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \"./smoke\"",
+          "to": "testDir: \"./src/__tests__/smoke\""
+        },
+        {
+          "file": "apps/e2e/playwright.config.ts",
+          "from": "testDir: \".\",",
+          "to": "testDir: \"./src/__tests__\","
+        },
+        {
+          "file": "apps/e2e/src/__tests__/api/scenarios/commerce.spec.ts",
+          "from": "services/money/commerce/commerce.test.ts",
+          "to": "services/money/commerce/__tests__/commerce.test.ts"
+        },
+        {
+          "file": "apps/e2e/src/__tests__/api/scenarios/tenancy.spec.ts",
+          "from": "services/platform/tenancy/console-rules.test.ts",
+          "to": "services/platform/tenancy/__tests__/console-rules.test.ts"
+        },
+        {
+          "file": "apps/e2e/src/__tests__/journeys/08-marketing-automations.spec.ts",
+          "from": "services/comms/marketing/marketing.test.ts",
+          "to": "services/comms/marketing/__tests__/marketing.test.ts"
+        }
+      ]
+    },
+    "console": {
+      "rules": [
+        {
+          "from": "src/lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "src/components/",
+          "kind": "components"
+        },
+        {
+          "from": "src/",
+          "kind": "loose"
+        }
+      ],
+      "entries": ["src/main.tsx"],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "src"
+        }
+      ],
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/console/scripts/run-node-tests.mjs",
+          "from": "const scriptTests = readdirSync(new URL(\".\", import.meta.url))",
+          "to": "const scriptTests = readdirSync(new URL(\"./__tests__/\", import.meta.url))"
+        },
+        {
+          "file": "apps/console/scripts/run-node-tests.mjs",
+          "from": "  .map((f) => `scripts/${f}`);",
+          "to": "  .map((f) => `scripts/__tests__/${f}`);"
+        },
+        {
+          "file": "apps/console/scripts/check-platform.mjs",
+          "from": "    // why: low-level API client infrastructure\n    \"src/lib/\",",
+          "to": "    // why: low-level API client infrastructure\n    \"src/functions/\","
+        },
+        {
+          "file": "apps/mobile/src/functions/support-chat.ts",
+          "from": "`apps/console/src/lib/intercom-policy.ts`",
+          "to": "`apps/console/src/functions/intercom-policy.ts`"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/i18n-lazy-catalog.test.mjs",
+          "from": "join(SRC, \"lib\", \"i18n.tsx\")",
+          "to": "join(SRC, \"components\", \"i18n\", \"i18n.tsx\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/onboarding-lock.test.mjs",
+          "from": "join(SRC, \"lib\", \"console-session.tsx\")",
+          "to": "join(SRC, \"components\", \"console-session\", \"console-session.tsx\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/auth-brand-tokens.test.mjs",
+          "from": "src(\"styles.css\")",
+          "to": "src(\"styles/styles.css\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/people-avatars.test.mjs",
+          "from": "src(\"styles.css\")",
+          "to": "src(\"styles/styles.css\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/settings-over-page.test.mjs",
+          "from": "read(\"styles.css\")",
+          "to": "read(\"styles/styles.css\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/dev-tools-proxy.test.mjs",
+          "from": "\"../../../packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh\"",
+          "to": "\"../../../../packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh\""
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-wordpress.test.mjs",
+          "from": "\"../../../apps/wordpress-plugin/academorix-widgets/includes/widgets.php\"",
+          "to": "\"../../../../apps/wordpress-plugin/academorix-widgets/includes/widgets.php\""
+        },
+        {
+          "file": "apps/console/scripts/__tests__/share-preview.test.mjs",
+          "from": "for (const app of [\"..\", \"../../../ops\"])",
+          "to": "for (const app of [\"../..\", \"../../../ops\"])"
+        },
+        {
+          "file": "apps/console/src/components/dashboard/video/__tests__/library-controls.test.ts",
+          "from": "readFileSync(join(dir, file), \"utf8\")",
+          "to": "readFileSync(join(dir, \"..\", file), \"utf8\")"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "from": "readFileSync(path.join(srcDir, \"styles.css\"), \"utf8\")",
+          "to": "readFileSync(path.join(srcDir, \"styles\", \"styles.css\"), \"utf8\")"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "from": "compile(css, { base: srcDir, onDependency() {} })",
+          "to": "compile(css, { base: path.join(srcDir, \"styles\"), onDependency() {} })"
+        },
+        {
+          "file": "apps/console/src-tauri/src/auth.rs",
+          "from": "apps/console/src/lib/return-origin.ts",
+          "to": "apps/console/src/functions/return-origin.ts"
+        },
+        {
+          "file": "apps/console/src-tauri/src/links.rs",
+          "from": "(`lib/workspace-host.ts`)",
+          "to": "(`src/functions/workspace-host.ts`)"
+        },
+        {
+          "file": "apps/console/src-tauri/src/links.rs",
+          "from": "apps/console/src/lib/app-promo.ts",
+          "to": "apps/console/src/functions/app-promo.ts"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/maplibre-mlt.test.mjs",
+          "from": "/repo/apps/console/src/lib/x.ts",
+          "to": "/repo/apps/console/src/functions/x.ts"
+        }
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md"],
+      "refine": {
+        "move": [
+          {
+            "from": "build/",
+            "to": "src/build/"
+          },
+          {
+            "from": "worker/",
+            "to": "src/worker/"
+          },
+          {
+            "from": "src/desktop-assets/",
+            "to": "src/assets/desktop/"
+          },
+          {
+            "from": "src/desktop-strings/",
+            "to": "src/constants/desktop-strings/"
+          },
+          {
+            "from": "src/walkthroughs/",
+            "to": "src/components/walkthroughs/"
+          },
+          {
+            "from": "src/boot/",
+            "to": "src/functions/boot/"
+          }
+        ]
+      },
+      "refineFixups": [
+        {
+          "file": "apps/console/src/components/platform/status.tsx",
+          "from": "packages/figentra/theming/test/status-contrast.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/status-contrast.test.ts"
+        },
+        {
+          "file": "apps/console/src/components/website/__tests__/preview-end-toast.test.ts",
+          "from": "packages/academorix/api/src/react/website.test.ts",
+          "to": "packages/academorix/api/src/react/__tests__/website.test.ts"
+        },
+        {
+          "file": "apps/console/src/styles/stackra-bridge.css",
+          "from": "tools/codemods/stackra-ui/theme-bridge.test.mjs",
+          "to": "packages/academorix/cli/__tests__/codemod/stackra-ui/theme-bridge.test.mjs"
+        },
+        {
+          "file": "apps/console/tsconfig.json",
+          "from": "\"exclude\": [\"node_modules\", \"dist\"]",
+          "to": "\"exclude\": [\"node_modules\", \"dist\", \"src/worker\"]"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/encore-binds.test.mjs",
+          "from": "here(\"../../../../packages/academorix/api/src/core/generated/encore/\")",
+          "to": "here(\"../../../../../packages/academorix/api/src/core/generated/encore/\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/encore-binds.test.mjs",
+          "from": "  const found = clientCallers([here(\"../../src\"), here(\"../../../../../packages\")]).flatMap(",
+          "to": "  // the build plugins sat in build/ beside src/ until owner rule b moved them under src/; their docs show the calls they rewrite\n  const found = clientCallers([here(\"../../src\"), here(\"../../../../../packages\")])\n    .filter(({ file }) => !file.includes(\"/src/build/\"))\n    .flatMap("
+        },
+        {
+          "file": "apps/console/scripts/__tests__/kiosk-station.test.mjs",
+          "from": "\"../../packages/",
+          "to": "\"../../../packages/"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/kiosk-station.test.mjs",
+          "from": "\"../../services/desk/",
+          "to": "\"../../../services/desk/"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-coedit.test.mjs",
+          "from": "new URL(`../../../../${p}`, import.meta.url)",
+          "to": "new URL(`../../../../../${p}`, import.meta.url)"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-publish-flow.test.mjs",
+          "from": "new URL(`../../../../packages/academorix/api/src/core/react/${p}`",
+          "to": "new URL(`../../../../../packages/academorix/api/src/core/react/${p}`"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-w17-hooks.test.mjs",
+          "from": "new URL(`../../../../packages/academorix/api/src/${p}`",
+          "to": "new URL(`../../../../../packages/academorix/api/src/core/${p}`"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-w17-memory.test.mjs",
+          "from": "new URL(`../../../../packages/academorix/domain/src/${p}`",
+          "to": "new URL(`../../../../../packages/academorix/domain/src/core/${p}`"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/oryx-map-step.test.mjs",
+          "from": "const root = fileURLToPath(new URL(\"../../../../\", import.meta.url));",
+          "to": "const root = fileURLToPath(new URL(\"../../../../../\", import.meta.url));"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/settings-module-gate.test.mjs",
+          "from": "    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"services\",",
+          "to": "    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"services\",",
+          "unless": "    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"services\","
+        },
+        {
+          "file": "apps/console/scripts/__tests__/catalog-parts.test.mjs",
+          "from": "        if (!at.pathname.endsWith(\"/components/website/\")) walk(at);",
+          "to": "        if (!at.pathname.endsWith(\"/components/website/\") && !at.pathname.endsWith(\"/src/build/\"))\n          walk(at); // the build plugins sat in build/ beside src/ until owner rule b moved them"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/dev-tools-guard.test.mjs",
+          "from": "const files = walk(SRC).map((f) => ({",
+          "to": "const files = walk(SRC)\n  .filter((f) => !f.startsWith(join(SRC, \"build\"))) // the build plugins sat beside src/ until owner rule b\n  .map((f) => ({"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/desktop-strings.test.mjs",
+          "from": "      e.isDirectory()\n        ? walk(new URL(`${e.name}/`, dir))",
+          "to": "      e.isDirectory()\n        ? e.name === \"build\" // the build plugins sat beside src/ until owner rule b moved them under it\n          ? []\n          : walk(new URL(`${e.name}/`, dir))"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/share-preview.test.mjs",
+          "from": "assert.equal(/\"main\"\\s*:\\s*\"worker\\/index.ts\"/.test(config), true);",
+          "to": "assert.equal(/\"main\"\\s*:\\s*\"src\\/worker\\/index.ts\"/.test(config), true);"
+        },
+        {
+          "file": "apps/console/scripts/heroui-pro-css.mjs",
+          "from": "export const LIST_FILE = join(consoleDir, \"src\", \"src\", \"build\", \"heroui-pro-css.json\");",
+          "to": "export const LIST_FILE = join(consoleDir, \"src\", \"build\", \"heroui-pro-css.json\");"
+        },
+        {
+          "file": "apps/console/scripts/heroui-pro-css.mjs",
+          "from": "const repoRoot = join(consoleDir, \"..\", \"..\");",
+          "to": "const repoRoot = join(consoleDir, \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/console/scripts/check-pickers.mjs",
+          "from": "join(here, \"../../packages/figentra/forms/src/core/web\")",
+          "to": "join(here, \"../../../packages/figentra/forms/src/core/web\")"
+        },
+        {
+          "file": "apps/console/scripts/check-toggles.mjs",
+          "from": "join(here, \"../../packages/figentra/forms/src/core/web\")",
+          "to": "join(here, \"../../../packages/figentra/forms/src/core/web\")"
+        },
+        {
+          "file": "apps/console/scripts/check-toggles.mjs",
+          "from": "join(here, \"../../packages/figentra/analytics/src/core/web\")",
+          "to": "join(here, \"../../../packages/figentra/analytics/src/core/web\")"
+        },
+        {
+          "file": "apps/console/scripts/check-toggles.mjs",
+          "from": "join(here, \"../web/components\")",
+          "to": "join(here, \"../landing/src/components\")"
+        },
+        {
+          "file": "apps/console/scripts/check-info-icons.mjs",
+          "from": "join(here, \"../operator/src\")",
+          "to": "join(here, \"../ops/src\")"
+        },
+        {
+          "file": "apps/console/scripts/check-platform.mjs",
+          "from": "    if (statSync(p).isDirectory()) walk(p);\n",
+          "to": "    // src/worker/ is the app's Worker (beside src/ before the apps refine), not a screen: it calls the network by design\n    if (statSync(p).isDirectory()) {\n      if (p !== join(src, \"worker\")) walk(p);\n    }\n"
+        },
+        {
+          "file": "apps/console/scripts/check-settings-titles.mjs",
+          "from": "const root = join(here, \"..\", \"..\", \"..\");",
+          "to": "const root = join(here, \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-matrix.test.mjs",
+          "from": "const ROOT = new URL(\"../../../../\", import.meta.url);",
+          "to": "const ROOT = new URL(\"../../../../../\", import.meta.url);"
+        }
+      ]
+    }
+  }
+}

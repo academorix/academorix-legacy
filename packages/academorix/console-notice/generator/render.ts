@@ -16,11 +16,11 @@ export const SOURCES: Readonly<
   logo: "packages/academorix/brand/assets/logos/logo-en-dark.svg",
   volt: "packages/academorix/brand/assets/logos/symbol-volt.svg",
   graphite: "packages/academorix/brand/assets/logos/symbol-graphite.svg",
-  catalogs: "packages/figentra/i18n/locales",
+  catalogs: "packages/figentra/i18n/assets/lang",
   output: "packages/academorix/console-notice/src/core/notice.generated.ts",
 };
 
-/** The catalogue keys of the warning (every app's catalogue, `packages/figentra/i18n/locales`). */
+/** The catalogue keys of the warning (every app's catalogue, `packages/figentra/i18n/assets/lang`). */
 export const NOTICE_KEYS: Readonly<Record<keyof Text, string>> = {
   stop: "common.consoleNotice.stop",
   warning: "common.consoleNotice.warning",

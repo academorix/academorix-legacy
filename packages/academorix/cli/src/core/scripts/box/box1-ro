@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# box1-ro — run ONE read-only command on box 1 from the Mac, through the box1-ro key (ACA-2955).
+#
+#   packages/academorix/cli/src/core/scripts/box/box1-ro git --git-dir=/work/git/academorix.git log --oneline -5
+#   packages/academorix/cli/src/core/scripts/box/box1-ro cat /work/state/idris-box/reports/aca2955/ACA-2955.r1.build.json
+#   packages/academorix/cli/src/core/scripts/box/box1-ro df -i /work
+#
+# It talks to box 1's OpenSSH on its own port (default 2222, BOX1_RO_PORT), bound to box 1's tailnet IP only. Port 22
+# on the tailnet is Tailscale SSH, which ignores authorized_keys and its forced command, so box1-ro never uses it. On
+# 2222, sshd runs every login through the forced command /home/build/bin/box1-ro-shell (packages/academorix/cli/src/core/scripts/box/box1-ro-shell), which
+# allows only read commands and refuses the rest with exit 126. Words are joined with spaces and checked there, so
+# quote nothing and use no shell metacharacters.
+#
+# -F /dev/null: no ~/.ssh/config (no Host alias, ProxyCommand or ControlMaster changes the path); IdentityAgent=none
+# and IdentitiesOnly: only the box1-ro key is offered; StrictHostKeyChecking=yes against its own known_hosts file,
+# pinned by packages/academorix/cli/src/core/scripts/box/box1-ro-setup.sh. BOX1_RO_HOST overrides the host (default academorix-box1, the tailnet name).
+# BOX1_RO_DRY_RUN=1 prints the ssh argv, one word per line, and runs nothing (the test checks it). Runbook:
+# apps/academorix/docs/src/internal/runbooks/box.md.
+PORT="${BOX1_RO_PORT:-2222}"
+HOST="${BOX1_RO_HOST:-academorix-box1}"
+argv=(ssh -F /dev/null -p "$PORT" -i "$HOME/.ssh/academorix_box1_ro" -o IdentitiesOnly=yes -o IdentityAgent=none
+  -o BatchMode=yes -o RequestTTY=no -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/known_hosts_box1_ro"
+  "build@$HOST" -- "$@")
+if [ -n "${BOX1_RO_DRY_RUN:-}" ]; then
+  printf '%s\n' "${argv[@]}"
+  exit 0
+fi
+exec "${argv[@]}"

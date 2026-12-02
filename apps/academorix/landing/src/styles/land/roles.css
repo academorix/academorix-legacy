@@ -1,0 +1,303 @@
+/* Styles of the "roles" area that Tailwind utilities and src/styles/land.css do not cover (keyframes, a
+   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+@layer components {
+  /* ── roleHero: light, close under the product bar; the picture takes the board's width ──────── */
+  .ld-hero.ro-hero {
+    padding-block: 8px var(--ld-sec-tight);
+  }
+  .ro-hero-grid {
+    display: grid;
+    gap: var(--ld-col-gap);
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .ro-hero-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--ro-art-w, 600px));
+    }
+  }
+
+  /* ── the composed picture: drawn at board size, scaled to its column (no layout shift) ─────── */
+  .ro-art {
+    position: relative;
+    width: 100%;
+    margin-inline: auto;
+    overflow: hidden;
+    container-type: inline-size;
+    border-radius: 24px;
+    background: var(--surface-secondary);
+  }
+  .ro-art.is-card {
+    border-radius: 20px;
+    background: var(--surface-tertiary);
+  }
+  .ro-art-in {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    transform-origin: 0 0;
+    /* box width / board width, measured (kit/fit-scale.tsx, src/styles/land/fit.css) */
+    transform: scale(var(--shot-scale, 1));
+  }
+  [dir="rtl"] .ro-art-in {
+    transform-origin: 100% 0;
+  }
+  .ro-layer {
+    position: absolute;
+  }
+  .lk-lift.ro-lift-bare {
+    background: transparent;
+    box-shadow: none;
+  }
+  .ro-artfig {
+    width: 100%;
+  }
+
+  /* ── a framed screen in a row: a cut edge bleeds past the column to the section's edge ─────── */
+  .ro-clip {
+    overflow-x: clip;
+  }
+  .ro-pic .ro-pic-frame {
+    width: 100%;
+    max-width: var(--ro-pic-w, none);
+    margin-inline: auto;
+  }
+  @media (min-width: 900px) {
+    .ro-bleed .ro-pic-frame {
+      width: var(--ro-pic-w, 782px);
+      max-width: none;
+      margin-inline: 0;
+    }
+    .ro-bleed.is-start .ro-pic-frame {
+      margin-inline-start: calc(100% - var(--ro-pic-w, 782px));
+    }
+  }
+  @media (max-width: 899px) {
+    .ro-bleed .ro-pic-frame {
+      width: calc(100% + var(--ld-gutter));
+      max-width: none;
+    }
+    .ro-bleed.is-start .ro-pic-frame {
+      margin-inline-start: calc(-1 * var(--ld-gutter));
+    }
+    .ro-bleed.is-end .ro-pic-frame {
+      margin-inline: 0;
+    }
+  }
+
+  /* ── roleList: the points in a surface card ────────────────────────────────────────────────── */
+  .ro-sheet {
+    width: 100%;
+    max-width: 560px;
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+
+  /* ── roleQuestions: the head beside the questions ───────────────────────────────────────────── */
+  .ro-qgrid {
+    display: grid;
+    gap: 24px var(--ld-col-gap);
+    align-items: start;
+  }
+  @media (min-width: 1000px) {
+    .ro-qgrid {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+  }
+
+  /* ── solutionCards: role cards (pictogram and chip over the words), organisation cards (beside) */
+  .ld-feat.ro-card {
+    flex: 1;
+    width: 100%;
+    gap: 16px;
+    color: var(--foreground);
+  }
+  .ld-feat.ro-card.is-org {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  /* ── roleIntegrations: the pictogram beside the name and its chip ───────────────────────────── */
+  .ld-feat.ro-int {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  /* ── roleProcurement: the plans card ─────────────────────────────────────────────────────────── */
+  .ro-plan {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 12px;
+    border-top: 1px solid var(--separator);
+  }
+  .ro-plan:first-child {
+    border-top: 0;
+  }
+  .ro-plan-v {
+    font: 800 20px/1.1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── sportTiles: the sport family's stripe on the reading-start edge (a stripe only) ─────────── */
+  .ld-feat.ro-sport {
+    flex: 1;
+    width: 100%;
+    gap: 6px;
+    padding-block: 20px;
+    padding-inline: 28px 20px;
+    overflow: hidden;
+    color: var(--foreground);
+  }
+  .ld-feat.ro-sport::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 8px;
+    background: var(--ro-tint, var(--mark));
+  }
+
+  /* ── roleVisibility: who sees it ─────────────────────────────────────────────────────────────── */
+  .ro-vis {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    overflow: hidden;
+  }
+  .ro-vr {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .ro-vr:last-child {
+    border-bottom: 0;
+  }
+  .ro-vr b {
+    display: block;
+    font: 600 16px/1.3 var(--font-sans);
+  }
+  .ro-vr small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .ro-face {
+    position: relative;
+    display: block;
+    width: 40px;
+    height: 40px;
+  }
+  .ro-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    object-fit: cover;
+  }
+  .ro-vf {
+    position: absolute;
+    bottom: -3px;
+    inset-inline-end: -3px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .ro-vf svg {
+    width: 12px;
+    height: 12px;
+  }
+  .ro-no {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+  }
+  .ro-no svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* ── roleChecklist: groups between hairlines, points in three columns ────────────────────────── */
+  .ro-cg {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 24px;
+    padding-block: 32px;
+    border-top: 1px solid var(--separator);
+  }
+  .ro-cg:last-child {
+    border-bottom: 1px solid var(--separator);
+  }
+  .ro-cg h3 {
+    max-width: 14ch;
+    font: 500 22px/1.25 var(--font-sans);
+    color: var(--muted);
+  }
+  .ro-cl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 32px;
+  }
+  .ro-cl li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 15.5px;
+    line-height: 1.45;
+  }
+  .ro-cl li > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    color: var(--mark);
+  }
+
+  @media (max-width: 1099px) {
+    .ro-cl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .ro-vr {
+      grid-template-columns: 40px minmax(0, 1fr);
+      padding: 14px 16px;
+    }
+    .ro-vr > :last-child {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .ro-cg {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding-block: 24px;
+    }
+    .ro-cg h3 {
+      max-width: none;
+    }
+    .ro-cl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+  }
+}

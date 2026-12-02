@@ -1,7 +1,7 @@
 # Venue recorder
 
 The box in a venue's equipment room that records its ordinary IP cameras (RTSP) for Academorix (ACA-2832, Cameras 3;
-plan "Vision: the full plan" 5c; DPIA addendum `docs/policies/dpia-venue-recorder-addendum-2026-11-29.md`).
+plan "Vision: the full plan" 5c; DPIA addendum `apps/academorix/docs/src/internal/policies/dpia-venue-recorder-addendum-2026-11-29.md`).
 
 - **Finds the cameras** on the venue's network with ONVIF (one WS-Discovery probe), and gets each one's RTSP address
   with the installer's camera login. Academorix only ever sees a hash of each camera's ONVIF address, its make and

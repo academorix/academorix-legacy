@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Input of tools/scripts/hooks-generator.mjs (row 14.1, docs/plans/api-hooks-generator.md): what the",
+    "Input of packages/academorix/cli/src/core/scripts/gen/hooks-generator.script.mjs (row 14.1, cbc6fc6270:docs/plans/api-hooks-generator.md): what the",
     "endpoint registry cannot say yet. Paths are relative to this file.",
     "A domain lists the registry resources it owns; every registry endpoint of those resources gets a",
     "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",
@@ -18,15 +18,15 @@
     "hand-written roots a write still refreshes (\"audit\": every write records an audit event)."
   ],
   "registry": "../../../services/endpoints.json",
-  "encoreClient": "src/generated/encore-client.ts",
-  "outDir": "src/generated",
+  "encoreClient": "src/core/generated/encore-client.ts",
+  "outDir": "src/core/generated",
   "client": {
     "type": "AcademorixClient",
-    "module": "src/client.ts"
+    "module": "src/core/client.ts"
   },
   "runtime": {
-    "hooks": "src/react/endpoint-hooks.ts",
-    "rules": "src/endpoint-registry.ts"
+    "hooks": "src/core/react/endpoint-hooks.ts",
+    "rules": "src/core/endpoint-registry.ts"
   },
   "refine": {
     "$comment": [
@@ -37,7 +37,7 @@
       "the id goes). deleteOne archives through archiveRecords. Anything else stays a special case",
       "in data-provider.ts, with its reason."
     ],
-    "out": "../../../apps/console/src/components/dashboard/refine/generated/data-map.ts",
+    "out": "../../../apps/academorix/console/src/components/dashboard/refine/generated/data-map.ts",
     "clientImport": "@academorix/api",
     "resources": {
       "athletes": {
@@ -512,7 +512,7 @@
               "call": "ocrJob",
               "nullable": true,
               "pollWhile": {
-                "module": "src/ocr.ts",
+                "module": "src/core/ocr.ts",
                 "name": "ocrReading",
                 "ms": 2000
               }
@@ -720,7 +720,11 @@
               "call": "recorderCode",
               "nullable": true,
               "gate": true,
-              "pollWhile": { "module": "src/cameras.ts", "name": "recorderCodeWaiting", "ms": 2000 }
+              "pollWhile": {
+                "module": "src/core/platform/cameras.ts",
+                "name": "recorderCodeWaiting",
+                "ms": 2000
+              }
             }
           ]
         },
@@ -755,7 +759,11 @@
               "call": "streamCamera",
               "nullable": true,
               "gate": true,
-              "pollWhile": { "module": "src/cameras.ts", "name": "streamCameraWaiting", "ms": 3000 }
+              "pollWhile": {
+                "module": "src/core/platform/cameras.ts",
+                "name": "streamCameraWaiting",
+                "ms": 3000
+              }
             }
           ]
         },
@@ -775,7 +783,11 @@
               "call": "phoneCode",
               "nullable": true,
               "gate": true,
-              "pollWhile": { "module": "src/cameras.ts", "name": "phoneCodeWaiting", "ms": 2000 }
+              "pollWhile": {
+                "module": "src/core/platform/cameras.ts",
+                "name": "phoneCodeWaiting",
+                "ms": 2000
+              }
             }
           ]
         },
@@ -1048,15 +1060,6 @@
     "family-invites": {
       "resources": ["family-invites"],
       "endpoints": {
-        "people.previewFamilyInvite": {
-          "hooks": [
-            {
-              "name": "useFamilyInvitePreview",
-              "nullable": true,
-              "retry": false
-            }
-          ]
-        },
         "people.acceptFamilyInvite": {
           "hooks": [
             {
@@ -3380,6 +3383,39 @@
               "gate": "opts",
               "key": ["support", "help"],
               "staleTime": 300000
+            }
+          ]
+        },
+        "support.consoleContent": {
+          "hooks": [
+            {
+              "name": "useSignInSlides",
+              "call": "signInSlides",
+              "arg": {
+                "kind": "object",
+                "optional": false
+              },
+              "gate": "opts",
+              "key": ["support", "signInSlides"],
+              "staleTime": 300000,
+              "retry": false,
+              "refetchOnFocus": false
+            }
+          ]
+        },
+        "support.whatsNew": {
+          "hooks": [
+            {
+              "name": "useWhatsNewNotes",
+              "call": "whatsNewNotes",
+              "arg": {
+                "kind": "object",
+                "optional": false
+              },
+              "gate": "opts",
+              "key": ["support", "whatsNewNotes"],
+              "staleTime": 300000,
+              "retry": false
             }
           ]
         },
@@ -5783,7 +5819,7 @@
               "gate": true,
               "key": ["skills", "challenge"],
               "pollWhile": {
-                "module": "src/skills.ts",
+                "module": "src/core/coaching/skills.ts",
                 "name": "skillChallengeSettling",
                 "ms": 3000
               }
@@ -5841,7 +5877,7 @@
               "retry": false,
               "key": ["trial-video", "slot"],
               "pollWhile": {
-                "module": "src/trial-video.ts",
+                "module": "src/core/vision/trial-video.ts",
                 "name": "trialVideoSettling",
                 "ms": 4000
               }
@@ -5940,7 +5976,7 @@
               "nullable": true,
               "key": ["video", "match"],
               "pollWhile": {
-                "module": "src/video.ts",
+                "module": "src/core/vision/video.ts",
                 "name": "videoMatchProcessing",
                 "ms": 3000
               }
@@ -8325,7 +8361,7 @@
               "gate": true,
               "staleTime": 60000,
               "retryWhen": {
-                "module": "src/errors.ts",
+                "module": "src/core/errors.ts",
                 "name": "isRetryableError",
                 "times": 2
               },
@@ -8344,7 +8380,7 @@
               "gate": true,
               "staleTime": 60000,
               "retryWhen": {
-                "module": "src/errors.ts",
+                "module": "src/core/errors.ts",
                 "name": "isRetryableError",
                 "times": 2
               },
@@ -8359,7 +8395,7 @@
               "gate": true,
               "staleTime": 60000,
               "pollWhile": {
-                "module": "src/onboarding.ts",
+                "module": "src/core/platform/onboarding.ts",
                 "name": "onboardingSampleLoading",
                 "ms": 3000
               },
@@ -9165,7 +9201,7 @@
             {
               "name": "useAnnouncements",
               "pollWhile": {
-                "module": "src/notifications.ts",
+                "module": "src/core/platform/notifications.ts",
                 "name": "announcementsSending",
                 "ms": 3000
               }
@@ -9688,6 +9724,8 @@
         "workforceChecklists",
         "workforceShifts",
         "workforceInsight",
+        "workforceRotaTemplates",
+        "workforcePlan",
         "workforceDevices",
         "workforcePresence",
         "workforceClock"
@@ -9756,7 +9794,7 @@
           "hooks": [{ "name": "useWorkforceChecklists", "call": "workforceChecklists" }]
         },
         "workforce.listShifts": {
-          "hooks": [{ "name": "useWorkforceShifts", "call": "workforceShifts", "infinite": false }]
+          "hooks": [{ "name": "useWorkforceShifts", "call": "workforceShifts" }]
         },
         "workforce.workforceInsight": {
           "hooks": [
@@ -9777,6 +9815,73 @@
               "key": ["workforceInsight", "hours"]
             }
           ]
+        },
+        "workforce.createShift": {
+          "hooks": [{ "name": "useCreateWorkforceShiftMutation", "call": "createWorkforceShift" }]
+        },
+        "workforce.assignShift": {
+          "hooks": [{ "name": "useAssignWorkforceShiftMutation", "call": "assignWorkforceShift" }]
+        },
+        "workforce.cancelShift": {
+          "hooks": [{ "name": "useCancelWorkforceShiftMutation", "call": "cancelWorkforceShift" }]
+        },
+        "workforce.listOpenShifts": {
+          "hooks": [
+            {
+              "name": "useWorkforceOpenShifts",
+              "call": "workforceOpenShifts",
+              "nullable": true,
+              "key": ["workforceShifts", "open"]
+            }
+          ]
+        },
+        "workforce.listTemplates": {
+          "hooks": [{ "name": "useWorkforceRotaTemplates", "call": "workforceRotaTemplates" }]
+        },
+        "workforce.createTemplate": {
+          "hooks": [
+            {
+              "name": "useCreateWorkforceRotaTemplateMutation",
+              "call": "createWorkforceRotaTemplate"
+            }
+          ]
+        },
+        "workforce.updateTemplate": {
+          "hooks": [
+            {
+              "name": "useUpdateWorkforceRotaTemplateMutation",
+              "call": "updateWorkforceRotaTemplate"
+            }
+          ]
+        },
+        "workforce.archiveTemplate": {
+          "hooks": [
+            {
+              "name": "useArchiveWorkforceRotaTemplateMutation",
+              "call": "archiveWorkforceRotaTemplate"
+            }
+          ]
+        },
+        "workforce.applyTemplate": {
+          "hooks": [
+            {
+              "name": "useApplyWorkforceRotaTemplateMutation",
+              "call": "applyWorkforceRotaTemplate"
+            }
+          ]
+        },
+        "workforce.planCheck": {
+          "hooks": [
+            {
+              "name": "useWorkforcePlanCheck",
+              "call": "workforcePlanCheck",
+              "nullable": true,
+              "key": ["workforcePlan", "check"]
+            }
+          ]
+        },
+        "workforce.publishRota": {
+          "hooks": [{ "name": "usePublishWorkforceRotaMutation", "call": "publishWorkforceRota" }]
         },
         "workforce.listDevices": {
           "hooks": [{ "name": "useWorkforceDevices", "call": "workforceDevices" }]

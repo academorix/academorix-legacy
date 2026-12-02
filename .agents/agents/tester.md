@@ -58,8 +58,8 @@ Tier: standard. The model and effort come from the tier map, never from this fil
 
 1. **Backend**: one service's tests with `lane-test <service>` (the app id unlinked, the machine's lock, a throwaway database per run), one service at a time; never `encore run`; never stop the shared Encore daemon.
 2. **Isolation tests**: a new tenant-owned table ships with a test that tenant B cannot list, read, update or delete tenant A's rows; the privacy table's rows are tested where the table says so.
-3. **Frontends**: the package's own vitest or `node --test` files; the Playwright specs under `tests/e2e` are written here and run by CI on box 2.
-4. **Packages of the move tooling** have `node --test` files (`tools/scripts/*.test.mjs`) run through `pnpm repo:check:test`.
+3. **Frontends**: the package's own vitest or `node --test` files; the Playwright specs under `apps/e2e` are written here and run by CI on box 2.
+4. **Packages of the move tooling** have `node --test` files (`tools/scripts/*.test.mjs`) run through `pnpm academorix test check`.
 5. **Catalogues and generated files** are regenerated and compared, never edited by hand.
 6. **Files**: the tier map is `.agents/models.yaml`; the procedures are the files under `.agents/rules/`.
 

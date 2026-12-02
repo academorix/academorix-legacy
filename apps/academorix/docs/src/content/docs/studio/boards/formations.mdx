@@ -1,0 +1,52 @@
+---
+title: Manage formations
+description: Find a formation for your team's sport, save your own from a board, and archive one you no longer use.
+product: studio
+section: boards
+status: studio
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/studio/formations-page.tsx"
+  - "apps/academorix/console/src/components/studio/board-editor.tsx"
+  - "services/studio/studio/src/modules/planning/actions/formations.action.ts"
+permission: studio.use
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach", "admin"]} />
+
+A formation is a shape coaches drop on a board or a lineup. Academorix's formations come with each
+sport. Your academy's own are saved from a board. Your academy may use other words.
+
+## Find a formation
+
+1. In Coach Studio, open **Formations**.
+2. Show **Your academy** or **Academorix**.
+3. Filter by **Format**, or search by name.
+
+Each formation shows its version and how many lineups use it. Sports without positions have no
+formations: their boards use lanes, sets or sequences instead.
+
+## Save your own
+
+1. Choose **New formation**. A new board opens.
+2. Place the players where they stand.
+3. Choose **Save as formation** and type a **Formation name**.
+
+You can also save the players on any board the same way.
+
+## Archive a formation
+
+Open its menu and choose **Archive**. It leaves the list and the pickers. Lineups that use it keep the
+version they have. You can't undo this here.
+
+Anyone who uses Coach Studio can save a formation. Only the person who saved it, or someone who edits
+the academy drill library, can archive it.
+
+## Related
+
+- [Draw a board](/studio/boards/draw-a-board)
+- [Pick a lineup](/studio/boards/pick-a-lineup)

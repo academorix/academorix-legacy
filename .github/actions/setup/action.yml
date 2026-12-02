@@ -85,7 +85,7 @@ runs:
     # The release download below uses the GitHub CLI; the runner box has none (ACA-1990).
     - name: GitHub CLI on PATH
       shell: bash
-      run: bash ci/scripts/ensure-gh.sh || echo "::notice::No GitHub CLI; the Uniwind Pro installer will download instead."
+      run: node packages/academorix/cli/bin/academorix.mjs ci ensure-gh || echo "::notice::No GitHub CLI; the Uniwind Pro installer will download instead."
     - name: Uniwind Pro cache from the repo's CI release
       shell: bash
       env:

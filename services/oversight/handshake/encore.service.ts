@@ -1,6 +1,6 @@
 import { Service } from "encore.dev/service";
 
-import { principalGuard } from "../../lib/principal-guard";
+import { principalGuard } from "../../platform/service-kit/principal-guard";
 
 /**
  * handshake — the inspection handshake between an Oversight inspector and the academy being visited

@@ -1,23 +1,23 @@
-# video-worker-tests — the video analysis worker's CPU tests (workers/video-analysis, pytest).
+# video-worker-tests — the video analysis worker's CPU tests (workers/vision/video-analysis, pytest).
 #
 #   pull_request into main, push to main → test (pytest; no torch, no weights)
 #
 # Tests only: nothing here builds an image or deploys. The AWS GPU stack this workflow used to build and
 # deploy (infra/video-analysis, ADR 0045: ECR image, AcademorixVideoWorker-<stage>, AcademorixVideoCi) was
 # retired on 27 Nov 2026; Vision runs on GCP (infra/gcp-vision). The clean-up of any stack left in the KS
-# account is an owner step in docs/runbooks/video-worker.md.
+# account is an owner step in apps/academorix/docs/src/internal/runbooks/video-worker.md.
 name: video-worker-tests
 
 on:
   pull_request:
     branches: [main]
     paths:
-      - workers/video-analysis/**
+      - workers/vision/video-analysis/**
       - .github/workflows/video-worker.yml
   push:
     branches: [main]
     paths:
-      - workers/video-analysis/**
+      - workers/vision/video-analysis/**
       - .github/workflows/video-worker.yml
 
 concurrency:
@@ -38,7 +38,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Worker tests (CPU; no torch, no weights)
-        working-directory: workers/video-analysis
+        working-directory: workers/vision/video-analysis
         run: |
           python -m pip install --disable-pip-version-check numpy==2.3.5 pydantic==2.14.3 pytest==8.4.2
           python -I -m pytest -p no:cacheprovider

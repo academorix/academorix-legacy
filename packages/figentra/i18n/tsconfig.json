@@ -1,9 +1,9 @@
 {
-  "extends": "../../../tsconfig.base.json",
+  "extends": "../../../packages/academorix/typescript-config/base.json",
   "compilerOptions": {
     "types": ["node"],
     /*
-     * src/check/tracker.ts and readiness.ts are also run by node directly (scripts/tracker.mjs,
+     * src/core/check/tracker.ts and readiness.ts are also run by node directly (scripts/tracker.mjs,
      * scripts/readiness.mjs, Node type stripping), which needs the .ts extension on relative imports.
      * tsc never emits here (noEmit); tsdown builds dist/.
      */
@@ -15,8 +15,10 @@
      * Types come from the mobile app's install — the same arrangement as @academorix/tenancy.
      */
     "paths": {
-      "react-native": ["../../../apps/mobile/node_modules/react-native/types_generated/index.d.ts"]
+      "react-native": [
+        "../../../apps/academorix/mobile/node_modules/react-native/types_generated/index.d.ts"
+      ]
     }
   },
-  "include": ["src", "definitions", "native-env.d.ts"]
+  "include": ["src", "definitions", "src/native-env.d.ts"]
 }

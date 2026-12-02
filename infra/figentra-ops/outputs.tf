@@ -1,15 +1,15 @@
 output "glitchtip_url" {
-  description = "GlitchTip's *.run.app address, closed to the internet (LB-only ingress): people and SDKs use https://errors.figentra.com through the load balancer (docs/runbooks/gcp-glitchtip.md); null until GlitchTip serves."
+  description = "GlitchTip's *.run.app address, closed to the internet (LB-only ingress): people and SDKs use https://errors.figentra.com through the load balancer (apps/academorix/docs/src/internal/runbooks/gcp-glitchtip.md); null until GlitchTip serves."
   value       = module.glitchtip.uri
 }
 
 output "chatwoot_url" {
-  description = "Chatwoot's *.run.app address, closed to the internet (LB-only ingress): agents use https://desk.figentra.com through the load balancer (docs/runbooks/gcp-chatwoot.md); null until Chatwoot serves."
+  description = "Chatwoot's *.run.app address, closed to the internet (LB-only ingress): agents use https://desk.figentra.com through the load balancer (apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md); null until Chatwoot serves."
   value       = module.chatwoot.uri
 }
 
 output "twenty_url" {
-  description = "Twenty's *.run.app address, closed to the internet (LB-only ingress): staff use https://crm.figentra.com through the load balancer (docs/runbooks/gcp-twenty.md); null until Twenty serves."
+  description = "Twenty's *.run.app address, closed to the internet (LB-only ingress): staff use https://crm.figentra.com through the load balancer (apps/academorix/docs/src/internal/runbooks/gcp-twenty.md); null until Twenty serves."
   value       = module.twenty.uri
 }
 
@@ -51,7 +51,7 @@ output "secret_names" {
 }
 
 output "load_balancer_ip" {
-  description = "The load balancer's address: the target of the proxied A records errors / desk / crm in the FIGENTRA Cloudflare account (docs/runbooks/figentra-ops-cloudflare-access.md section 5); null until an app serves."
+  description = "The load balancer's address: the target of the proxied A records errors / desk / crm in the FIGENTRA Cloudflare account (apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md section 5); null until an app serves."
   value       = one(google_compute_global_address.lb[*].address)
 }
 

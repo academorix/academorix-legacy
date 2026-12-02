@@ -1,0 +1,47 @@
+Academorix console desk hardware home (apps/academorix/console/src/styles/peripherals, ACA-2792, wave h3)
+
+The tab leader election (coordinator/) is copied from Stackra under ADR 0052 (copy, don't depend): nothing here
+depends on any @stackra/* package, so neither @stackra/state nor @stackra/contracts reaches the console bundle.
+
+- Source: Stackra (stackra-inc/stackra), packages/state/coordinator/src/core:
+  enums/election-method.enum.ts, constants/election-prefix.constant.ts, constants/memory-elections.constant.ts,
+  functions/detect-election-method.function.ts, functions/elect-by-web-locks.function.ts,
+  functions/elect-by-broadcast-channel.function.ts, functions/elect-in-memory.function.ts,
+  functions/elect-leader.function.ts, functions/with-tab-lock.function.ts and types/*.type.ts, and their tests
+  (ported to node:test).
+- Commit: a652bc60add3977c9db968eab387df4c03cb3b79 (27 Nov 2026)
+- Licence: MIT (below)
+- Changes: the leader flag is a small local signal (leader-signal.function.ts) instead of `signal` from
+  @stackra/state/react; the heartbeat is whole milliseconds (`heartbeatMs`) instead of a @stackra/contracts
+  `Duration`; `Enum.of` became a frozen object; detection reads a realm parameter instead of a cast of globalThis;
+  the lock manager and the BroadcastChannel are injectable options (`locks`, `openChannel`); messages on the channel
+  are checked (type, short string id) instead of trusted; the lint disables were rewritten away; the prefix is
+  "academorix.coordinator:".
+- Not copied: the React entry and anything else of @stackra/coordinator.
+
+The keystroke scanner (drivers/keystroke-barcode-scanner.driver.ts) is written here; its burst timing follows the
+HidBarcodeScannerDriver copied from Stackra in wave h2 (apps/desktop/NOTICE).
+
+- Rule: ADR 0052 decisions 2 and 3; ACA-2792.
+
+MIT License
+
+Copyright (c) 2026 Figentra Technologies L.L.C.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

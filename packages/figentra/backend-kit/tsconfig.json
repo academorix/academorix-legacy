@@ -1,9 +1,9 @@
 {
-  "extends": "../../../tsconfig.base.json",
+  "extends": "../../../packages/academorix/typescript-config/base.json",
   "compilerOptions": {
     "types": ["node"],
     "paths": {
-      "@academorix/theming/*": ["../theming/src/*/index.ts"],
+      "@academorix/theming/*": ["../theming/src/core/*/index.ts"],
       "@academorix/*": ["../*/src/index.ts"]
     }
   },

@@ -1,0 +1,244 @@
+{
+  "service": "venue/facilities",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "bookings",
+      "summary": "Spaces on top of scheduling's resources: opening hours, pricing, public booking rules, sub-divisions, blackouts, holds and hires (single and recurring) with refundable deposits, checked by the shared conflict engine, plus the facility settings and the occupancy and booking events.",
+      "pii": [
+        "External hirer name, email, phone",
+        "Member hirer name + user id",
+        "Booking / block creator ids",
+        "Recurring hirer name, email, phone",
+        "Deposit kept reason"
+      ]
+    },
+    {
+      "name": "venues",
+      "summary": "Venue in 3D: a venue's drawn shape (draft and published versions, restore), its live page of what is on each space now, and the Assistant's 'describe it' draft; places only, never a person.",
+      "pii": ["Venue shape"]
+    },
+    {
+      "name": "hire",
+      "summary": "Venue income behind the `facilities.hireIncome` flag (off everywhere): hire terms per space, the extras catalogue and managers' quotes (QT-<year>-NNNN, VAT from the academy's invoicing entity, status flow and replace chain). Its endpoint files are named by the service declaration and stay at the service root; the pure rules and shared helpers move here.",
+      "pii": ["Quote hirer name, email, phone"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "settings.ts",
+      "to": "src/modules/bookings/services/facility-settings.service.ts",
+      "purpose": "Reads and writes the facilities.* Setting Values through the Settings Service and moves an academy's former facility_settings row on first read."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/bookings/bookings.settings.ts",
+      "purpose": "Declares the facilities.* setting keys (public booking switch, billing currency) that the Settings Service registry imports."
+    },
+    {
+      "from": "venue-live-state.ts",
+      "to": "src/modules/venues/functions/venue-live-state.function.ts",
+      "purpose": "Pure computation of each drawn space's live state at one moment from the given bookings, sessions and blocks."
+    },
+    {
+      "from": "venue-draft-core.ts",
+      "to": "src/modules/venues/functions/venue-draft-core.function.ts",
+      "purpose": "Pure half of the describe-it draft: the prompts, the tool schema, the compact plan and its expansion into a VenueModel."
+    },
+    {
+      "from": "venue-draft-ai.fixtures.ts",
+      "to": "src/contracts/testing/venue-draft-ai.testing.ts",
+      "purpose": "Two described sample venues with the counts and sizes a good draft must contain, shared by the describe-it draft tests."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure removes this service's rows."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests tenant isolation of every table of the service."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the migrations apply and match the entities."
+    },
+    {
+      "from": "live-publish.test.ts",
+      "to": "src/__tests__/live-publish.test.ts",
+      "purpose": "Tests that each facility write publishes a record-changed notice carrying ids only."
+    },
+    {
+      "from": "facilities.test.ts",
+      "to": "src/__tests__/facilities.test.ts",
+      "purpose": "Tests the facility and booking endpoints against the conflict engine, pricing and deposits."
+    },
+    {
+      "from": "settings.test.ts",
+      "to": "src/modules/bookings/services/__tests__/facility-settings.service.test.ts",
+      "purpose": "Tests reading settings with defaults and the move of the legacy settings row."
+    },
+    {
+      "from": "venues.test.ts",
+      "to": "src/__tests__/venues.test.ts",
+      "purpose": "Tests the venue draft, publish, restore and scope endpoints."
+    },
+    {
+      "from": "venue-draft-ai.test.ts",
+      "to": "src/__tests__/venue-draft-ai.test.ts",
+      "purpose": "Tests the describe-it endpoint with a fake model, and the pure draft expansion."
+    },
+    {
+      "from": "venues-live.test.ts",
+      "to": "src/modules/venues/functions/__tests__/venue-live-state.function.test.ts",
+      "purpose": "Tests the pure live state of drawn spaces at a moment, and the venue live endpoint against real bookings and blocks."
+    },
+    {
+      "from": "declaration-order.test.ts",
+      "to": "src/__tests__/declaration-order.test.ts",
+      "purpose": "Pins what the conversion to a declaration must not change on the five declared reads: who is refused, with which code and before which checks, and the member rule."
+    },
+    {
+      "from": "hire-calendar.ts",
+      "to": "src/modules/hire/functions/hire-calendar.function.ts",
+      "purpose": "Pure: the calendar year of a moment in the academy's zone, the year of a quote's QT-<year>-NNNN number."
+    },
+    {
+      "from": "hire-calendar.test.ts",
+      "to": "src/modules/hire/functions/__tests__/hire-calendar.function.test.ts",
+      "purpose": "Checks that a quote's year follows the academy's zone, not UTC, at the new-year boundary."
+    },
+    {
+      "from": "hire-quote-input.ts",
+      "to": "src/modules/hire/functions/hire-quote-input.function.ts",
+      "purpose": "Pure checks of what a manager types into a quote (the hirer's details and the free lines), returning the cleaned value or the refusal without repeating what was typed."
+    },
+    {
+      "from": "hire-quote-input.test.ts",
+      "to": "src/modules/hire/functions/__tests__/hire-quote-input.function.test.ts",
+      "purpose": "Checks the hirer and free-line rules of a quote: limits, control characters and the refusals."
+    },
+    {
+      "from": "hire-shared.ts",
+      "to": "src/modules/hire/services/hire-shared.service.ts",
+      "purpose": "What the terms, extras and quote endpoints share: `requireHireOn` (the `facilities.hireIncome` flag, off means not_found first), the space lookup at the caller's scope, the hire idempotency and the coded errors."
+    },
+    {
+      "from": "hire-tax.ts",
+      "to": "src/modules/hire/services/hire-tax.service.ts",
+      "purpose": "A quote's VAT rate from the academy's own invoicing entity and calendar day (tenancy + `entityTaxRegime`), never typed by the manager; no entity means no quote."
+    },
+    {
+      "from": "hire-income.test.ts",
+      "to": "src/__tests__/hire-income.test.ts",
+      "purpose": "Tests the hire terms and extras endpoints behind `facilities.hireIncome`: off answers not_found first; on, stale versions lose, only `facilities.manage` writes, money is whole minor units and another academy sees nothing."
+    },
+    {
+      "from": "hire-quotes.test.ts",
+      "to": "src/__tests__/hire-quotes.test.ts",
+      "purpose": "Tests the quote endpoints behind `facilities.hireIncome`: lines and totals from the pure rules, QT numbers never shared, the status flow and replace chain, stale versions, permissions and tenant isolation."
+    },
+    {
+      "from": "map-imagery-core.ts",
+      "to": "src/modules/venues/functions/map-imagery-core.function.ts",
+      "purpose": "Pure: which request origins may receive the public, referrer-limited imagery key, and the imagery style address; the key itself is never logged or returned in an error."
+    },
+    {
+      "from": "map-imagery-core.test.ts",
+      "to": "src/modules/venues/functions/__tests__/map-imagery-core.function.test.ts",
+      "purpose": "Checks the allowed hosts (Academorix https hosts and localhost) and the style address of the venue imagery."
+    },
+    {
+      "from": "team-names-cache.ts",
+      "to": "src/modules/venues/services/team-names-cache.service.ts",
+      "purpose": "A small expiring memory of team names per academy for the live Venue page: names only, kept a minute, bounded, with the clock passed in."
+    },
+    {
+      "from": "team-names-cache.test.ts",
+      "to": "src/modules/venues/services/__tests__/team-names-cache.service.test.ts",
+      "purpose": "Checks the team-name memory: expiry, academy separation, the size bound and overwriting a name."
+    },
+    {
+      "from": "testing.ts",
+      "to": "src/contracts/testing/testing.ts",
+      "purpose": "Test support for the venue income tests: gives a test academy the invoicing entity a quote's VAT rate needs."
+    },
+    {
+      "from": "venue-draft-picture.ts",
+      "to": "src/modules/venues/functions/venue-draft-picture.function.ts",
+      "purpose": "Pure half of the picture-to-draft path: the scale from a marked length, reading the model's plan in pixels, the draft in metres with every guess marked 'check this', and the prompts."
+    },
+    {
+      "from": "venue-draft-picture.test.ts",
+      "to": "src/modules/venues/functions/__tests__/venue-draft-picture.function.test.ts",
+      "purpose": "Checks the scale, the plan reading, the pixel-to-metre draft with its 'check this' guesses, the refusals and the prompts of the picture-to-draft path."
+    },
+    {
+      "from": "venues-writes.test.ts",
+      "to": "src/__tests__/venues-writes.test.ts",
+      "purpose": "Tests the venue writes: one audit event per write, idempotent replays, stale and concurrent saves, restore and publish guards, version notes, and the audit inside a support session."
+    },
+    {
+      "from": "hire-availability.ts",
+      "to": "src/modules/hire/actions/hire-availability.action.ts"
+    },
+    {
+      "from": "hire-availability.test.ts",
+      "to": "src/modules/hire/actions/__tests__/hire-availability.action.test.ts"
+    }
+  ],
+  "keep": [
+    "api.ts",
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "demo-data.ts",
+    "demo-purge.ts",
+    "encore.service.ts",
+    "endpoints.ts",
+    "entities.ts",
+    "erasure.ts",
+    "events.ts",
+    "field-classes.ts",
+    "hire-extras.ts",
+    "hire-quotes.ts",
+    "hire-terms.ts",
+    "map-imagery.ts",
+    "orm.ts",
+    "series.ts",
+    "service.declaration.ts",
+    "support-recorder.ts",
+    "venue-draft-ai.ts",
+    "venue-live.ts",
+    "venues.ts",
+    "migrations/1_facilities.up.sql",
+    "migrations/2_hire_series_deposits.up.sql",
+    "migrations/3_venue_models.up.sql",
+    "migrations/4_hire_income.up.sql",
+    "migrations/5_hire_quotes.up.sql",
+    "queries/bookable-facilities.query.ts",
+    "queries/facility-availability.query.ts",
+    "queries/facility-day.query.ts",
+    "queries/facility-utilisation.query.ts",
+    "queries/my-facility-bookings.query.ts"
+  ],
+  "updated": {
+    "on": "2026-11-27",
+    "issue": "ACA-1904",
+    "note": "Brought up to date with the base: facilities became a kit service, so api.ts (generated), endpoints.ts, queries/ and every file service.declaration.ts names (and entities.ts, which the generator reads) stay at the root; their tests join src/__tests__; the venue income (hire) module and the files added since the review get a destination."
+  },
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "hire-availability.ts -> src/modules/hire/actions/hire-availability.action.ts",
+      "hire-availability.test.ts -> src/modules/hire/actions/__tests__/hire-availability.action.test.ts"
+    ]
+  }
+}

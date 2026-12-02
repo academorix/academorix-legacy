@@ -1,0 +1,152 @@
+/* Integration (w3d-site, 15 Nov 2026): the pieces the waves left between parts.
+   The Test key tag of a frame opened with a `pk_test_` key (canvas SiteStates "Test-key widget";
+   kit 15 States `st-testtag`): warning tint, key glyph and the words, at the end of the head. */
+.ax .st-testtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--warning-soft);
+  color: var(--warning-soft-foreground);
+  font: 600 12px/1 var(--font-sans);
+  white-space: nowrap;
+  flex: none;
+}
+.ax .st-testtag .ic {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.8;
+}
+
+/* The timetable on a phone (canvas SiteTimetablePhone, SiteHomePhone): one day at a time, the day
+   the address asks for (`?day=`) or today; the day head says "Saturday 14 November" and
+   "Today · 3 groups"; a group's time is its start with "to 17:00" under it; the full timetable ends
+   with Previous and Next day links and folds its filters into a sheet. A desktop keeps the week
+   grid with "Sat" and "14 Nov · today" over each column and "16:00 to 17:00" in each block. */
+.ax .st-lday-de {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ax .st-lday-ph,
+.ax .st-slot-ps,
+.ax .st-lnext,
+.ax .st-lsheet {
+  display: none;
+}
+.ax .st-phone .st-lday-off,
+.ax .st-phone .st-lday-de,
+.ax .st-phone .st-lbar {
+  display: none;
+}
+.ax .st-phone .st-lday-ph,
+.ax .st-phone .st-lweek .st-slot-ps {
+  display: inline;
+}
+.ax .st-phone .st-lday .st-week-h {
+  font: 700 var(--st-fs-h3)/1.25 var(--font-sans);
+}
+.ax .st-phone .st-lnext {
+  display: flex;
+  justify-content: space-between;
+  padding-block-start: 12px;
+}
+.ax .st-sheet {
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+  background: var(--st-card);
+}
+.ax .st-sheet > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  list-style: none;
+  border-radius: var(--st-radius);
+  font: 600 var(--st-fs-body)/1.2 var(--font-sans);
+}
+.ax .st-sheet > summary::-webkit-details-marker {
+  display: none;
+}
+.ax .st-sheet > summary .ic {
+  width: 18px;
+  height: 18px;
+}
+.ax .st-sheet > summary:active {
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+@media (hover: hover) {
+  .ax .st-sheet > summary:hover {
+    background: color-mix(in oklab, var(--foreground) 5%, transparent);
+  }
+}
+.ax .st-lsheet-m {
+  margin-inline-start: auto;
+}
+.ax .st-lsheet[open] .st-lsheet-v {
+  transform: rotate(180deg);
+}
+.ax .st-sheet-b {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border-block-start: 1px solid var(--st-line-soft);
+}
+.ax .st-sheet-b .st-filters-l {
+  width: 100%;
+}
+.ax .st-phone .st-lsheet {
+  display: block;
+  margin-block-end: 16px;
+}
+
+/* The branch switcher (canvas SiteHome header, SiteMenuPhone; src/components/site/branch-switch.tsx):
+   a <details> whose summary is the kit's st-branchsw; its small menu opens 8 px below, aligned to
+   the end edge, at least the button's width; open, the button wears the selected tint. In the phone
+   menu it is a row that opens its list in place. */
+.ax .st-branchpop {
+  position: relative;
+}
+.ax .st-branchpop > summary,
+.ax .st-menu-br > summary {
+  /* states: the summaries are st-branchsw and st-menu-i (45-states.css) */
+  list-style: none;
+}
+.ax .st-branchpop > summary::-webkit-details-marker,
+.ax .st-menu-br > summary::-webkit-details-marker {
+  display: none;
+}
+.ax .st-branchmenu {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 30;
+  min-width: 100%;
+  margin: 0;
+  list-style: none;
+}
+.ax .st-branchmenu .menu-i {
+  height: 40px;
+  font-size: var(--st-fs-small);
+  text-decoration: none;
+}
+.ax .st-branchpop[open] > .st-branchsw {
+  background-color: color-mix(in oklab, var(--link) 10%, transparent);
+  border-color: var(--link);
+  font-weight: 600;
+}
+.ax [open] > summary .st-branchsw-v {
+  transform: rotate(180deg);
+}
+.ax .st-menu-br > .st-menu-l {
+  padding-inline-start: 36px;
+}
+@media (max-width: 1023.98px) {
+  .ax .st-headtools .st-branchpop {
+    display: none;
+  }
+}

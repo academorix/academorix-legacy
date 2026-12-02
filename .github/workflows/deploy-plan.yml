@@ -3,14 +3,14 @@
 # REPORT ONLY. It deploys nothing, uses no secret, no environment and no repository variable but
 # CI_RUNNER, and never replaces or calls backend.yml or frontends.yml: those still do every real
 # deploy. Every step after the install is continue-on-error, so this workflow can only inform, never block.
-# The secrets step is the offline names check (tools/runway/src/secrets.mjs): it reads no vault and no
+# The secrets step is the offline names check (packages/academorix/cli/src/core/runway/src/functions/secrets.function.mjs): it reads no vault and no
 # value; the online check (--online) is never run here. The last step is the shadow comparison
-# (tools/runway/src/shadow.mjs): the plan against the units the real workflows' path filters would start
+# (packages/academorix/cli/src/core/runway/src/functions/shadow.function.mjs): the plan against the units the real workflows' path filters would start
 # for the same change.
-# It reads the runway.yaml beside each unit (ci/scripts/check-runway.mjs checks them, and
-# ci/scripts/deploy-plan.mjs turns the changed files into a plan for the job summary).
+# It reads the runway.yaml beside each unit (packages/academorix/cli/src/core/scripts/check/check-runway.script.mjs checks them, and
+# packages/academorix/cli/src/core/scripts/ci/deploy-plan.script.mjs turns the changed files into a plan for the job summary).
 # Switching the real deploys over to these files would mean frontends.yml and backend.yml read the
-# plan instead of their own path filters: details in docs/plans/deploy-units-report-2026-11-16.md.
+# plan instead of their own path filters: details in cbc6fc6270:docs/plans/deploy-units-report-2026-11-16.md.
 name: deploy-plan
 
 on:
@@ -49,7 +49,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          node ci/scripts/check-runway.mjs > "$RUNNER_TEMP/runway-check.txt" 2>&1
+          node packages/academorix/cli/bin/academorix.mjs check runway > "$RUNNER_TEMP/runway-check.txt" 2>&1
           status=$?
           cat "$RUNNER_TEMP/runway-check.txt"
           {
@@ -65,7 +65,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          node tools/runway/bin/runway.mjs secrets-check > "$RUNNER_TEMP/runway-secrets.txt" 2>&1
+          node packages/academorix/cli/bin/academorix.mjs runway secrets-check > "$RUNNER_TEMP/runway-secrets.txt" 2>&1
           status=$?
           cat "$RUNNER_TEMP/runway-secrets.txt"
           {
@@ -97,7 +97,7 @@ jobs:
               base="$(git rev-parse "$head^1" 2>/dev/null || echo "$head")"
             fi
           fi
-          node ci/scripts/deploy-plan.mjs --base "$base" --head "$head" --ref "$ref" \
+          node packages/academorix/cli/bin/academorix.mjs ci deploy-plan --base "$base" --head "$head" --ref "$ref" \
             --event "$EVENT_NAME" --format markdown >> "$GITHUB_STEP_SUMMARY"
       # Shadow: what the real workflows' path filters start for this change, against the plan above.
       # Report only, like the plan: it never blocks and changes no deploy.
@@ -122,5 +122,5 @@ jobs:
               base="$(git rev-parse "$head^1" 2>/dev/null || echo "$head")"
             fi
           fi
-          node tools/runway/bin/runway.mjs shadow --base "$base" --head "$head" --ref "$ref" \
+          node packages/academorix/cli/bin/academorix.mjs runway shadow --base "$base" --head "$head" --ref "$ref" \
             --event "$EVENT_NAME" --format markdown >> "$GITHUB_STEP_SUMMARY"

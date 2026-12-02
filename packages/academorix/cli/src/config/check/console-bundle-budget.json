@@ -1,0 +1,111 @@
+{
+  "version": "0.0.1",
+  "initialGzip": 1536000,
+  "totalGzip": 4626432,
+  "largestChunkGzip": 524288,
+  "history": [
+    {
+      "version": "0.0.1",
+      "date": "2026-10-18",
+      "initialGzip": 1373184,
+      "note": "Locked (owner decision 2026-10-18, row 3.8). Last measured build 1311.7 KiB (Oct 14); run --lock after a build to tighten to the exact size."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-19",
+      "totalGzip": 3686400,
+      "note": "Total (lazy chunks) raised 3455 -> 3600 KiB: the 2026-10-19 staging build measured 3512.9 KiB after the v1.0 merges and failed the deploy. Initial budget unchanged (1272.8 of 1341 KiB). Follow-up: find the growth in the lazy chunks and ratchet total back down."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-23",
+      "initialGzip": 1373184,
+      "note": "largestChunkGzip 691.5 -> 692.5 KiB (PR #700): the entry chunk carries the en catalogue; the messaging mention/typing/search and announcement-translation strings put it 0.2 KiB over. Initial and total budgets unchanged."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-23",
+      "initialGzip": 1373184,
+      "note": "largestChunkGzip 692.5 -> 696 KiB (integration/landing-2026-10-23): the entry chunk carries the en catalogue, and the PRs merged together add 1.9 KiB gzip of en strings (each fit alone); measured 695.2 KiB. Initial (1318.7 of 1341 KiB) and total budgets unchanged."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-23",
+      "largestChunkGzip": 524288,
+      "note": "largestChunkGzip 696 -> 512 KiB: the en catalogue now has its own chunk (catalog-en) instead of sitting in the entry; largest chunk 695.2 -> 444.5 KiB. Initial (1318.9 of 1341 KiB) and total (3464.0 of 3600 KiB) unchanged."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-23",
+      "initialGzip": 1378304,
+      "note": "Initial 1341 -> 1346 KiB (land/all-2026-10-23, PR #741): launch-feedback fixes + Track B merged together measure 1344.9 KiB; vs main the en catalogue grew 14.6 KB gzip (both lines' strings) and the entry 13 KB; each line fit alone. Follow-up: split a shell surface out of the entry and lock back down."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-24",
+      "totalGzip": 3788800,
+      "note": "Total (lazy chunks) 3600 -> 3700 KiB: the staging build after PR #741 (launch-feedback fixes + Track B, 44 issues of new screens) measured 3673.7 KiB and failed the frontends deploy; initial 1345.4 of 1346 KiB. Growth tripwire only (route chunks load on demand). Follow-up: find the largest new lazy chunks and ratchet total back down."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-24",
+      "totalGzip": 3993600,
+      "note": "Total (lazy chunks) 3700 -> 3900 KiB: main after PR #744 (finish run: page system, settings IA, pay/go-live, ops, tours) measured 3701.9 KiB and failed the frontends deploy; initial 1338.4 of 1346 KiB, largest 445.2 of 512 KiB. Headroom covers the board-clear PR. Growth tripwire only (route chunks load on demand). Follow-up ACA-383: split the largest new lazy chunks and ratchet total back down."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-10-24",
+      "initialGzip": 1373184,
+      "totalGzip": 3686400,
+      "note": "Both launch raises reversed (initial 1346 -> 1341 KiB, total 3700 -> 3600 KiB; ACA-383): the console build now drops the mobile.* / ops.* strings no console source references (apps/academorix/console/src/build/catalog-prune.plugin.ts). Measured 2026-10-24: board branch initial 1291.0 / total 3385.5 KiB; with PR #744 and the board-clear merges, initial 1283.8 / total 3418.1 KiB (supersedes the 3900 KiB raise above)."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-12",
+      "totalGzip": 3892224,
+      "note": "STAGING ONLY (launch session decision under the owner's standing approval): total 3600 -> 3801 KiB = measured 3762.6 KiB + 1% after the launch merges. Initial is NOT raised: 1329.4 of 1341 KiB after the lazy splits e040cc2ec, c12fa0532 (the page skeleton's KPI tiles had pulled recharts into the first load) and a49ea2785. The total MUST be back under 3700 KiB (the approved launch figure) before the production deploy (tracker production gate). Follow-ups (row 57): the per-service client split; lazy desktop sign-in / socket and the get-the-apps banner."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-12",
+      "totalGzip": 3788800,
+      "note": "Total back to 3700 KiB (closes the row 30 production gate; the staging-only 3801 is withdrawn). MapLibre's core had shipped twice (the map chunk and a separately bundled worker): the worker is now a chunk of the main build sharing the maplibre-shared chunk (cherry-pick of de9fe1846). Measured on after-launch/console-bundle-split with the same change: total 3642.6 KiB; integrate/launch measures in this push. Initial stays 1341."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-13",
+      "totalGzip": 3993600,
+      "note": "Total 3700 -> 3900 KiB, OWNER DECISION 2026-11-13 (option A: \"proceed with all plan\"): room for the lazy, flag-gated Community (#874) and Website editor (#879) screens plus the merged AI assistant screens; launch measured 3695.9 KiB before them. Initial is NOT raised (1341 KiB; about 1269 measured after fonts became files). Follow-up: the per-service API-client split (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md) ratchets the total back down after launch."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-17",
+      "initialGzip": 1433600,
+      "totalGzip": 4096000,
+      "note": "TEMPORARY until 2026-12-15, owner approved 17 Nov 2026: initial 1341 -> 1400 KiB, total 3900 -> 4000 KiB (restore 1341 / 3900). The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load). Measured after the Pro-chunk and KPI lazy fixes: see handover/reports/green-base-2026-11-17.md section 9."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-25",
+      "totalGzip": 4300800,
+      "note": "launch 25 Nov: production build 4031.4 KiB with analytics/Sentry on; owner directive 'ship all now'; CTO raised the temporary total to 4200 KiB, back to restore on 15 Dec. Initial unchanged (1357.6 of 1400 KiB); staging build measured 3883.7 KiB."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-25",
+      "initialGzip": 1536000,
+      "totalGzip": 4626432,
+      "note": "launch 25 Nov night: console redesign (cs01–cs25-v5) merged under the owner's 'launch on the new UI' directive; CTO raised the temporary total to 4518 KiB, back to restore on 15 Dec. Production build measured total 4385.8 KiB and initial 1464.4 KiB (over 1400, under the 1500 KiB cap): initial raised to 1500 KiB under the same ruling, back to restore on 15 Dec."
+    }
+  ],
+  "temporary": {
+    "until": "2026-12-15",
+    "approvedBy": "owner",
+    "approved": "2026-11-17",
+    "restore": {
+      "initialGzip": 1373184,
+      "totalGzip": 3993600
+    },
+    "note": "The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load)."
+  }
+}

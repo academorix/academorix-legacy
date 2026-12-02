@@ -8,9 +8,9 @@
  *   4. no catalog repeats a key (JSON.parse would silently keep the last one).
  * Exit 1 on any error. Node 24 runs the TS module directly (type stripping).
  *
- * --ratchet (pnpm locales:baseline): exit 1 only on an error that tools/scripts/data/locale-coverage-baseline.json
+ * --ratchet (pnpm academorix check locale-baseline): exit 1 only on an error that .generated/locale-coverage-baseline.json
  * does not hold (or, with --base <ref>, a baseline count above the one at <ref>); --ratchet --write lowers the
- * baseline to the errors there are now and refuses a new one (tools/scripts/locale-coverage-baseline.mjs).
+ * baseline to the errors there are now and refuses a new one (packages/academorix/cli/src/core/scripts/deploy/locale-coverage-baseline.mjs).
  */
 import { readFileSync, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -22,7 +22,7 @@ import {
   findHardcodedStrings,
   legalTextKeys,
   usedKeys,
-} from "../src/check/check.ts";
+} from "../src/core/check/check.ts";
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
 const root = join(pkg, "..", "..", "..");
@@ -116,9 +116,11 @@ function sourceFilesUnder(dir) {
 }
 // Dev-only screens (the kit gallery: redirects away outside __DEV__) show sample text, not product copy.
 const devOnly = new Set(config.devOnlyFiles ?? []);
+// Folders inside a shell tree that are not its screens (an app's Cloudflare Worker, which writes server-side HTML).
+const notShell = (config.notShellDirs ?? []).map((entry) => `${entry.dir}/`);
 const shellFiles = [
   ...new Set([...config.shellFiles, ...(config.shellDirs ?? []).flatMap(sourceFilesUnder)]),
-].filter((f) => !devOnly.has(f));
+].filter((f) => !devOnly.has(f) && !notShell.some((dir) => f.startsWith(dir)));
 
 console.log(`Shell files (${shellFiles.length})`);
 for (const file of shellFiles) {
@@ -162,7 +164,11 @@ if (argv.includes("--ratchet")) {
     readBaseline,
     readBaselineAt,
     render,
-  } = await import(pathToFileURL(join(root, "tools/scripts/locale-coverage-baseline.mjs")).href);
+  } = await import(
+    pathToFileURL(
+      join(root, "packages/academorix/cli/src/core/scripts/deploy/locale-coverage-baseline.mjs"),
+    ).href
+  );
   const baseline = readBaseline(root);
   if (argv.includes("--write")) {
     try {
@@ -185,7 +191,7 @@ if (argv.includes("--ratchet")) {
   for (const p of problems) console.error(`  ✗ ${p}`);
   if (fixed.length && !problems.length)
     console.log(
-      `  ${fixed.length} known error(s) fixed: run \`pnpm locales:baseline:write\` to lower the baseline.`,
+      `  ${fixed.length} known error(s) fixed: run \`pnpm academorix check locale-baseline --write\` to lower the baseline.`,
     );
   process.exit(problems.length ? 1 : 0);
 }

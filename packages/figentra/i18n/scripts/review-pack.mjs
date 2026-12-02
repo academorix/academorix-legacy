@@ -10,7 +10,7 @@
  * without it, a pack left over from a language that has since gone native is deleted.
  *
  * Each pack covers the product catalogues (`locales/<code>.json` against `locales/en.json`:
- * console, mobile and shared keys) and the landing's dictionaries (`apps/web/public/i18n`). The
+ * console, mobile and shared keys) and the landing's dictionaries (`apps/academorix/landing/public/i18n`). The
  * kind of a row comes from the repo's own classifiers (`check.config.json` `legalTexts` and
  * `fallbackToEnglish`, `legal-detector.json`, the family consent keys, and the landing's
  * `LANDING_LEGAL_TEXTS`), the place from the source files that pass the key to `t()`.
@@ -18,7 +18,7 @@
  * Reads files of this repository only: no network, no clock, no account, no personal data. The same
  * tree gives the same bytes. The pure part is `src/check/review-pack.ts` (tested there). Needs
  * Node's type transform and re-runs itself with it when started without (as
- * `apps/web/scripts/land-legal.mjs` does).
+ * `apps/academorix/landing/scripts/land-legal.mjs` does).
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -67,14 +67,14 @@ async function main() {
   const out = resolve(flag("out") ?? join(root, ".generated", "i18n-review"));
   const only = flag("lang")?.split(",").filter(Boolean);
 
-  await import("../../../../tools/scripts/ts-resolve.mjs");
+  await import("../../../academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs");
   const [{ ACADEMORIX_LOCALES }, pack, check, detector, domain, web] = await Promise.all([
-    import("../definitions/locales.ts"),
-    import("../src/check/review-pack.ts"),
-    import("../src/check/check.ts"),
-    import("../src/check/legal-detector.ts"),
+    import("../src/core/definitions/locales.ts"),
+    import("../src/core/check/review-pack.ts"),
+    import("../src/core/check/check.ts"),
+    import("../src/core/check/legal-detector.ts"),
     import("@academorix/domain"),
-    import(join(root, "apps", "web", "scripts", "land-legal.mjs")),
+    import(join(root, "apps", "academorix", "landing", "scripts", "land-legal.mjs")),
   ]);
 
   const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -97,7 +97,7 @@ async function main() {
   const texts = L.LANDING_LEGAL_TEXTS;
   const patterns = texts.patterns.map((p) => ({ re: new RegExp(p.match), why: p.why }));
   const dictionaries = {};
-  const dictDir = join(root, "apps", "web", "public", "i18n");
+  const dictDir = join(root, "apps", "academorix", "landing", "public", "i18n");
   for (const name of readdirSync(dictDir).sort())
     if (name.endsWith(".json"))
       dictionaries[name.slice(0, -".json".length)] = readJson(join(dictDir, name)).strings;

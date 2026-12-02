@@ -8,7 +8,7 @@ effort: high
 
 ## Must read
 
-- `.claude/rules/http-conventions.md`, `packages/os/contracts` (id prefix registry), `apps/docs/src/platform/standards/service-checklist.md` (§4 request/response/error, §7 M2M, §8 events)
+- `.claude/rules/http-conventions.md`, `packages/os/contracts` (id prefix registry), `apps/academorix/docs/src/platform/standards/service-checklist.md` (§4 request/response/error, §7 M2M, §8 events)
 - Skills: `encore-api`, `encore-auth`, `encore-webhook`, `encore-frontend`
 - May use: `encore-local` (`call_endpoint`, list services/endpoints), `context7`
 

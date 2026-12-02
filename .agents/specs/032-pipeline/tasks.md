@@ -173,7 +173,7 @@ or a similarly concrete verification. Checkpoints have no sub-tasks, no
   change in another session (requirements Discovery). Task 1.1 adds no catalog entry itself;
   every external dev dependency it names (`fast-check`, `vitest`) is already catalogued.
 - **No export is ADR-gated.** Design Open Question 1 is resolved by ADR-0052
-  (`apps/docs/src/adr/0052-pipeline-joins-the-os-family.md`, Accepted 2026-09-25), which admits
+  (`apps/academorix/docs/src/adr/0052-pipeline-joins-the-os-family.md`, Accepted 2026-09-25), which admits
   `pipeline` to ADR-0007 and authorises `createPipeline`, `extendPipeline` and
   `definePipelineProvider` (`./container`). Tasks 5.4 and 10.2 publish them directly; 11.3's
   `adr-precondition` case checks that the ADR stays in place.

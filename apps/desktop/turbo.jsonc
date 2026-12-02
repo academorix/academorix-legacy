@@ -3,7 +3,7 @@
 // Boundary: task overrides for this unit only. `build` compiles main and preload; the console's Electron build and packaging
 //           run in the desktop release workflow (plan R3), never in a plain `turbo run build`.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (section 4), apps/desktop/README.md ("Building")
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4), apps/desktop/README.md ("Building")
 {
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],

@@ -1,9 +1,9 @@
-# desktop-e2e: build the Tauri shell and run the tauri-driver smoke (apps/console/src-tauri/e2e).
+# desktop-e2e: build the Tauri shell and run the tauri-driver smoke (apps/academorix/console/src-tauri/e2e).
 name: desktop-e2e
 on:
   pull_request:
     branches: [main]
-    paths: [apps/console/src-tauri/**, .github/workflows/desktop-e2e.yml]
+    paths: [apps/academorix/console/src-tauri/**, .github/workflows/desktop-e2e.yml]
   workflow_dispatch:
 concurrency:
   group: desktop-e2e-${{ github.ref }}
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: apps/console/src-tauri }
+        with: { workspaces: apps/academorix/console/src-tauri }
       - if: matrix.os == 'ubuntu-latest'
         run: |
           sudo apt-get update
@@ -35,9 +35,9 @@ jobs:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
           UNIWIND_AUTH_TOKEN: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       # The console build checks the bundle budget, which fails a keyless measurement in CI: the deploy's
-      # public variables (inert stand-ins, never a real key; ci/scripts/console-deploy-env.json) for the
+      # public variables (inert stand-ins, never a real key; packages/academorix/cli/src/config/ci/console-deploy-env.json) for the
       # build steps below, tauri's beforeBuildCommand included. build:staging keeps VITE_APP_ENV=staging.
-      - run: node ci/scripts/console-deploy-env.mjs --github-env
+      - run: node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --github-env
       - run: pnpm --filter @academorix/console build:staging
       - run: pnpm --filter @academorix/console exec tauri build --no-bundle
       - if: matrix.os != 'macos-latest'
@@ -49,8 +49,8 @@ jobs:
           cargo install --git https://github.com/chippers/msedgedriver-tool
           msedgedriver-tool.exe
       - if: matrix.os == 'ubuntu-latest'
-        working-directory: apps/console/src-tauri/e2e
+        working-directory: apps/academorix/console/src-tauri/e2e
         run: npm install && xvfb-run npm test
       - if: matrix.os == 'windows-latest'
-        working-directory: apps/console/src-tauri/e2e
+        working-directory: apps/academorix/console/src-tauri/e2e
         run: npm install && npm test

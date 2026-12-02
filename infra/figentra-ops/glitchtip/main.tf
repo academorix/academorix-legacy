@@ -2,7 +2,7 @@
 # the lean AWS task) on the shared ops platform: its database on the shared Cloud SQL instance (IAM sign-in
 # through the Auth Proxy sidecar, no password), one private bucket for attachments and one secret NAME,
 # glitchtip-secret-key (the value is set in Infisical by the owner). No Redis: GlitchTip runs without
-# Valkey (docs/runbooks/gcp-glitchtip.md section 3).
+# Valkey (apps/academorix/docs/src/internal/runbooks/gcp-glitchtip.md section 3).
 #
 # The service is the shared infra/gcp-modules/cloud-run-service. Public calls (browsers and phones send
 # events with no Google identity) only through public_invoker = var.public_ingestion, a CTO decision with

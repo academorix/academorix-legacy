@@ -1,0 +1,103 @@
+import { Button } from "@heroui/react";
+import type { ReactNode } from "react";
+
+import { DisclosureSection, MultiChoiceCards } from "@/components/platform";
+import { useI18n } from "@/components/i18n/i18n";
+
+import { chosenAges } from "./sport-open";
+
+/**
+ * One sport of the structure step's team template: a disclosure header (sport, "3 teams · U10 U12
+ * U14", all / none) over the age-group chips (`DisclosureSection`). A real button toggles the
+ * panel; the all / none buttons sit beside it, never inside it.
+ */
+export function SportTeamsRow({
+  name,
+  ageGroups,
+  chosen,
+  suggested,
+  open,
+  onOpenChange,
+  onToggle,
+  onSetAll,
+  onUseSuggested,
+}: {
+  name: string;
+  ageGroups: readonly string[];
+  chosen: readonly string[];
+  /** The template's suggested age groups: "Use suggested" ticks exactly these in one click. */
+  suggested: readonly string[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onToggle: (age: string) => void;
+  onSetAll: (all: boolean) => void;
+  onUseSuggested: () => void;
+}): ReactNode {
+  const { t } = useI18n();
+  const picked = chosenAges(ageGroups, chosen);
+  const ages = chosenAges(ageGroups, suggested).join(" ");
+  const usingSuggested =
+    picked.length === suggested.length && suggested.every((g) => picked.includes(g));
+  return (
+    <DisclosureSection
+      actions={
+        <>
+          <Button
+            aria-label={t("console.onb.structure.sportSuggestedLabel", { sport: name, ages })}
+            isDisabled={usingSuggested}
+            size="sm"
+            variant="secondary"
+            onPress={onUseSuggested}
+          >
+            {t("console.onb.structure.sportSuggested", { ages })}
+          </Button>
+          <Button
+            aria-label={t("console.onb.structure.sportAllLabel", { sport: name })}
+            isDisabled={picked.length === ageGroups.length}
+            size="sm"
+            variant="ghost"
+            onPress={() => onSetAll(true)}
+          >
+            {t("console.onb.structure.sportAll")}
+          </Button>
+          <Button
+            aria-label={t("console.onb.structure.sportClearLabel", { sport: name })}
+            isDisabled={picked.length === 0}
+            size="sm"
+            variant="ghost"
+            onPress={() => onSetAll(false)}
+          >
+            {t("console.onb.structure.sportClear")}
+          </Button>
+        </>
+      }
+      isExpanded={open}
+      title={
+        <>
+          <span className="font-semibold">{name}</span>
+          <span className="type-small min-w-0 truncate text-muted">
+            {picked.length
+              ? t("console.onb.structure.sportSummary", {
+                  teams: picked.length,
+                  ages: picked.join(" "),
+                })
+              : t("console.onb.structure.sportNone")}
+          </span>
+        </>
+      }
+      onExpandedChange={onOpenChange}
+    >
+      <MultiChoiceCards
+        ariaLabel={t("console.onb.structure.ageGroups", { sport: name })}
+        options={ageGroups.map((g) => ({ id: g, label: <span dir="ltr">{g}</span> }))}
+        size="chip"
+        value={ageGroups.filter((g) => chosen.includes(g))}
+        onChange={(next) => {
+          // One click toggles one age group.
+          const age = ageGroups.find((g) => next.includes(g) !== chosen.includes(g));
+          if (age) onToggle(age);
+        }}
+      />
+    </DisclosureSection>
+  );
+}

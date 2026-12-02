@@ -123,24 +123,24 @@ specified concurrently and do not exist on disk.
 
 **Constraints:**
 
-- `apps/docs/src/adr/0033-one-encore-application-per-product.md` (**Accepted**) — one Encore
+- `apps/academorix/docs/src/adr/0033-one-encore-application-per-product.md` (**Accepted**) — one Encore
   application per product; the manifest at `services/<product>/encore.app` is the only place
   that product's gateway and cross-origin policy are configured; Encore's own gateway is the
   API gateway and adding a member in front of it is a finding.
-- `apps/docs/src/adr/0009-container-definition-api.md` (**Accepted**) — decision 4 separates
+- `apps/academorix/docs/src/adr/0009-container-definition-api.md` (**Accepted**) — decision 4 separates
   the structural half of a definition from the implementation half and states that the
   implementation half never crosses into a compiled representation; decision 5 gives tokens
   stable string identities precisely so a static reader can recover a dependency list. Its
   second clarification scopes deployment modelling to what Encore does not own.
-- `apps/docs/src/adr/0037-define-family-and-di-boundary.md` (**Accepted**) — definition verbs
+- `apps/academorix/docs/src/adr/0037-define-family-and-di-boundary.md` (**Accepted**) — definition verbs
   are the family whose values a compiler reads at build time, and such a value holds no
   function references at all, not even deferred ones.
-- `apps/docs/src/adr/0023-generated-artifacts.md` (**Accepted**) — generated artifacts are
+- `apps/academorix/docs/src/adr/0023-generated-artifacts.md` (**Accepted**) — generated artifacts are
   never the source of truth; the provenance marker is the whole mechanism separating
   repairable drift from a conflict that is never overwritten; the check runs inside `verify`.
-- `apps/docs/src/adr/0007-os-package-family.md` (**Accepted**) — the `compiler` row reads
+- `apps/academorix/docs/src/adr/0007-os-package-family.md` (**Accepted**) — the `compiler` row reads
   "Definitions → IR → Encore target", and `ir`, `registry` and `schema` are separate members.
-- `apps/docs/src/adr/0006-orm-direction.md` (**Accepted**) — no global entity registry
+- `apps/academorix/docs/src/adr/0006-orm-direction.md` (**Accepted**) — no global entity registry
   spanning packages; generating one package's artefacts must not require resolving every
   model in the repository.
 - The operator-level standing rule set (`not-built-yet`) forbids a runtime schema or resource
@@ -159,13 +159,13 @@ specified concurrently and do not exist on disk.
 | `ls packages/os/`                                                           | `contracts`, `metadata`, `testing`, `README.md` only — no `compiler`, `ir`, `registry` or `schema`                        |
 | `ls services/figentra/` and `ls services/academorix/academy/`               | `services/figentra/` holds no member; `academy` is an Encore service with `encore.service.ts`, `api/`, `config.ts`        |
 | `find services -name encore.app`                                            | no Encore application manifest exists anywhere in the tree                                                                |
-| `apps/docs/src/adr/0033-one-encore-application-per-product.md`              | one application per product; manifest path; Encore's gateway is the API gateway; a second gateway is a finding            |
-| `apps/docs/src/adr/0009-container-definition-api.md`, decision 4            | the implementation half of a definition never crosses into a compiled representation                                      |
-| `apps/docs/src/adr/0009-container-definition-api.md`, clarification 2       | Encore provisions and deploys Encore services, databases, Pub/Sub, cron, buckets and secrets; those are never modelled    |
-| `apps/docs/src/adr/0037-define-family-and-di-boundary.md`, Decision 1       | definition verbs return inert data read by `@stackra/registry` and `@stackra/compiler`, holding no function references    |
-| `apps/docs/src/adr/0023-generated-artifacts.md`                             | the provenance marker, the drift/conflict table, and `--check` inside `verify`                                            |
-| `apps/docs/src/adr/0007-os-package-family.md`, rows 53–56                   | `schema`, `ir`, `registry`, `compiler` as four separate members; the compiler's row is "Definitions → IR → Encore target" |
-| `apps/docs/src/plans/os-package-roadmap.mdx`, Part 2 and Part 3             | spec 012 depends on spec 011 and ADR-0033, and terminates the chain that unblocks specs 002–006                           |
+| `apps/academorix/docs/src/adr/0033-one-encore-application-per-product.md`              | one application per product; manifest path; Encore's gateway is the API gateway; a second gateway is a finding            |
+| `apps/academorix/docs/src/adr/0009-container-definition-api.md`, decision 4            | the implementation half of a definition never crosses into a compiled representation                                      |
+| `apps/academorix/docs/src/adr/0009-container-definition-api.md`, clarification 2       | Encore provisions and deploys Encore services, databases, Pub/Sub, cron, buckets and secrets; those are never modelled    |
+| `apps/academorix/docs/src/adr/0037-define-family-and-di-boundary.md`, Decision 1       | definition verbs return inert data read by `@stackra/registry` and `@stackra/compiler`, holding no function references    |
+| `apps/academorix/docs/src/adr/0023-generated-artifacts.md`                             | the provenance marker, the drift/conflict table, and `--check` inside `verify`                                            |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md`, rows 53–56                   | `schema`, `ir`, `registry`, `compiler` as four separate members; the compiler's row is "Definitions → IR → Encore target" |
+| `apps/academorix/docs/src/plans/os-package-roadmap.mdx`, Part 2 and Part 3             | spec 012 depends on spec 011 and ADR-0033, and terminates the chain that unblocks specs 002–006                           |
 | `package.json`, `verify` script                                             | the exact `verify` chain a new check must be added to                                                                     |
 | `tools/scripts/validate-repository.mjs`                                     | the validator has no emission-path, provenance or compiler concept                                                        |
 | `tools/scripts/agents-sync.mjs` (via ADR-0023)                              | a working precedent for marker, drift repair, conflict refusal and check mode                                             |
@@ -645,7 +645,7 @@ These are decisions this spec cannot make alone. Each names who resolves it.
    into — `architecture-guardian` with `release-operations`.
 
 7. **Confirmed since this document was written: Encore is in scope.**
-   `apps/docs/src/architecture/plan-conformance.mdx` listed "Encore runtime boundary" as out of
+   `apps/academorix/docs/src/architecture/plan-conformance.mdx` listed "Encore runtime boundary" as out of
    scope with the claim "No member runs on Encore; the template is runtime-neutral" — false
    against the tree, since `services/academorix/academy` declares `encore.service.ts`. That
    page was amended on 2026-09-24 and the row moved to an explicit came-back-into-scope

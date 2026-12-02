@@ -8,7 +8,7 @@ One declaration, one store, one resolution rule and one audit trail for every se
   builds the Registry when the service starts and refuses to start on a duplicate key or an
   invalid definition.
 - **Codegen** (build time only, rule R7): `pnpm --filter @academorix/backend settings:gen`
-  writes `packages/academorix/api/src/generated/settings.ts` (key union, value types, Form Metadata,
+  writes `packages/academorix/api/src/core/generated/settings.ts` (key union, value types, Form Metadata,
   pages, i18n keys) and checks every label exists in the EN and AR catalogs;
   `settings:gen:check` fails on drift. The server sends values, never UI.
 - **Resolution**: platform → plan (computed from tenancy's plan, never stored) → academy →
@@ -36,7 +36,7 @@ Lead ruling 19 Nov 2026 (PL-8j / ACA-1024), for the product separation:
 
 - **Settings.** A product registers a setting with a Definitions File in its own service folder
   (`defineSettings(<service>, { … })`), listed once in `definitions.ts` under the product the
-  placement table (`tools/scripts/data/product-units.json`) gives that unit. The file moves with its
+  placement table (`packages/academorix/cli/src/config/structure/product-units.json`) gives that unit. The file moves with its
   unit in the move window; the entry's `product` and `unit` change with it. The platform keeps the
   store, the resolution chain, history, audit and the codegen; a product never runs its own settings
   table or store, and there is no runtime registration (R7).
@@ -45,8 +45,8 @@ Lead ruling 19 Nov 2026 (PL-8j / ACA-1024), for the product separation:
   product (Venue, Desk, Care, Studio, Vision, Community, Workforce …) declares keys only under its own
   prefixes.
 - **Flags.** A product's module flag is one entry in the coded catalogue `MODULE_FLAGS`
-  (`packages/academorix/api/src/flags.ts`); config declares it as the `modules.<key>` setting
-  (`services/platform/config/settings.ts`), so its overrides live in this store like any other key.
+  (`packages/academorix/api/src/core/flags.ts`); config declares it as the `modules.<key>` setting
+  (`services/platform/config/src/modules/flags/functions/settings.function.ts`), so its overrides live in this store like any other key.
   No product keeps its own flag table or registers flags at run time.
 - `product-registration.test.ts` holds the settings half: the product list, each entry against the
   placement table, each import from its own unit, and the shared prefixes.
@@ -64,7 +64,7 @@ Lead ruling 19 Nov 2026 (PL-8j / ACA-1024), for the product separation:
 | `POST /internal/settings/effective`, `/read-secret` | other services (AuthData of the request) |
 | `POST /internal/settings/import-042`, `/compare-042` | the system move of 042's override tables; marketing also writes through it |
 
-Consumers read through `services/lib/settings-client.ts` (per-tenant cache, invalidated by
+Consumers read through `services/platform/service-kit/settings-client.ts` (per-tenant cache, invalidated by
 `settings-changed`, 10-minute stale fallback, then Registry defaults).
 
 ## Secrets and config (names only)
@@ -75,7 +75,7 @@ Consumers read through `services/lib/settings-client.ts` (per-tenant cache, inva
 
 ## Cross-spec points
 
-- **042** `services/platform/config/settings.ts` declares `modules.<key>`, `platform.status` and
+- **042** `services/platform/config/src/modules/flags/functions/settings.function.ts` declares `modules.<key>`, `platform.status` and
   `platform.release.policy`; `internal.ts`
   `importLegacyOverrides` / `compareLegacyOverrides` move 042's override tables.
 - **046** `AuthData.operator` (set by the authHandler from the support roster, read in

@@ -14,6 +14,15 @@ const PERSON_ID_G = new RegExp(`\\b(?:${PERSON_ID_PREFIXES.join("|")})_[A-Za-z0-
 /** ACA-2144: a staff invite token (`ten_….<random>`), and the code of an invite link (`/i/<code>`). */
 const INVITE_TOKEN_G = /\bten_[0-9a-z]{26}\.[\w-]+/g;
 const INVITE_LINK_G = /\/i\/[0-9A-Za-z-]{4,16}/g;
+/**
+ * ACA-2952: a credential in a URL's query or fragment that reached a message (`?token=…`, `#code=…`,
+ * `&s=…`): the key stays, the value goes.
+ */
+/** ACA-2952: an older link's token in a path segment that reached a message (`/join/<token>`). */
+const CREDENTIAL_SEGMENT_G =
+  /\/(join|s|pay|c|live|delete-account|invitation|~preview)\/[A-Za-z0-9._~%-]{6,}/g;
+const CREDENTIAL_PARAM_G =
+  /([?#&](?:token|code|t|s|otp|pin|key|secret|signature|password)=)[^&#\s"'<>]+/gi;
 const MAX_MESSAGE = 300;
 
 /** An error message with emails, person ids, dates and long digit runs replaced by `[redacted]`. */
@@ -22,6 +31,8 @@ export function scrubMessage(value: string): string {
   return value
     .replace(INVITE_TOKEN_G, REDACTED)
     .replace(INVITE_LINK_G, `/i/${REDACTED}`)
+    .replace(CREDENTIAL_PARAM_G, `$1${REDACTED}`)
+    .replace(CREDENTIAL_SEGMENT_G, `/$1/${REDACTED}`)
     .replace(EMAIL_G, REDACTED)
     .replace(PERSON_ID_G, REDACTED)
     .replace(ISO_DATE_G, REDACTED)

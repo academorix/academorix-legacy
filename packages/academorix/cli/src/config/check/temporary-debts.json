@@ -1,0 +1,93 @@
+{
+  "console.rounded-full": {
+    "owner": "console-revamp",
+    "reason": "rounded-full: 104 found after the merge, the ceiling was 101.",
+    "restoreBy": "2026-12-15",
+    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: console-revamp. rounded-full: 104 found after the merge, the ceiling was 101. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: ceiling 101 (typography-ratchet.test.mjs PILLS).",
+    "old": {
+      "ceiling": 101
+    },
+    "allow": {
+      "ceiling": 104
+    }
+  },
+  "web.translated.ar": {
+    "owner": "language pass",
+    "reason": "49 strings of the landing snapshot have no ar translation. The language work was deferred by the owner until everything else is finished.",
+    "restoreBy": "2026-12-15",
+    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: language pass. 49 strings of the landing snapshot have no ar translation. The language work was deferred by the owner until everything else is finished. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: 0 untranslated (apps/academorix/landing/scripts/__tests__/locale-parity.test.mjs, ar: every snapshot string is translated).",
+    "old": {
+      "untranslated": 0
+    },
+    "allow": {
+      "untranslated": 49
+    }
+  },
+  "web.translated.ru": {
+    "owner": "language pass",
+    "reason": "49 strings of the landing snapshot have no ru translation. The language work was deferred by the owner until everything else is finished.",
+    "restoreBy": "2026-12-15",
+    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: language pass. 49 strings of the landing snapshot have no ru translation. The language work was deferred by the owner until everything else is finished. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: 0 untranslated (apps/academorix/landing/scripts/__tests__/locale-parity.test.mjs, ru: every snapshot string is translated).",
+    "old": {
+      "untranslated": 0
+    },
+    "allow": {
+      "untranslated": 49
+    }
+  },
+  "web.dictionary-parts.ar": {
+    "owner": "language pass",
+    "reason": "Three English strings are translated two different ways in the ar dictionary parts. The language work was deferred by the owner until everything else is finished.",
+    "restoreBy": "2026-12-15",
+    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: language pass. Three English strings are translated two different ways in the ar dictionary parts. The language work was deferred by the owner until everything else is finished. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: no conflicting entries (locale-parity.test.mjs, ar: dictionary parts agree).",
+    "old": {
+      "conflicts": []
+    },
+    "allow": {
+      "conflicts": [
+        "Stored in the UAE",
+        "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
+        "Your data is stored in the UAE"
+      ]
+    }
+  },
+  "web.dictionary-parts.ru": {
+    "owner": "language pass",
+    "reason": "Two English strings are translated two different ways in the ru dictionary parts. The language work was deferred by the owner until everything else is finished.",
+    "restoreBy": "2026-12-15",
+    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: language pass. Two English strings are translated two different ways in the ru dictionary parts. The language work was deferred by the owner until everything else is finished. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: no conflicting entries (locale-parity.test.mjs, ru: dictionary parts agree).",
+    "old": {
+      "conflicts": []
+    },
+    "allow": {
+      "conflicts": [
+        "Stored in the UAE",
+        "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure."
+      ]
+    }
+  },
+  "studio.arabic-coverage": {
+    "owner": "language pass",
+    "reason": "49 prose strings of the Studio seed have no Arabic. The language work was deferred by the owner until everything else is finished.",
+    "restoreBy": "2026-12-15",
+    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: language pass. 49 prose strings of the Studio seed have no Arabic. The language work was deferred by the owner until everything else is finished. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: 0 missing (apps/academorix/cms/scripts/seed.ts --check, Arabic completeness).",
+    "old": {
+      "missing": 0
+    },
+    "allow": {
+      "missing": 49
+    }
+  },
+  "studio.dictionary-conflict": {
+    "owner": "language pass",
+    "reason": "One ar/ru dictionary conflict (the same strings as web.dictionary-parts). The language work was deferred by the owner until everything else is finished.",
+    "restoreBy": "2026-12-15",
+    "note": "Temporary, owner approved 17 Nov 2026 (relayed by the lead). Owner: language pass. One ar/ru dictionary conflict (the same strings as web.dictionary-parts). The language work was deferred by the owner until everything else is finished. Restore by 15 Dec 2026 (2026-12-15); after that date the check enforces its old value again. Old value: 0 conflicting translations (seed.ts --check).",
+    "old": {
+      "conflicts": 0
+    },
+    "allow": {
+      "conflicts": 1
+    }
+  }
+}

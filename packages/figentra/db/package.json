@@ -13,17 +13,17 @@
       "default": "./dist/index.mjs"
     },
     "./core": {
-      "academorix-source": "./src/core.ts",
-      "types": "./dist/core.d.mts",
-      "default": "./dist/core.mjs"
+      "academorix-source": "./src/core/core.ts",
+      "types": "./dist/core/core.d.mts",
+      "default": "./dist/core/core.mjs"
     }
   },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src",
-    "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
+    "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },

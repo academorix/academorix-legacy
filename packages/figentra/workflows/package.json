@@ -14,9 +14,9 @@
       "default": "./dist/index.mjs"
     },
     "./testing": {
-      "academorix-source": "./src/testing.ts",
-      "types": "./dist/testing.d.mts",
-      "default": "./dist/testing.mjs"
+      "academorix-source": "./src/core/testing.ts",
+      "types": "./dist/core/testing.d.mts",
+      "default": "./dist/core/testing.mjs"
     }
   },
   "scripts": {

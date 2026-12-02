@@ -1,7 +1,7 @@
 {
-  "extends": "../../../tsconfig.base.json",
+  "extends": "../../../packages/academorix/typescript-config/base.json",
   "compilerOptions": {
     "types": []
   },
-  "include": ["src", "native-env.d.ts"]
+  "include": ["src", "src/native-env.d.ts"]
 }

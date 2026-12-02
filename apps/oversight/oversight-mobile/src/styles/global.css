@@ -1,0 +1,277 @@
+/*
+ * The Oversight mobile app takes the phone app's look whole (apps/academorix/mobile/src/styles/global.css): the brand
+ * roles, the shared semantic theme and the HeroUI Native overrides, so both apps read alike.
+ */
+@import "tailwindcss";
+@import "uniwind";
+
+@import "heroui-native/styles";
+
+/* Academorix Brand System v1 — programme colours + tag roles (@variant light/dark). */
+@import "@academorix/brand/native.css";
+/*
+ * THE semantic theme (light + dark), shared 1:1 with the console and the landing: every role as
+ * `--color-<role>` (what the tenant runtime updates) with each HeroUI Native `--<role>` pointed
+ * at it, filled fields and the radius (the 1 px field edge is set at the end of this file). Generated from
+ * packages/figentra/theming/src/core/semantic.ts — overrides native.css's roles. Never hand-edit it.
+ */
+@import "@academorix/theming/native.css";
+
+@source '../../node_modules/heroui-native/lib';
+
+/*
+ * Brand extras + type. Values are copied verbatim from @academorix/brand/tokens.css (the web
+ * token set); radius and colour roles come from @academorix/theming/native.css.
+ */
+@theme static {
+  /* Barlow for UI/body; Barlow Condensed (italic 800/900, uppercase) for display and titles. */
+  --font-body: "Barlow_400Regular";
+  --font-body-medium: "Barlow_500Medium";
+  --font-body-semibold: "Barlow_600SemiBold";
+  --font-body-bold: "Barlow_700Bold";
+  /* C-list item 29: the four weights HeroUI's own labels use (`font-normal`, `font-medium`,
+     `font-semibold`, `font-bold`), so a library label is Barlow without a class override. The
+     Arabic and Russian swap in src/functions/typography.function.ts maps them like the body roles. */
+  --font-normal: "Barlow_400Regular";
+  --font-medium: "Barlow_500Medium";
+  --font-semibold: "Barlow_600SemiBold";
+  --font-bold: "Barlow_700Bold";
+  /* h2/h3 role (card and section headings): Barlow 600. */
+  --font-heading: "Barlow_600SemiBold";
+  --font-heading-semibold: "Barlow_600SemiBold";
+  /* title role: Barlow Condensed 800 italic — pair with `uppercase`. */
+  --font-heading-bold: "BarlowCondensed_800ExtraBold_Italic";
+  /* display role: Barlow Condensed 900 italic — pair with `uppercase`. */
+  --font-display: "BarlowCondensed_900Black_Italic";
+  --font-display-upright: "BarlowCondensed_900Black";
+  /*
+   * Arabic swaps every --font-* above for Tajawal / Changa and sets --tracking-* to 0 at
+   * runtime (src/functions/typography.function.ts). Tailwind's tracking scale is restated here so Uniwind
+   * registers the variables and the runtime update reaches `tracking-*` classes.
+   */
+  --tracking-tighter: -0.05em;
+  --tracking-tight: -0.025em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.025em;
+  --tracking-wider: 0.05em;
+  --tracking-widest: 0.1em;
+
+  /* Primitives */
+  --color-volt: oklch(0.92 0.209 130);
+  --color-volt-100: oklch(0.975 0.058 128);
+  --color-volt-300: oklch(0.95 0.121 129);
+  --color-volt-500: oklch(0.92 0.209 130);
+  --color-volt-700: oklch(0.5 0.14 136);
+  --color-volt-900: oklch(0.33 0.09 138);
+  --color-grass-volt: oklch(0.5 0.14 136);
+  --color-amber: oklch(0.83 0.15 82);
+  --color-amber-100: oklch(0.955 0.045 88);
+  --color-amber-300: oklch(0.9 0.12 86);
+  --color-amber-700: oklch(0.72 0.145 76);
+  --color-amber-900: oklch(0.47 0.095 75);
+  --color-ink: oklch(0.135 0.006 125);
+  --color-paper: oklch(0.985 0.008 120);
+  --color-night: oklch(0.145 0.006 125);
+  --color-chalk: oklch(0.97 0.002 125);
+  --color-graphite: oklch(0.2 0.012 120);
+
+  /* Programmes (sport families) */
+  --color-programme-team: oklch(0.62 0.14 160);
+  --color-programme-aquatic: oklch(0.64 0.12 235);
+  --color-programme-individual: oklch(0.7 0.15 52);
+  --color-programme-academic: oklch(0.5 0.15 275);
+  --color-programme-combat: oklch(0.52 0.17 20);
+  --color-programme-youth: oklch(0.66 0.16 350);
+  --color-programme-elite: oklch(0.3 0.01 125);
+  --color-programme-community: oklch(0.6 0.12 305);
+  --color-programme-team-soft: oklch(0.95 0.042 160);
+  --color-programme-team-soft-foreground: oklch(0.41 0.119 160);
+  --color-programme-aquatic-soft: oklch(0.95 0.036 235);
+  --color-programme-aquatic-soft-foreground: oklch(0.42 0.102 235);
+  --color-programme-individual-soft: oklch(0.95 0.045 52);
+  --color-programme-individual-soft-foreground: oklch(0.43 0.128 52);
+  --color-programme-academic-soft: oklch(0.95 0.045 275);
+  --color-programme-academic-soft-foreground: oklch(0.43 0.128 275);
+  --color-programme-combat-soft: oklch(0.95 0.045 20);
+  --color-programme-combat-soft-foreground: oklch(0.43 0.13 20);
+  --color-programme-youth-soft: oklch(0.95 0.045 350);
+  --color-programme-youth-soft-foreground: oklch(0.43 0.13 350);
+  --color-programme-elite-soft: oklch(0.93 0.006 125);
+  --color-programme-elite-soft-foreground: oklch(0.3 0.01 125);
+  --color-programme-community-soft: oklch(0.95 0.036 305);
+  --color-programme-community-soft-foreground: oklch(0.43 0.102 305);
+
+  /* Medal tiers — data about the award, not brand roles (progress cards). */
+  --color-gold: #c99a2e;
+  --color-silver: #8a96a3;
+  --color-bronze: #a8643a;
+  --color-diamond: #3a7bd5;
+}
+
+/*
+ * Brand radius on HeroUI components: buttons take --radius (8px), surfaces (cards) take
+ * radius × 1.5 (12px), like fields. HeroUI ships 3xl/4xl here (pill buttons, soft cards).
+ */
+.button__root--size-sm,
+.button__root--size-md,
+.button__root--size-lg,
+.button__background--size-sm,
+.button__background--size-md,
+.button__background--size-lg {
+  border-radius: var(--radius);
+}
+
+/* C9 touch height: the small button is 44 (the library draws 40). md 48 and lg 56 stand. */
+.button__root--size-sm {
+  height: 44px;
+}
+
+.surface__root,
+.surface__background {
+  border-radius: calc(var(--radius) * 1.5);
+}
+
+/*
+ * One volt action per view. The primary (volt) button carries the keyline: graphite on
+ * paper so the fill clears 3:1, a dark green on night (set in the theme layer below). Secondary buttons are neutral —
+ * HeroUI tints their label with accent-soft-foreground (a dark green on paper); the brand
+ * keeps green for the one primary action, so the label takes the default foreground.
+ */
+.button__root--variant-primary {
+  border-width: 1.5px;
+  border-color: var(--color-keyline);
+}
+
+.button__label--variant-secondary {
+  color: var(--color-default-foreground);
+}
+
+/*
+ * THE ONE LOOK FOR EVERY CONTROL (the "C" rules; mobile list items 3, 5, 8, 11, 12, 14, 17).
+ * Only class-name rules that set a part's resting look and the library's own selected/invalid
+ * classes: Uniwind's CSS parser takes no state variants (`active:`, `focus:`, `ios:`) in custom
+ * classes, so the press stays the library's (scale + highlight, set once by the button itself).
+ * No ledge on the phone: the main action is solid volt with its keyline (above). Tokens only.
+ */
+
+/* Item 8: fields carry one even 1 px edge (--color-field-border), the same in light and dark. This
+   file is the phone only, so the shared theme (console, website) keeps its own field look. The
+   library reads this one variable in input, text area, select, OTP, checkbox and radio. */
+@layer theme {
+  :root {
+    @variant light {
+      --field-border-width: 1px;
+      /* Item 5: the edge of the red key, used only inside a confirm step. */
+      --color-danger-keyline: oklch(0.34 0.13 25);
+    }
+
+    @variant dark {
+      --field-border-width: 1px;
+      /* Item 1: on night the main action's edge is a dark green, so the volt face shows its keyline
+         (the shared theme's dark keyline is the volt itself, invisible). Phone only; the web keeps
+         the shared token until console-revamp sets the same value there. */
+      --color-keyline: oklch(0.52 0.15 134);
+      --color-danger-keyline: oklch(0.44 0.15 25);
+    }
+  }
+}
+
+/* Item 3: the secondary button is flat: surface face, one edge, the same in light and dark. The
+   label colour rule above stays. The library press (default-hover highlight) stays. */
+.button__root--variant-secondary {
+  background-color: var(--color-surface);
+  border-width: 1px;
+  border-color: var(--color-field-border);
+}
+
+/* Item 5: the red key (variant "danger") is for a confirm step only; its edge is the danger keyline.
+   Elsewhere a destructive action is the flat "danger-soft" (no edge). */
+.button__root--variant-danger {
+  border-width: 1.5px;
+  border-color: var(--color-danger-keyline);
+}
+
+/* Item 11, Segment look A: one bordered group. The track is the surface with a 1 px edge; the
+   thumb is the lit block (accent-soft face, no edge of its own: L14) the library slides by its own spring.
+   The library's separator between unselected items is hidden (lead decision 7). */
+.tabs__list--variant-primary {
+  background-color: var(--color-surface);
+  border-width: 1px;
+  border-color: var(--color-field-border);
+}
+
+.tabs__indicator--variant-primary {
+  /* THEME-S (the lead's ruling of 19 Nov, shared with the console): the chosen item is the shared
+     `segment` fill with ONE 1 px `segment-edge`: the fill alone is under 3:1 against its track
+     (1.12:1 light, 1.02:1 dark), so the edge carries the contrast (3.38:1 light, 3.18:1 dark).
+     This replaces L14's "no second edge" for the segment only. Needs `--color-segment-edge` from
+     the shared theme (console-revamp's hr-01-theme-3-v3 native.css). */
+  background-color: var(--color-segment);
+  border-width: 1px;
+  border-color: var(--color-segment-edge);
+}
+
+.tabs__label--is-selected {
+  color: var(--color-accent-soft-foreground);
+}
+
+.tabs__separator {
+  background-color: transparent;
+}
+
+/* Item 12: a segment option is 44 pt tall (the library draws 36 + padding). */
+.segment__item--size-md,
+.segment__item--size-lg {
+  min-height: 44px;
+}
+
+/* Item 14: secondary tabs: the open tab is a lit flat block, no underline, no one-sided stripe. */
+.tabs__list--variant-secondary {
+  border-bottom-width: 0;
+}
+
+.tabs__indicator--variant-secondary {
+  border-bottom-width: 0;
+  background-color: var(--color-accent-soft);
+  border-radius: var(--radius-lg);
+}
+
+/* Item 17: a chosen chip takes the library's own selected look (accent-soft all over, a fine edge in
+   the mark colour; the label changes colour only, its weight stays the chip's own); an unchosen one
+   is a flat surface chip with the field edge. */
+.toggle-button__root--is-selected {
+  border-width: 1px;
+  border-color: var(--color-mark);
+}
+
+.toggle-button__root--variant-default--is-selected-false {
+  background-color: var(--color-surface);
+  border-width: 1px;
+  border-color: var(--color-field-border);
+}
+
+/* No font family here: a rule that names a face would override the Arabic font (lead rule L6); the
+   chip label already carries its own weight class. */
+
+/* The surface ladder (owner rule of 19 Nov, /work/handover/SURFACE-LADDER.md, rule 3): a table sits
+   inside a surface (the screen wraps it: one edge, no shadow); its header is on that same surface,
+   muted and small-caps (the library label is already muted xs), with a hairline below, no grey
+   band; hover and selected rows are a tint of the accent, never grey. No letter-spacing on the
+   label: it would break the joins of Arabic letters. */
+.table__column--variant-secondary {
+  background-color: transparent;
+  border-bottom-width: 1px;
+  border-bottom-color: var(--color-border);
+}
+
+.table__column-label {
+  text-transform: uppercase;
+}
+
+.table__row--variant-secondary--is-pressed {
+  background-color: color-mix(in oklab, var(--color-accent-soft) 60%, transparent);
+}
+
+.table__row--variant-secondary--is-selected {
+  background-color: var(--color-accent-soft);
+}

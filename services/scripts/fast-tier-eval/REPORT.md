@@ -13,7 +13,7 @@ What is in this folder:
 
 - `golden.json`: 48 synthetic prompts, 24 English and 24 Arabic (Modern Standard Arabic, written
   first-hand), mirroring the fast tier's real jobs (`TIER_MAP` in
-  `services/platform/ai/routing.ts`): classify (`assistant.classify`, the product's prompt word for
+  `services/platform/ai/src/modules/ai/functions/routing.function.ts`): classify (`assistant.classify`, the product's prompt word for
   word), support triage to JSON (`operator.ticket-triage`, the product's prompt word for word),
   extraction to JSON (`coach.session-notes`), conversation titles (`assistant.title`), short
   replies (`family.thread-summary`, `match.halftime-points`, `stories.caption`,
@@ -85,9 +85,9 @@ a second table; paste it here.
 
 ### Legal-list check (CTO note: a new maker may need a DPA notice)
 
-Checked against the provider list (`packages/academorix/api/src/bedrock-offers.ts`:
+Checked against the provider list (`packages/academorix/api/src/core/platform/bedrock-offers.ts`:
 `BEDROCK_MODEL_INFO` = Z.ai, Moonshot AI, MiniMax, OpenAI; `MODEL_TIER_PARKED` = Anthropic) and the
-sub-processor list (`docs/policies/sub-processors.md`: Amazon Web Services (Amazon Bedrock),
+sub-processor list (`apps/academorix/docs/src/internal/policies/sub-processors.md`: Amazon Web Services (Amazon Bedrock),
 Anthropic). `golden.test.ts` keeps the flags tied to that list.
 
 1. **Qwen / Alibaba Cloud (`qwen.qwen3-32b`) is a new maker**: in neither list. A DPA notice may be
@@ -209,7 +209,7 @@ cd ~/Projects/figentra/products/academorix-legacy/services && AWS_PROFILE=academ
 `@ai-sdk/amazon-bedrock` (the engine's adapter), which signs with aws4fetch and reads only
 `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` or a `credentialProvider` function. It has no
 profile chain, and the services workspace has no AWS SDK v3 package that carries one (only
-`@opennextjs/aws` in apps/web pulls the AWS SDK). The freeze forbids adding
+`@opennextjs/aws` in apps/academorix/landing pulls the AWS SDK). The freeze forbids adding
 `@aws-sdk/credential-provider-node` for a dev-only tool, so until the CTO picks the path the
 command stops with exit 2 after the gate (`LIVE_RUN_BLOCKER` in `bedrock-call.ts`) and makes no
 call. The fix, once picked, is one provider function in `bedrockCaller` and `LIVE_RUN_BLOCKER`

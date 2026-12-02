@@ -4,7 +4,7 @@
 # Scope: repository root.
 # Owner: platform@academorix (CODEOWNERS)
 # Secrets: forbidden. A real finding is rotated by its owner, never allowlisted here.
-# Red list: this file and ci/scripts/gitleaks-allowlist.test.mjs are RED files (secret scanning): every change is judged by the
+# Red list: this file and packages/academorix/cli/__tests__/ci/gitleaks-allowlist.test.mjs are RED files (secret scanning): every change is judged by the
 #           lead. An exception names the exact harmless string (an anchored regex of that string), so a new key in the same
 #           file is still reported; a whole path only where an exact string would defeat the purpose (the one test file below).
 
@@ -39,12 +39,14 @@ regexes = [
 [[allowlists]]
 # The share-card token `smoke:http` recorded against the local dev app's fake seed. A fingerprint
 # names one commit, so it stopped matching on CI's merge commit; this names the file and the rule.
+# Window B: the file lives at packages/academorix/api/src/core/http/__recorded__/ (the optional core/); the
+# history keeps the older paths, so they stay matched for the every-ref scan.
 description = "recorded smoke:http fixture (fake seed)"
 targetRules = ["generic-api-key"]
-paths = ['(^|/)packages/(academorix/)?api/src/http/__recorded__/owner-shares\.json$']
+paths = ['(^|/)packages/(academorix/)?api/src/(core/)?http/__recorded__/owner-shares\.json$']
 
 [[allowlists]]
-# services/lib/provider-mode.ts PREVIEW_SIGNING / PREVIEW_ACCOUNTS (row 14.25): fixed, public test
+# services/platform/service-kit/provider-mode.ts PREVIEW_SIGNING / PREVIEW_ACCOUNTS (row 14.25): fixed, public test
 # values that only a preview's fake providers honour; the e2e replay signer holds the same values.
 description = "preview provider-fake signing values (fixed test values, never a credential)"
 regexes = [
@@ -62,13 +64,13 @@ description = "five fixture lines of the base (worker.test.ts, recognition-clien
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = [
-  # apps/oversight/worker/worker.test.ts:19, the token the fake API replies with
+  # apps/oversight/oversight/src/worker/__tests__/worker.test.ts:19, the token the fake API replies with
   '''^\s*const TOKEN = "QeoIfV75HSLcGwaHLZ0l7hpioNVJRuvZ";\s*$''',
-  # apps/web/scripts/recognition-client.test.mjs:21, a hand-patterned certificate QR token
+  # apps/academorix/landing/scripts/__tests__/recognition-client.test.mjs:21, a hand-patterned certificate QR token
   '''^\s*const TOKEN = "7Gk2Qx9fT4mWz8LbQ1xZ3a";\s*$''',
-  # apps/web/scripts/forms-acknowledge.test.mjs:86, the idempotency key the test expects
+  # apps/academorix/landing/scripts/__tests__/forms-acknowledge.test.mjs:86, the idempotency key the test expects
   '''^\s*assert\.equal\(ack\.idempotencyKey, "ack-enterprise-ref00001"\);\s*$''',
-  # packages/academorix/oversight-api/src/contract.standards.test.ts:141 and 142, text keys (not credentials)
+  # packages/oversight/api/src/contract.standards.test.ts:141 and 142, text keys (not credentials)
   '''^\s*before: \{ key: "renewal\.every_24_months" \},\s*$''',
   '''^\s*after: \{ key: "renewal\.every_12_months" \},\s*$''',
 ]
@@ -83,39 +85,40 @@ description = "test fixture lines of the lane branches (sites: widget and image 
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = [
-  # services/platform/identity/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
+  # services/id/identity/src/modules/operator/__tests__/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
   '''^\s*const password = "Correct-horse-battery-7-staple";\s*$''',
-  # apps/console/scripts/website-connect.test.mjs:43: the key prefix the connect screen shows
+  # apps/academorix/console/scripts/__tests__/website-connect.test.mjs:43: the key prefix the connect screen shows
   '''^\s*keyPrefix: "pk_live_ae1_7Gq2",\s*$''',
-  # apps/sites/scripts/dev-api.mjs:1770: a made-up download id in the local dev API stub
+  # apps/sites/sites/scripts/dev-api.mjs:1770: a made-up download id in the local dev API stub
   '''^\s*file: \{ key: "dl_wintercamp2026", name: "winter-camp-timetable\.pdf", bytes: 248_000 \},\s*$''',
-  # apps/console/scripts/website-news-markup.test.mjs:39: a made-up image id
+  # apps/academorix/console/scripts/__tests__/website-news-markup.test.mjs:39: a made-up image id
   '''^\s*key: "img_abcdefgh1234",\s*$''',
   # widgets-model.test.mjs:65, site-widget-keys.test.ts:12, site-embed.test.mjs:190: the test widget publishable key
   '''^\s*const KEY = "pk_live_ae1_7Gq2Hc9LmR4tVx8Nd3Wp6Kb1Ys5Fj0Ta";\s*$''',
-  # packages/academorix/domain/src/site-news.test.ts:26, 58, 192: made-up image ids
+  # packages/academorix/domain/src/core/site/__tests__/site-news.test.ts:26, 58, 192: made-up image ids
   '''^\s*key: "img_abcdefgh12",\s*$''',
   '''^\s*images: \[\{ key: "img_abcdefgh12", alt: \{ en: "Swimmers practising starts" \}, people: "none" \}\],\s*$''',
-  # apps/sites/scripts/site-image.test.mjs:32 and 50: made-up image and staff ids
+  # apps/sites/sites/scripts/__tests__/site-image.test.mjs:32 and 50: made-up image and staff ids
   '''^\s*const KEY = "img_Ab3dEf6hIj9kLm0n";\s*$''',
   '''^\s*assert\.deepEqual\(parseImageRequest\("stf_abcdefgh12", "480"\), \{ key: "stf_abcdefgh12", w: 480 \}\);\s*$''',
-  # services/comms/marketing/seed/site-words.json: the eleven translation keys the rule mistakes for secrets
+  # services/academorix/marketing/src/database/seeders/site-words.json: the eleven translation keys the rule mistakes for secrets
   '''^\s*"key": "(?:kinds\.feats\.[0-6]\.body|v2\.cadence\.monthly|v2\.directions|v2\.scheduleCaption|v2\.scheduleNone)",\s*$''',
 ]
 # END lane fixtures
 
 [[allowlists]]
-# ci/scripts/gitleaks-allowlist.test.mjs is the one path allowed (generic-api-key only): it holds, in quotes, the lane
+# packages/academorix/cli/__tests__/ci/gitleaks-allowlist.test.mjs is the one file allowed (generic-api-key only), at its Window B
+# path and at ci/scripts/, where every commit before Window B holds it (the every-ref scan reads that history): it holds, in quotes, the lane
 # fixture lines that the block above pins by exact line (the anchored line regexes cannot match them inside quotes) and
 # three made-up "real-looking" samples that prove a new key is still reported. An exact string per line would defeat its
 # purpose. The same test pins that this block names exactly this path and nothing else.
 description = "the allowlist's own test file (fixture lines and made-up samples)"
 targetRules = ["generic-api-key"]
-paths = ['''^ci/scripts/gitleaks-allowlist\.test\.mjs$''']
+paths = ['''^(?:ci/scripts|packages/academorix/cli/__tests__/ci)/gitleaks-allowlist\.test\.mjs$''']
 
 # BEGIN exact values
 [[allowlists]]
-# packages/academorix/oversight-api/src/fixture/assistant.ts: a text key (an i18n catalogue key), not a credential; the same
+# packages/oversight/api/src/core/fixture/assistant.ts: a text key (an i18n catalogue key), not a credential; the same
 # string is a key of the oversight catalogues. Matched as the exact, anchored value, for the generic-api-key rule only.
 description = "an oversight fixture's catalogue key"
 targetRules = ["generic-api-key"]
@@ -149,7 +152,7 @@ regexes = ['''^sk_(live|test)_placeholder$''']
 # BEGIN old commit
 [[allowlists]]
 # One commit, by its full sha, for the stripe-access-token rule only: 2df9b62c1 is the first draft of the allowlist's own test
-# (ci/scripts/gitleaks-allowlist.test.mjs, lines 173, 175 and 176 held made-up Stripe-shaped samples as literals; the test builds
+# (packages/academorix/cli/__tests__/ci/gitleaks-allowlist.test.mjs, lines 173, 175 and 176 held made-up Stripe-shaped samples as literals; the test builds
 # them at run time since the v2 commit). That draft was pushed to GitHub on a branch, and CI's checkout (fetch-depth 0) scans
 # every branch, so the three samples were reported on every train (18 Nov). No value is in this file; nothing else is excused.
 description = "the first draft of the allowlist test (commit 2df9b62c1, samples now built at run time)"

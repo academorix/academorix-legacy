@@ -1,0 +1,2039 @@
+/* Academy sites and widgets kit (sites revamp, 14 Nov 2026). Vendored from the design canvas's
+   site.css (parts 0 to 18; the host-page and spec-board helpers stay on the canvas). Every class
+   starts `st-`; a component writes the board's markup with these classes. Boards are fixed width,
+   so the build step (scripts/build-css.mjs) turns `.st-phone` rules into the phone media query and
+   `.ax.dark` rules into the "follow the visitor" dark mode as well. */
+
+/* ── 0 · scale tokens ───────────────────────────────────────────────────────────────────────────── */
+.ax {
+  --st-fs-hero: 88px;
+  --st-fs-h1: 64px;
+  --st-fs-h2: 44px;
+  --st-fs-h3: 20px;
+  --st-fs-lead: 20px;
+  --st-fs-body: 17px;
+  --st-fs-small: 15px;
+  --st-fs-meta: 13px;
+  --st-fs-num: 52px;
+  --st-fs-price: 32px;
+  --st-sec-pad: 72px;
+  --st-hero-pad: 96px;
+  --st-gut: 24px;
+  --st-gap: 24px;
+  --st-head-gap: 32px;
+  --st-card-pad: 20px;
+  --st-head-h: 72px;
+  --st-btn-h: 48px;
+  --st-btn-px: 22px;
+  --st-btn-fs: 16px;
+  /* display face: italic condensed capitals (Bold); a language or the Clean preset changes these */
+  --st-d-style: italic;
+  --st-d-weight: 900;
+  --st-d-case: uppercase;
+  --st-d-lh: 0.92;
+  --st-d-track: -0.005em;
+  /* public shape (ui.md "Radius roles", C9; lead ruling SITE-T17, 19 Nov 2026: an academy never chooses corners,
+     public sites included): controls 4 px, surfaces 6 px, status and filter chips full pill. Fixed here;
+     no preset or academy step overrides these three. */
+  --st-radius: 6px;
+  --st-radius-c: 4px;
+  --st-radius-chip: var(--radius-full);
+  /* the one shape the academy's radius step (part 1d) and the Clean preset still set: hero imagery and
+     the media of cards (the picture area), never a control, chip, card surface, panel or dialog */
+  --st-radius-media: var(--radius-lg);
+}
+.ax.st-phone,
+.ax .st-phone {
+  --st-fs-hero: 48px;
+  --st-fs-h1: 40px;
+  --st-fs-h2: 32px;
+  --st-fs-h3: 18px;
+  --st-fs-lead: 18px;
+  --st-fs-body: 16px;
+  --st-fs-small: 15px;
+  --st-fs-meta: 13px;
+  --st-fs-num: 40px;
+  --st-fs-price: 28px;
+  --st-sec-pad: 48px;
+  --st-hero-pad: 48px;
+  --st-gut: 16px;
+  --st-gap: 16px;
+  --st-head-gap: 24px;
+  --st-card-pad: 16px;
+  --st-head-h: 60px;
+  --st-btn-h: 48px;
+  --st-btn-px: 20px;
+  --st-btn-fs: 16px;
+}
+
+/* ── 1 · academy hook ───────────────────────────────────────────────────────────────────────────── */
+/* 1a · st-site resolves the academy's colours. The academy class (1b) may sit on st-site or above it.
+   The same variables as the console's Brand boards: --tenant-accent and --tenant-accent-foreground, plus
+   the readable shades apps/sites/sites/src/functions/color.function.ts derives (link on light, link on dark, the light dark-mode fill).
+   Order of wrappers: a .light or .dark wrapper goes on st-site or OUTSIDE it, never between st-site and
+   its content (brand.css resets the link colour inside .light). An ink band inside a page carries .dark. */
+/* light (the last four selectors: a light page drawn inside a dark board, as the editor's preview) */
+.ax .st-site,
+.ax .st-site .light,
+.ax.dark .light .st-site,
+.ax.dark .st-site.light,
+.ax .dark .light .st-site,
+.ax .dark .st-site.light {
+  --accent: var(--tenant-accent, var(--volt));
+  --accent-foreground: var(--tenant-accent-foreground, var(--graphite));
+  --accent-soft: color-mix(in oklab, var(--tenant-accent, var(--volt)) 12%, var(--surface));
+  --accent-soft-foreground: var(--foreground);
+  --st-glow: color-mix(
+    in oklab,
+    var(--accent-soft) 55%,
+    transparent
+  ); /* the faint accent glow under a pointer */
+  --link: var(--tenant-link, var(--volt-700));
+  --focus: var(--link);
+  --mark: var(--link);
+  --st-ground: var(--surface);
+  --st-ground-2: var(--surface-secondary);
+  --st-card: var(--surface);
+  --st-line: var(--border);
+  --st-line-soft: var(--separator);
+  --st-crest: var(--st-brand);
+  --st-crest-ink: var(--st-on-brand);
+  /* surfaces (55-surfaces.css): the raised band, a card and an inset on it */
+  --st-raised: color-mix(in oklab, var(--st-brand) 5%, var(--surface-secondary));
+  --st-card-up: var(--surface);
+  --st-inset-up: var(--surface);
+}
+.ax .st-site {
+  --st-brand: var(--tenant-accent, var(--volt));
+  --st-on-brand: var(--tenant-accent-foreground, var(--graphite));
+  --st-second: var(--tenant-second, var(--st-brand));
+  --st-on-second: var(--tenant-on-second, var(--st-on-brand));
+  position: relative;
+  background: var(--st-ground);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--st-fs-body);
+  line-height: 1.55;
+  text-align: start;
+}
+/* dark mode and the Night preset: links lighten, a filled control takes the light brand fill with ink words,
+   the crest takes the academy's dark version (drawn here as the light fill) */
+.ax .st-site.dark,
+.ax .st-site .dark,
+.ax .dark .st-site,
+.ax.dark .st-site {
+  --accent: var(--tenant-fill-dark, var(--tenant-accent, var(--volt)));
+  --accent-foreground: var(--ink);
+  --accent-soft: color-mix(in oklab, var(--tenant-link-dark, var(--volt)) 20%, var(--surface));
+  --accent-soft-foreground: var(--foreground);
+  --st-glow: color-mix(in oklab, var(--accent-soft) 55%, transparent);
+  --link: var(--tenant-link-dark, var(--volt));
+  --focus: var(--link);
+  --mark: var(--link);
+  --st-ground: var(--background);
+  --st-ground-2: var(--surface);
+  --st-card: var(--surface);
+  --st-line: var(--border);
+  --st-line-soft: var(--separator);
+  --st-crest: var(--tenant-fill-dark, var(--st-brand));
+  --st-crest-ink: var(--ink);
+  --st-raised: color-mix(in oklab, var(--st-brand) 7%, var(--surface));
+  --st-card-up: var(--surface-secondary);
+  --st-inset-up: var(--surface-secondary);
+}
+.ax .st-site.dark,
+.ax .dark.st-site {
+  background: var(--st-ground);
+  color: var(--foreground);
+}
+/* a band in the brand colour (hero, call to action, section tone): words take the colour made for it */
+.ax .st-onbrand,
+.ax .st-hero-brand,
+.ax .st-sec-brand {
+  background: var(--st-brand);
+  color: var(--st-on-brand);
+  --foreground: var(--st-on-brand);
+  --muted: color-mix(in oklab, var(--st-on-brand) 82%, transparent);
+  --link: var(--st-on-brand);
+  --focus: var(--st-on-brand);
+  --separator: color-mix(in oklab, var(--st-on-brand) 22%, transparent);
+  --border: color-mix(in oklab, var(--st-on-brand) 40%, transparent);
+  box-shadow: var(--st-band-ring, none);
+}
+.ax .st-onsecond,
+.ax .st-sec-second {
+  background: var(--st-second);
+  color: var(--st-on-second);
+  --foreground: var(--st-on-second);
+  --muted: color-mix(in oklab, var(--st-on-second) 80%, transparent);
+  --link: var(--st-on-second);
+}
+
+/* 1b · the academy's colours are set on <html> from its brand (src/functions/color.function.ts): --tenant-accent,
+   --tenant-accent-foreground, --tenant-link, --tenant-link-dark, --tenant-fill-dark, --tenant-second … */
+
+/* 1c · presets. Bold is the default face. Clean: upright titles, softer picture corners, plain hero.
+   Night: the page is dark (put .dark beside st-night). */
+/* on <html> with `.ax` (src/functions/site-theme.function.ts); the type pairing (part 75) sets the heading face */
+.ax.st-clean {
+  --st-radius-media: 10px;
+}
+.ax .st-night {
+  --st-d-style: italic;
+}
+
+/* 1d · the academy's radius step (theme.radius, set as a class by lib/site-theme.ts): it shapes ONLY
+   hero imagery and the media of cards, through --st-radius-media. Controls, fields, chips, buttons,
+   menus, card surfaces, panels and dialogs keep the standard corners of part 0 whatever the step. */
+.ax .st-r-none {
+  --st-radius-media: 0px;
+}
+.ax .st-r-sm {
+  --st-radius-media: 4px;
+}
+.ax .st-r-md {
+  --st-radius-media: 8px;
+}
+.ax .st-r-lg {
+  --st-radius-media: 12px;
+}
+.ax .st-r-full {
+  --st-radius-media: 16px;
+}
+.ax .st-site .input {
+  border-radius: var(--st-radius-c);
+}
+.ax .st-site .chip {
+  border-radius: var(--st-radius-chip);
+}
+/* the chosen option, written once (a filter chip, a day of the day picker, a choice card, a footer
+   language): the accent tint all over, bold, one fine edge all round, and the tick or dot in the markup, so
+   it reads as chosen without colour. The links keep aria-current; data-selected="true" is the library's
+   selected hook, for later. */
+.ax .st-site .chip.on,
+.ax .st-site .chip[data-selected="true"],
+.ax .st-daypick > .on,
+.ax .st-daypick > [data-selected="true"],
+.ax .st-daycard.on,
+.ax .st-daycard[data-selected="true"],
+.ax label.st-daycard:has(input:checked),
+.ax .st-langs a[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  border-color: var(--link);
+  font-weight: 700;
+}
+
+/* ── 2 · page frame and rhythm ─────────────────────────────────────────────────────────────────── */
+.ax .st-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+}
+.ax .st-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+.ax .st-wrap {
+  width: 100%;
+  max-width: calc(1200px + 2 * var(--st-gut));
+  margin-inline: auto;
+  padding-inline: var(--st-gut);
+}
+.ax .st-sec {
+  position: relative;
+  padding-block: var(--st-sec-pad);
+}
+.ax .st-sec.st-tight {
+  padding-block: calc(var(--st-sec-pad) * 0.6);
+}
+.ax .st-sec.st-roomy {
+  padding-block: calc(var(--st-sec-pad) * 1.35);
+}
+/* the raised band: its cards and insets step up once more, so they stay apart from it */
+.ax .st-sec-alt {
+  background: var(--st-raised);
+  --st-card: var(--st-card-up);
+  --st-ground-2: var(--st-inset-up);
+}
+.ax .st-sec-ink {
+  background: var(--ink);
+  color: var(--foreground);
+}
+.ax .st-sec-line {
+  border-block-start: 1px solid var(--st-line-soft);
+}
+/* section head: eyebrow, title, lead; st-sec-hr puts an action at the end of the same row */
+.ax .st-sec-h {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+  margin-block-end: var(--st-head-gap);
+}
+.ax .st-sec-h.st-centre {
+  margin-inline: auto;
+  align-items: center;
+  text-align: center;
+}
+.ax .st-sec-hr {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-block-end: var(--st-head-gap);
+}
+.ax .st-sec-hr > .st-sec-h {
+  margin-block-end: 0;
+}
+/* grids: 2, 3 or 4 equal columns; a phone page folds them to one (st-ph2 keeps two) */
+.ax .st-grid {
+  display: grid;
+  gap: var(--st-gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.ax .st-c2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ax .st-c3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ax .st-c4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* split: words beside a picture, a card or a map */
+.ax .st-split {
+  display: grid;
+  gap: calc(var(--st-gap) * 2);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+}
+.ax .st-split.st-wide {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+.ax .st-split.st-narrow {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.ax .st-split.st-top {
+  align-items: start;
+}
+.ax .st-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-gap);
+  min-width: 0;
+}
+.ax .st-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ── 3 · type ──────────────────────────────────────────────────────────────────────────────────── */
+.ax .st-hero-t,
+.ax .st-h1,
+.ax .st-h2,
+.ax .st-num-v {
+  margin: 0;
+  /* the academy's type pairing may name another heading face (part 75: plain, modern) */
+  font-family: var(--st-d-font, var(--font-display));
+  font-style: var(--st-d-style);
+  font-weight: var(--st-d-weight);
+  text-transform: var(--st-d-case);
+  line-height: var(--st-d-lh);
+  letter-spacing: var(--st-d-track);
+  text-wrap: balance;
+}
+.ax .st-hero-t {
+  font-size: var(--st-fs-hero);
+  max-width: 14ch;
+}
+.ax .st-h1 {
+  font-size: var(--st-fs-h1);
+  max-width: 18ch;
+}
+.ax .st-h2 {
+  font-size: var(--st-fs-h2);
+  font-weight: min(var(--st-d-weight), 800);
+}
+.ax .st-h3 {
+  margin: 0;
+  font: 600 var(--st-fs-h3)/1.3 var(--font-sans);
+  letter-spacing: -0.005em;
+}
+.ax .st-h4 {
+  margin: 0;
+  font: 600 var(--st-fs-small)/1.35 var(--font-sans);
+}
+.ax .st-lead {
+  margin: 0;
+  font: 400 var(--st-fs-lead)/1.5 var(--font-sans);
+  max-width: 40em;
+}
+.ax .st-body {
+  margin: 0;
+  font: 400 var(--st-fs-body)/1.55 var(--font-sans);
+  max-width: 42em;
+}
+.ax .st-small {
+  margin: 0;
+  font: 400 var(--st-fs-small)/1.5 var(--font-sans);
+}
+.ax .st-meta {
+  font: 500 var(--st-fs-meta)/1.4 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-muted {
+  color: var(--muted);
+}
+.ax .st-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 var(--st-fs-meta)/1.2 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--link);
+}
+.ax .st-eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 12px;
+  background: currentColor;
+  transform: skewX(var(--lean));
+  flex: none;
+}
+.ax .st-eyebrow.st-boxed {
+  padding: 6px 10px;
+  border: 1px solid currentColor;
+  border-radius: var(--st-radius-c);
+}
+.ax .st-eyebrow.st-boxed::before {
+  display: none;
+}
+.ax .st-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 42em;
+  font-size: var(--st-fs-body);
+}
+.ax .st-tnum {
+  font-variant-numeric: tabular-nums;
+}
+/* Arabic: Tajawal and Changa, upright, no capitals. Brand classes inside follow, through the font tokens. */
+.ax [lang="ar"] {
+  --st-d-font: initial;
+  --font-sans: "Tajawal", "Tajawal Fallback", "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --font-display: "Changa", "Changa Fallback", "Tajawal", "Tajawal Fallback", system-ui, sans-serif;
+  --font-endorse: "Tajawal", "Tajawal Fallback", system-ui, sans-serif;
+  --st-d-style: normal;
+  --st-d-weight: 700;
+  --st-d-case: none;
+  --st-d-lh: 1.3;
+  --st-d-track: 0;
+}
+.ax [lang="ar"] .display,
+.ax [lang="ar"] .display-xl,
+.ax [lang="ar"] .title,
+.ax [lang="ar"] .title-sm {
+  font-style: normal;
+  text-transform: none;
+  font-family: var(--font-arabic-display);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.ax [lang="ar"] .label,
+.ax [lang="ar"] .st-eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Russian: the proposed Cyrillic pair (owner decision 06-M), no capitals for long words */
+.ax [lang="ru"] {
+  --st-d-font: initial;
+  --font-sans: "Roboto", "Roboto Fallback", "Barlow", "Barlow Fallback", system-ui, sans-serif;
+  --font-display:
+    "Roboto Condensed", "Roboto Condensed Fallback", "Barlow Condensed",
+    "Barlow Condensed Fallback", system-ui, sans-serif;
+  --st-d-case: none;
+  --st-d-weight: 800;
+  --st-d-lh: 1;
+}
+/* a Latin run inside an Arabic or Russian page (an email address, an English-only label) keeps Barlow */
+.ax [lang="en"] {
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ── 4 · buttons and links ─────────────────────────────────────────────────────────────────────── */
+/* The public button: 48 px, the academy's fill. One filled button per view; the rest are line or ghost. */
+.ax .st-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--st-btn-h);
+  padding: 0 var(--st-btn-px);
+  border-radius: var(--st-radius-c);
+  border: 0;
+  font: 600 var(--st-btn-fs)/1 var(--font-sans);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  flex: none;
+  cursor: pointer;
+}
+.ax .st-btn .ic {
+  width: 18px;
+  height: 18px;
+}
+/* the small button: @academorix/theming, css/site/button-small.css */
+@import "@academorix/theming/site/button-small.css";
+.ax .st-btn-block {
+  width: 100%;
+}
+/* L1 / C1 / L18: the one main action is a key. Its ledge (3 px, 2 px on a small button) sits INSIDE the
+   button's height, at every width: the key's face is shorter by the ledge, so a key and a flat button
+   side by side share one outer box (same top, same bottom); pressed, the face travels down into the ledge's
+   space. The secondary (ghost) and the quiet button are flat; no key sits inside a table cell. --st-ring is a
+   band's ring (./90-owner-ui.css), kept under the ledge. */
+.ax .st-btn:not(.st-btn-ghost, .st-btn-quiet) {
+  --l: 3px;
+  --lc: color-mix(in oklab, var(--accent) 60%, #000);
+  padding-block: 0 var(--l);
+  box-shadow:
+    var(--st-ring, 0 0 #0000),
+    inset 0 calc(var(--l) * -1) 0 var(--lc);
+  transition: padding var(--st-quick) var(--st-ease);
+}
+.ax .st-btn.st-btn-sm {
+  --l: 2px;
+}
+.ax .st-btn:not(.st-btn-ghost, .st-btn-quiet):active {
+  padding-block: var(--l) 0;
+  box-shadow: var(--st-ring, 0 0 #0000);
+}
+.ax td .st-btn:not(.st-btn-ghost, .st-btn-quiet) {
+  --l: 0px;
+  --st-ring: 0 0 #0000;
+  --lc: #0000;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax .st-btn {
+    transition: none;
+  }
+}
+/* the flat secondary (and on a coloured band) and the quiet button: @academorix/theming, css/site/button-flat.css */
+@import "@academorix/theming/site/button-flat.css";
+/* a standalone link: words in the link colour with an arrow (navigates) or the new-tab mark (leaves) */
+.ax a.st-link,
+.ax .st-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font: 600 var(--st-fs-small)/1.2 var(--font-sans);
+  color: var(--link);
+  text-decoration: none;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.ax .st-link .ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+
+/* ── 5 · announcement bar (ink band; carries .dark) ────────────────────────────────────────────── */
+/* One frame (ACA-967): the band runs edge to edge, its words stay inside the page's frame. The
+   inline padding is the gutter, or on a wide screen half of what is left beside the 1200 px
+   content, so the words share the left and right edges of .st-wrap (header, sections, footer). */
+.ax .st-announce {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-height: 44px;
+  padding: 8px max(var(--st-gut), 50% - 600px);
+  background: var(--ink);
+  color: var(--foreground);
+  font: 500 var(--st-fs-small)/1.35 var(--font-sans);
+  text-align: center;
+}
+.ax .st-announce > .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--link);
+}
+.ax .st-announce .st-link {
+  font-size: var(--st-fs-small);
+}
+
+/* ── 6 · site header ───────────────────────────────────────────────────────────────────────────── */
+.ax .st-head {
+  position: relative;
+  z-index: 2;
+  background: var(--st-ground);
+  border-block-end: 1px solid var(--st-line-soft);
+}
+.ax .st-head > .st-wrap {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: var(--st-head-h);
+}
+.ax .st-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--foreground);
+  text-decoration: none;
+  flex: none;
+}
+.ax .st-logo b {
+  font: 700 calc(var(--st-fs-h3) - 1px)/1.15 var(--font-sans);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+/* the academy's crest: a shield in the brand colour with its glyph in the colour made for it */
+.ax .st-crest {
+  width: 30px;
+  height: 34px;
+  flex: none;
+}
+.ax .st-crest.st-lg {
+  width: 44px;
+  height: 50px;
+}
+.ax .st-crest.st-sm {
+  width: 22px;
+  height: 25px;
+}
+.ax .st-crest-bg {
+  fill: var(--st-crest, var(--accent));
+}
+.ax .st-crest-fg {
+  fill: var(--st-crest-ink, var(--accent-foreground));
+}
+.ax .st-crest-ln {
+  fill: none;
+  stroke: var(--st-crest-ink, var(--accent-foreground));
+  stroke-width: 2.6;
+} /* a glyph drawn as lines */
+.ax .st-onbrand .st-crest-bg,
+.ax .st-hero-brand .st-crest-bg {
+  fill: var(--st-on-brand);
+}
+.ax .st-onbrand .st-crest-fg,
+.ax .st-hero-brand .st-crest-fg {
+  fill: var(--st-brand);
+}
+.ax .st-onbrand .st-crest-ln,
+.ax .st-hero-brand .st-crest-ln {
+  stroke: var(--st-brand);
+}
+/* no dark version of the crest: the light one sits on a pale plate, so it never sinks into a dark page */
+.ax .st-plate {
+  display: inline-grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  flex: none;
+}
+.ax .st-plate .st-crest-bg {
+  fill: var(--st-brand);
+}
+.ax .st-plate .st-crest-fg {
+  fill: var(--st-on-brand);
+}
+.ax .st-plate .st-crest-ln {
+  stroke: var(--st-on-brand);
+}
+.ax .st-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.ax .st-nav a {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--st-radius-c);
+  color: var(--foreground);
+  text-decoration: none;
+  font: 500 var(--st-fs-small)/1 var(--font-sans);
+  white-space: nowrap;
+  position: relative;
+}
+/* the current link's look (where you are, ACA-998): 60-phone-ar.css, after the pressed rule */
+.ax .st-headtools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  flex: none;
+}
+/* branch switcher (two or more branches only): All branches or one; a query parameter, no cookie */
+.ax .st-branchsw {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--st-radius-c);
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid var(--field-border);
+  font: 500 var(--st-fs-small)/1 var(--font-sans);
+  white-space: nowrap;
+}
+.ax .st-branchsw .ic {
+  width: 16px;
+  height: 16px;
+}
+.ax .st-branchsw small {
+  color: var(--muted);
+  font-size: var(--st-fs-meta);
+}
+/* the other language, written in itself (lang on the link) */
+.ax .st-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  color: var(--foreground);
+  text-decoration: none;
+  font: 500 var(--st-fs-small)/1 var(--font-sans);
+  white-space: nowrap;
+  border-radius: var(--st-radius-c);
+}
+.ax .st-lang .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.ax .st-menubtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--st-radius-c);
+  background: transparent;
+  border: 1px solid var(--field-border);
+  color: var(--foreground);
+  font: 600 var(--st-fs-small)/1 var(--font-sans);
+}
+.ax .st-menubtn .ic {
+  width: 18px;
+  height: 18px;
+}
+/* the open phone menu (a <details> today): rows of 52, groups with a quiet heading */
+.ax .st-menu {
+  display: flex;
+  flex-direction: column;
+  background: var(--st-ground);
+}
+/* stacked items never touch (ui.md spacing, owner 14 Nov): each group is a list with a 4 px gap and 6 px padding */
+.ax .st-menu-l {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  margin: 0;
+  list-style: none;
+}
+.ax .st-menu-h {
+  padding: 16px var(--st-gut) 6px;
+  font: 600 var(--st-fs-meta)/1.3 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ax [lang="ar"] .st-menu-h {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ax .st-menu a,
+.ax .st-menu .st-menu-i {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 var(--st-gut);
+  border-radius: var(--st-radius-c);
+  padding-inline: calc(var(--st-gut) - 6px);
+  color: var(--foreground);
+  text-decoration: none;
+  font: 500 var(--st-fs-body)/1.2 var(--font-sans);
+  background: transparent;
+  border-inline: 0;
+  border-block-start: 0;
+  width: 100%;
+  text-align: start;
+}
+.ax .st-menu a:hover,
+.ax .st-menu .st-menu-i:hover {
+  background: var(--st-glow);
+}
+.ax .st-menu a[aria-current="page"],
+.ax .st-menu a[aria-current="true"] {
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+}
+.ax .st-menu a .ic,
+.ax .st-menu .st-menu-i .ic {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── 7 · footer (ink band; carries .dark) ──────────────────────────────────────────────────────── */
+.ax .st-foot {
+  background: var(--ink);
+  color: var(--foreground);
+  padding-block: calc(var(--st-sec-pad) * 0.75) 24px;
+  font-size: var(--st-fs-small);
+}
+.ax .dark .st-foot {
+  box-shadow: inset 0 1px 0 var(--separator);
+}
+.ax .st-foot-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: calc(var(--st-gap) * 1.5);
+  padding-block-end: 32px;
+  border-block-end: 1px solid var(--separator);
+}
+.ax .st-foot-h {
+  margin: 0 0 12px;
+  font: 600 var(--st-fs-meta)/1.3 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ax [lang="ar"] .st-foot-h {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ax .st-foot-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ax .st-foot-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.ax .st-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin-inline-start: -9px;
+}
+.ax .st-langs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding-inline: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--st-radius-c);
+  color: var(--muted);
+  text-decoration: none;
+}
+.ax .st-langs a .ic {
+  width: 14px;
+  height: 14px;
+  color: var(--link);
+}
+.ax .st-foot-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-block-start: 20px;
+  color: var(--muted);
+  font-size: var(--st-fs-meta);
+}
+.ax .st-foot-bottom a {
+  color: var(--muted);
+  text-decoration: none;
+}
+/* "Powered by Academorix": plain words, muted, Academorix colours; gone only with the white label add-on */
+.ax .st-powered {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--muted);
+  font: 500 var(--st-fs-meta)/1.2 var(--font-sans);
+  white-space: nowrap;
+}
+.ax .st-powered b {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ── 8 · hero ──────────────────────────────────────────────────────────────────────────────────── */
+/* Variants: st-hero-brand (brand band, speed bars) · st-hero-plain (pale ground, Clean) · st-hero-photo
+   (Stage 4, a consent-cleared picture under a scrim) · layouts st-hero-split (words beside a card) and
+   st-hero-centre (short academies). Eyebrow defaults to the sports list. */
+.ax .st-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--st-ground-2);
+}
+.ax .st-hero > .st-wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--st-gap) * 0.9);
+  padding-block: var(--st-hero-pad);
+}
+.ax .st-hero .st-lead {
+  opacity: 0.92;
+}
+.ax .st-hero-brand {
+  background: var(--st-brand);
+  color: var(--st-on-brand);
+}
+.ax .st-hero-plain {
+  background: var(--st-raised);
+}
+.ax .st-hero-centre > .st-wrap {
+  align-items: center;
+  text-align: center;
+}
+.ax .st-hero-centre .st-lead {
+  margin-inline: auto;
+}
+.ax .st-hero-split > .st-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: calc(var(--st-gap) * 2);
+}
+.ax .st-hero-split .st-hero-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--st-gap) * 0.9);
+  min-width: 0;
+}
+.ax .st-hero-photo {
+  color: var(--paper);
+  background: var(--ink);
+}
+.ax .st-hero-photo > .st-ph {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.ax .st-hero-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--ink) 82%, transparent) 0%,
+    color-mix(in oklab, var(--ink) 55%, transparent) 50%,
+    transparent 85%
+  );
+}
+.ax [dir="rtl"] .st-hero-photo::after {
+  background: linear-gradient(
+    270deg,
+    color-mix(in oklab, var(--ink) 82%, transparent) 0%,
+    color-mix(in oklab, var(--ink) 55%, transparent) 50%,
+    transparent 85%
+  );
+}
+.ax .st-hero-photo {
+  --foreground: var(--paper);
+  --muted: color-mix(in oklab, var(--paper) 82%, transparent);
+  --link: var(--paper);
+}
+/* the slanted speed bars: decorative, in the words' colour, drawn from three spans */
+/* they run edge to edge of the band and sit inside it (no clipping), so the skew needs room at the end */
+.ax .st-bars {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 80px;
+  display: flex;
+  gap: 16px;
+  transform: skewX(var(--lean));
+  pointer-events: none;
+  z-index: 0;
+}
+.ax .st-bars > span {
+  width: 30px;
+  height: 100%;
+  background: currentColor;
+  opacity: 0.1;
+}
+.ax .st-bars > span:nth-child(2) {
+  opacity: 0.16;
+}
+.ax .st-bars > span:nth-child(3) {
+  opacity: 0.22;
+}
+.ax .st-hero-split .st-bars {
+  inset-inline-end: 6%;
+}
+/* a neutral picture placeholder: never a person. st-ph-dark for a picture under words. */
+.ax .st-ph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--st-radius-media);
+  color: var(--muted);
+  background-color: var(--surface-tertiary);
+  background-image: repeating-linear-gradient(
+    -58deg,
+    transparent 0 14px,
+    color-mix(in oklab, var(--foreground) 6%, transparent) 14px 16px
+  );
+}
+.ax .st-ph > .ic {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.9;
+}
+.ax .st-ph-dark {
+  background-color: color-mix(in oklab, var(--ink) 80%, var(--st-brand));
+  background-image: repeating-linear-gradient(
+    -58deg,
+    transparent 0 18px,
+    color-mix(in oklab, var(--paper) 7%, transparent) 18px 20px
+  );
+  color: color-mix(in oklab, var(--paper) 50%, transparent);
+}
+.ax .st-ph-blur {
+  filter: blur(6px);
+}
+
+/* ── 9 · sections the academy writes ───────────────────────────────────────────────────────────── */
+/* numbers: the academy's own statements, never live counts */
+.ax .st-nums {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--st-gap);
+}
+.ax .st-num {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--link);
+}
+.ax .st-onbrand .st-num,
+.ax .st-onsecond .st-num {
+  border-inline-start-color: currentColor;
+}
+.ax .st-num-v {
+  font-size: var(--st-fs-num);
+  font-weight: 800;
+}
+.ax .st-num-l {
+  font: 500 var(--st-fs-small)/1.35 var(--font-sans);
+  color: var(--muted);
+}
+/* features: up to 12, each with an optional pictogram */
+.ax .st-feat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.ax .st-pict {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--st-radius-c);
+  background: var(--accent-soft);
+  color: var(--link);
+  flex: none;
+}
+.ax .st-pict .ic {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.1;
+}
+.ax .st-sec-ink .st-pict {
+  background: var(--surface);
+}
+/* guardian quote: role attribution only ("Parent of a U10 swimmer"), never a child's name */
+.ax .st-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: var(--st-card-pad);
+  background: var(--st-card);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+}
+.ax .st-quote blockquote {
+  margin: 0;
+  font: 500 calc(var(--st-fs-body) + 1px)/1.5 var(--font-sans);
+}
+.ax .st-qmark {
+  display: inline-flex;
+  gap: 4px;
+  height: 18px;
+}
+.ax .st-qmark i {
+  width: 7px;
+  height: 18px;
+  background: var(--link);
+  transform: skewX(var(--lean));
+}
+.ax .st-quote figcaption {
+  font: 500 var(--st-fs-meta)/1.4 var(--font-sans);
+  color: var(--muted);
+}
+/* call to action band: a title, a line, the built-in targets (Book a trial, Register) */
+.ax .st-cta > .st-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--st-gap) * 2);
+}
+.ax .st-cta .st-cta-words {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.ax .st-cta.st-hero-centre > .st-wrap {
+  flex-direction: column;
+  text-align: center;
+}
+/* questions: native <details>, works without script; FAQPage JSON-LD */
+.ax .st-faq {
+  display: flex;
+  flex-direction: column;
+  border-block-start: 1px solid var(--st-line);
+}
+.ax .st-q {
+  border-block-end: 1px solid var(--st-line);
+}
+.ax .st-q > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding-block: 12px;
+  list-style: none;
+  cursor: pointer;
+  font: 600 var(--st-fs-body)/1.35 var(--font-sans);
+}
+.ax .st-q > summary::-webkit-details-marker {
+  display: none;
+}
+.ax .st-q > summary .ic {
+  width: 18px;
+  height: 18px;
+  color: var(--link);
+  flex: none;
+}
+.ax .st-q .st-q-less {
+  display: none;
+}
+.ax .st-q[open] .st-q-less {
+  display: block;
+}
+.ax .st-q[open] .st-q-more {
+  display: none;
+}
+.ax .st-q > p,
+.ax .st-q > div {
+  margin: 0;
+  padding-block-end: 16px;
+  color: var(--muted);
+  max-width: 46em;
+}
+/* answer block: a short factual answer at the top of a branch or programme page */
+.ax .st-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--st-card-pad) calc(var(--st-card-pad) + 4px);
+  background: var(--st-card);
+  border: 1px solid var(--st-line);
+  border-inline-start: 4px solid var(--link);
+  border-radius: var(--st-radius);
+}
+.ax .st-answer > p {
+  margin: 0;
+  font: 500 var(--st-fs-lead)/1.45 var(--font-sans);
+}
+.ax .st-answer dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+}
+.ax .st-answer dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ax .st-answer dt {
+  font: 500 var(--st-fs-meta)/1.3 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-answer dd {
+  margin: 0;
+  font: 600 var(--st-fs-small)/1.3 var(--font-sans);
+}
+
+/* ── 10 · cards ────────────────────────────────────────────────────────────────────────────────── */
+.ax .st-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: var(--st-card-pad);
+  background: var(--st-card);
+  color: var(--foreground);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+  text-decoration: none;
+}
+.ax .st-card-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-block-start: auto;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--st-line-soft);
+}
+.ax .st-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+/* a full group steps back: no fill of its own, the ground shows through (the chip says why) */
+.ax .st-card.st-full {
+  background: transparent;
+  box-shadow: none;
+}
+/* fact lines: icon and words on one line (ages, days, place) */
+.ax .st-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--st-fs-small);
+  line-height: 1.4;
+}
+.ax .st-facts > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.ax .st-facts .ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.25;
+  color: var(--muted);
+  margin-block-start: 2px;
+  flex: none;
+}
+/* price: integer minor units shown as AED 450, the cadence in words */
+.ax .st-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ax .st-price b {
+  font: 700 var(--st-fs-price)/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.ax .st-price span {
+  font: 500 var(--st-fs-small)/1.2 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-price.st-sm b {
+  font-size: calc(var(--st-fs-price) * 0.66);
+}
+/* sport tile: pictogram and name from sport(key); colour from the programme kind */
+.ax .st-sport {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: var(--st-card-pad);
+  border-radius: var(--st-radius);
+  border: 1px solid var(--st-line);
+  background: var(--st-card);
+  color: var(--foreground);
+  text-decoration: none;
+  min-width: 0;
+}
+.ax .st-sport-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--st-radius-c);
+  background: var(--tg, var(--default));
+  color: var(--tgf, var(--foreground));
+  flex: none;
+}
+.ax .st-sport-ic .ic {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.9;
+}
+.ax .st-sport .st-link {
+  margin-block-start: auto;
+}
+/* branch card and list row: the pin number matches the map */
+.ax .st-branch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: start;
+}
+.ax .st-branch > .st-pinnum {
+  grid-row: span 3;
+}
+/* trial and event dates: a date block, then the words */
+.ax .st-date {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  min-height: 68px;
+  padding: 6px 4px;
+  border-radius: var(--st-radius-c);
+  background: var(--st-ground-2);
+  color: var(--foreground);
+  flex: none;
+  text-align: center;
+}
+.ax .st-date small {
+  font: 600 11px/1.2 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ax [lang="ar"] .st-date small {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+}
+.ax .st-date b {
+  font: 700 26px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.ax .st-trial {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-block: 14px;
+  border-block-end: 1px solid var(--st-line-soft);
+  min-width: 0;
+}
+.ax .st-trial-b {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ax .st-cancelled .st-h3,
+.ax .st-cancelled .st-h4 {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+/* coach card: consented coaches only; picture is the coach's own yes, else this placeholder */
+.ax .st-face {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--st-radius-media);
+  background: var(--accent-soft);
+  color: var(--link);
+  flex: none;
+}
+.ax .st-face .ic {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.9;
+}
+
+/* ── 11 · timetable ────────────────────────────────────────────────────────────────────────────── */
+/* st-week: day columns with group blocks in time order (two groups at one time stand one under the other) */
+.ax .st-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.ax .st-week-h {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 4px 10px;
+  border-block-end: 2px solid var(--st-line);
+  font: 600 var(--st-fs-small)/1.2 var(--font-sans);
+}
+.ax .st-week-h small {
+  font: 500 var(--st-fs-meta)/1.2 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-week-h.st-today {
+  border-block-end-color: var(--link);
+}
+.ax .st-week-c {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block-start: 8px;
+  min-width: 0;
+}
+.ax .st-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--st-radius-c);
+  background: var(--st-ground-2);
+  border-inline-start: 4px solid var(--pc, var(--link));
+  font-size: var(--st-fs-meta);
+  line-height: 1.35;
+  min-width: 0;
+}
+.ax .st-slot b {
+  font: 600 var(--st-fs-small)/1.25 var(--font-sans);
+}
+.ax .st-slot .st-tnum {
+  font-weight: 600;
+}
+.ax .st-slot-rest {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  border: 1px dashed var(--st-line);
+  border-radius: var(--st-radius-c);
+  color: var(--muted);
+  font-size: var(--st-fs-meta);
+}
+.ax .st-daypick {
+  display: flex;
+  gap: 6px;
+}
+.ax .st-daypick > * {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  height: 52px;
+  padding: 0 6px;
+  border-radius: var(--st-radius-c);
+  border: 1px solid var(--st-line);
+  background: var(--st-card);
+  color: var(--foreground);
+  font: 600 var(--st-fs-meta)/1.1 var(--font-sans);
+  text-decoration: none;
+  flex: 1 1 0;
+}
+.ax .st-daypick > * small {
+  font: 500 11px/1 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-daypick > .on small {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* ── 12 · chips and filters (plain links with a query parameter; brand .chip inside) ────────────── */
+.ax a.chip,
+.ax a.st-sport,
+.ax a.st-card,
+.ax .st-daypick > a {
+  text-decoration: none;
+} /* a chip or a card that is a link is never underlined */
+.ax .st-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ax .st-filters-l {
+  font: 600 var(--st-fs-meta)/1.2 var(--font-sans);
+  color: var(--muted);
+  margin-inline-end: 4px;
+}
+.ax .st-filterbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block: 16px;
+  border-block: 1px solid var(--st-line-soft);
+}
+
+/* ── 13 · forms and booking ────────────────────────────────────────────────────────────────────── */
+/* fields are brand .field / .input; this sets the rhythm and the parts a public form adds */
+.ax .st-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  min-width: 0;
+}
+.ax .st-form .field > span {
+  font-size: var(--st-fs-small);
+}
+.ax .st-opt {
+  font-weight: 400;
+  color: var(--muted);
+}
+.ax .st-formrow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+/* the multi-step booking frame: a step line with speed bars, the step's title, the body, Back and Continue */
+.ax .st-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.ax .st-stephead {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ax .st-stephead .segs .speed {
+  height: 6px;
+}
+.ax .st-stepnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block-start: 8px;
+}
+.ax .st-picked {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 10px 14px;
+  border-radius: var(--st-radius-c);
+  background: var(--st-ground-2);
+  font-size: var(--st-fs-small);
+}
+/* choice card (SITE-T28): a form choice (a label around a real radio) or a booking step (a link) is one
+   card with one fine edge and no shadow, a 44 px target at least; chosen = the shared chosen look above
+   and the filled radio */
+.ax .st-daycard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border-radius: var(--st-radius);
+  border: 1px solid var(--field-border);
+  background: var(--st-card);
+  color: var(--foreground);
+  text-align: start;
+  min-width: 0;
+}
+.ax .st-daycard.st-off {
+  background: var(--st-ground-2);
+  color: var(--muted);
+}
+/* the notice above the send button, and a field error: icon and words on one line */
+.ax .st-formnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--st-fs-meta);
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ax .st-formnote .ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-block-start: 1px;
+}
+/* a field's error line (icon and words): @academorix/theming, css/site/field-error.css */
+@import "@academorix/theming/site/field-error.css";
+.ax .st-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--st-fs-small);
+  line-height: 1.45;
+}
+.ax .st-check .cbx {
+  margin-block-start: 2px;
+}
+/* done: the request is with the academy */
+.ax .st-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* ── 14 · static map ───────────────────────────────────────────────────────────────────────────── */
+/* An image drawn at Publish from the branch locations (4 decimals) on our own tiles. No script, no
+   visitor data. Draw the art as one SVG with the st-m-* classes; pins are numbered and match the list. */
+.ax,
+.ax .light {
+  --st-map-land: oklch(0.965 0.008 100);
+  --st-map-block: oklch(0.935 0.008 100);
+  --st-map-water: oklch(0.86 0.055 228);
+  --st-map-park: oklch(0.92 0.05 150);
+  --st-map-road: oklch(1 0 0);
+  --st-map-major: oklch(0.9 0.06 85);
+  --st-map-label: oklch(0.5 0.01 120);
+}
+.ax.dark,
+.ax .dark {
+  --st-map-land: oklch(0.22 0.008 125);
+  --st-map-block: oklch(0.26 0.008 125);
+  --st-map-water: oklch(0.3 0.05 235);
+  --st-map-park: oklch(0.27 0.04 150);
+  --st-map-road: oklch(0.34 0.008 125);
+  --st-map-major: oklch(0.42 0.05 85);
+  --st-map-label: oklch(0.7 0.01 125);
+}
+.ax .st-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--st-radius-media);
+  border: 1px solid var(--st-line);
+  background: var(--st-map-land);
+  min-height: 200px;
+}
+.ax .st-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ax .st-m-water {
+  fill: var(--st-map-water);
+}
+.ax .st-m-park {
+  fill: var(--st-map-park);
+}
+.ax .st-m-block {
+  fill: var(--st-map-block);
+}
+.ax .st-m-road {
+  fill: none;
+  stroke: var(--st-map-road);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.ax .st-m-minor {
+  fill: none;
+  stroke: var(--st-map-road);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ax .st-m-major {
+  fill: none;
+  stroke: var(--st-map-major);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.ax .st-m-label {
+  fill: var(--st-map-label);
+  font: 500 11px var(--font-sans);
+  letter-spacing: 0.04em;
+}
+/* a pin: place its point with inline left and top (the point is the bottom of the tail) */
+.ax .st-pin {
+  position: absolute;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, calc(-100% - 6px));
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: 0 0 0 2px var(--st-card, var(--surface));
+  font: 700 13px/1 var(--font-sans);
+}
+/* rtl-physical: the tail centres under the pin, which sits on a map (maps never mirror) */
+.ax .st-pin::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  /* rtl-physical: a map never mirrors */
+  left: 50%;
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  transform: translateX(-50%) rotate(45deg);
+}
+.ax .st-pin.on {
+  width: 36px;
+  height: 36px;
+  font-size: 15px;
+  box-shadow:
+    0 0 0 2px var(--st-card, var(--surface)),
+    0 0 0 4px var(--link);
+}
+.ax .st-pinnum {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font: 700 13px/1 var(--font-sans);
+  flex: none;
+}
+.ax .st-pinnum.st-none {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--st-line);
+}
+.ax .st-mapcredit {
+  position: absolute;
+  z-index: 1;
+  bottom: 6px;
+  inset-inline-end: 6px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--st-card) 85%, transparent);
+  color: var(--muted);
+  font: 500 11px/1.3 var(--font-sans);
+}
+.ax .st-maplist {
+  display: flex;
+  flex-direction: column;
+}
+.ax .st-maplist > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 14px;
+  border-block-end: 1px solid var(--st-line-soft);
+}
+
+/* ── 15 · states ───────────────────────────────────────────────────────────────────────────────── */
+.ax .st-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding-block: calc(var(--st-sec-pad) * 1.2);
+}
+.ax .st-state.st-centre {
+  align-items: center;
+  text-align: center;
+}
+/* the brand drawing over a full-page state, a finished booking or a code that is gone (ui.md "Full-page
+   states always carry a brand illustration"): decorative, never a target; mirrored by .st-illo in RTL */
+.ax .st-state-art {
+  width: 200px;
+  max-width: 60%;
+  pointer-events: none;
+  user-select: none;
+}
+/* live data unavailable: the page still answers; the section says so in the feedback family's
+   neutral notice (ACA-1865, owner 19 Nov): the card (55-surfaces.css) with ONE fine edge all round,
+   the theme's corners, flat, a muted icon AND the words in the ink; never a dashed edge, a one-sided
+   bar or a grey band. Not an alert: only a danger notice is announced. */
+.ax .st-unavail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+  font-size: var(--st-fs-small);
+}
+.ax .st-unavail .ic {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--muted);
+}
+/* untranslated text falling back to the default language: one quiet line under the header */
+.ax .st-fallback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 10px;
+  color: var(--muted);
+  font-size: var(--st-fs-meta);
+  border-block-end: 1px solid var(--st-line-soft);
+}
+.ax .st-fallback .ic {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.ax .st-skip {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--st-radius-c);
+  background: var(--foreground);
+  color: var(--st-ground);
+  font: 600 var(--st-fs-small)/1 var(--font-sans);
+  text-decoration: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* a hidden section as the editor's preview shows it (never on the public page) */
+.ax .st-edhidden {
+  position: relative;
+  outline: 1.5px dashed var(--field-border);
+  outline-offset: -1.5px;
+}
+.ax .st-edhidden > :not(.st-edtag) {
+  opacity: 0.4;
+}
+.ax .st-edtag {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  inset-inline-end: 10px;
+}
+
+/* ── 16 · widget frame (what the iframe shows on the academy's own site) ───────────────────────── */
+/* The frame resets its own font and colours, so nothing of the host page reaches it. Looks: card
+   (default), st-look-plain (blends in, system font), st-look-compact (narrow columns, 320 px). */
+.ax .st-widget {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--st-ground);
+  color: var(--foreground);
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+  font: 400 var(--st-fs-small)/1.5 var(--font-sans);
+  text-align: start;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ax .st-widget-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-block-end: 1px solid var(--st-line-soft);
+}
+.ax .st-widget-h .st-h4 {
+  font-size: var(--st-fs-small);
+}
+.ax .st-widget-b {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  min-width: 0;
+}
+.ax .st-widget-f {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  border-block-start: 1px solid var(--st-line-soft);
+  color: var(--muted);
+  font-size: 12px;
+}
+.ax .st-widget-f .mono {
+  font-size: 12px;
+}
+.ax .st-look-plain {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.ax .st-look-plain .st-widget-h,
+.ax .st-look-plain .st-widget-b,
+.ax .st-look-plain .st-widget-f {
+  padding-inline: 0;
+}
+.ax .st-look-compact .st-widget-h {
+  padding: 10px 12px;
+}
+.ax .st-look-compact .st-widget-b {
+  padding: 12px;
+  gap: 12px;
+}
+.ax .st-look-compact .st-widget-f {
+  padding: 8px 12px;
+}
+/* button mode: the loader draws this button; pressing it opens a native dialog with the frame */
+.ax .st-wbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--st-radius-c);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border: 0;
+  font: 600 16px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.ax .st-wdialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--st-ground);
+  color: var(--foreground);
+  border-radius: var(--st-radius);
+  box-shadow: var(--overlay-shadow);
+  font-family: var(--font-sans);
+}
+.ax .st-wclose {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  inset-inline-end: 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--st-radius-c);
+  background: transparent;
+  color: var(--foreground);
+  border: 0;
+}
+/* the fallback link: what a visitor sees when the script is blocked, the site is not listed or it is down */
+.ax .st-wfallback {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+  background: var(--st-ground);
+  color: var(--foreground);
+  font: 400 var(--st-fs-small)/1.5 var(--font-sans);
+}
+
+/* ── 17 · phone width (390 px boards: put st-phone on the page) ────────────────────────────────── */
+.ax .st-phone .st-grid,
+.ax .st-phone .st-split,
+.ax .st-phone .st-hero-split > .st-wrap,
+.ax .st-phone .st-formrow {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ax .st-phone .st-grid.st-ph2,
+.ax .st-phone .st-nums {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ax .st-phone .st-foot-top {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ax .st-phone .st-foot-top > :first-child {
+  grid-column: 1 / -1;
+}
+.ax .st-phone .st-sec-hr,
+.ax .st-phone .st-cta > .st-wrap {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.ax .st-phone .st-head > .st-wrap {
+  gap: 8px;
+}
+.ax .st-phone .st-logo b {
+  font-size: 17px;
+}
+.ax .st-phone .st-hero-t {
+  max-width: none;
+}
+.ax .st-phone .st-bars {
+  inset-inline-end: 56px;
+  gap: 10px;
+}
+.ax .st-phone .st-bars > span {
+  width: 20px;
+}
+.ax .st-phone .st-btn-sm,
+.ax .st-phone .st-link,
+.ax .st-phone .st-lang,
+.ax .st-phone .st-branchsw {
+  min-height: 44px;
+  height: auto;
+}
+.ax .st-phone .chip {
+  height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+.ax .st-phone .input {
+  height: 48px;
+  font-size: 16px;
+}
+.ax .st-phone .st-actions > .st-btn {
+  width: 100%;
+}
+
+/* ── 18 · right to left ────────────────────────────────────────────────────────────────────────── */
+/* Everything above uses logical properties. These flip what has a direction of its own. */
+.ax [dir="rtl"] .ic.dir {
+  transform: scaleX(-1);
+}
+.ax [dir="rtl"] .st-bars {
+  transform: skewX(calc(-1 * var(--lean)));
+}
+.ax [dir="rtl"] .speed i {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 5px 100%);
+}
+.ax .st-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+} /* a time range, a phone number or an address inside Arabic */

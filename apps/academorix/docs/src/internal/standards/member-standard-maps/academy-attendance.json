@@ -1,0 +1,207 @@
+{
+  "service": "academy/attendance",
+  "reviewed": {
+    "by": "lane lead only (no second agent was available)",
+    "on": "2026-11-17"
+  },
+  "note": "Draft by packages/academorix/cli/src/core/scripts/structure/propose-map.script.mjs, corrected by the lane lead; re-cut 18 Nov for the checked-in endpoint (venue step 04): checked-in.ts declares an endpoint and stays at the root for the typed client, its pure rule and both tests move. The wave tool's proofs (generator check, byte-identical typed client, lint) are the gate; purposes are generic. ",
+  "moves": [
+    {
+      "from": "checked-in-rule.ts",
+      "to": "src/modules/attendance/functions/checked-in-rule.function.ts"
+    },
+    {
+      "from": "checked-in-rule.test.ts",
+      "to": "src/modules/attendance/functions/__tests__/checked-in-rule.function.test.ts"
+    },
+    {
+      "from": "checked-in.test.ts",
+      "to": "src/__tests__/checked-in.test.ts"
+    },
+    {
+      "from": "absence-streak.ts",
+      "to": "src/modules/attendance/functions/absence-streak.function.ts"
+    },
+    {
+      "from": "credential-rules.ts",
+      "to": "src/modules/attendance/functions/credential-rules.function.ts"
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/database/seeders/demo-data.seeder.ts"
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/database/seeders/demo-purge.seeder.ts"
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/attendance/events/events.event.ts"
+    },
+    {
+      "from": "missed-rule.ts",
+      "to": "src/modules/attendance/functions/missed-rule.function.ts"
+    },
+    {
+      "from": "missed.ts",
+      "to": "src/modules/attendance/actions/missed.action.ts"
+    },
+    {
+      "from": "outcomes.ts",
+      "to": "src/modules/attendance/functions/outcomes.function.ts"
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/attendance/attendance.settings.ts"
+    },
+    {
+      "from": "settings-read.ts",
+      "to": "src/modules/attendance/listeners/settings-read.listener.ts"
+    },
+    {
+      "from": "tap-debounce.ts",
+      "to": "src/modules/attendance/services/tap-debounce.service.ts"
+    },
+    {
+      "from": "absence-streak.test.ts",
+      "to": "src/modules/attendance/functions/__tests__/absence-streak.function.test.ts"
+    },
+    {
+      "from": "attendance.test.ts",
+      "to": "src/__tests__/attendance.test.ts"
+    },
+    {
+      "from": "branch-override.test.ts",
+      "to": "src/__tests__/branch-override.test.ts"
+    },
+    {
+      "from": "coach-scope.test.ts",
+      "to": "src/__tests__/coach-scope.test.ts"
+    },
+    {
+      "from": "credential-rules.test.ts",
+      "to": "src/modules/attendance/functions/__tests__/credential-rules.function.test.ts"
+    },
+    {
+      "from": "credentials.test.ts",
+      "to": "src/modules/attendance/actions/__tests__/credentials.action.test.ts"
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts"
+    },
+    {
+      "from": "history-import.test.ts",
+      "to": "src/modules/attendance/actions/__tests__/history-import.action.test.ts"
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts"
+    },
+    {
+      "from": "live-publish.test.ts",
+      "to": "src/__tests__/live-publish.test.ts"
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts"
+    },
+    {
+      "from": "missed-rule.test.ts",
+      "to": "src/modules/attendance/functions/__tests__/missed-rule.function.test.ts"
+    },
+    {
+      "from": "order.test.ts",
+      "to": "src/__tests__/order.test.ts"
+    },
+    {
+      "from": "outcomes-publish.test.ts",
+      "to": "src/__tests__/outcomes-publish.test.ts"
+    },
+    {
+      "from": "outcomes.test.ts",
+      "to": "src/modules/attendance/functions/__tests__/outcomes.function.test.ts"
+    },
+    {
+      "from": "owner-busy-today.test.ts",
+      "to": "src/__tests__/owner-busy-today.test.ts"
+    },
+    {
+      "from": "prefill.test.ts",
+      "to": "src/__tests__/prefill.test.ts"
+    },
+    {
+      "from": "read-only-safety.test.ts",
+      "to": "src/__tests__/read-only-safety.test.ts"
+    },
+    {
+      "from": "register.test.ts",
+      "to": "src/__tests__/register.test.ts"
+    },
+    {
+      "from": "reject.test.ts",
+      "to": "src/__tests__/reject.test.ts"
+    },
+    {
+      "from": "stale-mark.test.ts",
+      "to": "src/__tests__/stale-mark.test.ts"
+    },
+    {
+      "from": "today.test.ts",
+      "to": "src/__tests__/today.test.ts"
+    },
+    {
+      "from": "training-streak.ts",
+      "to": "src/modules/attendance/functions/training-streak.function.ts",
+      "purpose": "The athlete's own training streak (FA-12d, ACA-702). Pure: the caller loads the athlete's marks on confirmed registers, newest register first. - `present` and `late` extend the streak; - `absent` ends it; - `excused` neither extends nor ends it (an agreed absence never costs a streak); - a register without a mark for the athlete (not on the roster then) is not in the input. `current` is the traili"
+    },
+    {
+      "from": "training-streak.test.ts",
+      "to": "src/modules/attendance/functions/__tests__/training-streak.function.test.ts"
+    },
+    {
+      "from": "outbox.test.ts",
+      "to": "src/__tests__/outbox.test.ts",
+      "purpose": "Tests the attendance outbox and its relay endpoint."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "field-classes.ts",
+    "migrations/1_attendance.up.sql",
+    "migrations/2_credentials.up.sql",
+    "migrations/3_register_reject.up.sql",
+    "migrations/4_mark_revisions.up.sql",
+    "migrations/5_mark_observed_at.up.sql",
+    "orm.ts",
+    "service.declaration.ts",
+    "support-recorder.ts",
+    "entities.ts",
+    "history-import.ts",
+    "api.ts",
+    "credentials.ts",
+    "checked-in.ts",
+    "migrations/6_event_outbox.up.sql",
+    "outbox.ts"
+  ],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1192), restored from 2c155e8e5f and refreshed by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/6_event_outbox.up.sql kept (migration)",
+      "training-streak.ts -> src/modules/attendance/functions/training-streak.function.ts",
+      "training-streak.test.ts -> src/modules/attendance/functions/__tests__/training-streak.function.test.ts",
+      "outbox.ts kept (declares the hand-written relayAttendanceOutbox endpoint: stays at the root for the typed client, like checked-in.ts)",
+      "outbox.test.ts -> src/__tests__/outbox.test.ts"
+    ]
+  },
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
+  }
+}

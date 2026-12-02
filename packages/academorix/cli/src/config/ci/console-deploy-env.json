@@ -1,0 +1,70 @@
+{
+  "$comment": [
+    "The public build variables a console deploy builds with (packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh deploy_console), for every",
+    "place the console bundle budget is MEASURED (ci.yml verify and hosted-production-path, desktop-e2e.yml,",
+    "update-snapshots.yml measure-3d). Without the public keys the code they turn on folds away (posthog-js alone was about",
+    "115 KiB gzip until ACA-2643 moved it out of the bundle), so a keyless gate passed builds the deploy then failed. Names",
+    "and INERT values only: .invalid hosts and",
+    "obviously fake ids, never a real key (real keys stay in Infisical /ci and reach the deploy only).",
+    "  build:      every variable the deploy's console build sets, with an inert stand-in value (the production build).",
+    "  publicKeys: the optional public keys among them (Infisical /ci). A CI budget run fails when one is unset",
+    "              (packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs), unless CONSOLE_BUDGET_DEPLOY=1 (deploy-frontends.sh, a release).",
+    "  notSet:     variables console code reads that no deploy sets: a measurement leaves them unset too.",
+    "  dropped:    what a build without that key leaves out, for the budget's message.",
+    "Export them with: eval \"$(node packages/academorix/cli/src/core/scripts/ci/console-deploy-env.script.mjs --sh)\" (or --github-env in a workflow step).",
+    "Never from inside the console's own build script: a dev or preview deploy without a key must stay without it.",
+    "packages/academorix/cli/__tests__/ci/console-deploy-env.test.mjs fails when the deploy or console code reads a VITE_ variable this file lacks."
+  ],
+  "build": {
+    "VITE_APP_ENV": "production",
+    "VITE_APP_VERSION": "console-deploy-like",
+    "VITE_API_URL": "https://api.invalid",
+    "VITE_COOKIE_DOMAIN": ".invalid",
+    "VITE_LANDING_URL": "https://site.invalid",
+    "VITE_CONSOLE_APEX": "invalid",
+    "VITE_CONSOLE_URL": "",
+    "VITE_SITES_APEX": "invalid",
+    "VITE_API_SAME_ORIGIN": "0",
+    "VITE_SENTRY_DSN": "https://inert@sentry.invalid/1",
+    "VITE_POSTHOG_KEY": "phc_inert_not_a_key",
+    "VITE_POSTHOG_HOST": "https://posthog.invalid",
+    "VITE_GOOGLE_CLIENT_ID": "inert-not-a-client.apps.googleusercontent.invalid",
+    "VITE_TURNSTILE_SITE_KEY": "inert-not-a-site-key",
+    "VITE_META_PIXEL_ID": "000000000000000",
+    "VITE_GOOGLE_ADS_ID": "AW-0000000000",
+    "VITE_GOOGLE_ADS_SIGNUP_LABEL": "inert-not-a-label",
+    "VITE_WEB_PUSH_PUBLIC_KEY": "inert-not-a-vapid-key"
+  },
+  "publicKeys": [
+    "VITE_SENTRY_DSN",
+    "VITE_POSTHOG_KEY",
+    "VITE_POSTHOG_HOST",
+    "VITE_GOOGLE_CLIENT_ID",
+    "VITE_TURNSTILE_SITE_KEY",
+    "VITE_META_PIXEL_ID",
+    "VITE_GOOGLE_ADS_ID",
+    "VITE_GOOGLE_ADS_SIGNUP_LABEL",
+    "VITE_WEB_PUSH_PUBLIC_KEY"
+  ],
+  "notSet": [
+    "VITE_API_SERVICES",
+    "VITE_APP_LINK_URL",
+    "VITE_MAP_STYLE_DARK",
+    "VITE_MAP_STYLE_LIGHT",
+    "VITE_MODULES_OFF",
+    "VITE_MODULES_ON",
+    "VITE_SHOW_MODULE_CHIP",
+    "VITE_SITES_PREVIEW_ORIGIN"
+  ],
+  "dropped": {
+    "VITE_POSTHOG_KEY": "the PostHog adapter and its after-consent loader are left out",
+    "VITE_POSTHOG_HOST": "the PostHog adapter has no host",
+    "VITE_SENTRY_DSN": "error reporting starts without a DSN",
+    "VITE_GOOGLE_CLIENT_ID": "Google sign-in is left out",
+    "VITE_TURNSTILE_SITE_KEY": "the Turnstile challenge is left out",
+    "VITE_META_PIXEL_ID": "the sign-up Meta pixel is left out",
+    "VITE_GOOGLE_ADS_ID": "the sign-up Google Ads tag is left out",
+    "VITE_GOOGLE_ADS_SIGNUP_LABEL": "the sign-up Google Ads conversion is left out",
+    "VITE_WEB_PUSH_PUBLIC_KEY": "web push has no public key"
+  }
+}

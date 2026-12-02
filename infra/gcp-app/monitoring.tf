@@ -5,10 +5,10 @@
 # name (var.betterstack_alert_channel); the channel and its token-bearing URL are made by a person,
 # never here. With the variable empty (the default) nothing is created, so this file plans nothing
 # until the channel exists. Plan only for now: the CTO applies once the projects' billing is back.
-# Runbook: docs/runbooks/incident.md §5b.
+# Runbook: apps/academorix/docs/src/internal/runbooks/incident.md §5b.
 #
 # safety-dsl-rota (iam grant-changed → the Designated Safeguarding Lead rota) retries a failing
-# message for about an hour (services/care/safety/wiring.ts: 10 s doubling to 5 min, 16 retries),
+# message for about an hour (services/care/safety/src/modules/read_model/listeners/wiring.listener.ts: 10 s doubling to 5 min, 16 retries),
 # so a stuck grant change keeps the oldest unacknowledged age rising past the threshold well before
 # it dead-letters. The alert carries the subscription and an age only: no academy, person or case.
 
@@ -50,7 +50,7 @@ resource "google_monitoring_alert_policy" "dsl_rota_backlog" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "Safeguarding routing delayed: a grant change on safety-dsl-rota has waited longer than its limit, so the Designated Safeguarding Lead rota may be out of date. Follow docs/runbooks/incident.md section 5b (check the DSL rota first). This alert carries no academy, person or case."
+    content   = "Safeguarding routing delayed: a grant change on safety-dsl-rota has waited longer than its limit, so the Designated Safeguarding Lead rota may be out of date. Follow apps/academorix/docs/src/internal/runbooks/incident.md section 5b (check the DSL rota first). This alert carries no academy, person or case."
   }
 
   user_labels = {

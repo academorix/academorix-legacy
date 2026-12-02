@@ -1,6 +1,6 @@
 # config — agent notes
 
-- The flag catalogue is code (`packages/academorix/api/src/flags.ts`), never a table: adding a flag is one
+- The flag catalogue is code (`packages/academorix/api/src/core/flags.ts`), never a table: adding a flag is one
   entry there. The store holds overrides only and refuses a key the catalogue doesn't know
   (no runtime schema engine, R7).
 - The active academy of `/me/config` comes from AuthData only. A hint (`invite`, `workspace`)
@@ -34,7 +34,7 @@
   migration 4). Never add a route that changes or removes a record, never take an applied version or a deploy id from
   the caller, never relax the binding (own environment, own revision, one record per deploy). `app.deploy_ledger` is
   set only by the store, inside its own transaction; the tables are RLS ENABLE + FORCE and append-only for everyone.
-  `deploy-ledger.test.ts` holds this; the guard side is `ci/scripts/migration-order-lib.mjs` (`ledgerView`,
+  `deploy-ledger.test.ts` holds this; the guard side is `packages/academorix/cli/src/core/scripts/check/migration-order-lib.mjs` (`ledgerView`,
   `ledgerJudge`).
 - The retire list (ACA-2851 r4, CTO 29 Nov 2026, FIG-88): `POST /internal/deploy/retires` in `deploy-guard.ts` (rules
   in `deploy-retire.ts`, SSH signature checks in `deploy-retire-signature.ts`, approvers' PUBLIC keys in
@@ -46,8 +46,8 @@
   changes or removes a retire, never put a private key, token or shared secret in the approver file (a change to it is
   a reviewed commit the owner and Qossai approve). A retire only takes proofs away on the guard side (`ledgerView`);
   keep it that way
-  (`ci/scripts/migration-retire.test.mjs`). Migrations 4 and 5 never change once applied. `deploy-retire.test.ts` holds
-  the rules; runbook `docs/runbooks/ci.md` 8a holds the recovery path.
+  (`packages/academorix/cli/__tests__/ci/migration-retire.test.mjs`). Migrations 4 and 5 never change once applied. `deploy-retire.test.ts` holds
+  the rules; runbook `apps/academorix/docs/src/internal/runbooks/ci.md` 8a holds the recovery path.
 - Attestation flags (`ATTESTATIONS`, ACA-2587) are switched on only through `setFlagOverride` with
   `attestedVersion`; never write one into `flag_overrides_global` by hand or by migration (it reads
   off without a record). Bump `version` in attestations.ts when the statement or its document

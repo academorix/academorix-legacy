@@ -1,7 +1,7 @@
 # Academorix desktop (Electron)
 
 The Electron shell around the console build (`@academorix/desktop`). It replaces the Tauri shell
-(`apps/console/src-tauri`) after the cutover; until then the Tauri app stays frozen and shipping, and
+(`apps/academorix/console/src-tauri`) after the cutover; until then the Tauri app stays frozen and shipping, and
 nothing here changes it. Signing waits on ACA-761, so every build of this app is unsigned.
 
 What it does today:
@@ -34,7 +34,7 @@ scripts/                       bridge:gen, the build facts, assembling the rende
 ```bash
 pnpm --filter @academorix/console build:desktop:electron   # the console with __DESKTOP__ on (ACADEMORIX_DESKTOP_SHELL=electron)
 pnpm --filter @academorix/desktop build                    # main + preload to dist/, and dist/app-env.json
-pnpm --filter @academorix/desktop assemble                 # apps/console/dist -> renderer/
+pnpm --filter @academorix/desktop assemble                 # apps/academorix/console/dist -> renderer/
 pnpm --filter @academorix/desktop package                  # electron-builder (CI only)
 ```
 
@@ -98,7 +98,7 @@ defineBridge({ key: "auth.get_token", windows: ["main"], parse: noInput("auth.ge
 2. `src/bridges/generated/allow-list.constant.ts`: the keys, the events and their windows;
 3. `src/bridges/generated/dispatch.function.ts`: one IPC channel per key (the shell's keys through
    `registerBridges` in `start()`, the `peripherals.*` keys through `registerPeripheralsBridges` beside it);
-4. `apps/console/src/lib/desktop-bridge.generated.ts`: the console's key and event names (types only).
+4. `apps/academorix/console/src/functions/desktop-bridge.generated.ts`: the console's key and event names (types only).
 
 `bridge:gen --check` fails while any output is stale; the contract test runs it. Before a bridge parses
 its input, main admits the call (`functions/check-sender.function.ts`): the sender is the main frame of
@@ -152,8 +152,8 @@ The identity workflow builds desktop sign-in on this seam; nothing here signs in
   (account), with the value-free marker `session-ending`: the same names as the Tauri shell's `auth.rs`,
   so the production app reads the entry Tauri wrote. `functions/keychain.function.ts`; never
   `localStorage`, never a file. A keychain that can't be read answers "no token".
-- **The page's side.** `apps/console/src/lib/electron-shell.ts` reaches the preload (`electronShell()`,
-  `isElectronShell()`); `apps/console/src/lib/electron-session.ts` calls `auth.sign_out` / `auth.settle` and
+- **The page's side.** `apps/academorix/console/src/functions/electron-shell.ts` reaches the preload (`electronShell()`,
+  `isElectronShell()`); `apps/academorix/console/src/functions/electron-session.ts` calls `auth.sign_out` / `auth.settle` and
   maps each cause to its words. `lib/console-session.tsx` already routes the Electron app's sign-out and
   the check before a sign-in through them.
 - **To build next (identity workflow):** a `defineBridge({ key: "auth.open_browser", … })` that opens the
@@ -176,7 +176,7 @@ sign-out whose end could not be confirmed) cannot happen here (`functions/end-se
 - a **network failure** gets **one retry**; failing again, the keychain token is **wiped** and the next
   sign-in goes ahead (the server session expires on its own). A server error is retried and wiped the same way;
 - nothing is ever left pending, so `auth.settle` before a sign-in always lets it proceed;
-- the words name the real cause (`apps/console/src/lib/electron-session.ts`): "couldn't be reached" only
+- the words name the real cause (`apps/academorix/console/src/functions/electron-session.ts`): "couldn't be reached" only
   for a network failure, never for a server answer.
 
 At launch (CTO launch fix, 29 Nov; `functions/pending-end.function.ts`) a failed sign-out never blocks the app:
@@ -220,7 +220,7 @@ Runbook notes (known limits, accepted by the CTO, 29 Nov):
 - **Switch:** the `desktop.launcher` flag (per academy; on in staging, off in development and
   production until an operator turns it on for an academy). Off, or signed out: no icon and no shortcut.
 - **Privacy:** the model lives in main's memory only and is dropped at sign-out and quit.
-- **Console half:** `apps/console/src/components/dashboard/electron-launcher.tsx` (lazy, desktop-only, mounted
+- **Console half:** `apps/academorix/console/src/components/dashboard/electron-launcher.tsx` (lazy, desktop-only, mounted
   by `DesktopMenuSync` in both console shells) turns `desktop:palette` into the console's `OPEN_PALETTE_EVENT`, so
   the shortcut opens the same K1 command center as ⌘K (ACA-703 ruling: one palette), and sends the model built by
   `lib/electron-launcher-model.ts` from `useCoachToday` (only when the person may open the schedule) and
@@ -231,7 +231,7 @@ Runbook notes (known limits, accepted by the CTO, 29 Nov):
 
 The console's desktop features run in both shells (ACA-1201, CTO 29 Nov): `isDesktop()` is true in Tauri and in
 Electron, `isTauriShell()` / `isElectronShell()` tell them apart, and `invokeShell` plus the shell events go through
-this bridge in Electron (`apps/console/src/lib/electron-commands.ts` maps each Tauri command to its key). The Tauri
+this bridge in Electron (`apps/academorix/console/src/functions/electron-commands.ts` maps each Tauri command to its key). The Tauri
 shell is unchanged.
 
 - **First-run welcome:** "seen" is the empty `welcomed` file in `app.getPath("userData")`, the same name and rule as

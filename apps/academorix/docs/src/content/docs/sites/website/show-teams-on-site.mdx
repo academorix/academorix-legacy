@@ -1,0 +1,40 @@
+---
+title: Show your teams on the website
+description: Choose which teams the website shows, and whether it shows each team's coach, timetable and results.
+product: sites
+section: website
+status: none
+appliesTo: [console, site]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/website/teams-website-page.tsx"
+  - "apps/academorix/console/src/components/website/team-switches.tsx"
+permission: site.content.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+One switch for each thing a visitor can see of a team: the team itself, its coach, its timetable and
+its results. Your academy may use other words.
+
+## Change what the website shows
+
+1. Open the Teams page and choose **Website**.
+2. For each team, turn **On the site**, **Coach shown**, **Timetable** and **Results** on or off.
+3. Check the changes waiting at the top, then choose **Publish changes**. Or choose **Discard**.
+
+The site updates within a minute of publishing. To check it first, choose **Preview the site**.
+
+## Rules you can't change
+
+- Results never show for groups under 9. Those rows say **Hidden, under 9**.
+- A coach shows only after they say yes in the app. Until then the row says **Asked, waiting**, or **Said no**.
+- Nothing here shows a child's details.
+
+## Related
+
+- [Edit pages and sections](/sites/website/edit-pages-and-sections)
+- [Publish your website](/sites/website/publish-your-website)

@@ -1,0 +1,6 @@
+{
+  "urls": ["/"],
+  "runs": 3,
+  "preset": "mobile",
+  "budgets": { "accessibility": 95, "seo": 100 }
+}

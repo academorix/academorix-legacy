@@ -1,0 +1,44 @@
+# Device QA (ACA-75): what the app shows when it comes back to the front. The script put it in
+# the background and brought it back with simctl; the lock rule is src/components/biometrics/biometrics.tsx
+# (LOCK_AFTER_MS = 30 s, the cover `biometricLock.cover`, Face ID asked at once).
+#   EXPECT=open      back within 30 s: no lock
+#   EXPECT=locked    back after 30 s: the cover is up (the script has not answered Face ID yet)
+#   EXPECT=unlocked  the script answered Face ID with a match: the cover goes away
+# iOS simulator only. Run by scripts/device-qa-ios.sh.
+appId: app.academorix.mobile
+name: device QA - Face ID lock on return
+tags: [device-qa, biometrics]
+---
+- runFlow:
+    when:
+      true: ${EXPECT === "open"}
+    commands:
+      # Give the lock up to 5 s to appear; it must not.
+      - extendedWaitUntil:
+          visible:
+            id: "biometricLock.cover"
+          timeout: 5000
+          optional: true
+      - assertNotVisible:
+          id: "biometricLock.cover"
+      - takeScreenshot: dq-faceid-02-open-after-5s
+- runFlow:
+    when:
+      true: ${EXPECT === "locked"}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "biometricLock.cover"
+          timeout: 15000
+          label: "no lock cover after 30 s in the background"
+      - takeScreenshot: dq-faceid-03-locked
+- runFlow:
+    when:
+      true: ${EXPECT === "unlocked"}
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            id: "biometricLock.cover"
+          timeout: 30000
+          label: "the lock cover stayed up after a Face ID match"
+      - takeScreenshot: dq-faceid-04-unlocked

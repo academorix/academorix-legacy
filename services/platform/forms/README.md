@@ -20,7 +20,7 @@ Versions: a draft is always highest published + 1; publishing freezes it. Submis
 `people.registration`, `enrollment.application` (`domain.ts`).
 
 Registration (`people.registration`): the options carry the assigned form; the family app draws it with
-the native renderer (`apps/mobile/components/shared/stored-form-fields.tsx`) and sends the answers
+the native renderer (`apps/academorix/mobile/src/components/shared/stored-form-fields.tsx`) and sends the answers
 with the form key + version; people stores them on the request (`registrations.form_*`) and the
 console review shows them with that version's labels (`describeSubmission`). `enrollment.application`
 has no separate flow yet (the family's enrolment request is the registration), so Settings → Forms
@@ -29,7 +29,7 @@ offers assignment for registration only.
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the seven
-exposed endpoints). `node tools/scripts/gen-service.mjs platform/forms` turns it into `encore.service.ts`, `db.ts`,
+exposed endpoints). `pnpm academorix gen service platform/forms` turns it into `encore.service.ts`, `db.ts`,
 `orm.ts`, `cache.ts`, `audit-publish.ts`, `erasure.ts` and `api.ts`; add `--check` to verify them (exit 1 if one is
 stale, missing or edited by hand). These seven files are generated: edit the declaration, never them. Endpoint bodies
 are the handlers in `definitions.ts` (with the root-scope permission rule and the input checks), the wire types are in

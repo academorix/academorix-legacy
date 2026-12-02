@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: the Content Security Policy main sets on every page it serves (app://console) and on every document response.
-// Boundary: pure; the same directives as the Tauri build (apps/console/scripts/tauri-config.mjs) plus the locks a header can carry.
+// Boundary: pure; the same directives as the Tauri build (apps/academorix/console/scripts/tauri-config.mjs) plus the locks a header can carry.
 // Runtime: Electron main process.
 // Governing contract: ADR 0251 (CSP from main, no unsafe-eval); apps/desktop/README.md ("Hardening").
 

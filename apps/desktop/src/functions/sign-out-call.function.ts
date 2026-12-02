@@ -2,7 +2,7 @@
 // Purpose: the one server call that ends the app's session (POST /identity/desktop/sign-out) and what its answer means.
 // Boundary: over an injected fetch; the token goes only in the Authorization header to the build's API origin, never logged.
 // Runtime: Electron main process.
-// Governing contract: services/platform/identity/desktop-sign-in.ts (signOutDesktop); README "Signing out" (CTO rule 28 Nov).
+// Governing contract: services/id/identity/src/modules/identity/actions/desktop-sign-in.action.ts (signOutDesktop); README "Signing out" (CTO rule 28 Nov).
 
 /** What the server (or the network) answered to one sign-out try. */
 export type EndAnswer =

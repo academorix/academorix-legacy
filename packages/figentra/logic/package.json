@@ -14,27 +14,27 @@
       "default": "./dist/index.mjs"
     },
     "./model": {
-      "academorix-source": "./src/model/index.ts",
-      "types": "./dist/model/index.d.mts",
-      "default": "./dist/model/index.mjs"
+      "academorix-source": "./src/core/model/index.ts",
+      "types": "./dist/core/model/index.d.mts",
+      "default": "./dist/core/model/index.mjs"
     },
     "./react": {
-      "academorix-source": "./src/react/index.ts",
-      "types": "./dist/react/index.d.mts",
-      "default": "./dist/react/index.mjs"
+      "academorix-source": "./src/core/react/index.ts",
+      "types": "./dist/core/react/index.d.mts",
+      "default": "./dist/core/react/index.mjs"
     },
     "./native": {
-      "academorix-source": "./src/native/index.ts",
-      "types": "./dist/native/index.d.mts",
-      "default": "./dist/native/index.mjs"
+      "academorix-source": "./src/core/native/index.ts",
+      "types": "./dist/core/native/index.d.mts",
+      "default": "./dist/core/native/index.mjs"
     }
   },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src",
-    "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
+    "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },

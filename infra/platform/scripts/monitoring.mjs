@@ -98,8 +98,8 @@ export function validateMonitoring(cfg) {
     if (!(a.window > 0)) errors.push(`${id}: window must be above 0 seconds`);
     if (a.onCall !== p.onCall)
       errors.push(`${id}: onCall must name the on-call person alertPolicy.onCall names`);
-    if (!/^docs\/runbooks\/[a-z0-9-]+\.md$/.test(a.runbook ?? ""))
-      errors.push(`${id}: runbook must be a docs/runbooks/*.md file`);
+    if (!/^apps\/academorix\/docs\/src\/internal\/runbooks\/[a-z0-9-]+\.md$/.test(a.runbook ?? ""))
+      errors.push(`${id}: runbook must be a apps/academorix/docs/src/internal/runbooks/*.md file`);
     else if (!existsSync(new URL(a.runbook, REPO_ROOT)))
       errors.push(`${id}: runbook ${a.runbook} does not exist`);
   }

@@ -1,0 +1,46 @@
+# runway.yaml (version 2): the deploy description of the Oversight phone and tablet app, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: Academorix Oversight on the phone and the tablet (Expo, sample data first; REMAINING-TASKS 21.6).
+# Scope: apps/oversight/oversight-mobile.
+# Owner: oversight (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value. It has none today.
+# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+version: 2
+unit: oversight-mobile
+kind: external
+product: oversight
+owner:
+  lane: oversight
+
+paths:
+  own: [apps/oversight/oversight-mobile]
+  extra:
+    - pnpm-lock.yaml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
+
+ci:
+  stages: [typecheck, lint, test, format]
+
+environments:
+  demo:
+    trigger: manual, a person builds it on a simulator or device (npx expo run:ios or run:android in apps/oversight/oversight-mobile); no workflow, EAS profile or store release exists
+    target: local development builds on the Oversight sample world
+    region: none
+    data: none
+    approval: none
+
+legacy:
+  checks:
+    - pnpm --filter @academorix/oversight-mobile typecheck
+    - pnpm --filter @academorix/oversight-mobile lint
+    - pnpm --filter @academorix/oversight-mobile test
+    - pnpm --filter @academorix/oversight-mobile format:check
+  deploy:
+    by: manual
+    manual: npx expo run:ios or npx expo run:android in apps/oversight/oversight-mobile (local builds only)
+
+notes:
+  - On the existing none driver (kind external), like the desktop shell; the tool plans and checks this unit and runs nothing for it.
+  - No eas.json and no workflow builds or releases it yet; a store release would make it an expo-app unit with its own EAS profiles.
+  - The data is the Oversight sample world (@academorix/oversight-api/fixture); nothing is kept on the device between launches.

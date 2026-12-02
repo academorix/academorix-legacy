@@ -23,7 +23,7 @@
 #   - sign-up closed: ENABLE_ACCOUNT_SIGNUP=false (also Chatwoot's installation default);
 #   - two-step sign-in required for every agent (CTO ruling 1, 27 Nov): Chatwoot's MFA needs the three
 #     Active Record encryption keys (secret names only); Chatwoot cannot force it, so each agent turns it
-#     on at onboarding and the daily job logs how many have not (docs/runbooks/gcp-chatwoot.md section 3);
+#     on at onboarding and the daily job logs how many have not (apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md section 3);
 #   - Arabic and English: English is the default for pages before sign-in; Arabic per account and agent;
 #   - support.chat.provider stays `none` (ADR 0055): nothing here changes the platform setting.
 
@@ -85,7 +85,7 @@ locals {
 
     # Figentra Desk's own mail (agent notifications, password resets). Each product's inbox has its own
     # sender (Academorix Support's is set on its inbox). Needs figentra.com verified in the Resend account
-    # whose key is ops-resend-smtp-key (docs/runbooks/gcp-chatwoot.md section 7).
+    # whose key is ops-resend-smtp-key (apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md section 7).
     MAILER_SENDER_EMAIL       = "Figentra Desk <desk@figentra.com>"
     SMTP_DOMAIN               = "figentra.com"
     SMTP_ADDRESS              = "smtp.resend.com"
@@ -151,7 +151,7 @@ locals {
   # Retention (CTO ruling 6): the period is the root setting chatwoot_retention_days (730 today), from
   # privacy policy v1.0 section 11 "demo and contact requests: up to 24 months after our last contact";
   # section 3 lists support data as messages, call notes and attachments, and no clause names support
-  # conversations, so the owner and counsel confirm it (docs/runbooks/gcp-chatwoot.md section 5). The
+  # conversations, so the owner and counsel confirm it (apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md section 5). The
   # root's validation holds the ceiling. A conversation whose last activity is older than the setting is
   # deleted with its messages and attachments; a contact with no conversation left and no activity for as
   # long goes too. Destroying runs Chatwoot's own callbacks, so attachments are purged by Sidekiq.
@@ -170,7 +170,7 @@ locals {
            conversations_deleted: conversations, contacts_deleted: contacts }.to_json)
     # Access check (CTO ruling 1): sign-up stays closed and every agent and super admin has two-step
     # sign-in on. Chatwoot v4.19.1 cannot force two-step, so this daily line is the check
-    # (docs/runbooks/gcp-chatwoot.md section 3). Counts only, never a name or an email.
+    # (apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md section 3). Counts only, never a name or an email.
     begin
       people = User.where(id: AccountUser.select(:user_id)).or(User.where(type: "SuperAdmin"))
       puts({ job: "chatwoot-access-check",
@@ -199,7 +199,7 @@ module "web" {
   invoker_members       = []
   # Agents sign in from browsers with no Google identity, so a usable Chatwoot is public; Chatwoot's own
   # sign-in (two-step, sign-up closed) is then the gate. A CTO decision with no default (the root refuses
-  # to serve without it): docs/runbooks/gcp-chatwoot.md section 2.
+  # to serve without it): apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md section 2.
   public_invoker = var.public_access == true
 
   command = local.command

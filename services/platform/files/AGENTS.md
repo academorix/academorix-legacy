@@ -21,16 +21,16 @@
   safeguarding evidence; pickup photos), medical injury media, community posts (`api-posts.ts`),
   commerce dispute evidence and case attachments, finance receipts, documents and staff documents,
   tenancy entity documents and profile photos, activity attachments, player-card photos,
-  development goal photos (`coaching/development/goal-photos.ts`) and studio prop images
-  (`coaching/studio/props.ts`). A new owner does one or the other.
+  development goal photos (`academorix/development/goal-photos.ts`) and studio prop images
+  (`studio/studio/props.ts`). A new owner does one or the other.
 - The one public bucket is `brand-assets` (owner decision 2026-10-11 #2, row 15.31): only a `clean`
   `brand_logo` attached to its academy is copied there (`brand-assets.ts`, from `attachFiles` and the
   scan verdict). Never put any other purpose in it.
 - Owner services attach files by id (`attachFiles`) and grant readers; they never read bytes. The
   exceptions all go through `fileContent` (a clean file's bytes, only when the caller names the
-  file's uploader, never stored): `platform/ocr` for one extraction (ADR 0024), `money/commerce`
+  file's uploader, never stored): `platform/ocr` for one extraction (ADR 0024), `pay/commerce`
   forwarding dispute evidence to Stripe Files on submit (row 2.2), and the row 12.25 providers —
-  `coaching/development` (a consented photo → stylised avatar) and `coaching/studio` (a reference
+  `academorix/development` (a consented photo → stylised avatar) and `studio/studio` (a reference
   image of an object → prop model; `studio_prop_image` is never a person's photo).
 
 - Image variants (row 2.64, `derive.ts`): after a `clean` verdict, profile photos, academy logos,
@@ -68,7 +68,7 @@
   only). No link to the source or the copy is minted, logged or returned; a failed copy leaves no bytes and no row. The
   sources stay facilities' (purged after 30 days).
 - Match video (`match_video`, video analysis phase 5a, ADR 0041; `video-upload.ts`, `video-storage.ts`):
-  only `coaching/video-analysis` asks for the slot (internal `requestVideoUpload` /
+  only `vision/video-analysis` asks for the slot (internal `requestVideoUpload` /
   `completeVideoUpload`, as the coach); signed single-use part URLs into the private bucket through
   `LocalFakeVideoStorage`, or the real store: the private GCS bucket in Qatar (Doha, GCP me-central1)
   through `GcsResumableVideoStorage` (the Doha bucket item below, ADR 0073; the path to use). History
@@ -78,12 +78,12 @@
   ETags it lists; no SDK: `s3-multipart.ts` over `lib/sigv4.ts`). `videoStorage()` is async and picks by
   the global flag `video.storage.provider` (`fake` everywhere). **The S3 bucket stays closed:** every method except deletion (`remove`, `removeTenantObjects`: bucket and keys only, so closing the switch never traps video) refuses
   with `files_video_storage_not_configured` unless the global flag `video.privacy.assessmentSigned` is
-  on (an operator sets it only after the owner has signed `docs/policies/dpia-video-analysis.md`; off
+  on (an operator sets it only after the owner has signed `apps/academorix/docs/src/internal/policies/dpia-video-analysis.md`; off
   in every environment), the environment has its bucket (`VIDEO_BUCKET_BY_ENV_NAME` in
   `video-bucket.ts`, empty until infrastructure fills it, region fixed `me-central-1`) and both
   secrets exist (`VideoBucketAwsAccessKeyId` / `VideoBucketAwsSecretAccessKey`, read through
   `readAppSecret`). `s3` with the privacy flag off refuses; it never falls back to the fake. Never turn
-  any of these on from code, a test or a seed; the steps are `docs/runbooks/video-storage.md`. Part size
+  any of these on from code, a test or a seed; the steps are `apps/academorix/docs/src/internal/runbooks/video-storage.md`. Part size
   comes from the storage (`storage.partSizeFor(size)`, never `FAKE_PART_BYTES` at a call site) and so does
   the link lifetime (`createUpload` returns `ttlSeconds`; `expiresAt` follows it). The GPU worker's read is
   `storage.readUrls` (one presigned GET of the whole object for S3), tenant erasure sweeps
@@ -105,11 +105,11 @@
   and `removeFromVideoBucket` reach every store (fake, s3, gcs) whichever the flag picks. Pure tests
   (`gcs-video.test.ts`, plain vitest over `fake-gcs.ts`) never touch the network.
 - Highlight clips and reels (`highlight_clip`, `highlight_reel`, video.highlights): `storeGenerated` by
-  `coaching/video-analysis` only (MP4, 40 MB at most), owned by the reel. `downloadUrl` refuses them
+  `vision/video-analysis` only (MP4, 40 MB at most), owned by the reel. `downloadUrl` refuses them
   for everyone (sealed, like `match_video`); they are signed only through `ownedFileUrl` after
   video-analysis has checked the coach / family and the consent of everyone left visible. Removed with
   `removeOwnedFiles` on rejection, consent withdrawal and the season's end.
-- Trial clips (`trial_clip`, video.trialDay): `storeGenerated` by `coaching/video-analysis` only (MP4),
+- Trial clips (`trial_clip`, video.trialDay): `storeGenerated` by `vision/video-analysis` only (MP4),
   owned by a trial assessment; sealed like the highlight slots (signed only through `ownedFileUrl`).
   A trial session's raw video uses the `match_video` slot with a `vts_` owner (`requestVideoUpload`,
   `completeVideoUpload`, `purgeMatchVideo` accept a match or a trial session).
@@ -131,6 +131,97 @@
   `staffPhotosShown` with `forFamilies`), `libraryMediaShown` names it in `noticePending` (kept in
   `items` so Showcase's take-down sweep never reads the wait as a take-down) and
   `libraryMediaContent` refuses its bytes.
+- Staff photo notice holds (ACA-683 promotion #8c, ACA-2964 / ACA-2965; `notice-hold.ts` pure,
+  `notice-holds.ts`; platform flag `staffPhoto.hideUnacknowledgedPublished`, OFF everywhere until
+  the adversarial verify passes). `copyLibraryMedia` refuses
+  (`files_media_staff_photo_notice_pending`) a copy into any family-visible slot (every target not
+  in `STAFF_ONLY_USE_TARGETS`, today `community_media`) while the staff photo it carries (the item
+  or the original its copy chain starts at) waits for the notice acknowledgement, the chain is
+  unknown, or a link is held; an unreadable flag counts as on. Copies already made are HELD
+  (`notice_held_at`): every signing route treats a held file like a hidden one, the Showcase reads
+  treat it as waiting, but it is never deleted (no cleanup) and the 5-minute sweep
+  (`files-notice-hold-sweep`) releases it by itself after the acknowledgement or with the flag off.
+  Showcase holds its published outputs' community copies through `noticeHoldShowcaseOutputs` (the
+  output files themselves never). Audited `file.notice_held` / `file.notice_restored`, file ids
+  only. A sweep never changes a hold on an answer it didn't get (flag store or tenancy down).
+- Hold by source photo state (ACA-683 promotion #8d, d2; same flag, same sweep). Each copy records
+  the staff photo it carries per SOURCE PHOTO id (`staff_photo_source_id`, migration 16): at copy
+  time, and by the sweep for older copies (a copy whose chain already broke is matched by its
+  bytes in `staff_photo_hashes`), so a deleted link never loses it. The sweep holds a
+  family-visible copy while its source photo is not cleared for families (`sourceHoldReason`:
+  `notice_pending`, `not_current` = replaced / rejected / staff member left, `source_gone` =
+  withdrawn / removed, its file row gone) and restores it only when tenancy answers it cleared
+  again (an acknowledgement, a return within the leaver window); a gone photo's copies stay held.
+  `copyLibraryMedia` refuses on the same state. The hold audit carries the value-free `reason`.
+  `ownedFileUrls` answers notice-held files in `held` (ids only), so community's image check
+  waits on the hold instead of failing it as "not ready".
+- Staff photo content match (ACA-683 promotion #8d, d1; `staff-photo-hash.ts` pure,
+  `staff-photo-hashes.ts`; the same flag, OFF everywhere until the adversarial verify passes).
+  Every upload into a slot families or the public see (`hashCheckedUpload`: every image purpose
+  not in `UNCHECKED_UPLOAD_PURPOSES`, which lists the staff photo slot, staff / finance / support /
+  review files, Activity attachments, assistant attachments and the safety records) is hashed from
+  its stored bytes after `completeUpload` left `pending` (and on the reuse path from the bytes in
+  hand): SHA-256 of the DECODED pixels (sharp for JPEG / PNG / WebP / GIF first frame / AVIF /
+  TIFF, no orientation applied, ICC ignored, 8-bit sRGB + alpha; `heic-decode` for HEIC / HEIF;
+  SVG never; an undecodable image by its byte hash). A match with a staff photo that is not shown
+  and acknowledged (pending, waiting, withdrawn, replaced, rejected, purged, not attached, staff
+  member left, or an unknown state) is refused with `files_upload_matches_staff_photo`: the row,
+  its scan entry and its object go, audited `file.staff_photo_match_refused` (file ids only).
+  Staff photo hashes live in `staff_photo_hashes` (original + each derived width, recorded at
+  upload, copy and derive; they outlive the file so a withdrawn photo keeps matching, never the
+  person: see d5 below) and are
+  backfilled by `files-staff-photo-hash-backfill` (15 minutes) and on demand before each check.
+  Exact only: a crop, resize or lossy re-encode passes (perceptual hashing is a phase-2 item); no
+  face detection or recognition.
+- Adversarial verify fixes (ACA-683 #8d d3). The decoder is chosen by the bytes (`ftyp` brand),
+  never the declared type alone (a PNG declared as HEIC is still compared by its pixels). Every
+  decoded form of an upload is compared (`decodedImageForms`): the stored pixels, the pixels with
+  the EXIF orientation applied (a stripper that bakes the rotation in), and each further frame of
+  an animation (up to `MAX_FRAMES`); a staff photo original with an orientation tag also keeps its
+  oriented form (`staff_photo_hashes` variant `oriented`, byte hash ''). `copyLibraryMedia` into a
+  family-visible slot compares the bytes the copy would carry the same way
+  (`refuseStaffPhotoCopy`: `files_upload_matches_staff_photo`, audited with the library item's id
+  and the matched staff photo ids only), so a library item whose chain says nothing (uploaded
+  before it was a staff photo, or the same picture cleared on another staff record) can't carry a
+  staff photo that is not cleared.
+- Flag off = no processing (ACA-683 #8d d4, CTO ruling 0 + option (b)). Nothing about a staff
+  photo's bytes is read, decoded, hashed or stored unless `staffPhoto.hideUnacknowledgedPublished`
+  is ON (`hashRecordingAllowed`; unreadable counts as off for recording): the backfill cron reads
+  the flag first and per academy and returns before any read or write; `completeUpload`, the reuse
+  path, the cross-academy copy and derive's 256 / 1024 px widths (oriented rows included) go
+  through `noteStaffPhotoHash` / `staffPhotoUploadGate`, which read the flag before downloading or
+  decoding; `files.staff_photo_source_id` is written neither by `copyLibraryMedia` nor by the
+  notice sweep (`sourcesToRecord`) with the flag off. When it turns on, the backfill covers the
+  photos that exist then; one withdrawn or deleted while it was off can't be matched (ACA-2993
+  item 15). Files migrations 15 and 16 stay (an empty table and a null column are inert). Any new
+  path that hashes a staff photo or writes a source id reads the flag first.
+- Hashes follow the person (ACA-683 #8d d5; DPIA draft `dpia-staff-photo-hashes` section 3). A
+  staff photo hash can single out one person's photo, so it is personal data. Each row carries
+  the staff record it belongs to (`staff_id`, migration 17): linked by `attachFiles` (uploads are
+  hashed before the attach), by a width hashed after the attach, and by the backfill cron from
+  `files.owner_id`; linking is recording, so only with the flag on. `removeStaffPhotoHashes`
+  (`staff-photo-hash-removal.ts`, internal, tenant from AuthData, idempotent) is called by
+  tenancy's purge `finish()` after `removeOwnedFiles` succeeded: the 30-day leaver purge, a late
+  return (`clearIfDue`) and the account erasure; a failure keeps the photo row and is retried like
+  a failed file deletion. In order (`removeStaffPhotoHashRows`, pure in
+  `staff-photo-hash-retention.ts`): only rows whose file row is GONE (a live photo, e.g. one
+  uploaded during the purge, keeps its rows); the person's family-visible library copies are found
+  first (by `staff_photo_source_id` and by byte hash) and kept as they are: deleting held copies
+  waits for the owner and the DPO (ACA-2995), nothing new is written about them; each person's
+  removal is audited `file.staff_photo_hashes_removed` (target the staff record; counts only:
+  rows, photos, held copies kept, unheld copies; never a copy id, a hash or a name) before the
+  delete, under a key stable across retries; then the rows go. The backfill cron also deletes
+  rows with no staff id whose file is gone after `ORPHAN_HASH_DAYS` (1 day: uploads never
+  attached), audited `file.staff_photo_hash_orphans_removed` (counts only). Deletion runs with
+  the flag OFF too (deleting personal data needs no flag); withdrawal alone keeps the hashes (the
+  store's purpose). Deploy files before (or with) tenancy: tenancy's purge calls the endpoint.
+- The flag is PER ACADEMY (ACA-683 #8d d4b, CTO 1 Dec): every gated path (the backfill, upload,
+  copy, widths, oriented rows, `staff_photo_source_id`, the d1 to d3 refusals and the notice holds)
+  reads it for THAT academy through `config.academyCapabilityFlag` (`matchFlagOn(tenantId)`,
+  `noticeHideOn(tenantId)`; the crons once per academy). OFF at either level is OFF: a stored
+  global OFF is a kill switch no academy ON overrides, an academy's stored OFF beats a global ON;
+  an operator turns it on for a pilot academy first. Never `platformCapabilityFlag` for it (config
+  refuses a per-academy key there).
 
 ## PII
 
@@ -147,13 +238,15 @@
 | Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |
 | A coach's spoken note on a match (ACA-1430; a voice recording ≤ 5 min / ≤ 5 MB that may name a child) | `files` (`match_note`), private bucket | special-category risk | audio only (the voice-note types); owned by one video-analysis match for good; never downloadable by the generic route (its recorder included, who can poll its status); signed only through video-analysis (`ownedFileUrl`) for the team's coaches and the staff who may open the match, behind `video.matchNote`; deleted with the match or when the coach records again |
 | Media library take-downs (ACA-893) | `files` (`hidden_at`, `media_source_id`) + audit `file.taken_down` | internal | ids and times only; the reason a member typed lives in the audit log, never a file name; the objects are deleted after the retention window |
+| Staff photo notice holds (ACA-683 #8c, #8d d2) | `files` (`notice_held_at`, `staff_photo_source_id`) + audit `file.notice_held` / `file.notice_restored` | internal | ids and times only (the held file, the staff photo or output file it carries); never a name; nothing deleted |
+| Staff photo content hashes (ACA-683 #8d, d5) | `staff_photo_hashes` (RLS ENABLE + FORCE) + audits `file.staff_photo_match_refused`, `file.staff_photo_hashes_removed`, `file.staff_photo_hash_orphans_removed` | pii (derived from one staff member's photo; can single out that photo; no face template) | a file id, a width word, two SHA-256 hashes (decoded pixels, bytes) and the staff record id (`staff_id`, migration 17) per staff photo image; no name, person or user id, never the image; server only (files), never sent to a client or another service; kept after a withdrawn / replaced / rejected photo's file is deleted while the person is staff or inside the 30-day leaver window; deleted with the person at the leaver purge (day 30), a late return and the account erasure (`removeStaffPhotoHashes`), rows of uploads never attached 1 day after their file is gone, everything with the academy; recorded only with `staffPhoto.hideUnacknowledgedPublished` on, deleted whatever it says; audits carry file ids (refusal) or counts (removal), never a hash |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
 | Export files (20.14) | `files` (purpose `export`) + bucket | pii (a pay run's bank file: full IBANs) | made by a queued export as the member who asked; their download only (no permission bypass); removed with the object after one day by the hourly purge; not counted against the plan's storage |
 | Export expiry queue  | `export_expiry` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
 | Website pictures (photos the academy puts on its public site, which may show children) | `files` (purpose `site_image`, owner `site`), private bucket; EXIF-free widths 480 / 960 / 1600 only | special-category risk (children) | owned by marketing (`site_images`); served only through `GET /sites/image` (302 to a signed URL) and the sites Worker's same-origin `/~img/`; public only while every tagged athlete's photo answers and Consent Centre Photo are yes; on withdrawal the page stops drawing it at once (a copy cached by the Worker or a browser can show for up to 5 minutes), the file is deleted when the owners confirm; deleted 30 days after no document uses it |
 | Website downloads (a PDF the academy publishes, like a camp timetable) | `files` (purpose `site_download`, owner `site`), private bucket | public (a document the academy chose to publish) | PDF only, ≤ 10 MB, scan-gated; signed only through `GET /sites/download/:key` (302, a few minutes); deleted 30 days after no document uses it; the file name is the academy's own words |
 | Assistant attachments (an image or PDF a member attaches to one AI chat question; may show or name a child) | `files` (purpose `assistant_attachment`), private bucket; `export_expiry` entry | personal (may be special category; refused when it matches a care-service or special-category file) | the uploader only (`downloadUrl`); the AI engine gets a two-minute signed URL per model step through `assistantAttachmentUrls`, as the uploader, never stored, logged or audited; removed with its object a day after upload |
-| Object cleanup queue (C-12) | `object_cleanup` | internal | global by design: bucket, object key, tenant uuid, a reason word, attempts and an error class name; no name, uploader or content; the hourly `files-object-cleanup` sweep retries the deletion with backoff and audits `file.object_cleanup_stuck` once at the platform's `files.cleanup.stuckAttempts` (Ops setting, default 5; key and attempts only); runbook `docs/runbooks/file-cleanup.md`; deleted with the academy by tenant erasure after its objects are confirmed gone |
+| Object cleanup queue (C-12) | `object_cleanup` | internal | global by design: bucket, object key, tenant uuid, a reason word, attempts and an error class name; no name, uploader or content; the hourly `files-object-cleanup` sweep retries the deletion with backoff and audits `file.object_cleanup_stuck` once at the platform's `files.cleanup.stuckAttempts` (Ops setting, default 5; key and attempts only); runbook `apps/academorix/docs/src/internal/runbooks/file-cleanup.md`; deleted with the academy by tenant erasure after its objects are confirmed gone |
 
 - Assistant attachments (`assistant_attachment`, ACA-1513; `assistant-attachment.ts`): JPEG, PNG,
   WebP or PDF only (no HEIC: the model can't read it), the document slot's 10 MB, never reused from

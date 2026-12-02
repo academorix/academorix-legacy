@@ -84,7 +84,7 @@ the twelve before it wrote.
 - [x] 12. Bring the member inside the repository's structural gate
   - [x] 12.1 Add `packages/os/schema` to `STRUCT_SCOPE` in `tools/scripts/validate-repository.mjs` and extend the scope comment block that records why the list is staged, so `STRUCT_WILDCARD_REEXPORT`, `STRUCT_BARREL_DECLARATION`, `STRUCT_MULTIPLE_EXPORTS`, `STRUCT_FILENAME_MISMATCH` and the manifest-level `STRUCT_CJS_ENTRY`, `STRUCT_FOREIGN_IDENTITY`, `STRUCT_EXCLUDED_FRAMEWORK`, `STRUCT_UNIGNORED_BUILD_OUTPUT` and `STRUCT_FOREIGN_CONFIG` all report against this member _Requirements: 9.6_
   - [x] 12.2* Extend `tools/scripts/validate-repository.test.mjs` with a case pinning `packages/os/schema` in the structure-linter scope and a case asserting that a barrel declaring a symbol is reported for a path inside this member _Requirements: 9.6_
-  - [x] 12.3* Write `src/__tests__/adr-conformance.test.ts`, reading `apps/docs/src/adr/0037-define-family-and-di-boundary.md` and asserting that its Definition-verb row names `defineSchema` and that the same ADR names `@stackra/schema` as that verb's owning member — the test that fails until the ADR revision named in Notes lands _Requirements: 9.5_
+  - [x] 12.3* Write `src/__tests__/adr-conformance.test.ts`, reading `apps/academorix/docs/src/adr/0037-define-family-and-di-boundary.md` and asserting that its Definition-verb row names `defineSchema` and that the same ADR names `@stackra/schema` as that verb's owning member — the test that fails until the ADR revision named in Notes lands _Requirements: 9.5_
 
 - [x] 13. Resolve every diagnostic `pnpm verify` reports against `@stackra/schema`, so its `format:check`, `lint`, `typecheck`, `test` and `build` tasks all pass from the repository root and `pnpm validate` is clean for the member _Requirements: 9.6_
 
@@ -169,7 +169,7 @@ revision is a real prerequisite:
 
 - **What is needed:** `defineSchema`, Definition-verb family, owning member `@stackra/schema`,
   added to ADR-0037's Decision 1 table — as a revision to that ADR or as a new ADR superseding
-  the table, whichever the supersession rule in `apps/docs/src/adr/README.md` requires.
+  the table, whichever the supersession rule in `apps/academorix/docs/src/adr/README.md` requires.
 - **Owners:** `docs-governance` (the record) and `architecture-guardian` (the family
   classification). Neither is this plan.
 - **Why no task writes it:** authoring an ADR is documentation, which the `spec-tasks` contract

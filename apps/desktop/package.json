@@ -6,10 +6,10 @@
   "description": "Academorix desktop app: the Electron shell around the console build (replaces the Tauri shell after cutover).",
   "main": "dist/main.js",
   "scripts": {
-    "build": "node ../console/node_modules/typescript/bin/tsc -p tsconfig.build.json && node scripts/write-app-env.mjs",
+    "build": "node ../academorix/console/node_modules/typescript/bin/tsc -p tsconfig.build.json && node scripts/write-app-env.mjs",
     "assemble": "node scripts/assemble-renderer.mjs",
     "package": "electron-builder --config electron-builder.yml --publish never",
-    "typecheck": "node ../console/node_modules/typescript/bin/tsc --noEmit -p tsconfig.json",
+    "typecheck": "node ../academorix/console/node_modules/typescript/bin/tsc --noEmit -p tsconfig.json",
     "test": "node scripts/run-tests.mjs",
     "bridge:gen": "node scripts/gen-bridge.mjs",
     "bridge:check": "node scripts/gen-bridge.mjs --check",

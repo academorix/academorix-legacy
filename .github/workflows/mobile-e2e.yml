@@ -1,4 +1,4 @@
-# mobile-e2e: GitHub fallback for apps/mobile/.eas/workflows/e2e.yml (spec 050 tasks 11.3, 19.1).
+# mobile-e2e: GitHub fallback for apps/academorix/mobile/.eas/workflows/e2e.yml (spec 050 tasks 11.3, 19.1).
 # Use it when the EAS `maestro` job or EAS concurrency is unavailable. Builds a Release iOS
 # simulator app against staging, boots an iPhone 17 and an iPad Pro 13", runs the Maestro
 # journeys on both (en, then ar for the full suite), compares screenshots when baselines exist,
@@ -13,20 +13,20 @@
 #   Fallback while the vault is not wired: repository / environment secrets of the same names. A
 #   vault value always wins; the fallback only fills a name the vault left empty.
 # A green run here does not open production.yml's gate (that reads EAS runs); for a local release
-# build the runbook (docs/runbooks/mobile-release.md §4 step 2) accepts a green run of this workflow.
+# build the runbook (apps/academorix/docs/src/internal/runbooks/mobile-release.md §4 step 2) accepts a green run of this workflow.
 #
 # Suite `account-deletion` (ACA-278, CTO decision 26 Nov; runbook §4c): on the iPhone only, signs a
 # throwaway family account up on staging, deletes it in the app and checks sign-in is refused
-# (apps/mobile/.maestro/release/account-deletion-staging.yaml). It replaces the device test of
+# (apps/academorix/mobile/__tests__/maestro/release/account-deletion-staging.yaml). It replaces the device test of
 # account deletion before an App Store submit.
 #
 # Suite `device-qa` (ACA-75, CTO decision 26 Nov; runbook §4d): the automated simulator and
 # emulator pass that replaces the device-QA gate. iPhone: the persona journeys (en), then per
 # persona every tab through XCUITest performAccessibilityAudit at the default and the largest text
 # size with a screenshot diff, the Arabic restart check and simulated Face ID re-auth after 30 s
-# (apps/mobile/scripts/device-qa-ios.sh). Android emulator (job `device-qa-android`): the same
+# (apps/academorix/mobile/scripts/device-qa-ios.sh). Android emulator (job `device-qa-android`): the same
 # personas through Google's Accessibility Test Framework at font scale 1.0 and 2.0, and the Arabic
-# restart check (apps/mobile/scripts/device-qa-android.sh). XcodeGen is pinned below.
+# restart check (apps/academorix/mobile/scripts/device-qa-android.sh). XcodeGen is pinned below.
 #
 # External dependencies of this run (a slow or changed one fails or flakes it, which is not a bug in
 # the app): the STAGING API the app signs in to at test time (EXPO_PUBLIC_APP_ENV: staging), the
@@ -67,7 +67,7 @@ jobs:
       APP_ID: app.academorix.mobile
       OUT: ${{ github.workspace }}/e2e-out
       SUITE: ${{ inputs.suite }}
-      # The API the staging build talks to (apps/mobile/README.md); the account-deletion suite's
+      # The API the staging build talks to (apps/academorix/mobile/README.md); the account-deletion suite's
       # scripts call it directly to sign the throwaway account up.
       STAGING_API_URL: https://staging.api.academorix.com
       # ACA-75: the XcodeGen release that generates the device QA UI test project (pinned, never latest).
@@ -123,10 +123,10 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
 
       - name: Prebuild iOS
-        working-directory: apps/mobile
+        working-directory: apps/academorix/mobile
         run: npx expo prebuild --platform ios --no-install && (cd ios && pod install)
       - name: Release simulator build
-        working-directory: apps/mobile/ios
+        working-directory: apps/academorix/mobile/ios
         run: |
           # Without pipefail a failed xcodebuild reports tail's status (success) and the failure only
           # shows up two steps later as a missing APP_PATH (H24).
@@ -181,7 +181,7 @@ jobs:
                 -e EMAIL_LINA="$EMAIL_LINA" -e EMAIL_ZAIN="$EMAIL_ZAIN" -e EMAIL_HESSA="${EMAIL_HESSA:-}" \
                 -e EMAIL_REEM="${EMAIL_REEM:-}" \
                 --format junit --output "$dir/report.xml" --test-output-dir "$dir" \
-                apps/mobile/.maestro/journeys || status=1
+                apps/academorix/mobile/__tests__/maestro/journeys || status=1
             done
           done
           exit $status
@@ -198,11 +198,11 @@ jobs:
             -e API_URL="$STAGING_API_URL" -e STAFF_EMAIL="$EMAIL_HESSA" -e DEMO_PASSWORD="$DEMO_PASSWORD" \
             -e E2E_INBOX_DOMAIN="$E2E_INBOX_DOMAIN" -e E2E_INBOX_API_KEY="$E2E_INBOX_API_KEY" \
             --format junit --output "$dir/report.xml" --test-output-dir "$dir" \
-            apps/mobile/.maestro/release/account-deletion-staging.yaml
+            apps/academorix/mobile/__tests__/maestro/release/account-deletion-staging.yaml
 
       # ACA-75: per persona every tab through XCUITest performAccessibilityAudit (default and largest
       # text size) with a screenshot diff, the Arabic restart check and simulated Face ID re-auth.
-      # The UI test project is generated from apps/mobile/device-qa/ios/project.yml and built against
+      # The UI test project is generated from apps/academorix/mobile/scripts/device-qa/ios/project.yml and built against
       # the booted iPhone; it drives the installed Release app by bundle id. A missing baseline fails
       # the diff: a person reviews the run's shots and commits them (runbook §4d).
       - name: Device QA (iOS)
@@ -212,12 +212,12 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
-          (cd apps/mobile/device-qa/ios && "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate --spec project.yml)
-          xcodebuild build-for-testing -project apps/mobile/device-qa/ios/DeviceQA.xcodeproj \
+          (cd apps/academorix/mobile/scripts/device-qa/ios && "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate --spec project.yml)
+          xcodebuild build-for-testing -project apps/academorix/mobile/scripts/device-qa/ios/DeviceQA.xcodeproj \
             -scheme DeviceQA -destination "id=$IPHONE_UDID" -derivedDataPath "$RUNNER_TEMP/device-qa-dd" | tail -n 50
           xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLanguages -array en
           xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLocale -string en_US
-          bash apps/mobile/scripts/device-qa-ios.sh --device "$IPHONE_UDID" \
+          bash apps/academorix/mobile/scripts/device-qa-ios.sh --device "$IPHONE_UDID" \
             --out "$OUT/device-qa-ios" --derived-data "$RUNNER_TEMP/device-qa-dd"
 
       # Spec 050 Requirement 15.3 (row 4.33): push routing with simulated pushes. Sara signs in once
@@ -236,12 +236,12 @@ jobs:
             maestro --device "$IPHONE_UDID" test \
               -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" \
               --format junit --output "$dir/$1.xml" --test-output-dir "$dir/$1" \
-              "apps/mobile/.maestro/journeys/$1.yaml" || status=1
+              "apps/academorix/mobile/__tests__/maestro/journeys/$1.yaml" || status=1
           }
           push_flow push-sign-in
           for pair in push-tap:schedule-changed push-tap-offsite:offsite-link; do
             xcrun simctl terminate "$IPHONE_UDID" app.academorix.mobile || true
-            xcrun simctl push "$IPHONE_UDID" app.academorix.mobile "apps/mobile/.maestro/push/${pair#*:}.apns"
+            xcrun simctl push "$IPHONE_UDID" app.academorix.mobile "apps/academorix/mobile/__tests__/maestro/push/${pair#*:}.apns"
             push_flow "${pair%%:*}"
           done
           exit $status
@@ -258,18 +258,18 @@ jobs:
           maestro --device "$IPHONE_UDID" test \
             -e DEMO_PASSWORD="$DEMO_PASSWORD" -e EMAIL_SARA="$EMAIL_SARA" -e EMAIL_LINA="$EMAIL_LINA" \
             --format junit --output "$OUT/timing/report.xml" --test-output-dir "$OUT/timing" \
-            apps/mobile/.maestro/timing || true
-          node apps/mobile/scripts/first-content-timing.mjs "$OUT/timing"
+            apps/academorix/mobile/__tests__/maestro/timing || true
+          node apps/academorix/mobile/scripts/first-content-timing.mjs "$OUT/timing"
 
       # Spec 050 task 9.1 (ACA-364): each journeys run ($OUT/<locale>/<udid>) is compared with the
       # reviewed baselines of its device class (iPhone = phone-s, iPad = tablet-l), locale and the
       # light theme. A device × locale with no baselines yet is noted and skipped; a person records
-      # them on a Mac (apps/mobile/.maestro/journeys/README.md § CI). Diffs land in $OUT/diffs.
+      # them on a Mac (apps/academorix/mobile/__tests__/maestro/journeys/README.md § CI). Diffs land in $OUT/diffs.
       - name: Compare screenshots
         if: always() && (env.SUITE == 'smoke' || env.SUITE == 'full')
         run: |
           locales=$([ "$SUITE" = "full" ] && echo "en ar" || echo "en")
-          node apps/mobile/scripts/compare-screenshot-runs.mjs --out "$OUT" --locales "$locales" \
+          node apps/academorix/mobile/scripts/compare-screenshot-runs.mjs --out "$OUT" --locales "$locales" \
             --phone "$IPHONE_UDID" --tablet "$IPAD_UDID"
 
       - name: Upload reports, screenshots and diffs
@@ -336,10 +336,10 @@ jobs:
           java-version: "17"
 
       - name: Prebuild Android (with the device QA test)
-        working-directory: apps/mobile
+        working-directory: apps/academorix/mobile
         run: npx expo prebuild --platform android --no-install
       - name: Release build and the audit test APK
-        working-directory: apps/mobile/android
+        working-directory: apps/academorix/mobile/android
         run: ./gradlew :app:assembleRelease :app:assembleReleaseAndroidTest -PreactNativeArchitectures=x86_64 --no-daemon
 
       - name: Install Maestro
@@ -365,7 +365,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash apps/mobile/scripts/device-qa-android.sh --serial emulator-5554 --out "$OUT/device-qa-android" --apk apps/mobile/android/app/build/outputs/apk/release/app-release.apk --test-apk apps/mobile/android/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+          script: bash apps/academorix/mobile/scripts/device-qa-android.sh --serial emulator-5554 --out "$OUT/device-qa-android" --apk apps/academorix/mobile/android/app/build/outputs/apk/release/app-release.apk --test-apk apps/academorix/mobile/android/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
 
       - name: Upload reports, screenshots and findings
         if: always()

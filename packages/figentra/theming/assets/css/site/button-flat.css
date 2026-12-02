@@ -1,0 +1,34 @@
+/* site/button-flat.css: the public site's flat buttons: the flat secondary (ghost), the same on a coloured band (the band pair) and the quiet button (link words, no ground); the one main action is the site's key. HAND-WRITTEN.
+   A part of the academy sites' kit (apps/sites/sites: root class .ax, the st- prefix) kept in the library.
+   apps/sites/sites/src/styles/v3/20-kit.css imports it with `@import "@academorix/theming/site/button-flat.css";` at the
+   place it holds in the cascade; apps/sites/sites/scripts/build-css.mjs puts the rules there, so the
+   site's sheet is the same as before the move. Tokens only (the theme's and the site's --st-*).
+   Gated by test/site-css.test.ts. */
+.ax .st-btn-ghost {
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+}
+/* the flat secondary on a coloured ground (brand or second colour band, ink band, photo hero, call to
+   action band): the band's own words and one fine edge all round in the same colour, never a 2 px ring */
+.ax
+  :is(
+    .st-hero-brand,
+    .st-hero-photo,
+    .st-sec-brand,
+    .st-sec-second,
+    .st-sec-ink,
+    .st-onbrand,
+    .st-onsecond
+  )
+  .st-btn-ghost {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 55%, transparent);
+}
+.ax .st-btn-quiet {
+  background: transparent;
+  color: var(--link);
+  box-shadow: none;
+  padding-inline: 4px;
+}

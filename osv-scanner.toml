@@ -10,7 +10,7 @@
 # lockfile on development b5aeaeed33 and cannot be fixed from the build box (no network installs). Each lapses on
 # 2027-02-27 (day 89): fix it by a bump before then, or recheck its parent and renew it here with a new date.
 
-# apps/console/src-tauri/Cargo.lock: the Tauri desktop shell (desktop moved to Electron, CTO 27 Nov 2026).
+# apps/academorix/console/src-tauri/Cargo.lock: the Tauri desktop shell (desktop moved to Electron, CTO 27 Nov 2026).
 # A bump needs `cargo update` with network and a desktop build; none of these runs in a release yet.
 
 [[IgnoredVulns]]
@@ -93,7 +93,7 @@ id = "RUSTSEC-2026-0372"
 ignoreUntil = 2027-02-27
 reason = "zvariant_derive 4.2.0 and 5.15.1 (unmaintained) via zbus, Tauri's Linux D-Bus layer; no maintained successor in Tauri yet"
 
-# pnpm-lock.yaml and tools/box/eas-cli/package-lock.json: transitive dev and build tooling. The fix is a pnpm
+# pnpm-lock.yaml and packages/academorix/cli/src/core/scripts/box/eas-cli/package-lock.json: transitive dev and build tooling. The fix is a pnpm
 # override (pnpm-workspace.yaml) or an eas-cli lock refresh, which needs an online install and a full verify.
 
 [[IgnoredVulns]]
@@ -121,7 +121,7 @@ id = "GHSA-w5hq-g745-h8pq"
 ignoreUntil = 2027-02-27
 reason = "uuid 7.0.3 / 8.3.2 via eas-cli (box build tool only, never shipped); fixed in 11.1.1, a major bump its parents must accept"
 
-# workers/video-analysis/requirements-ml.txt: the local pipeline venv, never installed in CI or production.
+# workers/vision/video-analysis/requirements-ml.txt: the local pipeline venv, never installed in CI or production.
 
 [[IgnoredVulns]]
 id = "PYSEC-2026-1845"

@@ -3,8 +3,8 @@
  * surface — console and landing (HeroUI v3 CSS variables) and mobile (Uniwind + HeroUI Native).
  *
  *   semantic.ts ──► computeTheme() baseline (tenant themes and presets layer on top)
- *              ├──► css/theme.css   (web: :root/.light + .dark blocks)   ← scripts/build.ts
- *              └──► css/native.css  (Uniwind: @variant light / dark)      ← scripts/build.ts
+ *              ├──► assets/css/theme.css   (web: :root/.light + .dark blocks)   ← scripts/build.ts
+ *              └──► assets/css/native.css  (Uniwind: @variant light / dark)      ← scripts/build.ts
  *
  * The drift test (test/semantic.drift.test.ts) fails when either CSS file is stale. Colours are
  * oklch, derived from the brand primitives below (themselves the brand kit's hex values:
@@ -12,12 +12,12 @@
  * primitives to @academorix/brand/tokens.css.
  *
  * Fields carry a real edge colour in both modes (`field-border`, `-hover`, `-focus`, 3:1 against
- * the page and the fill). Every theme draws it 1 px wide (C4). In css/theme.css and css/native.css
+ * the page and the fill). Every theme draws it 1 px wide (C4). In assets/css/theme.css and assets/css/native.css
  * (the landing, the academy sites, the app) the fill is also visibly distinct from both the page
- * (`background`) and a card (`surface`), ΔL ≥ 0.06. css/roles.css (console and Ops only) sets the
+ * (`background`) and a card (`surface`), ΔL ≥ 0.06. assets/css/roles.css (console and Ops only) sets the
  * fill to `var(--surface)` (FIELD_LOOK), so there the edge does the work and an academy's field
  * follows its own surface. Radius roles live below (RADIUS_ROLES): see
- * docs/plans/radius-and-field-unification.md.
+ * cbc6fc6270:docs/plans/radius-and-field-unification.md.
  */
 
 import { contrastRatio, formatOklch, mixOklab, toOklch } from "./color";
@@ -42,14 +42,14 @@ const P = BRAND_PRIMITIVES;
 export const TRANSPARENT = "oklch(0 0 0 / 0)";
 
 /**
- * Base radius: controls 8 px, fields 12 px (HeroUI's field = radius × 1.5). Feeds css/theme.css and
- * css/native.css only (the landing and the app keep these in release 1); the console and Ops get
- * RADIUS_ROLES from css/roles.css instead.
+ * Base radius: controls 8 px, fields 12 px (HeroUI's field = radius × 1.5). Feeds assets/css/theme.css and
+ * assets/css/native.css only (the landing and the app keep these in release 1); the console and Ops get
+ * RADIUS_ROLES from assets/css/roles.css instead.
  */
 export const BASE_RADIUS = { radius: "0.5rem", fieldRadius: "0.75rem" } as const;
 
 /**
- * The four corner roles of the console and Ops (css/roles.css). A mark is 2 px, a control 4 px,
+ * The four corner roles of the console and Ops (assets/css/roles.css). A mark is 2 px, a control 4 px,
  * a surface 6 px, a pill full. `control` is HeroUI's `--radius`; `--field-radius` follows it.
  */
 export const RADIUS_ROLES = {
@@ -63,9 +63,9 @@ export const RADIUS_ROLES = {
 export const AVATAR_RADIUS = "27%";
 
 /**
- * The one field look of css/roles.css, both modes: a 1 px edge, and the fill is the card's own
+ * The one field look of assets/css/roles.css, both modes: a 1 px edge, and the fill is the card's own
  * colour (`--surface`: white in light, the dark surface in dark; an academy's tinted surface in
- * its own look). The run time never writes `field-background` (src/web/vars.ts), so this wins;
+ * its own look). The run time never writes `field-background` (src/core/web/vars.ts), so this wins;
  * the edge colours are still written by the run time.
  */
 export const FIELD_LOOK = {
@@ -128,7 +128,7 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     "warning-soft-hover": "oklch(0.92 0.053 65)",
     "warning-soft-foreground": "oklch(0.43 0.119 65)",
     // Amber as text, an icon or a count's digits on Paper: warning itself is 3.4:1 there, so light
-    // takes the deep amber (the soft foreground). R1-22; docs/standards/theming.md section 4.
+    // takes the deep amber (the soft foreground). R1-22; apps/academorix/docs/src/internal/standards/theming.md section 4.
     "warning-text": "oklch(0.43 0.119 65)",
     danger: "oklch(0.53 0.2 25)",
     "danger-foreground": P.white,
@@ -203,7 +203,7 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
 };
 
 /**
- * Surface and overlay shadows that are drawn as a 1 px ring, in dark (css/theme.css only). They
+ * Surface and overlay shadows that are drawn as a 1 px ring, in dark (assets/css/theme.css only). They
  * follow the lifted ladder through `--separator` and `--border`, so an academy's tint follows too.
  * Light keeps the brand file's shadows (unchanged).
  */
@@ -213,8 +213,8 @@ export const DARK_SHADOWS = {
 } as const;
 
 /**
- * The glass of the floating tier (docs/standards/ui.md 5e "Glass, on the floating tier only"): one recipe per
- * mode, drawn only by the `glass` utility (css/roles.css; css/native.css for Uniwind). `ground` is mixed with
+ * The glass of the floating tier (apps/academorix/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only"): one recipe per
+ * mode, drawn only by the `glass` utility (assets/css/roles.css; assets/css/native.css for Uniwind). `ground` is mixed with
  * transparent at `mix` percent under a `blur` and a `saturate`; `hi` is the percent of Chalk in the 1 px inner
  * highlight; `edge` is the hairline. Light reads the live ground and separator, so an academy's colours carry
  * through; dark is Night by name, so a bar over a Night section is one surface with it.
@@ -270,7 +270,7 @@ export const GLASS: Record<ColorMode, GlassRecipe> = {
   },
 };
 
-/** The glass variables both theme files carry in both modes (docs/standards/theming.md section 4). */
+/** The glass variables both theme files carry in both modes (apps/academorix/docs/src/internal/standards/theming.md section 4). */
 export const GLASS_VARIABLE_NAMES = [
   "glass-ground",
   "glass-mix",
@@ -283,7 +283,7 @@ export const GLASS_VARIABLE_NAMES = [
   "glass-link",
 ] as const;
 
-/** Non-colour variables every web/native theme block also carries (one even 1 px edge, C4: css/theme.css, css/native.css). */
+/** Non-colour variables every web/native theme block also carries (one even 1 px edge, C4: assets/css/theme.css, assets/css/native.css). */
 export const FIELD_CHROME = {
   "field-border-width": "1px",
   "field-shadow": "0 0 0 0 transparent inset",
@@ -294,7 +294,7 @@ export const FIELD_CHROME = {
  * `surface`, so an academy's colours carry through: hover is the foreground over the card, selected
  * the accent over it (Volt is nearly as light as white, so its chroma carries the selection).
  * Percentages of the mixed-in colour, in oklab. Web writes the `color-mix`; mobile gets the written
- * result for the baseline (css/native.css). `surface-row-hover` is ours: `--surface-hover` is HeroUI's
+ * result for the baseline (assets/css/native.css). `surface-row-hover` is ours: `--surface-hover` is HeroUI's
  * own (8 percent) and stays HeroUI's. Gated in test/status-contrast.test.ts.
  */
 export const ROW_STATES = {
@@ -348,7 +348,7 @@ const SETTINGS_AMBER_LIGHT = "oklch(0.64 0.15 82)";
 /**
  * Colours of ours that are not part of a Theme Output, so an academy's colours never move them:
  * the product mark (the Academorix brand, never the academy's), the settings page accents and the
- * certificate print colours. Same names on web (css/theme.css) and mobile (css/native.css). The
+ * certificate print colours. Same names on web (assets/css/theme.css) and mobile (assets/css/native.css). The
  * print colours are a document's, the same in light and dark (spec 051 D15).
  */
 export const ROLE_COLOURS: Record<ColorMode, Record<string, string>> = {
@@ -394,9 +394,9 @@ export const EXTRA_COLOUR_NAMES = [
 
 /**
  * The three densities (spec 051 D14), one token set read through `<html data-density>`: comfortable
- * is the default (`:root`), compact and dense override it. Not colours, so web only (css/roles.css).
- * Mirrors DENSITY_TOKENS in apps/console/src/components/platform/density-tokens.ts
- * (apps/console/scripts/density-tokens.test.mjs keeps them in step).
+ * is the default (`:root`), compact and dense override it. Not colours, so web only (assets/css/roles.css).
+ * Mirrors DENSITY_TOKENS in apps/academorix/console/src/components/platform/density-tokens.ts
+ * (apps/academorix/console/scripts/__tests__/density-tokens.test.mjs keeps them in step).
  */
 export const DENSITY_LEVELS = {
   comfortable: {
@@ -432,7 +432,7 @@ export const DENSITY_LEVELS = {
 } as const;
 
 /**
- * The console's and Ops's font stacks (css/roles.css). The values are the brand's
+ * The console's and Ops's font stacks (assets/css/roles.css). The values are the brand's
  * (`ACADEMORIX_CONSOLE_FONT_STACKS` in @academorix/brand/theme-definitions), passed in by the build:
  * this package names no typeface. `base` is the `:root` rule, `arabic` the `:root:lang(ar)` one,
  * `scripts` one `:root:lang(<code>)` rule per other script of LANGUAGES-15.md, written after the

@@ -1,0 +1,2689 @@
+/* Styles of the "platform" area that Tailwind utilities and src/styles/land.css do not cover (keyframes, a
+   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+@layer components {
+  /* ── the /product overview (LandProductOverview) ─────────────────────────────────────────────── */
+  /* the content column's edge (no guide lines and no rule over a band: PAGE-TYPES 17 and 20) */
+  .pf-sec {
+    --pf-edge: max(var(--ld-gutter), calc((100% - var(--ld-wrap)) / 2));
+  }
+  /* label over a title: the lime slash, then the words */
+  .pf-label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 500 14px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .pf-label b {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .pf-label::before {
+    content: "";
+    width: 6px;
+    height: 16px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+  }
+  [lang="ar"] .pf-label {
+    font-family: var(--font-arabic);
+  }
+  /* head of a band: label and title, the lede on the far side, lined up at the foot */
+  .pf-split {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 24px 96px;
+    align-items: end;
+    margin-block-end: var(--ld-head-gap);
+  }
+  .pf-lead {
+    margin: 0;
+    max-width: 52ch;
+    font: 400 var(--ld-lead-size) / 1.55 var(--font-sans);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  [lang="ar"] .pf-lead {
+    font-family: var(--font-arabic);
+    line-height: 1.75;
+  }
+
+  /* three statements */
+  .pf-says {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-says > li {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block-start: 24px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .pf-says b {
+    font: italic 800 40px/0.95 var(--font-display);
+    text-transform: uppercase;
+  }
+  .pf-says span {
+    max-width: 34ch;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  [lang="ar"] .pf-says b {
+    font-style: normal;
+    font-family: var(--font-arabic-display);
+    text-transform: none;
+  }
+
+  /* capability cards: three across, each a link */
+  .pf-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-card {
+    gap: 10px;
+    padding: 22px 22px 20px;
+  }
+  .pf-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+  .pf-picto {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius);
+  }
+  .pf-picto svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pf-t {
+    margin: 0;
+    font: 600 17px/1.3 var(--font-sans);
+  }
+  .pf-p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .pf-more {
+    margin-block-start: auto;
+    min-height: 28px;
+    font-size: 14px;
+  }
+  [lang="ar"] :is(.pf-t, .pf-p) {
+    font-family: var(--font-arabic);
+  }
+
+  /* rows of short points */
+  .pf-checks {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 24px;
+    padding-block: 28px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .pf-checks > h3 {
+    margin: 0;
+    font: 600 20px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .pf-checks ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-checks li {
+    display: flex;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .pf-checks li svg {
+    width: 18px;
+    height: 18px;
+    margin-block-start: 2px;
+    color: var(--mark);
+    flex: none;
+  }
+  [lang="ar"] :is(.pf-checks > h3, .pf-checks li) {
+    font-family: var(--font-arabic);
+  }
+
+  @media (max-width: 1099px) {
+    .pf-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pf-checks ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 899px) {
+    .pf-split {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+  }
+  @media (max-width: 767px) {
+    .pf-sec {
+      background-image: none;
+    }
+    .pf-says,
+    .pf-grid,
+    .pf-checks,
+    .pf-checks ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-says {
+      gap: 24px;
+    }
+    .pf-says b {
+      font-size: 32px;
+    }
+    .pf-lead {
+      font-size: 18px;
+    }
+    .pf-checks {
+      gap: 16px;
+    }
+  }
+
+  /* ── the overview's own hero: words, then a tile per capability ─────────────────────────────── */
+  .pf-hero {
+    padding-block: 80px 56px;
+    overflow: hidden;
+  }
+  .pf-hero::before {
+    display: none;
+  }
+  .pf-hero-bars {
+    inset-block-start: 88px;
+    inset-inline-end: 136px;
+  }
+  .pf-hero-head {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 24px 64px;
+    align-items: end;
+    margin-block-end: 48px;
+  }
+  .pf-em {
+    font-style: inherit;
+    color: var(--mark);
+  }
+  .pf-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    min-height: 158px;
+    min-width: 0;
+    padding: 16px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: var(--surface-shadow);
+    text-decoration: none;
+  }
+  .pf-tile.soon {
+    background: color-mix(in oklch, var(--surface) 60%, var(--background));
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 14%, transparent);
+  }
+  .pf-th {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+  }
+  .pf-picto.sm {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    flex: none;
+  }
+  .pf-picto.sm svg {
+    width: 18px;
+    height: 18px;
+  }
+  .pf-tt {
+    flex: 1;
+    min-width: 0;
+    font: 600 15px/1.25 var(--font-sans);
+  }
+  .pf-tm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .pf-tm > .ld-st,
+  .pf-one {
+    align-self: flex-start;
+  }
+  .pf-one {
+    display: none;
+  }
+  .pf-r {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--surface-secondary);
+    font-size: 13px;
+  }
+  .pf-r b {
+    font-weight: 600;
+  }
+  .pf-cap {
+    font: 400 12.5px/1.35 var(--font-sans);
+    color: var(--muted);
+  }
+  .pf-time {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-big {
+    font: 700 22px/1.1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-big small {
+    font: 500 13px/1.2 var(--font-sans);
+    color: var(--muted);
+  }
+  .pf-bar {
+    display: block;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--surface-tertiary);
+    overflow: hidden;
+  }
+  .pf-bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--mark);
+  }
+  .pf-flow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pf-flow > span > span {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--surface-secondary);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .pf-flow > span > span.on {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .pf-flow b {
+    font: 700 16px/1 var(--font-sans);
+    color: var(--foreground);
+  }
+  .pf-flow > span > i {
+    width: 8px;
+    height: 2px;
+    background: var(--border);
+    flex: none;
+  }
+  .pf-spark {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 44px;
+  }
+  .pf-spark > i {
+    flex: 1;
+    border-start-start-radius: 4px;
+    border-start-end-radius: 4px;
+    background: color-mix(in oklch, var(--mark) 35%, var(--surface-tertiary));
+  }
+  .pf-spark > i:last-child {
+    background: var(--mark);
+  }
+  .pf-shop {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pf-shop > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font: 600 12px/1.25 var(--font-sans);
+  }
+  .pf-shop i {
+    display: block;
+    height: 44px;
+    margin-block-end: 4px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+  }
+  .pf-shop small {
+    font: 500 12px/1.2 var(--font-sans);
+    color: var(--muted);
+  }
+  .pf-code {
+    display: flex;
+    gap: 6px;
+  }
+  .pf-code > i {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 42px;
+    border-radius: 9px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 700 22px/1 var(--font-sans);
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-face {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    flex: none;
+  }
+  .pf-face .ld-photo {
+    width: 32px;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  .pf-vm {
+    position: absolute;
+    inset-block-end: -2px;
+    inset-inline-end: -2px;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .pf-vm svg {
+    width: 10px;
+    height: 10px;
+  }
+  .pf-level {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-secondary);
+  }
+  .pf-level > b {
+    font: italic 900 22px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .pf-board {
+    position: relative;
+    display: block;
+    height: 64px;
+    border-radius: 10px;
+    background: color-mix(in oklch, var(--mark) 12%, var(--surface-secondary));
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .pf-board > i {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--mark);
+  }
+  .pf-board > i.o {
+    background: var(--foreground);
+  }
+  .pf-board > u {
+    position: absolute;
+    inset-inline: 12%;
+    inset-block-start: 50%;
+    border-block-start: 2px dashed var(--mark);
+    opacity: 0.6;
+  }
+  .pf-bub {
+    align-self: flex-start;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border-end-start-radius: 3px;
+    background: var(--surface-secondary);
+    font-size: 13px;
+  }
+  .pf-site {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--surface-secondary);
+  }
+  .pf-site > i {
+    display: block;
+    width: 60%;
+    height: 10px;
+    border-radius: 4px;
+    background: var(--foreground);
+    opacity: 0.85;
+  }
+  .pf-site > b {
+    display: block;
+    width: 90%;
+    height: 6px;
+    border-radius: 4px;
+    background: var(--surface-tertiary);
+  }
+  .pf-site-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    margin-block-start: 4px;
+    padding-inline: 10px;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-foreground);
+    box-shadow: 0 0 0 1.5px var(--keyline);
+    font: 600 12px/1 var(--font-sans);
+  }
+  .pf-kpis {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 8px;
+  }
+  .pf-kpis > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-secondary);
+  }
+  .pf-kpis small {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .pf-kpis b {
+    font: 700 15px/1.2 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-ai {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .pf-ai > b {
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .pf-tree {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .pf-tree > b {
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--foreground);
+    color: var(--background);
+    font: 600 12px/1.2 var(--font-sans);
+  }
+  .pf-tree > span {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+  }
+  .pf-tree i {
+    flex: 1;
+    padding: 5px 4px;
+    border-radius: 8px;
+    background: var(--surface-secondary);
+    text-align: center;
+    font: 500 12px/1.2 var(--font-sans);
+    font-style: normal;
+  }
+  .pf-tog {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pf-tog > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 5px;
+    font: 600 13px/1 var(--font-sans);
+  }
+  .pf-tog i {
+    position: relative;
+    width: 30px;
+    height: 18px;
+    border-radius: 9999px;
+    background: var(--surface-tertiary);
+  }
+  .pf-tog i::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--background);
+  }
+  .pf-tog i.on {
+    background: var(--mark);
+  }
+  .pf-tog i.on::after {
+    inset-inline-start: 14px;
+  }
+  [lang="ar"] :is(.pf-tt, .pf-tm, .pf-one) {
+    font-family: var(--font-arabic);
+  }
+  [lang="ar"] .pf-level > b {
+    font-style: normal;
+    font-family: var(--font-arabic-display);
+  }
+
+  /* the sample-data caption over the three statements */
+  .ld-sec.pf-says-sec {
+    padding-block-start: 24px;
+  }
+  .pf-note {
+    margin: 0 0 32px;
+  }
+
+  /* a capability across the whole row (the Shop on the money band) */
+  .pf-wide {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    gap: 32px;
+    padding: 24px 28px;
+  }
+  .pf-wide-p {
+    max-width: 56ch;
+    color: var(--muted);
+  }
+  .pf-wide-shop {
+    width: 380px;
+    flex: none;
+  }
+
+  @media (max-width: 1099px) {
+    .pf-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 899px) {
+    .pf-hero-head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      margin-block-end: 28px;
+    }
+  }
+  @media (max-width: 767px) {
+    .pf-hero {
+      padding-block: 48px 40px;
+    }
+    .pf-hero-bars {
+      display: none;
+    }
+    .pf-tiles {
+      gap: 10px;
+    }
+    .pf-tile {
+      min-height: 0;
+      gap: 8px;
+      padding: 12px;
+    }
+    .pf-tm {
+      display: none;
+    }
+    .pf-one {
+      display: inline-flex;
+    }
+    .pf-th {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pf-tt {
+      flex-basis: 100%;
+      order: 3;
+      font-size: 14px;
+    }
+    .pf-th .ld-st {
+      margin-inline-start: auto;
+    }
+    .pf-wide {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 20px;
+    }
+    .pf-wide-shop {
+      width: 100%;
+    }
+  }
+}
+
+/* ══ Motion of the /product overview (PAGE-TYPES 8 and 13) ══════════════════════════════════════
+   The tiles and the cards are list items that hold the link (so the stagger can clip and lift each
+   one: `display: contents` has no box). Outside the layer, after the board's rules. */
+.pf-tli {
+  display: flex;
+  min-width: 0;
+}
+.pf-tli > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pf-tli-wide {
+  grid-column: 1 / -1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* the platform map draws: each tile's moment plays once as the tile lands. Bars and the level
+     are `data-rise` parts (the kit's rise); the board's run is drawn from its start and the three
+     pieces settle on it. */
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .pf-board > u {
+    clip-path: inset(0 100% 0 0);
+  }
+  :root[data-motion-ready][dir="rtl"] [data-motion~="rise"]:not([data-in]) .pf-board > u {
+    clip-path: inset(0 0 0 100%);
+  }
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .pf-board > i {
+    scale: 0;
+  }
+  [data-motion~="rise"][data-in] .pf-board > u {
+    animation: ld-mo-rise-row calc(var(--motion-sweep) * 2) var(--ease-sweep) 320ms backwards;
+  }
+  [dir="rtl"] [data-motion~="rise"][data-in] .pf-board > u {
+    animation-name: ld-mo-rise-row-rtl;
+  }
+  [data-motion~="rise"][data-in] .pf-board > i {
+    animation: pf-dot-in var(--motion-snap) var(--ease-burst) backwards;
+  }
+  [data-motion~="rise"][data-in] .pf-board > i:nth-child(1) {
+    animation-delay: 240ms;
+  }
+  [data-motion~="rise"][data-in] .pf-board > i:nth-child(2) {
+    animation-delay: 420ms;
+  }
+  [data-motion~="rise"][data-in] .pf-board > i:nth-child(3) {
+    animation-delay: 600ms;
+  }
+  /* the day's flow lights its steps one after another */
+  [data-motion~="rise"][data-in] .pf-flow > span > span {
+    animation: pf-step-in var(--motion-sweep) var(--ease-burst) backwards;
+  }
+  [data-motion~="rise"][data-in] .pf-flow > span:nth-child(2) > span {
+    animation-delay: 120ms;
+  }
+  [data-motion~="rise"][data-in] .pf-flow > span:nth-child(3) > span {
+    animation-delay: 240ms;
+  }
+  [data-motion~="rise"][data-in] .pf-flow > span:nth-child(4) > span {
+    animation-delay: 360ms;
+  }
+}
+@keyframes pf-dot-in {
+  from {
+    scale: 0;
+  }
+}
+@keyframes pf-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+}
+
+/* ══ The 25 Nov redesign of /product (ACA-2306): every band its own shape ════════════════════════
+   constellation hero, picture band, numbers strip, tabbed day, bento, inverse story, card and board,
+   duo, layered stack, proof strip, module index. Tokens only; logical properties. One-time motion
+   plays under `[data-run]` (set once by ./run-client through useDemoInView, never under reduced
+   motion); the day tabs are the one showcase (./day-client). */
+@layer components {
+  /* ── shared atoms ──────────────────────────────────────────────────────────────────────────────── */
+  .pf-lines {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .pf-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+  .pf-line > .ld-st,
+  .pf-line > .pf-amt {
+    flex: none;
+  }
+  .pf-amt {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  [lang="ar"] :is(.pf-line, .pf-cap) {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── 1 · constellation hero ────────────────────────────────────────────────────────────────────── */
+  .pf-ix {
+    padding-block: clamp(40px, 6vw, 88px) clamp(32px, 4vw, 56px);
+    overflow: clip;
+  }
+  .pf-ix-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+  }
+  .pf-ix-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    min-width: 0;
+  }
+  .pf-replaced {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-replaced s {
+    display: inline-block;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    color: var(--muted);
+    font: 500 13px/1 var(--font-sans);
+    text-decoration-color: var(--mark);
+    text-decoration-thickness: 2px;
+  }
+  [lang="ar"] .pf-replaced s {
+    font-family: var(--font-arabic);
+  }
+  .pf-con {
+    position: relative;
+    inline-size: 100%;
+    max-inline-size: 540px;
+    aspect-ratio: 1;
+    margin-inline: auto;
+  }
+  .pf-con-lines {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .pf-ln {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .pf-pulse {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 2.5;
+    stroke-dasharray: 0.08 1;
+    stroke-dashoffset: 0;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+  }
+  .pf-rec {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline: 25%;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--overlay-shadow);
+    translate: 0 -50%;
+  }
+  .pf-rec-h {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .pf-rec-h b {
+    font: 600 14px/1.2 var(--font-sans);
+  }
+  .pf-ava {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font: 600 12px/1 var(--font-sans);
+  }
+  .pf-nodes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-nodes > li {
+    position: absolute;
+    inset-block-start: var(--y);
+    /* rtl-physical: a point on the picture, centred by translate; mirrored below */
+    left: var(--x);
+    z-index: 3;
+    translate: -50% -50%;
+  }
+  /* rtl-physical: the nodes mirror around the middle (the lines are symmetric) */
+  [dir="rtl"] .pf-nodes > li {
+    /* rtl-physical: the mirrored point */
+    left: calc(100% - var(--x));
+  }
+  .pf-node {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-inline-size: 13rem;
+    padding-block: 7px;
+    padding-inline: 7px 12px;
+    border-radius: 9999px;
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    color: var(--foreground);
+    font: 600 13.5px/1.15 var(--font-sans);
+    text-decoration: none;
+    transition: box-shadow var(--motion-quick) var(--ease-press);
+  }
+  .pf-node .pf-picto {
+    border-radius: 50%;
+  }
+  .pf-node small {
+    color: var(--muted);
+    font: 500 11px/1 var(--font-mono, var(--font-sans));
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-node:hover,
+  .pf-node:focus-visible {
+    box-shadow: 0 0 0 2px var(--mark);
+    outline: none;
+  }
+  [lang="ar"] .pf-node {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── 2 · picture band ──────────────────────────────────────────────────────────────────────────── */
+  .ld-sec.pf-pic {
+    padding-block: clamp(40px, 5vw, 64px) 0;
+    background: var(--surface-secondary);
+  }
+  .pf-pic-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px 40px;
+    margin-block-end: 48px;
+  }
+  .pf-pic-head .pf-lead {
+    max-width: 44ch;
+  }
+  .pf-pic-note {
+    display: inline;
+    font-size: 0.8em;
+  }
+  .pf-pic-stage {
+    position: relative;
+  }
+  .pf-pic-fr {
+    position: relative;
+  }
+  .pf-pic-lift {
+    position: absolute;
+    z-index: 2;
+    overflow: hidden;
+  }
+  .pf-pic-lift.is-top {
+    inset-block-start: -32px;
+    inset-inline-end: 6%;
+    inline-size: min(340px, 34%);
+  }
+  .pf-pic-lift.is-start {
+    inset-block-end: 16%;
+    inset-inline-start: -24px;
+    inline-size: min(320px, 32%);
+  }
+
+  /* ── 3 · numbers ───────────────────────────────────────────────────────────────────────────────── */
+  .ld-sec.pf-nums-sec {
+    padding-block: clamp(40px, 5vw, 72px);
+  }
+  .pf-nums {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    border-block: 1px solid var(--separator);
+    list-style: none;
+  }
+  .pf-nums > li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 28px 20px;
+  }
+  .pf-nums > li + li {
+    border-inline-start: 1px solid var(--separator);
+  }
+  .pf-nums strong {
+    font: italic 900 clamp(44px, 4.4vw, 64px) / 0.9 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-nums span {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  [lang="ar"] .pf-nums span {
+    font-family: var(--font-arabic);
+  }
+
+  @media (max-width: 899px) {
+    .pf-ix-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-con {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      max-inline-size: none;
+      aspect-ratio: auto;
+    }
+    .pf-con-lines {
+      display: none;
+    }
+    .pf-rec {
+      position: static;
+      grid-column: 1 / -1;
+      translate: none;
+    }
+    .pf-nodes {
+      display: contents;
+    }
+    .pf-nodes > li {
+      position: static;
+      translate: none;
+    }
+    .pf-node {
+      max-inline-size: none;
+      block-size: 100%;
+      border-radius: var(--radius-lg);
+    }
+    .pf-nums {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pf-nums > li {
+      border-block-end: 1px solid var(--separator);
+    }
+    .pf-nums > li + li {
+      border-inline-start: 0;
+    }
+    .pf-nums > li:nth-child(even) {
+      border-inline-start: 1px solid var(--separator);
+    }
+    .pf-nums > li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      border-block-end: 0;
+    }
+  }
+  @media (max-width: 767px) {
+    .pf-pic-head {
+      margin-block-end: 24px;
+    }
+    .pf-pic-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pf-pic-fr {
+      order: 2;
+    }
+    .pf-pic-lift.is-top,
+    .pf-pic-lift.is-start {
+      position: relative;
+      inset: auto;
+      inline-size: min(320px, 100%);
+    }
+    .pf-pic-lift.is-start {
+      align-self: flex-end;
+    }
+    .pf-nums > li {
+      padding: 20px 14px;
+    }
+  }
+}
+
+/* One-time motion of the redesign: under `[data-run]` only, which reduced motion never gets. */
+@media (prefers-reduced-motion: no-preference) {
+  .pf-con[data-run] .pf-pulse {
+    animation: pf-travel 900ms var(--ease-burst) both;
+    animation-delay: calc(200ms + var(--i) * 80ms);
+  }
+  .pf-con[data-run] .pf-node {
+    animation: pf-pop var(--motion-sprint) var(--ease-burst) both;
+    animation-delay: calc(200ms + var(--i, 0) * 80ms);
+  }
+}
+@keyframes pf-travel {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes pf-pop {
+  from {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 2px var(--mark);
+  }
+}
+@media (max-width: 899px) {
+  .pf-con[data-run] .pf-node {
+    animation: none;
+  }
+}
+
+/* ══ ACA-2306 · 01 the tabbed day (the one showcase) and 02 the money bento ═══════════════════════ */
+@layer components {
+  /* a drawn moment at a readable size (the day's panels, the bento's tiles) */
+  .pf-mini {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 18px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  :is(.pf-mini, .pf-bt-moment) .pf-r {
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 14px;
+  }
+  :is(.pf-mini, .pf-bt-moment) .pf-time {
+    font-size: 13px;
+  }
+  .pf-mini .pf-big {
+    font: italic 900 clamp(44px, 5vw, 64px) / 0.9 var(--font-display);
+  }
+  .pf-mini .pf-big small {
+    font: 500 15px/1.2 var(--font-sans);
+  }
+  .pf-mini .pf-bar {
+    height: 8px;
+  }
+  .pf-mini .pf-cap {
+    font-size: 14px;
+  }
+  .pf-mini .pf-flow > span > span {
+    padding: 12px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 13px;
+  }
+  .pf-mini .pf-flow > span > span.on {
+    background: var(--accent-soft);
+  }
+  .pf-mini .pf-flow b {
+    font: italic 900 clamp(28px, 3vw, 36px) / 1 var(--font-display);
+  }
+  .pf-mini .pf-kpis {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .pf-mini .pf-kpis > span {
+    gap: 6px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .pf-mini .pf-kpis small {
+    font-size: 13px;
+  }
+  .pf-mini .pf-kpis b {
+    font: italic 900 clamp(24px, 2.6vw, 34px) / 1 var(--font-display);
+  }
+  [lang="ar"] .pf-mini :is(.pf-r, .pf-flow, .pf-kpis small, .pf-big small) {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── 01 · the day ──────────────────────────────────────────────────────────────────────────────── */
+  .pf-day {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--ld-panel-r, 24px);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .pf-day-tabs {
+    display: grid;
+    gap: 0;
+    min-width: 0;
+  }
+  .pf-day .pf-day-lc {
+    min-width: 0;
+    padding: 0;
+    border-block-end: 1px solid var(--separator);
+    background: transparent;
+    border-radius: 0;
+  }
+  .pf-day .pf-day-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    inline-size: 100%;
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .pf-day .pf-day-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+    block-size: auto;
+    padding: 18px 20px 22px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--foreground);
+    text-align: start;
+    white-space: normal;
+    cursor: pointer;
+  }
+  .pf-day .pf-day-tab + .pf-day-tab {
+    border-inline-start: 1px solid var(--separator);
+  }
+  .pf-day .pf-day-tab[data-selected] {
+    background: var(--surface-secondary);
+  }
+  .pf-day .pf-day-tab[data-focus-visible] {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .pf-day-t {
+    font: italic 900 28px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-day-w {
+    font: 500 13.5px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .pf-day-tab[data-selected] .pf-day-w {
+    color: var(--foreground);
+  }
+  [lang="ar"] .pf-day-w {
+    font-family: var(--font-arabic);
+  }
+  .pf-day .ld-tabprog {
+    inset-inline: 0;
+    inset-block-end: 0;
+    border-radius: 0;
+  }
+  /* every panel is mounted and stacked in one cell: the box keeps the tallest one's height */
+  .pf-day-panels {
+    display: grid;
+    min-width: 0;
+  }
+  .pf-day .pf-day-panel {
+    grid-area: 1 / 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    outline: none;
+  }
+  .pf-day .pf-day-panel[data-inert] {
+    visibility: hidden;
+  }
+  .pf-day .pf-day-panel[data-focus-visible] {
+    outline: 2px solid var(--focus);
+    outline-offset: -4px;
+  }
+  .pf-day-dp {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px;
+    align-items: center;
+    min-block-size: 300px;
+    padding: clamp(20px, 3vw, 40px);
+  }
+  .pf-day-txt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+  }
+  .pf-day-h {
+    font: italic 900 clamp(26px, 2.6vw, 34px) / 1 var(--font-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  [lang="ar"] .pf-day-h {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    text-transform: none;
+    line-height: 1.3;
+  }
+  .pf-day-txt .pf-p {
+    max-width: 44ch;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .pf-day-also {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    margin: 0;
+    padding: 14px clamp(20px, 3vw, 40px);
+    border-block-start: 1px solid var(--separator);
+    font-size: 14px;
+  }
+  .pf-day-also > b {
+    font: 500 12px/1 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  [lang="ar"] .pf-day-also > b {
+    font-family: var(--font-arabic);
+    letter-spacing: 0;
+  }
+
+  /* ── 02 · the bento ────────────────────────────────────────────────────────────────────────────── */
+  .pf-bento {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(160px, auto);
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-bli {
+    display: flex;
+    min-width: 0;
+  }
+  .pf-bli.is-hero {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  .pf-bli.is-wide {
+    grid-column: span 2;
+  }
+  .pf-bli.is-long {
+    grid-column: span 3;
+  }
+  .pf-bt {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 20px;
+  }
+  .pf-bt-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .pf-bt.is-shop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+  .pf-bt-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .pf-bt-tt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .pf-bt .pf-p {
+    color: var(--muted);
+  }
+  .pf-bt .pf-more {
+    margin-block-start: auto;
+  }
+  /*
+   * The board fills the tile (ld-feat starts its children): it grows into the height the tile's two
+   * rows leave under the words, down to the Open link, and never drives the tile taller than its
+   * floor (`contain: size` on the columns; --kb-h is the floor on its own row). Each column holds
+   * more cards than it shows and fades at the foot, so no column has an empty foot.
+   */
+  .pf-bt-board {
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-width: 0;
+    margin-inline: -4px;
+  }
+  .pf-bt-board.kb.is-tray {
+    --kb-h: 172px;
+    padding: 0;
+    background: transparent;
+  }
+  .pf-bt-board > .kb-flow {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .pf-bt-board .kb-cols {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: var(--kb-h);
+    contain: size;
+  }
+  /*
+   * A chip longer than the row (Arabic "Reminder sent") drops under the avatar whole, never cut; in
+   * a narrower column its words wrap inside the chip (11 px radius reads as the pill on one line).
+   */
+  .pf-bt-board .kb-facts {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .pf-bt-board .kb-facts .ld-st {
+    flex: 0 1 auto;
+    max-width: 100%;
+    height: auto;
+    min-height: 22px;
+    padding-block: 4px;
+    border-radius: 11px;
+    overflow: visible;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .pf-bt-moment {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  .pf-bt-moment .pf-r {
+    background: var(--surface-secondary);
+  }
+  .pf-bt-moment .pf-spark {
+    height: 72px;
+  }
+  .pf-bt-fig {
+    font: italic 900 64px/0.9 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-bt-shop .pf-line {
+    font-size: 14px;
+  }
+  .pf-bt-price {
+    flex: none;
+  }
+  .pf-bt-shot {
+    display: block;
+    align-self: center;
+    overflow: hidden;
+    min-width: 0;
+    max-block-size: 280px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  @media (max-width: 979px) {
+    .pf-bento {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pf-bli.is-long {
+      grid-column: span 2;
+    }
+  }
+  @media (max-width: 767px) {
+    .pf-day .pf-day-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pf-day .pf-day-tab:nth-child(3) {
+      border-inline-start: 0;
+    }
+    .pf-day .pf-day-tab:nth-child(-n + 2) {
+      border-block-end: 1px solid var(--separator);
+    }
+    .pf-day-t {
+      font-size: 24px;
+    }
+    .pf-day-dp {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+  }
+  @media (max-width: 599px) {
+    .pf-bento {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-bli.is-hero,
+    .pf-bli.is-wide,
+    .pf-bli.is-long {
+      grid-column: auto;
+      grid-row: auto;
+    }
+    .pf-bt.is-shop {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/* ══ ACA-2306 · 03 the inverse safety story and 04 coaching ═══════════════════════════════════════ */
+@layer components {
+  /* ── a screen of the app inside the kit's phone frame ──────────────────────────────────────────── */
+  .pf-ps {
+    display: flex;
+    flex-direction: column;
+    gap: 3.6cqw;
+    block-size: 100%;
+    padding: 16cqw 5.6cqw 7cqw;
+    font: 400 4.2cqw/1.35 var(--font-sans);
+    text-align: start;
+  }
+  .pf-ps-k {
+    font: 500 3.5cqw/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pf-ps-t {
+    font: italic 900 8cqw/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .pf-ps-t {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    text-transform: none;
+    line-height: 1.25;
+  }
+  [lang="ar"] :is(.pf-ps, .pf-ps-k) {
+    font-family: var(--font-arabic);
+    letter-spacing: 0;
+  }
+  .pf-ps-code {
+    display: flex;
+    gap: 2cqw;
+    direction: ltr;
+  }
+  .pf-ps-code i {
+    display: grid;
+    place-items: center;
+    inline-size: 14cqw;
+    block-size: 17cqw;
+    border: 1px solid var(--border);
+    border-radius: 2.6cqw;
+    font: 600 8cqw/1 var(--font-sans);
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-ps-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.6cqw;
+  }
+  .pf-ps-steps .ld-st {
+    font-size: 3.6cqw;
+  }
+  .pf-ps-lines .pf-line {
+    padding: 3cqw;
+    font-size: 3.9cqw;
+    background: var(--surface-secondary);
+  }
+  .pf-ps-note {
+    color: var(--muted);
+    font-size: 3.8cqw;
+  }
+  .pf-ps-btn {
+    margin-block-start: auto;
+    padding: 4.4cqw;
+    border-radius: 3.2cqw;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    font: 600 4.6cqw/1 var(--font-sans);
+    text-align: center;
+  }
+  .pf-ps-tabs {
+    display: flex;
+    justify-content: space-around;
+    margin-block-start: auto;
+    padding: 2.6cqw;
+    border-radius: 9999px;
+    background: var(--surface-secondary);
+    box-shadow: 0 0 0 1px var(--border);
+    font: 500 3.3cqw/1 var(--font-sans);
+  }
+  .pf-ps-tabs > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1cqw;
+    color: var(--muted);
+  }
+  .pf-ps-tabs > span > i {
+    inline-size: 1.8cqw;
+    block-size: 1.8cqw;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .pf-ps-tabs > span.on {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* ── 03 · the story ────────────────────────────────────────────────────────────────────────────── */
+  .pf-story {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: clamp(24px, 3vw, 48px);
+    align-items: center;
+  }
+  .pf-story-run {
+    min-width: 0;
+  }
+  .pf-story-tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+    gap: clamp(24px, 3vw, 48px);
+    align-items: center;
+  }
+  .pf-story .pf-story-lc {
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .pf-story .pf-story-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    inline-size: 100%;
+    padding: 0;
+    background: transparent;
+  }
+  .pf-story .pf-story-tab {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    justify-items: start;
+    gap: 4px 14px;
+    block-size: auto;
+    padding: 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: var(--foreground);
+    text-align: start;
+    white-space: normal;
+    cursor: pointer;
+  }
+  .pf-story .pf-story-tab[data-selected] {
+    border-color: var(--border);
+    background: color-mix(in oklch, var(--foreground) 6%, transparent);
+  }
+  .pf-story .pf-story-tab[data-focus-visible] {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .pf-story-k {
+    grid-row: span 2;
+    font: italic 900 34px/1 var(--font-display);
+    color: var(--muted);
+  }
+  .pf-story-tab[data-selected] .pf-story-k {
+    color: var(--mark);
+  }
+  .pf-story-tab strong {
+    font: 600 17px/1.3 var(--font-sans);
+  }
+  .pf-story-b {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  [lang="ar"] .pf-story-tab :is(strong, .pf-story-b) {
+    font-family: var(--font-arabic);
+  }
+  .pf-story-phone {
+    inline-size: 100%;
+    max-inline-size: 300px;
+    margin-inline: auto;
+  }
+  .pf-story-screens {
+    display: grid;
+    aspect-ratio: 300 / 620;
+  }
+  .pf-story .pf-story-panel {
+    grid-area: 1 / 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    outline: none;
+    transition: opacity var(--motion-snap) var(--ease-press);
+  }
+  .pf-story .pf-story-panel[data-inert] {
+    visibility: hidden;
+    opacity: 0;
+  }
+  .pf-story-checks {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-check {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 12px;
+    padding-block: 12px;
+    border-block-end: 1px solid var(--separator);
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .pf-check > svg {
+    grid-row: span 2;
+    inline-size: 18px;
+    block-size: 18px;
+    margin-block-start: 2px;
+    color: var(--mark);
+  }
+  .pf-check b {
+    font: 600 15px/1.3 var(--font-sans);
+  }
+  .pf-check span {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .pf-check:hover b,
+  .pf-check:focus-visible b {
+    text-decoration: underline;
+    text-decoration-color: var(--mark);
+    text-underline-offset: 3px;
+  }
+  .pf-check:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  [lang="ar"] .pf-check :is(b, span) {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── 04 · coaching ─────────────────────────────────────────────────────────────────────────────── */
+  .pf-co-sports {
+    margin-block-end: 20px;
+  }
+  .pf-co {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: center;
+  }
+  .pf-co-card-col,
+  .pf-co-board-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .pf-co-card-col {
+    align-items: center;
+  }
+  .pf-flip {
+    inline-size: 100%;
+    max-inline-size: 320px;
+    aspect-ratio: 5 / 7;
+    perspective: 1200px;
+  }
+  .pf-flip-in {
+    position: relative;
+    inline-size: 100%;
+    block-size: 100%;
+    transform-style: preserve-3d;
+    transition: transform var(--motion-sweep) var(--ease-sweep);
+  }
+  .pf-flip.is-back .pf-flip-in {
+    transform: rotateY(180deg);
+  }
+  .pf-cf {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+    padding: 22px;
+    border-radius: 14px;
+    backface-visibility: hidden;
+    box-shadow: var(--overlay-shadow);
+  }
+  .pf-cf.is-front {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .pf-cf.is-front::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      var(--lean-deg, -12deg),
+      transparent 0 22px,
+      color-mix(in oklch, var(--accent-foreground) 6%, transparent) 22px 24px
+    );
+    pointer-events: none;
+  }
+  .pf-cf.is-back {
+    transform: rotateY(180deg);
+    background: var(--surface);
+    color: var(--foreground);
+  }
+  .pf-cf > * {
+    position: relative;
+    z-index: 1;
+  }
+  .pf-cf-meta {
+    font-size: 13px;
+  }
+  .pf-cf-lv {
+    font: italic 900 64px/0.85 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .pf-cf-lv {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    font-size: 48px;
+    line-height: 1.1;
+  }
+  .pf-cf-bar {
+    display: block;
+    block-size: 8px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--accent-foreground) 16%, transparent);
+  }
+  .pf-cf-bar > i {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--accent-foreground);
+  }
+  .pf-cf-skill {
+    font-size: 13.5px;
+  }
+  .pf-cf-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-block-start: auto;
+  }
+  .pf-cf-stats > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--surface) 45%, transparent);
+  }
+  .pf-cf.is-back .pf-cf-stats > span {
+    background: var(--surface-secondary);
+  }
+  .pf-cf-stats b {
+    font: italic 900 24px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-cf-stats small {
+    font: 500 11px/1 var(--font-sans);
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+  .pf-cf-bt {
+    font: 600 15px/1.3 var(--font-sans);
+  }
+  .pf-cf-bb {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  [lang="ar"] .pf-cf :is(.pf-cf-meta, .pf-cf-skill, .pf-cf-bt, .pf-cf-bb, small) {
+    font-family: var(--font-arabic);
+    letter-spacing: 0;
+  }
+  .pf-flip-btn {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    background: var(--surface);
+    color: var(--foreground);
+    font: 500 13px/1 var(--font-sans);
+    cursor: pointer;
+  }
+  .pf-flip-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  [lang="ar"] .pf-flip-btn {
+    font-family: var(--font-arabic);
+  }
+  /* one surface colour for every sport: the sport changes the lines and the words, never the palette */
+  /* 2 / 1: the sport patterns' own canvas (480 x 240), so the whole surface shows, never cropped */
+  .pf-co-board {
+    position: relative;
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: color-mix(in oklch, var(--mark) 22%, var(--surface-tertiary));
+    box-shadow: var(--surface-shadow);
+    color: color-mix(in oklch, var(--foreground) 55%, transparent);
+  }
+  .pf-co-surface {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .pf-tok {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    inline-size: 26px;
+    block-size: 26px;
+    margin-block-start: -13px;
+    margin-inline-start: -13px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: 0 2px 6px color-mix(in oklch, var(--ink, black) 30%, transparent);
+    font: 600 11px/1 var(--font-sans);
+  }
+  .pf-tok.is-other {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .pf-co-terms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .pf-co-terms > span {
+    display: inline-flex;
+    gap: 8px;
+  }
+  .pf-co-terms b {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  [lang="ar"] .pf-co-terms {
+    font-family: var(--font-arabic);
+  }
+  .pf-co-link {
+    align-self: flex-start;
+  }
+  .pf-row4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-row4 > li {
+    display: flex;
+    min-width: 0;
+  }
+  .pf-r4 {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 16px;
+  }
+  .pf-r4-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .pf-r4 .pf-t {
+    font-size: 15px;
+  }
+  .pf-r4 .pf-p {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 999px) {
+    .pf-story {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-story-checks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+  }
+  @media (max-width: 899px) {
+    .pf-co {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-row4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 639px) {
+    .pf-story-tabs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-story-phone {
+      max-inline-size: 260px;
+    }
+    .pf-story-checks {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 479px) {
+    .pf-row4 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/* one-time motion of 03 and 04: under `[data-run]` only (never under reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  .pf-story-run[data-run] .pf-ps-steps > .ld-st {
+    animation: pf-rise var(--motion-sprint) var(--ease-burst) both;
+  }
+  .pf-story-run[data-run] .pf-ps-steps > .ld-st:nth-child(2) {
+    animation-delay: 400ms;
+  }
+  .pf-story-run[data-run] .pf-ps-steps > .ld-st:nth-child(3) {
+    animation-delay: 800ms;
+  }
+  .pf-co-board[data-run] .pf-tok.is-mv {
+    animation: pf-drift 1200ms var(--ease-burst) both;
+  }
+  .pf-co-board[data-run] .pf-tok.is-mv + .pf-tok.is-mv {
+    animation-delay: 80ms;
+  }
+  [dir="rtl"] .pf-co-board[data-run] .pf-tok.is-mv {
+    animation-name: pf-drift-rtl;
+  }
+}
+/* reduced motion: the card's faces crossfade instead of turning */
+@media (prefers-reduced-motion: reduce) {
+  .pf-flip-in {
+    transition: none;
+  }
+  .pf-flip.is-back .pf-flip-in {
+    transform: none;
+  }
+  .pf-cf.is-back {
+    transform: none;
+    opacity: 0;
+  }
+  .pf-flip.is-back .pf-cf.is-front {
+    opacity: 0;
+  }
+  .pf-flip.is-back .pf-cf.is-back {
+    opacity: 1;
+  }
+}
+@keyframes pf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes pf-drift {
+  from {
+    transform: translate(-40px, 20px);
+  }
+}
+@keyframes pf-drift-rtl {
+  from {
+    transform: translate(40px, 20px);
+  }
+}
+
+/* ══ ACA-2306 · 05 the duo, 06 the stack, the proof strip and the module index ═════════════════════ */
+@layer components {
+  /* ── 05 · the family app beside the academy site ───────────────────────────────────────────────── */
+  .pf-duo {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 96px);
+    align-items: center;
+  }
+  .pf-duo-phone {
+    inline-size: 100%;
+    max-inline-size: 280px;
+    margin-inline: auto;
+  }
+  .pf-duo-screen {
+    display: grid;
+    aspect-ratio: 300 / 620;
+  }
+  .pf-duo-site {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .pf-duo-lead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0;
+    padding-block: 14px 0;
+    border-block-start: 1px solid var(--separator);
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+  .pf-duo-text {
+    flex: 1 1 24ch;
+    min-width: 0;
+  }
+  .pf-duo-count {
+    color: var(--muted);
+    font: 500 13px/1 var(--font-mono, var(--font-sans));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  [lang="ar"] :is(.pf-duo-lead, .pf-duo-count) {
+    font-family: var(--font-arabic);
+  }
+  /* the enquiry's dot: a track across the gap between the site and the phone (decorative) */
+  .pf-duo-run {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: min(280px, 32%);
+    inline-size: clamp(32px, 6vw, 96px);
+    block-size: 12px;
+    margin-block-start: -6px;
+    pointer-events: none;
+  }
+  .pf-duo-run > i {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 100%;
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 50%;
+    background: var(--mark);
+    box-shadow: 0 0 0 4px color-mix(in oklch, var(--mark) 25%, transparent);
+    opacity: 0;
+  }
+
+  /* ── 06 · the layered stack ────────────────────────────────────────────────────────────────────── */
+  .pf-stk {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-stk-layer {
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: center;
+    min-width: 0;
+    padding: 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .pf-stk-layer.is-top {
+    background: var(--surface-secondary);
+  }
+  .pf-stk-name {
+    margin: 0;
+    color: var(--muted);
+    font: 500 12px/1.3 var(--font-mono, var(--font-sans));
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  [lang="ar"] .pf-stk-name {
+    font-family: var(--font-arabic);
+    font-size: 14px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .pf-stk-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    min-width: 0;
+  }
+  .pf-stk-tree {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .pf-stk-tree > b,
+  .pf-stk-leaf {
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    font: 600 13px/1 var(--font-sans);
+    font-style: normal;
+  }
+  .pf-stk-tree > b {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .pf-stk-leaves {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding-block-start: 12px;
+    border-block-start: 1.5px solid var(--border);
+  }
+  /* a branch of the example (kit/example-controls ExampleChoice): the chosen one is tinted, ringed and
+     ticked, so the colour is never the only signal */
+  .pf-stk-leaf {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    font-weight: 500;
+  }
+  .pf-stk-leaf.on {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  .pf-stk-tick {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+  .pf-stk-leaf:not(.on) .pf-stk-tick {
+    display: none;
+  }
+  .pf-stk-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    max-inline-size: 40ch;
+    margin-inline-start: auto;
+  }
+  .pf-stk-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
+  .pf-stk-ai {
+    position: relative;
+    display: flex;
+    flex: 1 1 32ch;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+    overflow: hidden;
+    padding-block: 14px;
+    padding-inline: 18px 16px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-size: 14.5px;
+  }
+  .pf-stk-ai::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    background: var(--mark);
+  }
+  .pf-stk-ai .pf-p {
+    flex-basis: 100%;
+    color: inherit;
+    font-size: 13.5px;
+  }
+  .pf-stk-ai-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+  }
+  .pf-stk-ai-mark svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+  .pf-stk-more {
+    margin-inline-start: auto;
+  }
+  .pf-stk-provs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-stk-prov {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 40px;
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font: 600 13.5px/1 var(--font-sans);
+  }
+  .pf-stk-prov .ld-st {
+    font-size: 11px;
+  }
+  .pf-stk-cards {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-stk-cards > li {
+    display: flex;
+    min-width: 0;
+  }
+  .pf-stk-card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    color: var(--foreground);
+    text-decoration: none;
+    transition: box-shadow var(--motion-quick) var(--ease-press);
+  }
+  .pf-stk-card b {
+    font: 600 14.5px/1.3 var(--font-sans);
+  }
+  .pf-stk-card .pf-p {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .pf-stk-card:hover,
+  .pf-stk-card:focus-visible {
+    box-shadow: 0 0 0 2px var(--mark);
+    outline: none;
+  }
+  [lang="ar"] :is(.pf-stk-tree, .pf-stk-leaf, .pf-stk-ai, .pf-stk-prov, .pf-stk-card b) {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── the proof strip ───────────────────────────────────────────────────────────────────────────── */
+  .pf-proof {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-block: 1px solid var(--separator);
+  }
+  .pf-proof-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding-block: 28px;
+    padding-inline: 0 24px;
+  }
+  .pf-proof-col + .pf-proof-col {
+    padding-inline-start: 24px;
+    border-inline-start: 1px solid var(--separator);
+  }
+  .pf-proof h3 {
+    margin: 0;
+    font: italic 900 clamp(26px, 2.6vw, 34px) / 0.95 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .pf-proof h3 {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+  }
+  .pf-proof ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-proof li {
+    display: flex;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .pf-proof li > svg {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    margin-block-start: 3px;
+    color: var(--mark);
+  }
+  [lang="ar"] .pf-proof li {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── the module index ──────────────────────────────────────────────────────────────────────────── */
+  .pf-idx-filter {
+    flex-wrap: wrap;
+    margin-block-end: 24px;
+  }
+  .pf-idx {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 40px;
+  }
+  .pf-idx-col {
+    min-width: 0;
+  }
+  .pf-idx-col[hidden] {
+    display: none;
+  }
+  .pf-idx-h {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 2px;
+    padding-block-end: 10px;
+    border-block-end: 1px solid var(--foreground);
+    color: var(--muted);
+    font: 500 12px/1.2 var(--font-mono, var(--font-sans));
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .pf-idx-n {
+    font-variant-numeric: tabular-nums;
+  }
+  [lang="ar"] .pf-idx-h {
+    font-family: var(--font-arabic);
+    font-size: 14px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .pf-idx-col ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-idx-a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-block-size: 44px;
+    padding-block: 8px;
+    border-block-end: 1px solid var(--separator);
+    color: var(--foreground);
+    font-size: 15px;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+  .pf-idx-nm {
+    flex: 1;
+    min-width: 0;
+  }
+  .pf-idx-a .ld-st {
+    flex: none;
+    font-size: 11px;
+  }
+  .pf-idx-arrow {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    color: var(--mark);
+    transition: translate var(--motion-quick) var(--ease-press);
+  }
+  .pf-idx-a:hover .pf-idx-nm,
+  .pf-idx-a:focus-visible .pf-idx-nm {
+    text-decoration: underline;
+    text-decoration-color: var(--mark);
+    text-underline-offset: 3px;
+  }
+  .pf-idx-a:hover .pf-idx-arrow {
+    translate: 3px 0;
+  }
+  [dir="rtl"] .pf-idx-a:hover .pf-idx-arrow {
+    translate: -3px 0;
+  }
+  .pf-idx-a:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  [lang="ar"] .pf-idx-a {
+    font-family: var(--font-arabic);
+  }
+
+  @media (max-width: 999px) {
+    .pf-stk-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 899px) {
+    .pf-duo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-duo-run {
+      display: none;
+    }
+    .pf-proof {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-proof-col,
+    .pf-proof-col + .pf-proof-col {
+      padding-inline: 0;
+      border-inline-start: 0;
+    }
+    .pf-proof-col + .pf-proof-col {
+      border-block-start: 1px solid var(--separator);
+    }
+    .pf-idx {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .pf-stk-layer {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      padding: 16px;
+    }
+    .pf-stk-side,
+    .pf-stk-more {
+      margin-inline-start: 0;
+    }
+  }
+  @media (max-width: 599px) {
+    .pf-idx {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/* one-time motion of 05: the enquiry's dot crosses once, under `[data-run]` only */
+@media (prefers-reduced-motion: no-preference) {
+  .pf-duo[data-run] .pf-duo-run > i {
+    animation: pf-enquiry 1400ms var(--ease-burst) 300ms both;
+  }
+}
+@keyframes pf-enquiry {
+  0% {
+    inset-inline-start: 100%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    inset-inline-start: 0;
+    opacity: 0;
+  }
+}
+
+/* ── a hero tile's moment drawn still (sections/platform/parts.tsx `Moment still`): inside a link tile
+   nothing looks pressable. The site's button is a plain accent bar; a toggle is its state mark, a tick
+   when on and an empty ring when off (the mark, not only the colour, says which). ── */
+@layer components {
+  .pf-site-bar {
+    display: block;
+    width: 38%;
+    height: 8px;
+    margin-block-start: 4px;
+    border-radius: 4px;
+    background: var(--accent);
+  }
+  .pf-tog.still .pf-tog-mark {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--border);
+    color: var(--foreground);
+  }
+  .pf-tog.still .pf-tog-mark::after {
+    content: none;
+  }
+  .pf-tog.still .pf-tog-mark.on {
+    background: var(--mark);
+    box-shadow: none;
+    color: var(--background);
+  }
+  .pf-tog.still .pf-tog-mark > svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+/* ── the duo's phone answers a press (sections/platform/phone-screen-client.tsx): its button keeps the
+   drawn look, its tabs are a radio group; the chosen tab gets the mark tint as well as its weight ── */
+@layer components {
+  .pf-ps-tabs.live > .pf-ps-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1cqw;
+    padding: 1.2cqw 2.6cqw;
+    border-radius: 9999px;
+    color: var(--muted);
+  }
+  .pf-ps-tabs.live > .pf-ps-tab > i {
+    inline-size: 1.8cqw;
+    block-size: 1.8cqw;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .pf-ps-tabs.live > .pf-ps-tab.on {
+    background: color-mix(in oklch, var(--mark) 18%, transparent);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  button.pf-ps-btn {
+    inline-size: 100%;
+  }
+}

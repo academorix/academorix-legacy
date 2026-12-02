@@ -1,0 +1,6 @@
+/* Self-hosted Arabic text face (the brand's: Tajawal, `@academorix/brand` tokens.css), Arabic
+   subset only. `unicode-range` means a browser fetches it only when an Arabic glyph is drawn in
+   it, and src/styles/site.css names it only on Arabic pages. Served from this origin
+   (`font-src 'self'`); no third-party font request. */
+@import "@fontsource/tajawal/arabic-400.css";
+@import "@fontsource/tajawal/arabic-700.css";

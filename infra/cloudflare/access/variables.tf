@@ -167,7 +167,7 @@ variable "adopt_policy_ids" {
 }
 
 variable "expected_audiences" {
-  description = "AUD tags the code already trusts, by application key (services/lib/env-config.ts CF_ACCESS_AUDIENCES). An adopted application must carry exactly this tag: the plan refuses one that does not, so the API and the Workers never lose it."
+  description = "AUD tags the code already trusts, by application key (services/platform/service-kit/env-config.ts CF_ACCESS_AUDIENCES). An adopted application must carry exactly this tag: the plan refuses one that does not, so the API and the Workers never lose it."
   type        = map(string)
   default     = {}
 }

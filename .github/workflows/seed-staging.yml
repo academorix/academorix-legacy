@@ -6,7 +6,7 @@
 # staging Environment's variable STAGING_ENCORE_ENV (`staging-gcp` or `staging-aws`; plain `staging`, the old environment awaiting deletion, is refused; the same
 # variable backend.yml deploys to), never from an input: there is no way to point it elsewhere. The guard
 # step below refuses every other name, production included, and the server refuses again
-# (services/lib/seed/policy.ts: the exact names staging-gcp and staging-aws, never production),
+# (services/platform/service-kit/seed/policy.ts: the exact names staging-gcp and staging-aws, never production),
 # so a wrong variable or a copy of this file on a branch still cannot seed or wipe production.
 #
 #   reset    off by default. On: a FULL wipe first (every row of every app table in every service, real
@@ -14,9 +14,9 @@
 #   (seed)   idempotent: a rerun creates no duplicates, and a run already in flight is answered, not doubled.
 #
 # The run is a chain of short steps on the server (about half an hour); this job follows it and prints the
-# coverage. The key travels on curl's stdin (tools/scripts/seed-env.sh), never on a command line, in a file or
+# coverage. The key travels on curl's stdin (packages/academorix/cli/src/core/scripts/deploy/seed-env.sh), never on a command line, in a file or
 # in the log. Hosted runner (ubuntu-latest) like every job that holds a deploy-grade credential.
-# Test of the guard: ci/scripts/seed-staging.test.mjs. Runbook: docs/runbooks/review-loop.md.
+# Test of the guard: packages/academorix/cli/__tests__/deploy/seed-staging.test.mjs. Runbook: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 name: seed-staging
 
 on:
@@ -93,9 +93,9 @@ jobs:
             echo "::error::SEED_KEY is not set in the staging GitHub Environment."; exit 1
           fi
           if [ "${TESTERS:-none}" != none ]; then
-            bash tools/scripts/seed-env.sh "$ENV_NAME" --testers "$TESTERS"
+            node packages/academorix/cli/bin/academorix.mjs deploy seed-env "$ENV_NAME" --testers "$TESTERS"
           elif [ "$RESET" = true ]; then
-            SEED_RESET_CONFIRM="$ENV_NAME" bash tools/scripts/seed-env.sh "$ENV_NAME" --reset
+            SEED_RESET_CONFIRM="$ENV_NAME" node packages/academorix/cli/bin/academorix.mjs deploy seed-env "$ENV_NAME" --reset
           else
-            bash tools/scripts/seed-env.sh "$ENV_NAME"
+            node packages/academorix/cli/bin/academorix.mjs deploy seed-env "$ENV_NAME"
           fi

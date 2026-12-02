@@ -1,0 +1,31 @@
+/* the Verified academy chip beside the academy's name in the header, the phone menu and the footer
+   (board VerifiedMarksPublic, "beside the name on every page"; src/components/site/frame.tsx NameLine;
+   `w11-bar` marks the header's and the menu's line, where the narrower widths keep only the shield).
+   A status chip in the line's own flow, 28 px like every chip in a row. Below 1280 px the header and
+   the phone menu keep the shield and the words stay for screen readers (the nav needs the room, a
+   phone has none); the footer keeps both. The chip
+   colours are the kit's `st-ok`, and the footer's own dark ground sets its tokens. */
+.ax .w11-nm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.ax .w11-bar {
+  flex: none;
+}
+@media (max-width: 1279.98px) {
+  .ax .w11-bar .w11-vc {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+  .ax .w11-bar .w11-w {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

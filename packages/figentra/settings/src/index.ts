@@ -18,8 +18,8 @@ export {
   type Surface,
   type ValidateContext,
   type WritableScope,
-} from "./define";
-export { describeBound, lessStrict } from "./stricter";
+} from "./core/define";
+export { describeBound, lessStrict } from "./core/stricter";
 export {
   parentLayers,
   resolve,
@@ -30,6 +30,6 @@ export {
   type LayerValue,
   type ResolveOptions,
   type ScopeRef,
-} from "./resolve";
-export { buildRegistry, registryFingerprint, type Registry } from "./registry";
-export { isSecret, maskForAudit, type SecretStatus } from "./sensitivity";
+} from "./core/resolve";
+export { buildRegistry, registryFingerprint, type Registry } from "./core/registry";
+export { isSecret, maskForAudit, type SecretStatus } from "./core/sensitivity";

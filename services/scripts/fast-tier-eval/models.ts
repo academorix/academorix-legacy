@@ -4,15 +4,15 @@
  * from the AWS model cards and the AWS Price List on 2026-11-30. Pure data.
  *
  * Prices are integers, micro-US$ per million tokens (the convention of
- * services/platform/ai/prices.ts: US$0.08 / MTok = 80_000), Standard on-demand, from the public
+ * services/platform/ai/src/modules/ai/functions/prices.function.ts: US$0.08 / MTok = 80_000), Standard on-demand, from the public
  * AWS Price List offer files for eu-north-1:
  *   AmazonBedrock                 publication 2026-11-29T01:48:22Z (usage types `EUN1-…`)
  *   AmazonBedrockFoundationModels publication 2026-11-23T09:58:41Z (Anthropic, AWS Marketplace)
  * https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/{offer}/current/eu-north-1/index.json
  *
  * `legal` is the legal-list check (CTO note): "listed" when the model's maker already appears in
- * the provider list (packages/academorix/api/src/bedrock-offers.ts `BEDROCK_MODEL_INFO` /
- * `MODEL_TIER_PARKED`) or the sub-processor list (docs/policies/sub-processors.md: Amazon Web
+ * the provider list (packages/academorix/api/src/core/platform/bedrock-offers.ts `BEDROCK_MODEL_INFO` /
+ * `MODEL_TIER_PARKED`) or the sub-processor list (apps/academorix/docs/src/internal/policies/sub-processors.md: Amazon Web
  * Services, Anthropic); "new-maker" when it does not, which may need a DPA notice before any
  * production use. On Bedrock the processor is AWS either way (the maker never receives inputs:
  * https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html).

@@ -1,8 +1,8 @@
 # ai
 
-The platform AI engine (os tier, `docs/adr/0007-ai-engine.md`). Product-agnostic: providers,
+The platform AI engine (os tier, `apps/academorix/docs/src/internal/adr/0007-ai-engine.md`). Product-agnostic: providers,
 per-academy enablement, rate limits, metering, PII redaction and the audit of each model call.
-Product capabilities live in `services/insights/assistant`, which calls this service.
+Product capabilities live in `services/academorix/assistant`, which calls this service.
 
 | Endpoint              | Who                                                     | What                                                     |
 | --------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
@@ -37,7 +37,7 @@ budget"). A question costs one credit and one per-user rate-limit hit (its first
 counts toward the academy's hourly limit and gets its own `ai_usage` row (`turn_id`, `step`, cache
 tokens). Closing the stream early (Stop) meters the step `aborted`, never a credit.
 
-Provider fallback (AI-D9, `fallback.ts`, docs/AI.md §11.1a): `ai.generate`, and `ai.stream` before
+Provider fallback (AI-D9, `fallback.ts`, apps/academorix/docs/src/internal/standards/ai.md §11.1a): `ai.generate`, and `ai.stream` before
 its first delta, run once more on the other provider when the first fails with a timeout, an
 overload (529) or a 5xx, only while both providers are allowed and never onto a provider the
 academy turned down (nor onto the Claude API for a call with athlete data, ACA-2892), through the
@@ -63,7 +63,7 @@ assistant's public help corpus, item 7).
 
 Web mode (plan item 11, off by default): a step with `mode: "web"` gets the Claude API's web
 search (`web_search_20260209`, ≤ 3 uses) and web fetch (`web_fetch_20260318`, ≤ 2 uses) limited to
-`ai.webSearch.allowedDomains` (comma list, `services/lib/ai/web-domains.ts`), only while
+`ai.webSearch.allowedDomains` (comma list, `services/platform/service-kit/ai/web-domains.ts`), only while
 `ai.webSearch` is on for the academy and the list is not empty; otherwise `failed_precondition`
 "Web search is not available" before anything is spent. The call may hold system text and one
 question only; with Bedrock in effect it answers "Web search is not available with this AI provider"
@@ -155,7 +155,7 @@ packs they came from. Every call is idempotent per job id and the tenant comes f
 a pool switched off is null). Nothing rolls over.
 
 Operator switch: `ai.capabilities.off` (comma list; `coach` covers `coach.brief`) refuses a
-capability in `gate()` with the AI-off message. Runbook: `docs/runbooks/ai-operator.md`.
+capability in `gate()` with the AI-off message. Runbook: `apps/academorix/docs/src/internal/runbooks/ai-operator.md`.
 
 Stable refusals: `failed_precondition` "Academorix AI is turned off for this academy",
 `failed_precondition` "AI provider <p> is not configured: set the <Secret> secret",
@@ -164,12 +164,12 @@ message, `unavailable` when the provider fails.
 
 ## Secrets and config
 
-- Two providers (owner decision 2026-11-12, `docs/AI.md` §11): the Claude API (`AnthropicApiKey`,
+- Two providers (owner decision 2026-11-12, `apps/academorix/docs/src/internal/standards/ai.md` §11): the Claude API (`AnthropicApiKey`,
   `@ai-sdk/anthropic`, no AI Gateway) and Amazon Bedrock with Z.ai GLM-5 only in eu-north-1 only
   (`BedrockApiKey` as the bearer token, `@ai-sdk/amazon-bedrock/mantle`: the OpenAI-compatible Chat
   Completions API on the `bedrock-mantle.eu-north-1.api.aws` endpoint). Values live in
   Infisical (`/services/backend`) and reach Encore through the owner's sync script; an empty value
-  means that provider is off (`docs/runbooks/integrations-and-secrets.md`).
+  means that provider is off (`apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md`).
 - Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off, or an
   `AI_NOTICE_VERSION` older than `BEDROCK_NOTICE_FROM` — the first notice that names Bedrock in the
   EU — → the Claude API for a call without athlete data, and saving "bedrock" is refused; else
@@ -262,7 +262,7 @@ message, `unavailable` when the provider fails.
   table, the id on its tier's allow-list, and the processor in the legal text and the DPIA first.
 - Staging smoke check: `POST /ai/operator/tier-smoke` (`tier-smoke.ts`; operators with a second
   factor) calls every allowed model once through the real Bedrock path and reports pass / fail /
-  skipped per model. How to run it: `docs/runbooks/ai-incidents.md` §2.
+  skipped per model. How to run it: `apps/academorix/docs/src/internal/runbooks/ai-incidents.md` §2.
 - AI route gate (ACA-2523, reshaped by ACA-2616 r3; `bedrock-route-gate.ts`): where each provider
   may process follows the legal version in force (`LEGAL_VERSION`), as data (`LEGAL_AI_ROUTES`:
   legal version → approved provider and place). Legal v1.0, v1.0.1 and v1.0.2: Amazon Bedrock in

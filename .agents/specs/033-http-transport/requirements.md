@@ -39,7 +39,7 @@ separate members. This member owns the wire, and the connector owns what an exch
 provider. Build order is 032 (`@stackra/pipeline`) → 033 (this spec) → 031 (`@stackra/connector`).
 
 **Numbering:** 033 is the next number after 032. The roadmap
-(`apps/docs/src/plans/os-package-roadmap.mdx`) reserves `http` for spec 019 ("`events`, `http`,
+(`apps/academorix/docs/src/plans/os-package-roadmap.mdx`) reserves `http` for spec 019 ("`events`, `http`,
 `config` — completion"). This spec takes `http` out of 019. See Assumption 3.
 
 ## Discovery
@@ -121,16 +121,16 @@ subpath. See Assumption 1.
 
 **Constraints:**
 
-- `apps/docs/src/adr/0007-os-package-family.md`: `http` owns "HTTP primitives".
-- `apps/docs/src/adr/0038-keyed-bindings-replace-the-manager-base-class.md`, including Amendment 1
+- `apps/academorix/docs/src/adr/0007-os-package-family.md`: `http` owns "HTTP primitives".
+- `apps/academorix/docs/src/adr/0038-keyed-bindings-replace-the-manager-base-class.md`, including Amendment 1
   (Port Types are named for the capability), and `.agents/specs/013-keyed-provider-resolution/`
   criteria 7.1, 7.6 and 7.7.
-- `apps/docs/src/adr/0037-define-family-and-di-boundary.md` Decision 2: an HTTP call reaches
+- `apps/academorix/docs/src/adr/0037-define-family-and-di-boundary.md` Decision 2: an HTTP call reaches
   outside the process, so it is a provider.
-- `apps/docs/src/adr/0039-one-application-verb-and-its-options.md` Decision 6: a diagnostic
+- `apps/academorix/docs/src/adr/0039-one-application-verb-and-its-options.md` Decision 6: a diagnostic
   callback, zero cost when absent, and no logger dependency.
-- `apps/docs/src/adr/0035-contract-packages.md`: `@stackra/contracts` is in-process vocabulary.
-- `apps/docs/src/adr/0036-package-shape-follows-archetype.md`, `0021-tier-dependency-direction.md`,
+- `apps/academorix/docs/src/adr/0035-contract-packages.md`: `@stackra/contracts` is in-process vocabulary.
+- `apps/academorix/docs/src/adr/0036-package-shape-follows-archetype.md`, `0021-tier-dependency-direction.md`,
   `0022-package-public-exports.md`, `0034-test-file-placement.md`.
 - `.agents/rules/secrets.md`, `versions.md`, `task-vocabulary.md`, `workspace-layout.md`.
 
@@ -152,10 +152,10 @@ subpath. See Assumption 1.
 | reference `parsers/sse-parser.ts`, `ndjson-parser.ts`, `json-stream-parser.ts`, `parser-factory.ts`                                                                                                                                                                                              | Unbounded string buffers; SSE boundary detection limited to `\n\n` and `\r\n\r\n`                                                                                                                                                                                               |
 | reference `services/http-client.service.ts`, `http-manager.service.ts`                                                                                                                                                                                                                           | Order: middleware, then interceptors, then connector; events carry the raw URL; manager extends `MultipleInstanceManager`                                                                                                                                                       |
 | `node -e` on `new Request(...)`, `AbortSignal`, `ReadableStream`, `fetch`                                                                                                                                                                                                                        | Node v24.21.0; default redirect mode `follow`; the listed globals exist                                                                                                                                                                                                         |
-| `apps/docs/src/adr/0007-os-package-family.md` Wave 2                                                                                                                                                                                                                                             | `http` = "HTTP primitives"; no `pipeline` or `connector`                                                                                                                                                                                                                        |
-| `apps/docs/src/adr/0038-…` Context and Amendment 1; spec 013 requirements criteria 7.1, 7.6, 7.7                                                                                                                                                                                                 | `IHttpClient` is among the reference's inconsistent port names; the implementation set is called "drivers"; a Port Type is named for its capability, and "drivers", "connectors" and similar words are refused as Port Type names                                               |
-| `apps/docs/src/adr/0037-…` Decision 2; `0039-…` Decision 6                                                                                                                                                                                                                                       | An HTTP call is a provider; diagnostics go through a zero-cost callback                                                                                                                                                                                                         |
-| `apps/docs/src/plans/os-package-roadmap.mdx` lines 187–193, 212, 229                                                                                                                                                                                                                             | `http` adds "parsers → interceptors → middleware"; `http` inherits spec 013; spec 019 reserves `http` completion                                                                                                                                                                |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md` Wave 2                                                                                                                                                                                                                                             | `http` = "HTTP primitives"; no `pipeline` or `connector`                                                                                                                                                                                                                        |
+| `apps/academorix/docs/src/adr/0038-…` Context and Amendment 1; spec 013 requirements criteria 7.1, 7.6, 7.7                                                                                                                                                                                                 | `IHttpClient` is among the reference's inconsistent port names; the implementation set is called "drivers"; a Port Type is named for its capability, and "drivers", "connectors" and similar words are refused as Port Type names                                               |
+| `apps/academorix/docs/src/adr/0037-…` Decision 2; `0039-…` Decision 6                                                                                                                                                                                                                                       | An HTTP call is a provider; diagnostics go through a zero-cost callback                                                                                                                                                                                                         |
+| `apps/academorix/docs/src/plans/os-package-roadmap.mdx` lines 187–193, 212, 229                                                                                                                                                                                                                             | `http` adds "parsers → interceptors → middleware"; `http` inherits spec 013; spec 019 reserves `http` completion                                                                                                                                                                |
 | `git show HEAD:.agents/specs/007-gateway-foundation/design.md` (lines 70–80, 248–275); `git status`                                                                                                                                                                                              | Retired 007 placed an inbound Encore middleware at `@stackra/http/encore`, with `http` depending on `rate-limit`; 007 is deleted in the working tree and present under `.retired/`                                                                                              |
 | `packages/os/container/src/definition/binding-kind.type.ts`; spec 013 `tasks.md` checkbox count                                                                                                                                                                                                  | `"keyed"` binding kind declared; 0 of 48 keyed-resolution tasks complete                                                                                                                                                                                                        |
 | `pnpm-workspace.yaml`                                                                                                                                                                                                                                                                            | `fast-check ^4.10.2`, `vitest ^5.0.1`; no HTTP client, `msw` or `undici` entry                                                                                                                                                                                                  |
@@ -482,7 +482,7 @@ whichever integration sent it.
 
 #### Acceptance Criteria
 
-1. THE HTTP Package SHALL publish its entry points only after an accepted ADR in `apps/docs/src/adr/` has done three things: recorded that ADR-0007's `http` member is the outbound HTTP transport, recorded the division of responsibility between the HTTP Package and the Connector Package, and stated the position of Transport Middleware relative to the Connector Package's middleware.
+1. THE HTTP Package SHALL publish its entry points only after an accepted ADR in `apps/academorix/docs/src/adr/` has done three things: recorded that ADR-0007's `http` member is the outbound HTTP transport, recorded the division of responsibility between the HTTP Package and the Connector Package, and stated the position of Transport Middleware relative to the Connector Package's middleware.
 2. THE HTTP Package SHALL define scripts named `build`, `typecheck`, `lint`, `test`, `format`, `format:check` and `clean`.
 3. THE HTTP Package SHALL reference each external development dependency through a catalog entry declared in `pnpm-workspace.yaml`.
 4. THE HTTP Package SHALL declare 0 runtime dependencies outside this workspace.
@@ -613,7 +613,7 @@ document.
   `network` and `timeout` are retryable there.
 - **Spec 032's directory is renamed** to `.agents/specs/032-pipeline/`. References here are
   updated.
-- **Assumption 3 (roadmap numbering) is still open.** `apps/docs/src/plans/os-package-roadmap.mdx`
+- **Assumption 3 (roadmap numbering) is still open.** `apps/academorix/docs/src/plans/os-package-roadmap.mdx`
   has uncommitted edits by another session, so it was deliberately not edited here (see
   `.agents/rules/concurrent-sessions.md`). `docs-governance` owns the roadmap change.
 

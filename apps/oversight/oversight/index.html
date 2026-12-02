@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Oversight</title>
+    <!-- Indexing is decided per host and page by the Worker (`X-Robots-Tag`, src/worker/headers.ts): officials' pages
+         are never indexed; the public register is indexable only where the authority chose it. No robots tag here:
+         a tag in the page would override the choice. -->
+    <meta name="oversight-build" content="__BUILD_ID__" />
+    <meta name="theme-color" content="#090b08" />
+    <!-- The installable app (public/manifest.webmanifest, public/sw.js; registered by a production build only). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- The brand kit's Arabic faces (Tajawal, Changa), as in the console. -->
+    <link rel="stylesheet" href="/fonts/kit-arabic.css" />
+    <!-- The faces of the other scripts (Urdu, Persian, Hindi, Bengali, Malayalam, Chinese, Cyrillic):
+         a file downloads only when a glyph of its script is shown. See public/fonts/README.md. -->
+    <link rel="stylesheet" href="/fonts/kit-scripts.css" />
+    <!-- The saved light / dark choice and language before first paint. A file, not inline, so the
+         Content-Security-Policy (public/_headers) can refuse every inline script. -->
+    <script src="/boot.js"></script>
+  </head>
+  <body class="min-h-screen bg-background text-foreground antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -16,7 +16,7 @@ import { BEDROCK_MODEL_IDS, BEDROCK_REGION, BEDROCK_USER } from "./config.ts";
  *   bedrock-mantle:CallWithBearerToken);
  * - list foundation models in eu-north-1.
  *
- * Which model a Mantle call may name is the app's allow-list (services/platform/ai/bedrock-policy.ts,
+ * Which model a Mantle call may name is the app's allow-list (services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts,
  * checked before any call). The `bedrock-mantle:Model` condition key can narrow CreateInference to
  * the same ids once its value format is confirmed against a staging call (the tier smoke check).
  *
@@ -38,7 +38,7 @@ export class BedrockAccessStack extends Stack {
     // Any Mantle project of this account in this Region (ACA-2616 r2, D2): the default project's
     // exact ARN format is not confirmed yet. Still pinned to the Region and the account. After the
     // staging tier smoke check, narrow this to the exact default-project ARN it confirms (runbook
-    // docs/runbooks/ai-incidents.md "Model tiers: staging smoke check").
+    // apps/academorix/docs/src/internal/runbooks/ai-incidents.md "Model tiers: staging smoke check").
     const mantleProjects = `arn:aws:bedrock-mantle:${BEDROCK_REGION}:${this.account}:project/*`;
 
     const policy = new iam.ManagedPolicy(this, "BedrockPolicy", {

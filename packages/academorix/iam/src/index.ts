@@ -95,7 +95,7 @@ export {
   type AcademorixSubject,
   type ConsoleArea,
   type ConsoleRoleKey,
-} from "./academy";
+} from "./core/access/academy";
 
 // --- Oversight: authority-only keys and the authority roles' bundles (ACA-878) ----------------
 export {
@@ -106,4 +106,4 @@ export {
   authorityKeysGained,
   authorityRolePermissions,
   isAuthorityOnlyPermission,
-} from "./oversight";
+} from "./core/permissions/oversight";

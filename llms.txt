@@ -1,6 +1,6 @@
 # Academorix
-> Multi-tenant sports-academy platform (apps, Encore.ts services, workers). Read AGENTS.md first, then STATE.md and REMAINING-TASKS.md.
+> Multi-tenant sports-academy platform (apps, Encore.ts services, workers). Read AGENTS.md first; open work lives in Linear.
 - [AGENTS.md](AGENTS.md): rules every agent follows
-- [STATE.md](STATE.md): current state
-- [docs/standards/ui.md](docs/standards/ui.md): the one UI standard
-- [docs/standards/repository-preset.md](docs/standards/repository-preset.md): the repository standard (Stackra neutral preset) and the declared differences
+- [README.md](README.md): what the repo holds
+- [apps/academorix/docs/src/internal/standards/ui.md](apps/academorix/docs/src/internal/standards/ui.md): the one UI standard
+- [apps/academorix/docs/src/internal/standards/repository-preset.md](apps/academorix/docs/src/internal/standards/repository-preset.md): the repository standard (Stackra neutral preset) and the declared differences

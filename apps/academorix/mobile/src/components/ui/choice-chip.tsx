@@ -1,0 +1,139 @@
+import { useThemeColor } from "heroui-native";
+import { ToggleButton } from "heroui-native-pro";
+import { Check, type LucideIcon } from "lucide-react-native";
+import { Text } from "react-native";
+
+import { Icon } from "@/src/components/ui/icon";
+import * as Haptics from "@/src/functions/haptics.function";
+import { useReducedMotion } from "@/src/components/motion/motion";
+
+import {
+  choiceA11yState,
+  choiceHapticOnPress,
+  choiceHint,
+  choiceSpokenLabel,
+  type ChoiceRole,
+  choiceRole,
+} from "./choice-chip-model";
+
+export type ChoiceChipProps = {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  /** A leading icon. When the chip is selected (tint look) the check mark takes its place. */
+  icon?: LucideIcon;
+  /** A count after the label ("Late 3"); read out as part of the label. */
+  count?: number;
+  disabled?: boolean;
+  /** Why it cannot be chosen now; read as the accessibility hint while `disabled`. */
+  disabledReason?: string;
+  /** The chip is busy (a save in flight); read out in its state. */
+  busy?: boolean;
+  /** "radio" (default), "checkbox", "tab" or "button". See `choiceRole`. */
+  role?: ChoiceRole;
+  /** One of several that can be on at once: shorthand for `role="checkbox"`. */
+  multiple?: boolean;
+  /** Test id (spec 050 naming). Optional only so the older importers compile; pass one. */
+  testID?: string;
+  /** What the screen reader says when it differs from the label. */
+  accessibilityLabel?: string;
+  /**
+   * "chip" (default): 28 px tall with `hitSlop` to a 44 pt target, so chips in a row match (ui.md
+   * 5f "One size per row"). "touch": 44 px tall, for pickers that were hand-built at that height.
+   * "fit": the library's small button height, for the filter rows.
+   */
+  size?: "chip" | "touch" | "fit";
+  /** "pill" (default) or "soft" (a medium radius, for pickers that were hand-built with one). */
+  shape?: "pill" | "soft";
+};
+
+const SIZE_CLASS = {
+  chip: "h-7 min-h-0 gap-1.5 py-0",
+  touch: "min-h-11 gap-1.5 py-0",
+  fit: "",
+} as const;
+
+const PAD_CLASS = {
+  "chip.pill": "px-3",
+  "chip.soft": "px-3",
+  "touch.pill": "px-4",
+  "touch.soft": "px-3",
+  "fit.pill": "px-3.5",
+  "fit.soft": "px-3.5",
+} as const;
+
+// 28 px chip + 8 + 8 = 44 pt target.
+const HIT_SLOP = {
+  chip: { top: 8, bottom: 8, left: 4, right: 4 },
+  touch: undefined,
+  fit: 4,
+} as const;
+
+/**
+ * One selectable chip on HeroUI Pro `ToggleButton`: sheet-form pickers (reason, destination,
+ * size), filters and small tab rows. Selected takes the library's lit look (accent tint, edge, set in
+ * the theme layer, global.css) and a check mark, and the state is announced: colour is never the only signal. Disabled is the library's
+ * 50 % opacity with `disabledReason` as the hint. The ToggleButton's own animation is switched
+ * off under reduced motion. Controlled: the caller owns `selected`.
+ */
+export function ChoiceChip({
+  label,
+  selected,
+  onPress,
+  icon,
+  count,
+  disabled,
+  disabledReason,
+  busy,
+  role,
+  multiple,
+  testID,
+  accessibilityLabel,
+  size = "chip",
+  shape = "pill",
+}: ChoiceChipProps) {
+  const [tintForeground, foreground] = useThemeColor(["accent-soft-foreground", "foreground"]);
+  const reduced = useReducedMotion();
+  const r = choiceRole(multiple, role);
+  // The chosen chip is lit (the library's selected look, set once in the theme layer) and carries a
+  // check; a locked chip (disabled with its own icon, e.g. a lock) keeps that icon instead.
+  const text = selected ? "text-accent-soft-foreground" : "text-foreground";
+  const mark = selected && !(disabled && icon) ? Check : icon;
+  const markColor = selected ? tintForeground : foreground;
+  return (
+    <ToggleButton
+      testID={testID}
+      size="sm"
+      isSelected={selected}
+      isDisabled={disabled}
+      animation={reduced ? "disable-all" : undefined}
+      accessibilityRole={r}
+      accessibilityState={choiceA11yState({ role: r, selected, disabled, busy })}
+      accessibilityLabel={choiceSpokenLabel({ label, count, accessibilityLabel })}
+      accessibilityHint={choiceHint(disabled, disabledReason)}
+      hitSlop={HIT_SLOP[size]}
+      onPress={() => {
+        if (choiceHapticOnPress(r, selected)) void Haptics.selectionAsync();
+        onPress();
+      }}
+      className={`${SIZE_CLASS[size]} ${PAD_CLASS[`${size}.${shape}`]} ${
+        shape === "pill" ? "rounded-full" : "rounded-md"
+      }`}
+    >
+      {mark ? (
+        <Icon
+          as={mark}
+          size={14}
+          rawColor={markColor}
+          strokeWidth={mark === Check ? 2.5 : undefined}
+        />
+      ) : null}
+      <ToggleButton.Label className={`font-body-semibold text-sm ${text}`}>
+        {label}
+      </ToggleButton.Label>
+      {count !== undefined ? (
+        <Text className={`font-body text-xs ${selected ? text : "text-muted"}`}>{count}</Text>
+      ) : null}
+    </ToggleButton>
+  );
+}

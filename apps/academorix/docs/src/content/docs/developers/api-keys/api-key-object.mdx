@@ -1,0 +1,49 @@
+---
+title: "ApiKey"
+description: "An academy API key as the API shows it. The secret is never in this object."
+product: developers
+section: api-keys
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "apps/e2e/src/__tests__/api/inventory.json"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<ApiObject name="ApiKey" />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="object" name="ApiKey" />
+
+<Tabs items={["JSON"]}>
+<Tab value="JSON">
+
+```json
+{
+  "id": "string",
+  "name": "string",
+  "prefix": "string",
+  "access": "read",
+  "scopePath": null,
+  "permissions": null,
+  "expiresAt": null,
+  "createdAt": "2026-11-27T18:04:12Z",
+  "createdByName": "string",
+  "lastUsedAt": null,
+  "revokedAt": null
+}
+```
+
+</Tab>
+</Tabs>
+
+</ApiSample>
+<SectionFeedback section="api-key-object" />
+</ApiColumns>

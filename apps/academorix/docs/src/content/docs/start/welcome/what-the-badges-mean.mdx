@@ -1,0 +1,53 @@
+---
+title: What the badges mean
+description: Read the status badge, the Updated day and the "Needs" line at the top of every guide.
+product: start
+section: welcome
+status: none
+appliesTo: [console, app]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/docs/src/functions/status-words.ts"
+  - "apps/academorix/docs/src/functions/products.ts"
+  - "apps/academorix/docs/src/functions/product-stages.ts"
+  - "apps/academorix/docs/src/components/brand-illustration/applies-to.tsx"
+  - "packages/academorix/api/src/core/flags.ts"
+  - "packages/academorix/iam/src/core/permissions/permissions.ts"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+The top of every guide says whether you can use it today, when it last changed, and what your role
+needs for it. These come from the product itself, so they change when the product does.
+
+## The status badge
+
+| Badge                       | What it means for you                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| Live                        | It is on for academies now.                                                                     |
+| Off until your academy asks | It is built, but off by default. Academorix turns it on for one academy when that academy asks. |
+| Beta                        | It works, and it is still changing. Anyone can read its guides.                                 |
+| Beta, by invitation         | Only the organisations invited to it can use it. Its guides are not in search engines.          |
+
+If a guide says "Off until your academy asks" and you can't find it, your academy hasn't turned it
+on. Ask your academy's owner or an admin.
+
+## The Updated day
+
+"Updated" is the day the guide last changed what it says. A spelling fix doesn't move it.
+
+## Who it's for, which app, and what it needs
+
+Under the title, a strip says who the guide is for, which app it is about, and what it needs:
+
+- "Who it's for" names the roles that do this work.
+- "Which app" says where you do it: the console, the app, the desktop app, the check-in station or
+  your academy's website.
+- "Needs" names the permission the tasks need, word for word as the console lists it. The
+  permission names are in English in every language.
+
+When "Needs" names a permission your role doesn't have, the console hides the action or tells
+you why. Ask your academy's owner or an admin to change your role. See
+[Roles and what each can do](/academorix/settings-and-roles/roles).

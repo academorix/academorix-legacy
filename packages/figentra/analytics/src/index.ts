@@ -68,4 +68,4 @@ export {
   type TrackedEvent,
   type TrackOptions,
 } from "./core/tracker";
-export { debugAdapter, type DebugAdapter } from "./adapters/debug";
+export { debugAdapter, type DebugAdapter } from "./core/adapters/debug";

@@ -1,7 +1,7 @@
 # content-import: one seed change set into the production Sanity dataset (ACA-2108 piece 2, ACA-2123).
 #
 # The landing reads every word from Sanity (project 8h1qe8ww, dataset production); the repo's content is the
-# snapshot the seed turns into change sets (apps/studio/scripts/seed.ts, `seed/change-*.ndjson`, not committed:
+# snapshot the seed turns into change sets (apps/academorix/cms/scripts/seed.ts, `seed/change-*.ndjson`, not committed:
 # this workflow writes them from the commit it runs on; the seed is deterministic). A write to the live site's
 # content store is a deploy, so it runs only here, on main:
 #
@@ -15,14 +15,14 @@
 #            edits made since the last import of those documents), then fetches each id back and fails unless the
 #            dataset holds exactly the file's content. The GROQ webhook revalidates the pages. A re-run
 #            (run attempt above 1) stops before anything: each import needs a fresh /approve (ACA-2150).
-# Runbook: docs/runbooks/ci.md "Content import".
+# Runbook: apps/academorix/docs/src/internal/runbooks/ci.md "Content import".
 name: content-import
 
 on:
   workflow_dispatch:
     inputs:
       file:
-        description: The change set the seed writes, e.g. change-legal-v1.ndjson (a file name under apps/studio/seed/)
+        description: The change set the seed writes, e.g. change-legal-v1.ndjson (a file name under apps/academorix/cms/seed/)
         type: string
         required: true
 
@@ -44,7 +44,7 @@ jobs:
         env:
           FILE: ${{ inputs.file }}
         # ACA-2150: the whole string must match (`[[ =~ ]]`), not one line of it as `grep` would; the pattern is
-        # ci/scripts/content-import.mjs FILE_NAME.
+        # packages/academorix/cli/src/core/scripts/ci/content-import.script.mjs FILE_NAME.
         run: |
           [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::content-import runs on main only (got $GITHUB_REF)"; exit 1; }
           re='^change-[a-z0-9][a-z0-9.-]*\.ndjson$'
@@ -77,13 +77,13 @@ jobs:
         name: Install, and build what the seed reads (no Pro packages needed)
         run: |
           pnpm install --frozen-lockfile
-          pnpm turbo run build --filter="@academorix/web^..." --filter="@academorix/studio^..."
+          pnpm turbo run build --filter="@academorix/landing^..." --filter="@academorix/cms^..."
       - &seed
         name: Write the change sets from this commit
-        run: pnpm --filter @academorix/studio seed
+        run: pnpm --filter @academorix/cms seed
       - id: summary
         name: List every document the import will replace
-        run: node ci/scripts/content-import.mjs summary "apps/studio/seed/$FILE"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import summary "apps/academorix/cms/seed/$FILE"
 
   approve-production:
     needs: [check, plan]
@@ -110,7 +110,7 @@ jobs:
       SANITY_DATASET: production
     steps:
       # ACA-2150: "Re-run failed jobs" would import on the earlier /approve. Each import needs a fresh one, so a
-      # re-run stops here: start a new content-import run instead (runbook docs/runbooks/ci.md "Content import").
+      # re-run stops here: start a new content-import run instead (runbook apps/academorix/docs/src/internal/runbooks/ci.md "Content import").
       - name: A fresh /approve for every import (no re-runs)
         run: |
           [ "$GITHUB_RUN_ATTEMPT" = "1" ] || { echo "::error::a re-run reuses the earlier /approve; start a new content-import run for a fresh /approve"; exit 1; }
@@ -120,15 +120,15 @@ jobs:
       - *install
       - *seed
       - name: The approved change set, byte for byte
-        run: node ci/scripts/content-import.mjs same "apps/studio/seed/$FILE" "$APPROVED_SHA256"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import same "apps/academorix/cms/seed/$FILE" "$APPROVED_SHA256"
       - name: Plan (every document this import replaces)
-        run: node ci/scripts/content-import.mjs plan "apps/studio/seed/$FILE"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import plan "apps/academorix/cms/seed/$FILE"
       - name: Import into the production dataset
-        working-directory: apps/studio
+        working-directory: apps/academorix/cms
         env:
           SANITY_AUTH_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
         run: pnpm exec sanity dataset import "seed/$FILE" "$SANITY_DATASET" --replace
       - name: Verify the dataset holds the imported documents
         env:
           SANITY_AUTH_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
-        run: node ci/scripts/content-import.mjs verify "apps/studio/seed/$FILE"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import verify "apps/academorix/cms/seed/$FILE"

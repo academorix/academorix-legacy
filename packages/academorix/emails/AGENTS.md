@@ -6,15 +6,15 @@
   `withBeta`). Arabic, Urdu and Persian are right to left (`isRtl`, never `locale === "ar"`); headings are
   upright where the script has no italic (`hasItalic`). Latin digits in every language.
 - Every template is a React Email component with English and Arabic copy. Adding a template means
-  adding both languages and a row in `docs/EMAILS.md`.
-- The colours come from `src/tokens.ts`, which is the hex form of the brand tokens. A test fails
+  adding both languages and a row in `assets/docs/standards/EMAILS.md`.
+- The colours come from `src/core/tokens.ts`, which is the hex form of the brand tokens. A test fails
   when they drift; update the tokens, not the test.
-- Every email has a light and a dark scheme (`docs/EMAILS.md` "Light and dark"). An element that
+- Every email has a light and a dark scheme (`assets/docs/standards/EMAILS.md` "Light and dark"). An element that
   sets a colour inline carries an `ax-*` hook from `components/dark-mode.ts`; text never sits on a
   locked (gradient) ground; text on an academy colour is picked by `brandOf`, never hard-coded.
-  The frame and parts are one design (`docs/EMAILS.md` "The design"): use the slots, never a
-  template's own layout. After changing a template, regenerate `docs/generated/email-schemes.html` (see `schemes.test.tsx`).
-- Print a person's name through `personName()` (`src/names.ts`): never an address or its local part.
+  The frame and parts are one design (`assets/docs/standards/EMAILS.md` "The design"): use the slots, never a
+  template's own layout. After changing a template, regenerate `assets/docs/generated/email-schemes.html` (see `schemes.test.tsx`).
+- Print a person's name through `personName()` (`src/core/names.ts`): never an address or its local part.
 - Notifications carry no child name and no detail for safeguarding (`incident-report`). Keep that
   rule in any new template that concerns a child.
 - Previews, personalisation and subject lines never carry a child's name or a document name.

@@ -1,0 +1,82 @@
+/* site/field.css: the public site's compound text field: the label over the field, the input frame and its sizes (sm, md, area), the focus ring on the frame (L14: one edge, one 2 px ring while anything inside has focus) and the placeholder; the error line is field-error.css, the invalid edge field-invalid.css. HAND-WRITTEN.
+   A part of the academy sites' kit (apps/sites/sites: root class .ax, the st- prefix) kept in the library.
+   apps/sites/sites/src/styles/v3/10-brand.css imports it with `@import "@academorix/theming/site/field.css";` at the
+   place it holds in the cascade; apps/sites/sites/scripts/build-css.mjs puts the rules there, so the
+   site's sheet is the same as before the move. Tokens only (the theme's and the site's --st-*).
+   Gated by test/site-css.test.ts. */
+.ax .field {
+  display: grid;
+  gap: 6px;
+}
+.ax .field > span,
+.ax .flabel {
+  font: 600 13px/1.3 var(--font-sans);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ax .input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  width: 100%;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--field-border);
+  background: var(--field-background);
+  color: var(--foreground);
+  font-size: 15px;
+  min-width: 0;
+}
+.ax .input.sm {
+  height: 32px;
+  font-size: 14px;
+  padding: 0 10px;
+}
+.ax .input.md {
+  height: 40px;
+}
+.ax .input.area {
+  height: auto;
+  min-height: 88px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  line-height: 1.45;
+}
+.ax .input.focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.ax .input.bad {
+  border-color: var(--danger);
+}
+/* L14: a compound field (an icon, a prefix or suffix, a hint or a button inside one frame) has ONE edge and ONE
+   2 px ring, both on the frame, shown while anything inside has focus; the parts inside draw none of their own */
+.ax .input:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.ax .input > :is(input, select, textarea, button):focus-visible {
+  outline: 0;
+}
+.ax .input .ph,
+.ax .ph {
+  color: var(--field-placeholder);
+}
+.ax input.input::placeholder {
+  color: var(--field-placeholder);
+  opacity: 1;
+}
+.ax .input input {
+  border: 0;
+  background: transparent;
+  outline: 0;
+  min-width: 0;
+  flex: 1 1 0;
+  padding: 0;
+}
+.ax .input input::placeholder {
+  color: var(--field-placeholder);
+  opacity: 1;
+}

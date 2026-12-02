@@ -1,0 +1,51 @@
+---
+title: "WebhookDelivery"
+description: "محاولة واحدة لإرسال حدث إلى نقطة استقبال، كما يحفظها سجل التسليم."
+product: developers
+section: webhooks
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "apps/e2e/src/__tests__/api/inventory.json"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<ApiObject name="WebhookDelivery" />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="object" name="WebhookDelivery" />
+
+<Tabs items={["JSON"]}>
+<Tab value="JSON">
+
+```json
+{
+  "id": "string",
+  "endpointId": "string",
+  "messageId": "string",
+  "eventType": "athlete.registered",
+  "status": "failed",
+  "attempts": 0,
+  "lastAttemptAt": null,
+  "lastStatusCode": null,
+  "lastError": null,
+  "durationMs": null,
+  "replayOf": null,
+  "payload": "string",
+  "createdAt": "2026-11-27T18:04:12Z"
+}
+```
+
+</Tab>
+</Tabs>
+
+</ApiSample>
+<SectionFeedback section="webhook-delivery-object" />
+</ApiColumns>

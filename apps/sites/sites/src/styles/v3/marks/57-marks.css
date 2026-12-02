@@ -1,0 +1,147 @@
+/* verification marks on an academy site (board VerifiedMarksPublic): the chip row above the Coaches
+   page's head, the panel under the cards, the shield on a coach's official photo. Its own sheet
+   (public/v3/generated/marks.css), linked by whatever draws a mark (src/components/site/marks.tsx). The shield is the
+   brand's slanted one (it leans with the slash) and NEVER mirrors in a right-to-left page: it is a
+   clip-path, not a transform, and its check is symmetric in direction. The mark colour is the
+   platform's lime (grass green on light), never the academy's accent. */
+.ax .w10-mrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-block-end: 12px;
+}
+.ax a.w10-ac {
+  min-height: 32px;
+  text-decoration: none;
+}
+.ax a.w10-ac:active {
+  transform: scale(var(--press-scale, 0.97));
+}
+@media (hover: hover) {
+  .ax a.w10-ac:hover {
+    filter: brightness(0.95);
+  }
+}
+.ax .w10-panel {
+  align-items: flex-start;
+  gap: 8px;
+  margin-block-start: 24px;
+}
+.ax .w10-panel .st-link {
+  white-space: normal;
+}
+.ax .w10-vm {
+  --w10-s: polygon(20% 0, 100% 0, 89% 56%, 42% 100%, 9% 56%);
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  display: grid;
+  place-items: center;
+  width: calc(21px * var(--w10-k, 1));
+  height: calc(21px * var(--w10-k, 1));
+  background: var(--st-card);
+  clip-path: var(--w10-s);
+  color: var(--white);
+}
+.ax .w10-vm::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: var(--volt-700);
+  clip-path: var(--w10-s);
+}
+.ax .w10-vm .ic {
+  position: relative;
+  width: calc(12px * var(--w10-k, 1));
+  height: calc(12px * var(--w10-k, 1));
+  stroke-width: 3.6;
+  transform: translate(1px, -2px);
+}
+/* on the 28 to 48 px photos of a programme card, a trial and a news author */
+.ax .w10-vm.s {
+  --w10-k: 0.8;
+  inset-inline-end: -2px;
+  inset-block-end: -2px;
+}
+.ax.dark .w10-vm {
+  color: var(--ink);
+}
+.ax.dark .w10-vm::before {
+  background: var(--volt);
+}
+
+/* The Verified academy chip's popover "What this means" (src/components/site/frame.tsx VerifiedChip, board
+   VerifiedMarksPublic): a <details> whose summary is the 28 px chip (the shell's own rules for the chip
+   are in 58-name-mark.css). Opens 8 px below the chip, aligned to its start edge (mirrored in a
+   right-to-left page by the logical inset); in the footer above it. Open, the chip wears the selected
+   ring. On a phone it is a sheet at the foot of the screen over the scrim (page colour at 55 % + blur),
+   never a floating menu; a click on the scrim closes it. The sizes are the kit's tokens. */
+.ax .w11-vp {
+  position: relative;
+  display: inline-flex;
+}
+.ax .w11-vp > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.ax .w11-vp > summary::-webkit-details-marker {
+  display: none;
+}
+.ax .w11-vp[open] > summary {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+@media (hover: hover) {
+  .ax .w11-vp > summary:hover {
+    filter: brightness(0.95);
+  }
+}
+.ax .w11-vp > summary:active {
+  transform: scale(var(--press-scale, 0.97));
+}
+.ax .pop.w11-pop {
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 2 * var(--st-gut)));
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: start;
+  font-weight: 400;
+}
+.ax .w11-vp-up .pop.w11-pop {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + 8px);
+}
+.ax .w11-pop p {
+  margin: 0;
+}
+.ax .w11-pt {
+  font: 600 var(--st-fs-small) / 1.35 var(--font-sans);
+}
+.ax .w11-pop .st-link {
+  white-space: normal;
+}
+@media (max-width: 767.98px) {
+  .ax .w11-vp[open]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background: color-mix(in oklab, var(--st-ground) 55%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .ax .w11-pop,
+  .ax .w11-vp-up .pop.w11-pop {
+    position: fixed;
+    inset-block: auto 8px;
+    inset-inline: 8px;
+    z-index: 60;
+    width: auto;
+    max-width: none;
+  }
+}

@@ -1,12 +1,12 @@
 # settings — agent notes
 
 - No runtime UI (rule R7). The API returns values and their provenance only; what to render is
-  the build-time Form Metadata. Adding or changing a key is a code change, `pnpm settings:gen`,
+  the build-time Form Metadata. Adding or changing a key is a code change, `pnpm academorix gen settings`,
   EN + AR labels, and a deploy. Never add a "describe the form" endpoint or user-defined keys.
 - Declarations stay in the owning service's `settings.ts` (data + pure validators). Import them
   only from `definitions.ts`; never import anything else from another service.
 - Products register their settings there (PL-8j / ACA-1024): one `PRODUCT_DEFINITIONS` entry per
-  file under the unit's product in `tools/scripts/data/product-units.json`; a key prefix belongs to
+  file under the unit's product in `packages/academorix/cli/src/config/structure/product-units.json`; a key prefix belongs to
   one product (README "Products register their settings and flags"). Module flags stay one entry in
   `MODULE_FLAGS`, declared here as `modules.<key>` by config. `product-registration.test.ts` holds it.
 - Tenant, scope and user come from AuthData. A node selector (`node:<scp_…>`) is resolved

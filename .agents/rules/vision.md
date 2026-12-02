@@ -17,4 +17,4 @@ Turbo shims per member) and a **separate deployable** — fig ADR-0158.
 - Sport-specific logic lives only in `packages/vision/sport-<slug>` plugins.
 - Commands: `uv sync --all-packages`, then the tasks in `.gitlab/vision.yml`.
   Set `PYRIGHT_PYTHON_IGNORE_WARNINGS=1` (the pyright wrapper hangs offline).
-- Working record until folded into CHECKLIST §10.1: `apps/docs/src/plans/vision-tasks.md`, `vision-status.md`. Dev loop: `make -C infrastructure/vision help`.
+- Working record until folded into CHECKLIST §10.1: `apps/academorix/docs/src/plans/vision-tasks.md`, `vision-status.md`. Dev loop: `make -C infrastructure/vision help`.

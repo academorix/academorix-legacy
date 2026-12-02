@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "note": "Hand-kept concern map for `academorix structure packages`: where a flat file at a package's src root goes. A rule is [regex on the file stem, folder]; the first match wins; `default` takes the rest. A file that matches nothing and has no default is reported as undecided and the plan is refused.",
+  "skipPackages": ["packages/academorix/cli", "packages/academorix/typescript-config"],
+  "testKit": "testing",
+  "packages": {
+    "packages/academorix/api": {
+      "rules": [
+        ["^(client|config|errors|endpoint-registry|idempotency|flags(\\..+)?)$", "core"],
+        [
+          "^(competition|enrollment|front-desk|households|family-invites|held-invites|invites|registers|rosters|scheduling|session-units|session-lock|private-sessions|staff|workforce-board|trials|memberships|match|person-links|history-import|hire)$",
+          "academy"
+        ],
+        ["^(documents|medical|safety|gate-credentials)$", "care"],
+        [
+          "^(coach-notes|development|goals|highlights|player-card|saved-clips|skills|studio|wearables)$",
+          "coaching"
+        ],
+        [
+          "^(community|marketing|messaging|stories|site-offers|site-revamp|site-teams|website|website-asks|website-content|website-words|ops-website)$",
+          "comms"
+        ],
+        [
+          "^(analytics|assistant|assistant-attachments|assistant-attachment-view|assistant-turns|reports|search)$",
+          "insights"
+        ],
+        ["^(commerce|finance|ai-credits)$", "money"],
+        ["^(trial-video|video|video-upload)$", "vision"],
+        ["^facilities$", "venue"],
+        [
+          "^(academy-admin|access|activity|archive|audit|bedrock-offers|console-pages|files|forms|notifications|ocr|onboarding|policies|regions|security|settings-fw|settings|shares|sign-in-realm|signup|support|tenancy|theming|verification|wallet-passes|webhooks|workflows)$",
+          "platform"
+        ]
+      ]
+    },
+    "packages/academorix/domain": {
+      "rules": [
+        ["^error-code", "errors"],
+        ["^ai-", "ai"],
+        ["^(assistant|coach-insights$)", "assistant"],
+        [
+          "^(academy-plans|billing|billing-catalogue|end-of-service|founding-offers|organization-billing|price-books|pricing-catalogue|resident-pricing)$",
+          "billing"
+        ],
+        ["^add-on-stacking$", "addons"],
+        ["-import$", "imports"],
+        [
+          "^(athletes|athlete-drafts|people|staff-assignments|staff-photos|entities|custom-attributes|records)$",
+          "people"
+        ],
+        ["^(avatar|default-avatars|role-avatars)", "avatars"],
+        ["^(card-|player-card$)", "cards"],
+        ["^site", "site"],
+        [
+          "^(marketing|notifications|notification-policy|channel-router|inbox-model|referrals)",
+          "comms"
+        ],
+        ["^community-reactions$", "community"],
+        ["^(onboarding|guide-|gap-intents|pilot-intents|journey-engine)", "onboarding"],
+        ["^(schedule|seasons|attendance-register)$", "scheduling"],
+        ["^(sports|sport-illustrations|swim|belts)$", "sports"],
+        ["^(wearables|mediaday|metric-delta)$", "coaching"],
+        [
+          "^(organizations|structure|scopes|tenancy|signin-realm|signup|legal-|requirements|retention|risk|data-regions|processors|trademarks|cities)",
+          "platform"
+        ],
+        [
+          "^(app-icons|brand-contrast|console-layout|dashboard-layouts|dismissals|pinned-pages|table-layouts|ui-|short-links|search)",
+          "ui"
+        ],
+        ["^(ids|zod|background-jobs)$", "core"]
+      ]
+    },
+    "packages/oversight/api": {
+      "rules": [["(-test-kit|http-parity-kit|http-parity-inputs)$", "testing"]],
+      "default": "core"
+    },
+    "packages/venue/venue": {
+      "rules": [
+        ["^(model|kinds|zod|geometry|markings|pins|layouts)$", "model"],
+        ["^(plan|checks|sun|live|privacy)$", "planning"]
+      ]
+    },
+    "packages/academorix/emails": {
+      "rules": [["^react-email$", "react"]],
+      "default": "core"
+    },
+    "packages/academorix/footbar": {
+      "rules": [
+        ["^(client|budget|retry|errors|webhook)$", "client"],
+        ["^(oauth|pkce|token-manager)$", "auth"],
+        ["^(epts-|lines|mapping|units|schemas)", "epts"]
+      ]
+    },
+    "packages/academorix/iam": {
+      "rules": [
+        ["^(permissions|permission-risk|roles|conditions|bound)$", "permissions"],
+        ["^console-", "console"],
+        ["^(academy|api-keys)$", "access"]
+      ]
+    },
+    "packages/platform/ui": { "default": "core" },
+    "packages/platform/web-ui": { "default": "components" },
+    "packages/figentra/audit": {
+      "rules": [
+        ["^(access-log|event|actions|query|store|retention)$", "log"],
+        ["^(chain|sha256|diff)$", "integrity"],
+        ["^(classification|field-classes|redaction)$", "privacy"]
+      ],
+      "default": "core"
+    },
+    "packages/figentra/collaboration": {
+      "rules": [
+        ["^(doc-session|keyed-doc|presence-session|site-doc)$", "sessions"],
+        ["^(protocol|base64|socket|rules)$", "protocol"]
+      ]
+    },
+    "packages/platform/console-kit": {
+      "rules": [["^use-", "react"]],
+      "default": "core"
+    },
+    "packages/figentra/db": {
+      "rules": [
+        ["^(rls|rls-role|scope-predicate|context|binding)$", "rls"],
+        ["^(public-id|uuid)$", "ids"]
+      ],
+      "default": "core"
+    },
+    "packages/figentra/pdf": { "default": "core" },
+    "packages/figentra/settings": { "default": "core" },
+    "packages/figentra/workflows": {
+      "rules": [
+        ["^(engine|step|workflow|duration)$", "engine"],
+        ["^(store|memory-store|postgres-store|outbox|migration)$", "stores"],
+        ["^testing$", "testing"]
+      ]
+    }
+  }
+}

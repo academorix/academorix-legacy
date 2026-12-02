@@ -15,14 +15,14 @@ symbol keeps its name, its signature, and its public import path.
 
 ## Read first
 
-- `apps/docs/src/adr/0010-file-naming-and-export-discipline.md` — the ground truth.
-- `apps/docs/src/adr/0020-naming-and-code-standards.md` — kebab-case, extensionless
+- `apps/academorix/docs/src/adr/0010-file-naming-and-export-discipline.md` — the ground truth.
+- `apps/academorix/docs/src/adr/0020-naming-and-code-standards.md` — kebab-case, extensionless
   imports, no speculative directories.
-- `apps/docs/src/adr/0032-import-specifier-style.md` — no extension, no trailing `/index`.
-- `apps/docs/src/adr/0034-test-file-placement.md` — tests in `__tests__/` beside the subject.
-- `apps/docs/src/adr/0011-documentation-and-source-comment-standard.md` — docblocks
+- `apps/academorix/docs/src/adr/0032-import-specifier-style.md` — no extension, no trailing `/index`.
+- `apps/academorix/docs/src/adr/0034-test-file-placement.md` — tests in `__tests__/` beside the subject.
+- `apps/academorix/docs/src/adr/0011-documentation-and-source-comment-standard.md` — docblocks
   that must travel with a moved symbol.
-- `apps/docs/src/adr/0022-package-public-exports.md` — what the root barrel may expose.
+- `apps/academorix/docs/src/adr/0022-package-public-exports.md` — what the root barrel may expose.
 - `tools/scripts/validate-repository.mjs` — the `STRUCT_*` checks that enforce ADR-0010.
 
 ## The standard (ADR-0010, ADR-0020, ADR-0032)

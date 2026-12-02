@@ -4,7 +4,7 @@
  * passed at deploy time (CI reads it from Infisical `/ci`), never committed.
  *
  * Names are a contract: the workflow (`.github/workflows/infra-platform.yml`), the runbook
- * (`docs/runbooks/infra-platform.md`) and the app (`services/platform/files/scan.ts`) use them.
+ * (`apps/academorix/docs/src/internal/runbooks/infra-platform.md`) and the app (`services/platform/files/src/modules/files/actions/scan.action.ts`) use them.
  * Change them together.
  */
 
@@ -25,7 +25,7 @@ export const BEDROCK_REGION = "eu-north-1";
 export const BEDROCK_MODEL_ID = "zai.glm-5";
 /**
  * Every model the app may run there (ACA-2616: the model tiers' offers in eu-north-1, the list in
- * packages/academorix/api/src/bedrock-offers.ts `BEDROCK_OFFERS`; change them together). gpt-oss-20b
+ * packages/academorix/api/src/core/platform/bedrock-offers.ts `BEDROCK_OFFERS`; change them together). gpt-oss-20b
  * is on the fast tier's allow-list but has no offer (no confirmed price), so it is not here.
  */
 export const BEDROCK_MODEL_IDS = [
@@ -47,7 +47,7 @@ export const DEPLOY_WORKFLOW = ".github/workflows/infra-platform.yml";
 /** Every region the app deploys into (CI bootstraps exactly these). */
 export const DEPLOY_REGIONS = [UAE_REGION, STATUS_REGION, BUDGETS_REGION] as const;
 
-/** The Encore environment a stage maps to (`SCAN_BUCKET_BY_ENV_NAME` in services/platform/files/scan.ts). */
+/** The Encore environment a stage maps to (`SCAN_BUCKET_BY_ENV_NAME` in services/platform/files/src/modules/files/actions/scan.action.ts). */
 export const ENCORE_ENV: Record<StageName, string> = {
   staging: "staging-aws",
   production: "prod-aws",
@@ -183,7 +183,7 @@ export const securityFlagParam = (flag: string) => `/academorix/infra/security/$
 
 /** Bucket names this app owns (fixed so the app and the runbook can name them). */
 export const bucketNames = {
-  /** Must match SCAN_BUCKET_BY_ENV_NAME in services/platform/files/scan.ts. */
+  /** Must match SCAN_BUCKET_BY_ENV_NAME in services/platform/files/src/modules/files/actions/scan.action.ts. */
   scanStaging: (s: StageName) => `academorix-scan-${s === "production" ? "prod" : "staging"}-aws`,
 } as const;
 

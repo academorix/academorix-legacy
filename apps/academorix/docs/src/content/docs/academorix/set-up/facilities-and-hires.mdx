@@ -1,0 +1,55 @@
+---
+title: Facilities and hires
+description: "Keep the list of bookable spaces accurate, and book a space for an outside hirer every week."
+product: academorix
+section: set-up
+status: facilities
+appliesTo: [console]
+updated: 2026-11-20
+sources:
+  - "apps/academorix/console/src/components/dashboard/facilities/facilities-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/facilities/hires-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/facilities/bookings-view.tsx"
+permission: facilities.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+**Facilities** is in the **console**. Bookings, sessions and visitors refer to these spaces, so keep
+the list accurate.
+
+## Facilities and resources
+
+**Facilities** lists every bookable space and its resources, such as lights or equipment, with the
+branch it belongs to.
+
+<Steps>
+  <Step title="Add a facility">Assign it to a branch.</Step>
+  <Step title="Set capacity and hours">Opening hours decide when it can be booked.</Step>
+  <Step title="Archive what is unused">Past bookings are kept.</Step>
+</Steps>
+
+A facility belongs to one branch: add a second entry if two branches use the same site. If a space
+can't be booked, check its opening hours and that no other session or booking already holds that
+time.
+
+## Recurring hires
+
+**Recurring hires** books a space for an outside hirer on a weekly pattern, such as every Tuesday
+from 6 to 8 pm for a term. Each date is an ordinary booking, checked against sessions and other
+bookings. A priced space takes its refundable deposit once, with the first date.
+
+1. Choose the space, the hirer and the weekly pattern, then review the dates: any date that clashes
+   is shown before you confirm.
+2. Open a hire to see its dates; skip a single date or cancel the dates still to come.
+3. After the last date, release the deposit to the hirer's wallet, or keep it with a reason the
+   hirer can see.
+
+<Callout kind="note" title="Why is one date missing?">
+  It clashed with a session, another booking or the space's opening hours, so it was left out. The
+  other dates are booked as usual. The deposit is taken once, with the first date, and is never
+  charged again for later dates.
+</Callout>

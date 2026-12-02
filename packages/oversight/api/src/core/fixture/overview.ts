@@ -1,0 +1,460 @@
+import type {
+  AlertSummary,
+  OverviewApi,
+  OverviewPeriod,
+  OverviewView,
+  WallView,
+} from "../../contracts/overview";
+import { ApiError } from "../errors";
+import { ALERT_SEEDS, isDismissed, dismissedInDemo, type AlertSeed } from "./alerts-data";
+import { LEAF_OFFICE, LEAVES, LOCAL_TODAY, OFFICES, type AcademyKey, type LeafSlot } from "./base";
+import { caseFigures } from "./cases-data";
+import {
+  figuresOf,
+  INCIDENT_PERIOD_FACTOR,
+  LATE_BY_LEAF,
+  LEAF_CLUSTERS,
+  MEDIAN_TREND,
+  MORE_SPORTS,
+  officeFigures,
+  TOP_SPORTS,
+} from "./figures";
+import { allInspections, inspectionFigures, inspectionLeaf } from "./inspections-data";
+import { privacyFor } from "./privacy";
+import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import { LOST_CONNECTION_FROM, triageTimesShared } from "./shows";
+import type { World } from "./world";
+
+/*
+ * OVERVIEW domain on sample data. Every figure is cut to the caller's reach and to the view
+ * filter before it is suppressed, as the real aggregates store would do.
+ */
+
+/** The alerts the wall and the feeds lead with (the alerts domain holds all 23). */
+export const TOP_ALERTS: readonly AlertSeed[] = ALERT_SEEDS.filter((a) => a.top);
+
+/** Where today's two weather alerts were sent from (academy branches, never a person). */
+const EMERGENCIES: readonly { id: string; academy: AcademyKey; branch: number }[] = [
+  { id: "emg_1", academy: "football_portal", branch: 0 },
+  { id: "emg_2", academy: "karate", branch: 0 },
+];
+
+/** The alerts the authority's links can raise: none about a triage time where it is not shared. */
+export const alertSeeds = (state: FixtureState) =>
+  (triageTimesShared(state) ? TOP_ALERTS : TOP_ALERTS.filter((a) => !a.triageTime)).filter(
+    (a) => !isDismissed(state, a),
+  );
+
+function alertsFor(
+  { world, official }: Caller,
+  leaves: readonly LeafSlot[],
+  state: FixtureState,
+): AlertSummary[] {
+  return alertSeeds(state)
+    .filter((a) => leaves.includes(a.academy ? world.academy(a.academy).leaf : a.leaf!))
+    .map((a) => {
+      const restricted = Boolean(a.safeguarding) && !official.can.viewSafeguardingByAcademy;
+      return {
+        id: a.id,
+        level: a.level,
+        signal: a.signal,
+        academy: a.academy && !restricted ? world.academyRef(a.academy) : null,
+        params: a.params(world),
+        since: world.at(a.since),
+        restricted,
+        canOpen: !restricted && official.can.sections.includes("alerts"),
+        pinned: Boolean(a.pinned),
+      };
+    });
+}
+
+/** Academies in view whose report did not arrive last night, and the one the feed may name. */
+function lateIn(world: World, leaves: readonly LeafSlot[]): WallView["late"] {
+  const count = leaves.reduce((n, l) => n + (LATE_BY_LEAF[l] ?? 0), 0);
+  const named = world.academies.find((a) => a.figuresFrom && leaves.includes(a.leaf));
+  return { count, first: named ? world.academyRef(named.key) : null };
+}
+
+/** The open alerts' counts: the nightly figures less what the demo has dismissed since. */
+export function openAlertCounts(
+  figures: { serious: number; warning: number; info: number },
+  dismissed: { serious: number; warning: number; info: number },
+) {
+  const serious = figures.serious - dismissed.serious;
+  const warning = figures.warning - dismissed.warning;
+  const info = figures.info - dismissed.info;
+  return { open: serious + warning + info, serious, warning, info };
+}
+
+/** Whether a view is as wide as an office or wider: every office it touches is in it whole. */
+export function wholeOffices(leaves: readonly LeafSlot[]): boolean {
+  return OFFICES.every((o) => {
+    const own = LEAVES.filter((l) => LEAF_OFFICE[l] === o);
+    const mine = own.filter((l) => leaves.includes(l));
+    return mine.length === 0 || mine.length === own.length;
+  });
+}
+
+function wall(caller: Caller, leaves: readonly LeafSlot[], state: FixtureState): WallView {
+  const { world } = caller;
+  const f = figuresOf(leaves);
+  const cases = caseFigures(state, leaves);
+  const p = privacyFor(world.profile);
+  // Safety counts are exact from the office level up, banded below it.
+  const safety = (n: number) => p.banded(n, wholeOffices(leaves));
+  const offices = OFFICES.filter((o) =>
+    LEAVES.some((l) => LEAF_OFFICE[l] === o && leaves.includes(l)),
+  );
+  const late = lateIn(world, leaves);
+  return {
+    asOf: {
+      at: state.shows.connectionLost ? world.at(LOST_CONNECTION_FROM) : world.liveTick,
+      lateAcademies: late.count,
+    },
+    workedOutAt: world.workedOutAt,
+    // The demo's "Connection lost": the last figures, said to be from before the tick.
+    connection: state.shows.connectionLost ? "stale" : "live",
+    live: {
+      reportingAcademies: f.live.reportingAcademies,
+      sessionsNow: f.live.sessionsNow,
+      athletesNow: p.count(f.live.athletesNow),
+    },
+    licensed: {
+      licensed: f.licensed,
+      of: f.academies,
+      lapsed: f.lapsed,
+      pausedOrSuspended: f.pausedOrSuspended,
+      expiringIn30Days: f.expiringIn30Days,
+    },
+    staffVerified: {
+      verified: f.staff.verified,
+      of: f.staff.of,
+      pct: Math.round((f.staff.verified / f.staff.of) * 100),
+    },
+    sessionsWithinRatio: p.rate(f.ratio.within, f.ratio.sessions, 1),
+    regions: leaves.map((l) => ({
+      areaId: world.areaOf[l].id,
+      centre: world.areaOf[l].centre,
+      academies: LEAF_CLUSTERS[l].academies,
+      bands: LEAF_CLUSTERS[l].bands,
+    })),
+    offices: offices.map((o) => {
+      const own = leaves.filter((l) => LEAF_OFFICE[l] === o);
+      const total = own.reduce((n, l) => n + LEAF_CLUSTERS[l].academies, 0);
+      // The centre sits among the office's areas, pulled towards where its academies are.
+      const centre = [0, 1].map(
+        (i) =>
+          own.reduce((n, l) => n + world.areaOf[l].centre[i]! * LEAF_CLUSTERS[l].academies, 0) /
+          total,
+      ) as [number, number];
+      const sum = (band: keyof (typeof LEAF_CLUSTERS)["a1"]["bands"]) =>
+        own.reduce((n, l) => n + LEAF_CLUSTERS[l].bands[band], 0);
+      return {
+        officeId: world.officeOf[o].id,
+        centre,
+        academies: total,
+        bands: {
+          meets: sum("meets"),
+          improving: sum("improving"),
+          below: sum("below"),
+          provisional: sum("provisional"),
+        },
+      };
+    }),
+    emergencies: EMERGENCIES.filter((e) => leaves.includes(world.academy(e.academy).leaf)).map(
+      (e) => ({
+        id: e.id,
+        kind: "weather" as const,
+        place: world.academy(e.academy).branches[e.branch]!.at,
+      }),
+    ),
+    alerts: {
+      ...openAlertCounts(f.alerts, dismissedInDemo(state, leaves)),
+      top: alertsFor(caller, leaves, state),
+    },
+    // Today's visits, and any planned in the demo for today.
+    inspectionsToday: allInspections(state)
+      .filter((i) => i.date === LOCAL_TODAY && leaves.includes(inspectionLeaf(i)))
+      .map((i) => ({
+        id: i.id,
+        time: i.time,
+        academy: world.academyRef(i.academy),
+        kind: i.kind,
+        inspector: world.officialRef(i.inspector),
+        status: i.status,
+        findings: i.findings,
+        place: world.academy(i.academy).branches[i.branch]!.at,
+      })),
+    bands: {
+      meets: f.bands.meets,
+      improving: f.bands.improving,
+      below: f.bands.below,
+      provisional: f.provisional,
+      scored: f.scored,
+      median: f.median,
+    },
+    findings: {
+      open: f.findings.critical + f.findings.major + f.findings.minor,
+      critical: f.findings.critical,
+      major: f.findings.major,
+      minor: f.findings.minor,
+    },
+    cases: { open: cases.open, appeals: cases.appeals },
+    safeguarding: {
+      concernsRaised30Days: safety(f.concerns30Days),
+      triagedOnTime: triageTimesShared(state) ? p.rate(f.triage.onTime, f.triage.of) : null,
+    },
+    late,
+  };
+}
+
+const PERIODS: Record<OverviewPeriod, { from: string; to: string; months: number }> = {
+  "30d": { from: "2026-10-14", to: "2026-11-13", months: 2 },
+  term: { from: "2026-09-01", to: "2026-11-13", months: 3 },
+  year: { from: "2025-11-14", to: "2026-11-13", months: 12 },
+};
+
+const EXPIRY_DATES = ["2026-11-21", "2026-11-28", "2026-12-05", "2026-12-14"] as const;
+
+function overview(
+  caller: Caller,
+  leaves: readonly LeafSlot[],
+  period: OverviewPeriod,
+  scope: string | null,
+  state: FixtureState,
+): OverviewView {
+  const { world, official } = caller;
+  const f = figuresOf(leaves);
+  const cases = caseFigures(state, leaves);
+  const visits = inspectionFigures(state, leaves);
+  const p = privacyFor(world.profile);
+  const k = INCIDENT_PERIOD_FACTOR[period];
+  const incidents = {
+    injury: Math.round(f.incidents.injury * k),
+    illness: Math.round(f.incidents.illness * k),
+    behaviour: Math.round(f.incidents.behaviour * k),
+    nearMiss: Math.round(f.incidents.nearMiss * k),
+  };
+  const incidentTotal =
+    incidents.injury + incidents.illness + incidents.behaviour + incidents.nearMiss;
+  const whole = leaves.length === LEAVES.length;
+  // Safety counts are exact from the office level up, banded below it.
+  const safety = (n: number) => p.banded(n, wholeOffices(leaves));
+  const offices = OFFICES.filter((o) =>
+    LEAVES.filter((l) => LEAF_OFFICE[l] === o).every((l) => leaves.includes(l)),
+  );
+  const trail = world.academy("trail");
+  const sportRows = [
+    ...TOP_SPORTS.map((sport) => ({
+      sport,
+      n: f.sports[sport as keyof typeof f.sports],
+    })),
+    { sport: null, n: f.sports.rest },
+  ];
+  const sportCounts = p.line(sportRows.map((r) => r.n));
+  const ageKeys = ["u8", "8_11", "12_15", "16_17"] as const;
+  const ageCounts = p.line(ageKeys.map((a) => f.ages[a]));
+  const [girls, boys] = p.line([f.girls, f.athletes - f.girls]) as [
+    OverviewView["byGender"]["girls"],
+    OverviewView["byGender"]["boys"],
+  ];
+  const swimming = sportCounts[TOP_SPORTS.indexOf("swimming")]!;
+  const worstOffice = offices
+    .map((o) => ({ o, n: officeFigures(o).correctiveOverdue }))
+    .sort((x, y) => y.n - x.n)[0];
+
+  return {
+    period: { key: period, from: PERIODS[period].from, to: PERIODS[period].to },
+    scope,
+    asOf: { at: world.workedOutAt, lateAcademies: lateIn(world, leaves).count },
+    kpis: {
+      academies: { total: f.academies, licensed: f.licensed, applicants: f.applicants },
+      licensed: { licensed: f.licensed, expiringIn30Days: f.expiringIn30Days },
+      athletes: {
+        total: p.count(f.athletes),
+        girlsShare: p.share(girls, f.athletes),
+        boysShare: p.share(boys, f.athletes),
+      },
+      staffVerified: {
+        verified: f.staff.verified,
+        of: f.staff.of,
+        pct: Math.round((f.staff.verified / f.staff.of) * 100),
+        expiringSoon: f.staff.expiringSoon,
+      },
+      medianScore: { median: f.median, scored: f.scored, provisional: f.provisional },
+    },
+    brief:
+      official.can.useAssistant && whole
+        ? {
+            from: world.workedOutAt,
+            items: [
+              {
+                id: "brief_licences",
+                kind: "licences_expiring",
+                params: {
+                  count: f.expiringIn30Days,
+                  date: "2026-12-14",
+                  inReview: 1,
+                  notStarted: f.expiringIn30Days - 1,
+                  academyId: trail.id,
+                },
+                target: "/academies?status=expiring",
+              },
+              {
+                id: "brief_corrective",
+                kind: "corrective_overdue_office",
+                params: {
+                  officeId: world.officeOf[worstOffice!.o].id,
+                  count: worstOffice!.n,
+                  total: f.correctiveOverdue,
+                },
+                target: `/inspections?view=corrective&scope=${world.officeOf[worstOffice!.o].id}`,
+              },
+              // A count of children is said only when it may be shown.
+              ...(swimming.kind === "value"
+                ? [
+                    {
+                      id: "brief_growth",
+                      kind: "sport_growth" as const,
+                      params: { sport: "swimming", pct: 6, athletes: swimming.n, academies: 38 },
+                      target: "/academies?sport=swimming",
+                    },
+                  ]
+                : []),
+            ],
+          }
+        : null,
+    bands: {
+      meets: f.bands.meets,
+      improving: f.bands.improving,
+      below: f.bands.below,
+      provisional: f.provisional,
+      scored: f.scored,
+      total: f.bands.meets + f.bands.improving + f.bands.below + f.provisional,
+      movedThisMonth: { total: f.moved.up + f.moved.down, up: f.moved.up, down: f.moved.down },
+      belowByGate: f.belowByGate,
+    },
+    expiring: {
+      total: f.expiringIn30Days,
+      featured: leaves.includes(trail.leaf)
+        ? {
+            academy: world.academyRef("trail"),
+            areaId: trail.areaId,
+            sport: trail.sports[0]!,
+            licenceNumber: trail.licence.number,
+            reportsThrough: trail.reportsThrough,
+            expires: trail.licence.validTo!,
+            renewal: "in_review",
+          }
+        : null,
+      buckets: EXPIRY_DATES.map((to, i) => ({ to, count: f.expiringBuckets[i]! })),
+    },
+    scoresByOffice: offices.map((o) => {
+      const of = officeFigures(o);
+      return {
+        officeId: world.officeOf[o].id,
+        academies: of.academies,
+        scored: of.scored,
+        median: of.median,
+        histogram: of.histogram,
+        modeBin: of.histogram.reduce(
+          (best, count, i) => (count > of.histogram[best]! ? i : best),
+          0,
+        ),
+      };
+    }),
+    bySport: sportRows.map((r, i) => ({
+      sport: r.sport,
+      ...(r.sport === null ? { moreSports: MORE_SPORTS } : {}),
+      athletes: sportCounts[i]!,
+      share: p.share(sportCounts[i]!, f.athletes),
+      ...(r.sport === "swimming" ? { growthPct: 6 } : {}),
+    })),
+    byAge: ageKeys.map((band, i) => ({
+      band,
+      athletes: ageCounts[i]!,
+      share: p.share(ageCounts[i]!, f.athletes),
+    })),
+    byGender: {
+      girls,
+      boys,
+      girlsShare: p.share(girls, f.athletes),
+      boysShare: p.share(boys, f.athletes),
+    },
+    safety: {
+      incidents: {
+        total: safety(incidentTotal),
+        injury: safety(incidents.injury),
+        illness: safety(incidents.illness),
+        behaviour: safety(incidents.behaviour),
+        nearMiss: safety(incidents.nearMiss),
+      },
+      signedOffInTime: p.rate(Math.round(f.incidents.signedOff * k), incidentTotal),
+      sessionsWithinRatio: p.rate(f.ratio.within, f.ratio.sessions, 1),
+      reportingAcademies: f.live.reportingAcademies,
+      concernsRaised30Days: safety(f.concerns30Days),
+      triagedOnTime: triageTimesShared(state) ? p.rate(f.triage.onTime, f.triage.of) : null,
+      referrals: {
+        made: safety(f.referrals),
+        allWithinTime: triageTimesShared(state) ? true : null,
+      },
+      emergencyAlertsToday: safety(f.emergencyAlertsToday),
+      academiesWithLead: { withLead: f.withLead, of: f.academies },
+    },
+    inspections: {
+      thisMonth: visits.thisMonth,
+      done: visits.done,
+      today: visits.today,
+      unannounced: visits.unannounced,
+      openFindings: {
+        total: f.findings.critical + f.findings.major + f.findings.minor,
+        academies: f.findings.academies,
+        critical: f.findings.critical,
+        major: f.findings.major,
+        minor: f.findings.minor,
+      },
+      correctiveOverdue: {
+        total: f.correctiveOverdue,
+        byOffice: offices
+          .map((o) => ({
+            officeId: world.officeOf[o].id,
+            count: officeFigures(o).correctiveOverdue,
+          }))
+          .sort((x, y) => y.count - x.count),
+      },
+    },
+    cases: {
+      open: cases.open,
+      notice: cases.notice,
+      warning: cases.warning,
+      fineReference: cases.fineReference,
+      measure: cases.measure,
+      appeals: cases.appeals,
+    },
+    trend: MEDIAN_TREND.slice(-PERIODS[period].months).map((t) => ({
+      ...t,
+      // The trend is the jurisdiction's; a narrower view moves with it around its own median.
+      median: t.median + (f.median - MEDIAN_TREND[MEDIAN_TREND.length - 1]!.median),
+    })),
+  };
+}
+
+export function overviewFixture(rt: FixtureRuntime): OverviewApi {
+  return {
+    getWall: (query = {}) =>
+      rt.read("getWall", () => {
+        const caller = rt.caller("wall");
+        return wall(caller, rt.leavesFor(caller, query.scope), rt.state);
+      }),
+    getOverview: (query = {}) =>
+      rt.read("getOverview", () => {
+        const caller = rt.caller("overview");
+        if (query.period !== undefined && !(query.period in PERIODS))
+          throw new ApiError("invalid_argument", "Choose a period.", [
+            { field: "period", message: "30d, term or year" },
+          ]);
+        const leaves = rt.leavesFor(caller, query.scope);
+        return overview(caller, leaves, query.period ?? "30d", query.scope ?? null, rt.state);
+      }),
+  };
+}

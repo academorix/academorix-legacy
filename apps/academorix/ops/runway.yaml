@@ -1,0 +1,130 @@
+# runway.yaml (version 2): the deploy description of the ops console, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: ops.academorix.com, the operators' console (Vite SPA plus a Cloudflare Worker that proxies /api, ADR 0015).
+# Scope: apps/academorix/ops.
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: operator
+kind: cloudflare-worker
+runtime: vite
+owner:
+  lane: build-lane
+
+paths:
+  own: [apps/academorix/ops]
+  extra:
+    - packages/academorix/cli/**
+    - pnpm-lock.yaml
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
+    - .github/workflows/frontends.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - apps/academorix/console/scripts/check-cursors.mjs
+    - apps/academorix/console/scripts/check-pickers.mjs
+    - apps/academorix/console/scripts/radius-codemod.mjs
+    - apps/academorix/landing/src/functions/i18n/locale.function.ts
+    - packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-shared-logic.script.mjs
+    - apps/academorix/console/src/worker/set-cookie.ts
+    - packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs
+
+ci:
+  stages: [typecheck, lint, test, format, build]
+
+environments:
+  dev:
+    trigger: push to integrate/launch (frontends.yml), only when the repository variable DEV_ENCORE_ENV is set and ci.yml verify passed on the commit
+    target: academorix-operator-dev
+    hosts: [academorix-operator-dev.academorix.workers.dev]
+    region: edge
+    data: none
+    approval: none
+  staging:
+    trigger: push to main, or workflow_dispatch env=staging (frontends.yml), while STAGING_ENCORE_ENV is not staging-aws
+    target: academorix-operator-staging
+    hosts: [staging.ops.academorix.com]
+    region: edge
+    data: none
+    state: legacy
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    approval: none
+  staging-aws:
+    trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws (zone route on academorix.online)
+    target: academorix-operator-staging-aws
+    hosts: [ops.academorix.online]
+    region: edge
+    data: none
+    approval: none
+  production:
+    trigger: workflow_dispatch env=prod on main only (frontends.yml), after approve-production
+    target: academorix-operator
+    hosts: [ops.academorix.com]
+    region: edge
+    data: none
+    approval: approve-production
+
+secrets:
+  ci:
+    - CLOUDFLARE_API_TOKEN
+    - CLOUDFLARE_ACCOUNT_ID
+    - HEROUI_AUTH_TOKEN
+    - UNIWIND_AUTH_TOKEN
+
+variables:
+  - DEV_ENCORE_ENV
+  - STAGING_ENCORE_ENV
+  - CI_RUNNER
+  - PRODUCTION_APPROVERS
+  - APPROVAL_RUNNER
+
+health:
+  path: /
+  expect: 200
+  today: none; the operator deploy is build then wrangler deploy, with no smoke and no URL check.
+
+legacy:
+  build:
+    command: pnpm --filter @academorix/ops build
+    note: the build needs no URL; the Worker proxies /api to the API_ORIGIN of the environment, which deploy-frontends.sh passes to wrangler deploy.
+
+  checks:
+    - pnpm --filter @academorix/ops typecheck
+    - pnpm --filter @academorix/ops lint
+    - pnpm --filter @academorix/ops test
+    - pnpm --filter @academorix/ops format:check
+
+  deploy:
+    by: workflow
+    workflows: [frontends.yml]
+    script: packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
+    target: operator
+    fanOut: true
+    order: 2
+  triggers:
+    - apps/academorix/ops/**
+    - packages/academorix/api/**
+    - packages/academorix/brand/**
+    - packages/academorix/domain/**
+    - packages/venue/venue/**
+    - packages/figentra/audit/**
+    - packages/figentra/chunk-reload/**
+    - packages/figentra/collaboration/**
+    - packages/figentra/i18n/**
+    - packages/figentra/iam/**
+    - packages/figentra/identity/**
+    - packages/figentra/theming/**
+    - pnpm-lock.yaml
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
+    - .github/workflows/frontends.yml
+
+notes:
+  - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, so the ops console redeploys with console, web, docs and sites.
+  - The Worker holds no secret (wrangler.jsonc). Not in previews.yml.
+  - packages/academorix/cli/src/core/scripts/deploy/rollback-frontends.sh does not support operator.
+  - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."

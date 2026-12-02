@@ -22,12 +22,12 @@
 #     Terraform is the only place Twenty's settings change;
 #   - sign-up closed: IS_SIGN_UP_DISABLED, workspace creation limited to server admins, one workspace
 #     (IS_MULTIWORKSPACE_ENABLED=false); staff join by invitation. The first account is made in the
-#     setup window (var.setup_window, docs/runbooks/gcp-twenty.md section 2), reached through the load
+#     setup window (var.setup_window, apps/academorix/docs/src/internal/runbooks/gcp-twenty.md section 2), reached through the load
 #     balancer behind the admin-only Access application and closed again once the workspace exists;
 #   - LOGIC_FUNCTION_TYPE=LOCAL (var.logic_function_type): the 17 Nov demo found workflow code steps off
 #     (the production default is DISABLED); our tax pack's functions need them on. LOCAL runs the code in a
 #     Node.js process on this container, unsandboxed: only invited staff can write workflows, and the
-#     risk is in docs/runbooks/gcp-twenty.md section 3. Never LAMBDA (a new outside processor);
+#     risk is in apps/academorix/docs/src/internal/runbooks/gcp-twenty.md section 3. Never LAMBDA (a new outside processor);
 #   - the code interpreter (AI data analysis) stays DISABLED and no AI provider key is set;
 #   - telemetry off (TELEMETRY_ENABLED=false);
 #   - mail through Resend SMTP only (smtp.resend.com:587, STARTTLS, the shared ops-resend-smtp-key).
@@ -155,7 +155,7 @@ module "server" {
   invoker_members       = []
   # Staff sign in from browsers with no Google identity, so a usable Twenty is public; Twenty's own sign-in
   # (invitation only, sign-up closed) is then the gate. A CTO decision with no default (the root refuses
-  # to serve without it): docs/runbooks/gcp-twenty.md section 2.
+  # to serve without it): apps/academorix/docs/src/internal/runbooks/gcp-twenty.md section 2.
   public_invoker = var.public_access == true
 
   command = local.command

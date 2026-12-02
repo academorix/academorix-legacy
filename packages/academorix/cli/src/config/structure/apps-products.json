@@ -1,0 +1,78 @@
+{
+  "note": "The products pass of the apps area (ACA-2841, Window B): every app and worker goes to its product folder, the shared integrations to packages/integrations. Placements are the owner's rulings and the product map's; `fixups` are exact-text edits for the paths no tool can read (workspace globs, loop words in scripts). `structure apps --apply` runs the placements through the shared move tool (the `apps` rule) after the layout of every app.",
+  "placements": [
+    {
+      "from": "apps/cms",
+      "to": "apps/academorix/cms"
+    },
+    {
+      "from": "apps/console",
+      "to": "apps/academorix/console"
+    },
+    {
+      "from": "apps/docs",
+      "to": "apps/academorix/docs"
+    },
+    {
+      "from": "apps/landing",
+      "to": "apps/academorix/landing"
+    },
+    {
+      "from": "apps/mobile",
+      "to": "apps/academorix/mobile"
+    },
+    {
+      "from": "apps/ops",
+      "to": "apps/academorix/ops"
+    },
+    {
+      "from": "apps/pitch",
+      "to": "apps/academorix/pitch"
+    },
+    {
+      "from": "apps/oversight",
+      "to": "apps/oversight/oversight"
+    },
+    {
+      "from": "apps/oversight-mobile",
+      "to": "apps/oversight/oversight-mobile"
+    },
+    {
+      "from": "apps/sites",
+      "to": "apps/sites/sites"
+    },
+    {
+      "from": "apps/edge",
+      "to": "workers/platform/edge"
+    },
+    {
+      "from": "apps/shopify-app",
+      "to": "packages/integrations/shopify"
+    },
+    {
+      "from": "apps/wordpress-plugin",
+      "to": "packages/integrations/wordpress"
+    },
+    {
+      "from": "workers/video-analysis",
+      "to": "workers/vision/video-analysis"
+    }
+  ],
+  "fixups": [
+    {
+      "file": "pnpm-workspace.yaml",
+      "from": "  - \"apps/*\"\n  - \"packages/figentra/*\"\n",
+      "to": "  - \"apps/*\"\n  - \"apps/*/*\"\n  - \"workers/*/*\"\n  - \"packages/figentra/*\"\n"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "from": "  - \"packages/venue/*\"\n  - \"services\"\n",
+      "to": "  - \"packages/venue/*\"\n  - \"packages/integrations/*\"\n  - \"services\"\n"
+    },
+    {
+      "file": "packages/academorix/cli/src/config/structure/product-units.json",
+      "from": "\"apps/oversight/oversight/oversight-mobile\"",
+      "to": "\"apps/oversight/oversight-mobile\""
+    }
+  ]
+}

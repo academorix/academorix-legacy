@@ -1,0 +1,49 @@
+# Skills linked into .claude/skills (as symlinks into .agents/skills). Only a skill that a role file, AGENTS.md or
+# apps/academorix/docs/src/internal/standards/ui.md names is linked: every linked skill adds its description to every session's context. The other skills
+# stay in .agents/skills, unlinked; add one here when something names it. `academorix agents sync` reads this list.
+link:
+  - accessibility
+  - ai-mcp-tools
+  - animation-vocabulary
+  - astro
+  - changesets
+  - code-review
+  - design-qa
+  - documentation-and-adrs
+  - drizzle-orm-patterns
+  - encore-api
+  - encore-architecture
+  - encore-auth
+  - encore-code-review
+  - encore-cron
+  - encore-database
+  - encore-frontend
+  - encore-logging
+  - encore-migrate
+  - encore-pubsub
+  - encore-secret
+  - encore-service
+  - encore-testing
+  - encore-webhook
+  - frontend-design
+  - gitlab-ci-patterns
+  - heroui-native
+  - heroui-react
+  - improve-animations
+  - multi-stage-dockerfile
+  - multi-tenant-safety-checker
+  - playwright-best-practices
+  - pnpm
+  - react-hook-form
+  - react-native-best-practices
+  - security-iam-model
+  - security-review
+  - tailwind-4-docs
+  - tanstack-query
+  - tdd
+  - turborepo
+  - ux-strategy
+  - vercel-composition-patterns
+  - vercel-react-best-practices
+  - vitest
+  - zod

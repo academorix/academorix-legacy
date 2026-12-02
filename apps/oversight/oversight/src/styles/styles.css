@@ -1,0 +1,1625 @@
+/* Oversight styles: the console's stack (brand tokens + the shared theme + HeroUI + Pro, apps/academorix/docs/src/internal/standards/ui.md). */
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@heroui-pro/react/css";
+@import "@academorix/brand/tokens.css";
+@import "@academorix/theming/theme.css";
+/* The theme layer, as in the console and Ops (apps/academorix/docs/src/internal/standards/theming.md; ACA-1021): corner roles, the one
+   field look, fonts, density and the component layer, then the C look and the surface ladder, in this order.
+   Oversight's own rules below come later, so where they differ they win by order. */
+@import "@academorix/theming/roles.css";
+@import "@academorix/theming/controls.css";
+@import "@academorix/theming/controls-rows.css";
+@import "@academorix/theming/surfaces.css";
+@import "@academorix/brand/illustrations.css";
+/* The Assistant's mark keeps the Academorix lime in every authority's brand. */
+@import "@academorix/brand/ai.css";
+
+@source "../../node_modules/@heroui-pro/react/dist";
+/* The shared console parts (@academorix/console-kit, ACA-1292). */
+@source "../../../../../packages/platform/console-kit/src";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Radius roles (apps/academorix/docs/src/internal/standards/ui.md "Radius roles"; cbc6fc6270:docs/plans/radius-and-field-unification.md).
+ * The values (mark 2 px, control 4 px, surface 6 px, pill full) come from `@academorix/theming/roles.css`.
+ * A screen writes only `rounded-control`, `rounded-surface` or `rounded-full` (`rounded-mark` is for the
+ * shared kit's bars, tracks and legend swatches); a HeroUI or HeroUI Pro part takes its corner
+ * from the rules below, never from a class. Avatars, switches, radio dots and status dots stay round.
+ */
+/* The role utilities, and HeroUI's multiplier steps folded onto the roles (nearest value). */
+@theme inline {
+  --radius-mark: var(--radius-mark);
+  --radius-control: var(--radius);
+  --radius-surface: var(--radius-surface-size);
+  --radius-field: var(--radius);
+  --radius-xs: var(--radius-mark);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius-surface-size);
+  --radius-lg: var(--radius-surface-size);
+  --radius-xl: var(--radius-surface-size);
+  --radius-2xl: var(--radius-surface-size);
+  --radius-3xl: var(--radius-surface-size);
+  --radius-4xl: var(--radius-surface-size);
+}
+/* HeroUI parts by role. HeroUI's own rules sit earlier in the same layer, so these win by order. */
+@layer components {
+  .button,
+  .toggle-button,
+  .tabs__list-container,
+  .tabs__tab,
+  .tabs__indicator,
+  .pagination__link,
+  .calendar__cell,
+  .calendar__nav-button,
+  .range-calendar__cell,
+  .range-calendar__cell-button,
+  .menu-item,
+  .list-box-item,
+  .tag,
+  .tooltip,
+  .kbd,
+  .close-button,
+  .link,
+  .toolbar--attached,
+  .date-input-group__segment,
+  .input,
+  .textarea,
+  .input-group,
+  .select__trigger,
+  .search-field__group,
+  .number-field__group,
+  .date-input-group {
+    border-radius: var(--radius);
+  }
+  .button-group--horizontal .button:not(:first-child),
+  .toggle-button-group--horizontal:not(.toggle-button-group--detached)
+    .toggle-button:not(:first-child) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .button-group--horizontal .button:not(:last-child),
+  .toggle-button-group--horizontal:not(.toggle-button-group--detached)
+    .toggle-button:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .card,
+  .alert,
+  .modal__dialog:not(.modal__dialog--full),
+  .alert-dialog__dialog,
+  .popover,
+  .dropdown__popover,
+  .select__popover,
+  .combo-box__popover,
+  .autocomplete__popover,
+  .date-picker__popover,
+  .date-range-picker__popover,
+  .color-picker__popover,
+  .toast,
+  .accordion--surface,
+  .table-root--primary {
+    border-radius: var(--radius-surface-size);
+  }
+  .checkbox__control,
+  .checkbox__control::before,
+  .skeleton,
+  .separator,
+  .progress-bar__track,
+  .progress-bar__fill,
+  .meter__track,
+  .meter__fill {
+    border-radius: var(--radius-mark);
+  }
+  .chip,
+  .badge,
+  .radio .radio__control,
+  .radio .radio__indicator,
+  .switch .switch__control,
+  .switch .switch__thumb,
+  .slider__track,
+  .slider__thumb {
+    border-radius: var(--radius-pill);
+  }
+}
+/* Chips in a row are one height (owner, 15 Nov): 28 px, whatever their size prop says. */
+.chip.chip {
+  min-height: calc(var(--spacing) * 7);
+}
+/* ...and one line: a chip whose words do not fit in its column ends in an ellipsis (the full words
+   stay in the page for a screen reader and in the chip's title) instead of wrapping to two lines. */
+.chip.chip:not(.chip--lg) {
+  height: calc(var(--spacing) * 7);
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  flex-shrink: 1;
+}
+/* A panel that scrolls inside itself fades its last 12 px, so a cut line reads as "more below"; the
+   16 px of padding under the last line keeps that line clear of the fade when scrolled to the end. */
+.scroll-fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
+}
+/* A table that stays a table on a phone (a comparison read across): its first column stays in place
+   with an edge line, and the end that still has columns fades, so the scroll is visible. */
+.data-table--phone-scroll {
+  position: relative;
+}
+.data-table--phone-scroll .table__column:first-child,
+.data-table--phone-scroll .table__cell:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: var(--surface);
+  box-shadow: inset -1px 0 0 var(--separator);
+}
+:dir(rtl) .data-table--phone-scroll .table__column:first-child,
+:dir(rtl) .data-table--phone-scroll .table__cell:first-child {
+  box-shadow: inset 1px 0 0 var(--separator);
+}
+.data-table--phone-scroll::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 24px;
+  pointer-events: none;
+  background: linear-gradient(to left, var(--surface), transparent);
+}
+:dir(rtl) .data-table--phone-scroll::after {
+  background: linear-gradient(to right, var(--surface), transparent);
+}
+/* A tab's label is one line: a bar that is too narrow scrolls (with its arrows), it never wraps one. */
+.tabs__tab.tabs__tab {
+  /* HeroUI's tab is `width: 100%`: with no shrink each tab would be a bar wide. Natural width,
+     sharing out any space left, and never narrower than its words. */
+  flex: 1 0 auto;
+  width: auto;
+  white-space: nowrap;
+}
+.chip.chip .chip__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* HeroUI Pro ships compiled, unlayered corners (`calc(var(--radius) * N)`): the parts Oversight
+   uses, by role. The doubled class outranks Pro's own rule whatever the import order. */
+.kpi.kpi,
+.kpi-group.kpi-group,
+.chart-tooltip.chart-tooltip,
+.chat-message__bubble.chat-message__bubble,
+.prompt-input .prompt-input__shell.prompt-input__shell,
+.prompt-input__token-suggestions.prompt-input__token-suggestions,
+.prompt-input__queue.prompt-input__queue,
+.prompt-suggestion__item--card.prompt-suggestion__item--card,
+.map .map__popup-content,
+.sidebar--floating.sidebar--floating,
+.sheet [data-sheet-detached],
+.sheet [data-sheet-detached] .sheet__dialog {
+  border-radius: var(--radius-surface-size);
+}
+.kpi-group.kpi-group > [data-slot="kpi"] {
+  border-radius: 0;
+}
+.kpi.kpi > .kpi__chart:not(:has(+ .kpi__separator, + .kpi__footer)) {
+  border-radius: 0 0 var(--radius-surface-size) var(--radius-surface-size);
+}
+.sheet__content--bottom.sheet__content--bottom,
+.sheet__dialog--bottom.sheet__dialog--bottom {
+  border-radius: var(--radius-surface-size) var(--radius-surface-size) 0 0;
+}
+.sheet__content--top.sheet__content--top,
+.sheet__dialog--top.sheet__dialog--top {
+  border-radius: 0 0 var(--radius-surface-size) var(--radius-surface-size);
+}
+.sheet__content--left.sheet__content--left,
+.sheet__dialog--left.sheet__dialog--left {
+  border-radius: 0 var(--radius-surface-size) var(--radius-surface-size) 0;
+}
+.sheet__content--right.sheet__content--right,
+.sheet__dialog--right.sheet__dialog--right {
+  border-radius: var(--radius-surface-size) 0 0 var(--radius-surface-size);
+}
+.segment.segment,
+.segment__item.segment__item,
+.segment__indicator.segment__indicator,
+.sidebar__menu-item-content.sidebar__menu-item-content,
+.sidebar__menu-action.sidebar__menu-action,
+.stepper__step-button.stepper__step-button,
+.kpi__icon.kpi__icon,
+.prompt-input__token.prompt-input__token,
+.map .map__tooltip {
+  border-radius: var(--radius);
+}
+/* A prompt suggestion drawn as a pill is a filter-like chip: it stays a pill. */
+.prompt-suggestion__item--pill.prompt-suggestion__item--pill {
+  border-radius: var(--radius-pill);
+}
+
+/* Field edges in both modes, as in the console (WCAG 1.4.11). */
+:root:not(.dark):not([data-theme="dark"]) {
+  --field-border-width: 1px;
+  --field-border: var(--muted);
+  --field-border-hover: var(--foreground);
+  --field-border-focus: var(--focus);
+}
+.dark,
+[data-theme="dark"] {
+  --field-border-width: 1px;
+  --field-border: var(--muted);
+  --field-border-hover: var(--foreground);
+  --field-border-focus: var(--accent);
+}
+
+/* The Academorix product mark's fixed colours (the "Powered by" line): never the authority's. */
+:root {
+  --brand-mark: var(--grass-volt);
+}
+.dark,
+[data-theme="dark"] {
+  --brand-mark: var(--volt);
+}
+
+/* The verified mark (components/verified-mark.tsx): the brand shield, lime on dark and grass
+   green on light, with the ink that reads on each. Never the authority's colour. */
+:root {
+  --verified-mark: var(--volt-700);
+  --verified-mark-ink: var(--white);
+}
+.dark,
+[data-theme="dark"] {
+  --verified-mark: var(--volt);
+  --verified-mark-ink: var(--ink);
+}
+
+/* Geist Mono for codes and references (SIL OFL 1.1, unmodified WOFF2 of @fontsource/geist-mono). */
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/files/geist-mono-latin-500-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/files/geist-mono-latin-600-normal.woff2) format("woff2");
+}
+
+/* Self-hosted faces (main.tsx, public/fonts/kit-arabic.css) behind the brand's font variables.
+   Body type is always Barlow with Tajawal; the heading face comes from the authority's brand
+   (lib/brand.tsx sets --font-display). */
+:root {
+  --font-sans: "Barlow", "Tajawal", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Changa", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Geist", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  /* Codes and references (owner, 15 Nov): Geist Mono, set left to right by the screens. */
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root:lang(ar) {
+  --font-sans: "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "IBM Plex Sans Arabic", "Geist", "Tajawal", ui-sans-serif, system-ui, sans-serif;
+}
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-heading: var(--font-display);
+  --font-endorse: var(--font-endorse);
+  --font-mono: var(--font-mono);
+  --color-mark: var(--mark);
+}
+
+body {
+  font: var(--body);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Brand type roles as utilities: display/title in Barlow Condensed, UI in Barlow. */
+@utility type-display-xl {
+  font: var(--display-xl);
+  letter-spacing: var(--display-xl-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-display {
+  font: var(--display);
+  letter-spacing: var(--display-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
+  &:lang(ar) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-title {
+  font: var(--title);
+  letter-spacing: var(--title-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
+  &:lang(ar) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-h1 {
+  font: var(--h1);
+  letter-spacing: var(--h1-letter-spacing);
+}
+@utility type-h2 {
+  font: var(--h2);
+  letter-spacing: var(--h2-letter-spacing);
+}
+@utility type-h3 {
+  font: var(--h3);
+  letter-spacing: var(--h3-letter-spacing);
+}
+@utility type-body-lg {
+  font: var(--body-lg);
+}
+@utility type-body {
+  font: var(--body);
+}
+@utility type-small {
+  font: var(--small);
+}
+@utility type-data {
+  font: var(--data);
+  font-variant-numeric: tabular-nums;
+}
+@utility type-label {
+  font: var(--label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-caption {
+  font: var(--caption);
+}
+
+/* A big figure (a KPI, a score, a count; owner, 15 Nov): the display face, 900, italic, tabular.
+   Latin digits in every language; Arabic sets the display face upright. */
+@utility type-figure {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  &:lang(ar) {
+    font-style: normal;
+  }
+}
+.kpi__value,
+[data-slot="kpi-value"] {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+:lang(ar) :is(.kpi__value, [data-slot="kpi-value"]) {
+  font-style: normal;
+}
+
+/* Page and section titles in the authority's heading face. The Academorix display face keeps its
+   own manner (condensed italic capitals); any other allowed face sets upright, in sentence case. */
+@utility type-page-title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+@utility type-section-title {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+:root[data-heading="academorix-display"] :is(.type-page-title, .type-section-title) {
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+:root[data-heading="academorix-display"]:lang(ar) :is(.type-page-title, .type-section-title) {
+  font-style: normal;
+  text-transform: none;
+}
+
+/* Stacked items never touch (apps/academorix/docs/src/internal/standards/ui.md "Stacked items never touch", "Every interactive
+   element has every state"). One place for every menu, dropdown, picker list and the rail: 4 px
+   between two items, 6 px between the panel's edge and its items, so the selected item and the
+   one under the pointer are always two shapes. Selected carries the accent tint, its mark (the
+   tick, or the rail's bar) and the strong weight; hovered only the lighter surface. */
+.menu,
+.dropdown__menu {
+  gap: calc(var(--spacing) * 1);
+  padding: calc(var(--spacing) * 1.5);
+}
+.menu-section {
+  width: 100%;
+  gap: calc(var(--spacing) * 1);
+}
+.list-box {
+  padding: calc(var(--spacing) * 1.5);
+}
+.menu-item:is([aria-checked="true"], [aria-selected="true"], [data-selected="true"]),
+.list-box-item:is([aria-selected="true"], [data-selected="true"]) {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .menu-item:is([aria-checked="true"], [aria-selected="true"], [data-selected="true"]):is(
+      :hover,
+      [data-hovered="true"]
+    ),
+  .list-box-item:is([aria-selected="true"], [data-selected="true"]):is(
+      :hover,
+      [data-hovered="true"]
+    ) {
+    background-color: var(--accent-soft-hover);
+  }
+}
+.menu-item,
+.list-box-item {
+  transition:
+    color var(--motion-quick, 140ms),
+    background-color var(--motion-quick, 140ms);
+}
+
+/* The rail. The gap sits on the menu itself (HeroUI Pro sets 2 px there); the doubled class
+   outranks Pro's own rule. The open page carries the authority's colour as a tint and as a bar
+   on its start edge (design canvas, board CcBrandSystem: "band, app name, active page"), with
+   the strong weight; `--mark` and `--accent-soft` are the brand colour through the theme
+   engine's contrast gate in both modes. */
+/* Board CcRail draws the rail 264 px wide (HeroUI Pro's default is 240): "Find an academy or
+   licence" and its Command K hint need the room to read in full. */
+.sidebar.sidebar,
+.sidebar__offcanvas-wrapper.sidebar__offcanvas-wrapper {
+  --sidebar-width: 264px;
+}
+.sidebar .sidebar__menu.sidebar__menu {
+  --sidebar-menu-row-gap: calc(var(--spacing) * 1);
+  gap: var(--sidebar-menu-row-gap);
+}
+.sidebar:not([data-state="collapsed"]) .sidebar__content,
+.sidebar__mobile > .sidebar__content {
+  padding-inline: calc(var(--spacing) * 1.5);
+}
+.sidebar__menu-item-content {
+  transition:
+    color var(--motion-quick, 140ms),
+    background-color var(--motion-quick, 140ms);
+}
+.sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+}
+.sidebar__menu-item[data-current="true"] .sidebar__menu-label {
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .sidebar__menu-item[data-current="true"]:is(:hover, [data-hovered="true"])
+    .sidebar__menu-item-content {
+    background-color: var(--accent-soft-hover);
+  }
+}
+.sidebar__menu-item[data-pressed="true"]:not([data-current="true"]) .sidebar__menu-item-content {
+  background-color: var(--default-hover);
+}
+
+/* Wall mode (the command centre on a large screen): read from four metres, nothing under 18px. */
+.wall {
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+/* The suppression mark's hatch (design canvas cc-supp): tokens only. */
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--surface-tertiary) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+/*
+ * Density (ui.md 4 and 5g.2): the person's preference on `<html data-density>` (`lib/density.ts`,
+ * the account menu), one token set read by tables, controls, cards, lists, menus and drawer bodies.
+ * The values mirror `DENSITY_TOKENS` (`lib/density.test.ts` keeps them in step). Comfortable is the
+ * default and is what the app looked like before the preference existed, so its rules below only
+ * apply to the two tighter steps.
+ */
+:root {
+  --density-stack: 1rem;
+  --density-control-h: 2.5rem;
+  --density-row-h: 3rem;
+  --density-card-p: 1rem;
+  --density-text: 0.875rem;
+  --density-row-py: 0.75rem;
+  --density-cell-px: 1rem;
+  --density-nav-py: 0.375rem;
+}
+:root[data-density="compact"] {
+  --density-stack: 0.75rem;
+  --density-control-h: 2.25rem;
+  --density-row-h: 2.5rem;
+  --density-card-p: 0.75rem;
+  --density-text: 0.8125rem;
+  --density-row-py: 0.5rem;
+  --density-cell-px: 0.75rem;
+  --density-nav-py: 0.25rem;
+}
+:root[data-density="dense"] {
+  --density-stack: 0.5rem;
+  --density-control-h: 2rem;
+  --density-row-h: 2rem;
+  --density-card-p: 0.5rem;
+  --density-text: 0.75rem;
+  --density-row-py: 0.25rem;
+  --density-cell-px: 0.5rem;
+  --density-nav-py: 0.125rem;
+}
+@layer components {
+  :is(:root[data-density="compact"], :root[data-density="dense"]) {
+    /* Table cells and heads: padding and type step (the rows of ResourceTable and SummaryTable). */
+    :is(.table__cell, .table__column) {
+      padding-block: var(--density-row-py);
+      padding-inline: var(--density-cell-px);
+      font-size: var(--density-text);
+    }
+    /* Controls: text fields, selects and buttons share one type step (icon-only keep their square). */
+    :is(.input, .select__trigger, .button:not(.button--icon-only)) {
+      font-size: var(--density-text);
+    }
+    .input,
+    .select__trigger {
+      min-height: var(--density-control-h);
+    }
+    /* Buttons shrink to the density height with a fine pointer only; a touch screen keeps the
+       44 px target (ui.md C9) at every density. */
+    @media (pointer: fine) {
+      .button:not(.button--icon-only) {
+        min-height: var(--density-control-h);
+      }
+    }
+    /* Cards. */
+    .card {
+      padding: var(--density-card-p);
+      font-size: var(--density-text);
+    }
+    /* Lists and menus: row height and type step. */
+    :is(.list-box-item, .listbox-item, .menu__item, .dropdown__item) {
+      min-height: var(--density-row-h);
+      font-size: var(--density-text);
+    }
+    /* The rail's rows. */
+    [data-slot="sidebar-menu-item-content"] {
+      padding-block: var(--density-nav-py);
+    }
+    /* Drawer and sheet bodies (and any flex or grid column that opts in). */
+    :is([data-slot="sheet-body"], [data-density-stack]) {
+      row-gap: var(--density-stack);
+    }
+  }
+}
+
+/* Reduced motion (ui.md 5g.11): every duration is a token, and the tokens are 0 ms under reduced
+   motion (the sprint and the sweep 120 ms, for the pieces that name them), so a component that
+   follows the tokens needs nothing here. This rule is the net for everything that does not
+   (HeroUI's own parts): `--motion-quick` is 0 ms, nothing runs twice, nothing scrolls smoothly.
+   A spinner is progress that tracks real work, so it keeps turning, slowly. */
+:root {
+  --progress-turn: 2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: var(--motion-quick, 0ms) !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: var(--motion-quick, 0ms) !important;
+    scroll-behavior: auto !important;
+  }
+  :is(.spinner, .spinner *, [role="progressbar"] *, .button[data-pending]::before) {
+    animation-duration: var(--progress-turn) !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Cursors (apps/academorix/docs/src/internal/standards/ui.md §4), as in the console's styles.css. HeroUI v3 and Pro set their
+   own on every component (and a disabled HeroUI control takes no pointer events, so it never
+   shows the hand). Tailwind v4's preflight leaves a plain <button>, <summary> or role-only control
+   on the arrow: this fills that gap at zero specificity, so a component's own rule and any utility
+   class still win. Rows show the hand only when React Aria marks them hoverable (they open or
+   select). */
+@layer base {
+  :where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"][data-hovered],
+    [role="row"][data-href],
+    label:has(input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"],
+      [type="color"],
+      [type="range"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"]
+    )
+  ) {
+    cursor: pointer;
+  }
+  :where(
+    button,
+    summary,
+    select,
+    input,
+    textarea,
+    a[href],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"]
+  ):where(:disabled, [aria-disabled="true"], [data-disabled="true"]),
+  :where(label:has(input:disabled)) {
+    cursor: not-allowed;
+  }
+}
+/* A hand-written drag handle (`cursor-grab`) closes its hand while held. */
+@layer utilities {
+  .cursor-grab:active {
+    cursor: grabbing;
+  }
+}
+
+/* The shared pressable (apps/academorix/docs/src/internal/standards/ui.md "Every interactive element has every state";
+   components/pressable.tsx). It is HeroUI's React Aria button or link with the look taken off:
+   `all: revert-layer` drops what HeroUI's component layer set, the tripled class outranks its
+   state rules, and a utility class on one pressable still wins. States key on the attributes
+   React Aria sets; the values are tokens. */
+@layer components {
+  .pressable.pressable.pressable {
+    all: revert-layer;
+    --pressable-hover: var(--surface-secondary);
+    --pressable-pressed: var(--surface-tertiary);
+    position: relative;
+    border-radius: var(--radius);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    text-align: start;
+    cursor: var(--cursor-interactive, pointer);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color var(--motion-quick, 140ms),
+      background-color var(--motion-quick, 140ms),
+      box-shadow var(--motion-quick, 140ms),
+      outline-color var(--motion-quick, 140ms);
+
+    &[data-on="secondary"] {
+      --pressable-hover: var(--surface-tertiary);
+      --pressable-pressed: var(--default-hover);
+    }
+    &[data-focus-visible="true"] {
+      outline-color: var(--focus);
+    }
+    &[data-disabled="true"],
+    &[aria-disabled="true"],
+    &:disabled {
+      opacity: var(--disabled-opacity, 0.5);
+      cursor: var(--cursor-disabled, not-allowed);
+    }
+    /* Loading: the spinner takes the content's place and the size stays. */
+    &[data-pending="true"] {
+      cursor: progress;
+    }
+    &[data-pending="true"] > .pressable__content {
+      visibility: hidden;
+    }
+    & > .pressable__content {
+      display: contents;
+    }
+    & > .pressable__spinner {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+    }
+    & svg {
+      all: revert-layer;
+    }
+  }
+
+  /* Words in a cell or standing alone in a list item: a target of at least 24 px (WCAG 2.5.8).
+     Links inside a sentence stay inline and are exempt. */
+  :is(.table__cell, [role="gridcell"]) .pressable.pressable.pressable.pressable--text,
+  li > .pressable.pressable.pressable.pressable--text {
+    display: inline-flex;
+    min-height: calc(var(--spacing) * 6);
+    align-items: center;
+  }
+
+  /* Words in a line or a cell. */
+  .pressable.pressable.pressable.pressable--text {
+    text-underline-offset: 3px;
+    @media (hover: hover) {
+      &[data-hovered="true"] {
+        color: var(--foreground);
+        text-decoration-line: underline;
+      }
+    }
+    &[data-pressed="true"] {
+      color: var(--foreground);
+      text-decoration-line: underline;
+      text-decoration-thickness: 2px;
+    }
+    &[data-selected="true"] {
+      color: var(--foreground);
+      font-weight: 600;
+    }
+  }
+
+  /* A standalone link: quiet, with its icon, never underlined. */
+  .pressable.pressable.pressable.pressable--action {
+    display: inline-flex;
+    min-height: calc(var(--spacing) * 8);
+    align-items: center;
+    gap: calc(var(--spacing) * 1.5);
+    padding-inline: calc(var(--spacing) * 2);
+    margin-inline: calc(var(--spacing) * -2);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    @media (pointer: coarse) {
+      min-height: calc(var(--spacing) * 11);
+    }
+    /* Owner, 15 Nov: only the arrow moves, 4 px toward where the link goes, on hover and on
+       keyboard focus; the words and the box stay and nothing is underlined. */
+    @media (hover: hover) {
+      &[data-hovered="true"] {
+        color: var(--foreground);
+      }
+    }
+    &[data-pressed="true"],
+    &[data-focus-visible="true"] {
+      color: var(--foreground);
+    }
+    & .action-link__arrow {
+      translate: 0 0;
+      transition: translate var(--motion-quick, 140ms) ease-out;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-focus-visible="true"] .action-link__arrow,
+      &[data-pressed="true"] .action-link__arrow {
+        translate: 4px 0;
+      }
+      [dir="rtl"] &[data-focus-visible="true"] .action-link__arrow,
+      [dir="rtl"] &[data-pressed="true"] .action-link__arrow {
+        translate: -4px 0;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+      &[data-hovered="true"] .action-link__arrow {
+        translate: 4px 0;
+      }
+      [dir="rtl"] &[data-hovered="true"] .action-link__arrow {
+        translate: -4px 0;
+      }
+    }
+  }
+
+  /* A card that is one target. */
+  .pressable.pressable.pressable.pressable--card {
+    display: block;
+    width: 100%;
+    border-radius: var(--radius-surface-size);
+    @media (hover: hover) {
+      &[data-hovered="true"] {
+        background-color: var(--pressable-hover);
+      }
+    }
+    &[data-pressed="true"] {
+      background-color: var(--pressable-pressed);
+    }
+    &[data-selected="true"] {
+      background-color: var(--accent-soft);
+      color: var(--accent-soft-foreground);
+      font-weight: 600;
+    }
+    @media (hover: hover) {
+      &[data-selected="true"][data-hovered="true"] {
+        background-color: var(--accent-soft-hover);
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-pressed="true"] {
+        transform: scale(var(--press-scale, 0.97));
+      }
+    }
+  }
+
+  /* A table row that opens its target (`onRowAction`): the hand, and a pressed step beside the
+     hover, selected and focus looks HeroUI's table row already draws. */
+  .table__row.table__row--action {
+    cursor: var(--cursor-interactive, pointer);
+    &[data-pressed="true"] .table__cell {
+      background-color: var(--pressable-pressed, var(--surface-tertiary));
+    }
+  }
+
+  /* A list row drawn as a card (`CardRow`): the whole card is the press target behind its content.
+     Text lets a tap through to it; the card's own controls take the tap themselves. */
+  .card-row__content {
+    pointer-events: none;
+  }
+  /* Three classes: it must outrank `.pressable.pressable.pressable` (revert-layer). */
+  .card-row__content.card-row__content.card-row__content
+    :is(
+      button,
+      a,
+      input,
+      label,
+      select,
+      textarea,
+      [role="button"],
+      [role="checkbox"],
+      [role="link"]
+    ) {
+    pointer-events: auto;
+  }
+
+  /* A row's quick action (alerts' Acknowledge): quiet until the row is hovered or has focus, so a
+     list of rows does not repeat the same button down the page. It stays in the tab order and
+     shows itself when it takes focus; the row menu and the selection bar offer the same action. */
+  .table__row .row-quick {
+    @media (hover: hover) {
+      opacity: 0;
+      transition: opacity var(--motion-quick, 140ms) ease;
+    }
+  }
+  .table__row:hover .row-quick,
+  .table__row:focus-within .row-quick,
+  .table__row .row-quick:focus-visible,
+  .table__row .row-quick[data-pending="true"] {
+    opacity: 1;
+  }
+}
+
+/* A figure set straight into a panel's layout: the KPI parts with no tile around them. */
+.kpi.kpi--plain {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* A figure that filters the list under it (components/kpi.tsx): the title's pressable is
+   stretched over the tile, so the tile shows the states. Selected is the accent tint with the
+   tick and the strong weight, never the hover surface. */
+.kpi.kpi-pressable {
+  transition: background-color var(--motion-quick, 140ms);
+}
+@media (hover: hover) {
+  .kpi.kpi-pressable:has(.pressable[data-hovered="true"]) {
+    background-color: var(--surface-secondary);
+  }
+}
+.kpi.kpi-pressable:has(.pressable[data-pressed="true"]) {
+  background-color: var(--surface-tertiary);
+}
+.kpi.kpi-pressable:has(.pressable[data-focus-visible="true"]) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.kpi.kpi-pressable .pressable[data-focus-visible="true"] {
+  outline-color: transparent;
+}
+.kpi.kpi-pressable--selected {
+  background-color: var(--accent-soft);
+}
+.kpi.kpi-pressable--selected .kpi__title {
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .kpi.kpi-pressable--selected:has(.pressable[data-hovered="true"]) {
+    background-color: var(--accent-soft-hover);
+  }
+}
+
+/* Overlays (apps/academorix/docs/src/internal/standards/ui.md "Overlays: every drawer, dialog and sheet dims the page";
+   components/overlay.tsx). The scrim is the page colour at 55 % with a 6 px blur, over the whole
+   page, a map included; solid where the person asked for less transparency. */
+:root {
+  --overlay-scrim: color-mix(in oklab, var(--background) 55%, transparent);
+  --overlay-scrim-blur: blur(6px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --overlay-scrim: var(--background);
+    --overlay-scrim-blur: none;
+  }
+}
+/* The rail as a drawer on a phone is HeroUI Pro's own sheet: it takes the same scrim. */
+.overlay-scrim.sheet__backdrop::before,
+.sheet__backdrop.sheet__backdrop--blur:has(.sidebar__mobile-sheet)::before,
+.overlay-scrim.alert-dialog__backdrop {
+  background-color: var(--overlay-scrim);
+  -webkit-backdrop-filter: var(--overlay-scrim-blur);
+  backdrop-filter: var(--overlay-scrim-blur);
+}
+/* What a sheet holds can be selected and copied (a reference number, a date). */
+.overlay-panel {
+  -webkit-user-select: text;
+  user-select: text;
+  transition-property: transform, margin;
+}
+/* A sheet with another stacked on it steps back: under a veil of the scrim's colour, and out of
+   reach (it is inert too). */
+.overlay-stepped-back {
+  pointer-events: none;
+}
+.overlay-stepped-back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: var(--overlay-scrim);
+}
+/* The question a sheet asks before it closes dims the sheet's own content. */
+.overlay-ask {
+  background-color: var(--overlay-scrim);
+}
+
+/* Print (the minister's report): only the copy made for paper prints, one sheet per page. */
+.print-only {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body:has(> .print-only) > *:not(.print-only) {
+    display: none !important;
+  }
+  /* Paper is white: the page's own ground never shows under a sheet that ends early. */
+  html:has(body > .print-only),
+  body:has(> .print-only) {
+    background: #fff !important;
+  }
+  .print-only {
+    display: block;
+  }
+  .print-only .report-sheet {
+    max-width: none;
+    min-height: 268mm;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 0.8rem;
+    break-after: page;
+  }
+  .print-only .report-sheet:last-child {
+    break-after: auto;
+  }
+
+  /* The print page of a list or figure screen (components/print-sheet.tsx): A4, a header row that
+     repeats, rows that never split, ink on white. */
+  @page print-wide {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  .print-sheet--wide {
+    page: print-wide;
+    font-size: 8.5pt;
+  }
+  .print-sheet--wide .print-sheet__table th,
+  .print-sheet--wide .print-sheet__table td {
+    padding: 1.2mm 1.5mm;
+  }
+  .print-sheet {
+    color: #111;
+    background: #fff;
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+  .print-sheet__head {
+    display: flex;
+    align-items: center;
+    gap: 4mm;
+    padding-bottom: 3mm;
+    margin-bottom: 4mm;
+    border-bottom: 0.5mm solid #111;
+    print-color-adjust: exact;
+    break-after: avoid;
+  }
+  .print-sheet__authority {
+    font-weight: 600;
+  }
+  .print-sheet__title {
+    font-size: 15pt;
+    font-weight: 700;
+    margin-top: 1mm;
+  }
+  .print-sheet__asof {
+    margin-top: 1mm;
+    font-size: 8.5pt;
+    color: #444;
+  }
+  .print-sheet__table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .print-sheet__table thead {
+    display: table-header-group;
+  }
+  .print-sheet__table tr {
+    break-inside: avoid;
+  }
+  .print-sheet__table th,
+  .print-sheet__table td {
+    padding: 1.4mm 2mm;
+    text-align: start;
+    vertical-align: top;
+    border-bottom: 0.25mm solid #bbb;
+    overflow-wrap: break-word;
+  }
+  .print-sheet__table th {
+    font-weight: 600;
+    font-size: 8.5pt;
+    border-bottom: 0.4mm solid #111;
+  }
+  .print-sheet__foot {
+    margin-top: 5mm;
+    padding-top: 2mm;
+    border-top: 0.25mm solid #bbb;
+    font-size: 8pt;
+    color: #444;
+    break-before: avoid;
+  }
+}
+
+/* A map mark with its card open (pointed at, or holding the keyboard focus) sits over the marks
+   beside it: each MapLibre marker is its own layer, so the lift is set on the marker. */
+.oversight-map .maplibregl-marker:has(:hover),
+.oversight-map .maplibregl-marker:has(:focus-visible),
+.oversight-map .maplibregl-marker:has([data-pinned="true"]),
+.oversight-map .maplibregl-marker:has([data-lit="true"]),
+.oversight-map .maplibregl-marker:has([data-selected="true"]) {
+  z-index: 5;
+}
+
+/*
+ * The marks of a map are alive and can be chosen (UI standard W9). The numbers below are the
+ * owner's, not tokens: a pin scales in over 280 ms and the whole arrival takes 600 ms (the stagger
+ * is worked out in `lib/work-surface.ts` and handed over as --arrive-delay), a ring pulse is 2 s.
+ * Everything else uses the motion tokens, which are 0 under reduced motion; the arrival and the
+ * pulse are also switched off there, so states appear at once.
+ */
+.oversight-map {
+  --mark-arrive: 280ms;
+  --mark-pulse: 2s;
+}
+.oversight-map [data-mark] {
+  transition:
+    opacity var(--motion-snap),
+    scale var(--motion-snap),
+    visibility 0s;
+}
+/* Before the map has loaded the marks wait out of sight; then they arrive once. */
+.oversight-map [data-mark][data-arrive="wait"] {
+  opacity: 0;
+  scale: 0.4;
+}
+.oversight-map [data-mark][data-arrive="go"] {
+  animation: mark-arrive var(--mark-arrive) cubic-bezier(0.2, 0.7, 0.2, 1) var(--arrive-delay, 0ms)
+    both;
+}
+/* A mark a filter adds later comes in by itself, quickly. */
+.oversight-map [data-mark][data-arrive="appear"] {
+  animation: mark-arrive var(--motion-snap) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes mark-arrive {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+/* A ring that a zoom has replaced (offices split into areas, or the other way): out of sight,
+   out of reach, and it fades back when its zoom returns. */
+.oversight-map [data-mark][data-hidden="true"] {
+  opacity: 0;
+  scale: 0.6;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-snap),
+    scale var(--motion-snap),
+    visibility 0s linear var(--motion-snap);
+}
+/* A chosen mark: the rest dim a little (the lit one stays full). */
+.oversight-map[data-has-selection="true"]
+  [data-mark]:not([data-selected="true"]):not([data-lit="true"]):not([data-hidden="true"]) {
+  /* Faded by desaturating, not by opacity: the numbers and names keep their contrast. */
+  filter: saturate(0.4);
+}
+/* Pointed at or focused: an accent glow ring. Chosen: a solid accent ring and a larger mark. */
+.oversight-map [data-mark] [data-mark-shape] {
+  transition:
+    scale var(--motion-quick),
+    outline-color var(--motion-quick),
+    filter var(--motion-quick);
+}
+.oversight-map [data-mark][data-lit="true"] [data-mark-shape],
+.oversight-map [data-mark]:has(:focus-visible) [data-mark-shape] {
+  outline: 3px solid color-mix(in oklch, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+  filter: drop-shadow(0 0 6px color-mix(in oklch, var(--accent) 70%, transparent));
+  scale: 1.06;
+}
+.oversight-map [data-mark][data-selected="true"] [data-mark-shape] {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  scale: 1.14;
+}
+/* The one loop: a soft ring that needs attention now, twelve in view at most. */
+.oversight-map [data-mark][data-pulse="true"] [data-mark-shape] {
+  position: relative;
+}
+.oversight-map [data-mark][data-pulse="true"] [data-mark-shape]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--danger);
+  pointer-events: none;
+  animation: mark-pulse var(--mark-pulse) ease-out infinite;
+}
+@keyframes mark-pulse {
+  from {
+    opacity: 0.7;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+/* A cluster's count ticks when it changes. */
+.oversight-map [data-tick] {
+  animation: mark-tick var(--motion-snap) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes mark-tick {
+  from {
+    scale: 1.35;
+  }
+  to {
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oversight-map [data-mark][data-arrive="go"],
+  .oversight-map [data-mark][data-arrive="appear"],
+  .oversight-map [data-mark][data-pulse="true"] [data-mark-shape]::after,
+  .oversight-map [data-tick] {
+    animation: none;
+  }
+  .oversight-map [data-mark][data-arrive="wait"] {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/*
+ * The work surface (UI standard W1, W5, W10): the rail's slot, the docked panels and the phone's
+ * bottom sheet. Widths animate in the snap token (0 under reduced motion).
+ */
+.docked-panel--animated {
+  transition: width var(--motion-snap) ease;
+}
+.docked-panel__splitter {
+  cursor: col-resize;
+}
+.docked-panel__splitter:hover,
+.docked-panel__splitter:focus-within,
+.docked-panel__splitter:active {
+  background-color: color-mix(in oklch, var(--accent) 35%, transparent);
+}
+.docked-panel__splitter:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.bottom-sheet {
+  transition: height var(--motion-snap) ease;
+}
+/* On a work surface the rail keeps the icon width in the page; opened, it lies over the content. */
+.rail-slot[data-surface][data-pinned="true"] {
+  width: auto;
+}
+.rail-slot[data-surface]:not([data-pinned="true"]) {
+  width: var(--sidebar-width-collapsed, 48px);
+  flex-shrink: 0;
+}
+.rail-slot[data-surface]:not([data-pinned="true"]) > .sidebar {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 45;
+}
+.rail-slot[data-surface][data-peek="true"]:not([data-pinned="true"]) > .sidebar {
+  box-shadow: var(--overlay-shadow);
+}
+
+/*
+ * The phone frame (apps/academorix/docs/src/internal/standards/ui.md "Frames": the one iPhone frame). The inspector app is
+ * shown inside it on a wide screen: a 390 x 844 screen with the device's own corner radius, a
+ * thin neutral titanium bezel that lightens one step on a dark page, the Dynamic Island, the
+ * side buttons as slim strokes, the home indicator and one soft two-layer shadow. The hardware
+ * never mirrors right to left. These corners are the device's, not a role of the app's.
+ */
+.phone-stage {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: calc(var(--spacing) * 6);
+  background-color: var(--background);
+}
+.phone-frame {
+  position: relative;
+  box-sizing: content-box;
+  width: 390px;
+  height: 844px;
+  flex: none;
+  padding: 11px;
+  border-radius: 66px;
+  background-color: color-mix(in oklab, var(--foreground) 22%, var(--background));
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklab, var(--foreground) 34%, var(--background)),
+    0 2px 6px color-mix(in oklab, var(--color-black) 18%, transparent),
+    0 24px 48px -12px color-mix(in oklab, var(--color-black) 32%, transparent);
+  direction: ltr;
+}
+.dark .phone-frame,
+[data-theme="dark"] .phone-frame {
+  background-color: color-mix(in oklab, var(--foreground) 30%, var(--background));
+}
+/* Volume on one edge, power on the other. */
+.phone-frame::before,
+.phone-frame::after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background-color: color-mix(in oklab, var(--foreground) 34%, var(--background));
+}
+.phone-frame::before {
+  top: 190px;
+  left: -3px; /* rtl-physical: the device's volume keys sit on its left edge */
+  height: 120px;
+  clip-path: polygon(0 0, 100% 0, 100% 42%, 0 42%, 0 58%, 100% 58%, 100% 100%, 0 100%);
+}
+.phone-frame::after {
+  top: 250px;
+  right: -3px; /* rtl-physical: the device's power key sits on its right edge */
+  height: 92px;
+}
+.phone-frame__screen {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  border-radius: 55px;
+  background-color: var(--background);
+  /* What the app positions against the screen stays inside it. */
+  transform: translateZ(0);
+}
+.phone-frame__status {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  height: 54px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 34px 0 46px;
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.phone-frame__island {
+  position: absolute;
+  top: 11px;
+  left: 50%; /* rtl-physical: centred on the device */
+  z-index: 4;
+  width: 124px;
+  height: 36px;
+  border-radius: 9999px;
+  background-color: var(--color-black);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.phone-frame__home {
+  position: absolute;
+  bottom: 8px;
+  left: 50%; /* rtl-physical: centred on the device */
+  z-index: 4;
+  width: 138px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--foreground) 85%, transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* The app inside the frame, or filling a real phone: the safe areas are the device's. */
+.phone-app {
+  --phone-top: env(safe-area-inset-top, 0px);
+  --phone-bottom: env(safe-area-inset-bottom, 0px);
+  position: relative;
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  background-color: var(--background);
+}
+.phone-frame__screen .phone-app {
+  --phone-top: 54px;
+  --phone-bottom: 34px;
+  height: 100%;
+}
+.phone-app__scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  /* Under the last card: the tab capsule (62 px + 8 px above the bottom inset) and a clear gap. */
+  padding: calc(var(--phone-top) + var(--spacing) * 2) calc(var(--spacing) * 4)
+    calc(var(--phone-bottom) + var(--spacing) * 28);
+  scroll-padding-bottom: calc(var(--phone-bottom) + var(--spacing) * 28);
+}
+/* Wider than a phone, the app is one phone-width column in the middle of the window. */
+@media (min-width: 440px) {
+  .phone-app--column {
+    width: 100%;
+    max-width: 430px;
+    margin-inline: auto;
+    border-inline: 1px solid var(--separator);
+  }
+}
+/* The iOS 26 tab bar, as board CcInspectorPhone draws it (`.fr-glass-tabbar`, `.fr-tab`): a
+   capsule inset 20 px from the edges, 8 pt above the bottom inset, 62 px high, translucent with
+   blur and a light edge; content scrolls under it. The selected tab wears the accent tint, the
+   brand mark colour and the strong weight; its label is always shown. */
+.phone-tabbar {
+  position: absolute;
+  inset-inline: 20px;
+  bottom: calc(var(--phone-bottom) + 8px);
+  z-index: 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 2px;
+  height: 62px;
+  padding: 4px;
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--surface) 62%, transparent);
+  box-shadow:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.75),
+    inset 0 0 0 0.5px oklch(1 0 0 / 0.4),
+    0 0 0 0.5px color-mix(in oklab, var(--foreground) 12%, transparent),
+    0 8px 24px -10px oklch(0.135 0.006 125 / 0.28);
+  -webkit-backdrop-filter: blur(14px) saturate(1.8);
+  backdrop-filter: blur(14px) saturate(1.8);
+}
+.dark .phone-tabbar,
+[data-theme="dark"] .phone-tabbar {
+  background-color: color-mix(in oklab, var(--surface) 58%, transparent);
+  box-shadow:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.2),
+    inset 0 0 0 0.5px oklch(1 0 0 / 0.14),
+    0 0 0 0.5px oklch(0 0 0 / 0.4),
+    0 8px 24px -10px oklch(0 0 0 / 0.6);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .phone-tabbar {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.phone-tabbar .pressable.pressable.pressable {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  border-radius: 9999px;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  @media (hover: hover) {
+    &[data-hovered="true"]:not([data-selected="true"]) {
+      background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
+    }
+  }
+  &[data-pressed="true"] {
+    background-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scale(var(--press-scale, 0.97));
+    }
+  }
+  &[data-selected="true"] {
+    color: var(--mark);
+    background-color: color-mix(in oklab, var(--accent) 18%, transparent);
+    font-weight: 700;
+  }
+}
+.dark .phone-tabbar .pressable[data-selected="true"],
+[data-theme="dark"] .phone-tabbar .pressable[data-selected="true"] {
+  background-color: color-mix(in oklab, var(--accent) 22%, transparent);
+}
+.phone-tabbar .pressable__content {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+}
+.phone-tabbar .pressable__content > svg {
+  width: 26px;
+  height: 26px;
+}
+:lang(ar) .phone-tabbar .pressable {
+  font-size: 12px;
+}
+
+/* The Outbox tab's count: a small pill on the tab's glyph, beside the number in its name. */
+.phone-tabbar__badge {
+  position: absolute;
+  inset-block-start: calc(var(--spacing) * 1);
+  inset-inline-end: calc(var(--spacing) * 5);
+  min-width: 18px;
+  padding-inline: 5px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* The code field (components/code-field.tsx; owner, 15 Nov: every code moves). Cells arrive one
+   motion-instant (80 ms) apart when a code comes in whole, the cell that takes the next character shows the caret
+   (HeroUI's own), an accepted code lifts cell by cell, a refused one shakes the row once. Under
+   reduced motion each state is settled: the success mark and the words carry it. */
+.code-field [data-slot="input-otp-slot"][data-filled="true"],
+.code-field [data-slot="input-otp-slot"][data-active="true"] {
+  transition: border-color var(--motion-quick, 140ms);
+}
+.code-field[data-state="success"] [data-slot="input-otp-slot"] {
+  border-color: var(--success);
+}
+.code-field[data-state="wrong"] [data-slot="input-otp-slot"] {
+  border-color: var(--danger);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .code-field [data-slot="input-otp-slot-value"] {
+    animation: code-arrive var(--motion-snap, 200ms) var(--ease-burst, ease-out) both;
+    animation-delay: var(--code-delay, 0ms);
+  }
+  .code-field[data-state="success"] [data-slot="input-otp-slot"] {
+    animation: code-wave var(--motion-sweep, 420ms) var(--ease-sweep, ease-in-out) both;
+    animation-delay: calc(var(--code-i, 0) * var(--motion-instant, 80ms) / 2);
+  }
+  .code-field[data-shake="true"] {
+    animation: code-shake var(--motion-sprint, 280ms) var(--ease-move, ease-in-out) 1;
+  }
+}
+@keyframes code-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes code-wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes code-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/*
+ * Required and optional (ui.md 5g.6): a required field is unmarked, an optional one says
+ * "(optional)" (`components/field-label.tsx`). HeroUI draws a red asterisk after the label of
+ * a field that passes `isRequired`; the field keeps `aria-required`, the label loses the mark.
+ */
+.label--required::after,
+[data-required="true"] > .label::after {
+  content: none;
+}
+
+/* A name the spacing rule gave way (components/map/oversight-map.tsx `spreadMarks`) comes back
+   while its mark is pointed at or has the keyboard focus, over the marks beside it. */
+.oversight-map [data-label-hidden="true"] {
+  visibility: hidden;
+}
+.oversight-map .maplibregl-marker:has(:hover) [data-label-hidden="true"],
+.oversight-map .maplibregl-marker:has(:focus-visible) [data-label-hidden="true"] {
+  visibility: visible;
+}
+
+/* Wall mode: chips read at 18 px too (the level of an alert, the state of a visit). */
+.wall .chip.chip {
+  min-height: calc(var(--spacing) * 8);
+}
+.wall .chip.chip .chip__label {
+  font-size: 1.125rem;
+}
+
+/* Chart axes read at 12 px at least, like every other text (the chart parts default to 10 px). */
+.recharts-cartesian-axis-tick-value {
+  font-size: 12px;
+}

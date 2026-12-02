@@ -4,7 +4,7 @@
  * (the one header read, X-Scope-Path, is validated against grantedPaths and dropped otherwise).
  *
  * Wire-simple on purpose: Encore parses these types, so they are plain strings and arrays.
- * Pure types (ACA-385): services import them through services/lib/auth-data.ts.
+ * Pure types (ACA-385): services import them through services/platform/service-kit/auth-data.ts.
  */
 
 export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";
@@ -31,7 +31,7 @@ export interface AuthData<Authority = never> {
   /** Public user id (`usr_…`). */
   userID: string;
   /**
-   * Who is calling (sign-in by realm, docs/plans/signin-by-realm-2026-11-16.md): an academy member
+   * Who is calling (sign-in by realm, cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md): an academy member
    * (today's shape: tenant, grants) or an Oversight official (`authority`, below). Absent = member
    * (AuthData the server builds itself). An authority principal never has a tenant, grants or a
    * scope; lib/principal-guard.ts refuses it on every endpoint not tagged `authority` or

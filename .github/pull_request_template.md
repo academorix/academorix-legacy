@@ -1,14 +1,6 @@
 ## What and why
 
-<!-- One paragraph. Link the REMAINING-TASKS.md row (and the spec, if any). -->
-
-## Help Centre
-
-<!-- One line (docs/standards/docs.md, "Keeping pages true"); CI reads it, report only for now:
-       Docs: needed <product>/<section>/<page>     e.g. Docs: needed pay/refunds/refunds
-       Docs: none (reason)                         e.g. Docs: none (internal refactor, no screen changes) -->
-
-Docs: 
+<!-- One paragraph. Link the cbc6fc6270:docs/history/REMAINING-TASKS.md row (and the spec, if any). -->
 
 ## Verify
 
@@ -17,7 +9,7 @@ Docs:
 
 ## Console screens changed?
 
-Paste and tick [docs/standards/console-pr-checklist.md](../docs/standards/console-pr-checklist.md),
+Paste and tick [apps/academorix/docs/src/internal/standards/console-pr-checklist.md](../apps/academorix/docs/src/internal/standards/console-pr-checklist.md),
 or write "no console screens".
 
 ## Delegated work

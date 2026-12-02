@@ -1,0 +1,83 @@
+---
+title: "Создать ключ API"
+description: "Создайте ключ с областью действия и уровнем «полный» или «чтение» для каждой группы прав. Секрет придёт в ответе один раз."
+product: developers
+section: api-keys
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "apps/academorix/docs/src/internal/api/actions.json"
+  - "apps/e2e/src/__tests__/api/inventory.json"
+  - "services/id/identity/src/modules/identity/actions/api-keys.action.ts"
+permission: settings.tenant.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<Endpoint method="POST" path="/identity/api-keys" needs="settings.tenant.edit" />
+<ApiParams operation="identity.createApiKey" />
+<ApiResponses operation="identity.createApiKey" />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="request" />
+
+<Tabs items={["curl","JavaScript"]}>
+<Tab value="curl">
+
+```bash
+curl -X POST "https://api.academorix.com/identity/api-keys" \
+  -H "Authorization: Bearer $ACADEMORIX_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"string","permissions":{"string":"full"}}'
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```js
+const res = await fetch("https://api.academorix.com/identity/api-keys", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.ACADEMORIX_KEY}`,
+    "Idempotency-Key": crypto.randomUUID(),
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ name: "string", permissions: { string: "full" } }),
+});
+const data = await res.json();
+```
+
+</Tab>
+</Tabs>
+
+<ApiResponse status="200 OK">
+
+```json
+{
+  "key": {
+    "id": "string",
+    "name": "string",
+    "prefix": "string",
+    "access": "read",
+    "scopePath": null,
+    "permissions": null,
+    "expiresAt": null,
+    "createdAt": "2026-11-27T18:04:12Z",
+    "createdByName": "string",
+    "lastUsedAt": null,
+    "revokedAt": null
+  },
+  "secret": "string"
+}
+```
+
+</ApiResponse>
+</ApiSample>
+<SectionFeedback section="create-api-key" />
+</ApiColumns>

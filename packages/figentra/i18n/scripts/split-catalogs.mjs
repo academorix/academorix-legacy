@@ -1,4 +1,4 @@
-// Splits the shared locales/<lang>.json into locales/<lang>/<namespace>.json (namespace = first key
+// Splits the shared assets/lang/<lang>.json into assets/lang/<lang>/<namespace>.json (namespace = first key
 // segment). Keys stay fully dotted, so the merged catalog equals the old one.
 // Usage: node scripts/split-catalogs.mjs [--write]   (dry run by default; prints counts)
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

@@ -25,7 +25,8 @@ never stored here.
 | `actOnNotification`                                         | POST        | `/notifications/:id/act`                                                      | self; Pay only navigates                                            |
 | `notificationPreferences` / `updateNotificationPreferences` | GET / PATCH | `/notifications/preferences`                                                  | self; locked mandatory cells refuse                                 |
 | `registerPushDevice`                                        | POST        | `/notifications/push-devices`                                                 | self; Expo token                                                    |
-| `unregisterPushDevice`                                      | DELETE      | `/notifications/push-devices/:token`                                          | self; revokes own device on sign-out, idempotent                    |
+| `unregisterPushDevice`                                      | POST        | `/notifications/push-devices/revoke`                                          | self; revokes own device on sign-out, idempotent                    |
+| `unregisterPushDeviceByPath`                                | DELETE      | `/notifications/push-devices/:token`                                          | legacy (G5): the same for older app builds                       |
 | `adminNotificationSettings` / `updateNotificationDefaults`  | GET / PATCH | `/notifications/admin/settings`                                               | console.access / notifications.settings.edit                        |
 | `testNotificationChannel` (13.8)                            | POST        | `/notifications/admin/test-send` — one test on one channel, to the caller only | notifications.settings.edit                                         |
 | `emailBrandingPreview` (#65)                                | GET         | `/notifications/admin/email-branding/preview` — a sample email in the academy frame | console.access |
@@ -94,7 +95,7 @@ bounced, complained; set its signing secret as `ResendWebhookSecret`.
 ## WhatsApp (Meta Cloud API)
 
 Academorix's managed WhatsApp Business number (`providers/whatsapp.ts` port, `whatsapp-send.ts`,
-webhooks in `whatsapp.ts`; ADR `docs/adr/0003-whatsapp-cloud-api.md`). Config:
+webhooks in `whatsapp.ts`; ADR `apps/academorix/docs/src/internal/adr/0003-whatsapp-cloud-api.md`). Config:
 `envConfig().whatsapp` — the Phone Number ID per environment (public) and the template name /
 languages. Without the number id, `WhatsAppAccessToken` or `WhatsAppAppSecret` the channel reports
 unavailable everywhere (`channelAvailability`) and a send fails `not configured: set …`.

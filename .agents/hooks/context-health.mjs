@@ -22,7 +22,7 @@ if (toolCallCount > 0 && toolCallCount % PHASE_SIZE === 0) {
     "Avoid: Giant conversation → Context exceeded",
   ].join("\n");
 
-  context("ContextBudgetCheck", reminder);
+  context("PostToolUse", reminder);
 }
 
 process.exit(0);

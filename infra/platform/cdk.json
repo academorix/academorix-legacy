@@ -2,7 +2,7 @@
   "app": "node --no-warnings bin/app.ts",
   "requireApproval": "broadening",
   "watch": {
-    "exclude": ["node_modules", "cdk.out", "test"]
+    "exclude": ["node_modules", "cdk.out", "**/__tests__"]
   },
   "context": {
     "@aws-cdk/aws-iam:minimizePolicies": true,

@@ -26,7 +26,7 @@ Webhooks signing, retries with backoff and the delivery log with replay.
 ## Generated files
 
 - The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
-  `node tools/scripts/gen-service.mjs platform/webhooks` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `pnpm academorix gen service platform/webhooks` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
   `audit-publish.ts`, `support-recorder.ts`, `erasure.ts` and `api.ts`; `--check` exits 1 when one is stale, missing
   or edited by hand. **Never edit those eight files**: change the declaration and run the command.
 - Six endpoints are generated (`catalog`, `listEndpoints`, `updateEndpoint`, `sendTest`, `listDeliveries`,
@@ -36,7 +36,7 @@ Webhooks signing, retries with backoff and the delivery log with replay.
 - Written by hand: `createEndpoint` and `rotateSecret` (`signing.ts`: the signing secret is made and sealed inside the
   replay and answered once, outside it, so the stored answer never holds it: a generated wrapper has no step after the
   replay) and the internal cron endpoint (`retention.ts`). The four subscriptions stay in `dispatch.ts` on purpose:
-  `docs/api/events.json` reads each owner's `from...` mapper out of the `Subscription` call. `events.ts`, `jobs.ts` and
+  `apps/academorix/docs/src/internal/api/events.json` reads each owner's `from...` mapper out of the `Subscription` call. `events.ts`, `jobs.ts` and
   `secrets.ts` are not generated.
 - The permission is checked at the academy **root** (`academyRoot` in `handlers.ts`, named as every permission's
   `scope`), never "anywhere the caller holds it". Do not change a permission to `scope: null`. `order.test.ts` pins

@@ -3,7 +3,7 @@
 //          closed (no session, an error, a timeout, any status but 200) and keeps an answer only briefly and only for
 //          the same session; the member config read sends the token only as the bearer to the API origin. The four
 //          flag keys exist in the flag catalogue.
-// Boundary: fakes; reads packages/academorix/api/src/flags.ts as text for the catalogue check; no network.
+// Boundary: fakes; reads packages/academorix/api/src/core/flags.ts as text for the catalogue check; no network.
 // Runtime: node --test.
 // Governing contract: ACA-2792 (Ops switch per academy per device, off by default).
 
@@ -143,7 +143,7 @@ test("the member config read is a GET to the API origin with the token as the be
 
 test("every desktop switch is a flag of the catalogue, off everywhere and tenant-overridable", () => {
   const flags = readFileSync(
-    new URL("../../../../../../packages/academorix/api/src/flags.ts", import.meta.url),
+    new URL("../../../../../../packages/academorix/api/src/core/flags.ts", import.meta.url),
     "utf8",
   );
   for (const { flag } of PERIPHERAL_SWITCHES) {

@@ -1,4 +1,4 @@
-# api-e2e — the generated API sweeps + scenarios (tests/e2e/api) against a real `encore run`.
+# api-e2e — the generated API sweeps + scenarios (apps/e2e/src/__tests__/api) against a real `encore run`.
 #
 #   manual run only (workflow_dispatch) → optionally restrict to some services / GETs only.
 #   Not a pull-request gate (see `on:` below): it isn't part of #875's or any PR's checks.
@@ -44,11 +44,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # No licence tokens here: the backend needs neither Pro package, and without a token the
-      # installers skip (tools/scripts/heroui-pro-install.mjs), so this job spends no licence downloads.
+      # installers skip (packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs), so this job spends no licence downloads.
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/encore-cli
       - name: Inventory is current
-        run: node tools/scripts/api-inventory.mjs --check
+        run: node packages/academorix/cli/bin/academorix.mjs api inventory --check
       - name: Unlink the app (a linked app fetches its secrets from Encore Cloud)
         working-directory: services
         # Block scalar: a plain one can't hold ": " (the workflow failed to parse).
@@ -63,20 +63,20 @@ jobs:
           ACADEMORIX_DEMO_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$ACADEMORIX_DEMO_PASSWORD"
           export ACADEMORIX_DEMO_PASSWORD
-          tools/scripts/api-e2e.sh
+          packages/academorix/cli/src/core/scripts/api/api-e2e.sh
       - name: Findings in the job summary
         if: always()
         run: |
-          if [ -f tests/e2e/api/report/FINDINGS.md ]; then
-            head -c 60000 tests/e2e/api/report/FINDINGS.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f apps/e2e/src/__tests__/api/report/FINDINGS.md ]; then
+            head -c 60000 apps/e2e/src/__tests__/api/report/FINDINGS.md >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: api-e2e-report
           path: |
-            tests/e2e/api/report/FINDINGS.md
-            tests/e2e/api/report/findings.json
-            tests/e2e/test-results/results.json
+            apps/e2e/src/__tests__/api/report/FINDINGS.md
+            apps/e2e/src/__tests__/api/report/findings.json
+            apps/e2e/test-results/results.json
           if-no-files-found: warn
           retention-days: 14

@@ -17,13 +17,13 @@ It is a local copy of Stackra's peripherals core (`@stackra/peripherals` `src/co
 | `@academorix/peripherals/memory` | driver homes and tests | the memory driver of each port |
 | `@academorix/peripherals/testing` | tests | `portContractCases`, the shared port test |
 
-`tools/scripts/check-peripherals-imports.mjs` (in this package's `lint`, `pnpm peripherals:imports:check` and CI)
+`packages/academorix/cli/src/core/scripts/deploy/check-peripherals-imports.mjs` (in this package's `lint`, `pnpm academorix check peripherals-imports` and CI)
 refuses any other import: no screen or service imports a driver, an encoder, a native device module or a Stripe
 Terminal SDK, and nothing imports `@stackra/peripherals`, `@stackra/platform` or `@stackra/native-*`. The driver homes
-are listed in that script: this package, `apps/desktop/src/peripherals/` (wave h2), `apps/console/src/peripherals/`
+are listed in that script: this package, `apps/desktop/src/peripherals/` (wave h2), `apps/academorix/console/src/styles/peripherals/`
 (wave h3: the web console's keystroke scanner and tab leader election, reached through its `index.ts` only), and the
-mobile home `apps/mobile/peripherals/` with the copied Expo modules `apps/mobile/modules/receipt-printer` and
-`apps/mobile/modules/cash-drawer` (wave h4: Epson, Star, Sunmi and PAX printers, Sunmi and PAX drawers; see its
+mobile home `apps/academorix/mobile/peripherals/` with the copied Expo modules `apps/academorix/mobile/modules/receipt-printer` and
+`apps/academorix/mobile/modules/cash-drawer` (wave h4: Epson, Star, Sunmi and PAX printers, Sunmi and PAX drawers; see its
 `README.md`). An Expo module needs no import, so the check also refuses the desk module names outside a driver home
 (`native-lookup`).
 
@@ -55,7 +55,7 @@ const peripherals = createPeripherals({
 
 A device's port is real only when the academy's switch is `true`, the desk's own switch is on, and the driver runs on
 this platform (`DRIVER_PLATFORMS`); otherwise it refuses every call and `peripherals.status[device]` says why. Memory
-drivers run only on the memory platform; the web gets the keystroke scanner (`apps/console/src/peripherals`, wave h3)
+drivers run only on the memory platform; the web gets the keystroke scanner (`apps/academorix/console/src/styles/peripherals`, wave h3)
 and nothing else; a provider without a
 driver for a device leaves it refusing (`no_driver`): file the gap as an STA issue in Stackra, not a one-off here.
 

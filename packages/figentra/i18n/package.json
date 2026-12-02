@@ -76,6 +76,11 @@
       "types": "./dist/core/web/fallback.d.mts",
       "default": "./dist/core/web/fallback.mjs"
     },
+    "./check/fallback-isolation": {
+      "academorix-source": "./src/core/check/fallback-isolation.ts",
+      "types": "./dist/core/check/fallback-isolation.d.mts",
+      "default": "./dist/core/check/fallback-isolation.mjs"
+    },
     "./locales/parts.json": "./assets/lang/parts.json",
     "./locales/*/venue.json": "./assets/lang/*/venue.json"
   },

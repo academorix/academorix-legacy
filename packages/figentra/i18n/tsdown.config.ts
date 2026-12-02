@@ -13,6 +13,7 @@ export default defineConfig({
     "src/core/strings/index.ts",
     "src/core/strings/split.ts",
     "src/core/check/check.ts",
+    "src/core/check/fallback-isolation.ts",
     "src/core/definitions/index.ts",
     "src/core/definitions/locales.ts",
   ],

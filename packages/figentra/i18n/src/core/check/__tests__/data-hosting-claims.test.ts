@@ -650,7 +650,8 @@ describe("the support privacy line names Zoho Desk in the United States (ACA-287
       join(ROOT, "apps/academorix/console/src/components/help/help-panel.tsx"),
       "utf8",
     );
-    expect(panel).toContain(`t("${KEY}")`);
+    // Drawn through tn: marked lang="en" where the language shows the approved English (ACA-3020).
+    expect(panel).toContain(`tn("${KEY}")`);
     expect(panel).not.toContain(OLD_KEY);
   });
 });

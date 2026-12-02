@@ -8764,6 +8764,14 @@
             }
           ]
         },
+        "community.setPostPin": {
+          "hooks": [
+            {
+              "name": "useSetPostPinMutation",
+              "legacyInvalidates": ["notifications", "audit"]
+            }
+          ]
+        },
         "community.acceptRules": {
           "hooks": [
             {

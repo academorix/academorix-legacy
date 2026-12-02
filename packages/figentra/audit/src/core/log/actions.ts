@@ -1560,6 +1560,39 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  // ACA-3101 s6: the no-lead reminder run failed for an academy (iam, tenancy, the database or
+  // telling the owners); the attempt number and the uncovered count when known, never a case, a
+  // child or a name. At most once per academy per hour; retried hourly. Routed to Ops
+  // (#acx-alerts-prod).
+  "safeguarding_reminder.check_failed": a(
+    "No-lead reminder could not run (retrying hourly)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3115: the no-lead reminder run could not list academies at all (the safety database, for
+  // one, was down), so no academy was checked. Platform-level: tied to no academy, never sealed on
+  // a tenant chain; safety hands it to support's `opsPlatformAlert`, which posts it to Ops
+  // (#acx-alerts-prod). The run time and the error class only; at most once per hour; the next
+  // hourly run retries the whole run.
+  "safeguarding_reminder.run_failed": a(
+    "No-lead reminder could not list academies (retrying hourly)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3101 s6: a late-pickup or incident notice could not be narrowed to the child's leads (iam
+  // or tenancy did not answer), so it went to the whole safeguarding lead rota; the rota count
+  // only. At most once per academy, notice type and hour. Routed to Ops (#acx-alerts-prod).
+  "safeguarding_notice.sent_to_whole_rota": a(
+    "Safety notice sent to the whole lead rota (leads unknown)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
   // Training hours against a credential (ACA-1507; flag `safety.trainingHours`): minutes, the
   // day and ids only; never the course title or the certificate.

@@ -353,7 +353,7 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     category: "account",
     name: "No safeguarding lead",
     description:
-      "Owners and admins: a concern was raised and the academy has no safeguarding lead, so nobody can read it. Fixed wording, no child or detail, repeated daily until a lead is named (in-app and email only)",
+      "Owners and admins: a safeguarding case has no lead who covers it, so nobody can read it. Fixed wording, no child or detail, repeated daily until a lead is named (in-app and email only)",
     channels: ["in_app", "email"],
     emailTemplate: "announcement",
   },

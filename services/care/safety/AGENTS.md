@@ -14,7 +14,14 @@
   Designated Safeguarding Lead"), and the academy's owners and admins (holders of
   `settings.tenant.edit`) get `account.no_safeguarding_lead`: fixed wording, no child, no case, in-app
   and email only, repeated daily by the `safety-no-lead-reminder` cron while a case has no reader and
-  at once when the last lead is removed (`onGrantChanged`). Only a COUNT of open cases is read; owners
+  at once when the last lead is removed (`onGrantChanged`). The cron runs hourly (ACA-3101 s6): 07:00
+  UTC is the daily run for every academy; other hours rerun only academies whose run failed (retry
+  mark `noLeadRetries`, 26 h), and each failure alerts Ops (`safeguarding_reminder.check_failed`,
+  counts only, at most hourly). When the run can't list academies at all (ACA-3115), Ops gets one
+  platform-level `safeguarding_reminder.run_failed` (no academy; run time + error class; at most
+  hourly; via support's internal `opsPlatformAlert`) and the run mark `noLeadRunRetry` makes the next
+  hour the whole daily run again. A late-pickup or incident notice that falls back to the whole lead
+  rota alerts Ops too (`safeguarding_notice.sent_to_whole_rota`, the rota count only). Only a COUNT of open cases is read; owners
   and admins still cannot read a case. The operator console's "No safeguarding lead" attention item
   comes from `leadlessTenants` (ids only).
 - The read model is written only by the sync endpoints and event handlers — never from a

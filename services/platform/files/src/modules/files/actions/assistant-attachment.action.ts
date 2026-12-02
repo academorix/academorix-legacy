@@ -13,7 +13,7 @@ import { api } from "encore.dev/api";
 
 import { tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { getOrm } from "../../../database/orm";
 
 /*

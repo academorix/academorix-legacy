@@ -27,7 +27,7 @@ import {
   fakeEngine,
   overrideEngine,
 } from "../../../../../../platform/ai/src/modules/ai/functions/engine.function";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../../../platform/files/src/infra/buckets";
 import { AiDraftRow, StoryDraftRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import {

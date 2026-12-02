@@ -8,7 +8,7 @@
  * client never adds them up. `facilities.view` reads terms and extras; `facilities.manage` changes them and makes,
  * moves and replaces quotes. `canManage` on a row is the server's answer for that row: screens hide what it says no to.
  *
- * Quotes carry the hirer's name, email and phone (personal data): they reach managers only, the reads are `sensitive`
+ * Quotes carry the hirer's name, email and phone (personal data): they reach managers only, the reads are `specialCategory`
  * (never persisted on the client) and no hook keeps them after the screen closes.
  *
  * Events and parties packages (ACA-1498, flag `facilities.eventPackages` on top of `facilities.hireIncome`, and the

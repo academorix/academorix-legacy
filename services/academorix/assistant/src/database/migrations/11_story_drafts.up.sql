@@ -2,7 +2,7 @@
 -- sports' results, a coach's training highlight and the Studio drill of the week. A draft waits for
 -- the team's coach or a media admin unless it is a child-free score card the academy lets auto-post;
 -- approved drafts go to the community service through the typed contract
--- (services/platform/service-kit/contracts/community.ts) and `community_story_id` keeps its answer.
+-- (services/lib/contracts/community.ts) and `community_story_id` keeps its answer.
 --   trigger_kind         lineup_confirmed | goal | half_time | full_time | player_of_match | milestone |
 --                        swimming_pb | athletics_time | belt_grading | gymnastics_medal | tournament_win |
 --                        training_highlight | drill_of_week

@@ -6,6 +6,7 @@ import { safety } from "~encore/clients";
 import { guard } from "../../../../../../platform/service-kit/errors";
 import { authAs } from "../../../../../../platform/service-kit/synthetic-auth";
 import { guestLegacyRows, linkLegacyRows } from "./consent-legacy-rows";
+import { minimiseGuestVisits } from "./guest-visit-minimise";
 import { basisOf, isMirroredKind, mirrorDecision } from "./consent-mirror";
 import { publishAthleteUpdated } from "../services/core.service";
 import { GuardianLinkRow, GuardianRow } from "../../../database/entities/entities";
@@ -94,6 +95,8 @@ export async function exportTenantConsents(
   tenantId: string,
 ): Promise<{ rows: number; imported: number; done: boolean }> {
   const orm = await getOrm();
+  /** The guests whose desk ticks this run hands over (ACA-3017: cleared once the hand-over is done). */
+  const guestAthleteIds: string[] = [];
   const rows = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const links = await em.find(GuardianLinkRow, {});
     const names = new Map(
@@ -118,6 +121,7 @@ export async function exportTenantConsents(
         WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
           AND (consent_photo OR consent_medical)`,
     );
+    guestAthleteIds.push(...guests.map((g) => toPublicId("athlete", g.athlete_id)));
     return [
       ...links.flatMap((l) =>
         linkLegacyRows({
@@ -189,6 +193,16 @@ export async function exportTenantConsents(
       ),
     );
   else warn("legacy consent hand-over waits for safety", { tenantId, missing, rows: rows.length });
+  // ACA-3017 (flag care.consentDataMinimum): the hand-over is the record now; people keeps no
+  // second copy of a guardian's answer on the guest visit. A failure here never undoes the
+  // hand-over (it is marked): the ticks stay where they were, which is today's state.
+  if (done)
+    await minimiseGuestVisits(tenantId, guestAthleteIds).catch((e: unknown) =>
+      warn("guest-visit tick clearing failed", {
+        tenantId,
+        errorClass: e instanceof Error ? e.constructor.name : typeof e,
+      }),
+    );
   return { rows: rows.length, imported, done };
 }
 

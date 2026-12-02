@@ -1,6 +1,6 @@
 -- facilities: events and parties packages (ACA-1498, LV12), behind the flag facilities.eventPackages (off everywhere),
 -- on top of facilities.hireIncome, and the payments money gate (ACA-2235). Off = every endpoint answers not_found and
--- nothing is stored. Threat model: apps/academorix/docs/src/internal/security/threat-model-event-packages-aca-1498.md.
+-- nothing is stored. Threat model: docs/security/threat-model-event-packages-aca-1498.md.
 --
 -- hire_packages: the academy's catalogue of packaged events and parties: one or more spaces of one branch, a set length,
 -- a VAT-included price, the extras included, the most guests, an optional own deposit. Integer minor units, never a

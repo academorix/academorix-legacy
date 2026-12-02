@@ -22,14 +22,17 @@ import {
 } from "@/components/alert-kit/alert-kit";
 import { BulkBar } from "@/components/bulk-bar/bulk-bar";
 import { EntityLink } from "@/components/entity-link/entity-link";
-import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageHeader, PageShell, StatusChip } from "@academorix/console-kit";
 import {
+  ALL,
+  type ResourceFilter,
+  PageHeader,
+  PageShell,
+  StatusChip,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
-} from "@/components/kit-console/resource-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { AsOfLine, LevelChip, PersonLine } from "@/components/kit/kit";
 import { useOffices } from "@/components/map-filters/map-filters";
 import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer.function";

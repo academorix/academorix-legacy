@@ -14,11 +14,18 @@ import { useChecklistWords } from "@/components/checklist/use-words";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
 import { QueryState } from "@/components/kit/kit";
-import { StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
-import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
-import { ResourceTable, type ResourceColumn } from "@/components/kit-console/resource-table";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import {
+  StatusChip,
+  PageHeader,
+  PageShell,
+  ALL,
+  type ResourceFilter,
+  ResourceTable,
+  type ResourceColumn,
+  SummaryTable,
+  type SummaryColumn,
+} from "@academorix/console-kit";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { useDuration } from "@/components/visit-mode/visit-timeline";
 import { useFmt } from "@/functions/format.function";
 import { useI18n } from "@/components/i18n/i18n";

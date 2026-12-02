@@ -18,7 +18,7 @@ import { EntityLink } from "@/components/entity-link/entity-link";
 import { AppealFileSheet } from "@/components/appeal-file-sheet/appeal-file-sheet";
 import { IssueStepSheet } from "@/components/issue-step-sheet/issue-step-sheet";
 import { BandChip, Fact, Facts, LicenceChip, Loading, OrgTile, Panel } from "@/components/kit/kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { LockedReason, PageShell } from "@academorix/console-kit";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { ActionLink } from "@/components/pressable/pressable";

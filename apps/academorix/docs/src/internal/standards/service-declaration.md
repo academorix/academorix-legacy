@@ -111,7 +111,7 @@ relative to the declaring file (the reader re-roots them) and the check below st
 separate flag on purpose: the file is shared, so a conversion does not touch it; the train (or the owner of the set) runs it once.
 A row is written only for an endpoint that names `meta.resource` (the registry is the endpoints whose hooks refresh a resource);
 `meta.invalidates` becomes `invalidates`, an action with `idempotency` becomes `idempotent: true`, `permission.key` and
-`audit.action` become `permission` and `audit`, `http.sensitive` or `meta.sensitive` becomes `sensitive`. Rows of services with no
+`audit.action` become `permission` and `audit`, `http.sensitive` or `meta.sensitive` becomes `specialCategory`. Rows of services with no
 declaration stay hand-written and keep their place; a declared service's rows replace its old ones where they were. The
 generator REFUSES to write while a declared service would lose a committed row (its endpoint names no `meta.resource`): it names
 the rows, and nothing is written. So before the first `--registry` run after a conversion, declare `meta.resource` (and, for a

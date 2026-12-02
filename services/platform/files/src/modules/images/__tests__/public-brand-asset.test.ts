@@ -7,7 +7,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { brandAssets, careFiles } from "../../files/services/bucket.service";
+import { brandAssets, careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { applyVerdict, enqueueScan, onFileUploaded } from "../../files/actions/scan.action";

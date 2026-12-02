@@ -10,10 +10,15 @@ import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark/authority-mark";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  PageHeader,
+  PageShell,
+  StatusChip,
+} from "@academorix/console-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
 import { ExportMenu } from "@/components/export-menu/export-menu";
-import { PageHeader, PageShell, StatusChip } from "@academorix/console-kit";
 import { AsOfLine, BandsBar, Panel, QueryState } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";
 import { Widget } from "@/components/widget/widget";

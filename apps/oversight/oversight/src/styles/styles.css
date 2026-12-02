@@ -17,7 +17,7 @@
 
 @source "../../node_modules/@heroui-pro/react/dist";
 /* The shared console parts (@academorix/console-kit, ACA-1292). */
-@source "../../../packages/figentra/console-kit/src";
+@source "../../../../../packages/platform/console-kit/src";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -5,7 +5,7 @@ import { files } from "~encore/clients";
 
 import type { AuthData } from "../../../../../../platform/service-kit/auth-data";
 import { authAs } from "../../../../../../platform/service-kit/synthetic-auth";
-import { recordSystemAudit } from "../../../../../../academorix/messaging/src/modules/messaging/functions/audit-publish.function";
+import { recordSystemAudit } from "../../community/functions/audit-publish.function";
 import { PostRow, type Post } from "../../../database/entities/entities";
 import { announce } from "../../realtime/listeners/fanout.listener";
 import {

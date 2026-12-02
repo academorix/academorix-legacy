@@ -9,7 +9,8 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { careFiles, variantKey } from "../services/bucket.service";
+import { variantKey } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { _mediaOwners, MEDIA_LIBRARY_PURPOSES } from "../actions/media-library.action";
 import { noticeHoldTenant } from "../actions/notice-holds";

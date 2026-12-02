@@ -23,7 +23,7 @@ import {
 } from "./authz.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { ShiftRow, TaskRow, TaskTemplateRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { isUniqueViolation } from "./rules-swaps.function";
 import { TASKS_PER_SHIFT_MAX } from "./rules-tasks";
 import {

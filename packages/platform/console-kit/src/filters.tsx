@@ -1,23 +1,25 @@
-// Local copy: to be replaced by the shared UI kit after launch (see apps/academorix/console/src/components/dashboard/crud/filter-bar.tsx and the FiltersPopover of apps/academorix/console/src/components/dashboard/layout/page-shell.tsx)
+/*
+ * The one filter control of a list or a map (apps/academorix/docs/src/internal/standards/ui.md
+ * 5g.7 "Filtering"): a "Filters" button with a count badge that opens every filter of the view in
+ * one panel (a popover; the app's sheet over the scrim at phone width), the active filters beside
+ * it as removable chips ("Band: Below standards ×") and "Clear all". The page owns the values (they
+ * live in the address); this only draws and reports. Each value is chosen with the app's picker
+ * (`ConsoleKitParts.Picker`). Moved from apps/oversight/oversight/src/components/kit-console/filters.tsx
+ * (ACA-1292); the console's `filter-bar.tsx` and page-shell `FiltersPopover` are its Refine twins.
+ */
 import { Sliders } from "@gravity-ui/icons";
 import { Button, Chip, Popover, Tag, TagGroup } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 
-import { OverlaySheet, usePhone } from "@/components/overlay/overlay";
-import { Picker } from "@/components/picker/picker";
-import { useT } from "@/components/i18n/i18n";
+import { usePhone } from "./core/react/use-phone";
+import { useKitParts } from "./kit-parts";
+import { useKitText } from "./kit-text";
 
-/*
- * The one filter control of a list or a map (apps/academorix/docs/src/internal/standards/ui.md 5g.7 "Filtering"): a
- * "Filters" button with a count badge that opens every filter of the view in one panel (a
- * popover; a sheet over the scrim at phone width), the active filters beside it as removable
- * chips ("Band: Below standards ×") and "Clear all". The page owns the values (they live in the
- * address); this only draws and reports. Each value is chosen with the searchable `Picker`.
- */
-
+/** The value of a filter that filters nothing. */
 export const ALL = "all";
 
+/** One value a filter can take. */
 export interface FilterOption {
   id: string;
   label: string;
@@ -39,11 +41,11 @@ export interface ResourceFilter {
 }
 
 function FilterLabel({ count }: { count: number }) {
-  const t = useT();
+  const text = useKitText();
   return (
     <>
       <Sliders aria-hidden className="size-4" />
-      <span>{t("oversight.kit.filters.label")}</span>
+      <span>{text.filtersLabel}</span>
       {count ? (
         <Chip className="ms-0.5" color="accent" size="sm" variant="primary">
           <Chip.Label>{count}</Chip.Label>
@@ -53,6 +55,15 @@ function FilterLabel({ count }: { count: number }) {
   );
 }
 
+/**
+ * A list's filters: one control, its panel, and the active filters as chips.
+ *
+ * @param props.filters - the filters the page owns
+ * @param props.onClearAll - every filter back to `ALL` (the page may clear its search with it)
+ * @param props.className - replaces the row's layout
+ * @param props.chips - show the active filters as removable chips beside the button; a work
+ *   surface's toolbar (UI standard W4) keeps them inside the one menu instead
+ */
 export function Filters({
   filters,
   onClearAll,
@@ -60,26 +71,19 @@ export function Filters({
   chips = true,
 }: {
   filters: readonly ResourceFilter[];
-  /** "Clear all": every filter back to `ALL` (the page may clear its search with it). */
   onClearAll: () => void;
   className?: string;
-  /**
-   * Show the active filters as removable chips beside the button. A work surface's toolbar
-   * (UI standard W4) never shows a row of chips: the one Filters menu holds them, with the count,
-   * and "Clear all" sits inside it.
-   */
   chips?: boolean;
 }) {
-  const t = useT();
+  const text = useKitText();
+  const { Picker, Sheet } = useKitParts();
   const phone = usePhone();
   const [isOpen, setOpen] = useState(false);
   const active = filters.filter((f) => f.value !== ALL);
   const offered = filters.filter((f) => !f.chipOnly);
   const optionLabel = (f: ResourceFilter) =>
     f.options.find((o) => o.id === f.value)?.label ?? f.value;
-  const name = active.length
-    ? t("oversight.kit.filters.active", { count: active.length })
-    : t("oversight.kit.filters.label");
+  const name = active.length ? text.filtersActive(active.length) : text.filtersLabel;
 
   const fields = (
     <div className="flex flex-col gap-3">
@@ -94,7 +98,7 @@ export function Filters({
       ))}
       {!chips && active.length ? (
         <Button size="sm" variant="ghost" onPress={onClearAll}>
-          {t("oversight.kit.filters.clearAll")}
+          {text.filtersClearAll}
         </Button>
       ) : null}
     </div>
@@ -111,17 +115,17 @@ export function Filters({
             <FilterLabel count={active.length} />
           </Button>
           {isOpen ? (
-            <OverlaySheet
+            <Sheet
               footer={
                 <Button size="sm" variant="primary" onPress={() => setOpen(false)}>
-                  {t("oversight.kit.filters.done")}
+                  {text.filtersDone}
                 </Button>
               }
-              title={t("oversight.kit.filters.label")}
+              title={text.filtersLabel}
               onClose={() => setOpen(false)}
             >
               {fields}
-            </OverlaySheet>
+            </Sheet>
           ) : null}
         </>
       ) : (
@@ -134,14 +138,14 @@ export function Filters({
             offset={8}
             placement="bottom start"
           >
-            <Popover.Dialog aria-label={t("oversight.kit.filters.label")}>{fields}</Popover.Dialog>
+            <Popover.Dialog aria-label={text.filtersLabel}>{fields}</Popover.Dialog>
           </Popover.Content>
         </Popover>
       )}
       {chips && active.length ? (
         <>
           <TagGroup
-            aria-label={t("oversight.kit.filters.activeLabel")}
+            aria-label={text.filtersActiveLabel}
             size="sm"
             onRemove={(keys) => {
               for (const k of keys) filters.find((f) => f.id === k)?.onChange(ALL);
@@ -149,11 +153,7 @@ export function Filters({
           >
             <TagGroup.List>
               {active.map((f) => (
-                <Tag
-                  key={f.id}
-                  id={f.id}
-                  textValue={t("oversight.picker.chip", { label: f.label, value: optionLabel(f) })}
-                >
+                <Tag key={f.id} id={f.id} textValue={text.filterChip(f.label, optionLabel(f))}>
                   <span className="text-muted">{f.label}:</span>
                   <bdi>{optionLabel(f)}</bdi>
                 </Tag>
@@ -161,7 +161,7 @@ export function Filters({
             </TagGroup.List>
           </TagGroup>
           <Button size="sm" variant="ghost" onPress={onClearAll}>
-            {t("oversight.kit.filters.clearAll")}
+            {text.filtersClearAll}
           </Button>
         </>
       ) : null}

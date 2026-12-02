@@ -9,7 +9,7 @@ import { commerce, files, iam, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
 import { GuardianLinkRow, GuardianRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";

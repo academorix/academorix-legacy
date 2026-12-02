@@ -44,7 +44,7 @@ import {
 
 const root = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "contract-fixtures",
+  "../modules/ai/contract-fixtures",
   "bedrock-mantle",
 );
 

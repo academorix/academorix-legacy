@@ -32,7 +32,7 @@ import { useSearchParams } from "react-router";
 import { AcademiesSwitch } from "@/components/academies-switch/academies-switch";
 import { LoadError, BandChip, LicenceChip, useSafetyText } from "@/components/kit/kit";
 import { IconButton } from "@academorix/console-kit";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import {
   LazyOversightMap,
   type MapBounds,

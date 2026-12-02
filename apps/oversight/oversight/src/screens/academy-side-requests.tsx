@@ -39,10 +39,9 @@ import {
   useAcademySideContext,
 } from "@/components/academy-side-kit/academy-side-kit";
 import { useEditGuard } from "@/components/conflict-guard/conflict-guard";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn, EmptyState, PageHeader } from "@academorix/console-kit";
 import { CountedText } from "@/components/fields/fields";
 import { Fact, Facts, LicenceChip, Panel, PersonLine, QueryState } from "@/components/kit/kit";
-import { EmptyState, PageHeader } from "@academorix/console-kit";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlayConfirm, OverlaySheet } from "@/components/overlay/overlay";

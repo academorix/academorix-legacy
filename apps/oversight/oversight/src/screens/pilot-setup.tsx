@@ -30,10 +30,16 @@ import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  StatusChip,
+  LockedReason,
+  PageHeader,
+  PageShell,
+} from "@academorix/console-kit";
 import { HostingPicker } from "@/components/hosting-picker/hosting-picker";
 import { CountValue, Fact, Facts, PersonAvatar, QueryState } from "@/components/kit/kit";
-import { StatusChip, LockedReason, PageHeader, PageShell } from "@academorix/console-kit";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { Notice } from "@/components/notice/notice";
 import { ChoiceCards } from "@/components/fields/fields";

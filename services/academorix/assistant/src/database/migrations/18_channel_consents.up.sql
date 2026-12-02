@@ -1,5 +1,5 @@
 -- Consent per assistant channel, channel links and channel transcripts (ACA-2755, threat CN in
--- apps/academorix/docs/src/internal/security/threat-model-ai-surface.md; services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts).
+-- docs/security/threat-model-ai-surface.md; services/insights/assistant/consent-channels.ts).
 --
 -- assistant_channel_consents: the consent record. One row per change a person made to one of their
 -- switches in one academy (whatsapp, telegram, email, apple, morning_brief): yes or no, how

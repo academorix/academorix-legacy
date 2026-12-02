@@ -831,6 +831,11 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_training_outside_cycle",
   "safety_training_file_invalid",
   "safety_training_target_invalid",
+  // staff under 18 and volunteers (ACA-1372, flag safety.staffStanding)
+  "safety_staff_standing_off",
+  "safety_staff_standing_invalid",
+  "safety_session_needs_adult_in_charge",
+  "safety_case_reader_limited",
   "planner_invalid_input",
   "planner_missing_permission",
   "planner_person_in_text",

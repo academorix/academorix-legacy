@@ -20,6 +20,7 @@ import {
   languageOfFile,
   partPath,
   readCatalogue,
+  readModuleNamespaces,
   readParts,
   readPartsConfig,
 } from "../../../../scripts/catalogue-parts.mjs";
@@ -84,8 +85,11 @@ for (const [name, spec] of Object.entries(parts))
       const main = Object.keys(
         JSON.parse(readFileSync(join(pkg, "assets", "lang", `${lang}.json`), "utf8")),
       ).length;
+      // Plus the words modules moved into their own locale namespaces, back under their old keys
+      // (ACA-3070: readCatalogue adds them; they are in neither the main file nor a part).
+      const moved = Object.keys(readModuleNamespaces(pkg, lang)).length;
       expect(Object.keys(readCatalogue(pkg, lang)).length).toBe(
-        main + must(spec.keys[lang], `${lang} recorded count`),
+        main + must(spec.keys[lang], `${lang} recorded count`) + moved,
       );
     });
 

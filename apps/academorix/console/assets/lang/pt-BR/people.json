@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "Remoção da academia",
+      "left": "Saída da academia",
+      "deprovisioned": "Acesso removido pela organização",
+      "account_deleted": "Conta excluída"
+    },
+    "tier": {
+      "safeguardingLead": "Este retorno precisa do seu responsável pela proteção infantil",
+      "noSafeguardingLead": "Primeiro indique um responsável pela proteção infantil em Configurações → Proteção infantil",
+      "noSafeguardingLead.action": "Abrir as configurações de proteção infantil"
+    }
+  }
+}

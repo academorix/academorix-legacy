@@ -1192,6 +1192,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "F2: shift handover at clock-out, off until an operator turns it on per academy (needs the workforce module)",
     removal: "Linear ACA-1507",
   },
+  "safety.staffStanding": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1372: recording staff under 18 and volunteers (safeguarding); off in production until the staging run, then on",
+    removal: "Linear ACA-1372",
+  },
   "safety.trainingHours": {
     owner: "build-lane",
     expires: "2027-03-31",

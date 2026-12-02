@@ -78,8 +78,8 @@ export const STRINGS: Record<string, string> = {
     "إصدار استرداد وإرساله للموافقة، وتسجيل دفعة جزئية",
   Fees: "الرسوم",
   "What a card payment costs you": "كم تكلّفك دفعة البطاقة",
-  "A small fee on each family card payment, lower on larger plans. It appears on your payout statement line by line, next to Stripe's own processing fee. No VAT is charged on Academorix prices.":
-    "رسم صغير على كل دفعة بطاقة من العائلات، ويقل في الخطط الأكبر. يظهر في كشف التحويلات بنداً بنداً، إلى جانب رسوم المعالجة من Stripe. لا تُفرض ضريبة قيمة مضافة على أسعار أكاديموريكس.",
+  "A small fee on each family card payment, lower on larger plans. It appears on your payout statement line by line, next to Stripe's own processing fee. Prices exclude VAT; VAT is added where the law requires it.":
+    "رسم صغير على كل دفعة بطاقة من العائلات، ويقل في الخطط الأكبر. يظهر في كشف التحويلات بنداً بنداً، إلى جانب رسوم المعالجة من Stripe. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "of each family card payment": "من كل دفعة بطاقة من العائلات",
   "Balance and payouts": "الرصيد والتحويلات",
   "See what reaches your bank, and why": "اعرف ما يصل إلى بنكك، ولماذا",
@@ -145,8 +145,8 @@ export const STRINGS: Record<string, string> = {
   "Send the invoice, skip the chasing": "أرسل الفاتورة، ودع المطاردة",
   "Academorix Pay is on every plan, with card payments switched on for your academy once Stripe approves it. Book a demo and we will walk through one month of fees with you.":
     "Academorix Pay متاح في كل الخطط، ويُفعَّل الدفع بالبطاقة لأكاديميتك بعد موافقة Stripe. احجز عرضاً توضيحياً ونمرّ معك على رسوم شهر كامل.",
-  "The trial needs no card. No VAT on Academorix prices.":
-    "التجربة لا تحتاج إلى بطاقة. لا ضريبة قيمة مضافة على أسعار أكاديموريكس.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "التجربة لا تحتاج إلى بطاقة. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "The ledger, expenses, pay runs and exports in one place, worked out from the same invoices and registers you run the academy on, with a WPS salary file for the UAE.":
     "دفتر الأستاذ والمصروفات وكشوف الرواتب والتصدير في مكان واحد، تُحسب من الفواتير وسجلات الحضور نفسها التي تدير بها الأكاديمية، مع ملف رواتب WPS للإمارات.",
   "The books, without the spreadsheet": "الحسابات، دون جدول بيانات",

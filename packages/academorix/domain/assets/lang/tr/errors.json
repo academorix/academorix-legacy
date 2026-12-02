@@ -1,0 +1,8 @@
+{
+  "safety_pickup_code_no_longer_valid": "Kod artık geçerli değil.",
+  "safety_pickup_check_unavailable": "Teslim şu anda kontrol edilemiyor. Çocuğu yanınızda tutun ve teslim sorumlusunu arayın.",
+  "safety_pickup_code_not_allowed": "Bu kişi için teslim kodu oluşturulamaz. Akademiye başvurun.",
+  "safety_pickup_code_unavailable": "Teslim kodları şu anda oluşturulamıyor. Bir dakika sonra tekrar deneyin.",
+  "safety_consent_age_unreadable": "Bu onay hakkında kimin karar verdiği şu anda kontrol edilemedi. Biraz sonra tekrar deneyin.",
+  "wearables_consent_age_unreadable": "Bu onay hakkında kimin karar verdiği şu anda kontrol edilemedi. Biraz sonra tekrar deneyin."
+}

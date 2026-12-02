@@ -42,6 +42,7 @@ import { raw } from "@mikro-orm/core";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
+import { limitedConferred, limitedGrantRefusal, staffLimitsOf } from "./staff-limits.action";
 import { GrantRow, type Grant } from "../../../database/entities/entities";
 import {
   bumpVersion,
@@ -362,6 +363,17 @@ export const createGrant = api(
         customPermissions,
       });
       const conferred = restrictedConferred(draft);
+      // ACA-1372: staff under 18 and volunteers are never given medical, safeguarding or payroll
+      // access (the resolve path also strips it from anything they hold). Nothing is written.
+      const limits = await withTenant(await getOrm(), a, (em) =>
+        staffLimitsOf(em, req.subjectUserId),
+      );
+      const limitRefusal = limitedGrantRefusal(
+        limits,
+        limitedConferred(draft, customPermissions),
+        now,
+      );
+      if (limitRefusal) throw limitRefusal;
       const givesDsl = conferred.includes("safeguarding.cases.read");
       const rankRules = ownerRank || givesDsl ? await ownerRankOn() : false;
       const rankRefusal =

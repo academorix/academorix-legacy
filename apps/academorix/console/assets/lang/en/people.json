@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "Removed from the academy",
+      "left": "Left the academy",
+      "deprovisioned": "Access removed by their organization",
+      "account_deleted": "Account deleted"
+    },
+    "tier": {
+      "safeguardingLead": "This return needs your safeguarding lead",
+      "noSafeguardingLead": "Assign a safeguarding lead in Settings → Safeguarding first",
+      "noSafeguardingLead.action": "Open Safeguarding settings"
+    }
+  }
+}

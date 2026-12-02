@@ -14,6 +14,10 @@
  * ACA-2886: a lead and a deputy request may wait side by side (one line each); a finished row
  * names the lead and deputy and offers "Change" (the same drawer: a new request that replaces the
  * holder only once accepted), never as the page's accent action.
+ * ACA-3101 (CTO ruling 2 Dec): go-live needs at least one safeguarding lead, branch or root. With
+ * branch leads only the server marks the item done and says `academyWide: false`; the row then
+ * shows as a to-do that is not required to go live, linking to the DSL rota (Health, Pickup and
+ * safeguarding), never as a blocker.
  */
 import type {
   AcceptAgreementInput,
@@ -88,6 +92,11 @@ export interface CentreRow {
   leadRequests: readonly LeadRequest[];
   /** The safeguarding lead row only: who holds the lead and deputy positions, else null. */
   leadHolders: LeadFacts["current"] | null;
+  /**
+   * The safeguarding lead row only (ACA-3101): the academy has branch leads but no academy-wide
+   * one. The row is a to-do, not required to go live, and links to the DSL rota.
+   */
+  academyWideTodo: boolean;
 }
 
 /** Where a derived item is finished in the console (the same places the go-live steps link to). */
@@ -96,6 +105,23 @@ const LINKS: Readonly<Partial<Record<RequirementKey, string>>> = {
   staff_background_checks: "/people/staff",
   sms_sender_name: "/settings/notifications",
 };
+
+/** The DSL rota (ACA-3101): Health, Pickup and safeguarding, whose first card is the rota. */
+export const DSL_ROTA_HREF = "/health/pickup";
+
+/**
+ * True when the server says the safeguarding lead item is done with branch leads only
+ * (`academyWide: false`, ACA-3101): go-live is allowed and naming an academy-wide lead is a to-do.
+ * Read from the server's detail, never worked out here.
+ */
+export function academyWideTodo(i: GoLiveRequirementItem): boolean {
+  return (
+    i.key === "safeguarding_lead" &&
+    i.status === "done" &&
+    i.detail?.kind === "safeguarding_lead" &&
+    i.detail.academyWide === false
+  );
+}
 
 /** The search parameter that opens a single-item drawer, and the safeguarding lead's value. */
 export const ITEM_PARAM = "item";
@@ -210,17 +236,26 @@ export function centreRows(page: GoLiveRequirements, lead: LeadFacts | null = nu
   );
   return page.items.map((item) => {
     const agreement = agreements.get(item.key) ?? null;
-    const state = agreement ? agreementState(agreement) : itemState(item);
+    // ACA-3101: branch leads only: a to-do that never blocks going live, linking to the DSL rota
+    // (an open request to be the lead stays reachable first).
+    const wide = !agreement && academyWideTodo(item);
+    const state = agreement ? agreementState(agreement) : wide ? "todo" : itemState(item);
+    const action: RowAction | null = wide
+      ? lead?.canNominate && lead.open.length > 0
+        ? { kind: "name", pending: true, change: false }
+        : { kind: "link", to: DSL_ROTA_HREF }
+      : actionOf(item.key, state, page.canAccept, lead);
     return {
       key: item.key,
       group: groupOf(item.key),
       state,
-      gates: item.gates,
+      gates: wide ? false : item.gates,
       agreement,
       item: agreement ? null : item,
-      action: actionOf(item.key, state, page.canAccept, lead),
+      action,
       leadRequests: item.key === "safeguarding_lead" ? (lead?.open ?? []) : [],
       leadHolders: item.key === "safeguarding_lead" ? (lead?.current ?? null) : null,
+      academyWideTodo: wide,
     };
   });
 }

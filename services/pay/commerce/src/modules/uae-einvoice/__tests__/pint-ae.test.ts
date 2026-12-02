@@ -31,7 +31,7 @@ const base = (): PintAeInvoice => ({
     address: { street: "Al Wasl Rd", city: "Dubai", country: "AE", emirate: "DXB" },
   },
   buyer: {
-    name: "Gulf Schools FZ-LLC",
+    name: "Gulf Schools LLC",
     trn: "100987654300003",
     address: { street: "Corniche Rd", city: "Abu Dhabi", country: "AE", emirate: "AUH" },
   },

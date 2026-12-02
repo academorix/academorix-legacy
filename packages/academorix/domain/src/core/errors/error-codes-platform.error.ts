@@ -17,7 +17,10 @@ export const PLATFORM_ERROR_CODES = [
   // shared guards (services/platform/service-kit)
   "operator_not_in_session",
   "support_session_financial_refused",
+  "support_session_first_party_only",
   "staff_not_cleared",
+  // staff under 18 and volunteers are never the only adult in charge (ACA-1372)
+  "staff_no_adult_in_charge",
   "seed_not_available",
   "seed_review_purge_only",
   "second_factor_enrolment_required",
@@ -210,6 +213,9 @@ export const PLATFORM_ERROR_CODES = [
   // Academorix Ops confirms a dsl change in a one-owner academy (ACA-2885 s2)
   "iam_dsl_ops_confirm_not_single_owner",
   "iam_dsl_ops_confirmer_in_grant",
+  // staff under 18 and volunteers: never given medical, safeguarding or payroll (ACA-1372)
+  "iam_grant_refused_staff_limits",
+  "iam_staff_limits_invalid",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",
@@ -563,6 +569,7 @@ export const PLATFORM_ERROR_CODES = [
   "settings_tenant_rows_need_tenantid",
   "settings_unknown_setting",
   "settings_user_scope_value_cannot_be_locked",
+  "settings_sso_floor_would_lock_out_owners",
   // support
   // requesting an app from the Apps store (support/app-requests.ts, ACA-2607)
   "support_app_request_invalid",

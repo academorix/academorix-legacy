@@ -6,6 +6,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
+
 const { EMAIL_RULE, IP_RULE, limitBoth, rateLimit, resetRateLimit } =
   await import("../../src/functions/forms/rate-limit.function.ts");
 

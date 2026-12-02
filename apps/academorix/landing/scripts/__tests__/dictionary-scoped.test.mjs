@@ -18,12 +18,12 @@ import { fileURLToPath } from "node:url";
 
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
-const C = "../lib/marketing/content";
-const { conflicts, mergeParts, translate } = await import(`${C}/translate.ts`);
-const { toDictionary } = await import(`${C}/dictionaries.ts`);
+const C = "../../src/constants/marketing/content";
+const { conflicts, mergeParts, translate } = await import(`${C}/translate.constant.ts`);
+const { toDictionary } = await import(`${C}/dictionaries.constant.ts`);
 const { renderAsset } = await import("../gen-dictionary-assets.mjs");
 const ruDict = await import(`${C}/ru/index.ts`);
-const { DOCS: PLATFORM_DOCS } = await import(`${C}/docs/land/platform.ts`);
+const { DOCS: PLATFORM_DOCS } = await import(`${C}/docs/land/platform.constant.ts`);
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 

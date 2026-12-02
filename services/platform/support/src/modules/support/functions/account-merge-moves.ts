@@ -18,6 +18,8 @@ import type { MoveSpec } from "../../../../../service-kit/account-merge";
  *          proposals and sales leads (operators' own authorship). The roster is NOT moved: an
  *          operator merged into another account does not hand the operator seat to it; a roster
  *          holder adds A again.
+ *   ENDED  (ACA-3117) B's still-open Impersonation Sessions, either side, end at the merge and stay
+ *          on B as history (./account-merge-sessions.ts).
  */
 export const SUPPORT_MERGE_MOVES: readonly MoveSpec[] = [
   { table: "support_tickets", column: "user_id" },

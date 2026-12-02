@@ -335,7 +335,7 @@ export interface AppsStoreAppPageWords {
     contract: string;
     /** A plan that does not sell it. */
     notSold: string;
-    /** "From the price book, in AED, no VAT charged." */
+    /** "From the price book, in AED, excluding VAT." */
     source: string;
   };
   processing: {

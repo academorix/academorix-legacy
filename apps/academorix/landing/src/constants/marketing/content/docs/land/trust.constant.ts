@@ -1382,7 +1382,7 @@ const DATA_RESIDENCY: PageDoc = {
         href: START_TRIAL_HREF,
         variant: "secondary",
       },
-      fine: "The trial needs no card. No VAT charged on Academorix prices.",
+      fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
     },
   ],
 };

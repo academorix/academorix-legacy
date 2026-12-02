@@ -815,7 +815,7 @@ const COACH_STUDIO: PageDoc = {
       body: `Coach Studio is in every plan, from ${FIRST_PLAN} up. Book a demo and we'll draw one of your drills with you, on your sport's own surface.`,
       primary: DEMO,
       secondary: TRIAL,
-      fine: "The trial needs no card. No VAT charged on Academorix prices.",
+      fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
     },
   ],
 };

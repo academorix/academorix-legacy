@@ -390,7 +390,7 @@ const HOME: AppsStoreHomeSection = {
       included: "Included",
       contract: "Agreed in your contract",
       notSold: "Not on this plan",
-      source: `From the price book, in ${CURRENCY}, no VAT charged.`,
+      source: `From the price book, in ${CURRENCY}, excluding VAT.`,
     },
     processing: {
       title: "Who processes its data",

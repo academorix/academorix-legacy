@@ -623,7 +623,7 @@ const SAFETY: PageDoc = {
       body: "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.",
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
-      fine: "The trial needs no card. No VAT charged on Academorix prices.",
+      fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
     },
   ],
 };

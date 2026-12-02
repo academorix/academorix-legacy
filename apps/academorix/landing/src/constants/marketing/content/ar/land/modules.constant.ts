@@ -159,8 +159,8 @@ export const STRINGS: Record<string, string> = {
   "See the clash before Thursday": "شاهد التعارض قبل يوم الخميس",
   "Book a demo and we'll build one of your weeks with you, with your own pitches, coaches and teams.":
     "احجز عرضاً توضيحياً وسنبني معك أحد أسابيعك، بملاعبك ومدرّبيك وفرقك أنت.",
-  "The trial needs no card. No VAT on Academorix prices.":
-    "التجربة لا تحتاج إلى بطاقة. لا ضريبة قيمة مضافة على أسعار Academorix.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "التجربة لا تحتاج إلى بطاقة. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "A desk board that shows who is arriving, who is waiting and what needs a decision; a check-in station locked to a PIN; visitors with a badge and an escort; and a till that counts itself.":
     "لوحة استقبال تُظهر من يصل ومن ينتظر وما يحتاج إلى قرار، ومحطة تسجيل وصول مقفلة برقم سري، وزوار ببطاقة ومرافق، وصندوق يعدّ نفسه.",
   "Stop running the door from a clipboard": "كفّ عن إدارة الباب من ورقة على لوح",
@@ -697,8 +697,8 @@ export const STRINGS: Record<string, string> = {
     "تُسعَّر خطط العضوية لكل برنامج وفرع، ويسري السعر الجديد في تاريخ محدد، مع رسم تسجيل لكل فرع.",
   "Membership plans by branch: football at Downtown Sports Park, swimming at Marina Aquatics Centre with a new price from 1 January, and a registration fee for all branches":
     "خطط العضوية بحسب الفرع: كرة القدم في داون تاون سبورتس بارك والسباحة في مركز مارينا للرياضات المائية بسعر جديد من 1 يناير، ورسم تسجيل لكل الفروع",
-  "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices carry no VAT.":
-    "بيانات نموذجية. أسعار العائلات هي أسعار الأكاديمية نفسها وتتبع وضعها الضريبي؛ وأسعار Academorix لا تتضمن ضريبة القيمة المضافة.",
+  "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices exclude VAT.":
+    "بيانات نموذجية. أسعار العائلات هي أسعار الأكاديمية نفسها وتتبع وضعها الضريبي؛ أسعار Academorix لا تشمل ضريبة القيمة المضافة.",
   "The numbers add up. The names never do.": "الأرقام تجتمع. أما الأسماء فلا.",
   "Athletes, attendance, collected against billed, overdue and cover gaps for every branch in one table, with the academy total underneath. Safety shows as counts for owners and admins; a concern opens nothing here.":
     "الرياضيون والحضور والمحصَّل مقابل المفوتَر والمتأخر وثغرات التغطية لكل فرع في جدول واحد، والإجمالي للأكاديمية تحته. وتظهر السلامة أعداداً للمالكين والمسؤولين؛ ولا يفتح البلاغ شيئاً هنا.",
@@ -727,20 +727,20 @@ export const STRINGS: Record<string, string> = {
     "تعدد الفروع بخدمة ذاتية: اختر Pro لـ{{plan:pro.branches|word}} مواقع أو Business لـ{{plan:business.branches|word}}، وأضف فروعاً كلما فتحتها. وتواصل معنا حين يكون لديك مجموعة أكاديميات.",
   "{{plan:starter.branches|Word}} site, {{plan:starter.academies|word}} academy":
     "موقع {{plan:starter.branches|Word}}، وأكاديمية {{plan:starter.academies|word}}",
-  "{{price:plan.starter.month}} a month · no VAT":
-    "{{price:plan.starter.month}} شهرياً · دون ضريبة قيمة مضافة",
+  "{{price:plan.starter.month}} a month · excluding VAT":
+    "{{price:plan.starter.month}} شهرياً · غير شامل ضريبة القيمة المضافة",
   "{{plan:pro.branches}} branches": "{{plan:pro.branches}} فروع",
   "{{plan:pro.branches|Word}} sites, self-serve": "{{plan:pro.branches|Word}} مواقع، بخدمة ذاتية",
-  "{{price:plan.pro.month}} a month · no VAT":
-    "{{price:plan.pro.month}} شهرياً · دون ضريبة قيمة مضافة",
+  "{{price:plan.pro.month}} a month · excluding VAT":
+    "{{price:plan.pro.month}} شهرياً · غير شامل ضريبة القيمة المضافة",
   "{{plan:business.branches}} branches": "{{plan:business.branches}} فروع",
   "{{plan:business.branches|Word}} sites, with areas, and {{plan:business.academies}} academies":
     "{{plan:business.branches|Word}} مواقع، مع مناطق، و{{plan:business.academies}} أكاديميات",
-  "{{price:plan.business.month}} a month · no VAT":
-    "{{price:plan.business.month}} شهرياً · دون ضريبة قيمة مضافة",
+  "{{price:plan.business.month}} a month · excluding VAT":
+    "{{price:plan.business.month}} شهرياً · غير شامل ضريبة القيمة المضافة",
   "Groups and federations, through sales": "المجموعات والاتحادات، عبر المبيعات",
-  "from {{price:plan.enterprise.month}} a month · no VAT":
-    "من {{price:plan.enterprise.month}} شهرياً · دون ضريبة قيمة مضافة",
+  "from {{price:plan.enterprise.month}} a month · excluding VAT":
+    "من {{price:plan.enterprise.month}} شهرياً · غير شامل ضريبة القيمة المضافة",
   "Extra branch": "فرع إضافي",
   "An extra-branch add-on is next: {{price:addon.extra_branch.pro}} a month on Pro and {{price:addon.extra_branch.business}} on Business, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.":
     "إضافة الفرع الإضافي هي الخطوة التالية: {{price:addon.extra_branch.pro}} شهرياً في Pro و{{price:addon.extra_branch.business}} في Business، تُحتسب عن الأيام المتبقية من الشهر. وإلى أن تصدر، يُرفض أي فرع يتجاوز خطتك، فاختر الخطة المناسبة.",

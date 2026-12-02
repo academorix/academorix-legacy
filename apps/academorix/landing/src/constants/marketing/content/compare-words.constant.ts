@@ -28,7 +28,8 @@ export const COMPARE_COLUMN_AR: Readonly<Record<string, string>> = {
   "Prices are published per academy and per month: {plans}.":
     "الأسعار منشورة لكل أكاديمية ولكل شهر: {plans}.",
   "{plan} from {price}": "{plan} ابتداء من {price}",
-  "No VAT charged.": "لا تُحتسب ضريبة القيمة المضافة.",
+  "Prices exclude VAT; VAT is added where the law requires it.":
+    "الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "{days}-day free trial on {plan}, no card needed.":
     "تجربة مجانية لمدة {days} يوما على خطة {plan}، دون الحاجة إلى بطاقة.",
   "Families pay invoices by card through the academy's own Stripe account, once the academy connects it.":

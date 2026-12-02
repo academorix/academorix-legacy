@@ -10,7 +10,8 @@
  *     (`{{plan:trial.days}}`, `{{plan:<plan>.fee_pct}}`), filled by the loader's `withPriceTokens`
  *     from the public catalogue (the price book in code as the fallback); no figure is typed here;
  *   - the plans, their order, "from" pricing and the trial plan: `plan-facts.function.ts`;
- *   - VAT: "No VAT charged" (`VAT_REGISTERED` is false in `@academorix/domain/company-facts`);
+ *   - VAT: "Prices exclude VAT; VAT is added where the law requires it." (the VAT rule, ACA-3112;
+ *     never a claim that VAT is waived; `VAT_REGISTERED` stays false in `@academorix/domain/company-facts`);
  *   - sign-up: open unless the public catalogue says `signup.inviteOnly` (the same switch the
  *     loader's sign-up gate reads); the trial line shows only while sign-up is open;
  *   - the phone apps: a feature families or coaches reach through the phone apps reads "Yes" only
@@ -166,7 +167,7 @@ export const COMPARE_WORDS = {
   pricing: "Prices are published per academy and per month: {plans}.",
   planPrice: "{plan} {price}",
   planFrom: "{plan} from {price}",
-  vat: "No VAT charged.",
+  vat: "Prices exclude VAT; VAT is added where the law requires it.",
   trial: "{days}-day free trial on {plan}, no card needed.",
   cards:
     "Families pay invoices by card through the academy's own Stripe account, once the academy connects it.",

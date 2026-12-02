@@ -32,7 +32,7 @@ export interface SiteContext {
   plans: readonly PlanSummary[];
   /** The pricing document's free-trial band, when it has one (the teaser shows it too). */
   trialBand: TrialBand | null;
-  /** The pricing document's footnote (VAT not currently charged, card fees), under any teaser prices. */
+  /** The pricing document's footnote (the VAT rule, card fees), under any teaser prices. */
   priceNote: string | null;
   /** Sport registry key → the sport document's title in this locale. */
   sportNames: Readonly<Record<string, string>>;

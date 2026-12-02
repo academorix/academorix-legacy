@@ -123,7 +123,8 @@ export const STRINGS: Record<string, string> = {
   "Price, a month": "السعر شهرياً",
   "How you get it": "كيف تحصل عليها",
   "In the plan": "ضمن الخطة",
-  "No VAT charged on Academorix prices.": "لا تُحتسب ضريبة القيمة المضافة على أسعار Academorix.",
+  "Prices exclude VAT; VAT is added where the law requires it.":
+    "الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "Plain answers": "إجابات واضحة",
   "Do I need to buy a domain?": "هل أحتاج إلى شراء نطاق؟",
   "Yes, you bring your own. You buy it from a company of your choice, and it stays yours.":

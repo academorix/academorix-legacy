@@ -56,8 +56,9 @@ export const COMPANY_FACTS: CompanyFacts = Object.freeze({
 });
 
 /**
- * Whether the company is registered for VAT: no (owner, 15 Nov 2026: "No VAT charged"; the pricing
- * page's VAT line reads the same fact). While false, nothing on the landing may promise VAT or tax
+ * Whether the company is registered for VAT: no. It stays false (the VAT rule, CTO ruling of 2 Dec
+ * 2026, ACA-3112: Academorix prices exclude VAT, and VAT is added where the law requires it; the
+ * pricing page's VAT line says that and makes no claim that VAT is waived). While false, nothing on the landing may promise VAT or tax
  * invoices (ACA-2946, CTO 1 Dec 2026; the guard is apps/academorix/landing `scripts/live-claims.test.mjs`). Set it
  * only when the registration is issued.
  */

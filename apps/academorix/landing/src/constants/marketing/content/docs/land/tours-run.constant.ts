@@ -43,7 +43,7 @@ const DL_EN = DATA_LOCATION.en;
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
 const TRIAL: Cta = { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
-const FINE = "The trial needs no card. No VAT on Academorix prices.";
+const FINE = "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.";
 const PLATFORM = { label: "Platform overview", href: "/product" };
 const PREVIOUS = "Previous";
 const NEXT = "Next";
@@ -305,7 +305,7 @@ const PAYMENTS: PageDoc = {
       _key: "fees",
       eyebrow: "Fees",
       title: "What a card payment costs you",
-      lede: "A small fee on each family card payment, lower on larger plans. It appears on your payout statement line by line, next to Stripe's own processing fee. No VAT is charged on Academorix prices.",
+      lede: "A small fee on each family card payment, lower on larger plans. It appears on your payout statement line by line, next to Stripe's own processing fee. Prices exclude VAT; VAT is added where the law requires it.",
       items: (["starter", "pro", "business", "enterprise"] as const).map((id) => ({
         label: PLAN(id),
         value: payFee(id),

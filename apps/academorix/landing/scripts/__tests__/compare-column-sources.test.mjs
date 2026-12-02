@@ -13,7 +13,8 @@
  *   3. The pages (`compare-pages.function.ts`, `compare-pages.constant.ts`, `compare-route.tsx`,
  *      the app routes) reach the column only through `getAcademorixColumn`: none of them imports
  *      `academorixColumn`, a truth module or a price module.
- *   4. The settled claims as the column prints them: "No VAT charged." is the one VAT line; no
+ *   4. The settled claims as the column prints them: "Prices exclude VAT; VAT is added where the
+ *      law requires it." is the one VAT line (ACA-3112); no "No VAT" claim; no
  *      figure is typed (prices and plan values are tokens); the trial line shows only while sign-up
  *      is open; no word says sign-up is closed or by invitation; no competitor is named.
  *   5. The words: the Arabic table keeps every placeholder and token of its English key, writes the
@@ -178,10 +179,13 @@ const NAMES = pages.COMPETITOR_IDS.map((id) => pages.COMPETITORS[id].name);
 
 test("the settled claims, as the column prints them", () => {
   const en = column.academorixColumn(OPEN, "en");
-  assert.equal(column.COMPARE_WORDS.vat, "No VAT charged.");
+  const VAT_LINE = "Prices exclude VAT; VAT is added where the law requires it.";
+  assert.equal(column.COMPARE_WORDS.vat, VAT_LINE);
   const vat = Object.values(column.COMPARE_WORDS).filter((w) => /\bVAT\b/.test(w));
-  assert.deepEqual(vat, ["No VAT charged."], "one VAT line, development's");
-  assert.ok(en.pricing.text.includes("No VAT charged."));
+  assert.deepEqual(vat, [VAT_LINE], "one VAT line, the ruling's");
+  assert.ok(en.pricing.text.includes(VAT_LINE));
+  for (const w of Object.values(column.COMPARE_WORDS))
+    assert.doesNotMatch(w, /\bno VAT\b|VAT[- ]free|VAT (?:is )?not charged/i, w);
   // Sign-up is open: the trial line shows; were it closed, the line goes and nothing says closed.
   assert.match(en.pricing.text, /\{\{plan:trial\.days\}\}-day free trial/);
   const closed = column.academorixColumn({ ...OPEN, signupOpen: false }, "en");

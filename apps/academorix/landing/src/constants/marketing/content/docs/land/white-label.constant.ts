@@ -420,7 +420,7 @@ const WHITE_LABEL: PageDoc = {
       anchor: "prices",
       eyebrow: "Prices",
       title: "Your brand, by plan",
-      lede: `A month, in ${CURRENCY}, no VAT charged. Each add-on has one price, bought once in Apps.`,
+      lede: `A month, in ${CURRENCY}, excluding VAT. Each add-on has one price, bought once in Apps.`,
       link: { label: "See every add-on", href: "/pricing/add-ons" },
       table: {
         caption: "Brand add-ons by plan",
@@ -450,7 +450,7 @@ const WHITE_LABEL: PageDoc = {
       body: "In a demo we load your crest and colours onto a practice academy and show you every place families will see them.",
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: { label: TRIAL_LABEL, href: START_TRIAL_HREF },
-      fine: "The trial needs no card. No VAT on Academorix prices.",
+      fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
     },
   ],
 };

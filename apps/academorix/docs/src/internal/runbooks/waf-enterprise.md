@@ -10,6 +10,7 @@ The owner moved `academorix.com`, `academorix.online` and `academorix.site` to t
 | f2 | Rate limits on sign-in, sign-up, password reset, codes (OTP), the magic link, the OAuth endpoints and the public AI; bot rules; the Bot Management score on sign-up | `infra/cloudflare/edge-guard/edge-guard.json`, `edge-guard.mjs` | `log` in all three environments |
 | f4 | Page Shield new-script alerts to security@ | `infra/cloudflare/page-shield/page-shield.json`, `page-shield.mjs` | `on` (monitoring per zone unchanged: `academorix.com` off) |
 | f1 | The two Turnstile widgets adopted into Terraform | `infra/cloudflare/imports.tf` | an import block, used at the first plan |
+| f5 | The break-glass Access application for the Ops hosts (named people, One-time PIN, 1h, a reason at each sign-in) | `infra/cloudflare/access/` (`envs/academorix-production.tfvars.json`, `ops-break-glass`) | `off` (an apply makes nothing) |
 
 Box agents write this code and never apply it. **The CTO applies it after it lands**, staging first. Nothing is
 refused at the edge until the 24-hour switch below.
@@ -30,7 +31,8 @@ refused at the edge until the 24-hour switch below.
 - The API host on `academorix.com` must be proxied for any API rule to match there. Today `api.academorix.com`
   and `staging.api.academorix.com` are DNS-only CNAMEs to Encore, so on that zone the webhook skip and the API
   rate limits see nothing until the owner-approved DNS step 1 of [api-waf.md](./api-waf.md) is done (a DNS token,
-  not this one). `api.academorix.online` is proxied: everything there works at once.
+  not this one). **The owner decided on 2 Dec 2026 that this waits until after the AWS move**: apply the rules
+  anyway (they record nothing there until then). `api.academorix.online` is proxied: everything there works at once.
 
 ## 1. Import (no change to anything)
 
@@ -136,6 +138,56 @@ Order: `academorix.online` / `staging-aws`, then `staging`, then `academorix.sit
 check sign-in, sign-up, the sign-in link and codes from the console, the mobile app and the desktop app, and one
 webhook per provider (Stripe's "Send test webhook", a Resend test event).
 
+## 5. Break-glass Access application (f5)
+
+The emergency way into Ops when the usual sign-in fails: the Access application "Academorix Ops maintenance
+break-glass" on the path `/ops-maintenance/break-glass` of `ops.academorix.com` and `staging.ops.academorix.com`,
+declared as `ops-break-glass` in `infra/cloudflare/access/envs/academorix-production.tfvars.json`. What it does once
+signed in (turn maintenance ON while the API is down) is in [incident.md](./incident.md) section 5; who may hold
+it and how it is reviewed is in [ops-access.md](./ops-access.md) steps 6 and 7.
+
+| Setting | Value |
+| --- | --- |
+| Who | one to three named people from the Ops roster, passed as `TF_VAR_break_glass_emails` (never in a file) |
+| How they sign in | the One-time PIN only (the application offers nothing else; the policy requires it) |
+| Second factor | `break_glass_mfa`: `off` today; `on` adds Cloudflare's independent MFA (security key or TOTP) |
+| Session | 1 hour (the code refuses longer than 1h) |
+| Audit | a reason at every sign-in, kept with the sign-in in Zero Trust > Logs > Access; changes to the application and policy in the account's Audit log; the switch itself in the Ops journal and the operator trail (`maintenance.break_glass_on`) |
+
+It ships `off`: every plan says "No changes". Switching it on is a HIGH change (production host, Access) and goes
+through the production approval. The CTO, never a box agent:
+
+1. A pull request sets `access_applications.ops-break-glass.mode` to `adopt` if the application was made by hand
+   (ops-access.md step 7), or `on` if not. A pull request never adds an address.
+2. The apply, with the f5 token of the Academorix account (README.md, wave f5, "Token"):
+
+   ```bash
+   node infra/cloudflare/access/access.mjs academorix-production   # the offline plan, no network
+   cd infra/cloudflare/access
+   export CLOUDFLARE_API_TOKEN=…            # Account > Access: Apps and Policies > Edit, the Academorix account only
+   export TF_VAR_cloudflare_account_id=…    # the Academorix account id (checked against account_id_guard)
+   export TF_VAR_otp_idp_id=…               # Zero Trust > Integrations > Identity providers > One-time PIN > its id
+   export TF_VAR_break_glass_emails='["<break-glass address 1>","<break-glass address 2>"]'
+   export TF_VAR_adopt_ids='{"ops-break-glass":"<application id>"}'        # adopt only
+   export TF_VAR_adopt_policy_ids='{"breakglass":"<policy id>"}'          # only to reuse a hand-made policy
+   terraform init -backend-config=envs/academorix-production.gcs.tfbackend
+   terraform plan -var-file=envs/academorix-production.tfvars.json -out=access.tfplan
+   terraform apply access.tfplan
+   ```
+
+   The plan must show the application (import or one create) and the `breakglass` policy only. A "must be
+   replaced" line on an adopted application means a new AUD tag: stop.
+3. Mode `on` only: `terraform output access_audiences` gives the new AUD tag; the build lane puts it in
+   `BREAK_GLASS_ACCESS_AUD` (`apps/academorix/ops/wrangler.jsonc`), staging first, then production through the
+   normal deploy (incident.md section 5, steps 2 and 4).
+4. Check (the owner signs in; agents never do): `https://staging.ops.academorix.com/ops-maintenance/break-glass`
+   offers only the One-time PIN, asks for a reason, and answers the switch state with the signed-in address. An
+   address not on the list gets Access's block page. Zero Trust > Logs > Access shows the sign-in with its reason.
+
+Rollback: `mode` back to `off` stops the plan (deletion is refused in code); to stop managing it,
+`terraform state rm 'cloudflare_zero_trust_access_application.app["ops-break-glass"]'`, then empty
+`BREAK_GLASS_ACCESS_AUD`, which turns break-glass off in the Worker at once (503).
+
 ## Rollback
 
 Set the mode back (`log`, or `off`) in a pull request and apply again; nothing else changes. In an incident the
@@ -148,8 +200,12 @@ These need the owner and are not done by this code (ledger: "needs owner"):
 
 - **Bot Management entitlement.** The sign-up bot score needs Enterprise Bot Management on the zones; if the
   startup plan does not include it, the owner asks Cloudflare (until then `botScore.enabled` false).
-- **Client-Side Security Advanced** (the malicious-script and code-change alerts, `alerts.advanced`): an add-on
-  the owner decides on.
-- **Proxying the API host** on `academorix.com` (DNS step 1 of [api-waf.md](./api-waf.md)): owner-approved DNS.
-- **Access (f5) policies** (the hosts not yet behind Access, the break-glass application): the owner's decisions
-  in `infra/cloudflare/README.md`, wave f5.
+- **Access (f5) policies** (the hosts not yet behind Access): the owner's decisions in
+  `infra/cloudflare/README.md`, wave f5. The break-glass application is code now (section 5), `off`.
+
+Decided by the owner on 2 Dec 2026 (FIG-88; recorded in `waf.json` and `edge-guard.json`, `ownerChoices`):
+
+- **Client-Side Security Advanced: no.** `alerts.advanced` stays `false`; no malicious-script or code-change
+  alerts, no content security rules.
+- **Proxying the API host** on `academorix.com` (DNS step 1 of [api-waf.md](./api-waf.md)): **after the AWS move**.
+  Until then the webhook skip and the API rules on `academorix.com` see no traffic.

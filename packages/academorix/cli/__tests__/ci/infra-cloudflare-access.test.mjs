@@ -116,7 +116,7 @@ test("only Access applications and policies, deletion refused, adopt imports ins
   assert.match(guarded, /self\.aud == var\.expected_audiences\[each\.key\]/);
   assert.equal(apps.match(/import \{/g)?.length, 2);
   assert.match(apps, /if a\.mode == "adopt"/);
-  assert.equal(stripComments(read(`${rootDir}/policies.tf`)).match(/import \{/g)?.length, 3);
+  assert.equal(stripComments(read(`${rootDir}/policies.tf`)).match(/import \{/g)?.length, 4);
   // The admin policy requires a second factor and lasts one hour.
   assert.match(read(`${rootDir}/policies.tf`), /auth_method = \{ auth_method = "mfa" \}/);
   assert.match(
@@ -292,7 +292,11 @@ test("no email address and no key in any file of the root", () => {
   for (const s of SCOPES) {
     const text = read(`${rootDir}/envs/${s}.tfvars.json`);
     assert.doesNotMatch(text, email, s);
-    assert.doesNotMatch(text, /named_admin_emails|adopt_ids|zoho_idp_id/, `${s}: TF_VAR only`);
+    assert.doesNotMatch(
+      text,
+      /named_admin_emails|adopt_ids|zoho_idp_id|break_glass_emails|otp_idp_id/,
+      `${s}: TF_VAR only`,
+    );
   }
 });
 
@@ -309,6 +313,77 @@ test("the inventory names an application for every internal host, and the README
   for (const r of gaps) assert.ok(readme.includes(r.host), `README lists ${r.host}`);
   assert.match(readme, /Account > Access: Apps and Policies > Edit/);
   assert.match(readme, /\| f5 \|/);
+});
+
+test("ACA-2981 break-glass: one emergency application on the Ops break-glass path, off, one-time PIN, short, audited", () => {
+  const cfg = scopes["academorix-production"];
+  const bg = cfg.access_applications["ops-break-glass"];
+  assert.ok(bg, "academorix-production declares ops-break-glass");
+  // HIGH: inert until the CTO switches it, through the production approval.
+  assert.equal(bg.mode, "off");
+  assert.equal(bg.policy, "breakglass");
+  assert.equal(bg.otp_only, true);
+  assert.equal(bg.launcher, false);
+  assert.ok(["15m", "30m", "1h"].includes(bg.session_duration));
+  // Exactly the path the Ops Worker checks with its own AUD, on every Ops host that carries that AUD.
+  const path = read("apps/academorix/ops/src/worker/break-glass.ts").match(
+    /BREAK_GLASS_PATH = "([^"]+)"/,
+  )[1];
+  const w = wrangler("apps/academorix/ops/wrangler.jsonc");
+  const hosts = [["", w], ...Object.entries(w.env ?? {})]
+    .filter(([, b]) => b.vars && "BREAK_GLASS_ACCESS_AUD" in b.vars)
+    .flatMap(([, b]) => (b.routes ?? []).map((r) => (typeof r === "string" ? r : r.pattern)));
+  assert.deepEqual([...bg.destinations].sort(), hosts.map((h) => `${h}${path}`).sort());
+  // The most specific match on that path, and only there: the rest of Ops keeps its own application.
+  const prod = allOn(cfg);
+  assert.equal(coveringApp(prod, "ops.academorix.com", path)?.key, "ops-break-glass");
+  assert.equal(coveringApp(prod, "ops.academorix.com", `${path}/x`)?.key, "ops-break-glass");
+  assert.equal(coveringApp(prod, "ops.academorix.com", "/")?.key, "ops");
+  assert.equal(coveringApp(prod, "ops.academorix.com", "/maintenance")?.key, "ops");
+  assert.deepEqual(
+    checkScope(prod).filter((p) => !/adopt/.test(p)),
+    [],
+  );
+
+  // The policy: named addresses from the environment only, the One-time PIN required, a reason asked and kept
+  // in the Access log, MFA only when switched on.
+  const policies = stripComments(read(`${rootDir}/policies.tf`));
+  const block = policies.slice(
+    policies.indexOf('resource "cloudflare_zero_trust_access_policy" "breakglass"'),
+  );
+  assert.match(
+    block,
+    /include\s*=\s*\[for e in var\.break_glass_emails : \{ email = \{ email = e \} \}\]/,
+  );
+  assert.match(block, /require\s*=\s*\[\{ login_method = \{ id = var\.otp_idp_id \} \}\]/);
+  assert.match(block, /purpose_justification_required = true/);
+  assert.match(block, /mfa_config = var\.break_glass_mfa == "on" \?/);
+  assert.match(block, /session_duration\s*=\s*var\.break_glass_session_duration/);
+  const vars = read(`${rootDir}/variables.tf`);
+  assert.match(vars, /variable "break_glass_emails"[\s\S]*?sensitive\s*=\s*true/);
+  assert.match(vars, /variable "break_glass_mfa"[\s\S]*?default\s*=\s*"off"/);
+  assert.equal(cfg.break_glass_mfa, "off");
+  assert.match(
+    stripComments(read(`${rootDir}/applications.tf`)),
+    /each\.value\.otp_only \? \[var\.otp_idp_id\]/,
+  );
+
+  // The checker refuses a break-glass application that is a whole host, a wildcard, in the launcher, long or
+  // open to every login method.
+  for (const [change, problem] of [
+    [{ destinations: ["ops.academorix.com"] }, /only a path of a named host/],
+    [{ destinations: ["*.academorix.com/x"] }, /only a path of a named host/],
+    [{ launcher: true }, /never in the launcher/],
+    [{ session_duration: "8h" }, /break-glass session/],
+    [{ otp_only: false }, /One-time PIN only/],
+  ]) {
+    const c = structuredClone(cfg);
+    Object.assign(c.access_applications["ops-break-glass"], change);
+    assert.match(checkScope(c).join("\n"), problem, JSON.stringify(change));
+  }
+  const leak = structuredClone(cfg);
+  leak.break_glass_emails = ["<placeholder>"];
+  assert.match(checkScope(leak).join("\n"), /break_glass_emails is never in a var-file/);
 });
 
 test("wildcards and paths match the way Access reads them", () => {

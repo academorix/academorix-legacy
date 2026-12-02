@@ -21,6 +21,13 @@ Cloudflare Enterprise plan (startup programme, no charge): full WAF (managed rul
 rate limiting) and Page Shield alerts. f2, f4's alerts and f6 ship for it in code; the CTO applies them (the
 runbook `apps/academorix/docs/src/internal/runbooks/waf-enterprise.md`), every rule in `log` first.
 
+**Owner's choices (2 Dec 2026, FIG-88).** No Client-Side Security add-on: Page Shield keeps the plan's own alerts
+(`page-shield.json` `alerts.advanced` stays `false`; the malicious-script and code-change alerts and content
+security rules are not planned). Proxying `api.academorix.com` and `staging.api.academorix.com` waits until after the
+AWS move: until then both stay DNS-only, so on `academorix.com` the API rate limits (f2) and the webhook skip (f6)
+see no traffic; `api.academorix.online` is proxied and covered now. Both are recorded in `waf/waf.json` and
+`edge-guard/edge-guard.json` (`ownerChoices`).
+
 Wave f5 (Access) is its own Terraform root under `access/`, so its token never needs another job's permission.
 
 ## Wave f1: Turnstile
@@ -236,7 +243,9 @@ The test checks these against the apps' `wrangler.jsonc` routes and the console'
 our zone never see that traffic; the landing and Help Centre rules (Worker hosts, proxied) and the staging-aws
 API (`api.academorix.online`, proxied) work as soon as they are on. Proxying the API host is the owner-approved
 DNS step 1 of `apps/academorix/docs/src/internal/runbooks/api-waf.md` (orange cloud, Full strict, check Encore still shows the domain
-active); it is not part of this wave and needs a DNS token, not the f2 token.
+active); it is not part of this wave and needs a DNS token, not the f2 token. **Owner, 2 Dec 2026: it waits until
+after the AWS move** (`edge-guard.json` `ownerChoices.proxyApiHosts`); until then these rules on `academorix.com`
+are written in `log` and see nothing.
 
 **The zones are on Enterprise (ACA-2981, 2 Dec 2026): every environment ships in `log`.** On 1 Dec both zones
 were Free and every mode stayed `off`; the rule counts, the periods above 10 s and the `log` action are now
@@ -369,7 +378,8 @@ this table.
 sends the Page Shield alerts only for paid zones, and the CTO's decision was that they wait for Enterprise.
 `alerts.mode` is now `on` (the test pins it): once the CTO applies `--part alerts`, a new script on a monitored
 zone (`academorix.online` today; `academorix.com` stays `off`) is mailed. `alerts.advanced` stays `false`: the
-malicious-script and code-change alerts need the Client-Side Security Advanced add-on.
+malicious-script and code-change alerts need the Client-Side Security Advanced add-on, **which the owner declined
+on 2 Dec 2026** (`waf.json` `ownerChoices.clientSideSecurityAddOn`): `advanced` stays `false`.
 
 When they go on, they mail `security@academorix.com` (a role mailbox; the config refuses any address that is not an
 `@academorix.com` mailbox). They are unscoped: they cover every zone of the Academorix account, which holds only
@@ -441,8 +451,8 @@ a Free zone it waits for Enterprise. Its diff must show only `academorix-page-sh
    and the separate HIGH item that moves invite codes and reset tokens out of URLs.
 2. Enterprise (ACA-2981): `alerts.mode` is `on`; the CTO applies the alerts part; the first `new-resources`
    mail arrives at security@.
-3. Later, with Client-Side Security Advanced: `alerts.advanced` true; content security rules (an allowlist per
-   site, in log mode first) are a separate step, not this wave.
+3. Not planned: the owner declined the Client-Side Security Advanced add-on (2 Dec 2026), so `alerts.advanced`
+   stays `false` and there are no content security rules. A change needs the owner's new decision first.
 
 ## Wave f5: Cloudflare Access on every internal tool
 
@@ -463,7 +473,7 @@ holds a name, hosts and paths, a session length and its policy; the admin policy
 
 | File | What |
 | --- | --- |
-| `access/policies.tf` | the reusable policies: `staff` (Allow, every address of `figentra.com` and `academorix.com`, owner 26 Nov), `admins` (Allow, named admins only, a second factor required, 1h), `bypass` (everyone, machine paths only) |
+| `access/policies.tf` | the reusable policies: `staff` (Allow, every address of `figentra.com` and `academorix.com`, owner 26 Nov), `admins` (Allow, named admins only, a second factor required, 1h), `bypass` (everyone, machine paths only), `breakglass` (Allow, the named break-glass addresses with the One-time PIN, a reason at each sign-in, 1h; ACA-2981) |
 | `access/applications.tf` | one self-hosted application per entry that is not off; SameSite Lax, HttpOnly, binding cookie; deletion refused |
 | `access/envs/<scope>.tfvars.json` | the applications of the scope, each with its switch |
 | `access/inventory.json` | every internal host, what guards it today, and the application that covers it in code |
@@ -584,6 +594,31 @@ its two admin applications.
 Rollback: an application made `on` that must go is removed by hand in the dashboard after
 `terraform state rm 'cloudflare_zero_trust_access_application.app["<key>"]'` and `mode` back to `off` (deletion is
 refused in code on purpose); a wrong setting is fixed by the next apply.
+
+### Break-glass (ACA-2981; HIGH, `off`)
+
+`academorix-production` / `ops-break-glass` is the emergency Access application "Academorix Ops maintenance
+break-glass": the path `/ops-maintenance/break-glass` of `ops.academorix.com` and `staging.ops.academorix.com` (one
+application, one AUD tag for both hosts, as `apps/academorix/docs/src/internal/runbooks/incident.md` section 5 sets
+it up). It is the most specific match on that path only; the rest of Ops keeps its own application. The Ops Worker
+accepts that path's token only with this application's AUD (`BREAK_GLASS_ACCESS_AUD` in
+`apps/academorix/ops/wrangler.jsonc`; empty = break-glass off), and only to turn maintenance ON while the API is
+down.
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Policy `breakglass` include | `TF_VAR_break_glass_emails`: one to three named people from the Ops roster (placeholders: `["<break-glass address 1>","<break-glass address 2>"]`) | never in a file; a mailbox off the `@figentra.com` mail service, so the code arrives when that service is down |
+| Policy require | Login method = the One-time PIN provider (`TF_VAR_otp_idp_id`); the application offers it alone (`otp_only`) | it must work when the usual sign-in is what failed |
+| MFA | `break_glass_mfa` `off` (var-file); `on` adds Cloudflare's independent MFA (security key or TOTP) | switch on once the account has independent MFA and each person has enrolled |
+| Session | `1h` (application and policy; at most `1h`, the variables refuse longer) | an emergency door, not a working session |
+| Audit | a reason at every sign-in (purpose justification), kept with the sign-in in Zero Trust > Logs > Access; the policy and application changes in the account's Audit log; the switch itself in the Ops journal and trail (`maintenance.break_glass_on`) | the quarterly review matches each sign-in to its Linear issue (ops-access.md 6.4) |
+| Launcher | hidden | nobody opens it by accident |
+
+It ships `off`, so every plan makes nothing. To switch it on (the CTO, through the production approval; the
+runbook `apps/academorix/docs/src/internal/runbooks/waf-enterprise.md`, "Break-glass Access application"): if the
+application was made by hand (ops-access.md step 7), `mode` `adopt` with its id in `TF_VAR_adopt_ids` (it keeps its
+AUD tag); otherwise `mode` `on`, then its tag from `terraform output access_audiences` goes into
+`BREAK_GLASS_ACCESS_AUD`, staging first.
 
 ### Token (one per scope, revoked after the apply)
 

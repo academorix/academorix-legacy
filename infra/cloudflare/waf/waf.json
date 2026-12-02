@@ -1,5 +1,9 @@
 {
   "$schema-doc": "infra/cloudflare/README.md, wave f6 (ACA-2981): the Cloudflare Managed Ruleset and the OWASP Core Ruleset on every Academorix zone (Enterprise since 1 Dec 2026), and one skip rule per zone so signed provider webhooks are never challenged, rate limited or scored. Change a switch or a path here, never in the dashboard.",
+  "ownerChoices": {
+    "clientSideSecurityAddOn": "no (owner, 2 Dec 2026, FIG-88): Page Shield keeps the plan's own alerts; page-shield.json alerts.advanced stays false; no malicious-script or code-change alerts, no content security rules",
+    "proxyApiHosts": "after the AWS move (owner, 2 Dec 2026, FIG-88): api.academorix.com and staging.api.academorix.com stay DNS-only until then, so on academorix.com the webhook skip and the API rules see no traffic; api.academorix.online is proxied and covered now"
+  },
   "zones": {
     "academorix.com": { "key": "com", "mode": "log", "environments": ["staging", "prod"] },
     "academorix.online": { "key": "online", "mode": "log", "environments": ["staging-aws"] },

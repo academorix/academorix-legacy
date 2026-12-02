@@ -69,6 +69,55 @@ variable "named_admin_emails" {
   sensitive   = true
 }
 
+variable "break_glass_policy_name" {
+  description = "The break-glass policy's name (ACA-2981): the named break-glass addresses, One-time PIN, a reason at every sign-in."
+  type        = string
+  default     = "Ops break-glass (named, one-time PIN, 1h)"
+}
+
+variable "break_glass_emails" {
+  description = <<-EOT
+    The break-glass policy's named addresses (ACA-2981): one to three people from the Ops roster, each with a
+    mailbox that is NOT on the @figentra.com mail service (so the One-time PIN still arrives when that service is
+    down). Passed as TF_VAR_break_glass_emails at plan and apply, NEVER written in a file of this repository, e.g.
+      TF_VAR_break_glass_emails='["<break-glass address 1>","<break-glass address 2>"]'
+    Changing the list is a CTO decision (ops-access.md 6.2 and 6.4).
+  EOT
+  type        = list(string)
+  default     = []
+  sensitive   = true
+  validation {
+    condition     = length(var.break_glass_emails) <= 3
+    error_message = "The break-glass list holds one to three addresses."
+  }
+}
+
+variable "break_glass_session_duration" {
+  description = "The break-glass policy's session (and its MFA session when break_glass_mfa is on): short, at most 1h."
+  type        = string
+  default     = "1h"
+  validation {
+    condition     = contains(["15m", "30m", "1h"], var.break_glass_session_duration)
+    error_message = "break_glass_session_duration is 15m, 30m or 1h."
+  }
+}
+
+variable "break_glass_mfa" {
+  description = "off: the break-glass policy asks for the One-time PIN only. on: Access also asks for an enrolled authenticator (security key or TOTP), Cloudflare's independent MFA; switch on only after the account has it on (Zero Trust > Settings > Authentication) and every break-glass person has enrolled."
+  type        = string
+  default     = "off"
+  validation {
+    condition     = contains(["off", "on"], var.break_glass_mfa)
+    error_message = "break_glass_mfa is off or on."
+  }
+}
+
+variable "otp_idp_id" {
+  description = "The id of the One-time PIN identity provider in the scope's account (Zero Trust > Integrations > Identity providers > One-time PIN). Not a secret. Needed only by a break-glass or otp_only application that is not off; passed as TF_VAR_otp_idp_id."
+  type        = string
+  default     = null
+}
+
 variable "zoho_idp_id" {
   description = "The id of the Zoho identity provider in the scope's account (Zero Trust > Integrations > Identity providers > Zoho). Not a secret. Needed only by an application with zoho_only = true that is not off; passed as TF_VAR_zoho_idp_id."
   type        = string
@@ -83,13 +132,16 @@ variable "access_applications" {
                         adopt = it already exists (made by hand): imported first with its id from adopt_ids,
                                 so the plan shows only in-place changes and its AUD tag stays the same,
                         on    = made by this root (a new application: a new AUD tag);
-      policy            staff (allow: staff_email_domains), admins (allow: named_admin_emails, MFA, 1h) or
-                        bypass (everyone; only for machine paths of a protected host, never a whole tool);
+      policy            staff (allow: staff_email_domains), admins (allow: named_admin_emails, MFA, 1h),
+                        bypass (everyone; only for machine paths of a protected host, never a whole tool) or
+                        breakglass (allow: break_glass_emails with the One-time PIN, a reason at each sign-in;
+                        an emergency application on a path of a host, ACA-2981);
       destinations      host or host/path (no scheme); a path covers its subpaths; `*` in the first label
                         matches any subdomain; the most specific application on a path wins;
       session_duration  e.g. "24h", "8h", "1h";
       launcher          shown in the App Launcher;
       zoho_only         offer only the Zoho identity provider (allowed_idps), never the one-time PIN;
+      otp_only          offer only the One-time PIN (allowed_idps; every breakglass application);
       temporary         may be removed by switching it off (a setup window); every other application is
                         protected against deletion, because deleting one opens or locks out its host;
       needs             keys of applications that must not be off while this one is (the bypass of its
@@ -103,6 +155,7 @@ variable "access_applications" {
     session_duration = string
     launcher         = optional(bool, true)
     zoho_only        = optional(bool, false)
+    otp_only         = optional(bool, false)
     temporary        = optional(bool, false)
     needs            = optional(list(string), [])
   }))
@@ -112,8 +165,8 @@ variable "access_applications" {
     error_message = "Each application's mode is off, adopt or on."
   }
   validation {
-    condition     = alltrue([for k, a in var.access_applications : contains(["staff", "admins", "bypass"], a.policy)])
-    error_message = "Each application's policy is staff, admins or bypass."
+    condition     = alltrue([for k, a in var.access_applications : contains(["staff", "admins", "bypass", "breakglass"], a.policy)])
+    error_message = "Each application's policy is staff, admins, bypass or breakglass."
   }
   validation {
     condition = alltrue(flatten([
@@ -148,6 +201,30 @@ variable "access_applications" {
     condition     = alltrue([for k, a in var.access_applications : a.mode == "off" || !a.zoho_only || var.zoho_idp_id != null])
     error_message = "A zoho_only application that is not off needs TF_VAR_zoho_idp_id."
   }
+  validation {
+    condition     = alltrue([for k, a in var.access_applications : !(a.zoho_only && a.otp_only)])
+    error_message = "An application is zoho_only or otp_only, never both."
+  }
+  validation {
+    condition     = alltrue([for k, a in var.access_applications : a.mode == "off" || !a.otp_only || var.otp_idp_id != null])
+    error_message = "An otp_only application that is not off needs TF_VAR_otp_idp_id."
+  }
+  # A break-glass application is an emergency door: the One-time PIN only (it must work when the usual sign-in
+  # failed), never in the App Launcher, a short session, and only a path of a named host (its own AUD tag, which
+  # the Worker checks on that path alone), never a whole host or a wildcard.
+  validation {
+    condition = alltrue([
+      for k, a in var.access_applications : a.policy != "breakglass" || (
+        a.otp_only && !a.zoho_only && !a.launcher && contains(["15m", "30m", "1h"], a.session_duration) &&
+        alltrue([for d in a.destinations : !startswith(d, "*.") && can(regex("^[^/]+/.+$", d))])
+      )
+    ])
+    error_message = "A breakglass application is otp_only, never in the App Launcher, has a session of 15m, 30m or 1h, and covers only paths of named hosts (no wildcard, no whole host)."
+  }
+  validation {
+    condition     = alltrue([for k, a in var.access_applications : a.mode == "off" || a.policy != "breakglass" || length(var.break_glass_emails) >= 1])
+    error_message = "A breakglass application that is not off needs TF_VAR_break_glass_emails (one to three addresses)."
+  }
 }
 
 variable "adopt_ids" {
@@ -157,12 +234,12 @@ variable "adopt_ids" {
 }
 
 variable "adopt_policy_ids" {
-  description = "Existing reusable policy ids, by policy kind (staff, admins, bypass), to import instead of making a second policy of the same kind."
+  description = "Existing reusable policy ids, by policy kind (staff, admins, bypass, breakglass), to import instead of making a second policy of the same kind."
   type        = map(string)
   default     = {}
   validation {
-    condition     = alltrue([for k, v in var.adopt_policy_ids : contains(["staff", "admins", "bypass"], k)])
-    error_message = "adopt_policy_ids keys are staff, admins or bypass."
+    condition     = alltrue([for k, v in var.adopt_policy_ids : contains(["staff", "admins", "bypass", "breakglass"], k)])
+    error_message = "adopt_policy_ids keys are staff, admins, bypass or breakglass."
   }
 }
 

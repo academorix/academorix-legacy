@@ -8,6 +8,10 @@
 #
 # Cookie settings (apps/academorix/docs/src/internal/runbooks/ops-access.md, step 3.2): SameSite Lax, HttpOnly, the binding cookie on for
 # allow applications; no automatic redirect to one provider; no CORS (each tool calls its own host).
+#
+# Login methods: zoho_only offers the Zoho provider only; otp_only offers the One-time PIN only (the break-glass
+# applications, ACA-2981: they must work when the usual sign-in is what failed); otherwise every provider of the
+# account.
 
 locals {
   guarded_apps   = { for k, a in local.live_apps : k => a if !a.temporary }
@@ -23,7 +27,7 @@ resource "cloudflare_zero_trust_access_application" "app" {
   destinations               = [for d in each.value.destinations : { type = "public", uri = d }]
   session_duration           = each.value.session_duration
   app_launcher_visible       = each.value.launcher
-  allowed_idps               = each.value.zoho_only ? [var.zoho_idp_id] : null
+  allowed_idps               = each.value.zoho_only ? [var.zoho_idp_id] : each.value.otp_only ? [var.otp_idp_id] : null
   auto_redirect_to_identity  = false
   http_only_cookie_attribute = true
   same_site_cookie_attribute = "lax"
@@ -50,7 +54,7 @@ resource "cloudflare_zero_trust_access_application" "temporary" {
   destinations               = [for d in each.value.destinations : { type = "public", uri = d }]
   session_duration           = each.value.session_duration
   app_launcher_visible       = each.value.launcher
-  allowed_idps               = each.value.zoho_only ? [var.zoho_idp_id] : null
+  allowed_idps               = each.value.zoho_only ? [var.zoho_idp_id] : each.value.otp_only ? [var.otp_idp_id] : null
   auto_redirect_to_identity  = false
   http_only_cookie_attribute = true
   same_site_cookie_attribute = "lax"

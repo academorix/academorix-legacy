@@ -693,6 +693,10 @@ tool exports and its own arguments (trusted input), with scripts off. Re-audit o
    `apps/academorix/docs/src/internal/runbooks/box-frontends-deploy.md`, "Deploy split install"); without it the preflight names it as an owner
    step. Paste steps 0, 1 and 2 again, then step 11.
 
+   **Updating the tool (AWS only, 2 Dec, ACA-3083).** The tool records each release's call list for the
+   `staging-aws` or `production-aws` backend (`client-calls/<staging|production>-aws/`); Google Cloud is retired
+   (owner, 1 Dec: no GCP rolls). Paste steps 0, 1 and 2 again, then step 11.
+
 **Step 0. The reviewed files are on `development`**
 
 Nothing is installed yet. If a line prints nothing, Lukas has not landed the branch on `development`: stop here.
@@ -700,7 +704,7 @@ Nothing is installed yet. If a line prints nothing, Lukas has not landed the bra
 CHECK, expect three lines `ok ... is on development`:
 
 ```bash
-cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/academorix-mobile-build)" = 209071b3d279aa9958a95ad20b584b7a2419280f && echo ok tool is on development
+cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/academorix-mobile-build)" = 27ca11bf8dbd5ecf96b72704d7ca8058e15dd7f9 && echo ok tool is on development
 ```
 
 ```bash
@@ -713,22 +717,22 @@ cd /work/git/academorix.git && test "$(git rev-parse development:packages/academ
 
 **Step 1. The tool, root-owned, in its own versioned file**
 
-The file name carries the first 12 characters of the tool's git blob id (`209071b3d279`), so a changed tool is a new file and the old one stays.
+The file name carries the first 12 characters of the tool's git blob id (`27ca11bf8dbd`), so a changed tool is a new file and the old one stays.
 
 Paste:
 
 ```bash
-cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279 && git cat-file blob 209071b3d279aa9958a95ad20b584b7a2419280f | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279 >/dev/null
+cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-27ca11bf8dbd && git cat-file blob 27ca11bf8dbd5ecf96b72704d7ca8058e15dd7f9 | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-27ca11bf8dbd >/dev/null
 ```
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279
+cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-27ca11bf8dbd
 ```
 
 CHECK, expect `ok root:root 755`:
 
 ```bash
-cd /work/git/academorix.git && git cat-file blob 209071b3d279aa9958a95ad20b584b7a2419280f | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279 && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279
+cd /work/git/academorix.git && git cat-file blob 27ca11bf8dbd5ecf96b72704d7ca8058e15dd7f9 | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-27ca11bf8dbd && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-27ca11bf8dbd
 ```
 
 **Step 2. Switch the symlinks to that version**
@@ -736,14 +740,14 @@ cd /work/git/academorix.git && git cat-file blob 209071b3d279aa9958a95ad20b584b7
 Paste:
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279 /usr/local/lib/academorix-deploy/academorix-mobile-build
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-27ca11bf8dbd /usr/local/lib/academorix-deploy/academorix-mobile-build
 ```
 
 ```bash
 cd /usr/local/bin && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build /usr/local/bin/academorix-mobile-build
 ```
 
-CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-209071b3d279`:
+CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-27ca11bf8dbd`:
 
 ```bash
 cd /usr/local/bin && readlink -f /usr/local/bin/academorix-mobile-build

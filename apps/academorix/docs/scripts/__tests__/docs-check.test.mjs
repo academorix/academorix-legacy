@@ -268,7 +268,7 @@ test("ledger lines: one new issue per entry, broken only unless review is asked,
   assert.equal(lines[0].team, "ACA");
   assert.match(
     lines[0].comment,
-    /^docs:check 2026-11-29 at abc1234567: apps\/docs\/content\/docs\/a\/b\/c\.mdx/,
+    /^docs:check 2026-11-29 at abc1234567: apps\/academorix\/docs\/src\/content\/docs\/a\/b\/c\.mdx/,
   );
   assert.match(lines[0].comment, /1 broken and 0 to review/);
   assert.match(lines[0].comment, /drift-key: [0-9a-f]{16}$/);

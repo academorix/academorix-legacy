@@ -68,7 +68,7 @@ No `encore secret set` by hand and no `.env` file: values live in Infisical and 
 
 ## 1. AWS account and region
 
-- **Account: the same AWS account as the Encore environment** (`staging-aws` for staging, `prod-aws`
+- **Account: the same AWS account as the Encore environment** (`staging-aws` for staging, `production-aws`
   for production). The Encore service assumes the GPU stack's submit role without any key, and that
   only works inside one account (ADR 0045 §5). If staging and production share one account, both
   stacks go there. Today that is account **393764321955**, which the platform infrastructure
@@ -180,7 +180,7 @@ Infisical → project **academorix-legacy** → **Secrets** → environment **St
 | Name | Staging value | Production value |
 | --- | --- | --- |
 | `VIDEO_CI_ROLE_ARN` | output `CiRoleArn-staging` (step 5) | output `CiRoleArn-production` |
-| `VIDEO_ENCORE_ROLE_ARN` | the `staging-aws` role ARN (step 3) | the `prod-aws` role ARN |
+| `VIDEO_ENCORE_ROLE_ARN` | the `staging-aws` role ARN (step 3) | the `production-aws` role ARN |
 
 Infisical's GitHub sync copies them to the GitHub Environments `staging` and `production`. Check:
 GitHub → repo → **Settings** → **Environments** → `staging` → both names are listed. (An earlier

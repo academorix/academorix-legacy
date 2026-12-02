@@ -705,7 +705,6 @@
   "console.arrange.undoA11y": "撤销布局更改",
   "console.arrange.undoDefaultA11y": "撤销{role}的默认布局",
   "console.import.undoA11y": "撤销导入修正",
-  "console.venueEditor.describe.undoA11y": "撤销场地描述",
   "console.home.undoA11y": "撤销仪表板更改",
   "console.brand.r128.save.undoA11y": "撤销品牌外观更改",
   "console.registers.session.undoA11y": "撤销考勤表更改",

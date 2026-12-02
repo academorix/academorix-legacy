@@ -42,7 +42,7 @@ import { getOrm } from "../../../database/orm";
 /**
  * The catalogue's environment for an environment configuration name (pure). `envConfig()` picks
  * the name by Encore environment type as well as name (`selectEnvName`): `production` and
- * `prod-aws` (type production) → production; `staging`, `staging-aws` and previews → staging;
+ * `production-aws` (type production) → production; `staging`, `staging-aws` and previews → staging;
  * local and `encore test` → development.
  */
 export function flagEnvFor(name: EnvName): AppEnv {

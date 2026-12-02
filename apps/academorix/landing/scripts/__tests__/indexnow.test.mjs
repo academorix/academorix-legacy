@@ -189,7 +189,7 @@ describe("the production-only guard", () => {
       "production",
       "PROD",
       " prod",
-      "prod-aws",
+      "production-aws",
       "",
       undefined,
     ]) {

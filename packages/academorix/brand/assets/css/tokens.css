@@ -280,7 +280,7 @@
   --exit-ratio: 0.7;
   /* THEME-C (ACA-970, lead ruling 19 Nov): the named collapse motion. A sidebar or rail folding to
      its strip, a nav or settings group closing, a docked panel or the side panel folding away: one
-     duration and one curve, the brand's opening-and-closing pair (ui.md 5g.11: snap, burst). They
+     duration and one curve, the brand's opening-and-closing pair (the UI standard 5g.11: snap, burst). They
      are aliases, so under reduced motion the collapse follows --motion-snap to 0 ms. */
   --motion-collapse: var(--motion-snap);
   --ease-collapse: var(--ease-burst);

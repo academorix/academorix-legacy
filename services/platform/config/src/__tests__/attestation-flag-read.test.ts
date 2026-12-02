@@ -65,11 +65,13 @@ describe("flag reads with an attestation flag switched on for the platform", () 
 
   it("an academy's override OFF reads off from the store (a server gate refuses it)", async () => {
     // Config's moduleFlag answers the module's global kill switch with the flag (22d round 4,
-    // CTO ruling 30 Nov): additive to { on, source }, and clear here (no global OFF stored).
+    // CTO ruling 30 Nov): additive to { on, source }, and clear here (no global OFF stored). The
+    // academy's own OFF says so with academyOff (the platform's kill switch does not).
     expect(await config.moduleFlag({ key: "messages" }, { authData: A.owner })).toEqual({
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: true,
     });
   });
 

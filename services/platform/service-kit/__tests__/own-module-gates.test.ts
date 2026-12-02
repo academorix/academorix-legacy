@@ -54,7 +54,8 @@ describe("the own module gates use the shared gate", () => {
   it("build their answer with makeModuleGate, reading only their own key", () => {
     for (const { key, file } of OWN) {
       const src = code(file);
-      expect({ file, imports: /from "\.\.\/\.\.\/lib\/module-gate"/.test(src) }).toEqual({
+      // The shared gate by its `#lib` alias or a relative path, whichever the service uses.
+      expect({ file, imports: /from "[^"]*\/module-gate"/.test(src) }).toEqual({
         file,
         imports: true,
       });
@@ -164,10 +165,10 @@ describe("the notification-category and assistant-capability gates use the share
       /import \{ gate \} from "\.\/gate";/,
     );
     expect(code("academorix/assistant/src/modules/capabilities/actions/run.action.ts")).toMatch(
-      /import \{ gate \} from "\.\/gate";/,
+      /import \{ gate \} from "\.\.\/\.\.\/ai_consent\/functions\/gate";/,
     );
     expect(
       code("academorix/wearables/src/modules/wearables/actions/assistant-facts.action.ts"),
-    ).toMatch(/import \{ gate \} from "\.\/gate";/);
+    ).toMatch(/import \{ gate \} from "\.\.\/functions\/gate\.function";/);
   });
 });

@@ -13,6 +13,14 @@
   per-device convenience.
 - Never import from `services/` or `apps/`.
 
+## The host (ACA-2653 R1)
+
+`src/core/host/` (also from the root, and as `@academorix/tenancy/host`, which loads no React): the tab's academy hint
+(`hostTenantHint`, `setHostAcademy`, sent as `X-Tenant-Hint`, ADR 0014 §5) and the workspace host rules (the slug under
+the apex, the `?workspace=` hint, a moved slug, the address forms, `resolveWorkspaceApex`). Every function takes the
+apex; the app resolves it once from its build and binds it. The host is a hint: the active tenant comes from the
+session, never from it.
+
 ## PII
 
 | Data | Where | Notes |

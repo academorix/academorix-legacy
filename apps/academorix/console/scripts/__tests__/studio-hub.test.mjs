@@ -14,6 +14,8 @@ import { fileURLToPath } from "node:url";
 
 import { createServer, defaultServerConditions } from "vite";
 
+import { testStrings } from "../strings-plugin.mjs";
+
 import {
   STUDIO_EDITOR_KINDS,
   STUDIO_SECTIONS,
@@ -593,6 +595,7 @@ let StudioModeTabs;
 describe("the hub frame, server-rendered", () => {
   before(async () => {
     server = await createServer({
+      plugins: [testStrings()],
       configFile: false,
       root: ROOT,
       logLevel: "error",

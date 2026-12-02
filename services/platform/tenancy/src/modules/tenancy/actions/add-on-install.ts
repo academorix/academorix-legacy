@@ -304,7 +304,7 @@ export async function storeStatusHere(id: AddOnId): Promise<AddOnStoreStatus | n
   return addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id), envConfig());
 }
 
-function offerWire(o: InstallOffer): InstallOfferWire {
+function installOfferWire(o: InstallOffer): InstallOfferWire {
   const none = {
     currency: null,
     amountMinor: null,
@@ -389,7 +389,9 @@ export async function buildQuote(
     roles: [...new Set(a.grants.flatMap((g) => (g.role ? [g.role] : [])))],
     // A Coming or unlisted app carries no price at all.
     offer:
-      status === null || status === "coming" ? offerWire({ kind: "unpriced" }) : offerWire(offer),
+      status === null || status === "coming"
+        ? installOfferWire({ kind: "unpriced" })
+        : installOfferWire(offer),
     firstPartialMinor: status === null || status === "coming" ? null : firstPartial,
     firstInvoiceOn: firstPartial === null ? null : firstInvoiceDate(now),
     includedOn: ACADEMY_PLAN_IDS.filter((p) => ADD_ONS[id].perPlan[p].kind === "included"),

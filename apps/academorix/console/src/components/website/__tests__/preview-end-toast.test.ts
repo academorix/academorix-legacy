@@ -40,7 +40,7 @@ describe("a preview that could not be ended is surfaced", () => {
 
   it("notify.apiError is a danger toast", () => {
     assert.match(
-      read("../../platform/notify.ts"),
+      read("../../../../../../../packages/platform/web-ui/src/core/feedback/notify.ts"),
       /return sharedNotify\.danger\(message, timed\("danger"/,
     );
   });

@@ -323,22 +323,100 @@ export const comparison = defineSection("comparison", "Comparison table", [
   text("note"),
 ]);
 
+/** A testimonial as the Studio holds it while it is edited. */
+interface TestimonialDraft {
+  illustrative?: boolean;
+  consent?: { reference?: string; signedOn?: string };
+}
+
+const SIGNED_ON = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The publishing guard on one testimonial (ACA-124): a real quote needs its signed consent (the
+ * form's reference and the signing date, not in the future); an invented one is ticked Illustrative
+ * and has no consent record. The landing applies the same rule again before it draws anything.
+ */
+function testimonialConsentRule(item: TestimonialDraft | undefined): true | string {
+  if (!item) return true;
+  const reference = item.consent?.reference?.trim() ?? "";
+  const signedOn = item.consent?.signedOn ?? "";
+  const anyConsent = reference !== "" || signedOn !== "";
+  if (item.illustrative === true) {
+    return anyConsent
+      ? "An illustrative quote has no consent record: clear the consent, or untick Illustrative for a real, signed quote."
+      : true;
+  }
+  if (!anyConsent) {
+    return "Add the signed consent (reference and date) or tick Illustrative. A quote with neither is never shown.";
+  }
+  if (reference.length < 3) return "Consent reference: where the signed form is filed.";
+  if (!SIGNED_ON.test(signedOn)) return "Consent signed on: the day the form was signed.";
+  if (signedOn > new Date().toISOString().slice(0, 10)) {
+    return "Consent signed on cannot be in the future.";
+  }
+  return true;
+}
+
 export const testimonials = defineSection("testimonials", "Testimonials", [
-  objList(
-    "items",
-    "testimonial",
-    [
-      text("quote", { required: true }),
-      str("name", { required: true }),
-      str("role", { required: true }),
+  defineField({
+    name: "items",
+    type: "array",
+    description:
+      "No quote goes live without a signed consent on file. Follow the testimonial publishing checklist (apps/academorix/docs/src/internal/policies/legal/testimonial-publishing-checklist.en.md).",
+    of: [
+      defineArrayMember({
+        type: "object",
+        name: "testimonial",
+        fields: [
+          text("quote", { required: true }),
+          str("name", { required: true }),
+          str("role", { required: true }),
+          bool("illustrative", {
+            description:
+              'An invented example, not a real academy\'s words. Shown with an "Illustrative" label.',
+          }),
+          defineField({
+            name: "consent",
+            type: "object",
+            title: "Signed consent",
+            description:
+              "The signed testimonial and logo consent form behind a real quote. Without it the quote is never shown.",
+            fields: [
+              str("reference", {
+                description:
+                  "Where the signed form is filed, e.g. its e-signature request id. Never a person's name.",
+                max: 120,
+              }),
+              defineField({
+                name: "signedOn",
+                type: "date",
+                title: "Signed on",
+                options: { dateFormat: "YYYY-MM-DD" },
+              }),
+            ],
+          }),
+        ],
+        validation: (r) => r.custom((item) => testimonialConsentRule(item as TestimonialDraft)),
+        preview: {
+          select: {
+            title: "name",
+            subtitle: "role",
+            illustrative: "illustrative",
+            reference: "consent.reference",
+          },
+          prepare: ({ title, subtitle, illustrative, reference }) => ({
+            title,
+            subtitle: illustrative
+              ? `Illustrative · ${subtitle ?? ""}`
+              : reference
+                ? `${subtitle ?? ""} · consent ${reference}`
+                : `${subtitle ?? ""} · not shown: no signed consent`,
+          }),
+        },
+      }),
     ],
-    {
-      required: true,
-      description:
-        "Placeholder quotes must say so in name/role; real quotes need written permission.",
-      preview: { select: { title: "name", subtitle: "role" } },
-    },
-  ),
+    validation: (r) => r.required().min(1),
+  }),
   text("note"),
 ]);
 

@@ -218,9 +218,9 @@ the error's stable code and the server's request id. An answer the official can 
 to fix) is not reported. The SDK's own global handlers, console capture, sessions, tracing and replay are off.
 
 **Bundle.** The first load is measured by `packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs` after each build (it prints which
-mode it measured). One budget serves both modes: the production build is the smaller one, because the demo's screens,
-the fixture and the sample words are not in it. English is its own `catalog-en` chunk, the other languages load when
-picked, the HTTP adapter and the demo's screens are chunks of their own, the record drawers, charts and the map load
+mode it measured, the first load, the total of every language and the per-user figure: app code, English and the worst other language). One budget serves both modes: the production build is the smaller one, because the demo's screens,
+the fixture and the sample words are not in it. The strings load in two parts (ACA-836: the core, English's preloaded with the page, and the rest each lazy
+screen waits for; `src/build/catalogue-strings.plugin.ts`), a language loads when picked, the HTTP adapter and the demo's screens are chunks of their own, the record drawers, charts and the map load
 when asked.
 
 ### Wrangler environments

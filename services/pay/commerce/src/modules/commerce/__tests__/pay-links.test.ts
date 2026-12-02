@@ -124,7 +124,7 @@ describe("hosted invoice payment link", () => {
       { idempotencyKey: idem(), id: invoiceId },
       { authData: A.frontDesk },
     );
-    expect(link.url).toMatch(/\/pay\/[A-Za-z0-9_-]{43}$/);
+    expect(link.url).toMatch(/\/pay#token=[A-Za-z0-9_-]{43}$/);
     const token = tokenOf(link.url);
 
     // Only the hash is stored.
@@ -255,7 +255,7 @@ describe("reminder pay link (row 2.59: reminders carry the hosted link)", () => 
       { invoiceId, payerUserId: A.family.userID },
       { authData: system(A) },
     );
-    expect(r.url).toMatch(/\/pay\/[A-Za-z0-9_-]{43}$/);
+    expect(r.url).toMatch(/\/pay#token=[A-Za-z0-9_-]{43}$/);
     expect(Date.parse(r.expiresAt!)).toBeGreaterThan(Date.now());
     const view = await commerce.payLinkView({ token: tokenOf(r.url!) });
     expect(view.amountDue.amountMinor).toBe(18_900);

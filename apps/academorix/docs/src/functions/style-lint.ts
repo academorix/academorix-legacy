@@ -5,7 +5,7 @@ import { bodyShots, checkFrontmatter, parseFrontmatter } from "./frontmatter.ts"
 
 /**
  * docs:lint, the Help Centre style check (docs plan section 7, ACA-2685; for writers:
- * apps/academorix/docs/src/internal/standards/docs.md). It reads one article and reports what a script can see: sentence length,
+ * the docs style guide). It reads one article and reports what a script can see: sentence length,
  * banned and internal words, academy and cast names, sport words, the terminology line, bold text
  * that is not an interface label in that language's catalogue, shot ids missing from the screenshot
  * catalogue, and every frontmatter v2 problem. The Docs checker reads the rest.
@@ -221,19 +221,20 @@ function sportPattern(word: string, lang: DocLang): RegExp {
 
 /**
  * Whether the catalogue holds `label` word for word (a trailing ellipsis or colon aside). A path
- * through the menus, `**Settings → Security**`, is a label at every step.
+ * through the menus, `**Settings → Security**`, is a label at every step. Arabic pages write the
+ * product name as أكاديموريكس (owner, 30 Nov), while the console catalogue keeps the Latin
+ * "Academorix" in its labels: the two spellings are the same label.
  */
 export function isCatalogueLabel(label: string, labels: ReadonlySet<string>): boolean {
   const steps = label.split("→").map((s) => s.trim());
+  const held = (bare: string) =>
+    labels.has(bare) ||
+    labels.has(`${bare}…`) ||
+    labels.has(`${bare}...`) ||
+    labels.has(`${bare}:`);
   return steps.every((step) => {
     const bare = step.replace(/[:：]$/, "").trim();
-    return (
-      bare !== "" &&
-      (labels.has(bare) ||
-        labels.has(`${bare}…`) ||
-        labels.has(`${bare}...`) ||
-        labels.has(`${bare}:`))
-    );
+    return bare !== "" && (held(bare) || held(bare.replaceAll("أكاديموريكس", "Academorix")));
   });
 }
 
@@ -255,12 +256,7 @@ export function lintArticle(article: ArticleRef, ctx: StyleContext): StyleFindin
   };
 
   const data = parseFrontmatter(source);
-  if (data === null)
-    add(
-      "frontmatter",
-      1,
-      "no frontmatter (apps/academorix/docs/src/internal/standards/docs-frontmatter.md)",
-    );
+  if (data === null) add("frontmatter", 1, "no frontmatter (the docs frontmatter standard)");
   else {
     const checked = checkFrontmatter(data, { path: article.path, source });
     for (const issue of checked.issues ?? []) add("frontmatter", 1, issue.message);

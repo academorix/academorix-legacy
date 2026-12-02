@@ -5,6 +5,11 @@ sits in front only as DNS + WAF (the "Cloudflare only for DNS/static/WAF" rule) 
 The rules are code: `packages/academorix/cli/src/core/scripts/api/api-waf.script.mjs` (tests in `api-waf.test.mjs`), reviewed in PRs and
 applied by a human.
 
+> **Enterprise (ACA-2981, 2 Dec 2026).** The Cloudflare Managed Ruleset and the OWASP Core Ruleset now run on the
+> whole zone from `infra/cloudflare/waf/` (wave f6, runbook [waf-enterprise.md](./waf-enterprise.md)), with a skip
+> rule naming each provider webhook path exactly. Keep this script on its `free` form: `--plan pro` would run the
+> same two rulesets a second time on the API host, and its `contains "/webhook"` skip is wider than f6's.
+
 ## What the rules do
 
 | Phase | Rule | Why |

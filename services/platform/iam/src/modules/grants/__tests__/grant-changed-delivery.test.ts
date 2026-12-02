@@ -105,14 +105,17 @@ describe("grant-changed reaches its subscribers (ACA-2929)", () => {
     await loadGrantChangedSubscribers();
   });
 
-  it("registration: all four subscriptions load, in the list's order (fails loudly otherwise)", async () => {
+  it("registration: all seven subscriptions load, in the list's order (fails loudly otherwise)", async () => {
     expect(await loadGrantChangedSubscribers()).toEqual([
       "safety-dsl-rota",
       "community-leavers",
       "marketing-site-coach-role",
       "tenancy-staff-photo-leavers",
+      "assistant-channel-leavers",
+      "identity-oauth-leavers",
+      "identity-session-rotate-on-grant",
     ]);
-    expect(GRANT_CHANGED_SUBSCRIBERS).toHaveLength(4);
+    expect(GRANT_CHANGED_SUBSCRIBERS).toHaveLength(7);
   });
 
   it("accept: the new lead is on the rota within the wait", async () => {

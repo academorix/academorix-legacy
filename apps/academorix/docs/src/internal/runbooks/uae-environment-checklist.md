@@ -5,12 +5,12 @@ The owner's complete, first-time setup of Academorix's AWS infrastructure in the
 
 - the CDK stacks in `infra/platform`: CI roles, security, upload scan, budgets, status page, registry, CI cache,
   and the ops tools (Chatwoot, Twenty, GlitchTip);
-- the Encore environment **`prod-aws`**: production runs only in AWS, and it never pauses.
+- the Encore environment **`production-aws`**: production runs only in AWS, and it never pauses.
 
 **What stays as it is.** Dev and staging stay on Encore Cloud: the existing `staging` environment, with
 made-up data only. `STAGING_ENCORE_ENV` stays unset. The owner deleted the old `staging-aws` on 18 Nov 2026
 (its first deploy had failed on CloudFront; the account was clean afterwards). It is **recreated in step 11b as
-a rehearsal**: deployed first, in this account and region, so the runbook is proven once before `prod-aws`. It
+a rehearsal**: deployed first, in this account and region, so the runbook is proven once before `production-aws`. It
 serves no traffic. Moving staging itself to AWS is a short section at the end ("Later").
 
 **The ops tools are deployed, proved, then paused** until they are needed (step 15). Core production is never
@@ -31,14 +31,14 @@ This page is a checklist. It reuses the commands of the existing runbooks and ad
 >    `ks-admin`. Agents write and review the code; they never run `cdk`, `aws`, `encore secret set` or a
 >    sync script against this account, and never comment on a `production-approval` issue.
 > 2. **All personal data stays in the UAE (me-central-1).** Real academy data, including the Oryx import,
->    goes to production (`prod-aws`, me-central-1) only. AI processing in the EU or the US is an allowed
+>    goes to production (`production-aws`, me-central-1) only. AI processing in the EU or the US is an allowed
 >    exception; storage stays in the UAE. What sits or travels outside me-central-1:
 >    - **Encore Cloud `staging` (and dev) is outside this account and outside the UAE rule: it must only
 >      ever hold made-up data.** The repository disagrees about its region (Ireland in
 >      `ops-integrations-uae.md` and ADR 0004; me-central-1 in `apps/academorix/docs/src/internal/runbooks/staging.md` and `runway.yaml`;
 >      ADR 0046 calls it an open question): the owner confirms it in the Encore dashboard.
->    - Encore's own traces and logs of `prod-aws`: where Encore stores them is not stated in the repository.
->      **Confirm it in Encore before production data moves to `prod-aws`.**
+>    - Encore's own traces and logs of `production-aws`: where Encore stores them is not stated in the repository.
+>      **Confirm it in Encore before production data moves to `production-aws`.**
 >    - the status page in eu-west-1 (check results and its own VPC flow logs, no personal data), so it
 >      survives a UAE outage;
 >    - the budgets in us-east-1 (AWS Budgets lives there); they hold the alert email address as subscriber;
@@ -56,7 +56,7 @@ This page is a checklist. It reuses the commands of the existing runbooks and ad
 >    reviewers need Enterprise on this private repository). Two exceptions, both yours:
 >    - the one-time bootstrap of the CI roles in step 2 (ADR 0044 §10): before it, no CI role exists to
 >      deploy through the gate;
->    - right-sizing `prod-aws` on Encore's Infrastructure page (step 11): a production change you make in the
+>    - right-sizing `production-aws` on Encore's Infrastructure page (step 11): a production change you make in the
 >      Encore dashboard, outside the gate.
 
 Every AWS command on this page starts with
@@ -69,11 +69,11 @@ Monthly, US$, on-demand list prices read on 17 Nov 2026 with the AWS Price List 
 
 | | Month (US$) |
 | --- | --- |
-| **(i)** `prod-aws` right-sized + all the infrastructure, ops tools running | **about 590** (261.57 + 328.49) |
-| **(ii)** `prod-aws` right-sized + all the infrastructure, ops tools paused (step 15) | **about 390** (261.57 + 128.52) |
+| **(i)** `production-aws` right-sized + all the infrastructure, ops tools running | **about 590** (261.57 + 328.49) |
+| **(ii)** `production-aws` right-sized + all the infrastructure, ops tools paused (step 15) | **about 390** (261.57 + 128.52) |
 | (iii) the same at Encore's default sizes, for comparison: tools running / tools paused | about 1,382 / about 1,182 (1,053.69 + 328.49 / 128.52) |
 
-**Recommendation: right-size `prod-aws`** (step 11). Encore's defaults (a Multi-AZ `db.m5.large` and four
+**Recommendation: right-size `production-aws`** (step 11). Encore's defaults (a Multi-AZ `db.m5.large` and four
 large cache nodes) cost about US$790 a month more for a pilot that needs neither.
 
 (ii) still includes what can't pause: the ops NAT gateway (38.54 plus its address 3.65), the ops Valkey node
@@ -223,7 +223,7 @@ detector (RDS login monitoring would add about 1.03 per database vCPU a month af
 Bedrock model usage (its own budget, US$200); the staging ops tools (`OPS_APPS_STAGING=true`, about
 US$200 more, ADR 0044).
 
-### (b) Production on Encore: `prod-aws`
+### (b) Production on Encore: `production-aws`
 
 **Where these figures come from.** The repository does not document what Encore creates in AWS (ADR 0044
 only says "Encore provisions its own AWS resources"). So the inventory comes from two places:
@@ -263,9 +263,9 @@ hour) instead. (A)
 | ECR storage (app images) | 0.10 per GB-month | 2 GB (A) | 0.20 | 0.20 |
 | Route 53 private hosted zone (service discovery) | 0.50 per zone | 1 (A) | 0.50 | 0.50 |
 | CloudFront for the public `brand-assets` bucket (a small logo bucket): data out 0.11 per GB (first 10 TB, Middle East edge), HTTPS requests 0.012 per 10,000 | | 5 GB and 500,000 requests (A) | 1.15 | 1.15 |
-| **`prod-aws`, per month** | | | **1,053.69** | **261.57** |
+| **`production-aws`, per month** | | | **1,053.69** | **261.57** |
 
-`prod-aws` never pauses, so this is its cost in both summary lines (i) and (ii). CloudFront's free tier (the Price
+`production-aws` never pauses, so this is its cost in both summary lines (i) and (ii). CloudFront's free tier (the Price
 List's rows "First 1 TB of data transfer free each month" and "First 10 Million HTTP/S requests free each
 month") would cover the CloudFront row at this size; the row is counted anyway.
 
@@ -276,7 +276,7 @@ month") would cover the CloudFront row at this size; the row is counted anyway.
   assumptions.
 - **"About US$127 at the first deploy": not Encore's cost.** US$127 is the runbook's figure for the
   production ops stacks with **zero tasks** (`infra-platform.md` §3, "about US$127 a month idle"; read today:
-  130.29, strictly about 126.4 at zero tasks). The first `prod-aws` deploy adds about **US$262 a month** right-sized, or about **US$1,054** at
+  130.29, strictly about 126.4 at zero tasks). The first `production-aws` deploy adds about **US$262 a month** right-sized, or about **US$1,054** at
   Encore's defaults.
 
 ## Overview and run order
@@ -294,9 +294,9 @@ month") would cover the CloudFront row at this size; the row is counted anyway.
 | 8.3 | First logins | browser, your Mac | 30 min | **10** |
 | 9 | Secrets: Infisical → AWS | Infisical, your Mac | 20 min | 4, 8.1 |
 | 10 | Cloudflare tunnels and Access, then the access-ready flag | Cloudflare, your Mac, GitHub | 45 min + your `/approve` | 9 |
-| 11 | GitHub, the Encore client and `prod-aws` sizing | GitHub, Infisical, Encore | 20 min | — |
+| 11 | GitHub, the Encore client and `production-aws` sizing | GitHub, Infisical, Encore | 20 min | — |
 | 11b | Rehearsal: recreate `staging-aws`; the build lane deploys it first (CI, #968) | Encore, your Mac | 1.5 h | 1 (case resolved), 11, #968 landed |
-| 12 | First deploy of `prod-aws`, behind the approval | Infisical, your Mac, GitHub, Encore | 1.5 h + your `/approve` | 1 (case resolved), 5, 9, 11, **11b healthy** |
+| 12 | First deploy of `production-aws`, behind the approval | Infisical, your Mac, GitHub, Encore | 1.5 h + your `/approve` | 1 (case resolved), 5, 9, 11, **11b healthy** |
 | 13 | Final checks | your Mac, browser | 20 min | all |
 | 14 | End-to-end proof | your Mac, GitHub, browser | 90 min | 13 |
 | 15 | Pause the ops tools until needed; resume | your Mac, GitHub | 30 min each way | 14 |
@@ -474,7 +474,7 @@ Deploy jobs then sign in with a subject like
 Time: 45 minutes plus your `/approve` · Profile: `ks-admin` · Region: me-central-1
 
 Nobody deploys stacks by hand: this step starts the `infra-platform` workflow, which deploys every default
-stack. Before it runs, tell upload-scan discovery that `prod-aws` has no buckets yet, or every job fails
+stack. Before it runs, tell upload-scan discovery that `production-aws` has no buckets yet, or every job fails
 (`scripts/discover-encore-buckets.sh` refuses an unscanned production bucket; Gaps, G8).
 
 The CI role fix (`infra/platform/src/ci-stack.ts`: the statement `DockerHubCredentialMetadata`, in its last
@@ -524,7 +524,7 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation descri
   run. If the fix is deployed, check in the IAM console that the three `academorix-infra-*` roles carry
   `DockerHubCredentialMetadata` with both ARNs and that the message names me-central-1 and the account
   393764321955; otherwise send the message.
-- "no Encore prod-aws bucket for 'care-files'": the SSM pin is missing or misspelled; run block A's first
+- "no Encore production-aws bucket for 'care-files'": the SSM pin is missing or misspelled; run block A's first
   command again.
 - A stack says "already exists": a leftover from step 1.
 - A GuardDuty detector, Access Analyzer, Config recorder or trail conflict: run step 2 again (it records the
@@ -537,8 +537,8 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation descri
 Time: 15 minutes · Profile: `ks-admin` · Region: me-central-1
 
 `AcademorixUploadScan-production` holds the scan-staging bucket `academorix-scan-prod-aws`, GuardDuty Malware
-Protection on it and on `prod-aws`'s `care-files` bucket (once Encore has made it, step 12), the threat alert,
-and the IAM user `academorix-files-scanner-prod-aws` without a key. You make the key and give it to `prod-aws`.
+Protection on it and on `production-aws`'s `care-files` bucket (once Encore has made it, step 12), the threat alert,
+and the IAM user `academorix-files-scanner-prod-aws` without a key. You make the key and give it to `production-aws`.
 (`AcademorixUploadScan-staging` exists too but protects nothing while there is no `staging-aws`; leave its user
 without a key.)
 
@@ -551,14 +551,14 @@ without a key.)
 ```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation describe-stacks --region me-central-1 \
   --stack-name AcademorixUploadScan-production --query 'Stacks[0].Outputs[].[OutputKey,OutputValue]' --output text
-pnpm academorix secrets sync-to-encore prod env=prod-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey
+pnpm academorix secrets sync-to-encore prod env=production-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey
 ```
 
 **What you should see**
 
 - `ScanStagingBucket academorix-scan-prod-aws`, `ScanUserName academorix-files-scanner-prod-aws`,
   `ProtectedEncoreBuckets none` (until step 12).
-- The sync names the two secrets it set for `prod-aws`, without values.
+- The sync names the two secrets it set for `production-aws`, without values.
 
 Rotate the key every 90 days (`infra-platform.md` §7).
 
@@ -569,7 +569,7 @@ Rotate the key every 90 days (`infra-platform.md` §7).
 - The sync says the app has no id, or Infisical is not reachable: run it from the root of your main checkout
   (it holds `.infisical.json`) after `infisical login`.
 - Later, `ProtectedEncoreBuckets` stays `none` or the parameter says `none-discovered` after step 12: discovery
-  found no bucket (it skips names starting with `academorix-` and needs `prod-aws` in the bucket's name or
+  found no bucket (it skips names starting with `academorix-` and needs `production-aws` in the bucket's name or
   tags). Pin the bucket name (`infra-platform.md` §6), as step 12 says.
 
 ## Step 6. Budgets
@@ -896,14 +896,14 @@ curl -sS -o /dev/null -w '%{http_code} status\n' https://status.academorix.com/
 - `302` on the ingest path: the Bypass application is missing or its paths don't match.
 - `200` on `support.` or `crm.` without a login: Access is not on that host. Fix it before anyone else visits.
 
-## Step 11. GitHub, the Encore client and `prod-aws` sizing
+## Step 11. GitHub, the Encore client and `production-aws` sizing
 
 Time: 20 minutes · Profile: none (GitHub, Infisical, Encore) · Region: —
 
-**How the code does it.** There is no GitHub Environment named `prod-aws`: that is the **Encore** environment.
+**How the code does it.** There is no GitHub Environment named `production-aws`: that is the **Encore** environment.
 `.github/workflows/backend.yml` rolls out production from the GitHub Environment `production` (Run workflow with
 `env` = `prod`, after `/approve`); the repository variable `PROD_ENCORE_ENV` chooses the Encore environment
-(`prod` on Encore Cloud while unset, `prod-aws` once set). Staging keeps rolling out from the GitHub Environment
+(`prod` on Encore Cloud while unset, `production-aws` once set). Staging keeps rolling out from the GitHub Environment
 `staging` to Encore Cloud `staging`; `STAGING_ENCORE_ENV` stays unset.
 
 | Where | Name | Kind | Value / note |
@@ -911,7 +911,7 @@ Time: 20 minutes · Profile: none (GitHub, Infisical, Encore) · Region: —
 | Environment `production` | `ENCORE_CLIENT_ID`, `ENCORE_CLIENT_SECRET` | secrets | from Infisical `/ci`, Production, by its GitHub sync only |
 | Environment `production` | deployment branches | rule | `main` only |
 | Repository | `PRODUCTION_APPROVERS` | variable | your GitHub login (step 3) |
-| Repository | `PROD_ENCORE_ENV` | variable | `prod-aws`, set in step 12 (this makes `prod-aws` the production target) |
+| Repository | `PROD_ENCORE_ENV` | variable | `production-aws`, set in step 12 (this makes `production-aws` the production target) |
 | Repository | `INFRA_OPS_PRODUCTION` | variable | `true` (step 8.1) |
 | Repository | `STAGING_ENCORE_ENV`, `OPS_APPS_STAGING`, `INFRA_PROFILE`, `INFRA_BEDROCK` | variables | leave unset |
 
@@ -928,10 +928,10 @@ Time: 20 minutes · Profile: none (GitHub, Infisical, Encore) · Region: —
    If someone added them in GitHub by hand earlier, delete those two there after the sync (GitHub →
    **Environments** → `production` → **Environment secrets** → the secret → **Remove**) and run **Sync now** again.
 3. Encore: <https://app.encore.dev> → app `academorix-xt52` → **Settings** → **OAuth Clients**: the client whose
-   id is in Infisical `/ci` must be allowed to deploy `prod-aws`. **Settings** → **Git**: automatic deploys stay
-   off for `prod-aws` (CI is the only path, `backend.yml` header).
-4. **Right-size `prod-aws`** (a production change outside the gate, rule 4): Encore → `academorix-xt52` →
-   **Environments** → `prod-aws` → **Infrastructure** → database: instance class `db.t4g.medium`, Multi-AZ off;
+   id is in Infisical `/ci` must be allowed to deploy `production-aws`. **Settings** → **Git**: automatic deploys stay
+   off for `production-aws` (CI is the only path, `backend.yml` header).
+4. **Right-size `production-aws`** (a production change outside the gate, rule 4): Encore → `academorix-xt52` →
+   **Environments** → `production-aws` → **Infrastructure** → database: instance class `db.t4g.medium`, Multi-AZ off;
    caches: node type `cache.t3.micro`, no replica. Save. Also note the compute (Fargate or EKS) and the
    database kind (RDS or Aurora), which were fixed when the environment was made.
 
@@ -947,9 +947,9 @@ gh variable list --repo academorix/academorix-legacy
   and dates only), their dates the time of the Infisical sync; `PRODUCTION_APPROVERS` and
   `INFRA_OPS_PRODUCTION` in the variables, and no `PROD_ENCORE_ENV` or `STAGING_ENCORE_ENV` yet.
 - Encore OAuth client: the client is listed under **OAuth Clients** with access to the app's environments
-  including `prod-aws`; the proof is step 12, where the rollout is accepted (a `rollout roll_…` line) instead
+  including `production-aws`; the proof is step 12, where the rollout is accepted (a `rollout roll_…` line) instead
   of an authorisation error.
-- Encore sizing: the `prod-aws` Infrastructure page shows `db.t4g.medium`, Multi-AZ off, and `cache.t3.micro`
+- Encore sizing: the `production-aws` Infrastructure page shows `db.t4g.medium`, Multi-AZ off, and `cache.t3.micro`
   with one node per cache cluster, all in `me-central-1`. If the page offers the change only after the first
   deploy, make it right after step 12 and check again.
 
@@ -962,9 +962,9 @@ it.
 
 Time: 1.5 hours · Profile: none, then `ks-admin` (the check) · Region: me-central-1
 
-Why: the same account, the same region and the same CloudFront verification as `prod-aws`. If anything in the
+Why: the same account, the same region and the same CloudFront verification as `production-aws`. If anything in the
 first Encore deploy into this account fails, it fails here, on an environment with no traffic, before
-production. Order (lead and owner, 18 Nov 2026): **`staging-aws` first; `prod-aws` (step 12) only once
+production. Order (lead and owner, 18 Nov 2026): **`staging-aws` first; `production-aws` (step 12) only once
 `staging-aws` is healthy.** Run it only after the AWS Support case from step 1 is resolved.
 
 **A. Recreate it (Encore dashboard, about 5 minutes):**
@@ -978,15 +978,15 @@ production. Order (lead and owner, 18 Nov 2026): **`staging-aws` first; `prod-aw
    zones, NAT gateway, load balancer, Fargate, RDS with Multi-AZ, 7-day backups, encryption at rest, deletion
    protection, ElastiCache Multi-AZ, SQS/SNS, S3, and CloudFront for public buckets
    ([AWS infrastructure](https://encore.dev/docs/platform/infrastructure/aws)). So every resource that could fail
-   on the first deploy, CloudFront included, is created here exactly as for `prod-aws`, at the step-11 sizes.
+   on the first deploy, CloudFront included, is created here exactly as for `production-aws`, at the step-11 sizes.
    What the type does change is the app, not the infrastructure:
    - secret values are kept per type;
    - `services/platform/service-kit/env-config.ts` gives a Production-type environment the production values;
    - the fake providers are allowed only in Development.
    A Production-type rehearsal would therefore read the production secrets and point a test environment at the
    live providers. So the rehearsal stays Development. It does not prove the production secrets or values;
-   step 12 checks those on `prod-aws`.
-3. Before any deploy, open its **Infrastructure** page and pick the small sizes, as for `prod-aws` (step 11).
+   step 12 checks those on `production-aws`.
+3. Before any deploy, open its **Infrastructure** page and pick the small sizes, as for `production-aws` (step 11).
 4. Do **not** set `STAGING_ENCORE_ENV`: that variable would move the staging frontends to it.
 
 **B. Deploy it (CI only; nothing for you to type):** tell the build lane "11b A done". The build lane starts
@@ -1020,19 +1020,19 @@ Expect one cluster named `academorix-xt52-staging-aws-…`.
   is green.
 
 **Afterwards:** `staging-aws` costs about US$262 a month while it runs, right-sized (table (b)). Once
-`prod-aws` is healthy, the owner decides whether it stays as the AWS staging or is deleted again.
+`production-aws` is healthy, the owner decides whether it stays as the AWS staging or is deleted again.
 
-## Step 12. First deploy of `prod-aws`, behind the production approval
+## Step 12. First deploy of `production-aws`, behind the production approval
 
 Time: 1.5 hours plus your `/approve` · Profile: none, then `ks-admin` (blocks C and D) · Region: me-central-1
 
-`prod-aws` (Production) already exists in Encore, in this account and region, but has never been deployed
+`production-aws` (Production) already exists in Encore, in this account and region, but has never been deployed
 (`cbc6fc6270:docs/history/HANDOVER.md` §5.1). The first deploy makes Encore create everything in cost table (b), including the
 CloudFront distribution for `brand-assets`: **the AWS Support case from step 1 must be resolved first.**
 
-**Warning:** `PROD_ENCORE_ENV=prod-aws` makes `prod-aws` the target of **every** production backend deploy from
+**Warning:** `PROD_ENCORE_ENV=production-aws` makes `production-aws` the target of **every** production backend deploy from
 now on. `api.academorix.com` keeps pointing at Encore Cloud `prod` until you move it, and no script copies
-production data (Gaps, G12). Every declared secret needs a value in `prod-aws` (Encore refuses to provision
+production data (Gaps, G12). Every declared secret needs a value in `production-aws` (Encore refuses to provision
 otherwise); an empty value in Infisical means "provider off" and is synced too.
 
 **A. Check and sync the secrets first** (nothing starts yet). `check-secrets.sh` always exits 0 and the sync does
@@ -1040,7 +1040,7 @@ not fail on a missing name, so read both outputs; the sync alone stops with an e
 
 ```bash
 pnpm academorix secrets check-secrets prod
-pnpm academorix secrets sync-to-encore prod env=prod-aws
+pnpm academorix secrets sync-to-encore prod env=production-aws
 ```
 
 Go on only when `check-secrets.sh` printed no `MISSING` and no `WRONG` line, and the sync's last lines read
@@ -1049,7 +1049,7 @@ Go on only when `check-secrets.sh` printed no `MISSING` and no `WRONG` line, and
 **B. Start** (only after A is clean)
 
 ```bash
-gh variable set PROD_ENCORE_ENV --repo academorix/academorix-legacy --body prod-aws
+gh variable set PROD_ENCORE_ENV --repo academorix/academorix-legacy --body production-aws
 gh workflow run backend.yml --repo academorix/academorix-legacy --ref main -f env=prod
 ```
 
@@ -1059,11 +1059,11 @@ When the issue "Approve production: backend `<sha>` backend → Encore prod" ope
 **C. After the run is green**
 
 ```bash
-curl -fsS https://prod-aws-academorix-xt52.encr.app/health
+curl -fsS https://production-aws-academorix-xt52.encr.app/health
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws s3api list-buckets --query "Buckets[?contains(Name,'care-files')].Name" --output text
 ```
 
-**D. Only when C's health check answered 200 and C listed a `prod-aws` `care-files` bucket**: remove step 4's
+**D. Only when C's health check answered 200 and C listed a `production-aws` `care-files` bucket**: remove step 4's
 `none` pin so discovery protects it, then deploy the infrastructure once more.
 
 ```bash
@@ -1077,14 +1077,14 @@ Approve that run's issue too.
 **What you should see**
 
 - Block A: `check-secrets.sh` prints `OK` or `EMPTY` per name, no `MISSING` and no `WRONG`. The sync lists the
-  names it set for `prod-aws`, without values, and ends `0 conflicts, 0 failed, 0 missing`.
+  names it set for `production-aws`, without values, and ends `0 conflicts, 0 failed, 0 missing`.
 - The `backend` run: the Encore test shards, `approve production`, then `deploy prod (Encore, skip_tests)`.
-  **Open that job and confirm the step "Roll out `<sha>` to Encore prod-aws" ran** and printed
-  `rollout roll_… → https://app.encore.dev/academorix-xt52/envs/prod-aws/deploys/…`, then build, infra and deploy
+  **Open that job and confirm the step "Roll out `<sha>` to Encore production-aws" ran** and printed
+  `rollout roll_… → https://app.encore.dev/academorix-xt52/envs/production-aws/deploys/…`, then build, infra and deploy
   states until `completed / success`. A green job that only printed
   `ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET not set …` deployed nothing (step 11).
 - Block C: `/health` answers 200, and the bucket list includes a `care-files` bucket whose name contains
-  `prod-aws`.
+  `production-aws`.
 - After D's approved run: `/academorix/infra/production/protected-upload-buckets` names that bucket.
 
 **If it fails**
@@ -1098,17 +1098,17 @@ Approve that run's issue too.
   CloudFront resources … contact AWS Support` (`CreateDistributionWithTags`, 403): the account is not yet
   verified for CloudFront (Gaps, G26). Open or update the support case from step 1 with that error text, wait
   for AWS's answer, then run block B's `gh workflow run` line again and approve.
-- The rollout ends with an infra error about a secret: a declared secret has no value in `prod-aws`. Sync it.
-- `PROD_ENCORE_ENV=…: production is prod-aws or production-gcp only`: a typo in the variable (production-gcp is the interim Doha environment, ACA-2101).
+- The rollout ends with an infra error about a secret: a declared secret has no value in `production-aws`. Sync it.
+- `PROD_ENCORE_ENV=…: production is production-aws or production-gcp only`: a typo in the variable (production-gcp is the interim Doha environment, ACA-2101).
 - `approve-production` fails: `/deny`, timeout or `PRODUCTION_APPROVERS` (step 3). Start the run again.
 - The rollout ends in another Encore infrastructure error (quota, instance class not offered in me-central-1):
   open the deploy link, copy the error and send it.
 - After D, `protected-upload-buckets` says `none-discovered`, or the run says no bucket was found: discovery
-  skips names starting with `academorix-` and needs `prod-aws` in the bucket's name or tags
+  skips names starting with `academorix-` and needs `production-aws` in the bucket's name or tags
   (`discover-encore-buckets.sh`). Pin the bucket name instead (`infra-platform.md` §6): put the name from block C
   into `/academorix/infra/production/encore-upload-buckets` and run D's workflow line again.
 - "several buckets match": pin the right one the same way.
-- To stop production deploys going to `prod-aws`: `gh variable delete PROD_ENCORE_ENV --repo
+- To stop production deploys going to `production-aws`: `gh variable delete PROD_ENCORE_ENV --repo
   academorix/academorix-legacy`; production goes back to Encore Cloud `prod`.
 
 ## Step 13. Final checks
@@ -1141,7 +1141,7 @@ gh issue list --repo academorix/academorix-legacy --label infra-drift --state op
 
 **What you should see:** every stack `CREATE_COMPLETE` or `UPDATE_COMPLETE`; the drift run's summary lists
 every deployed stack `IN_SYNC` and the three default-off stacks as "not deployed" (`AcademorixBedrockAccess`,
-`AcademorixOpsData-staging`, `AcademorixOpsApps-staging`); the protected-buckets parameter names `prod-aws`'s
+`AcademorixOpsData-staging`, `AcademorixOpsApps-staging`); the protected-buckets parameter names `production-aws`'s
 `care-files` bucket; no open `infra-drift` issue.
 
 Tick each line:
@@ -1157,12 +1157,12 @@ Tick each line:
 - [ ] Backups: AWS Backup vault `academorix-ops-production` shows a recovery point after the first night.
 - [ ] Secrets: every owner-filled entry returns `true` from `secrets-ready.sh`. No secret was typed in a
       terminal or a file, except the password at GlitchTip's hidden `createsuperuser` prompt (step 8.3).
-- [ ] Encore: `prod-aws` answers `/health` with 200 and its Infrastructure page shows the right sizes, in
+- [ ] Encore: `production-aws` answers `/health` with 200 and its Infrastructure page shows the right sizes, in
       me-central-1. Encore Cloud `staging` is unchanged.
 - [ ] Production: the last backend and infra production deploys each have an approved "Approve production"
       issue.
 - [ ] Cost: after a week, Billing → **Cost Explorer**, grouped by the tag `component`, roughly matches table
-      (a), and the `prod-aws` resources roughly match table (b), right-sized.
+      (a), and the `production-aws` resources roughly match table (b), right-sized.
 
 **If it fails:** a stack in `*_FAILED` or `ROLLBACK_*`: open the run that deployed it and send its error. A
 `DRIFTED` stack or an open `infra-drift` issue: someone changed a resource by hand; undo it in the console or
@@ -1181,7 +1181,7 @@ Run this once after step 13, to prove every link before the ops tools pause (ste
 - **The smoke suite** (`apps/e2e/src/__tests__/smoke`, `apps/academorix/docs/src/internal/standards/release-smoke-checklist.md`) runs from your Mac
   against **Encore Cloud staging**, with demo-world accounts (`apps/academorix/docs/src/internal/standards/demo-accounts.md`). No workflow runs it
   (Gaps, G16).
-- **Production (`prod-aws`): read-only checks only:** `/health` and `packages/academorix/cli/src/core/scripts/deploy/provider-smoke.script.mjs` (two
+- **Production (`production-aws`): read-only checks only:** `/health` and `packages/academorix/cli/src/core/scripts/deploy/provider-smoke.script.mjs` (two
   requests, no writes, no credentials). No demo data and no smoke tests touch production.
 - **Runway** (`packages/academorix/cli/src/core/scripts/runway`): report only, it deploys nothing. It is on the branch
   `backup/feat--deploy-units-2026-11-16`, not on `main` (Gaps, G15); run its lines once it has landed.
@@ -1203,8 +1203,8 @@ export SMOKE_COACH_PASSWORD="$SMOKE_USER_PASSWORD"
 pnpm --filter @academorix/e2e exec playwright install chromium
 pnpm --filter @academorix/e2e smoke:staging
 unset SMOKE_USER_PASSWORD SMOKE_COACH_PASSWORD
-curl -fsS https://prod-aws-academorix-xt52.encr.app/health
-API_URL=https://prod-aws-academorix-xt52.encr.app pnpm academorix deploy provider-smoke
+curl -fsS https://production-aws-academorix-xt52.encr.app/health
+API_URL=https://production-aws-academorix-xt52.encr.app pnpm academorix deploy provider-smoke
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudwatch set-alarm-state --region me-central-1 \
   --alarm-name academorix-security-RootUsage --state-value ALARM --state-reason "end-to-end check, not a real event"
 pnpm academorix runway check
@@ -1215,10 +1215,10 @@ pnpm academorix ci last-deployed-sha --workflow backend.yml --ref main --head "$
 
 Then, by hand:
 
-1. **Upload scan:** upload a file with the EICAR test string through an app that talks to `prod-aws`. Until
-   `api.academorix.com` points at `prod-aws` no app does (Gaps, G24); until then check AWS console →
+1. **Upload scan:** upload a file with the EICAR test string through an app that talks to `production-aws`. Until
+   `api.academorix.com` points at `production-aws` no app does (Gaps, G24); until then check AWS console →
    me-central-1 → **GuardDuty** → **Malware Protection for S3**: both protected buckets show status *Active*.
-   Once an app talks to `prod-aws`: the upload shows "Failed the virus scan" within about two minutes and the
+   Once an app talks to `production-aws`: the upload shows "Failed the virus scan" within about two minutes and the
    alert email arrives.
 2. **Status page:** `https://status.academorix.com` shows the checks green (the CRM and Errors checks prove only
    that Access is up, step 7; judge those two apps by item 3).
@@ -1237,7 +1237,7 @@ Then, by hand:
 - `seed-env.sh`: the run is queued, then finishes with its coverage lines and no error.
 - Playwright: every test `passed`, `0 failed`; the `@mutating` tests are skipped (they run only with
   `SMOKE_ALLOW_WRITES=1` on a dedicated smoke tenant).
-- `prod-aws`: `/health` answers 200 and `provider-smoke.mjs` exits 0.
+- `production-aws`: `/health` answers 200 and `provider-smoke.mjs` exits 0.
 - An email "ALARM: academorix-security-RootUsage" from the alerts topic within a few minutes, then "OK" once
   the alarm evaluates again (about 5 minutes; no root use, so it returns to OK on its own).
 - `runway check` exits 0. `runway explain` prints the Encore driver's commands for `production-aws` and ends
@@ -1257,7 +1257,7 @@ delete, no file to edit.
 - Playwright says a `SMOKE_*` variable is missing: one export line didn't run. It fails at sign-in: staging was
   not seeded, or `DemoAccountPassword` in Infisical `staging` differs from the one in Encore `staging` (run
   `sync-to-encore.sh staging env=staging DemoAccountPassword` and seed again).
-- `provider-smoke.mjs` fails for a provider: its secret is unset in `prod-aws`; step 12's sync.
+- `provider-smoke.mjs` fails for a provider: its secret is unset in `production-aws`; step 12's sync.
 - No alarm email: the SNS subscription was never confirmed (step 4).
 - The crash event doesn't arrive: the console still has the old DSN (redeploy the frontends after
   `glitchtip-errors.md` step 5), or the ingest Bypass application is missing (step 10).
@@ -1268,7 +1268,7 @@ delete, no file to edit.
 ## Step 15. Pause the ops tools until needed, and resume
 
 Only the ops tools pause: Chatwoot, Twenty, GlitchTip (with `cloudflared`) and their database. Core production
-(`prod-aws`), the security baseline, upload scan, status page and CI cache keep running. What the code allows:
+(`production-aws`), the security baseline, upload scan, status page and CI cache keep running. What the code allows:
 
 | Part | Pauses? | How |
 | --- | --- | --- |
@@ -1321,7 +1321,7 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds describe-db-insta
   a stopped database after 7 days; nothing in this account alerts you when it does).
 - The status page's Support check fails and emails once. The CRM and Errors checks stay green: they only reach
   Cloudflare Access (step 7). Expected while paused.
-- `prod-aws`, staging and every other stack are untouched.
+- `production-aws`, staging and every other stack are untouched.
 
 **If it fails**
 
@@ -1375,7 +1375,7 @@ curl -sS -o /dev/null -w '%{http_code} support\n' https://support.academorix.com
 Not now. When staging should move into the UAE account too:
 
 1. The Encore environment `staging-aws` exists again after step 11b (the rehearsal). Keep it right-sized like
-   `prod-aws` (cost: about US$262 a month, table (b)).
+   `production-aws` (cost: about US$262 a month, table (b)).
 2. Follow the cutover in `apps/academorix/docs/src/internal/runbooks/review-loop.md` §4.7 (DNS on `academorix.online`, the custom domain,
    provider redirects), sync its secrets (`sync-to-encore.sh staging env=staging-aws`), make the staging scan
    user's key (step 5 with `academorix-files-scanner-staging-aws`), then set `STAGING_ENCORE_ENV=staging-aws`.
@@ -1392,36 +1392,36 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   merge. Nothing in steps 2 to 10 works until it lands.
 - **G2. Resolved.** The repository's OIDC subject is already customised with the immutable ids the roles
   trust (step 3 checks it).
-- **G3. Production's target is a repository variable.** There is no GitHub Environment named `prod-aws`;
+- **G3. Production's target is a repository variable.** There is no GitHub Environment named `production-aws`;
   `backend.yml` uses the GitHub Environment `production` and `PROD_ENCORE_ENV`. GitHub's required reviewers
   are not available on this plan, so the gate is the `approve-production` issue, not an Environment reviewer.
-- **G4. No way to rehearse `prod-aws` without making it production.** `PROD_ENCORE_ENV=prod-aws` makes it the
+- **G4. No way to rehearse `production-aws` without making it production.** `PROD_ENCORE_ENV=production-aws` makes it the
   target of every production deploy; `packages/academorix/cli/src/core/scripts/deploy/deploy-backend.sh` accepts only `staging` or `prod` (Encore
   Cloud).
 - **G5. The repository does not document what Encore creates in AWS or how big it is.** Cost (b) rests on
   Encore's public documentation and assumptions. Encore's documented cache default, `cache.m6g.large`, has no
-  ElastiCache price in me-central-1. Whether `prod-aws` was created on Fargate or EKS, RDS or Aurora, and with
+  ElastiCache price in me-central-1. Whether `production-aws` was created on Fargate or EKS, RDS or Aurora, and with
   which sizes, is visible only in the Encore dashboard.
 - **G6. Budgets can't be changed without a code change.** `config.ts` reads `budget.<name>` from CDK context,
   but `scripts/ci-context.sh` never passes it, so the defaults (account US$1,500) always apply.
 - **G7. The GlitchTip admin command may not reach the database.** `infra-platform.md` §9 runs
   `./manage.py createsuperuser` through ECS Exec, but the task builds `DATABASE_URL` and `VALKEY_URL` in its
   start command only (`ops-apps-stack.ts`); an exec session does not have them.
-- **G8. Upload-bucket discovery blocks every run while `prod-aws` has no buckets.** `ci-context.sh` runs
+- **G8. Upload-bucket discovery blocks every run while `production-aws` has no buckets.** `ci-context.sh` runs
   discovery for both stages in every job (staging deploy, production deploy, PR diff, nightly drift), so the
   production failure stops all of them. `infra-platform.md` §6 describes it as a production-only failure and §1
   doesn't ask for the `none` pin before the first deploy; step 4 here sets it. Discovery also skips names
   starting with `academorix-` and needs the environment in the name or tags.
-- **G9. The status page doesn't watch `prod-aws`.** `infra/platform/config/gatus.yaml` checks the Encore Cloud
-  hosts (`api.academorix.com`, `staging.api.academorix.com`, the apps), not `prod-aws`'s own URL.
+- **G9. The status page doesn't watch `production-aws`.** `infra/platform/config/gatus.yaml` checks the Encore Cloud
+  hosts (`api.academorix.com`, `staging.api.academorix.com`, the apps), not `production-aws`'s own URL.
 - **G10. `apps/academorix/docs/src/internal/runbooks/ci.md` is out of date for infra.** "What is gated" says `infra-platform.yml` is on
   branch `feat/infra-platform` and gated "once adopted"; the workflow already calls `approve-production`.
 - **G11. Staging ops hosts don't match the Chatwoot pin.** With `OPS_APPS_STAGING=true` the staging Chatwoot is
   `support-staging.academorix.com` (`config.ts`), but `ops-integrations-uae.md` says the console, app and server
   accept only `https://support.academorix.com` or a `support` host under `academorix.online`.
 - **G12. No production data move.** Nothing in the code or runbooks copies data from Encore Cloud `prod` to
-  `prod-aws`, or moves `api.academorix.com`. Step 12 only deploys the code.
-- **G13. Secrets Manager count in `prod-aws` is unknown.** 86 declared secrets would be 86 entries (US$34 a
+  `production-aws`, or moves `api.academorix.com`. Step 12 only deploys the code.
+- **G13. Secrets Manager count in `production-aws` is unknown.** 86 declared secrets would be 86 entries (US$34 a
   month) if Encore keeps one entry per secret; Encore's docs don't say.
 - **G14. Two stacks are outside me-central-1 by design.** The status page is in eu-west-1 and the budgets in
   us-east-1. Neither holds personal data (tested in `infra/platform/src/__tests__`).
@@ -1432,7 +1432,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
 - **G16. The smoke suite runs only from a laptop, against Encore Cloud staging.** `e2e.yml` leaves out the
   `smoke*` projects, and `e2e.yml` / `api-e2e.yml` test a local `encore run` only. There is no stored home for
   the `SMOKE_*` values (step 14 maps the demo accounts onto them by hand). Production gets only `/health` and
-  `provider-smoke.mjs`; `smoke:prod` needs production accounts and hosts that point at `prod-aws`.
+  `provider-smoke.mjs`; `smoke:prod` needs production accounts and hosts that point at `production-aws`.
 - **G17. A budget alert can't be tested.** No test notification in AWS Budgets, and the amounts are fixed in
   code (G6).
 - **G18. The ops NAT gateway and Valkey cache can't be paused.** `config.ts` accepts `natGateways` of 1 or 2
@@ -1456,8 +1456,8 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   deployed by step 2 before step 4.
 - **G23. No script copies the CI cache tokens to Infisical.** `sync-secrets.sh` goes Infisical → AWS only; the
   generated turbo tokens go AWS → Infisical by hand through the clipboard (step 9).
-- **G24. No app talks to `prod-aws` yet.** The production console and apps call `api.academorix.com` (Encore
-  Cloud `prod`) until it moves (G12), so an end-to-end EICAR upload on `prod-aws` waits for that; step 14 checks
+- **G24. No app talks to `production-aws` yet.** The production console and apps call `api.academorix.com` (Encore
+  Cloud `prod`) until it moves (G12), so an end-to-end EICAR upload on `production-aws` waits for that; step 14 checks
   the GuardDuty plans' status instead.
 - **G25. Cloudflare's Free plan limits the sign-in rate limit.** One rule with a 10-second period; the 1-minute,
   10-minute-block rules of `infra-platform.md` §5 need a paid plan.
@@ -1476,4 +1476,4 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   staging frontends. #968 adds `env=staging-aws` to the workflow as a target on its own (the rollout API takes any
   environment name). There is no hand path: the owner's rule (18 Nov) is that every deploy runs through the
   runway and CI. Step 11b B uses it, so #968 has to land on the launch base before step 11b. This also answers
-  G4 for the infrastructure: the rehearsal on `staging-aws` proves the AWS build before `prod-aws`.
+  G4 for the infrastructure: the rehearsal on `staging-aws` proves the AWS build before `production-aws`.

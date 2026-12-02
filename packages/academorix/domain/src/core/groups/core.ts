@@ -71,4 +71,5 @@ export * from "../ui/app-icons";
 export * from "../ui/search";
 export * from "../onboarding/onboarding-scope";
 export * from "../comms/inbox-model";
+export * from "../site/product-local-stores";
 export { GUIDE_MANIFEST } from "../generated/guide-manifest";

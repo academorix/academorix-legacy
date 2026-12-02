@@ -10,7 +10,7 @@ import { afterAll, describe, expect, it } from "vitest";
  * The command itself, not only its functions: `scripts/check.mjs` exits 1 when a key of the English catalogue is
  * missing from (or empty in) the Arabic one, and 0 when the catalogues agree. The script finds its catalogues
  * and its repository root from its own location, so it runs here in a copy of the package: the script, the check
- * module, a small config and two tiny catalogues; the real node_modules are linked in.
+ * module, the catalogue-parts reader, a small config and two tiny catalogues (no parts); the real node_modules are linked in.
  */
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const tmp = mkdtempSync(join(tmpdir(), "i18n-check-"));
@@ -18,6 +18,11 @@ const fake = join(tmp, "a", "b", "pkg"); // the script's repository root is thre
 for (const dir of ["scripts", "src/core/check", "assets/lang"])
   mkdirSync(join(fake, dir), { recursive: true });
 copyFileSync(join(pkg, "scripts", "check.mjs"), join(fake, "scripts", "check.mjs"));
+copyFileSync(
+  join(pkg, "scripts", "catalogue-parts.mjs"),
+  join(fake, "scripts", "catalogue-parts.mjs"),
+);
+writeFileSync(join(fake, "assets", "lang", "parts.json"), JSON.stringify({ parts: {} }));
 copyFileSync(
   join(pkg, "src", "core", "check", "check.ts"),
   join(fake, "src", "core", "check", "check.ts"),

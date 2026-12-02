@@ -5,7 +5,7 @@ import {
   consentInForce,
   consentStanding,
 } from "@academorix/domain";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../../../platform/service-kit/auth-data";
@@ -18,6 +18,7 @@ import {
 import { answersFrom } from "../../../../academorix/marketing/src/modules/site/actions/site-images.action";
 import { reannouncePhotoConsents } from "../modules/safety/listeners/consent-reannounce";
 import { ADULT_DECIDES_CONSENT } from "../modules/read_model/services/core.service";
+import { athleteOwnLoginGate } from "../modules/safety/services/own-login-flag";
 import * as events from "../infra/topics";
 import { getOrm } from "../database/orm";
 import { careWorld, code, type CareWorld } from "./test-world";
@@ -1000,6 +1001,21 @@ describe("R6 (CTO ruling, FIG-88, 28 Nov): medical sharing is protective", () =>
 });
 
 describe("R6 (CTO ruling, FIG-88, 28 Nov): from 18 a guardian's paper or own decision is refused", () => {
+  /*
+   * R6 is the rule with `identity.athleteOwnLogin` off. The test cluster's config store holds that
+   * flag ON (the owner-all-on global override), and then ACA-2775 applies instead: a guardian
+   * neither reads nor decides an adult's consents (`consentCenter` answers
+   * `safety_adult_decides_consents`; adult-consent-owner.test.ts covers that). This block pins the
+   * flag off in its own process, as that file does, so it keeps proving the R6 branch.
+   */
+  const wasFlag = athleteOwnLoginGate.flag;
+  beforeAll(() => {
+    athleteOwnLoginGate.flag = async () => false;
+  });
+  afterAll(() => {
+    athleteOwnLoginGate.flag = wasFlag;
+  });
+
   const adultKid = async (first: string) => {
     const id = newPublicId("athlete");
     await safety.syncAthlete(

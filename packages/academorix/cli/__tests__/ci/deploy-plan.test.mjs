@@ -699,7 +699,7 @@ test("version 2: the -aws variants are named in a note, the planned environment 
         state: "legacy",
         approval: "approve-production",
       }),
-      "production-aws": env2("backend-prod-aws", {
+      "production-aws": env2("backend-production-aws", {
         account: "ks",
         region: "me-central-1",
         approval: "approve-production",
@@ -721,7 +721,7 @@ test("version 2: the -aws variants are named in a note, the planned environment 
   assert.equal(prod.deploy.environment, "production");
   assert.ok(
     prod.notes.includes(
-      "production-aws (backend-prod-aws) replaces production when PROD_ENCORE_ENV is prod-aws",
+      "production-aws (backend-production-aws) replaces production when PROD_ENCORE_ENV is production-aws",
     ),
   );
   // the variant itself can be asked for: ks is allowed there, so it is not refused

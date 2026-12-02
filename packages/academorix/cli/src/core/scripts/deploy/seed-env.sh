@@ -73,7 +73,7 @@ fi
 case "$env_name" in
   local|dev|preview|staging-aws|staging-gcp) ;;
   staging) echo "plain staging is not seeded any more (old environment, awaiting deletion): use staging-gcp or staging-aws." >&2; exit 1 ;;
-  prod|prod-aws|production|production-gcp) echo "production is never seeded or wiped." >&2; exit 1 ;;
+  prod|production-aws|production|production-gcp) echo "production is never seeded or wiped." >&2; exit 1 ;;
   *) usage ;;
 esac
 

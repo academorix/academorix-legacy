@@ -80,7 +80,7 @@ function rowStatesNative(mode: ColorMode): Record<string, string> {
 }
 
 /**
- * The glass of the floating tier on the web (ui.md 5e "Glass, on the floating tier only"): the recipe as
+ * The glass of the floating tier on the web (the UI standard 5e "Glass, on the floating tier only"): the recipe as
  * variables, read only by the `glass` utility (assets/css/roles.css). Light mixes the live ground and separator.
  */
 function glassWeb(mode: ColorMode): Record<string, string> {
@@ -145,7 +145,7 @@ function glassNative(mode: ColorMode): Record<string, string> {
  * put in place of `--muted`, `--danger` and `--link`, so `text-muted`, `text-danger`, `text-link` and
  * any component that reads them keep 4.5:1 whatever passes under the glass.
  */
-const GLASS_UTILITY = `/* The floating tier's glass (apps/academorix/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only"). */
+const GLASS_UTILITY = `/* The floating tier's glass (the UI standard 5e "Glass, on the floating tier only"). */
 @utility glass {
 ${GLASS_TEXT_TOKENS.map((k) => `  --${k}: var(--glass-${k});`).join("\n")}
   background-color: color-mix(in oklab, var(--glass-ground) var(--glass-mix), transparent);
@@ -175,7 +175,7 @@ ${GLASS_TEXT_TOKENS.map((k) => `  --${k}: var(--glass-${k});`).join("\n")}
  * The same name for Uniwind (mobile): React Native has no backdrop filter, so the utility is the
  * opaque ground with the glass edge, and the platform material (`GlassSurface`) draws the blur.
  */
-const GLASS_UTILITY_NATIVE = `/* The floating tier's glass (apps/academorix/docs/src/internal/standards/ui.md 5e): the opaque ground and edge; GlassSurface blurs. */
+const GLASS_UTILITY_NATIVE = `/* The floating tier's glass (the UI standard 5e): the opaque ground and edge; GlassSurface blurs. */
 @utility glass {
   background-color: var(--glass-ground);
   border-color: var(--glass-edge);
@@ -285,7 +285,7 @@ const FIELD_PARTS = [
 const PADDED_FIELD_PARTS = [".input", ".textarea", ".select__trigger", ".autocomplete__trigger"];
 
 /**
- * The two looks of a count on navigation and tabs (R1-22; ui.md, "A count for you is filled, an
+ * The two looks of a count on navigation and tabs (R1-22; the UI standard, "A count for you is filled, an
  * overdue count is an outline"; colour is never the only signal). Any element carrying
  * `data-count="for-you"` or `data-count="overdue"`: the Pro sidebar's `.sidebar__menu-chip`, a
  * HeroUI `Badge`, a tab's count. The caller keeps the accessible name (the digits alone are not one).
@@ -380,10 +380,10 @@ export function renderWebRolesFile(fonts: FontSet, stacks: ConsoleFontStacks): s
   return `${renderWebRolesCss(stacks)}\n${fontsCss(fonts)}\n${scriptStacksCss(stacks)}`;
 }
 
-/** One `:root:lang(<code>)` rule per other script of LANGUAGES-15.md (the brand's stacks). */
+/** One `:root:lang(<code>)` rule per other script of the fifteen-language list (the brand's stacks). */
 function scriptStacksCss(stacks: ConsoleFontStacks): string {
   const out: string[] = [
-    "/* The other scripts of LANGUAGES-15.md: their own faces, after the academy fonts. */",
+    "/* The other scripts of the fifteen-language list: their own faces, after the academy fonts. */",
   ];
   for (const [lang, s] of Object.entries(stacks.scripts))
     out.push(

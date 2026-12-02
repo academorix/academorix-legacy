@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# box-gate-verdict — the box gate's verdict for ONE commit, written for the relay to post as the commit status
+# `box-gate/green` (CI trim t5, owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on
+# our servers"; FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0).
+#
+#   box-gate-verdict <40-hex sha> success "<description>" [<label>]
+#   box-gate-verdict <40-hex sha> failure "<description>" [<label>]
+#
+# Every deploy and release job on GitHub needs that status on the exact SHA it ships (.github/workflows/box-gate.yml).
+# This tool holds NO GitHub credential and calls nothing: box 1's own GitHub login cannot post a commit status (404
+# on the repository, Lukas 1 Dec), so it appends one line to $STATE/box-gate-status.tsv and the relay that already
+# posts `box-green` from box-green-status.tsv posts each new line of this file with the context `box-gate/green`.
+# Same four columns as box-green-status.tsv: <sha> TAB <success|failure> TAB <description> TAB <label>.
+#
+# `success` is refused unless BOTH halves of the box gate are green for that exact SHA:
+#   1. the suite (box-green): the newest line for the SHA in $STATE/box-green-status.tsv says success, or, with no
+#      line there, $STATE/box-green.log has "<sha> DONE" (the rule academorix-deploy's gate 5 uses). A newest
+#      failure in the tsv refuses, whatever the log says;
+#   2. the checks: box-gate-checks.sh's record $STATE/box-gate/checks/<sha>.log ends with "RESULT pass".
+# `failure` is always written (a red gate is news the relay must post).
+# BOX_STATE (default /work/state) and BOX_HUB (default /work/git/academorix.git) are for tests only.
+set -euo pipefail
+umask 022
+STATE=${BOX_STATE:-/work/state}
+HUB=${BOX_HUB:-/work/git/academorix.git}
+OUT=$STATE/box-gate-status.tsv
+SHA=${1:-}; VERDICT=${2:-}; DESC=${3:-}; LABEL=${4:-box-gate}
+die() { echo "box-gate-verdict: REFUSED: $*" >&2; exit 1; }
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "need the full 40-hex SHA (got '${SHA}')"
+case "$VERDICT" in success | failure) ;; *) die "the verdict is success or failure (got '${VERDICT}')" ;; esac
+[[ "$LABEL" =~ ^[A-Za-z0-9._/-]{1,60}$ ]] || die "a label is 1-60 of A-Z a-z 0-9 . _ / - (got '${LABEL}')"
+git --git-dir="$HUB" cat-file -e "$SHA^{commit}" 2>/dev/null || die "$SHA is not a commit in the hub ($HUB)"
+# GitHub keeps 140 characters of a status description; one line, no tab (the tsv's separator).
+DESC=$(printf '%s' "${DESC:-box gate $VERDICT}" | tr '\t\r\n' '   ' | cut -c1-140)
+
+if [ "$VERDICT" = success ]; then
+  suite=""
+  if [ -r "$STATE/box-green-status.tsv" ]; then
+    suite=$(awk -F'\t' -v s="$SHA" '$1 == s { v = $2 } END { print v }' "$STATE/box-green-status.tsv")
+  fi
+  case "$suite" in
+    success) ;;
+    "") grep -q " $SHA DONE" "$STATE/box-green.log" 2>/dev/null \
+          || die "no box-green pass for $SHA (no success in box-green-status.tsv, no '$SHA DONE' in box-green.log)" ;;
+    *) die "box-green's newest verdict for $SHA is '$suite', not success" ;;
+  esac
+  checks="$STATE/box-gate/checks/$SHA.log"
+  [ -r "$checks" ] || die "no box gate checks record for $SHA ($checks): run box-gate-checks.sh on it first"
+  [ "$(tail -n 1 "$checks")" = "RESULT pass" ] || die "the box gate checks for $SHA did not pass ($(tail -n 1 "$checks"))"
+fi
+
+exec 9>>"$OUT.lock"
+flock -w 60 9 || die "another verdict is being written ($OUT.lock)"
+printf '%s\t%s\t%s\t%s\n' "$SHA" "$VERDICT" "$DESC" "$LABEL" >> "$OUT"
+echo "box-gate-verdict: $SHA $VERDICT ($LABEL) written to $OUT; the relay posts it as box-gate/green"

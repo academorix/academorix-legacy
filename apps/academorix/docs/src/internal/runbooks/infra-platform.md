@@ -283,14 +283,14 @@ AWS console → me-central-1 → **Systems Manager** → **Parameter Store** →
 ## 6. Encore upload buckets (automatic)
 
 Every diff and deploy finds Encore's upload buckets itself (`scripts/discover-encore-buckets.sh`): in
-me-central-1, a bucket whose name contains `care-files` and whose name or tags say `staging-aws` / `prod-aws`.
+me-central-1, a bucket whose name contains `care-files` and whose name or tags say `staging-aws` / `production-aws`.
 GuardDuty Malware Protection (tagging on) is switched on for it; threats email you through the alerts topic.
 
 - *"no Encore … bucket for 'care-files' yet"* on **staging**: a warning; protected once Encore provisions it.
 - The same on **production fails the run**: production never deploys with an unscanned upload bucket. Pin the
   names: AWS console → me-central-1 → **Systems Manager** → **Parameter Store** → **Create parameter** → name
   `/academorix/infra/production/encore-upload-buckets` → *String* → the bucket name (several: comma-separated)
-  → **Create**. While Encore's `prod-aws` doesn't exist yet, set the value to `none`; delete the parameter once
+  → **Create**. While Encore's `production-aws` doesn't exist yet, set the value to `none`; delete the parameter once
   it does, so discovery takes over.
 - *"several buckets match"* (fails): pin the right one the same way.
 - What is protected right now: Parameter Store → `/academorix/infra/<stage>/protected-upload-buckets`.
@@ -307,7 +307,7 @@ keys).
 3. `pnpm academorix secrets sync-to-encore staging env=staging-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey`
 4. Check: in the staging console upload a file containing the EICAR test string → within about two minutes it
    shows "Failed the virus scan" and you get the alert email.
-5. Production: the same with `academorix-files-scanner-prod-aws`, Infisical `prod`, `env=prod-aws`.
+5. Production: the same with `academorix-files-scanner-prod-aws`, Infisical `prod`, `env=production-aws`.
 6. Rotate every 90 days (IAM shows key age): create the second key, sync, check, delete the old key.
 
 ## 8. Bedrock long-term API key
@@ -401,6 +401,35 @@ token it carries. The `ci/affected-tests` branch wires these into `ci.yml`. Arti
 - **Restore the ops database:** RDS → `academorix-ops-production` → **Actions** → **Restore to point in time**
   (any second in the last 14 days) or AWS Backup → vault `academorix-ops-production` (daily for 35 days,
   monthly for a year) → restore to a new instance, then point the app at it in a PR.
+
+## 12. Backend logs to Better Stack (ACA-2954, off until you set it)
+
+Encore's logs live on Encore's platform; this section copies a stage's error and warn lines into a Better
+Stack logs source so log alerts (`logAlerts` in `infra/platform/config/betterstack.json`) can fire. It is
+**off**: the stack `AcademorixLogForwarding-<stage>` exists only when all three values below are set.
+
+```text
+CloudWatch log groups of the Encore environment
+  -> subscription filter (levels only, JSON lines, default error + warn)
+  -> Amazon Data Firehose (HTTP endpoint = the Better Stack source, gzip)
+  -> Better Stack logs source      (a batch it refuses: private bucket, 14 days)
+```
+
+| What | Where | Notes |
+| --- | --- | --- |
+| Better Stack source token | a Secrets Manager entry you create, name under `academorix/` (the deploy role reads only that prefix) | the stack reads it as a `{{resolve:secretsmanager:…}}` reference: never in a template, log or output. The name is config; **a new name needs the CTO's yes before it is created** |
+| Source endpoint | SSM `/academorix/infra/<stage>/logs-betterstack/endpoint` | `https://<ingesting host>/aws-firehose` (public, no token in it) |
+| Log groups | SSM `/academorix/infra/<stage>/logs-betterstack/groups` | comma separated; the groups Encore's AWS environment writes (ADR 0088 Q3: confirm them first, `aws logs describe-log-groups` read-only) |
+| Token secret name | SSM `/academorix/infra/<stage>/logs-betterstack/secret` | the name, never the value |
+| Levels (optional) | SSM `/academorix/infra/<stage>/logs-betterstack/levels` | default `error,warn`; `info` only after a privacy check |
+
+`scripts/ci-context.sh` turns those SSM values into `-c logs.betterStack.<stage>.…`. Before the first real
+deploy: (1) the sub-processor list and the DPA name Better Stack for backend logs (today it is listed for the
+status page only, and it sits outside the UAE); (2) the services' warn and error lines carry ids and counts
+only (AGENTS.md "PII"): sample a day of them; (3) the stack's name is added to the deploy lists in
+`infra-platform.yml` (staging and production jobs), which is a gate-file change for the CI trim to make.
+Cost: component tag `log-forwarding`, budget US$20 a month (`config.ts`); Firehose bills per GB ingested and
+the level filter keeps the volume small. Turn it off by deleting the SSM `groups` value and destroying the stack.
 
 ## Troubleshooting
 

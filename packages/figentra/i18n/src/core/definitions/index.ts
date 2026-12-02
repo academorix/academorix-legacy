@@ -3,6 +3,7 @@ import ar from "../../../assets/lang/ar.json";
 import bn from "../../../assets/lang/bn.json";
 import de from "../../../assets/lang/de.json";
 import en from "../../../assets/lang/en.json";
+import type enVenue from "../../../assets/lang/en/venue.json";
 import es from "../../../assets/lang/es.json";
 import fa from "../../../assets/lang/fa.json";
 import fil from "../../../assets/lang/fil.json";
@@ -38,5 +39,8 @@ export const ACADEMORIX_CATALOGS: {
   readonly tr: typeof tr;
 } = { en, ar, hi, ur, bn, ml, fil, fa, ru, "zh-Hans": zhHans, fr, es, "pt-BR": ptBR, de, tr };
 
-/** Every message key — `t()` in the apps is checked against it. */
-export type AcademorixMessageKey = MessageKey<typeof en>;
+/**
+ * Every message key — `t()` in the apps is checked against it. The keys of a catalogue part (locales/<lang>/<part>.json,
+ * locales/parts.json) are keys like any other: the part is where they are stored, so English's parts join the main file here.
+ */
+export type AcademorixMessageKey = MessageKey<typeof en & typeof enVenue>;

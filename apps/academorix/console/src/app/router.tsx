@@ -5,7 +5,7 @@
  * Runtime: console (React Router, browser and desktop).
  * Governing contract: apps/academorix/docs/src/internal/standards/ui.md; console-conventions.md; ACA-2881 adds /me/safeguarding-lead.
  */
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import type { ConsoleMessageKey } from "@/components/i18n/message-key";
 import { useFlag } from "@academorix/api/react";
 import { appsStoreOpen } from "@academorix/domain";
 import {
@@ -415,6 +415,7 @@ const CustomHost = named(authStatus, "CustomHostPage");
 const AuthReturn = named(authStatus, "AuthReturnPage");
 const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
+const AccountPage = named(() => import("@/routes/account"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
 const AiApprove = named(() => import("@/routes/ai-approve"), "default");
@@ -785,13 +786,13 @@ const MarketingSettings = named(
 
 const RecordRedirect = named(() => import("@/routes/record-redirect"), "RecordRedirect");
 
-const page = (title: AcademorixMessageKey, el: ReactNode, shape?: "list" | "kpi" | "form") => (
+const page = (title: ConsoleMessageKey, el: ReactNode, shape?: "list" | "kpi" | "form") => (
   <RoutePage shape={shape} title={title}>
     {el}
   </RoutePage>
 );
 /** A page outside the shell (auth, onboarding): loads behind a spinner, not a table skeleton. */
-const fullPage = (title: AcademorixMessageKey | undefined, el: ReactNode) => (
+const fullPage = (title: ConsoleMessageKey | undefined, el: ReactNode) => (
   <RoutePage fullScreen title={title}>
     {el}
   </RoutePage>
@@ -980,6 +981,9 @@ export const routes: RouteObject[] = [
       // After the platform's own sign-in: "Choose where to go" for a person with places of more
       // than one kind (board AuthRealmStates E); everyone else goes straight on to the console.
       { path: "realms", element: fullPage("auth.realm.choose.docTitle", <ChooseRealm />) },
+      // The person's own account on the sign-in host, outside any academy (ACA-2852): linked sign-ins
+      // and account deletion. Signed out goes to sign-in and back; the server decides every change.
+      { path: "account", element: fullPage("auth.account.docTitle", <AccountPage />) },
       // The desktop app signing in through this browser (public; Continue needs the session).
       {
         path: "desktop/authorize",

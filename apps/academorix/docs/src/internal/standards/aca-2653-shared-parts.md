@@ -238,4 +238,24 @@ The two guards of ADR 0079 decision 6 are in place, one row per product in `cons
 
 Not in R3, each reported with the wave: the "Open Venue →" words and arrow on the entry in every console surface (the nav item
 still reads "Venue"; the stub makes the link a full-document load), the single `isProductPath` check over the notification inbox,
-⌘K and help links, the measured console and Venue totals (the HeroUI Pro build is not licensed on the build box), and R4's deploy wiring.
+⌘K and help links, and the measured console and Venue totals (the HeroUI Pro build is not licensed on the build box). R4's deploy wiring is section 10.
+
+## 10. R4 status (2 Dec 2026): Venue deploys as its own Worker behind the console
+
+Deploy wiring for staging, staging-aws, dev and production (production behind the existing GitHub Environment approval).
+No `.github` file is edited: the gate-file change is `R4-gate-files.patch`, written for the owner's digest.
+
+| Part | Where | What |
+| --- | --- | --- |
+| Venue's Worker | `apps/academorix/venue/src/worker/index.ts`, `src/functions/worker-route.function.ts` | Serves `dist/venue/` (Vite `base` `/venue/`, `outDir` `dist/venue`): a file as asked (hashed `assets/` for a year, the rest `no-cache`), the page shell `/venue/index.html` for any address with no file extension, 404 for a missing file (a stale chunk never answers with HTML), 405 for anything but GET and HEAD, 404 outside `/venue`. No cookie, header or query is read; no variable, secret or log. |
+| Venue's config | `apps/academorix/venue/wrangler.jsonc` | `academorix-venue` (production), `-staging`, `-staging-aws`, `-dev`; `workers_dev` off, no route, `html_handling: none`, `not_found_handling: none`, `run_worker_first`. |
+| The forward | `apps/academorix/console/src/worker/index.ts`, `src/functions/product-apps.function.ts` (`binding` per row) | After the retired and reserved host steps, the slug and host redirects and `customHostRoute`, and before the console's own page: `productAppOf(pathname)` matches `/venue` and `/venue/…` exactly; the answer is wrapped by `secured()`; a `101` passes untouched; no binding means the console answers as before. The edge Worker hands every console host to the console, so `/venue` reaches Venue through it as well and the edge table has no row. |
+| The binding | `apps/academorix/console/wrangler.jsonc` `services` | `VENUE` in the top level and in `staging`, `staging-aws` and `dev`, each to its own Venue Worker. **None in `preview`**: the dev Venue Worker exists only once the dev deploy has run (`DEV_ENCORE_ENV` set), and a binding to a missing Worker fails the whole preview deploy, so a preview answers `/venue` with the console's stub (a change to ADR 0079's "a preview binds the dev Worker's live version"). |
+| The deploy | `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` | Target `venue` (not in previews); `all` runs it first, before the console, in staging, staging-aws, dev and prod. A failed Venue step stops that step only, as every step. The box wrapper's `all` carries it with no change. |
+| The unit | `apps/academorix/venue/runway.yaml` | Deploy by the script's `venue` target; no host and no `edge` block. |
+
+Tests: `apps/academorix/venue/src/worker/__tests__/worker.test.ts`, `apps/academorix/console/scripts/__tests__/product-forward.test.mjs`,
+`packages/academorix/cli/__tests__/deploy/deploy-frontends.test.mjs` and `.../box/academorix-deploy-frontends.test.mjs`.
+
+First deploy after R4 lands: `all` (CI after the patch, or the box wrapper) creates the Venue Worker and then binds it;
+`deploy-frontends.sh <env> console` alone before that fails at Cloudflare.

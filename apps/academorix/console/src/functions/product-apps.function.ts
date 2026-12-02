@@ -13,9 +13,16 @@ export interface ProductApp {
   readonly id: "venue";
   /** One lowercase path segment, matched exactly: `/venue` and `/venue/…`, never `/venues` or `/venue-bench`. */
   readonly prefix: string;
+  /**
+   * The Worker's service binding on the console Worker (`wrangler.jsonc` `services`, `Env` of `src/worker/index.ts`):
+   * the Worker forwards the prefix to it (ADR 0079 decision 2). Upper snake case, one per app.
+   */
+  readonly binding: "VENUE";
 }
 
-export const PRODUCT_APPS: readonly ProductApp[] = [{ id: "venue", prefix: "/venue" }];
+export const PRODUCT_APPS: readonly ProductApp[] = [
+  { id: "venue", prefix: "/venue", binding: "VENUE" },
+];
 
 /** The query keys a sign-in `next` into a product app may carry (ADR 0079 amendment, point 3). */
 export const PRODUCT_NEXT_QUERY_KEYS = ["tab", "page", "section", "view"] as const;

@@ -44,7 +44,9 @@ engine of ADR 0058.
 | `src/app/` | `providers.tsx` (query client, API, language), `root.tsx` (the gates, the shell), `router.tsx` (basename `/venue`) |
 | `src/components/` | `config/` (Bootstrap Config gate), `i18n/` (language, the `venue` part), `security/` (lock screen), `session/`, `shell/` (rail, top bar, frame, access), `tenancy/`; the views: `live/`, `wall/`, `editor/`, `bench/`, `plan/` (see its README) |
 | `src/constants/` | the prefix, the console's places on the rail |
-| `src/functions/` | `backend` (API client, identity, realtime), `config`, `session-view`, `product-path`, `session-lock`; tests in `__tests__/` |
+| `src/functions/` | `backend` (API client, identity, realtime), `config`, `session-view`, `product-path`, `session-lock`, `worker-route` (what the Worker serves); tests in `__tests__/` |
+| `src/worker/` | the app's own Worker `academorix-venue` (ADR 0079 decision 2): serves the build under `/venue/` from its assets; no route, no host, no variable, no secret, no log; the console Worker forwards `/venue` to it by service binding `VENUE` |
+| `wrangler.jsonc`, `runway.yaml` | the Worker per environment (production, staging, staging-aws, dev), and the unit's deploy description; deployed by `deploy-frontends.sh <env> venue` (`all` runs it before the console), never by hand |
 | `src/screens/` | `live` (`/venue`), `wall`, `editor` (`/venue/:venueId/edit`), `bench`, `not-found` |
 | `src/hooks/` | `use-open-path` |
 

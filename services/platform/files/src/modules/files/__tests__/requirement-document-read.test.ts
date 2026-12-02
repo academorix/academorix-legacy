@@ -216,11 +216,18 @@ describe.each(Object.entries(OWNERS))("requirement_document read rule: %s", (_la
 
 describe("requirement_document: Ops read only through the owner service's audited signed link", () => {
   let A: Academy;
+  /**
+   * The tenancy path gets its own academy: tenancy's `submitRequirement` now goes through
+   * verification's register (`registerSubmit`), so the first test's trade licence already puts A
+   * "in review" and a second submit on A is refused.
+   */
+  let T: Academy;
   let reviewer: AuthData;
   let audits: MockInstance<(typeof auditRecorded)["publish"]>;
 
   beforeAll(async () => {
     A = await academy("rqdo");
+    T = await academy("rqdt");
     reviewer = await operatorWith(["verification_review"]);
   });
 
@@ -229,7 +236,12 @@ describe("requirement_document: Ops read only through the owner service's audite
   const recorded = (action: string, actor: string) =>
     audits.mock.calls
       .map(([m]) => m)
-      .filter((m) => m.action === action && m.actor.userId === actor && m.tenantId === A.tenantId);
+      .filter(
+        (m) =>
+          m.action === action &&
+          m.actor.userId === actor &&
+          (m.tenantId === A.tenantId || m.tenantId === T.tenantId),
+      );
 
   it("verification (ACA-2444): the 5-minute link is signed, audited as record.viewed and in the operator trail", async () => {
     const fileId = await cleanUpload(A);
@@ -262,20 +274,20 @@ describe("requirement_document: Ops read only through the owner service's audite
   });
 
   it("tenancy (ACA-2165): the Ops item view signs the documents and audits the read", async () => {
-    const fileId = await cleanUpload(A);
+    const fileId = await cleanUpload(T);
     await tenancy.submitRequirement(
       { idempotencyKey: idem(), key: "trade_licence", fileIds: [fileId] },
-      { authData: A.owner },
+      { authData: T.owner },
     );
     expect(await code(files.downloadUrl({ fileId }, { authData: reviewer }))).toBe("not_found");
     let itemId: string | undefined;
     let cursor: string | undefined;
     do {
       const q = await tenancy.opsRequirementsQueue(
-        { key: "trade_licence", search: A.name, limit: 100, ...(cursor ? { cursor } : {}) },
+        { key: "trade_licence", search: T.name, limit: 100, ...(cursor ? { cursor } : {}) },
         { authData: reviewer },
       );
-      itemId = q.items.find((i) => i.tenantId === A.tenantId)?.itemId;
+      itemId = q.items.find((i) => i.tenantId === T.tenantId)?.itemId;
       cursor = q.nextCursor ?? undefined;
     } while (!itemId && cursor);
     expect(itemId).toBeTruthy();
@@ -290,7 +302,7 @@ describe("requirement_document: Ops read only through the owner service's audite
     });
     expect(JSON.stringify(viewed[0])).not.toContain(doc!.url!);
     // Anyone who is not an operator (here the academy's owner) gets not_found from the same view.
-    expect(await code(tenancy.opsRequirement({ itemId: itemId! }, { authData: A.owner }))).toBe(
+    expect(await code(tenancy.opsRequirement({ itemId: itemId! }, { authData: T.owner }))).toBe(
       "not_found",
     );
   });

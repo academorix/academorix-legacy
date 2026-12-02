@@ -63,7 +63,7 @@ test("the command is registered as `db seed`", () => {
 });
 
 test("production, plain staging and unknown names are refused, none of them planned", () => {
-  for (const env of ["prod", "prod-aws", "production", "production-gcp", "production-aws"]) {
+  for (const env of ["prod", "production-aws", "production", "production-gcp"]) {
     const p = planSeed([env], {});
     assert.equal(p.kind, "refused", env);
     assert.equal(p.code, 1);

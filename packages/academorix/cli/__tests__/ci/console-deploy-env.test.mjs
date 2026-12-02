@@ -199,13 +199,19 @@ test("the gates export the list, the deploy and the desktop release pass as depl
   const verify =
     /name: Lint, typecheck, build[\s\S]*?pnpm turbo run lint typecheck build/.exec(ci)?.[0] ?? "";
   assert.ok(verify.includes(evalLine), "ci.yml verify exports the list before the build");
-  const hosted =
-    /name: Build the console and check the mobile app[\s\S]*?pnpm turbo run build --filter=@academorix\/console/.exec(
-      ci,
-    )?.[0] ?? "";
+  // CI trim t5 (FIG-88): ci.yml's hosted-production-path job is gone (no test on a GitHub-hosted runner); the box gate
+  // checks build the console with the same list (box-gate-checks.sh, step verify).
+  assert.doesNotMatch(
+    ci,
+    /\n  hosted-production-path:/,
+    "ci.yml has no hosted-production-path job",
+  );
+  const box = read("packages/academorix/cli/src/core/scripts/box/box-gate-checks.sh");
   assert.ok(
-    hosted.includes(evalLine),
-    "ci.yml hosted-production-path exports the list before the build",
+    box.includes(
+      'eval "$(node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --sh)" && pnpm',
+    ),
+    "the box gate checks export the list before the build",
   );
   const githubEnv =
     "node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --github-env";

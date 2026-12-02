@@ -183,7 +183,7 @@ function wordsProblems(field, value) {
 
 /**
  * Every problem of the catalogue, as `<id>: <problem>`. An entry needs: an id that starts with its
- * app (`console-…`, `app-…`); a path some route serves; a demo account (`as`) whose surface is that
+ * app (`console-…`, `app-…`; a console shot of the apps store is `store-…`); a path some route serves; a demo account (`as`) whose surface is that
  * app; a size within the app's limits; an English caption and alt text. `focus` (console only) is a
  * guide anchor the console places, and the capture is cropped to it; `wait` (app only) is a testID
  * the flow waits for; `crop` keeps a band of the screen, `{ "y", "height" }` inside the shot;
@@ -205,7 +205,9 @@ export function validateCatalogue(catalogue, inputs) {
       continue;
     }
     const prefix = app === "console" ? "console-" : "app-";
-    if (!new RegExp(`^${prefix}[a-z0-9]+(?:-[a-z0-9]+)*$`).test(id))
+    // The apps store's screens (landing apps-store catalogue) are console captures named `store-…`.
+    const prefixes = app === "console" ? [prefix, "store-"] : [prefix];
+    if (!prefixes.some((p) => new RegExp(`^${p}[a-z0-9]+(?:-[a-z0-9]+)*$`).test(id)))
       add(`the id must be lowercase words joined by "-", starting with "${prefix}"`);
 
     if (typeof spec.path !== "string" || !spec.path.startsWith("/")) add("path must start with /");

@@ -73,7 +73,7 @@ describe("the AI consent text in the apps", () => {
         "utf8",
       ),
     );
-    expect(config.legalTexts.targets).toContain("locales/ru.json");
+    expect(config.legalTexts.targets).toContain("assets/lang/ru.json");
     for (const key of [
       "mobile.safety.consentKind.ai.description",
       "mobile.safety.consentKind.ai.descriptionSelf",

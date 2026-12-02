@@ -125,7 +125,7 @@ describe("account mail stays on the root (ACA-2163)", () => {
       .filter(
         ({ rel, src }) =>
           !rel.endsWith(
-            `platform${sep}notifications${sep}src${sep}modules${sep}notifications${sep}actions${sep}transactional.ts`,
+            `platform${sep}notifications${sep}src${sep}modules${sep}notifications${sep}actions${sep}transactional.action.ts`,
           ) &&
           !ACADEMY_CALLERS.has(rel) &&
           /\bsender\s*:\s*["']academy["']/.test(src),

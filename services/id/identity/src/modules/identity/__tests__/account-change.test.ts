@@ -216,7 +216,7 @@ describe("the account-change email", () => {
 
   it("an operator's review and recovery links are Ops'", async () => {
     const a = await account("acct-mail-op");
-    await support.devAddOperator({ userId: a.userId, capabilities: [] });
+    await support.devAddOperator({ userId: a.userId });
     await recordAccountChange(inputFor("password.changed", a));
     const ops = envConfig().opsUrl;
     expect(sent[0]?.html).toContain(ops ? new URL("/", ops).toString() : "/me/security");

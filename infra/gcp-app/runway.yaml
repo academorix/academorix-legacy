@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the Google Cloud Terraform roots of infra-gcp.yml, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the Google Cloud Terraform roots of infra-gcp.yml, as it is TODAY (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: Terraform on Google Cloud (ACA-2103): infra/gcp-app (the upload scanner in the app projects academorix-staging and
 #          academorix-prod), infra/figentra-ops (Figentra Errors, Desk and CRM in their own project figentra-ops, production
 #          only; ACA-2121, ACA-2119, ACA-2122) and their shared modules.

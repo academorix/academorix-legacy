@@ -80,14 +80,14 @@ describe("provider selection is configuration", () => {
   it("the AWS environments are switched alone, by Encore environment name", () => {
     for (const [n, env] of [
       ["staging", "staging-aws"],
-      ["production", "prod-aws"],
+      ["production", "production-aws"],
     ] as const) {
       const c = configFor(n, "https://x.test", env).email;
       expect(c.provider).toBe("resend");
       expect(c.ses).toMatchObject({ accountId: "", configurationSet: "", topic: "" });
     }
     expect(emailEnvKey("staging", "staging-aws")).toBe("stagingAws");
-    expect(emailEnvKey("production", "prod-aws")).toBe("prodAws");
+    expect(emailEnvKey("production", "production-aws")).toBe("prodAws");
     expect(emailEnvKey("staging", "staging")).toBe("staging");
     expect(emailEnvKey("staging", "dev")).toBe("staging");
     expect(emailEnvKey("staging", "pr12")).toBe("staging");

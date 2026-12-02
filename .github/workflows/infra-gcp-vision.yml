@@ -45,17 +45,12 @@
 # only on images-pr (its branch). Hosted runners only; actions pinned to SHAs.
 name: infra-gcp-vision
 
+# DISABLED (CI trim, owner 1 Dec, FIG-88): every environment moves from Google Cloud to AWS (KS, me-central-1),
+# ADR 0088 (apps/academorix/docs/src/internal/adr/0088-move-from-gcp-to-aws-ks-me-central-1.md), and the owner's
+# ruling is no staging-gcp / production-gcp roll. The pull_request and push triggers are removed; the file stays
+# (the move's export and teardown read it). Only a deliberate run by hand is left, and an apply or image push by
+# hand is a GCP change: the owner's call alone. The jobs below are unchanged and never start on their own.
 on:
-  pull_request:
-    branches: [main, "integrate/**"]
-    paths:
-      - infra/gcp-vision/**
-      - .github/workflows/infra-gcp-vision.yml
-  push:
-    branches: [main]
-    paths:
-      - infra/gcp-vision/**
-      - .github/workflows/infra-gcp-vision.yml
   workflow_dispatch:
     inputs:
       images:
@@ -80,6 +75,9 @@ env:
 jobs:
   test:
     name: test (gcp-vision; no cloud)
+    # CI trim t5 (FIG-88): no test on a GitHub-hosted runner, and GCP is retired (ADR 0088): `false &&` keeps this job,
+    # and every apply that needs it, from running.
+    if: false && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -396,7 +394,10 @@ jobs:
   # file on refs/heads/main in an Environment; from any other ref the token exchange is refused.
   images-staging:
     name: images staging (gcp-vision; build, push, read back the digests)
+    # CI trim t5 (FIG-88): GCP is retired (ADR 0088) and every deploy needs the box gate; `false &&` keeps this image
+    # push, and images-pr after it, from running.
     if: >-
+      false &&
       github.event_name == 'workflow_dispatch' &&
       inputs.images &&
       github.ref == 'refs/heads/main'

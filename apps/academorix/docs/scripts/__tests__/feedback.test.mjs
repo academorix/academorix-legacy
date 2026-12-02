@@ -777,7 +777,7 @@ test("loading the store makes nothing random: Workers refuse that in the global 
     return real.call(crypto, bytes);
   };
   try {
-    const fresh = await import(`../lib/feedback.mjs?load=${Date.now()}`);
+    const fresh = await import(`../../src/functions/feedback.mjs?load=${Date.now()}`);
     assert.equal(calls, 0, "no random values at module load");
     // The stand-in key is made on the first request that needs it, and only then.
     await fresh.networkKey(post({}), {}, Date.UTC(2026, 10, 29));

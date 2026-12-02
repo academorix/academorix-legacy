@@ -38,7 +38,7 @@ describe("data-region registry", () => {
   });
 
   it("maps every UAE Encore environment, legacy and demo included, to the UAE", () => {
-    for (const env of ["staging-aws", "prod-aws", "staging", "prod"])
+    for (const env of ["staging-aws", "production-aws", "staging", "prod"])
       expect(regionForEncoreEnv(env).id).toBe("uae");
     // Local runs, tests and previews belong to the default region.
     for (const env of ["local", "", "pr123", "test"])
@@ -102,11 +102,11 @@ describe("data-region registry", () => {
         ...dataRegion("ksa")!,
         status: "live",
         cloudRegion: "me-south-1",
-        environments: [{ name: "prod-aws", stage: "production", role: "primary" }],
+        environments: [{ name: "production-aws", stage: "production", role: "primary" }],
       },
     ];
     const problems = dataRegionRegistryProblems(shared);
-    expect(problems).toContain("environment prod-aws serves uae and ksa");
+    expect(problems).toContain("environment production-aws serves uae and ksa");
     expect(problems).toContain("live region ksa has no primary staging environment");
   });
 

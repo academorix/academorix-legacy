@@ -50,6 +50,7 @@ const LOCALE_JSON = new RegExp(
 const INDEXED = new RegExp(`^\\0virtual:console-catalog\\/(${LANGUAGE_ALT})$`);
 const DEFERRED = new RegExp(`^\\0virtual:console-i18n\\/(help|story)-(${LANGUAGE_ALT})$`);
 const PART = new RegExp(`^\\0virtual:catalog-part\\/([a-z]+)\\/(${LANGUAGE_ALT})$`);
+const NAMESPACE = new RegExp(`^\\0virtual:console-ns\\/([a-z0-9-]+?)-(${LANGUAGE_ALT})$`);
 
 /** The language and kind of a catalogue module id, or null for any other module. */
 export function catalogModule(id: string): CatalogModule | null {
@@ -59,6 +60,8 @@ export function catalogModule(id: string): CatalogModule | null {
   if (m) return { lang: m[2]!, kind: m[1]! };
   m = PART.exec(id);
   if (m) return { lang: m[2]!, kind: `part:${m[1]}` };
+  m = NAMESPACE.exec(id);
+  if (m) return { lang: m[2]!, kind: `ns:${m[1]}` };
   const asset = LANGUAGE_ASSETS.find((a) => a.module.test(id));
   return asset ? { lang: asset.lang, kind: asset.kind } : null;
 }

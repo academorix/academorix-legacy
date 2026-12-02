@@ -14,7 +14,7 @@ off, the landing's `CRM_HANDOFF` is unset, and the DSNs are the ones you have to
 never written in a file, a commit or a chat: Infisical holds them, the sync scripts copy them
 (never printed).
 
-**Turn Chatwoot and the CRM on only in the AWS environments (`staging-aws`, `prod-aws`), after the
+**Turn Chatwoot and the CRM on only in the AWS environments (`staging-aws`, `production-aws`), after the
 cutover.** Until the API runs in the UAE, the chat identity and every lead would pass through the
 current (Ireland) API for nothing.
 
@@ -59,7 +59,7 @@ backend names now, **empty is fine** (empty = that tool stays off):
    - `pnpm academorix secrets sync-to-encore staging env=staging ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
    - `pnpm academorix secrets sync-to-encore staging env=staging-aws ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
    - `pnpm academorix secrets sync-to-encore prod prod ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-   - `pnpm academorix secrets sync-to-encore prod env=prod-aws ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
+   - `pnpm academorix secrets sync-to-encore prod env=production-aws ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
 3. Check (names and formats only): `pnpm academorix secrets check-secrets staging`.
 
 ## 1. Chatwoot support chat (about 40 minutes, after the cutover)
@@ -76,7 +76,7 @@ backend names now, **empty is fine** (empty = that tool stays off):
      send transcripts out of the UAE.
 3. Infisical `/services/backend`, staging: `ChatwootIdentityValidationToken` = the HMAC token.
    Sync to the AWS environment: `pnpm academorix secrets sync-to-encore staging env=staging-aws ChatwootIdentityValidationToken`.
-   Production later: `pnpm academorix secrets sync-to-encore prod env=prod-aws ChatwootIdentityValidationToken`.
+   Production later: `pnpm academorix secrets sync-to-encore prod env=production-aws ChatwootIdentityValidationToken`.
    Takes effect after the next backend deploy.
 4. Console of that AWS environment, signed in as a Platform Operator with your second factor →
    Settings → **Support** → scope **Platform**: `Chatwoot address` = `https://support.academorix.com`,
@@ -111,7 +111,7 @@ suspected leak, and once a year:
 
 1. Chatwoot → the inbox → Configuration → Identity validation → **regenerate** the HMAC token, copy it.
 2. Infisical `/services/backend` (staging, then prod) → `ChatwootIdentityValidationToken` = the new
-   token → sync (`env=staging-aws`, then `env=prod-aws`) → deploy the backend.
+   token → sync (`env=staging-aws`, then `env=production-aws`) → deploy the backend.
 3. Between steps 1 and 2's deploy, chats fail identity validation and do not open (no wrong
    identity is ever accepted). Do it at a quiet hour; the console keeps an identity for at most
    10 minutes, then asks again.
@@ -148,7 +148,7 @@ Twenty never changes that Person: the new request's details go on the new Opport
 6. Send a demo request on the staging landing. Within 5 minutes (the sync job's period) Twenty
    shows a Person (the work email) and an Opportunity "Demo request: <academy>, <size>, <country>
    [ref <full reference>]" at stage NEW. A second request from the same email reuses the Person.
-7. Production: the same with the prod key, `prod env=prod-aws`, the production flag and `/ci` prod.
+7. Production: the same with the prod key, `prod env=production-aws`, the production flag and `/ci` prod.
 
 A lead waits at most 30 days in `crm_leads` if Twenty is down; it is deleted the moment Twenty has it.
 

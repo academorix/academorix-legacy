@@ -12,6 +12,7 @@ import {
   lock,
   metaProblem,
   productProblems,
+  namespaceSizes,
   ratchet,
   staticGraph,
 } from "../../src/core/scripts/check/console-bundle-budget.script.mjs";
@@ -293,4 +294,58 @@ test("a build that recorded no product modules cannot be called clean (fails clo
     { version: 1, entry: "a.js", chunks: {} },
   ])
     assert.equal(productProblems(broken).length, 1, JSON.stringify(broken));
+});
+
+/* Strings by namespace: English's shell is the one catalogue chunk in the first load (2 Dec 2026, ACA-3042). */
+
+// A build whose entry statically imports nothing catalogue-like; the shell namespace of English is
+// preloaded by index.html; route namespaces and other languages load on demand.
+const nsMeta = {
+  version: 1,
+  entry: "assets/index-AAAAAAAA.js",
+  chunks: {
+    "assets/index-AAAAAAAA.js": chunk([], null, ["assets/money-en-KKKKKKKK.js"]),
+    "assets/shell-en-LLLLLLLL.js": chunk([], cat("en", "ns:shell")),
+    "assets/money-en-KKKKKKKK.js": chunk([], cat("en", "ns:money")),
+    "assets/shell-ar-MMMMMMMM.js": chunk(["assets/shell-en-LLLLLLLL.js"], cat("ar", "ns:shell")),
+  },
+};
+const nsSizes = {
+  "index-AAAAAAAA.js": 100,
+  "shell-en-LLLLLLLL.js": 60,
+  "money-en-KKKKKKKK.js": 30,
+  "shell-ar-MMMMMMMM.js": 55,
+};
+
+test("English's shell namespace in the first load, preloaded, is the one allowed catalogue", () => {
+  assert.deepEqual(
+    catalogProblems(nsMeta, new Set(["index-AAAAAAAA.js", "shell-en-LLLLLLLL.js"])),
+    [],
+  );
+});
+
+test("English's shell namespace NOT preloaded fails: the first paint would wait", () => {
+  assert.deepEqual(catalogProblems(nsMeta, new Set(["index-AAAAAAAA.js"])), [
+    "shell-en-LLLLLLLL.js (en ns:shell) is not preloaded by index.html (English's first paint would wait)",
+  ]);
+});
+
+test("a route namespace or another language's shell in the first load fails", () => {
+  const initial = new Set([
+    "index-AAAAAAAA.js",
+    "shell-en-LLLLLLLL.js",
+    "money-en-KKKKKKKK.js",
+    "shell-ar-MMMMMMMM.js",
+  ]);
+  assert.deepEqual(catalogProblems(nsMeta, initial).sort(), [
+    "money-en-KKKKKKKK.js (en ns:money) is in the first load",
+    "shell-ar-MMMMMMMM.js (ar ns:shell) is in the first load",
+  ]);
+});
+
+test("the report names English's shell and the largest route namespace", () => {
+  const n = namespaceSizes(nsMeta, (name) => nsSizes[name]);
+  assert.equal(n.count, 2);
+  assert.equal(n.shell.gzip, 60);
+  assert.equal(n.largestRoute.ns, "money");
 });

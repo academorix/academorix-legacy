@@ -68,8 +68,8 @@ const l = {
  *   1. day-to-day work: people, sessions and registers, payments;
  *   2. the app for each role, then roles and signing in;
  *   3. setup done once (structure, seasons, settings, sports, staff records);
- *   4. safety, your data and the AI page (the CTO's rulings, 30 Nov: /privacy-and-data/your-data
- *      and /privacy-and-data/ai are always in the English corpus), then troubleshooting;
+ *   4. safety, your data and the AI page (the CTO's rulings, 30 Nov: /start/privacy/your-data
+ *      and /start/privacy/ai are always in the English corpus), then troubleshooting;
  *   5. reference pages last: support access, where data is stored, cookies and analytics, and the
  *      Help Centre home (section cards only, whose words every section page repeats).
  * Every English article the filters keep has exactly one place here (help-corpus.test.ts checks
@@ -77,51 +77,51 @@ const l = {
  */
 export const HELP_ARTICLE_PRIORITY: readonly string[] = [
   // The editor's Popular list (apps/academorix/docs/src/functions/guides.function.ts), in its order.
-  "/getting-started/owners",
-  "/getting-started/staff",
-  "/schedule-and-attendance/registers",
-  "/payments-and-invoices/invoices",
-  "/mobile-app/getting-the-app",
-  "/troubleshooting/signing-in",
+  "/start/choose-your-role/owner",
+  "/start/choose-your-role/staff",
+  "/academorix/attendance/registers",
+  "/pay/invoices/invoices",
+  "/app/get-the-app/getting-the-app",
+  "/start/troubleshooting/signing-in",
   // 1. Day-to-day work.
-  "/people-and-families/athletes",
-  "/people-and-families/families",
-  "/people-and-families/registrations",
-  "/schedule-and-attendance/sessions",
-  "/schedule-and-attendance/check-in-and-pickup",
-  "/schedule-and-attendance/bookings-and-credits",
-  "/payments-and-invoices/taking-payments",
-  "/payments-and-invoices/memberships-and-pricing",
-  "/payments-and-invoices/refunds",
+  "/academorix/people/athletes",
+  "/academorix/people/families",
+  "/academorix/enrolment/registrations",
+  "/academorix/schedule/sessions",
+  "/desk/reception/check-in-and-pickup",
+  "/academorix/schedule/bookings-and-credits",
+  "/pay/taking-payments/taking-payments",
+  "/pay/memberships/memberships-and-pricing",
+  "/pay/refunds/refunds",
   // 2. The app for each role, then roles and signing in.
-  "/mobile-app/families",
-  "/mobile-app/coaches",
-  "/mobile-app/athletes",
-  "/mobile-app/notifications",
-  "/getting-started/roles",
-  "/getting-started/sign-in-and-security",
+  "/app/family/families",
+  "/app/coach/coaches",
+  "/app/athlete/athletes",
+  "/app/notifications/notifications",
+  "/academorix/settings-and-roles/roles",
+  "/start/sign-in/sign-in-and-security",
   // 3. Setup, done once.
-  "/academy-setup/structure",
-  "/academy-setup/seasons-and-teams",
-  "/academy-setup/settings",
-  "/academy-setup/sports-and-terminology",
-  "/people-and-families/staff-and-credentials",
+  "/academorix/set-up/structure",
+  "/academorix/set-up/seasons-and-teams",
+  "/academorix/settings-and-roles/settings",
+  "/academorix/set-up/sports-and-terminology",
+  "/academorix/people/staff-and-credentials",
   // 4. Safety, your data and the AI, then troubleshooting.
-  "/safety/incidents-and-emergencies",
-  "/safety/consents-and-access-log",
+  "/care/incidents/incidents-and-emergencies",
+  "/care/consents/consents-and-access-log",
   // The CTO's rulings (30 Nov, ACA-2736): your data and the AI page are always in the English
   // corpus, so both sit above troubleshooting and lower articles are the ones cut (contact
   // support among them: the app links to support anyway).
-  "/privacy-and-data/your-data",
-  "/privacy-and-data/ai",
-  "/troubleshooting/messages-not-arriving",
-  "/troubleshooting/missing-pages-or-data",
-  "/troubleshooting/app-problems",
-  "/troubleshooting/contact-support",
+  "/start/privacy/your-data",
+  "/start/privacy/ai",
+  "/start/troubleshooting/messages-not-arriving",
+  "/start/troubleshooting/missing-pages-or-data",
+  "/app/troubleshooting/app-problems",
+  "/start/contact-support/contact-support",
   // 5. Reference pages, the first to go.
-  "/troubleshooting/support-access",
-  "/privacy-and-data/where-data-is-stored",
-  "/privacy-and-data/cookies-and-analytics",
+  "/start/contact-support/support-access",
+  "/start/privacy/where-data-is-stored",
+  "/start/privacy/cookies-and-analytics",
   "/",
 ];
 
@@ -129,7 +129,7 @@ const LOCALE_PREFIX = new RegExp(`^/(${HELP_LOCALES.join("|")})(?=/|$)`);
 
 /**
  * An article's path without host or language, as HELP_ARTICLE_PRIORITY names it:
- * `https://help.academorix.com/en/getting-started/owners` gives `/getting-started/owners`, and
+ * `https://help.academorix.com/en/start/choose-your-role/owner` gives `/start/choose-your-role/owner`, and
  * the Help Centre home (`…/en`) gives `/`.
  */
 export function helpArticlePath(url: string): string {
@@ -264,7 +264,7 @@ export interface HelpArticle {
   description?: string;
   /** The MDX body, without its frontmatter. */
   body: string;
-  /** The article's public address, e.g. https://help.academorix.com/en/getting-started/owners. */
+  /** The article's public address, e.g. https://help.academorix.com/en/start/choose-your-role/owner. */
   url: string;
 }
 

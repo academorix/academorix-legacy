@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { AUDIT_ACTIONS } from "@academorix/audit";
@@ -24,7 +24,26 @@ import {
  */
 
 const HERE = __dirname;
-const read = (f: string) => readFileSync(join(HERE, f), "utf8");
+/** `services/id/identity/src`: the table names its files by name, and they sit in the service's modules. */
+const SRC = join(HERE, "../../..");
+/** Every identity source (not tests), sorted. */
+const SOURCES = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+  .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"))
+  .filter((f) => !f.split("/").includes("__tests__"))
+  .map((f) => join(SRC, f))
+  .sort();
+
+/** The source a table name stands for (`step-up.ts` is `step_up/actions/step-up.action.ts`), or null. */
+function locate(name: string): string | null {
+  const stem = name.replace(/\.ts$/, "");
+  const found = SOURCES.filter((p) =>
+    p.replace(/(?:\.(?:action|function|service|listener))?\.ts$/, "").endsWith(`/${stem}`),
+  );
+  if (found.length > 1)
+    throw new Error(`${name} names more than one identity source: ${found.join(", ")}`);
+  return found[0] ?? null;
+}
+const read = (f: string) => readFileSync(locate(f) ?? join(SRC, f), "utf8");
 
 /** The text between two markers ("" when a marker is missing: the test then fails on it). */
 const between = (src: string, start: string, end: string) =>
@@ -39,10 +58,7 @@ function securityActions(): Set<string> {
 
 /** Every identity source (not tests), for "something here records it". */
 function identitySources(): string {
-  return readdirSync(HERE)
-    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
-    .map((f) => read(f))
-    .join("\n");
+  return SOURCES.map((f) => readFileSync(f, "utf8")).join("\n");
 }
 
 describe("the account-event table", () => {
@@ -115,7 +131,7 @@ describe("the account-event table", () => {
     const all = identitySources();
     for (const key of ACCOUNT_EVENT_KEYS)
       for (const f of accountEvent(key).wiredIn) {
-        expect(existsSync(join(HERE, f)), `${key}: ${f}`).toBe(true);
+        expect(locate(f), `${key}: ${f}`).not.toBeNull();
         expect(read(f), `${key} in ${f}`).toContain(`"${key}"`);
       }
     // Every event is raised somewhere (ACA-2771 wired the last one, email.changed).

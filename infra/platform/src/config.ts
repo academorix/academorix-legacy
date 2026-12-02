@@ -50,7 +50,7 @@ export const DEPLOY_REGIONS = [UAE_REGION, STATUS_REGION, BUDGETS_REGION] as con
 /** The Encore environment a stage maps to (`SCAN_BUCKET_BY_ENV_NAME` in services/platform/files/src/modules/files/actions/scan.action.ts). */
 export const ENCORE_ENV: Record<StageName, string> = {
   staging: "staging-aws",
-  production: "prod-aws",
+  production: "production-aws",
 };
 
 /**
@@ -80,6 +80,7 @@ export const stackIds = {
   ciCache: "AcademorixCiCache",
   registry: "AcademorixRegistry",
   uploadScan: (s: StageName) => `AcademorixUploadScan-${s}`,
+  logForwarding: (s: StageName) => `AcademorixLogForwarding-${s}`,
   opsData: (s: StageName) => `AcademorixOpsData-${s}`,
   opsApps: (s: StageName) => `AcademorixOpsApps-${s}`,
 } as const;
@@ -208,7 +209,14 @@ export const uploadBucketsPinParam = (s: StageName) =>
  * entry: the AWS GPU video stack (`infra/video-analysis`, ADR 0045) was retired on 27 Nov 2026 and
  * never deployed; Vision runs on GCP.
  */
-export const COMPONENTS = ["ops-apps", "security", "upload-scan", "status", "ci-cache"] as const;
+export const COMPONENTS = [
+  "ops-apps",
+  "security",
+  "upload-scan",
+  "status",
+  "ci-cache",
+  "log-forwarding",
+] as const;
 export type Component = (typeof COMPONENTS)[number];
 
 // --- context ----------------------------------------------------------------------------------------
@@ -279,6 +287,27 @@ export interface UploadScanConfig {
   uploadBuckets: string[];
 }
 
+/**
+ * Backend (Encore) log forwarding to a Better Stack logs source (ACA-2954). Off unless every value
+ * is given: the Better Stack source token lives in a Secrets Manager entry the owner makes (only
+ * its NAME is config here; the value is a `{{resolve:secretsmanager:…}}` reference, never in the
+ * template), and the log groups are the ones Encore's AWS environment writes (ADR 0088 Q3).
+ */
+export interface LogForwardingConfig {
+  stage: StageName;
+  /** Secrets Manager name holding the Better Stack source token (under `academorix/`). */
+  tokenSecretName: string;
+  /** The source's Firehose endpoint, `https://<ingesting host>/aws-firehose` (public; no token in it). */
+  endpoint: string;
+  /** CloudWatch log groups of the Encore environment to forward. */
+  logGroups: string[];
+  /** Only lines at these levels leave the account (data minimisation; AGENTS.md PII rules). */
+  levels: LogLevel[];
+}
+
+export const LOG_LEVELS = ["error", "warn", "info"] as const;
+export type LogLevel = "error" | "warn" | "info";
+
 export interface PlatformConfig {
   account: string;
   alertEmail: string;
@@ -289,6 +318,8 @@ export interface PlatformConfig {
   profile: Profile;
   ops: Record<StageName, OpsStageConfig>;
   uploadScan: Record<StageName, UploadScanConfig>;
+  /** Null (the default) = the stage forwards nothing and has no stack. */
+  logForwarding: Record<StageName, LogForwardingConfig | null>;
   /** Each false when the account already had one (bootstrap.sh detects it; one per account / region). */
   security: {
     awsConfig: boolean;
@@ -319,7 +350,12 @@ export const DEFAULT_COMPONENT_BUDGET_USD: Record<Component, number> = {
   "upload-scan": 40,
   status: 40,
   "ci-cache": 40,
+  "log-forwarding": 20,
 };
+
+const TOKEN_SECRET = /^academorix\/[A-Za-z0-9/_+=.@-]{3,200}$/;
+const LOG_GROUP = /^[A-Za-z0-9_/.#-]{1,512}$/;
+const FIREHOSE_ENDPOINT = /^https:\/\/[a-z0-9.-]+\/aws-firehose$/;
 
 const S3_BUCKET = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 
@@ -398,6 +434,39 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
     return { stage, uploadBuckets };
   };
 
+  const logForwarding = (stage: StageName): LogForwardingConfig | null => {
+    const key = (k: string) => `logs.betterStack.${stage}.${k}`;
+    const tokenSecretName = str(ctx, key("secret"));
+    const endpoint = str(ctx, key("endpoint"));
+    const logGroups = (str(ctx, key("groups")) ?? "")
+      .split(",")
+      .map((g) => g.trim())
+      .filter(Boolean);
+    // Off unless the owner supplied every part: a half-filled setup forwards nothing.
+    if (!tokenSecretName || !endpoint || logGroups.length === 0) return null;
+    if (!TOKEN_SECRET.test(tokenSecretName))
+      throw new Error(`${key("secret")} must be a Secrets Manager name under academorix/`);
+    if (!FIREHOSE_ENDPOINT.test(endpoint))
+      throw new Error(`${key("endpoint")} must be https://<ingesting host>/aws-firehose`);
+    for (const g of logGroups)
+      if (!LOG_GROUP.test(g)) throw new Error(`${key("groups")}: ${g} is not a log group name`);
+    const levels = (str(ctx, key("levels")) ?? "error,warn")
+      .split(",")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    for (const l of levels)
+      if (!(LOG_LEVELS as readonly string[]).includes(l))
+        throw new Error(`${key("levels")}: ${l} is not one of ${LOG_LEVELS.join(", ")}`);
+    if (levels.length === 0) throw new Error(`${key("levels")} must name at least one level`);
+    return {
+      stage,
+      tokenSecretName,
+      endpoint,
+      logGroups: [...new Set(logGroups)],
+      levels: [...new Set(levels)] as LogLevel[],
+    };
+  };
+
   const componentUsd = { ...DEFAULT_COMPONENT_BUDGET_USD };
   for (const c of COMPONENTS) componentUsd[c] = num(ctx, `budget.${c}`, componentUsd[c]);
   const accountUsd = num(ctx, "budget.account", 1500);
@@ -418,6 +487,7 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
     profile,
     ops: { staging: ops("staging"), production: ops("production") },
     uploadScan: { staging: uploadScan("staging"), production: uploadScan("production") },
+    logForwarding: { staging: logForwarding("staging"), production: logForwarding("production") },
     security: {
       awsConfig: bool(ctx, "security.awsConfig", true),
       guardDutyDetector: bool(ctx, "security.guardDutyDetector", true),

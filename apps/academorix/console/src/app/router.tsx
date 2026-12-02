@@ -401,6 +401,7 @@ const CustomHost = named(authStatus, "CustomHostPage");
 const AuthReturn = named(authStatus, "AuthReturnPage");
 const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
+const AccountPage = named(() => import("@/routes/account"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
 const AiApprove = named(() => import("@/routes/ai-approve"), "default");
@@ -966,6 +967,9 @@ export const routes: RouteObject[] = [
       // After the platform's own sign-in: "Choose where to go" for a person with places of more
       // than one kind (board AuthRealmStates E); everyone else goes straight on to the console.
       { path: "realms", element: fullPage("auth.realm.choose.docTitle", <ChooseRealm />) },
+      // The person's own account on the sign-in host, outside any academy (ACA-2852): linked sign-ins
+      // and account deletion. Signed out goes to sign-in and back; the server decides every change.
+      { path: "account", element: fullPage("auth.account.docTitle", <AccountPage />) },
       // The desktop app signing in through this browser (public; Continue needs the session).
       {
         path: "desktop/authorize",

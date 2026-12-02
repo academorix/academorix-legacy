@@ -11,3 +11,4 @@ export function demoOnlyPhrases(
   minLength?: number,
 ): string[];
 export function isCatalogueFile(id: string): boolean;
+export function isEnglishCatalogueFile(id: string): boolean;

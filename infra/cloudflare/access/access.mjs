@@ -25,8 +25,19 @@ export const SCOPES = ["academorix-staging", "academorix-production", "figentra"
 /** An application's switch (`access_applications.<key>.mode`). */
 export const MODES = ["off", "adopt", "on"];
 
-/** The reusable policies (policies.tf). */
-export const POLICIES = ["staff", "admins", "bypass"];
+/** The reusable policies (policies.tf). `breakglass` is the emergency one (ACA-2981). */
+export const POLICIES = ["staff", "admins", "bypass", "breakglass"];
+
+/** The sessions a break-glass application or its policy may have: short (variables.tf). */
+export const BREAK_GLASS_SESSIONS = ["15m", "30m", "1h"];
+
+/** Values that come from the environment only (TF_VAR_…), never from a var-file. */
+export const TF_VAR_ONLY = [
+  "named_admin_emails",
+  "break_glass_emails",
+  "otp_idp_id",
+  "zoho_idp_id",
+];
 
 /** Inventory statuses that mean "not (provably) behind Access today". */
 export const NOT_BEHIND = ["none", "unknown", "access-unverified"];
@@ -103,15 +114,26 @@ export function checkScope(cfg) {
     out.push(
       "an email address is in the var-file: named admins come from TF_VAR_named_admin_emails only",
     );
-  if (cfg.named_admin_emails !== undefined)
-    out.push("named_admin_emails is never in a var-file (TF_VAR only)");
+  for (const k of TF_VAR_ONLY)
+    if (cfg[k] !== undefined) out.push(`${k} is never in a var-file (TF_VAR only)`);
+  if (
+    cfg.break_glass_session_duration !== undefined &&
+    !BREAK_GLASS_SESSIONS.includes(cfg.break_glass_session_duration)
+  )
+    out.push(`break_glass_session_duration is one of ${BREAK_GLASS_SESSIONS.join(", ")}`);
+  if (cfg.break_glass_mfa !== undefined && !["off", "on"].includes(cfg.break_glass_mfa))
+    out.push("break_glass_mfa is off or on");
   const apps = cfg.access_applications ?? {};
   for (const [key, a] of Object.entries(apps)) {
     const at = `${cfg.scope}/${key}`;
     if (!MODES.includes(a.mode)) out.push(`${at}: mode is off, adopt or on`);
-    if (!POLICIES.includes(a.policy)) out.push(`${at}: policy is staff, admins or bypass`);
+    if (!POLICIES.includes(a.policy)) out.push(`${at}: policy is ${POLICIES.join(", ")}`);
     if (!a.name) out.push(`${at}: no name`);
-    if (!/^\d+h$/.test(a.session_duration ?? "")) out.push(`${at}: session_duration like "24h"`);
+    if (
+      !/^\d+h$/.test(a.session_duration ?? "") &&
+      !BREAK_GLASS_SESSIONS.includes(a.session_duration)
+    )
+      out.push(`${at}: session_duration like "24h"`);
     if (!Array.isArray(a.destinations) || a.destinations.length === 0)
       out.push(`${at}: no destination`);
     for (const d of a.destinations ?? [])
@@ -121,8 +143,27 @@ export function checkScope(cfg) {
       out.push(`${at}: a bypass application is never in the launcher`);
     if (a.policy === "bypass" && a.destinations.some((d) => d.startsWith("*.")))
       out.push(`${at}: a bypass application never covers a wildcard host`);
-    if (a.policy === "admins" && !a.zoho_only)
-      out.push(`${at}: an admins application offers the Zoho provider only (zoho_only)`);
+    if (a.mode !== "off" && a.policy === "admins" && !a.zoho_only)
+      out.push(
+        `${at}: an admins application that is not off needs the Zoho provider (zoho_only): its MFA is never reported by the One-time PIN`,
+      );
+    if (a.mode !== "off" && a.zoho_only && !process.env.TF_VAR_zoho_idp_id)
+      out.push(
+        `${at}: zoho_only needs the Zoho provider id (TF_VAR_zoho_idp_id; the Figentra account has none yet)`,
+      );
+    if (a.zoho_only && a.otp_only) out.push(`${at}: zoho_only or otp_only, never both`);
+    if (a.policy === "breakglass") {
+      if (!a.otp_only)
+        out.push(`${at}: a break-glass application offers the One-time PIN only (otp_only)`);
+      if (launcher) out.push(`${at}: a break-glass application is never in the launcher`);
+      if (!BREAK_GLASS_SESSIONS.includes(a.session_duration))
+        out.push(`${at}: a break-glass session is ${BREAK_GLASS_SESSIONS.join(", ")}`);
+      for (const d of a.destinations ?? []) {
+        const { host, path } = splitDestination(d);
+        if (host.startsWith("*.") || path.length < 2)
+          out.push(`${at}: a break-glass application covers only a path of a named host ("${d}")`);
+      }
+    }
     for (const n of a.needs ?? []) {
       if (!apps[n]) out.push(`${at}: needs "${n}", which is not declared`);
       else if (a.mode !== "off" && apps[n].mode === "off")
@@ -156,7 +197,7 @@ export function plan(cfg) {
       on: "create",
     }[a.mode];
     lines.push(
-      `  ${a.mode.padEnd(5)} ${key}: "${a.name}" [${a.policy}, ${a.session_duration}] -> ${what}`,
+      `  ${a.mode.padEnd(5)} ${key}: "${a.name}" [${a.policy}, ${a.session_duration}${a.otp_only ? ", one-time PIN only" : ""}] -> ${what}`,
     );
     for (const d of a.destinations) lines.push(`          ${d}`);
   }

@@ -176,7 +176,7 @@ Run workflow. It runs in the `staging` GitHub Environment, uses its `SEED_KEY` s
 environment's `SeedKey`, set by a human) and targets the Encore environment named by `STAGING_ENCORE_ENV`,
 which can only be `staging-gcp` or `staging-aws` (CTO ruling, 24 Nov: plain `staging`, the old Encore Cloud
 environment awaiting deletion, is not seeded; the guard step refuses every other name and an unset variable, and
-the server's seed policy, `services/platform/service-kit/seed/policy.ts`, refuses production again by name: `prod`, `prod-aws`,
+the server's seed policy, `services/platform/service-kit/seed/policy.ts`, refuses production again by name: `prod`, `production-aws`,
 `production`, `production-gcp`). Fictional data only. A plain run seeds the demo world
 (idempotent). **Reset** is off by default: it wipes every row of every app table, real sign-ups included, and
 needs the environment's name typed in `confirm`. The run takes about half an hour and prints the coverage.

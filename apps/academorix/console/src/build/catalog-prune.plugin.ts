@@ -60,13 +60,19 @@ export function dropSameAsSource(
   return Object.fromEntries(Object.entries(catalog).filter(([k, v]) => source[k] !== v));
 }
 
-/** Every .ts / .tsx / .js / .mjs source under `dirs` (node_modules, locales and tests skipped). */
-export function readSources(dirs: readonly string[]): string[] {
+/**
+ * Every .ts / .tsx / .js / .mjs source under `dirs` (node_modules, locales and tests skipped), and
+ * nothing under `skip`: the build's own plugins talk ABOUT keys (their comments and regexes spell
+ * `mobile.${x}`), and read as sources they kept every mobile string in every catalogue. They sat
+ * outside `src` until the 30 Nov structure pass moved them in (ACA-3042: +104 KiB gzip of English).
+ */
+export function readSources(dirs: readonly string[], skip: readonly string[] = []): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
       if (name === "node_modules" || name === "locales" || name === "dist") continue;
       const p = join(dir, name);
+      if (skip.includes(p)) continue;
       if (statSync(p).isDirectory()) walk(p);
       else if (/\.(tsx?|m?js)$/.test(name) && !/\.test\./.test(name))
         out.push(readFileSync(p, "utf8"));

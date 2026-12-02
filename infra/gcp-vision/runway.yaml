@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the vision engine's Google Cloud Terraform, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the vision engine's Google Cloud Terraform, as it is TODAY (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: Terraform for the vision engine (ACA-847, ACA-841, ACA-2269): the video store and the CPU job in Doha, the GPU job
 #          in the EU (optional us-central1 fallback), in the app projects academorix-staging and academorix-prod.
 # Scope: infra/gcp-vision.

@@ -75,6 +75,11 @@ test("a good console shot and a good app shot pass", () => {
   assert.deepEqual(problemsOf({ "console-x": consoleShot, "app-x": appShot }), []);
 });
 
+test("an apps store screen is a console shot named store-…, and only a console shot", () => {
+  assert.deepEqual(problemsOf({ "store-x": consoleShot }), []);
+  assert.match(problemsOf({ "store-x": appShot })[0], /starting with "app-"/);
+});
+
 test("each kind of catalogue mistake is found", () => {
   const cases = [
     [{ "console-x": { ...consoleShot, colour: "red" } }, 'unknown field "colour"'],

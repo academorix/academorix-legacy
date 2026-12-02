@@ -50,7 +50,7 @@ describe("config migrations", () => {
     // by its exact file name in migration-data-guard.ts (migration-data-guard.test.ts proves the
     // guard fails a fixture that inserts off the list, or on the list into another table;
     // owner-all-on.test.ts checks its keys, values, reason and that it never overwrites).
-    const dir = join(servicesDir(), "platform", "config", "migrations");
+    const dir = join(servicesDir(), "platform", "config", "src", "database", "migrations");
     const files = readdirSync(dir).filter((n) => n.endsWith(".sql"));
     const problems = files.flatMap((f) =>
       dataWriteViolations(f, readFileSync(join(dir, f), "utf8")),

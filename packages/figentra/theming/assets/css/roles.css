@@ -1063,7 +1063,7 @@
     margin-top: 0;
   }
   /* The current page is lit: the accent tint with its 1 px inset ring in the tint (--lit-edge), its own
-     foreground, weight 600 (above). No bar beside it (ui.md "Selected / current"). The ring would hide
+     foreground, weight 600 (above). No bar beside it (the UI standard "Selected / current"). The ring would hide
      Pro's keyboard ring (a box-shadow too), so a focused current item draws both (K1). */
   .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
     background-color: var(--accent-soft);
@@ -1365,7 +1365,7 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  /* Cursors (apps/academorix/docs/src/internal/standards/ui.md section 4): the hand on real controls, the stop sign when disabled. */
+  /* Cursors (the UI standard section 4): the hand on real controls, the stop sign when disabled. */
   :where(
       button,
       summary,
@@ -1442,7 +1442,7 @@
   }
 }
 
-/* The floating tier's glass (apps/academorix/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only"). */
+/* The floating tier's glass (the UI standard 5e "Glass, on the floating tier only"). */
 @utility glass {
   --muted: var(--glass-muted);
   --danger: var(--glass-danger);
@@ -1520,7 +1520,7 @@
   --font-display: "IBM Plex Sans Arabic", "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
 }
 
-/* The other scripts of LANGUAGES-15.md: their own faces, after the academy fonts. */
+/* The other scripts of the fifteen-language list: their own faces, after the academy fonts. */
 
 :root:lang(ur) {
   --font-sans: "Noto Sans Arabic Variable", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;

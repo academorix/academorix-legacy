@@ -43,6 +43,8 @@ const FEATURES = [
   "videoAsk",
   // Images and PDFs on a question (ACA-1513): its flag and the provider's vision (attachments.test.ts).
   "attachments",
+  // Assistant quality as named modes (ACA-1515): its flag and the small-model routing flag.
+  "qualityModes",
 ] as const;
 
 let A: TestWorld;

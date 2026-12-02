@@ -131,6 +131,14 @@ function everyEndpoint(w: CareWorld): Record<string, (a: AuthData) => Promise<un
     searchMessages: (a) => messaging.searchMessages({ q: "hello" }, as(a)),
     // ACA-2889 follow-up: the reopening notice reads nothing while messaging is off.
     heldRepliesNotice: (a) => messaging.heldRepliesNotice(as(a)),
+    // L3 (ACA-1839): the quick reactions and the crest reaction answer behind the same gate.
+    messagingQuickReactions: (a) => messaging.messagingQuickReactions(as(a)),
+    updateMessagingQuickReactions: (a) =>
+      messaging.updateMessagingQuickReactions(
+        { idempotencyKey: k(), reactions: ["👍", "❤️", "😂"] },
+        as(a),
+      ),
+    messagingCrestReaction: (a) => messaging.messagingCrestReaction(as(a)),
   };
 }
 

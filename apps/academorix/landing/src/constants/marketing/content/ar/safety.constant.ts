@@ -200,7 +200,7 @@ export const STRINGS: Record<string, string> = {
   "Messages are retained for the academy's retention period. Staff can't edit or remove what they sent.":
     "تُحفظ الرسائل طوال فترة الاحتفاظ لدى الأكاديمية. ولا يستطيع الموظفون تعديل ما أرسلوه أو حذفه.",
   "Emergency broadcast": "بث الطوارئ",
-  "Everyone told, everyone accounted for": "الجميع على علم، ولا أحد مفقود",
+  "Everyone told, everyone accounted for": "الجميع على\u00a0علم، ولا أحد مفقود",
   "Lightning, heat or a closed venue: one broadcast reaches every family on the session. Each one has to acknowledge it, and the coach watches the roll-call fill in.":
     "برق أو حرّ شديد أو إغلاق للمكان: رسالة واحدة تصل إلى كل عائلة في الحصة. على كل عائلة أن تؤكّد الاستلام، ويتابع المدرّب اكتمال قائمة التفقّد.",
   "Weather alert": "تنبيه الطقس",
@@ -271,7 +271,7 @@ export const STRINGS: Record<string, string> = {
   "Safety questions families ask": "أسئلة السلامة التي تطرحها العائلات",
   "Can my child's coach message them privately?": "هل يستطيع مدرّب طفلي مراسلته على انفراد؟",
   "No. Academorix doesn't allow one-to-one chats between staff and athletes under 18. A guardian is always copied, and staff can't delete messages.":
-    "لا. لا يسمح Academorix بالمحادثات الفردية بين الموظفين والرياضيين دون 18 عاماً. وليّ الأمر مُضاف دائماً، ولا يستطيع الموظفون حذف الرسائل.",
+    "لا. لا يسمح أكاديموريكس بالمحادثات الفردية بين الموظفين والرياضيين دون 18 عاماً. وليّ الأمر مُضاف دائماً، ولا يستطيع الموظفون حذف الرسائل.",
   "What happens if someone who isn't on the pickup list turns up?":
     "ماذا يحدث إذا حضر شخص غير مدرج في قائمة المستلمين؟",
   "The coach can't release your child. The pickup is blocked in the app, you're notified, and the academy's designated safeguarding lead is alerted.":
@@ -293,7 +293,7 @@ export const STRINGS: Record<string, string> = {
     "سنعرض لك رموز الاستلام والموافقات وسجل الوصول مع مراعاة حصصك أنت.",
   "Trust center: security, residency and privacy": "مركز الثقة: الأمن وإقامة البيانات والخصوصية",
   "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
-    "كيف تحمي Academorix بيانات الأكاديميات والعائلات: الأمان، والاستضافة، والمعالجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإبلاغ المسؤول عن الثغرات.",
+    "كيف تحمي أكاديموريكس بيانات الأكاديميات والعائلات: الأمان، والاستضافة، والمعالجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإبلاغ المسؤول عن الثغرات.",
   "How we look after your data": "كيف نعتني ببياناتك",
   "Request a DPA": "اطلب اتفاقية معالجة البيانات",
   "Guardian safety features": "ميزات سلامة الأطفال",
@@ -425,7 +425,7 @@ export const STRINGS: Record<string, string> = {
   "Website usage, no academy data": "استخدام الموقع، ولا بيانات للأكاديميات",
 
   // Trust page - AI data processing
-  "Academorix AI (when an academy turns it on)": "Academorix AI (عندما تفعّله الأكاديمية)",
+  "Academorix AI (when an academy turns it on)": "ذكاء أكاديموريكس (عندما تفعّله الأكاديمية)",
   "The facts a request needs, with contact details removed":
     "الحقائق التي يحتاجها الطلب، مع إزالة تفاصيل الاتصال",
   // DPIA (2026-11-11): the Claude API replaces Bedrock (owner's native read approved).

@@ -17,6 +17,7 @@ import {
   mergeDue,
   mergeEligibility,
   mergeStatusNow,
+  OPERATOR_SEAT_NOT_CARRIED,
   ownCancelVerdict,
   proofVerdict,
   type MergeAccountFacts,
@@ -295,5 +296,12 @@ describe("the two operators of an assisted merge", () => {
       ok: false,
       refusal: "not_pending",
     });
+  });
+});
+
+describe("what a merge never carries (ACA-3117)", () => {
+  it("says the operator seat is not carried over and who restores it", () => {
+    expect(OPERATOR_SEAT_NOT_CARRIED).toMatch(/operator seat is never carried over/);
+    expect(OPERATOR_SEAT_NOT_CARRIED).toMatch(/roster holder must add the kept account again/);
   });
 });

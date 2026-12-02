@@ -41,12 +41,12 @@ export const STRINGS: Record<string, string> = {
     "المالية ترى الفوترة لا الملاحظات الطبية. والمدربون يرون رياضييهم لا الأكاديمية كلها.",
   "AI drafts are listed too": "مسودات الذكاء الاصطناعي تُسجل أيضاً",
   "If Academorix AI drafted something from your child's records, that use appears here as well.":
-    "إذا أعد ذكاء أكاديموريكس مسودة من سجلات طفلك، يظهر هذا الاستخدام هنا أيضاً.",
+    "إذا أعد أكاديموريكس AI مسودة من سجلات طفلك، يظهر هذا الاستخدام هنا أيضاً.",
   "No consent, no photo shared": "لا موافقة، لا صورة تُشارك",
   "Photos, video, medical sharing, marketing and Academorix AI are separate switches, each with its history. No answer means no.":
-    "الصور والفيديو ومشاركة المعلومات الطبية والتسويق وذكاء أكاديموريكس مفاتيح منفصلة، ولكل منها سجله. غياب الرد يعني لا.",
+    "الصور والفيديو ومشاركة المعلومات الطبية والتسويق وأكاديموريكس AI مفاتيح منفصلة، ولكل منها سجله. غياب الرد يعني لا.",
   "The consents page in the console: for four athletes, whether photos, video, medical sharing, marketing and Academorix AI are granted, withdrawn or not given.":
-    "صفحة الموافقات في لوحة التحكم: لأربعة رياضيين، هل الصور والفيديو ومشاركة المعلومات الطبية والتسويق وذكاء أكاديموريكس ممنوحة أو مسحوبة أو لم تُعط.",
+    "صفحة الموافقات في لوحة التحكم: لأربعة رياضيين، هل الصور والفيديو ومشاركة المعلومات الطبية والتسويق وأكاديموريكس AI ممنوحة أو مسحوبة أو لم تُعط.",
   "Consent is a switch per purpose, opt-in, with its history.":
     "الموافقة مفتاح لكل غرض، بالاختيار الحر، مع سجلها.",
   "Checked before anything is shared": "تُفحص قبل مشاركة أي شيء",

@@ -985,7 +985,8 @@ describe("an answer goes as session messages in the window, else the template (A
       template: ASSISTANT_TEMPLATES.answer_ready.name,
       replyId: "ax.t.answer.9",
     });
-    expect(ASSISTANT_TEMPLATE_COPY.ar.answer_ready.body).toContain("Academorix AI");
+    // The AI name in Arabic (owner, 2 Dec 2026, FIG-88, ACA-2947).
+    expect(ASSISTANT_TEMPLATE_COPY.ar.answer_ready.body).toContain("أكاديموريكس AI");
   });
 
   it("when Meta says the window closed mid-answer, the template goes once and the rest waits", async () => {

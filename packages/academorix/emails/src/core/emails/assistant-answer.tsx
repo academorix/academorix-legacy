@@ -41,8 +41,8 @@ const copy = bilingual({
     cta: "Open in Academorix",
   },
   ar: {
-    subject: "إجابتك من Academorix AI",
-    preview: "أجاب Academorix AI عن سؤالك.",
+    subject: "إجابتك من أكاديموريكس AI",
+    preview: "أجاب أكاديموريكس AI عن سؤالك.",
     eyebrow: "إجابة بالذكاء الاصطناعي",
     title: "إليك إجابتك",
     cta: "افتح في Academorix",

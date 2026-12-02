@@ -128,7 +128,7 @@ export const WORKFLOW_COPY: Record<WorkflowKind, Record<"en" | "ar" | "ru", Copy
     ar: {
       pushTitle: "موجزك الصباحي جاهز",
       pushBody: "افتح Academorix لقراءته.",
-      inboxTitle: "الموجز الصباحي (مسودة من ذكاء Academorix الاصطناعي)",
+      inboxTitle: "الموجز الصباحي (مسودة من أكاديموريكس AI)",
     },
     // DRAFT for native read
     ru: {
@@ -147,7 +147,7 @@ export const WORKFLOW_COPY: Record<WorkflowKind, Record<"en" | "ar" | "ru", Copy
     ar: {
       pushTitle: "ملخصك الأسبوعي جاهز",
       pushBody: "افتح Academorix لقراءته.",
-      inboxTitle: "الملخص الأسبوعي (مسودة من ذكاء Academorix الاصطناعي)",
+      inboxTitle: "الملخص الأسبوعي (مسودة من أكاديموريكس AI)",
     },
     // DRAFT for native read
     ru: {

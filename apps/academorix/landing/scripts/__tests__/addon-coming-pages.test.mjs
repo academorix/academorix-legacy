@@ -92,9 +92,12 @@ export function comingFaults(doc, slug, opts = {}) {
   return out;
 }
 
-test("the price book has add-ons off sale with pages, and the CTO's four are among them (ACA-3144)", () => {
-  for (const slug of ["shop", "showcase-studio", "workforce", "video-analysis", "ads-connector"])
+test("the price book has add-ons off sale with pages: video analysis and the Ads connector (ACA-3144, ACA-3030)", () => {
+  for (const slug of ["video-analysis", "ads-connector"])
     assert.ok(COMING_SLUGS.includes(slug), `${slug} is Coming in the price book`);
+  // Shop, Showcase studio and Workforce are on sale (ACA-3030, owner decision 2 Dec, FIG-88).
+  for (const slug of ["shop", "showcase-studio", "workforce"])
+    assert.ok(!COMING_SLUGS.includes(slug), `${slug} is on sale in the price book`);
   // Every add-on of the price book that is off sale and has a page is found through ADDON_OF.
   for (const [id, d] of Object.entries(ADD_ONS))
     if (d.launchState === "soon" && Object.values(ADDON_OF).includes(id))
@@ -158,7 +161,7 @@ test("the pricing cards and the plan comparison show every Coming add-on Coming,
 });
 
 test("PROOF: the check fails on a 'soon' add-on page that shows a price, a demo or a Live chip", () => {
-  const soon = COMING_SLUGS.find((s) => s === "shop");
+  const soon = COMING_SLUGS.find((s) => s === "video-analysis");
   const doc = structuredClone(DOCS.find((d) => d.slug === `add-on-${soon}`));
   assert.deepEqual(comingFaults(resolved(doc), soon), [], "the real page is clean");
   const hero = doc.sections.find((s) => s.slug === soon && s.capsule);
@@ -172,7 +175,10 @@ test("PROOF: the check fails on a 'soon' add-on page that shows a price, a demo 
     _type: "addOnPricing",
     table: { rows: [{ cells: [{ text: "{{price:addon.white_label.pro}}" }] }] },
   });
-  doc.sections.push({ _type: "addOnQuestions", items: [{ q: "Now?", a: "Shop is Live." }] });
+  doc.sections.push({
+    _type: "addOnQuestions",
+    items: [{ q: "Now?", a: "Video analysis is Live." }],
+  });
   const faults = comingFaults(resolved(doc), soon);
   for (const want of [
     'hero status "shipped"',

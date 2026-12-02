@@ -923,18 +923,24 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         cookiePrefix: STAGING_COOKIE_PREFIX,
       };
     // The production host map on its own registrable domain (owner direction 2026-11-13): the
-    // session cookie is `Domain=academorix.online`, shared by `auth.`, `app.` and `<slug>.`, and
+    // session cookie is `Domain=academorix.online`, shared by `auth.`, `console.` and `<slug>.`, and
     // never reaches academorix.com (another site). Academy websites under `sites.` stay refused
-    // (isTrustedCallbackURL / site-origin-guard).
+    // (isTrustedCallbackURL / site-origin-guard). ACA-3137 FLAG 3 (CTO 3 Dec): `console.` is the
+    // console here too, as in production; the retired `app.` only 301s to it (the console Worker's
+    // hosts.ts) and stays a named trusted origin, like production's `app.`, for links already out.
     case "stagingAws":
       return {
-        consoleUrl: `https://app.${STAGING_AWS_APEX}`,
+        consoleUrl: `https://console.${STAGING_AWS_APEX}`,
         authUrl: `https://auth.${STAGING_AWS_APEX}`,
         opsUrl: `https://ops.${STAGING_AWS_APEX}`,
         siteUrl: `https://${STAGING_AWS_APEX}`,
         sessionCookieDomain: STAGING_AWS_APEX,
         rpId: STAGING_AWS_APEX,
-        trustedOrigins: [`https://*.${STAGING_AWS_APEX}`, ...STAGING_AWS_DEMO_ORIGINS],
+        trustedOrigins: [
+          `https://*.${STAGING_AWS_APEX}`,
+          `https://app.${STAGING_AWS_APEX}`,
+          ...STAGING_AWS_DEMO_ORIGINS,
+        ],
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
         secureCookies: true,
         // Another site (academorix.online): production's cookies never arrive here.

@@ -61,7 +61,12 @@ describe("trusted origins per environment", () => {
   it("staging-aws, dev and a preview trust only their own hosts", () => {
     expect(
       origins("staging-aws", "https://staging-aws-academorix-xt52.encr.app", "staging"),
-    ).toEqual(["https://*.academorix.online", "https://ace.academorix.online", "academorix://"]);
+    ).toEqual([
+      "https://*.academorix.online",
+      "https://app.academorix.online",
+      "https://ace.academorix.online",
+      "academorix://",
+    ]);
     expect(origins("dev", "https://dev-academorix-xt52.encr.app", "staging")).toEqual([
       "https://academorix-console-dev.academorix.workers.dev",
       "https://academorix-operator-dev.academorix.workers.dev",
@@ -150,7 +155,8 @@ describe("only the named hosts may sign in (F45)", () => {
   // apex is refused by the academy rule (F45). Production still trusts no .online host.
   it("staging-aws trusts its own platform hosts on academorix.online", () => {
     for (const url of [
-      "https://app.academorix.online/",
+      "https://console.academorix.online/", // the console (ACA-3137 FLAG 3)
+      "https://app.academorix.online/", // retired: 301 to console., still named
       "https://auth.academorix.online/reset-password",
       "https://ops.academorix.online/",
       "https://falcons.academorix.online/teams",

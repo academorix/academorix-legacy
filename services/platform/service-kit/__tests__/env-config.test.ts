@@ -49,7 +49,8 @@ describe("configFor on the AWS environments", () => {
     expect(c.footbar.redirectUri).toBe(
       "https://api.academorix.online/integrations/footbar/callback",
     );
-    expect(c.consoleUrl).toBe("https://app.academorix.online");
+    // ACA-3137 FLAG 3: console. is the console, as in production; app. only 301s to it.
+    expect(c.consoleUrl).toBe("https://console.academorix.online");
     expect(c.authUrl).toBe("https://auth.academorix.online");
     expect(c.opsUrl).toBe("https://ops.academorix.online");
     expect(c.siteUrl).toBe("https://academorix.online");
@@ -58,6 +59,7 @@ describe("configFor on the AWS environments", () => {
     expect(c.passkeyRpId).toBe("academorix.online");
     expect(c.trustedOrigins).toEqual([
       "https://*.academorix.online",
+      "https://app.academorix.online", // retired: 301 to console., named like production's app.
       "https://ace.academorix.online", // the seeded demo academy's 3-letter slug, named exactly
     ]);
     expect(c.untrustedHosts).toEqual(["360.academorix.online", "pitch.academorix.online"]);

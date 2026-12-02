@@ -1,6 +1,7 @@
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 
-export { db } from "../../../infra/database";
+// settings' own `db` is not re-exported here: import it from `src/infra/database` (ACA-2958 C1,
+// `academorix check encore-reexports`).
 
 /**
  * tenancy's database, READ-ONLY, for scope-node ancestry (ltree `scopes.path`) — the one

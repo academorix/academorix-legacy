@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { settings } from "~encore/clients";
 
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { brandAssets, careFiles } from "../services/bucket.service";
+import { brandAssets, careFiles } from "../../../infra/buckets";
 import {
   backoffMs,
   recordCleanup,

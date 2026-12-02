@@ -28,7 +28,7 @@ import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
 import { sendIntents } from "../../../../../service-kit/notify-intents";
 import { requireFreshStrongSecondFactor } from "../../../../../service-kit/step-up";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { bumpVersion } from "../services/grants.service";

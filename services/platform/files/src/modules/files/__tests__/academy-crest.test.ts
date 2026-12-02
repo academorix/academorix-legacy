@@ -6,7 +6,8 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { crestReadable, CREST_VARIANT } from "../actions/academy-crest";
-import { brandAssets, variantKey } from "../services/bucket.service";
+import { variantKey } from "../services/bucket.service";
+import { brandAssets } from "../../../infra/buckets";
 import { academyLogoForTests, hideFileForTests, type LogoOptions } from "../actions/test-fixtures";
 
 /*

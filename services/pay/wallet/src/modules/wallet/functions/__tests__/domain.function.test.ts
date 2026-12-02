@@ -126,7 +126,7 @@ describe("the pass names the child by first name only (M13, owner decision 18 No
   });
 
   it("the issue endpoint builds the face from passMemberName, not from first + last name", () => {
-    const src = readFileSync(resolve(__dirname, "issue.ts"), "utf8");
+    const src = readFileSync(resolve(__dirname, "../../actions/issue.action.ts"), "utf8");
     expect(src).toContain("memberName: passMemberName(athlete, locale)");
     expect(src).not.toContain("athlete.lastName");
   });

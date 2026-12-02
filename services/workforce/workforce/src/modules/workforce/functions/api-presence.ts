@@ -31,7 +31,7 @@ import {
   PresenceProofRow,
   type PresenceProofEntity,
 } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { spendProof } from "./presence";
 import { cleanReason } from "./rules-clock.function";
 import {

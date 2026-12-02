@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { issueUploadUrl, readCapped, storeUpload } from "../actions/upload.action";
 
 const pdf = Buffer.from("%PDF-1.4 upload test");

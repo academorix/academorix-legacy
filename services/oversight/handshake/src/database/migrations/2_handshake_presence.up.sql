@@ -1,5 +1,5 @@
 -- The confirming person's presence proof (ACA-1975, CTO decision 26 Nov; workforce design note
--- services/workforce/workforce/src/modules/workforce/functions/docs/presence-proof.md).
+-- services/academy/workforce/docs/presence-proof.md).
 --
 -- When the academy's person confirms an inspector's code in their own app they may send the presence proof
 -- their bound phone just made (a signed one-time challenge, released by the phone's own Face ID or fingerprint

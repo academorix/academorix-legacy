@@ -10,7 +10,8 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles, variantKey } from "../../files/services/bucket.service";
+import { variantKey } from "../../files/services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import {
   deriveFile,
   isDerivable,

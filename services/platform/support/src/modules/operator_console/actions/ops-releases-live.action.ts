@@ -61,7 +61,13 @@ const DETAIL_MAX = 120;
 // --- The endpoint -------------------------------------------------------------------------------
 
 export const operatorLiveReleases = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/releases/live" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/releases/live",
+  },
   async (): Promise<{ sources: OperatorLiveReleaseSourceWire[] }> =>
     guard(async () => {
       await operatorFor(false);

@@ -71,7 +71,7 @@ async function remindTenant(
 
 /** The daily job, run now for the caller's academy (staff). */
 export const runExpiryReminders = api(
-  { expose: true, auth: true, method: "POST", path: "/documents/reminders/run" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/documents/reminders/run" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
   }): Promise<{ sent: number; documents: number }> =>

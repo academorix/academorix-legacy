@@ -6,6 +6,7 @@ import { getOrm } from "../database/orm";
 import { PickupEventRow } from "../database/entities/entities";
 import { authAs, grant } from "#lib/testing";
 import { careWorld, type CareWorld } from "./test-world";
+import { syntheticName } from "../../../../platform/service-kit/synthetic-auth";
 
 let W: CareWorld;
 let scoped: ReturnType<typeof authAs>;
@@ -38,7 +39,7 @@ beforeAll(async () => {
         authorisationId: null,
         codeHint: null,
         verifiedBy: W.owner.userID as never,
-        verifiedByName: W.owner.displayName,
+        verifiedByName: syntheticName(W.owner),
         at,
         reason: "",
       });

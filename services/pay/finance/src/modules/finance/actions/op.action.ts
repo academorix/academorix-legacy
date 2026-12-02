@@ -17,6 +17,7 @@ import type { AuthData } from "#lib/auth-data";
 import { idempotencyActor } from "#lib/idempotency";
 import { authAs } from "#lib/synthetic-auth";
 import { getOrm } from "../../../database/orm";
+import { actorNames } from "../functions/caller-name";
 
 /*
  * finance writes: one transaction holds the record change, the durable idempotency row, the
@@ -122,7 +123,12 @@ export async function writeOp<T>(
       now,
       today: now.toISOString().slice(0, 10),
       audit: async (input) => {
-        const m: AuditRecordedV1 = auditMessage(a, a.tenantID, { idempotencyKey: key, ...input });
+        const m: AuditRecordedV1 = auditMessage(
+          a,
+          a.tenantID,
+          { idempotencyKey: key, ...input },
+          await actorNames(a),
+        );
         await outbox.emit(em, a.tenantID, "audit-recorded", m);
       },
       post: async (p) => {

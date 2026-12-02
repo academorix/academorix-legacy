@@ -72,7 +72,13 @@ import {
 } from "./endpoints.action";
 
 export const competition = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/competitions/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/competition/competitions/:id",
+    sensitive: true,
+  },
   async (req: { id: string }): Promise<CompetitionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -89,7 +95,7 @@ export const competition = api(
  * Ours are published as `fixture-changed` so scheduling adds them as match events.
  */
 export const createCompetition = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/competitions" },
+  { expose: true, auth: true, method: "POST", path: "/competition/competitions", sensitive: true },
   async (req: CreateCompetitionRequest): Promise<CompetitionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -122,7 +128,13 @@ export const createCompetition = api(
 );
 
 export const rescheduleFixture = api(
-  { expose: true, auth: true, method: "PUT", path: "/competition/fixtures/:fixtureId/schedule" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/competition/fixtures/:fixtureId/schedule",
+    sensitive: true,
+  },
   async (req: RescheduleRequest): Promise<FixtureDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -152,7 +164,7 @@ export const rescheduleFixture = api(
 
 /** Creates a ladder with its starting order. Managers only; head-to-head sports only. */
 export const createLadder = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/ladders" },
+  { expose: true, auth: true, method: "POST", path: "/competition/ladders", sensitive: true },
   async (req: CreateLadderRequest): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -182,7 +194,7 @@ export const createLadder = api(
 
 /** Renames a ladder or changes its challenge window. Open challenges keep their play-by time. */
 export const updateLadder = api(
-  { expose: true, auth: true, method: "PUT", path: "/competition/ladders/:id" },
+  { expose: true, auth: true, method: "PUT", path: "/competition/ladders/:id", sensitive: true },
   async (req: UpdateLadderRequest): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -212,7 +224,13 @@ export const updateLadder = api(
 
 /** A new player joins at the bottom; a player who left before rejoins at the bottom too. */
 export const addLadderPlayer = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/ladders/:id/players" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/competition/ladders/:id/players",
+    sensitive: true,
+  },
   async (req: AddLadderPlayerRequest): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -245,7 +263,13 @@ export const addLadderPlayer = api(
  * is open — its places would no longer mean anything — and always audited with the reason.
  */
 export const reorderLadder = api(
-  { expose: true, auth: true, method: "PUT", path: "/competition/ladders/:id/order" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/competition/ladders/:id/order",
+    sensitive: true,
+  },
   async (req: ReorderLadderRequest): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -282,7 +306,13 @@ export const reorderLadder = api(
  * player or their guardian only for themselves.
  */
 export const challengeLadderPlayer = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/ladders/:id/challenges" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/competition/ladders/:id/challenges",
+    sensitive: true,
+  },
   async (req: ChallengeRequest): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -323,6 +353,7 @@ export const enterLadderResult = api(
     auth: true,
     method: "POST",
     path: "/competition/ladder-challenges/:challengeId/result",
+    sensitive: true,
   },
   async (req: LadderResultRequest): Promise<LadderDetailWire> =>
     guard(async () => {
@@ -355,6 +386,7 @@ export const forfeitLadderChallenge = api(
     auth: true,
     method: "PUT",
     path: "/competition/ladder-challenges/:challengeId/forfeit",
+    sensitive: true,
   },
   async (req: LadderForfeitRequest): Promise<LadderDetailWire> =>
     guard(async () => {
@@ -389,6 +421,7 @@ export const withdrawLadderChallenge = api(
     auth: true,
     method: "PUT",
     path: "/competition/ladder-challenges/:challengeId/withdraw",
+    sensitive: true,
   },
   async (req: LadderWithdrawRequest): Promise<LadderDetailWire> =>
     guard(async () => {
@@ -420,7 +453,13 @@ export const withdrawLadderChallenge = api(
 );
 
 export const matchEventLog = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/fixtures/:fixtureId/events" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/competition/fixtures/:fixtureId/events",
+    sensitive: true,
+  },
   async (req: { fixtureId: string }): Promise<MatchLogWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -442,6 +481,7 @@ export const confirmFullTime = api(
     auth: true,
     method: "POST",
     path: "/competition/fixtures/:fixtureId/full-time/confirm",
+    sensitive: true,
   },
   async (req: ConfirmRequest): Promise<MatchLogWire> =>
     guard(async () => {
@@ -475,7 +515,13 @@ export const confirmFullTime = api(
 );
 
 export const matchLive = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/fixtures/:fixtureId/live" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/competition/fixtures/:fixtureId/live",
+    sensitive: true,
+  },
   async (req: { fixtureId: string }): Promise<MatchLiveWire> =>
     guard(async () => {
       const a = tenantCaller();

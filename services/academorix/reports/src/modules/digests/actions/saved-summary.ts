@@ -47,7 +47,7 @@ async function requireOverviewFlag(): Promise<void> {
 
 /** `GET /reports/saved/summary`: the count of the academy's shared saved reports. */
 export const savedReportSummary = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/saved/summary" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/saved/summary" },
   async (): Promise<SavedReportSummaryWire> =>
     guard(async () => {
       const a = tenantCaller();

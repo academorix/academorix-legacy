@@ -70,7 +70,13 @@ async function docsHelpOn(): Promise<boolean> {
  * sign-in), and, while the Turnstile check is asked, the public site key its widget renders with.
  */
 export const docsHelpStatus = api(
-  { expose: true, auth: false, method: "GET", path: "/assistant/public/docs-help/status" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "GET",
+    path: "/assistant/public/docs-help/status",
+  },
   async (): Promise<{ enabled: boolean; turnstileSiteKey?: string }> =>
     guard(async () => publicAiStatus(await docsHelpOn())),
 );

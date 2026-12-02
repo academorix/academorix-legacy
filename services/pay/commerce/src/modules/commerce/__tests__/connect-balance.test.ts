@@ -261,7 +261,6 @@ describe("support sessions and logging (static)", () => {
           operator: false,
           actingFor: {
             operatorUserID: "usr_op",
-            operatorName: "Support",
             grantID: "sag_x",
             grantScope: "academy",
             sessionID: "ims_x",

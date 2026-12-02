@@ -65,11 +65,13 @@ export namespace development {
             this.playerCardSettings = this.playerCardSettings.bind(this)
             this.promoteAthlete = this.promoteAthlete.bind(this)
             this.publicShare = this.publicShare.bind(this)
+            this.publicShareView = this.publicShareView.bind(this)
             this.recommendForPromotion = this.recommendForPromotion.bind(this)
             this.recordGradingResult = this.recordGradingResult.bind(this)
             this.recordTestResults = this.recordTestResults.bind(this)
             this.revokeAward = this.revokeAward.bind(this)
             this.revokeShareLink = this.revokeShareLink.bind(this)
+            this.revokeShareLinkByBody = this.revokeShareLinkByBody.bind(this)
             this.saveAssessment = this.saveAssessment.bind(this)
             this.saveAwardTemplate = this.saveAwardTemplate.bind(this)
             this.saveGoalSettings = this.saveGoalSettings.bind(this)
@@ -780,13 +782,31 @@ export namespace development {
         }
 
         /**
-         * PUBLIC BY DESIGN — the landing's `/s/<token>` page (and link unfurlers) read it without
-         * credentials. The token in the path is the credential (256 bits, hashed at rest, expiring,
-         * revocable); the answer is the snapshot or `null`, never a reason.
+         * `GET /public/shares/:token` — LEGACY (trace leak f2). The website's server is the only caller and
+         * is deployed with this release, so the row answers ONLY `null` (never the snapshot) until it is
+         * deleted after 2026-12-15 (lib/legacy-window.ts `publicShare`, policy `tokenPaths.legacy`). The
+         * path it is called on is recorded by Encore: its trace sampling is 0% for the window
+         * (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
          */
         public async publicShare(token: string): Promise<PublicShareWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/public/shares/${encodeURIComponent(token)}`)
+            return await resp.json() as PublicShareWire
+        }
+
+        /**
+         * `POST /public/shares/view` — PUBLIC BY DESIGN: the website's `/s/<token>` page (its server, and so
+         * link unfurlers) reads it without credentials. The token is the credential (256 bits, hashed at
+         * rest, expiring, revocable) and travels in the BODY, never the API path (ACA-2952 trace leak f2:
+         * Encore records the URL path of every request). The answer is the snapshot or `null`, never a
+         * reason. The website's own page address stays `/s/<token>` (the CTO's capability-URL ruling,
+         * packages/academorix/cli/src/core/scripts/check/capability-urls.mjs): it is not an Encore path.
+         */
+        public async publicShareView(params: {
+    token: string
+}): Promise<PublicShareWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/public/shares/view`, JSON.stringify(params))
             return await resp.json() as PublicShareWire
         }
 
@@ -873,7 +893,11 @@ export namespace development {
         }
 
         /**
-         * The creator, or staff with `awards.manage` over the athlete. Idempotent.
+         * `PUT /development/shares/:token/revoke` — LEGACY (trace leak f2): the same revoke for console and
+         * app builds from before the body form, through 2026-12-15 (lib/legacy-window.ts `shareRevoke`,
+         * policy `tokenPaths.legacy`; the answer is `{ revoked: true }`, never data); after it only the
+         * hint, and the route is deleted. The path it is called on is recorded by Encore: its trace
+         * sampling is 0% for the window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
          */
         public async revokeShareLink(token: string, params: {
     idempotencyKey: string
@@ -887,6 +911,34 @@ export namespace development {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/shares/${encodeURIComponent(token)}/revoke`, undefined, {headers})
+            return await resp.json() as {
+    revoked: true
+}
+        }
+
+        /**
+         * `POST /development/shares/revoke` — the creator, or staff with `awards.manage` over the athlete.
+         * Idempotent. The token travels in the BODY, never the path (ACA-2952 trace leak f2: Encore records
+         * the URL path of every request).
+         */
+        public async revokeShareLinkByBody(params: {
+    idempotencyKey: string
+    token: string
+}): Promise<{
+    revoked: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                token: params.token,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/shares/revoke`, JSON.stringify(body), {headers})
             return await resp.json() as {
     revoked: true
 }

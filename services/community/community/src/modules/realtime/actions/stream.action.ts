@@ -26,7 +26,7 @@ const MAX_LIFETIME_MS = 30 * 60_000;
  * no permission, no family link) is refused here as everywhere else.
  */
 export const stream = api.streamOut<CommunityFrame>(
-  { expose: true, auth: true, path: "/community/stream" },
+  { expose: true, sensitive: true, auth: true, path: "/community/stream" },
   async (streamInner) => {
     const a = await gatedCaller();
     // The viewer's reach, read once through the same context every community request uses.

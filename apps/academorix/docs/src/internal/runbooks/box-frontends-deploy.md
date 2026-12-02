@@ -21,8 +21,11 @@ steps.
 | `frontends-only` | staging: `all`, `sites`, then `edge`; prod: `all`, then `sites`. **Without a backend deploy**, once the API gate passes (deploy split, below) | staging; prod only while its switch is on, with the owner's approval marker |
 | `edge-maintenance` | `deploy-frontends.sh prod edge` alone, **without a matching backend**, behind the owner's approval marker (deploy split, below) | prod only |
 
-`all` on staging covers the console, the ops console, Oversight, the landing, the help centre, the host routes and
-the academy websites. It never carries the edge (CTO ruling, 29 Nov): `everything` adds the edge and its route step
+`all` on staging covers Venue, the console, the ops console, Oversight, the landing, the help centre, the host routes and
+the academy websites. Venue (ADR 0079, ACA-2653 R4) is its own Worker with no host (`academorix-venue`, `-staging`,
+`-staging-aws`, `-dev`); the console Worker forwards `/venue` and `/venue/*` to it by service binding, so `all` deploys it
+**before** the console, and a console deployed alone (`deploy-frontends.sh <env> console`) fails at Cloudflare when that
+env's Venue Worker does not exist yet. `deploy-frontends.sh <env> venue` deploys it alone (not in previews). It never carries the edge (CTO ruling, 29 Nov): `everything` adds the edge and its route step
 (check-only first, then the real run).
 
 Production has no Oversight (off until the owner turns it on). Its edge is **deploy only** (CTO ruling, 29 Nov):

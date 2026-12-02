@@ -28,6 +28,7 @@
     "@academorix/tenancy": "workspace:^",
     "@academorix/theming": "workspace:^",
     "@academorix/ui": "workspace:^",
+    "@academorix/venue": "workspace:^",
     "@academorix/web-ui": "workspace:^",
     "@fontsource-variable/noto-sans-arabic": "catalog:",
     "@fontsource-variable/noto-sans-bengali": "catalog:",
@@ -44,9 +45,11 @@
     "@tanstack/react-query": "catalog:",
     "clsx": "catalog:",
     "react": "catalog:",
+    "react-aria": "catalog:",
     "react-aria-components": "catalog:",
     "react-dom": "catalog:",
-    "react-router": "catalog:"
+    "react-router": "catalog:",
+    "three": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",

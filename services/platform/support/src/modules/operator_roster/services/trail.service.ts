@@ -8,6 +8,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { error as logError } from "encore.dev/log";
 
 import type { AuthData } from "#lib/auth-data";
+import { callerName } from "../../support/actions/caller-name";
 import { OperatorTenantLogRow } from "../../../database/entities/entities";
 import type { ActionOrigin } from "../../support/actions/action-origin";
 import { getOrm } from "../../../database/orm";
@@ -22,12 +23,18 @@ export interface TrailChange {
 }
 
 /**
+ * Who acted: the operator's AuthData (their name is fetched per request from identity, ACA-2952:
+ * AuthData carries ids only), or a user id with the name the caller already read from a row.
+ */
+export type TrailActor = Pick<AuthData, "userID"> & { displayName?: string };
+
+/**
  * One operator-trail row (`operator_tenant_log`); `tenantId` null = a platform-wide action
  * (ACA-505). The academy page's trail and the Change history screen read these rows. Its own
  * module so `operator.ts` and `operator-console.ts` both write it without importing each other.
  */
 export async function logOperatorAction(
-  a: Pick<AuthData, "userID" | "displayName">,
+  a: TrailActor,
   tenantId: string | null,
   action: string,
   body: string,
@@ -35,12 +42,13 @@ export async function logOperatorAction(
   /** ACA-2446: "assistant" when the operator confirmed an Ops assistant card (a mark only). */
   origin: ActionOrigin | null = null,
 ): Promise<void> {
+  const operatorName = a.displayName ?? (await callerName(a));
   await withGlobal(await getOrm(), async (em) => {
     em.create(OperatorTenantLogRow, {
       id: newPublicId("event") as never,
       tenantId: tenantId as never,
       operatorUserId: a.userID as never,
-      operatorName: a.displayName,
+      operatorName,
       kind: "action",
       action,
       body,
@@ -77,7 +85,7 @@ export async function logOperatorActionQuietly(
  * to its caller. Never throws: the refusal itself is what the operator sees.
  */
 export async function trailPlacesRefusal(
-  a: Pick<AuthData, "userID" | "displayName">,
+  a: TrailActor,
   tenantId: string | null,
   e: unknown,
   reason: string,

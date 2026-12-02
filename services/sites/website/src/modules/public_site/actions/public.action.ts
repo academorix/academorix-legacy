@@ -176,7 +176,7 @@ export async function promotionsFor(
  * words of its own for a promotion reads the English ones (`locale` in each promotion says which).
  */
 export const publicWebsitePromotions = api(
-  { expose: true, auth: false, method: "GET", path: "/website/public/promotions" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/website/public/promotions" },
   async (req: {
     /** The page path, e.g. /pricing (a leading language prefix such as /en /ar /hi /ru, a query and a hash are ignored). */
     path: Query<string>;
@@ -218,7 +218,7 @@ export interface PublicCatalogue extends CatalogueWire {
 }
 
 export const publicWebsiteCatalogue = api(
-  { expose: true, auth: false, method: "GET", path: "/website/public/catalogue" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/website/public/catalogue" },
   async (): Promise<PublicCatalogue> =>
     guard(async () => {
       await limited(PUBLIC_RULE);
@@ -258,7 +258,7 @@ export interface PublicStatuses {
 }
 
 export const publicWebsiteStatuses = api(
-  { expose: true, auth: false, method: "GET", path: "/website/public/status" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/website/public/status" },
   async (): Promise<PublicStatuses> =>
     guard(async () => {
       await limited(PUBLIC_RULE);
@@ -298,7 +298,7 @@ export interface PublicProviders {
 }
 
 export const publicWebsiteProviders = api(
-  { expose: true, auth: false, method: "GET", path: "/website/public/providers" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/website/public/providers" },
   async (): Promise<PublicProviders> =>
     guard(async () => {
       await limited(PUBLIC_RULE);

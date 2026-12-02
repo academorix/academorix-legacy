@@ -1,6 +1,7 @@
 import { careWorld, type CareWorld } from "../../../../care/safety/src/__tests__/test-world";
+import { seedDslRota } from "../../../../care/safety/src/__tests__/dsl-rota-seed";
 import { idem } from "#lib/testing";
-import { community, safety, settings } from "~encore/clients";
+import { community, settings } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import {
@@ -167,10 +168,7 @@ export async function setSetting(w: CareWorld, key: string, value: unknown) {
  * the safeguarding lead rota (the care world already puts its DSL there).
  */
 export async function makeReady(w: CareWorld) {
-  await safety.syncDslRota(
-    { members: [{ userId: w.dsl.userID, name: "Dana DSL" }] },
-    { authData: w.owner },
-  );
+  await seedDslRota(w.tenantId, [{ userId: w.dsl.userID, name: "Dana DSL" }]);
   await setSetting(w, "community.moderationContact", "safeguarding@academy.example");
   resetReadinessCache();
 }

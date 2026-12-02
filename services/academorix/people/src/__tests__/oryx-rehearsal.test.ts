@@ -5,7 +5,7 @@
 // Governing contract: apps/academorix/docs/src/internal/runbooks/oryx-import-rehearsal.md
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, files, iam, people, safety, tenancy } from "~encore/clients";
+import { commerce, files, iam, people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
@@ -13,6 +13,7 @@ import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
 import { GuardianLinkRow, GuardianRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
+import { seedDslRota } from "../../../../care/safety/src/__tests__/dsl-rota-seed";
 import { claimFamilyInvites } from "./testing";
 
 /*
@@ -276,10 +277,7 @@ async function meetRequirements(A: Academy): Promise<void> {
     grants: [grant("dsl", A.rootPath)],
     name: "Dana Lead",
   });
-  await safety.syncDslRota(
-    { members: [{ userId: lead.userID, name: "Dana Lead" }] },
-    { authData: A.owner },
-  );
+  await seedDslRota(A.tenantId, [{ userId: lead.userID, name: "Dana Lead" }]);
 }
 
 /**

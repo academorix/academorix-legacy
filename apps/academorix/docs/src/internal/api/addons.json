@@ -112,7 +112,7 @@
      "name": "finance",
      "dir": "services/pay/finance",
      "sharedService": true,
-     "actions": 48,
+     "actions": 51,
      "permissions": [
       "expenses.approve",
       "expenses.approve_large",
@@ -202,7 +202,7 @@
      "name": "wearables",
      "dir": "services/academorix/wearables",
      "sharedService": false,
-     "actions": 21,
+     "actions": 22,
      "permissions": [
       "settings.tenant.view",
       "wearables.connect",

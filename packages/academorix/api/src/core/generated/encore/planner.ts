@@ -26,6 +26,7 @@ export namespace planner {
             this.canPlanNow = this.canPlanNow.bind(this)
             this.createPlan = this.createPlan.bind(this)
             this.plan = this.plan.bind(this)
+            this.planAdvice = this.planAdvice.bind(this)
             this.plans = this.plans.bind(this)
             this.updatePlan = this.updatePlan.bind(this)
         }
@@ -56,6 +57,17 @@ export namespace planner {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans/${encodeURIComponent(id)}`)
             return await resp.json() as PlanWire
+        }
+
+        /**
+         * The advice for one plan (row P6): the plan is loaded here and `adviseOptions` runs on its stored figures only; nothing is
+         * taken from the request but the plan id. Read-only, for whoever may read plans (`viewer`: `planning.view` or
+         * `planning.plan`); anyone else gets `not_found`. The Assistant's `planner_advise_options` tool calls this as the caller.
+         */
+        public async planAdvice(id: string): Promise<PlanAdviceWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans/${encodeURIComponent(id)}/advice`)
+            return await resp.json() as PlanAdviceWire
         }
 
         public async plans(params: {
@@ -137,6 +149,98 @@ export namespace planner {
             count: number
         }[]
         period?: string
+    }
+
+    export interface PlanAdviceNotRecommendedWire {
+        /**
+         * "A", "B" or "C".
+         */
+        key: string
+
+        /**
+         * Why, with the figure that decides and its source.
+         */
+        why: string
+    }
+
+    export interface PlanAdviceSourceWire {
+        /**
+         * The rule set or run-off a finding names.
+         */
+        source: string
+
+        /**
+         * ISO date its figures were read; null when no rule set holds it.
+         */
+        readOn: string | null
+    }
+
+    export interface PlanAdviceWire {
+        planId: string
+        /**
+         * The plan version the advice was worked out on.
+         */
+        planVersion: number
+
+        /**
+         * The recommended option's key, or null when none is (no evidence, missing figures, or nothing fits).
+         */
+        recommended: string | null
+
+        /**
+         * The recommended option's label, or null.
+         */
+        recommendedLabel: string | null
+
+        recommendedWhy: string
+        notRecommended: PlanAdviceNotRecommendedWire[]
+        /**
+         * Fit-check refusals of every option; `about` starts with the option. Never says approved, certified or safe.
+         */
+        refusals: PlanFindingWire[]
+
+        warnings: PlanFindingWire[]
+        /**
+         * Plain sentences, each with its figure and source; the concept line is last.
+         */
+        lines: string[]
+
+        /**
+         * The rule of recommendation in words (there is no hidden score).
+         */
+        rule: string
+
+        /**
+         * Each source a finding names, with the date its figures were read.
+         */
+        sources: PlanAdviceSourceWire[]
+
+        /**
+         * Where the plan's own figures come from, as the academy labelled them; null when not set.
+         */
+        figuresSource: string | null
+
+        /**
+         * When the plan's figures were last changed (ISO).
+         */
+        figuresAsOf: string
+
+        /**
+         * Figures the plan lacks; advice recommends nothing until they are added. Never filled from a sample.
+         */
+        missingFigures: string[]
+
+        /**
+         * Always true: advice changes nothing, the person approves any change in the Planner.
+         */
+        requiresApproval: boolean
+
+        /**
+         * Whether the caller may change this plan (the server's answer).
+         */
+        canPlan: boolean
+
+        conceptLine: string
     }
 
     export interface PlanFindingWire {

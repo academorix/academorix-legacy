@@ -65,6 +65,7 @@ import type {
   GradingSessionRowWire,
 } from "../functions/wire.function";
 import type { ActionContext } from "#lib/kit/action";
+import { callerName } from "./caller-name";
 
 /*
  * Gradings (row 2.34). A grading session tests a team's students for their next grade (belts
@@ -429,7 +430,7 @@ interface CreateGradingRequest {
 }
 
 export const createGrading = api(
-  { expose: true, auth: true, method: "POST", path: "/development/gradings" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/development/gradings" },
   async (req: CreateGradingRequest): Promise<GradingSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -470,7 +471,7 @@ export const createGrading = api(
               examinerName: draft.examinerName.trim(),
               status: "planned",
               createdBy: a.userID as never,
-              createdByName: a.displayName,
+              createdByName: await callerName(a),
               createdAt: new Date(),
               completedAt: null,
               version: 1,
@@ -511,7 +512,7 @@ interface UpdateGradingRequest {
 
 /** Rename, move the date, enter or take out students — while the grading is planned. */
 export const updateGrading = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/gradings/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/development/gradings/:id" },
   async (req: UpdateGradingRequest): Promise<GradingSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -626,6 +627,7 @@ async function gradingTemplate(em: Em, tenantId: string, sportKey: string, ladde
 export const recordGradingResult = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/development/gradings/:id/candidates/:candidateId/result",
@@ -671,7 +673,7 @@ export const recordGradingResult = api(
             c.outcome = req.outcome;
             c.note = note;
             c.decidedBy = a.userID as never;
-            c.decidedByName = a.displayName;
+            c.decidedByName = await callerName(a);
             c.decidedAt = now;
             c.toGrade = null;
             let card: {
@@ -735,7 +737,7 @@ export const recordGradingResult = api(
                 changed: changedKeys,
                 note: `${s.title}: passed ${res.toGrade}`,
                 assessedBy: a.userID as never,
-                assessedByName: a.displayName,
+                assessedByName: await callerName(a),
                 assessedAt: now,
               });
               const t = await gradingTemplate(em, a.tenantID, s.sportKey, ladder);
@@ -750,7 +752,7 @@ export const recordGradingResult = api(
                 reason: s.title,
                 issuedAt: now,
                 issuedBy: a.userID as never,
-                issuedByName: a.displayName,
+                issuedByName: await callerName(a),
                 revokedAt: null,
                 revokedReason: null,
                 autoKey: `grading:${c.id}`,
@@ -769,7 +771,7 @@ export const recordGradingResult = api(
                 teamId: e.teamId as string,
                 toGrade: res.toGrade,
                 sessionTitle: s.title,
-                by: { userId: a.userID, name: a.displayName },
+                by: { userId: a.userID, name: await callerName(a) },
                 at: now,
               });
             }
@@ -874,7 +876,13 @@ interface CloseGradingRequest {
 
 /** Close the grading once every student has a result. */
 export const completeGrading = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/gradings/:id/complete" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/gradings/:id/complete",
+  },
   async (req: CloseGradingRequest): Promise<GradingSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -922,7 +930,13 @@ export const completeGrading = api(
 
 /** Call off a planned grading. Refused once a student has passed (the card already moved). */
 export const cancelGrading = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/gradings/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/gradings/:id/cancel",
+  },
   async (req: CloseGradingRequest): Promise<GradingSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();

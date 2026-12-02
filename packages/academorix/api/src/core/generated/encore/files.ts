@@ -221,11 +221,14 @@ export namespace files {
         }
 
         /**
-         * `PUT /file-uploads/:token` — PUBLIC by design: the token is the authorisation (single use,
+         * `PUT /file-uploads?t=<token>` — PUBLIC by design: the token is the authorisation (single use,
          * 15 minutes, one object key), exactly like the signed bucket URL it replaces. No cookie is read.
+         * The token rides the QUERY, never the path (ACA-2952 trace leak f2: Encore records the path of a
+         * sensitive endpoint, not its query; upload-url.ts). The old `PUT /file-uploads/:token` is gone with
+         * no window: a URL is minted per upload and lives 15 minutes, so no client holds the path form.
          */
-        public async uploadContent(method: "PUT", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
-            return this.baseClient.callAPI(method, `/file-uploads/${encodeURIComponent(token)}`, body, options)
+        public async uploadContent(method: "PUT", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/file-uploads`, body, options)
         }
     }
 

@@ -98,7 +98,7 @@ interface CreateStudioPropRequest {
 
 /** Make a prop from a reference image of the object. */
 export const createStudioProp = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/props" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/props" },
   async (req: CreateStudioPropRequest): Promise<StudioPropWire> =>
     guard(async () => {
       const a = tenantCaller();

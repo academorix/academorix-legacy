@@ -143,7 +143,13 @@ function tourWire(
 
 /** `GET /facilities/venues/:venueId/tour`: the choice, the spaces to choose from and what the website shows. */
 export const venueTour = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/venues/:venueId/tour" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/venues/:venueId/tour",
+  },
   async (req: { venueId: string }): Promise<VenueTourWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -226,7 +232,13 @@ export function checkTourChoice(
 
 /** `PUT /facilities/venues/:venueId/tour`: set the choice (`facilities.manage` at the venue). Idempotent, audited. */
 export const setVenueTour = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/venues/:venueId/tour" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/venues/:venueId/tour",
+  },
   async (req: SetVenueTourRequest): Promise<VenueTourWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -191,7 +191,7 @@ const byWindow = (a: AvailabilityWire, b: AvailabilityWire): number =>
   a.fromMinute - b.fromMinute;
 
 export const saveAvailability = api(
-  { expose: true, auth: true, method: "PUT", path: "/workforce/availability" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/workforce/availability" },
   async (req: SaveAvailabilityRequest): Promise<AvailabilityList> =>
     guarded(async () => {
       const { a, staffId } = selfCaller();
@@ -261,7 +261,7 @@ interface GetAvailabilityRequest {
 }
 
 export const getAvailability = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/availability" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/availability" },
   async (req: GetAvailabilityRequest): Promise<AvailabilityList> =>
     guarded(async () => {
       const who = readerCaller();
@@ -338,7 +338,7 @@ export interface LeaveRequestedWire extends LeaveWire {
 }
 
 export const requestLeave = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/leave" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/leave" },
   async (req: RequestLeaveRequest): Promise<LeaveRequestedWire> =>
     guarded(async () => {
       const { a, staffId } = selfCaller();
@@ -456,7 +456,7 @@ function queryDate(v: string | undefined, field: string): string | null {
 }
 
 export const listLeave = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/leave" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/leave" },
   async (req: ListLeaveRequest): Promise<Page<LeaveWire>> =>
     guarded(async () => {
       const who = readerCaller();
@@ -604,19 +604,37 @@ async function decideLeave(
 }
 
 export const approveLeave = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/leave/:id/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/leave/:id/approve",
+  },
   async (req: DecideLeaveRequest): Promise<LeaveWire> =>
     guarded(() => decideLeave(req, "approved")),
 );
 
 export const declineLeave = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/leave/:id/decline" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/leave/:id/decline",
+  },
   async (req: DecideLeaveRequest): Promise<LeaveWire> =>
     guarded(() => decideLeave(req, "declined")),
 );
 
 export const cancelLeave = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/leave/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/leave/:id/cancel",
+  },
   async (req: { id: string; idempotencyKey: Header<"Idempotency-Key"> }): Promise<LeaveWire> =>
     guarded(async () => {
       // The person is the caller: someone else's request is not found.
@@ -715,7 +733,13 @@ async function usedFor(em: Em, rows: readonly { staffId: unknown; year: number; 
 }
 
 export const setLeaveBalance = api(
-  { expose: true, auth: true, method: "PUT", path: "/workforce/leave-balances/:staffId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/workforce/leave-balances/:staffId",
+  },
   async (req: SetBalanceRequest): Promise<LeaveBalanceWire> =>
     guarded(async () => {
       const a = managerCaller(true);
@@ -804,7 +828,7 @@ interface ListBalancesRequest {
 }
 
 export const listLeaveBalances = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/leave-balances" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/leave-balances" },
   async (req: ListBalancesRequest): Promise<Page<LeaveBalanceWire>> =>
     guarded(async () => {
       const who = readerCaller();

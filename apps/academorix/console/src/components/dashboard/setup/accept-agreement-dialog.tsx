@@ -7,10 +7,13 @@
  * version, language and hash sent are the ones this dialog shows; the server records the member
  * and its own time. An `aborted` answer means the text changed: the page reloads and the dialog
  * starts again, unticked, on the version now in force. Focus moves in and stays inside, Escape,
- * Close and the scrim close it (never while Accept waits), and focus returns to the row.
+ * Close and the scrim close it (never while Accept waits), and focus returns to the row. In a
+ * language whose translation of these words nobody has signed off, the dialog shows the approved
+ * English with the "translation pending review" line (ACA-2987, `pendingReviewLine`).
  */
 import { isApiError, type GoLiveAgreement } from "@academorix/api";
 import { useAcceptAgreement } from "@academorix/api/react";
+import { pendingReviewLine } from "@academorix/i18n";
 import { useTenant } from "@academorix/tenancy";
 import { ArrowsRotateRight, Xmark } from "@gravity-ui/icons";
 import { Button, Modal, Tooltip } from "@heroui/react";
@@ -154,22 +157,40 @@ function AgreementPanel({
   const name = useRequirementName()(agreement.kind);
   const version = agreement.version ?? "";
   const doc = documentFor(agreement, locale);
+  // ACA-2987: the clickwrap shows the approved English until its translation is signed off.
+  const pending = pendingReviewLine(t, [
+    "console.setup.requirements.centre.accept.tick",
+    "console.setup.requirements.centre.accept.audit",
+    `console.setup.requirements.centre.key.${agreement.kind}`,
+  ]);
   return (
     <AcceptAgreementPanel
       busy={busy}
       documentHref={doc ? documentHref(doc.path, landingUrl) : null}
       notice={
-        agreement.renewal ? (
-          <Notice kind="info" title={t("console.setup.requirements.centre.accept.changedTitle")}>
-            <span className="inline-flex items-start gap-2">
-              <ArrowsRotateRight aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {t("console.setup.requirements.centre.accept.changedBody", {
-                previous: agreement.renewal.previousVersion,
-                date: formatDate(agreement.renewal.previousAcceptedAt),
-                version,
-              })}
-            </span>
-          </Notice>
+        pending || agreement.renewal ? (
+          <>
+            {pending ? (
+              <p className="type-caption text-muted" data-testid="accept-pending-review">
+                {pending}
+              </p>
+            ) : null}
+            {agreement.renewal ? (
+              <Notice
+                kind="info"
+                title={t("console.setup.requirements.centre.accept.changedTitle")}
+              >
+                <span className="inline-flex items-start gap-2">
+                  <ArrowsRotateRight aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  {t("console.setup.requirements.centre.accept.changedBody", {
+                    previous: agreement.renewal.previousVersion,
+                    date: formatDate(agreement.renewal.previousAcceptedAt),
+                    version,
+                  })}
+                </span>
+              </Notice>
+            ) : null}
+          </>
         ) : null
       }
       submitHint={<ShortcutKbd shortcut={SHORTCUTS.primary} />}

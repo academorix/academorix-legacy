@@ -145,15 +145,6 @@ export const NAV: readonly NavEntry[] = [
         ],
       },
       {
-        id: "venue-bench",
-        label: "Venue bench", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/academy/facilities/venue-bench`,
-        pictogram: "venue",
-        module: "M11",
-        status: "live",
-        keywords: ["venue", "3d", "plan", "digital twin", "shape", "developer", "bench", "checks"],
-      },
-      {
         id: "onboarding-funnel",
         label: "Onboarding funnel", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/reports/onboarding`,
@@ -370,7 +361,9 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "venue",
         label: "Venue", // i18n-ignore: English fallback, catalog key by id
-        // The live page: the venue as a plan or in 3D with what is on each space, now or later today.
+        // "Open Venue" (ADR 0079, ui.md 5k): Venue is its own app on `/venue/*`, so this is the console's one entry to
+        // it. The link is a full-document load: the console's `/venue/*` stub (routes/product-stub.tsx) hands the
+        // address over. The live page: the venue as a plan or in 3D with what is on each space, now or later today.
         href: `${D}/venue`,
         pictogram: "venue",
         module: "M11",
@@ -1583,7 +1576,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "training" },
       { id: "matches" },
       { id: "private-sessions" },
-      { id: "bookings", tabs: ["facility-hires", "facilities", "venue-bench"] },
+      { id: "bookings", tabs: ["facility-hires", "facilities"] },
     ],
   },
   {

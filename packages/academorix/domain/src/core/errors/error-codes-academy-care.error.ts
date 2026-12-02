@@ -508,6 +508,12 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_choose_what_happened",
   "safety_code_lives_between_15_minutes",
   "safety_code_not_found",
+  // ACA-2769: release answers the apps translate (VerifyPickupResult.reasonCode), not thrown errors
+  "safety_pickup_code_no_longer_valid",
+  "safety_pickup_check_unavailable",
+  // ACA-2769 d1b: issuePickupCode refusals (people decides at issuance)
+  "safety_pickup_code_not_allowed",
+  "safety_pickup_code_unavailable",
   "safety_consent_wording_changed",
   "safety_emergency_close_unconfirmed_undelivered",
   "safety_family_consent_unknown_channel",
@@ -932,6 +938,8 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_trial_video_decided_by_guardian",
   // R6 (ACA-2584, CTO ruling 28 Nov): from 18 the athlete decides every consent; a guardian can't
   "safety_adult_decides_consent",
+  // ACA-2584 (CTO ruling 1 Dec): a missing or unreadable birth date is not a child; no family consent
+  "safety_consent_age_unreadable",
   // R8 (ACA-2584): trial video from 18 (a trialist has no Consent Centre, so not safety's code)
   "people_trial_video_adult_trialist_decides",
   "people_trial_video_adult_signs_own_form",
@@ -953,6 +961,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_own_login_guardian_own_act",
   "people_share_area_invalid",
   "people_share_after_handover",
+  "people_return_confirmed_by_staff_themself",
+  // a `removed` guardian return needs a safeguarding lead too (ACA-2769 k1, invites.ts)
+  "people_return_needs_safeguarding_lead",
   "safety_adult_decides_consents",
   // a guardian helps a minor back into their own login (people own-login-help.ts, safety
   // login-help-access.ts; ACA-2776)

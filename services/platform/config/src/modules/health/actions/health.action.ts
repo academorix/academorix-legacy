@@ -17,7 +17,7 @@ export interface HealthResponse {
  * database failure throws, so the monitor sees a 5xx. Reveals nothing about the app.
  */
 export const health = api(
-  { expose: true, auth: false, method: "GET", path: "/health" },
+  { expose: true, auth: false, method: "GET", path: "/health", sensitive: true },
   async (): Promise<HealthResponse> => {
     await db.queryRow`SELECT 1`;
     return { ok: true, revision: appMeta().build.revision };
@@ -47,7 +47,7 @@ const deepCheck = cachedDeepCheck({
  * version or host, and is held in memory for 15 s so a monitor cannot hammer the databases.
  */
 export const healthDeep = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/health/deep" },
+  { expose: true, auth: false, method: "GET", path: "/health/deep", sensitive: true },
   async (_req, res) => {
     const result = await deepCheck();
     res.writeHead(result.ok ? 200 : 503, {

@@ -280,7 +280,13 @@ export async function runOpeningBalancesJob(
  * while it is already importing, and one opening-balance import runs at a time in an academy.
  */
 export const importOpeningBalances = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/opening-balances/import" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/opening-balances/import",
+  },
   async (req: ImportOpeningBalancesRequest): Promise<OpeningBalancesResultWire> =>
     guard(async () => {
       const a = me();

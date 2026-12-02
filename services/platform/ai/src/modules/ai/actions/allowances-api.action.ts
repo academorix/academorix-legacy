@@ -114,7 +114,7 @@ async function allowancesOf(a: ReturnType<typeof tenantCaller>): Promise<AiAllow
 }
 
 export const aiAllowances = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/allowances" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/allowances" },
   async (): Promise<AiAllowancesWire> =>
     guard(async () => {
       const a = tenantCaller();

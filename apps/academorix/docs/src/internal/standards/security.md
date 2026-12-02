@@ -165,7 +165,7 @@ send the session cookie to every endpoint on the API host, `auth: false` ones to
   the endpoints that are never an AI or MCP tool for their data from
   `.generated/tool-sensitive-endpoints.json` (the set that was sensitive before the switch; a
   declared endpoint can say `meta.sensitive: true`). An endpoint whose data keeps it off tools is added
-  there by hand.
+  there by hand. The list is committed (`.gitignore` un-ignores it) and no command writes it (ACA-3145).
 
 **AuthData carries ids only.** Encore writes the authHandler's answer whole into the auth span of every
 sampled request, sensitive or not, and into the `x-encore-meta-authdata` header of every

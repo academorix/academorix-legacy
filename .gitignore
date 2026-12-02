@@ -92,6 +92,8 @@ infrastructure/.generated/
 /.generated/*
 # The edge tables generated from every unit's runway.yaml (ACA-3024, ADR 0084 section 9): committed, checked by `gen edge --check`
 !/.generated/edge/
+# The hand-kept list of endpoints that are never an AI or MCP tool (read by the action catalogue): committed, no generator (ACA-3145)
+!/.generated/tool-sensitive-endpoints.json
 
 # Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
 licenses.json

@@ -20,11 +20,11 @@
  * - a string with letters that has no entry is kept in English and reported in `missing`.
  */
 
-import { PLAN_TOKEN } from "../prices/plan-tokens";
+import { PLAN_TOKEN } from "../prices/plan-tokens.constant";
 import { PRICE_TOKEN } from "../prices/tokens.constant";
 import { ROLLOUT_TOKEN } from "../regions/rollout.constant";
 
-import { legalWordsOf, type ReviewRecords } from "./legal-text";
+import { legalWordsOf, type ReviewRecords } from "./legal-text.constant";
 import { isPinnedDoc } from "./legal-pin.constant";
 
 export interface Dictionary {

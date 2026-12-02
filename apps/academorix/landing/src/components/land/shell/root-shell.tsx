@@ -6,7 +6,7 @@ import { DraftTools } from "@/src/components/sanity/draft-tools";
 import { LOCALE_META, localePath, type Locale } from "@/src/functions/i18n/locale.function";
 import { getLibrary, getNavigation, getSiteSettings } from "@/src/constants/marketing/content";
 import { organizationId, websiteLd } from "@/src/functions/marketing/ld.function";
-import { SEARCH_PATH } from "@/src/functions/marketing/search";
+import { SEARCH_PATH } from "@/src/functions/marketing/search.function";
 import { organizationLd, pricingCountries } from "@/src/functions/marketing/seo.function";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "@/src/functions/marketing/site.function";
 import { manifestPath } from "@/src/functions/marketing/web-app.function";

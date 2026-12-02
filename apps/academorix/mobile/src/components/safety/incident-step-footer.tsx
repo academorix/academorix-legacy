@@ -5,7 +5,7 @@
 import { Button } from "heroui-native";
 import { View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 export function StepFooter({
@@ -30,16 +30,16 @@ export function StepFooter({
   const { t } = useI18n();
   return (
     <View className="gap-3">
-      <Button
+      <BusyButton
+        busy={pending}
         testID={`${testIDPrefix}.next`}
         size="lg"
         isDisabled={pending || disabled}
         onPress={onNext}
         accessibilityLabel={nextA11yLabel ?? nextLabel}
       >
-        {pending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{nextLabel}</Button.Label>
-      </Button>
+      </BusyButton>
       {onBack ? (
         <Button
           testID={`${testIDPrefix}.back`}

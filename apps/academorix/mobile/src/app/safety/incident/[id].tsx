@@ -14,7 +14,7 @@ import { IncidentPhotos } from "@/src/components/safety/incident-photos";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { errorText } from "@/src/functions/error-text.function";
 import { RtpProgress } from "@/src/components/safety/rtp-progress";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { QueryState, Screen } from "@/src/components/ui/screen";
 import { Card, Section } from "@/src/components/ui/section";
@@ -23,7 +23,7 @@ import { useIsOnline } from "@/src/functions/connectivity.function";
 import { shortDate, time } from "@/src/functions/format.function";
 import { memberText } from "@/src/functions/member-text.function";
 import { useSignedIn } from "@/src/components/session/session";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { FormField } from "@/src/components/ui/form-field";
 
 /** One incident: what happened, first aid, outcome, return-to-play — sign-off for guardians, RTP advance for coaches. */
@@ -111,6 +111,7 @@ function Field({ label, value }: { label: string; value: string }) {
 
 function SignOff({ incident: i }: { incident: IncidentView }) {
   const { t } = useI18n();
+  const tn = useTn();
   const sign = useSignOffIncident();
   const online = useIsOnline();
   const { toast } = useToast();
@@ -166,7 +167,7 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
   return (
     <Section title={t("mobile.safety.incident.yourSignOff")}>
       <Text className="px-1 font-body text-sm text-muted">
-        {t("mobile.safety.incident.signOffIntro", { first: first ?? "" })}
+        {tn("mobile.safety.incident.signOffIntro", { first: first ?? "" })}
       </Text>
       {querying ? (
         <View className="gap-3">
@@ -212,22 +213,19 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
         </View>
       ) : (
         <View className="gap-2">
-          <Button
+          <BusyButton
+            busy={sign.isPending}
             testID="incident.signOff"
             size="lg"
             isDisabled={sign.isPending}
             onPress={confirmAgree}
             accessibilityLabel={t("mobile.safety.incident.signOffLabel")}
           >
-            {sign.isPending ? (
-              <ButtonSpinner />
-            ) : (
-              <Icon as={CircleCheck} size={18} color="accent-foreground" />
-            )}
+            <Icon as={CircleCheck} size={18} color="accent-foreground" />
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.common.signOff")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             testID="incident.notRight"
             variant="secondary"

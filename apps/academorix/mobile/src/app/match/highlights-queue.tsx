@@ -17,7 +17,7 @@ import { Alert, Text, View } from "react-native";
 import { ReadNotice } from "@/src/components/development/read-notice";
 import { reviewShare } from "@/src/components/development/state-model";
 import { AiMark } from "@/src/components/ui/ai-mark";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { Pill } from "@/src/components/ui/pill";
@@ -212,7 +212,8 @@ function Decision({
     <View className="gap-3">
       <Text className="font-body text-xs text-muted">{t("mobile.video.highlights.checkNote")}</Text>
       <View className="flex-row flex-wrap gap-2">
-        <Button
+        <BusyButton
+          busy={play.isPending}
           variant="secondary"
           isDisabled={play.isPending || !online}
           testID={`video.highlights.preview.${reelId}`}
@@ -220,10 +221,10 @@ function Decision({
           onPress={() => void preview()}
           className="min-h-11"
         >
-          {play.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{previewLabel}</Button.Label>
-        </Button>
-        <Button
+        </BusyButton>
+        <BusyButton
+          busy={approve.isPending || shareState === "checking"}
           variant="primary"
           isDisabled={!token || approve.isPending || !online}
           testID={`video.highlights.share.${reelId}`}
@@ -231,14 +232,11 @@ function Decision({
           onPress={() => void share()}
           className="min-h-11"
         >
-          {approve.isPending || shareState === "checking" ? (
-            <ButtonSpinner />
-          ) : (
-            <AiMark size={16} />
-          )}
+          <AiMark size={16} />
           <Button.Label className="font-body-semibold">{shareLabel}</Button.Label>
-        </Button>
-        <Button
+        </BusyButton>
+        <BusyButton
+          busy={reject.isPending}
           variant="ghost"
           isDisabled={reject.isPending || !online}
           testID={`video.highlights.reject.${reelId}`}
@@ -246,9 +244,8 @@ function Decision({
           onPress={() => void keepBack()}
           className="min-h-11"
         >
-          {reject.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{rejectLabel}</Button.Label>
-        </Button>
+        </BusyButton>
       </View>
       {shareState === "checking" ? (
         <Text

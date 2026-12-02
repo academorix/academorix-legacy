@@ -1,6 +1,7 @@
 import type { ConsentReportRow } from "@academorix/api";
 import { useConsentReport } from "@academorix/api/react";
 import type { ConsentCenterKind } from "@academorix/domain";
+import { useMarkFallback } from "@academorix/i18n/react";
 import { CircleCheck, CircleExclamation, CircleXmark, FileText } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
@@ -54,9 +55,11 @@ function ConsentMark({
 }) {
   const t = useT();
   const labels = useSafetyLabels();
+  const mark = useMarkFallback();
   const s = row.current[kind];
   const word = consentStandingWord(s);
-  const label = labels.consentKind(kind);
+  // Drawn as sr-only text: marked like any visible text (ACA-3020).
+  const label = mark(`console.care.safety.kit.consentKind.${kind}`, labels.consentKind(kind));
   const who = s.byName ?? t("console.care.safety.consentReport.aGuardian");
   return (
     <span className="inline-flex flex-col items-start gap-0.5">

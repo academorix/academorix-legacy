@@ -22,7 +22,7 @@ export const TURNSTILE_SCRIPT_URL =
 /** The widget `action` the backend checks for this form (public-turnstile-rule.ts). */
 export const HELP_TURNSTILE_ACTION = "public-help";
 
-/** The contact form's widget `action` (lib/forms/turnstile.ts checks it). */
+/** The contact form's widget `action` (src/functions/forms/turnstile.function.ts checks it). */
 export const CONTACT_TURNSTILE_ACTION = "contact";
 
 /** Cloudflare's site keys: their shape, nothing else is rendered. */

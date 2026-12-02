@@ -7,7 +7,7 @@ import { useLocation, useNavigate } from "react-router";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { formatDate } from "@/components/dashboard/format";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 import { notify } from "@/components/platform/notify";
 import { StatePage } from "@/components/platform/state-page";
 import {
@@ -73,6 +73,7 @@ const CLOSED = {
 /** The Oversight invitation page (see the header). */
 export default function AuthorityInvitePage() {
   const { t } = useI18n();
+  const tn = useTn();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { signOut } = useConsoleSession();
@@ -199,7 +200,7 @@ export default function AuthorityInvitePage() {
                 isPending={busy}
                 onPress={() => void accept()}
               >
-                {t("auth.authorityInvite.accept")}
+                {tn("auth.authorityInvite.accept")}
               </Button>
               <Button
                 fullWidth

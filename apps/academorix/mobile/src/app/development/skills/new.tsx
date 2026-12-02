@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ScrollView, Text } from "react-native";
 
 import { skillKindLabel } from "@/src/components/skills/labels";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Rise } from "@/src/components/ui/rise";
 import { QueryPending } from "@/src/components/ui/screen";
@@ -113,16 +113,16 @@ export default function NewSkillChallenge() {
             inputClassName="font-body"
             inputProps={{ maxLength: 200 }}
           />
-          <Button
+          <BusyButton
+            busy={create.isPending}
             size="lg"
             testID="skills.create"
             isDisabled={!kind || create.isPending || !online}
             onPress={() => void submit()}
             accessibilityLabel={t("mobile.skills.create")}
           >
-            {create.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{t("mobile.skills.create")}</Button.Label>
-          </Button>
+          </BusyButton>
           {!online ? (
             <Text
               testID="skills.create.offline"

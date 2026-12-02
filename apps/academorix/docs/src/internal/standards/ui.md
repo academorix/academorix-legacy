@@ -82,6 +82,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A country name has its flag, except the hosting/processing location line, which uses the map pin (CTO ruling 29 Nov, FIG-88); a language never does | [Flags](#flags) |
 | MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
 | MUST | Marketing and boards use realistic photos of a fictional cast; no real child, academy or sportswear brand | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
+| MUST | A child on a public page is the drawn 3D cast (`/cast/char-*`), never a realistic generated child face; one character per name, through one rule (`LandPerson`, the player card's `castPortrait`, the live shots' `faceFor`); no character: the sport's pictogram, never another child's face (ACA-2814) | [5g.1](#5g1-foundations) |
 
 **Layout and responsive**
 
@@ -284,6 +285,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Plurals through the i18n plural rules; never glued sentences | [5g.9](#5g9-content) |
 | MUST | Every string in en, ar and ru; room for 30 % longer text | [5g.9](#5g9-content) |
 | MUST | Logical properties only; mixed content isolated; physical only with a reason | [5g.9](#5g9-content) |
+| MUST | A listed legal or consent key in the approved English is drawn through `useTn` / `<T>`, marked `lang="en" dir="ltr"`; never bidi characters in a string | [5g.9](#5g9-content) |
 | MUST | No annotations on product screens or screen boards | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | SHOULD | Assistant wording per the AI voice guide; Arabic terms per the glossary | [§6](#6-copy) |
 
@@ -1872,8 +1874,9 @@ catalogue's. An add-on no plan prices (a contract on every plan) has no page, as
 11. **The side column** under the price card: **Price by plan** (each plan's line from the price book: the price
     line, "Included", "Free to connect", "Agreed in your contract" for a contract (never an amount), or "Not on this
     plan"; the chosen plan's row on the soft accent; the app's own line under the title; "From the price book, in
-    AED, no VAT charged."), **Works with** (the partners with their marks, or the app's own words and "No partner
-    account to connect."), **Who processes its data** (each outside service of the catalogue's `processing` and where
+    AED, excluding VAT." per the owner's VAT ruling of 29 Nov 2026), **Works with** (the partners with their marks,
+    or the app's own words and "No partner account to connect."), **Who processes its data** (each outside service
+    of the catalogue's `processing` and where
     it processes, `ProcessorWhere` said in words; "Not confirmed yet" stays so), and **Before you add it** (the app's
     requirements with icons, then who may add it from the catalogue's permission and, when priced and paid apps can
     be charged, the invoice line).
@@ -4022,6 +4025,19 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
   variant (EXIF-free, never the original), on a signed URL; never a public URL.
 - **MUST** Marketing, demos and boards use realistic photos of a fictional cast (5f); never a real child, a real
   academy shown as a customer or a real sportswear brand.
+- **MUST** Imagery (ACA-2814): realistic photos of the fictional cast show adults and places only on a
+  published page. A child is the drawn 3D cast (`/cast/char-*`, the only athlete face): the player cards, the
+  `/ai` hero and any hero or strip draw the character or a scene with no readable child face. One name wears one
+  face everywhere: `LandPerson` for a drawn sample person, the player card's `castPortrait`, and `faceFor` in
+  the live shots (a cast athlete wears their own character, a guardian the drawn guardian, staff their official
+  photo). An athlete without a character of their own shows the sport's pictogram, never another child's face.
+  Guard: `apps/academorix/landing/scripts/__tests__/child-imagery.test.mjs`.
+- **MUST** Child photo ids (ACA-3126): every library photo is classified in
+  `apps/academorix/landing/src/functions/marketing/photo-children.function.ts` (`CHILD_PHOTO_IDS` or
+  `NO_CHILD_PHOTO_IDS`) before any page uses it. No landing route, menu, content file, constant or live shot
+  names a child photo, and the photo kit (`hasPhoto`) refuses one wherever its id comes from, the CMS included.
+  A scene with children only far off and unreadable (the venue at dusk, a coach with the session behind) is not
+  a child photo. Guard: `apps/academorix/landing/scripts/__tests__/child-photo-ids.test.mjs`.
 
 ### 5g.2 Layout and responsive
 
@@ -4678,6 +4694,19 @@ Plain words and voice: section 6. These are the formats.
 - **Right to left.** **MUST** Logical properties only (`ms-`, `pe-`, `start-`, `text-start` …); physical only with an
   `rtl-physical:` reason (console-conventions "RTL rules"). Mixed content is isolated: phone numbers, emails, URLs,
   key caps left to right; names that may be either script `dir="auto"`; signed numbers in `<bdi>`.
+- **Approved English in another language.** **MUST** A legal or consent text a catalogue leaves out
+  (`packages/figentra/i18n/legal-fallback.keys`, shown in the approved English with the "translation pending
+  review" line) is drawn through the isolating path: `useTn` / `<T>` (or `useMarkFallback` for a key known only at
+  run time). The web draws `<bdi lang="en" dir="ltr">`, the phone a nested `Text` with `accessibilityLanguage`
+  "en" and `writingDirection` "ltr"; a component that takes such a text (a title, a description, a notice) takes a
+  node; a shared piece whose prop stays a string (it also names the piece for a screen reader or a test id) takes the
+  key beside it (`titleKey`, `labelKey`, `descriptionKey`) and draws it marked (`<FallbackText>` on the phone), and a
+  key reached through a key map is drawn with `tn(map.key)`, never `t(map.key)`; a key a local prefix helper builds
+  (`key("consentTitle")`) is handed on the same way (`titleKey={key("consentTitle")}`).
+  **MUST NOT** add bidi control characters to a translated string: `t()` stays plain for attributes, placeholders,
+  accessible names, toasts and native alerts, and each such use of a listed key is counted in
+  `packages/figentra/i18n/fallback-isolation.json` with its reason (ACA-3020, checked by
+  `fallback-isolation.test.ts`).
 - **Arabic typography.** **MUST** Changa and Tajawal, upright, never capitals or letter-spacing tricks; body 17 on a
   1.8 line; Arabic is never cut by a fixed height. The name stays Latin ("Academorix").
 - **Language names.** **MUST** In their own script (English, العربية, Русский), never with a flag (section 4).
@@ -5279,6 +5308,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 2 Dec 2026 | One segmented control, Stackra's (owner, 2 Dec 2026, "go" via the CTO; board row "Option B · neutral (Stackra)"): `SegmentedControl` on the web (`@academorix/ui`, HeroUI Pro, ACA-3098) and the phone (HeroUI Native, ACA-3099); a borderless tinted track, one raised thumb sliding 0.22 s, a count as a small badge with only an actionable count in brand green, no lime, no outline, a radio group that mirrors in Arabic (5g.17, rules index). It replaces C1's pill group, the `--segment-lit-edge` thumb ring, C3's bordered group, the L14 segment note, the field look for segments and the theme switcher, and the phone's `ViewSegment` |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
 | 29 Nov 2026 | Help Centre style v2 (owner approved): the help figure replaces the guide frame in articles; the code panel (Night on developer pages, a light well inline); the API method tag and endpoint bar; the numbered step ("STEP n" eyebrow); reading progress in "On this page" (2 "Help centre visuals", ACA-2680) |
+| 1 Dec 2026 | Approved English in another language (ACA-3020, CTO): a listed legal or consent key is drawn through `useTn` / `<T>` / `useMarkFallback` (`<bdi lang="en" dir="ltr">` on the web, a nested Text with `accessibilityLanguage` and `writingDirection` on the phone), never with bidi characters in the string; plain `t()` uses counted in `fallback-isolation.json` (5g.9) |
 | 1 Dec 2026 | About fact cards (ACA-2945, boards LandAboutToday*, owner-approved 1 Dec): a thumbnail of the brand set per fact, six in a row from 1,200 px on a subgrid, the shield's tick upright in right to left, a Latin name after "و" isolated, the registered name never broken inside its legal form (5e "About fact cards") |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
 | 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |

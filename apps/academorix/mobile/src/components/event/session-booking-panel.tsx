@@ -32,7 +32,7 @@ import { SwitchRow } from "@/src/components/ui/switch-row";
 import * as Haptics from "@/src/functions/haptics.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { useIsOnline } from "@/src/functions/connectivity.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useToast } from "@/src/functions/toast.function";
 import { longDate, shortDate, time } from "@/src/functions/format.function";
 
@@ -196,6 +196,7 @@ function ChildBooking({
   } | null;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const online = useIsOnline();
   const [payg, setPayg] = useState(false);
@@ -355,7 +356,7 @@ function ChildBooking({
           {needsPayg || payg ? (
             <SwitchRow
               variant="plain"
-              title={t("mobile.event.booking.agreePayg")}
+              title={tn("mobile.event.booking.agreePayg")}
               accessibilityLabel={t("mobile.event.booking.agreePayg")}
               selected={payg}
               onSelectedChange={setPayg}

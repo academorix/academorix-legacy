@@ -1,4 +1,5 @@
 import {
+  AI_CONNECTOR_AREA_SCOPES,
   AI_CONNECTOR_SCOPES,
   AI_CONNECTOR_TOOL_SCOPE,
   AI_NOTICE_VERSION,
@@ -20,6 +21,8 @@ import { envConfig } from "../../../../../platform/service-kit/env-config";
 import { authAs, idem } from "../../../../../platform/service-kit/testing";
 import { oneOff, type OpsWorld } from "../../../../scheduling/src/__tests__/test-world";
 import { careWorld, giveFamilyConsent } from "../../../../../care/safety/src/__tests__/test-world";
+import { AthleteRow } from "../../../../people/src/database/entities/entities";
+import { getOrm as peopleOrm } from "../../../../people/src/database/orm";
 import {
   oauthIssuer,
   oauthResources,
@@ -227,6 +230,42 @@ const aiConsent = async (w: OpsWorld, granted: boolean) => {
   );
 };
 
+/**
+ * ACA-3134: the guardian's child as people keeps it. The ops world links the guardian in people
+ * (`linkFamily`) but its athletes are synthetic ids with no people row, so `people.family` (what
+ * the `children` tool reads) answered no children and the sealed-handle isolation test had no
+ * handle to try. One active row per world, same id, at the academy root (an unplaced athlete).
+ */
+const peopleChild = async (w: OpsWorld) => {
+  const athleteId = w.u10.athletes[0];
+  if (!athleteId) throw new Error("no athlete");
+  const now = new Date();
+  await withTenant(await peopleOrm(), { tenantID: w.tenantId }, async (em) => {
+    if (await em.findOne(AthleteRow, { id: athleteId } as never, { filters: { scope: false } }))
+      return;
+    em.create(AthleteRow, {
+      id: athleteId as never,
+      tenantId: w.tenantId as never,
+      scopeId: w.rootScopeId as never,
+      scopePath: w.rootPath,
+      firstName: "Adam",
+      lastName: "Haddad",
+      dateOfBirth: `${now.getUTCFullYear() - 9}-01-15`,
+      gender: "male",
+      photoUrl: null,
+      status: "active",
+      personId: null,
+      medicalNotes: null,
+      userId: null,
+      payerUserId: null,
+      createdBy: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await em.flush();
+  });
+};
+
 const bookable = async (w: OpsWorld, day: number) => {
   const id = await oneOff(w, day, "17:00");
   await scheduling.setSessionBooking(
@@ -240,6 +279,7 @@ beforeAll(async () => {
   A = await careWorld("mcp-a");
   B = await careWorld("mcp-b");
   for (const w of [A, B]) {
+    await peopleChild(w);
     await aiConsent(w, true);
     await aiSwitch(w, true);
   }
@@ -330,7 +370,9 @@ describe("OAuth: RFC 9728 metadata, the challenge, audience-bound tokens only", 
       authorization_servers: [oauthIssuer(envConfig())],
       bearer_methods_supported: ["header"],
     });
-    expect(isRecord(meta) && meta.scopes_supported).toEqual([...AI_CONNECTOR_SCOPES]);
+    // ACA-3133: the metadata offers the v2 area scopes only (identity's oauthScopeCatalogue); the v1
+    // scopes stay valid on old grants but are "never offered by v2" (domain ai-connector-scopes).
+    expect(isRecord(meta) && meta.scopes_supported).toEqual([...AI_CONNECTOR_AREA_SCOPES]);
   });
 
   it("answers a request without a token with 401 and the challenge", async () => {
@@ -490,33 +532,74 @@ describe("tenant isolation: a token for academy A calling for academy B", () => 
     const scopes = ["family.read", "people.read"];
     grant = live(A.guardian, scopes, "oag_test_a");
     const kids = await call("children", {});
-    expect(kids.isError).toBe(false);
+    const shown = JSON.stringify(kids.structured);
+    expect(kids.isError, shown).toBe(false);
     // Record ids never leave the server: the client sees sealed handles only.
-    expect(JSON.stringify(kids.structured)).not.toContain("ath_");
-    const handles = JSON.stringify(kids.structured).match(/h_[A-Za-z0-9_-]{16}/g) ?? [];
-    expect(handles.length).toBeGreaterThan(0);
+    expect(shown).not.toContain("ath_");
+    expect(shown).not.toContain(String(A.u10.athletes[0]));
+    // ACA-3134: no handle means nothing below is proven, so zero handles is a failure, never a pass.
+    const handles = shown.match(/h_[A-Za-z0-9_-]{16}/g) ?? [];
+    expect(handles.length, `children answered no sealed handle: ${shown}`).toBeGreaterThan(0);
     const h = handles[0] ?? "";
+    // The owner (the grant that was shown it) opens their own handle.
     const own = await call("athlete_summary", { athlete: h });
     expect(own.text).not.toBe(UNKNOWN_HANDLE);
-    grant = live(B.guardian, scopes, "oag_test_b");
-    const theirs = await call("athlete_summary", { athlete: h });
-    expect(theirs).toMatchObject({ isError: true, text: UNKNOWN_HANDLE });
-    // A made-up handle is nothing too.
+    // A made-up handle and an altered copy of A's are nothing: the reference for "not found".
     const madeUp = await call("athlete_summary", { athlete: "h_AAAAAAAAAAAAAAAA" });
     expect(madeUp).toMatchObject({ isError: true, text: UNKNOWN_HANDLE });
+    const altered = `${h.slice(0, -1)}${h.endsWith("A") ? "B" : "A"}`;
+    expect(await call("athlete_summary", { athlete: altered })).toEqual(madeUp);
+    // Every other grant gets exactly the made-up answer for A's real handle (no existence leak):
+    // another member of academy A, the same guardian through another app's grant, academy B.
+    for (const other of [
+      live(A.otherGuardian, scopes, "oag_test_a_member_2"),
+      live(A.guardian, scopes, "oag_test_a_other_app"),
+      live(B.guardian, scopes, "oag_test_b"),
+    ]) {
+      grant = other;
+      const theirs = await call("athlete_summary", { athlete: h });
+      expect(theirs, `${other.grantId}`).toEqual(madeUp);
+    }
+    // And the handle still opens for its owner afterwards: the refusals were not a broken store.
+    grant = live(A.guardian, scopes, "oag_test_a");
+    expect((await call("athlete_summary", { athlete: h })).text).not.toBe(UNKNOWN_HANDLE);
   });
 });
 
 describe("tools/list per caller", () => {
   it("lists what the grant's scopes cover, for this person", async () => {
+    // ACA-3133: family.read covers billing.read + athletes.read, so the family tools reading those
+    // (children, billing_overview) are listed; family_week needs schedule.read and is not.
     grant = live(A.guardian, ["family.read"]);
     expect(names(resultOf(await rpc("tools/list")), "tools")).toEqual([
       "child_balances",
       "explain_charges",
       "booking_quote",
+      "children",
+      "billing_overview",
     ]);
     grant = live(A.guardian, AI_CONNECTOR_SCOPES);
-    expect(names(resultOf(await rpc("tools/list")), "tools")).toEqual(MCP_TOOLS.map((t) => t.name));
+    const all = names(resultOf(await rpc("tools/list")), "tools");
+    expect(all.slice(0, MCP_TOOLS.length)).toEqual(MCP_TOOLS.map((t) => t.name));
+    expect(all).toContain("family_week");
+  });
+
+  it("family_week needs schedule.read: a family.read-only grant is refused it (ACA-3133)", async () => {
+    grant = live(A.guardian, ["family.read"]);
+    const refused = await rpc("tools/call", { name: "family_week", arguments: {} });
+    expect(refused.status).toBe(403);
+    const challenge = refused.headers["WWW-Authenticate"] ?? "";
+    expect(challenge).toContain('error="insufficient_scope"');
+    expect(challenge).toContain("schedule.read");
+    expect(refused.body).not.toContain("structuredContent");
+    expect(refused.body).not.toContain(String(A.u10.athletes[0]));
+    expect(audits.at(-1)).toMatchObject({ action: "assistant.mcp_tool_refused" });
+    expect(names(resultOf(await rpc("prompts/list")), "prompts")).not.toContain("family_week");
+
+    grant = live(A.guardian, ["family.read", "schedule.read"]);
+    expect(names(resultOf(await rpc("tools/list")), "tools")).toContain("family_week");
+    const week = await call("family_week", {});
+    expect(week.isError).toBe(false);
   });
 
   it("a staff member is never offered a guardian's tools, whatever the grant holds", async () => {
@@ -557,6 +640,17 @@ describe("tools/list per caller", () => {
       for (const never of MCP_NEVER_TOOLS) expect(listed, never).not.toContain(never);
       for (const t of listed)
         expect(t).not.toMatch(/medical|safeguard|pickup|payroll|message|export|refund|delete/);
+    }
+  });
+
+  it("my_goals is an in-app tool only: never listed, never callable, whatever the grant (ACA-3133)", async () => {
+    const every = [...AI_CONNECTOR_SCOPES, ...Object.values(MCP_AGENT_TOOL_SCOPE)];
+    for (const who of [A.guardian, A.coach, A.owner]) {
+      grant = live(who, every);
+      expect(names(resultOf(await rpc("tools/list")), "tools")).not.toContain("my_goals");
+      const r = await rpc("tools/call", { name: "my_goals", arguments: {} });
+      expect(r.body).not.toContain("structuredContent");
+      expect(errorOf(r).code).toBe(-32602);
     }
   });
 
@@ -676,7 +770,8 @@ describe("replay and self-approval (threat SA / RP)", () => {
 describe("prompts and instructions", () => {
   it("lists the playbooks this person can run and renders one", async () => {
     const listed = names(resultOf(await rpc("prompts/list")), "prompts");
-    expect(listed).toEqual(["explain_my_bill", "book_or_cancel_session"]);
+    // The default grant holds every scope, schedule.read included, so family_week's playbook is in.
+    expect(listed).toEqual(["explain_my_bill", "book_or_cancel_session", "family_week"]);
     const got = resultOf(
       await rpc("prompts/get", {
         name: "explain_my_bill",

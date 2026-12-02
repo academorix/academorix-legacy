@@ -348,36 +348,8 @@
   [dir="rtl"] :is(.pc-pat, .pc-foil) {
     transform: scaleX(-1);
   }
-  /* the echo: the same face again, larger, faint, faded into the ground on the athlete's side */
-  .pc-echo {
-    inset-inline: 0;
-    top: 0;
-    height: 64%;
-    overflow: hidden;
-    pointer-events: none;
-    opacity: 0.34;
-    mix-blend-mode: luminosity;
-    -webkit-mask: radial-gradient(56% 62% at 74% 40%, #000 35%, transparent 100%);
-    mask: radial-gradient(56% 62% at 74% 40%, #000 35%, transparent 100%);
-  }
-  [dir="rtl"] .pc-echo {
-    -webkit-mask: radial-gradient(56% 62% at 26% 40%, #000 35%, transparent 100%);
-    mask: radial-gradient(56% 62% at 26% 40%, #000 35%, transparent 100%);
-  }
-  .pc-echo > *,
   .pc-port > * {
     position: absolute;
-  }
-  .pc-echo > * {
-    transform: translate(calc((var(--mx) - 50) * -0.02em), calc((var(--my) - 50) * -0.012em));
-  }
-  .pc-echo img {
-    top: var(--et, -8%);
-    inset-inline-start: var(--el, 30%);
-    width: auto;
-    max-width: none;
-    height: var(--eh, 190%);
-    filter: grayscale(1) contrast(1.15) brightness(1.15);
   }
   .pc-fig {
     top: 2.65em;
@@ -462,6 +434,24 @@
     filter: saturate(0.92) contrast(1.04)
       drop-shadow(0 0 0.9em color-mix(in oklab, var(--s1) 70%, transparent))
       drop-shadow(0 0.4em 0.5em rgb(0 0 0 / 0.28));
+  }
+  /* no character of their own: the sport's pictogram stands in, large and quiet, never another
+     athlete's face (ACA-2814) */
+  .pc-port[data-mark] {
+    display: grid;
+    place-items: center end;
+    padding-inline-end: 1.4em;
+  }
+  .pc-port[data-mark] > * {
+    position: static;
+  }
+  .pc-port-ic {
+    width: 7.5em;
+    height: 7.5em;
+    margin-top: 1.2em;
+    color: rgb(255 255 255 / 0.9);
+    opacity: 0.85;
+    filter: drop-shadow(0 0 0.9em color-mix(in oklab, var(--s1) 70%, transparent));
   }
   .pc-head {
     top: 0.95em;
@@ -844,8 +834,7 @@
       .pc-sport,
       .pc-key,
       .pc-low,
-      .pc-plate em,
-      .pc-echo
+      .pc-plate em
     ) {
     display: none;
   }

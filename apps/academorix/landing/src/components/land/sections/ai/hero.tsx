@@ -1,6 +1,7 @@
 /**
- * `aiJourneyHero` — the page's one h1 beside a carousel of sports: each sport's session photo
- * dissolves into the brand's bars, with one thing Academorix AI prepared for it on a card. The words
+ * `aiJourneyHero` — the page's one h1 beside a carousel of sports: each sport's athlete (their drawn
+ * 3D character, never a realistic photo of a child: ACA-2814) dissolves into the brand's bars, with
+ * one thing Academorix AI prepared for it on a card. The words
  * are rendered here on the server; the carousel is a client island (`HeroCarousel`). The first photo
  * is the page's largest paint.
  */
@@ -13,29 +14,40 @@ import { PHOTOS, type PhotoId } from "@/src/functions/marketing/photos.function"
 import { Eyebrow, More, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { hasPhoto } from "../../kit/photo";
+import { castPortrait } from "../../kit/player-card";
 import type { SectionProps } from "../types";
 import { HeroCarousel, type HeroSlide } from "./hero-carousel";
 
 export function AiJourneyHero({ section, site }: SectionProps<AiJourneyHeroSection>) {
   const id = section.anchor ?? section._key;
   const slides: HeroSlide[] = section.slides
-    .filter((s) => hasPhoto(s.photo.photo))
-    .slice(0, 6)
-    .map((s) => {
-      const meta = PHOTOS[s.photo.photo as PhotoId];
-      return {
+    .flatMap((s): HeroSlide[] => {
+      const words = {
         key: s.sport,
         name: site.sportNames[s.sport] ?? s.sport,
-        src: meta.src,
-        alt: meta.alt[copyLocale(site.locale)],
-        focus: s.focus ?? meta.focus,
         subject: s.subject,
         moment: s.moment,
         aiTitle: s.aiTitle,
         aiBody: s.aiBody,
         aiLabel: s.aiLabel,
       };
-    });
+      // A child is their drawn 3D character (ACA-2814); decorative: the sport tab and the moment
+      // beside it say what the slide shows.
+      const character = castPortrait(s.character);
+      if (character) return [{ ...words, src: character, alt: "", focus: s.focus ?? "50% 18%" }];
+      const photoId = s.photo?.photo;
+      if (!hasPhoto(photoId)) return [];
+      const meta = PHOTOS[photoId as PhotoId];
+      return [
+        {
+          ...words,
+          src: meta.src,
+          alt: meta.alt[copyLocale(site.locale)],
+          focus: s.focus ?? meta.focus,
+        },
+      ];
+    })
+    .slice(0, 6);
   return (
     <HeroCarousel
       aiName={section.aiName ?? "Academorix AI"}

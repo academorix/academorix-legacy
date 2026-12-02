@@ -11,7 +11,7 @@ import { authErrors } from "@/components/auth/field-errors";
 import { PolicyChecklist } from "@/components/auth/policy-checklist";
 import { PasswordField } from "@/components/password-field/password-field";
 import { useConsoleSession } from "@/components/console-session/console-session";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 import { identity } from "@/functions/identity.function";
 import { landingUrl } from "@/functions/landing.function";
 import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile.function";
@@ -44,6 +44,7 @@ export function AccountStep({
   onRegistered: (p: PendingSignup, password: string | null) => void;
 }) {
   const { t, locale } = useI18n();
+  const tn = useTn();
   const register = useRegisterAccount();
   const session = useConsoleSession();
   const track = useTrack();
@@ -249,7 +250,7 @@ export function AccountStep({
           {t("console.signup.createAccount")}
         </Button>
         <p className="type-caption text-muted">
-          {t("console.signup.terms")}{" "}
+          {tn("console.signup.terms")}{" "}
           <a
             className="underline underline-offset-2"
             href={landingUrl(`${legalPrefix}/legal/terms`)}

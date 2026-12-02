@@ -13,7 +13,7 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { QueryState } from "@/src/components/ui/screen";
@@ -195,7 +195,8 @@ function WhoSheet({
         ))}
       </RadioGroup>
       <Text className="font-body text-xs text-muted">{t("mobile.video.review.noFace")}</Text>
-      <Button
+      <BusyButton
+        busy={set.isPending}
         variant="primary"
         testID="videoWho.confirm"
         isDisabled={!canConfirmPick(pick, options) || set.isPending}
@@ -206,13 +207,12 @@ function WhoSheet({
         }
         onPress={() => void confirm()}
       >
-        {set.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {picked
             ? t("mobile.video.review.confirm", { name: picked.name })
             : t("mobile.video.review.confirmNone")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </ScrollView>
   );
 }

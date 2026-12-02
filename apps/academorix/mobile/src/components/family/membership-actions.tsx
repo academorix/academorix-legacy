@@ -11,7 +11,7 @@ import { Text, View } from "react-native";
 import { useSheetAnnouncement } from "@/src/functions/announce.function";
 import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { useIsOnline } from "@/src/functions/connectivity.function";
@@ -171,7 +171,8 @@ export function MembershipActions({
               </View>
               {picked && c ? (
                 <View className="gap-2">
-                  <Button
+                  <BusyButton
+                    busy={m.isPending}
                     testID={`membership.${id}.confirm.${picked}`}
                     size="lg"
                     variant={c.destructive ? "danger" : "primary"}
@@ -179,9 +180,8 @@ export function MembershipActions({
                     onPress={() => void run(picked)}
                     accessibilityLabel={t(c.confirm)}
                   >
-                    {m.isPending ? <ButtonSpinner /> : null}
                     <Button.Label className="font-body-semibold">{t(c.confirm)}</Button.Label>
-                  </Button>
+                  </BusyButton>
                   {online ? null : (
                     <Text
                       testID={`membership.${id}.offline`}

@@ -1,5 +1,5 @@
 /**
- * The catalogues ship as a trie of their keys and flatten back on load (src/build/catalog-trie.plugin.ts): every
+ * The catalogues ship as a trie of their keys and flatten back on load (packages/figentra/i18n/src/core/strings/trie.ts): every
  * key of every catalogue, in all fifteen languages, must resolve to the same string as before. The
  * checks run the modules exactly as the bundle gets them (English's trie module, a translation's
  * indexed module laid out against it), over the real catalogue files, never a hand-picked key list.
@@ -9,7 +9,10 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { CONSOLE_LANGUAGES } from "../../src/build/aria-locales.plugin.ts";
-import { indexCatalog, indexedModule } from "../../src/build/catalog-index.plugin.ts";
+import {
+  indexCatalog,
+  indexedModule,
+} from "../../../../../packages/figentra/i18n/src/core/strings/indexed.ts";
 import { catalogPart, CATALOG_PARTS, withoutParts } from "../../src/build/catalog-parts.plugin.ts";
 import {
   DEFERRED_NAMESPACES,
@@ -17,7 +20,12 @@ import {
   onlyDeferred,
   withoutDeferred,
 } from "../../src/build/catalog-prune.plugin.ts";
-import { fromTrie, toTrie, trieModule, trieOrder } from "../../src/build/catalog-trie.plugin.ts";
+import {
+  fromTrie,
+  toTrie,
+  trieModule,
+  trieOrder,
+} from "../../../../../packages/figentra/i18n/src/core/strings/trie.ts";
 
 const asModule = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
 const run = async (code) => (await import(asModule(code))).default;

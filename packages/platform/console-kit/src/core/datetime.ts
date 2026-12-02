@@ -245,6 +245,26 @@ export const formatDate = (d: string) => {
   if (options.dateFormat === "locale") return (timestamp ? fmt.dateTz : fmt.date).format(date);
   return numericDate(timestamp ? fmt.numericTz : fmt.numeric, date, options.dateFormat);
 };
+/**
+ * A date inside a sentence shown in another language than the page's (ACA-3020): a legal or consent
+ * text in the approved English on an Arabic or Urdu page gets an English date ("1 Oct 2026"). The
+ * page language's date would put a right-to-left month name inside the left-to-right sentence and
+ * reorder its numbers ("1 2026 ،اکتوبر"). `lang` is the text's `t.langOf(key)`: null (the text is in
+ * the page's language) writes `formatDate`'s date. Timestamps keep the person's zone.
+ */
+export function formatDateIn(d: string, lang: string | null): string {
+  if (!lang) return formatDate(d);
+  const timeZone = d.length > 10 ? zoneOf(options) : undefined;
+  const parts = new Intl.DateTimeFormat(lang, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    numberingSystem: "latn",
+    ...(timeZone ? { timeZone } : {}),
+  }).formatToParts(fromIsoDate(d));
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.year}`;
+}
 export const formatShortDate = (d: string) => fmt.shortDate.format(fromIsoDate(d));
 export const formatWeekday = (d: Date) => fmt.weekday.format(d);
 export const formatTime = (iso: string) => fmt.time.format(new Date(iso));

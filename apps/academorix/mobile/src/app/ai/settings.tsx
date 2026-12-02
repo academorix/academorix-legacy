@@ -45,7 +45,7 @@ import { ViewSegment } from "@/src/components/ui/view-segment";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { relativeFromNow } from "@/src/functions/format.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { memberText } from "@/src/functions/member-text.function";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { useToast } from "@/src/functions/toast.function";
@@ -306,6 +306,7 @@ function Toggle({
 /** A guardian's children: AI allowed or not, read from the Consent Centre (changed only there). */
 function ChildrenConsent() {
   const { t } = useI18n();
+  const tn = useTn();
   const family = useFamilySafety();
   const children = family.data?.children ?? [];
   if (!children.length) return null;
@@ -318,7 +319,7 @@ function ChildrenConsent() {
         ))}
       </RowGroup>
       <Text className="px-1 font-body text-xs text-muted">
-        {t("mobile.ai.settings.childrenHint")}
+        {tn("mobile.ai.settings.childrenHint")}
       </Text>
     </View>
   );

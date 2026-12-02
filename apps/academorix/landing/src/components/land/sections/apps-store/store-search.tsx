@@ -6,10 +6,10 @@
  * AppsStoreRequest "Results for Zoom"): a HeroUI search field that finds an app by what a person
  * calls it, in English or Arabic: its name, the partner it works with, another way of writing that
  * partner, a word for what it does, or the outside service that processes its data
- * (`lib/apps-store/search.ts`, folding case, accents and the Arabic letter forms of
+ * (`src/functions/apps-store/search.function.ts`, folding case, accents and the Arabic letter forms of
  * `search-normalise.ts`).
  *
- * The index is the catalogue's, built on the server (`lib/apps-store/search-data.ts`) and handed in
+ * The index is the catalogue's, built on the server (`src/functions/apps-store/search-data.function.ts`) and handed in
  * as plain data, so the search runs in the browser: no request, no tenant, no session, and what is
  * typed goes nowhere (never to a server, never to analytics). It filters as you type (250 ms,
  * apps/academorix/docs/src/internal/standards/ui.md 5g.7) and says what it searched.
@@ -53,7 +53,7 @@ import {
   searchStore,
   type StoreSearchIndex,
   type StoreSearchResult,
-} from "@/src/functions/apps-store/search";
+} from "@/src/functions/apps-store/search.function";
 import type { AppsStoreSearchWords } from "@/src/constants/marketing/content";
 
 import { AppTile } from "../../kit/app-tile";

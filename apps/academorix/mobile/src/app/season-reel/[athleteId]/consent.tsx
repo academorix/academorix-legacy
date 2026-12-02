@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CheckField } from "@/src/components/ui/check-field";
 import { Icon } from "@/src/components/ui/icon";
 import { QueryState, Screen } from "@/src/components/ui/screen";
@@ -17,7 +17,7 @@ import { SheetHeader } from "@/src/components/ui/sheet-header";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useToast } from "@/src/functions/toast.function";
 
 /**
@@ -31,6 +31,7 @@ import { useToast } from "@/src/functions/toast.function";
  */
 export default function SeasonReelConsentSheet() {
   const { t } = useI18n();
+  const tn = useTn();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const q = useSeasonReel(athleteId ?? null);
   const agree = useAgreeSeasonReel();
@@ -60,10 +61,10 @@ export default function SeasonReelConsentSheet() {
         };
         return (
           <Screen>
-            <SheetHeader title={t("mobile.seasonReel.consent.sheetTitle")} />
+            <SheetHeader title={tn("mobile.seasonReel.consent.sheetTitle")} />
             <View className="gap-1">
-              <Eyebrow>{t("mobile.seasonReel.consent.eyebrow")}</Eyebrow>
-              <Title>{t("mobile.seasonReel.consent.title", { name })}</Title>
+              <Eyebrow>{tn("mobile.seasonReel.consent.eyebrow")}</Eyebrow>
+              <Title>{tn("mobile.seasonReel.consent.title", { name })}</Title>
               {pending ? (
                 <Text testID="seasonReel.consent.pending" className="font-body text-xs text-muted">
                   {pending}
@@ -72,32 +73,40 @@ export default function SeasonReelConsentSheet() {
             </View>
             <Card className="gap-3">
               <Text className="font-body-semibold text-sm text-foreground">
-                {t("mobile.seasonReel.consent.inTitle")}
+                {tn("mobile.seasonReel.consent.inTitle")}
               </Text>
-              {[
-                t("mobile.seasonReel.consent.inSessions", { name }),
-                t("mobile.seasonReel.consent.inAwards"),
-                t("mobile.seasonReel.consent.inMoments"),
-                t("mobile.seasonReel.consent.inHighlights"),
-              ].map((line) => (
-                <View key={line} className="flex-row items-start gap-2">
+              {(
+                [
+                  ["mobile.seasonReel.consent.inSessions", { name }],
+                  ["mobile.seasonReel.consent.inAwards"],
+                  ["mobile.seasonReel.consent.inMoments"],
+                  ["mobile.seasonReel.consent.inHighlights"],
+                ] as const
+              ).map(([key, values]) => (
+                <View key={key} className="flex-row items-start gap-2">
                   <Icon as={Check} size={16} color="success" />
-                  <Text className="flex-1 font-body text-sm text-foreground">{line}</Text>
+                  <Text className="flex-1 font-body text-sm text-foreground">
+                    {tn(key, values)}
+                  </Text>
                 </View>
               ))}
             </Card>
             <Card className="gap-3">
               <Text className="font-body-semibold text-sm text-foreground">
-                {t("mobile.seasonReel.consent.outTitle")}
+                {tn("mobile.seasonReel.consent.outTitle")}
               </Text>
-              {[
-                t("mobile.seasonReel.consent.outPhoto", { name }),
-                t("mobile.seasonReel.consent.outName"),
-                t("mobile.seasonReel.consent.outAi"),
-              ].map((line) => (
-                <View key={line} className="flex-row items-start gap-2">
+              {(
+                [
+                  ["mobile.seasonReel.consent.outPhoto", { name }],
+                  ["mobile.seasonReel.consent.outName"],
+                  ["mobile.seasonReel.consent.outAi"],
+                ] as const
+              ).map(([key, values]) => (
+                <View key={key} className="flex-row items-start gap-2">
                   <Icon as={X} size={16} color="muted" />
-                  <Text className="flex-1 font-body text-sm text-foreground">{line}</Text>
+                  <Text className="flex-1 font-body text-sm text-foreground">
+                    {tn(key, values)}
+                  </Text>
                 </View>
               ))}
             </Card>
@@ -108,22 +117,22 @@ export default function SeasonReelConsentSheet() {
               accessibilityLabel={t("mobile.seasonReel.consent.agree", { name })}
             >
               <Text className="flex-1 font-body text-sm text-foreground">
-                {t("mobile.seasonReel.consent.agree", { name })}
+                {tn("mobile.seasonReel.consent.agree", { name })}
               </Text>
             </CheckField>
-            <Button
+            <BusyButton
+              busy={agree.isPending}
               testID="seasonReel.consent.submit"
               isDisabled={!checked || agree.isPending || !online}
               onPress={submit}
               accessibilityLabel={t("mobile.seasonReel.consent.submit")}
             >
-              {agree.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
-                {t("mobile.seasonReel.consent.submit")}
+                {tn("mobile.seasonReel.consent.submit")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             <Text className="font-body text-xs text-muted">
-              {t("mobile.seasonReel.consent.recorded", { name })}
+              {tn("mobile.seasonReel.consent.recorded", { name })}
             </Text>
             {!online ? (
               <Text accessibilityLiveRegion="polite" className="font-body text-xs text-muted">

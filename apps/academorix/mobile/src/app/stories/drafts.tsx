@@ -7,12 +7,12 @@ import {
   useStoryDrafts,
 } from "@academorix/api/react";
 import { Stack } from "expo-router";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { AiDraftLabel } from "@/src/components/ui/ai-draft-label";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { FormField } from "@/src/components/ui/form-field";
 import { MessageScreen } from "@/src/components/ui/message-screen";
@@ -281,7 +281,8 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
       {open ? (
         editing ? (
           <View className="flex-row gap-2">
-            <Button
+            <BusyButton
+              busy={edit.isPending}
               className="min-h-11 flex-1"
               isDisabled={edit.isPending || !captions.en.trim() || !online}
               testID={`stories.draft.${draft.id}.save`}
@@ -293,9 +294,8 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
                 )
               }
             >
-              {edit.isPending ? <ButtonSpinner /> : null}
               <Button.Label>{t("mobile.stories.save")}</Button.Label>
-            </Button>
+            </BusyButton>
             <Button
               className="min-h-11"
               variant="secondary"
@@ -311,16 +311,16 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
           </View>
         ) : (
           <View className="gap-2">
-            <Button
+            <BusyButton
+              busy={approve.isPending}
               className="min-h-11"
               isDisabled={approve.isPending || !online}
               testID={`stories.draft.${draft.id}.approve`}
               accessibilityLabel={t("mobile.stories.approve")}
               onPress={() => approve.mutate({ id: draft.id }, done(t("mobile.stories.approved")))}
             >
-              {approve.isPending ? <ButtonSpinner /> : null}
               <Button.Label>{t("mobile.stories.approve")}</Button.Label>
-            </Button>
+            </BusyButton>
             <View className="flex-row gap-2">
               <Button
                 className="min-h-11 flex-1"
@@ -331,7 +331,8 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
               >
                 <Button.Label>{t("mobile.stories.edit")}</Button.Label>
               </Button>
-              <Button
+              <BusyButton
+                busy={discard.isPending}
                 className="min-h-11 flex-1"
                 variant="secondary"
                 isDisabled={discard.isPending || !online}
@@ -341,9 +342,8 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
                   discard.mutate({ id: draft.id }, done(t("mobile.stories.discarded")))
                 }
               >
-                {discard.isPending ? <Spinner size="sm" /> : null}
                 <Button.Label>{t("mobile.stories.discard")}</Button.Label>
-              </Button>
+              </BusyButton>
             </View>
           </View>
         )

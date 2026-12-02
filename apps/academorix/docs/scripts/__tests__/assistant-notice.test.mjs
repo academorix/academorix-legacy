@@ -14,7 +14,7 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "
 const EN =
   "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models.";
 const AR =
-  "يُرجى عدم مشاركة أي بيانات شخصية. يُجيب ذكاء أكاديموريكس عن أسئلتك، وتُعالَج في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج.";
+  "يُرجى عدم مشاركة أي بيانات شخصية. يُجيب أكاديموريكس AI عن أسئلتك، وتُعالَج في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج.";
 
 const copy = read("src/constants/copy.constant.ts");
 /** The `assistant: { … }` block of one language (en, ar, ru in that order in COPY). */
@@ -28,7 +28,11 @@ test("every language of the site has the notice line", () => {
   assert.ok(en.includes(JSON.stringify(EN)), "English: the owner's words");
   assert.ok(!en.includes("noticeLang"), "English needs no mark");
   assert.ok(ar.includes(JSON.stringify(AR)), "Arabic: written first-hand");
-  assert.ok(AR.includes("ذكاء أكاديموريكس") && !/[A-Za-z]/.test(AR), "brand in Arabic script");
+  // The AI's Arabic name keeps a Latin "AI" (owner, 2 Dec 2026, FIG-88, ACA-2947); nothing else is Latin.
+  assert.ok(
+    AR.includes("أكاديموريكس AI") && !/[A-Za-z]/.test(AR.replace("أكاديموريكس AI", "")),
+    "brand in Arabic script",
+  );
   assert.ok(!ar.includes("noticeLang"), "Arabic has its native review recorded");
   assert.ok(ru.includes(JSON.stringify(EN)), "Russian: the approved English (hosting claim)");
   assert.match(ru, /noticeLang: "en"/);

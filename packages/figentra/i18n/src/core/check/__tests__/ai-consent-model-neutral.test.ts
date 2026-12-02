@@ -86,6 +86,18 @@ const CATALOGUES: Record<Lang, Record<string, unknown>> = { en, ar, ru };
 const text = (lang: Lang, key: Key): string => String(CATALOGUES[lang][key]);
 
 /**
+ * The AI's Arabic name (owner, 2 Dec 2026, FIG-88, ACA-2947): «أكاديموريكس AI» replaces «ذكاء Academorix
+ * الاصطناعي» in every Arabic text, these consent texts included (the name only; the owner signed the change).
+ * The baselines above stay verbatim; the word-for-word comparison renames them first.
+ */
+const renamed = (lang: Lang, s: string): string =>
+  lang === "ar"
+    ? s
+        .replaceAll("لذكاء Academorix الاصطناعي", "لأكاديموريكس AI")
+        .replaceAll("ذكاء Academorix الاصطناعي", "أكاديموريكس AI")
+    : s;
+
+/**
  * The statements the guardian or athlete was told, per language, for the guardian's text and the
  * athlete's own. Each is asserted in the old baseline too, so a typo here fails before it can excuse
  * a change in the catalogue. "Hosted on Google Cloud in Doha, Qatar" and the no-training and
@@ -216,7 +228,7 @@ describe("every processor, place, hosting and no-training statement is word for 
         const old = OLD[key][lang];
         const clause = SWITCH_CLAUSE[lang];
         expect(old.split(clause), `${lang} ${key}: the clause appears once`).toHaveLength(2);
-        const r7 = old.replace(clause, "");
+        const r7 = renamed(lang, old.replace(clause, ""));
         expect(text(lang, key).startsWith(r7), `${lang} ${key}: starts with the r7 text`).toBe(
           true,
         );

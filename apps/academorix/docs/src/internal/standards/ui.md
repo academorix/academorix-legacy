@@ -4782,7 +4782,23 @@ Plain words and voice: section 6. These are the formats.
   `packages/figentra/i18n/fallback-isolation.json` with its reason (ACA-3020, checked by
   `fallback-isolation.test.ts`).
 - **Arabic typography.** **MUST** Changa and Tajawal, upright, never capitals or letter-spacing tricks; body 17 on a
-  1.8 line; Arabic is never cut by a fixed height. The name stays Latin ("Academorix").
+  1.8 line; Arabic is never cut by a fixed height.
+- **The product names in Arabic (ACA-2947).** **MUST** Inside Arabic text the names are these and no other spelling
+  (owner, 30 Nov 2026, for the brand; owner, 2 Dec 2026, FIG-88, for the AI, replacing the CTO's 2 Dec
+  «ذكاء أكاديموريكس» row):
+
+  | English | Arabic | Example |
+  | --- | --- | --- |
+  | "Academorix AI" (the AI's name: bylines, chat, launchers, settings, emails, consent texts) | «أكاديموريكس AI» (the brand in Arabic script, then the Latin "AI") | «كتبه أكاديموريكس AI», «اسأل أكاديموريكس AI», «لأكاديموريكس AI» |
+  | "Assistant" / "Academorix Assistant" (the feature) | «مساعد أكاديموريكس» | |
+  | the brand alone, "Academorix" | «أكاديموريكس» | |
+
+  "AI" is written plain, never with bidi control characters ("Approved English in another language" above); a prefix
+  joins the Arabic brand directly (وأكاديموريكس AI, لأكاديموريكس AI). Latin stays in Latin-script text, legal company
+  names, domains and addresses, the "Powered by Academorix" badge and the other lock-ups, code, store listings and
+  the published, versioned legal documents (`policies/legal/v*`, `legal-v1.generated.ts`). Checked by
+  `packages/figentra/i18n/src/core/check/__tests__/arabic-ai-name.test.ts`: no Arabic text holds «ذكاء أكاديموريكس»,
+  «ذكاء Academorix» or a Latin "Academorix AI". The same table is in the Arabic glossary and the brand's logo rules.
 - **Language names.** **MUST** In their own script (English, العربية, Русский), never with a flag (section 4).
 
 ### 5g.10 Accessibility
@@ -5383,6 +5399,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | --- | --- |
 | 1 Dec 2026 | CTO ruling (ACA-2942): the Help Centre has both, per ADR 0083: help.academorix.com shows the public widget (signed out, the bot check, public answers); the signed-in assistant lives in the Help Centre on the academy host and in the console (5e "The shared Assistant widget") |
 | 1 Dec 2026 | CTO ruling (ACA-2942): the assistant composer is a named exception to the visible label: a visible placeholder hint plus a programmatic accessible name (`aria-label` / `accessibilityLabel`), no separate visible label (5g.6 "Labels and hints") |
+| 2 Dec 2026 | Product names in Arabic (5g.9, ACA-2947; owner, 2 Dec 2026, FIG-88): the AI is «أكاديموريكس AI» in every Arabic text (bylines, chat, launchers, settings, emails, consent texts), the Assistant «مساعد أكاديموريكس», the brand «أكاديموريكس»; replaces the CTO's 2 Dec «ذكاء أكاديموريكس» row and "The name stays Latin" |
 | 2 Dec 2026 | One segmented control, Stackra's (owner, 2 Dec 2026, "go" via the CTO; board row "Option B · neutral (Stackra)"): `SegmentedControl` on the web (`@academorix/ui`, HeroUI Pro, ACA-3098) and the phone (HeroUI Native, ACA-3099); a borderless tinted track, one raised thumb sliding 0.22 s, a count as a small badge with only an actionable count in brand green, no lime, no outline, a radio group that mirrors in Arabic (5g.17, rules index). It replaces C1's pill group, the `--segment-lit-edge` thumb ring, C3's bordered group, the L14 segment note, the field look for segments and the theme switcher, and the phone's `ViewSegment` |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
 | 29 Nov 2026 | Help Centre style v2 (owner approved): the help figure replaces the guide frame in articles; the code panel (Night on developer pages, a light well inline); the API method tag and endpoint bar; the numbered step ("STEP n" eyebrow); reading progress in "On this page" (2 "Help centre visuals", ACA-2680) |

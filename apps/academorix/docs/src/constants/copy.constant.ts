@@ -248,7 +248,7 @@ export const COPY: Record<Lang, HelpCopy> = {
       open: "اسأل المساعد",
       askRow: "اسأل المساعد، من صفحات المساعدة فقط",
       asking: "تسأل عن",
-      byline: "كتبه Academorix AI من مركز المساعدة",
+      byline: "كتبه أكاديموريكس AI من مركز المساعدة",
       thinking: "نبحث في صفحات المساعدة…",
       fromPages: "من هذه الصفحات",
       source: (n, title) => `المصدر ${n}: صفحة في مركز المساعدة، ${title}`,
@@ -263,7 +263,7 @@ export const COPY: Record<Lang, HelpCopy> = {
       emptyPrompt: "اكتب سؤالًا عن Academorix في الحقل أعلاه.",
       // Written first-hand; the brand per the CTO's 2 Dec Arabic naming table ("Academorix AI").
       notice:
-        "يُرجى عدم مشاركة أي بيانات شخصية. يُجيب ذكاء أكاديموريكس عن أسئلتك، وتُعالَج في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج.",
+        "يُرجى عدم مشاركة أي بيانات شخصية. يُجيب أكاديموريكس AI عن أسئلتك، وتُعالَج في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج.",
     },
     guides: {
       popular: "الأدلة الشائعة",

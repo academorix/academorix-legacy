@@ -611,7 +611,7 @@ export const STRINGS: Record<string, string> = {
     "تقارير الأعطال والأخطاء من تطبيقاتنا ومواقعنا الإلكترونية، دون أسماء أو عناوين بريد إلكتروني أو سجلات أكاديميات",
   "Crash and error reports, no personal data": "تقارير الأعطال والأخطاء، دون بيانات شخصية",
   "Academorix AI (the Claude API), on from day one until an academy switches it off. Not used to train AI models":
-    "Academorix AI (واجهة Claude البرمجية)، مفعّل من اليوم الأول حتى توقفه الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
+    "أكاديموريكس AI (واجهة Claude البرمجية)، مفعّل من اليوم الأول حتى توقفه الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
   "Where is your children's data? In Doha, Qatar.": "أين بيانات أطفالكم؟ في الدوحة، قطر.",
   "Where data is stored": "مكان تخزين البيانات",
   "Doha, Qatar": "الدوحة، قطر",

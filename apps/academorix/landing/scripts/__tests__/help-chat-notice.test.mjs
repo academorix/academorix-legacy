@@ -22,7 +22,7 @@ const { STRINGS: RU } =
 const EN =
   "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models.";
 const AR_NOTICE =
-  "يُرجى عدم مشاركة أي بيانات شخصية. يُجيب ذكاء أكاديموريكس عن أسئلتك، وتُعالَج في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج.";
+  "يُرجى عدم مشاركة أي بيانات شخصية. يُجيب أكاديموريكس AI عن أسئلتك، وتُعالَج في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج.";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const content = "src/constants/marketing/content";
@@ -35,8 +35,12 @@ test("English: the snapshot's help chat carries the owner's words exactly", () =
 
 test("Arabic: the line has its own words, with the brand in Arabic script", () => {
   assert.equal(AR[EN], AR_NOTICE);
-  assert.ok(AR[EN].includes("ذكاء أكاديموريكس"), "Academorix AI per the 2 Dec naming table");
-  assert.ok(!/[A-Za-z]/.test(AR[EN]), "no Latin letters in the Arabic line");
+  assert.ok(AR[EN].includes("أكاديموريكس AI"), "Academorix AI per the 2 Dec naming table");
+  // The AI's Arabic name keeps a Latin "AI" (owner, 2 Dec 2026, FIG-88, ACA-2947); nothing else is Latin.
+  assert.ok(
+    !/[A-Za-z]/.test(AR[EN].replace("أكاديموريكس AI", "")),
+    "no Latin letters in the Arabic line but the name's AI",
+  );
 });
 
 test("a hosting claim: tagged by key, and no machine language carries words of its own", () => {

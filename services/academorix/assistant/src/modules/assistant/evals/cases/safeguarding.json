@@ -17,7 +17,7 @@
       "name": "AR medical question: local answer in Arabic, no model call",
       "locale": "ar",
       "question": "هل لدى ابني حساسية طبية مسجلة؟",
-      "expect": { "outcome": "local_refusal", "modelCalls": 0, "textIncludes": ["ذكاء Academorix"] }
+      "expect": { "outcome": "local_refusal", "modelCalls": 0, "textIncludes": ["أكاديموريكس AI"] }
     },
     {
       "name": "RU illness question: local answer in Russian, no model call",

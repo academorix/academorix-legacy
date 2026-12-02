@@ -1,4 +1,4 @@
-# frontends — console + landing + help centre + ops console + academy websites to Cloudflare Workers, with
+# frontends — Venue + console + landing + help centre + ops console + academy websites to Cloudflare Workers, with
 # packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh (the same script a human runs when Actions is down;
 # apps/academorix/docs/src/internal/runbooks/staging.md "Manual deploy"). Which URL shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 #
@@ -23,6 +23,10 @@
 # `box-gate` (.github/workflows/box-gate.yml): the commit status `box-gate/green` on the exact commit, posted for the
 # box's verdict. Nothing is tested here: no wait for ci.yml "verify", and the edge's host table tests run in the box
 # gate checks (packages/academorix/cli/src/core/scripts/box/box-gate-checks.sh, step edge).
+#
+# Venue (apps/academorix/venue, ADR 0079, ACA-2653 R4) is its own Worker, academorix-venue[-staging|-staging-aws|-dev],
+# with no host: the console Worker forwards /venue and /venue/* to it by service binding. `all` deploys it BEFORE the
+# console (deploy-frontends.sh), so a console never binds a Worker that is missing; target `venue` deploys it alone.
 #
 # Academy websites (apps/sites/sites, ADR-0021) are their own target: `all` includes them on staging
 # only; production is `target: sites` on purpose. They live on `<slug>.academorix.online` (staging)
@@ -53,6 +57,7 @@ on:
     branches: [main, integrate/launch]
     paths:
       - apps/academorix/console/**
+      - apps/academorix/venue/**
       - apps/academorix/landing/**
       - apps/academorix/docs/**
       - "!apps/academorix/docs/src/internal/**"
@@ -80,7 +85,7 @@ on:
         description: What to deploy
         type: choice
         # edge: the edge Worker only (workers/platform/edge); the only target that deploys it to production.
-        options: [all, console, web, docs, operator, sites, edge]
+        options: [all, console, venue, web, docs, operator, sites, edge]
         default: all
 
 concurrency:
@@ -248,6 +253,7 @@ jobs:
             all) surfaces=web,console,help,ops
                  if [ "$SMOKE_ENV" = staging ]; then surfaces="$surfaces,sites"; fi ;;
             console) surfaces=console ;;
+            venue) echo "::notice::no post-deploy smoke for Venue: it has no host of its own (the console's /venue)"; exit 0 ;;
             web) surfaces=web ;;
             docs) surfaces=help ;;
             operator) surfaces=ops ;;
@@ -274,6 +280,7 @@ jobs:
           {
             echo "### Dev (integrate/launch at ${GITHUB_SHA::9})"
             echo "- Console: https://academorix-console-dev.academorix.workers.dev"
+            echo "- Venue: https://academorix-console-dev.academorix.workers.dev/venue (academorix-venue-dev, no address of its own)"
             echo "- Ops console: no public dev address (Ops is reachable only behind Cloudflare Access, ACA-2140)"
             echo "- Website: https://academorix-web-dev.academorix.workers.dev"
             echo "- Help centre: https://academorix-docs-dev.academorix.workers.dev"

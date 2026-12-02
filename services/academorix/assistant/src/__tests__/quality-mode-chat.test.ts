@@ -51,12 +51,12 @@ const tenantFlag = (key: string, value: boolean | null) =>
   );
 
 /** The `[tier, mode]` of every Assistant chat step the engine metered for the academy, oldest first. */
-const chatRoutes = async (): Promise<[string, string | null][]> =>
+const chatRoutes = async (): Promise<[string | null, string | null][]> =>
   (
     await withTenant(await aiOrm(), { tenantID: w.tenantId }, (em) =>
       em.find(AiUsageRow, { capability: CAPABILITY }, { orderBy: { createdAt: "asc" } }),
     )
-  ).map((r): [string, string | null] => [r.tier, r.qualityMode ?? null]);
+  ).map((r): [string | null, string | null] => [r.tier ?? null, r.qualityMode ?? null]);
 
 /** One question on a fresh agent session; resolves with every frame the person received. */
 async function askIn(who: AuthData, qualityMode?: string): Promise<ChatOutFrame[]> {

@@ -185,3 +185,20 @@ notes:
   - previews.yml runs the web preview on any PR touching packages/** or the lockfile, not only apps/academorix/landing (its header says landing changes only).
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
   - "Shadow mode (17 Nov): paths.extra gained packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). Not added because they are not build inputs: packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs (post-deploy smoke), packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs (a docs generator script run by hand), packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs and check-illustrations.mjs (lint checkers), packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs (postinstall installer)."
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  health:
+    - key: web
+      name: Academorix website
+      severity: SEV2
+      urls:
+        staging: https://staging.academorix.com
+        production: https://academorix.com
+  sentry:
+    project: academorix-web
+    platform: web
+    dsn: NEXT_PUBLIC_SENTRY_DSN
+    tracesSampleRate: 0
+    pii: none

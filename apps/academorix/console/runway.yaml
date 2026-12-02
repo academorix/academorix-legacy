@@ -214,3 +214,20 @@ notes:
   - The production wrangler routes also hold a catch-all `*/*` on zone academorix.com (academies' own domains through Cloudflare for SaaS, fallback origin tenants.academorix.com); it is not a host of this file because no fixed hostname names it.
   - The manifest declares health / and monitors on app.academorix.com; nothing in .github runs them.
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  health:
+    - key: console
+      name: Academorix console
+      severity: SEV1
+      urls:
+        staging: https://staging.console.academorix.com
+        production: https://console.academorix.com
+  sentry:
+    project: academorix-console
+    platform: web
+    dsn: VITE_SENTRY_DSN
+    tracesSampleRate: 0
+    pii: none

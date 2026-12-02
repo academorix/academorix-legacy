@@ -9,7 +9,16 @@ import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vit
 
 import { isDemoPublicFile } from "./scripts/dist-rules.mjs";
 import { reachedFiles } from "./scripts/chunk-reach.mjs";
-import { catalogueForMode, isCatalogueFile } from "./scripts/mode-catalogue.mjs";
+import {
+  catalogueForMode,
+  isCatalogueFile,
+  isEnglishCatalogueFile,
+} from "./scripts/mode-catalogue.mjs";
+import {
+  catalogueLanguages,
+  oversightStrings,
+  stringsChunkName,
+} from "./src/build/catalogue-strings.plugin.ts";
 
 /*
  * Academorix Oversight: a static SPA. `VITE_OVERSIGHT_MODE=demo` (the default for now) is the beta: it reads
@@ -168,6 +177,9 @@ function maplibreWorker(): Plugin {
   };
 }
 
+/** The repository root: the i18n package's catalogues and the workspace packages are read from it. */
+const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
+
 export default defineConfig(({ mode: viteMode }) => {
   // The same variables Vite bakes into `import.meta.env` (files and the process environment).
   const env = { ...loadEnv(viteMode, process.cwd(), "VITE_"), ...process.env };
@@ -176,9 +188,13 @@ export default defineConfig(({ mode: viteMode }) => {
   // Vite reads its `VITE_` variables from the process after this function returns: the id reaches
   // `import.meta.env` (lib/config.ts) the way a variable set by the caller would.
   process.env.VITE_OVERSIGHT_BUILD_ID = buildId;
+  const languages = catalogueLanguages(REPO_ROOT);
   return {
     plugins: [
       modeCatalogue(appMode),
+      // The strings in two parts (the core the first screen paints with, the rest each lazy screen waits for):
+      // src/build/catalogue-strings.plugin.ts, functions/strings.function.ts.
+      oversightStrings({ root: REPO_ROOT, mode: appMode, languages }),
       react(),
       tailwindcss(),
       maplibreWorker(),
@@ -206,15 +222,20 @@ export default defineConfig(({ mode: viteMode }) => {
         /\.(png|jpe?g|webp|avif|gif|woff2?)$/i.test(file) ? false : undefined,
       rollupOptions: {
         output: {
+          // A language's strings are `assets/strings-<part>-<language>-<hash>.js`: the bundle budget tells them
+          // from code by that name (packages/academorix/cli/.../oversight-bundle-budget.script.mjs).
+          chunkFileNames: (chunk) =>
+            stringsChunkName(chunk, languages) ?? "assets/[name]-[hash].js",
           manualChunks(id) {
             // MapLibre's shared core: one chunk imported by both the map and its worker. It must
             // import nothing else, or the worker would load app code.
             if (id.includes("maplibre-gl/dist/maplibre-gl-shared")) return "maplibre-shared";
-            // The English catalogue (about 530 KB, the words of every screen and the fallback of every
-            // other language) is its own long-lived chunk, as in the console ("catalog-en"): a deploy
-            // that changes no words keeps it cached, and the entry stays small. It is still part of the
-            // first load: nothing can be drawn without the words (`ui.md` 5g.13: no raw key, no shift).
-            if (/[\\/]i18n[\\/]locales[\\/]en[\\/]oversight\.json$/.test(id)) return "catalog-en";
+            // Nothing imports a whole catalogue file any more: the strings load in two parts
+            // (src/build/catalogue-strings.plugin.ts). If one ever does, English's (about 530 KB) is its own
+            // long-lived chunk, "catalog-en", as in the console, and not part of the entry. The rule once
+            // named `i18n/locales/en`, a folder the files had left (they are in `assets/lang/en`), so it
+            // matched nothing; `isEnglishCatalogueFile` is held to the real path by a test.
+            if (isEnglishCatalogueFile(id)) return "catalog-en";
             return undefined;
           },
         },

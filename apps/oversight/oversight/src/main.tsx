@@ -17,6 +17,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
+import { startStrings } from "./components/i18n/i18n";
 import { loadApi } from "./functions/backend.function";
 import { startConsoleNotice } from "./functions/console-notice";
 import { mustStop } from "./functions/config-failure.function";
@@ -28,6 +29,10 @@ import { announceUpdate } from "./functions/update-ready.function";
 
 // A new deploy removed the chunk a lazy route needs: load the new build once per session, before any import().
 installViteChunkReload();
+
+// The strings first (ACA-836): English's core is preloaded by index.html and the saved language's starts now,
+// while the client below is still loading; the app paints once both are in (`OversightI18n`).
+void startStrings();
 
 // Faults nobody caught reach the one reporter (`functions/error-reporting.function.ts`).
 installGlobalErrorReporting(window);

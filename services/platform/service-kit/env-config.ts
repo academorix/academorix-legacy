@@ -512,6 +512,14 @@ export const STAGING_AWS_DENIED_HOSTS: readonly string[] = [
 ];
 
 /**
+ * ACA-3137 FLAG 1: academorix.online stopped being a site apex (staging-aws's platform domain), which
+ * took it out of every environment's refused hosts. Production and the Encore `staging` environment
+ * keep refusing everything under it, as before, as an Origin and as a return address: it is another
+ * environment's domain, and their own trusted origins never named it.
+ */
+export const OTHER_ENV_DENIED_HOSTS: readonly string[] = [STAGING_AWS_APEX];
+
+/**
  * Seeded demo academies whose slug is older than the slug rules (the demo world's `ace`, 3
  * characters): the wildcard covers workspace slugs only, so their hosts are named exactly, on
  * staging-aws only (services/encore.app already lists them for CORS). Lead F45, Wave 6.
@@ -917,7 +925,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "",
         rpId: "academorix.com",
         trustedOrigins: STAGING_TRUSTED_ORIGINS,
-        untrustedHosts: [],
+        untrustedHosts: OTHER_ENV_DENIED_HOSTS,
         secureCookies: true,
         // Its own cookie names: production's domain-wide cookies reach staging's hosts too.
         cookiePrefix: STAGING_COOKIE_PREFIX,
@@ -957,7 +965,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "academorix.com",
         rpId: "academorix.com",
         trustedOrigins: PRODUCTION_TRUSTED_ORIGINS,
-        untrustedHosts: [],
+        untrustedHosts: OTHER_ENV_DENIED_HOSTS,
         secureCookies: true,
         cookiePrefix: DEFAULT_COOKIE_PREFIX,
       };

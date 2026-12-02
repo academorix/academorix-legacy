@@ -167,9 +167,20 @@ describe("only the named hosts may sign in (F45)", () => {
     // A platform host, not a site host (the API itself is never a sign-in origin, as in production).
     for (const host of ["app", "auth", "console", "api", "ops"])
       expect(isSiteHost(`${host}.academorix.online`, ALL_SITE_APEXES), host).toBe(false);
-    // production never trusted the .online hosts, and still does not.
+    // production never trusted the .online hosts, and still does not: it denies the whole domain
+    // by name (OTHER_ENV_DENIED_HOSTS), so its site-origin guard refuses them as before.
     for (const url of ["https://falcons.academorix.online/", "https://auth.academorix.online/"])
       expect(trusted(prod, url), url).toBe(false);
+    for (const origin of ["https://app.academorix.online", "https://falcons.academorix.online"]) {
+      expect(isSiteOrigin(origin, prod.untrustedHosts, originsOf(prod)), origin).toBe(true);
+      expect(
+        apiOriginRule(
+          { origin, cookie: "x.session_token=1" },
+          prod.untrustedHosts,
+          originsOf(prod),
+        ),
+      ).toBe("refuse");
+    }
   });
 
   it("staging-aws still refuses every academy-website host and its internal and unnamed hosts", () => {

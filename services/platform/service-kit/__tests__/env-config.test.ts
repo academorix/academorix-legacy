@@ -539,11 +539,17 @@ describe("email provider switch (keyed on the Encore environment name)", () => {
 });
 
 describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {
-  it("every other environment has an empty deny list", () => {
+  it("production and staging refuse staging-aws's domain; the rest have an empty deny list", () => {
     const api = "https://x.encr.app";
-    expect(configFor("production", api, "production-aws").untrustedHosts).toEqual([]);
-    expect(configFor("production", api, "production").untrustedHosts).toEqual([]);
-    expect(configFor("staging", api, "staging").untrustedHosts).toEqual([]);
+    // ACA-3137 FLAG 1: academorix.online is no site apex any more, so the two environments with real
+    // cookies keep refusing it by name, as they did while it was one.
+    expect(configFor("production", api, "production-aws").untrustedHosts).toEqual([
+      "academorix.online",
+    ]);
+    expect(configFor("production", api, "production").untrustedHosts).toEqual([
+      "academorix.online",
+    ]);
+    expect(configFor("staging", api, "staging").untrustedHosts).toEqual(["academorix.online"]);
     expect(configFor("staging", api, "dev").untrustedHosts).toEqual([]);
     expect(configFor("staging", api, "pr7", true).untrustedHosts).toEqual([]);
     expect(configFor("local", api, "").untrustedHosts).toEqual([]);

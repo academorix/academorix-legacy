@@ -65,6 +65,11 @@
     },
     {
       "kind": "locale",
+      "from": "console.billing.addOns.comingFeature.video",
+      "to": "academorix.billing::addOns.comingFeature.video"
+    },
+    {
+      "kind": "locale",
       "from": "error.code.ai_athlete_data_needs_bedrock",
       "to": "academorix.errors::ai_athlete_data_needs_bedrock"
     },

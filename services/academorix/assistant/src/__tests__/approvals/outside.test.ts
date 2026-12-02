@@ -11,6 +11,7 @@ import {
   giveFamilyConsent,
   type CareWorld,
 } from "../../../../../care/safety/src/__tests__/test-world";
+import { sealSessionRef } from "../../../../../id/identity/src/modules/identity/actions/session-ref";
 import type { AuthData } from "../../../../../platform/service-kit/auth-data";
 import { authAs, idem } from "../../../../../platform/service-kit/testing";
 import { AssistantOutsideApprovalRow } from "../../database/entities/entities";
@@ -779,10 +780,15 @@ describe("an OAuth grant asks (D2, ACA-2715's write step-up)", () => {
     const read = await assistant.outsideApproval({ id: row.id }, { authData: consoleOf(A) });
     expect(read.approval.needsStepUp).toBe(true);
     // identity answers for the grant (this one is no grant of the person's): nothing is approved.
+    // ACA-3114: AuthData carries the session as identity's sealed handle (ACA-2952), and identity
+    // reads a made-up handle such as "sess-console" as no session at all (press-only refusal), so
+    // the press comes from a console session with a real handle; identity then judges the grant.
+    const sealed = sealSessionRef("outside-console-session");
+    if (!sealed) throw new Error("no session handle");
     await expect(
       assistant.approveOutsideApproval(
         { id: row.id, previewHash: await cardHash(A, row.id) },
-        { authData: consoleOf(A) },
+        { authData: consoleOf(A, sealed) },
       ),
     ).rejects.toMatchObject({ code: "not_found" });
     expect((await rowById(A, row.id)).state).toBe("pending");

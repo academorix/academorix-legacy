@@ -283,14 +283,14 @@ AWS console → me-central-1 → **Systems Manager** → **Parameter Store** →
 ## 6. Encore upload buckets (automatic)
 
 Every diff and deploy finds Encore's upload buckets itself (`scripts/discover-encore-buckets.sh`): in
-me-central-1, a bucket whose name contains `care-files` and whose name or tags say `staging-aws` / `prod-aws`.
+me-central-1, a bucket whose name contains `care-files` and whose name or tags say `staging-aws` / `production-aws`.
 GuardDuty Malware Protection (tagging on) is switched on for it; threats email you through the alerts topic.
 
 - *"no Encore … bucket for 'care-files' yet"* on **staging**: a warning; protected once Encore provisions it.
 - The same on **production fails the run**: production never deploys with an unscanned upload bucket. Pin the
   names: AWS console → me-central-1 → **Systems Manager** → **Parameter Store** → **Create parameter** → name
   `/academorix/infra/production/encore-upload-buckets` → *String* → the bucket name (several: comma-separated)
-  → **Create**. While Encore's `prod-aws` doesn't exist yet, set the value to `none`; delete the parameter once
+  → **Create**. While Encore's `production-aws` doesn't exist yet, set the value to `none`; delete the parameter once
   it does, so discovery takes over.
 - *"several buckets match"* (fails): pin the right one the same way.
 - What is protected right now: Parameter Store → `/academorix/infra/<stage>/protected-upload-buckets`.
@@ -307,7 +307,7 @@ keys).
 3. `pnpm academorix secrets sync-to-encore staging env=staging-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey`
 4. Check: in the staging console upload a file containing the EICAR test string → within about two minutes it
    shows "Failed the virus scan" and you get the alert email.
-5. Production: the same with `academorix-files-scanner-prod-aws`, Infisical `prod`, `env=prod-aws`.
+5. Production: the same with `academorix-files-scanner-prod-aws`, Infisical `prod`, `env=production-aws`.
 6. Rotate every 90 days (IAM shows key age): create the second key, sync, check, delete the old key.
 
 ## 8. Bedrock long-term API key

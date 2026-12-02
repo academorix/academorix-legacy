@@ -10,7 +10,9 @@ import { describe, expect, it } from "vitest";
  * (`senderHint`) before anything is stored, and nothing here writes it anywhere else.
  */
 
-const read = (f: string) => readFileSync(join(__dirname, f), "utf8");
+/** The channel adapters live in the consent module; this test sits in __tests__/channels. */
+const CHANNELS = join(__dirname, "../../modules/ai_consent/functions/channels");
+const read = (f: string) => readFileSync(join(CHANNELS, f), "utf8");
 
 const LINK_FILES = [
   "link.ts",
@@ -59,7 +61,7 @@ describe("the channel number is never logged, sent to analytics or notified (sou
   });
 
   it("the consent side's log lines name a tenant and an error message only", () => {
-    const src = read("../../modules/ai_consent/functions/consent-channels.ts");
+    const src = read("../consent-channels.ts");
     const lines = calls(src, /log(?:Error|Info|Warn)\(/g);
     expect(lines.length).toBeGreaterThan(0);
     for (const l of lines) expect(l).not.toMatch(/senderId|senderHash|phone|hint|code\b/i);

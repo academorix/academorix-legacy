@@ -35,7 +35,7 @@ describe("selectEnvName", () => {
     expect(selectEnvName({ name: "staging-aws", type: "development", cloud: "aws" })).toBe(
       "staging",
     );
-    expect(selectEnvName({ name: "prod-aws", type: "production", cloud: "aws" })).toBe(
+    expect(selectEnvName({ name: "production-aws", type: "production", cloud: "aws" })).toBe(
       "production",
     );
   });
@@ -69,8 +69,12 @@ describe("configFor on the AWS environments", () => {
     );
   });
 
-  it("prod-aws gets the production values, api.academorix.com included", () => {
-    const c = configFor("production", "https://prod-aws-academorix-xt52.encr.app", "prod-aws");
+  it("production-aws gets the production values, api.academorix.com included", () => {
+    const c = configFor(
+      "production",
+      "https://production-aws-academorix-xt52.encr.app",
+      "production-aws",
+    );
     expect(c.apiBaseUrl).toBe("https://api.academorix.com");
     expect(c.consoleUrl).toBe("https://console.academorix.com");
     expect(c.sessionCookieDomain).toBe("academorix.com");
@@ -163,7 +167,7 @@ describe("sign-up gate (owner decision 23 Nov, ACA-2170, replaced by ACA-2135's 
     for (const name of ["staging", "production"] as const)
       expect(configFor(name, API).signupOpen, name).toBe(false);
     expect(configFor("staging", API, "staging-aws").signupOpen).toBe(false);
-    expect(configFor("production", API, "prod-aws").signupOpen).toBe(false);
+    expect(configFor("production", API, "production-aws").signupOpen).toBe(false);
   });
 });
 
@@ -267,13 +271,15 @@ describe("academy website hosts (ADR-0021 §4, ACA-2095: academorix.site; ACA-21
 
 describe("regionFor (ADR 0046 Phase 0)", () => {
   it("every environment we run today serves the UAE", () => {
-    for (const env of ["staging-aws", "prod-aws", "staging", "prod", "local", "test", "pr42"])
+    for (const env of ["staging-aws", "production-aws", "staging", "prod", "local", "test", "pr42"])
       expect(regionFor(env).id).toBe("uae");
   });
 
   it("the registry's UAE origins are this file's public API origins (single-region invariant)", () => {
-    const uae = regionFor("prod-aws");
-    expect(configFor("production", API, "prod-aws").apiBaseUrl).toBe(uae.apiOrigin.production);
+    const uae = regionFor("production-aws");
+    expect(configFor("production", API, "production-aws").apiBaseUrl).toBe(
+      uae.apiOrigin.production,
+    );
     expect(configFor("staging", API, "staging-aws").apiBaseUrl).toBe(uae.apiOrigin.staging);
   });
 
@@ -286,7 +292,7 @@ describe("regionFor (ADR 0046 Phase 0)", () => {
       environments: [{ name: "prod-ksa", stage: "production" as const, role: "primary" as const }],
     };
     expect(regionFor("prod-ksa", [uae, ksa]).id).toBe("ksa");
-    expect(regionFor("prod-aws", [uae, ksa]).id).toBe("uae");
+    expect(regionFor("production-aws", [uae, ksa]).id).toBe("uae");
     expect(regionFor("local", [uae, ksa]).id).toBe("uae");
   });
 });
@@ -299,7 +305,7 @@ describe("host sets (owner direction 2026-11-13, apps/academorix/docs/src/intern
     expect(hostSetFor("staging", "staging-aws")).toBe("stagingAws");
     expect(hostSetFor("staging", "dev")).toBe("dev");
     expect(hostSetFor("staging", "pr12", true)).toBe("preview");
-    expect(hostSetFor("production", "prod-aws")).toBe("production");
+    expect(hostSetFor("production", "production-aws")).toBe("production");
     expect(hostSetFor("production", "dev")).toBe("production");
     expect(hostSetFor("test", "dev")).toBe("local");
   });
@@ -388,7 +394,7 @@ describe("host sets (owner direction 2026-11-13, apps/academorix/docs/src/intern
   });
 
   it("production trusts its own hosts only (ACA-2766: no staging host) and keeps its hosts", () => {
-    const c = configFor("production", API, "prod-aws");
+    const c = configFor("production", API, "production-aws");
     expect(c.trustedOrigins).toEqual([
       "https://*.academorix.com",
       "https://app.academorix.com",
@@ -414,7 +420,7 @@ describe("host sets (owner direction 2026-11-13, apps/academorix/docs/src/intern
       preview: (h: string) => h === "pr-12-academorix-console-preview.academorix.workers.dev",
     };
     const configs = {
-      production: configFor("production", API, "prod-aws"),
+      production: configFor("production", API, "production-aws"),
       staging: configFor("staging", API, "staging"),
       stagingAws: configFor("staging", API, "staging-aws"),
       dev: configFor("staging", API, "dev"),
@@ -489,10 +495,10 @@ describe("CORS (services/encore.app is one list for every environment)", () => {
 });
 
 describe("email provider switch (keyed on the Encore environment name)", () => {
-  it("staging-aws and prod-aws have lines of their own; the default is resend and '' for all", () => {
+  it("staging-aws and production-aws have lines of their own; the default is resend and '' for all", () => {
     for (const [name, env] of [
       ["staging", "staging-aws"],
-      ["production", "prod-aws"],
+      ["production", "production-aws"],
       ["staging", "staging"],
       ["production", "production"],
       ["staging", "dev"],
@@ -509,14 +515,14 @@ describe("email provider switch (keyed on the Encore environment name)", () => {
   });
   it("local and test carry no account, set or topic", () => {
     for (const name of ["local", "test"] as const)
-      expect(configFor(name, "http://127.0.0.1:4000", "prod-aws").email.ses.topic).toBe("");
+      expect(configFor(name, "http://127.0.0.1:4000", "production-aws").email.ses.topic).toBe("");
   });
   it("the assistant's inbound email is off everywhere until the owner sets it (ACA-2738)", () => {
     for (const [name, env] of [
-      ["local", "prod-aws"],
-      ["test", "prod-aws"],
+      ["local", "production-aws"],
+      ["test", "production-aws"],
       ["staging", "staging-aws"],
-      ["production", "prod-aws"],
+      ["production", "production-aws"],
       ["staging", "staging"],
       ["production", "production"],
     ] as const)
@@ -530,7 +536,7 @@ describe("email provider switch (keyed on the Encore environment name)", () => {
 describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {
   it("every other environment has an empty deny list", () => {
     const api = "https://x.encr.app";
-    expect(configFor("production", api, "prod-aws").untrustedHosts).toEqual([]);
+    expect(configFor("production", api, "production-aws").untrustedHosts).toEqual([]);
     expect(configFor("production", api, "production").untrustedHosts).toEqual([]);
     expect(configFor("staging", api, "staging").untrustedHosts).toEqual([]);
     expect(configFor("staging", api, "dev").untrustedHosts).toEqual([]);
@@ -544,7 +550,7 @@ describe("ACA-2748: the assistant's chat ids for the connect buttons", () => {
   const api = "https://x.encr.app";
   it("are empty everywhere until the owner sets them (no WhatsApp or Telegram button)", () => {
     for (const [name, env] of [
-      ["production", "prod-aws"],
+      ["production", "production-aws"],
       ["staging", "staging"],
       ["local", ""],
       ["test", ""],
@@ -556,7 +562,7 @@ describe("ACA-2748: the assistant's chat ids for the connect buttons", () => {
   });
   it("a set number is international digits only and a set bot name has no @", () => {
     for (const name of ["production", "staging"] as const) {
-      const c = configFor(name, api, name === "production" ? "prod-aws" : "staging");
+      const c = configFor(name, api, name === "production" ? "production-aws" : "staging");
       expect(c.whatsapp.assistantNumber).toMatch(/^(|[1-9]\d{7,14})$/);
       expect(c.telegram.assistantBotUsername).not.toContain("@");
     }
@@ -571,7 +577,7 @@ describe("WhatsApp public ids and template sync", () => {
     expect(w.businessAccountId).toBe("1591689239740605");
   });
   it("production has both empty until the real number is registered", () => {
-    const w = configFor("production", api, "prod-aws").whatsapp;
+    const w = configFor("production", api, "production-aws").whatsapp;
     expect(w.phoneNumberId).toBe("");
     expect(w.businessAccountId).toBe("");
   });
@@ -587,12 +593,12 @@ describe("WhatsApp public ids and template sync", () => {
       configFor("staging", api, "staging"),
       configFor("staging", api, "dev"),
       configFor("staging", api, "pr7", true),
-      configFor("production", api, "prod-aws"),
+      configFor("production", api, "production-aws"),
       configFor("production", api, "production"),
       configFor("local", api, ""),
       configFor("test", api, ""),
     ];
-    expect(configFor("production", api, "prod-aws").whatsapp.assistantPhoneNumberId).toBe("");
+    expect(configFor("production", api, "production-aws").whatsapp.assistantPhoneNumberId).toBe("");
     expect(configFor("staging", api, "staging").whatsapp.assistantPhoneNumberId).toBe("");
     const shared = all.filter(
       (c) =>
@@ -607,7 +613,7 @@ describe("WhatsApp public ids and template sync", () => {
     expect(configFor("staging", api, "staging").whatsapp.templateSync).toBe(false);
     expect(configFor("staging", api, "dev").whatsapp.templateSync).toBe(false);
     expect(configFor("staging", api, "pr7", true).whatsapp.templateSync).toBe(false);
-    expect(configFor("production", api, "prod-aws").whatsapp.templateSync).toBe(false);
+    expect(configFor("production", api, "production-aws").whatsapp.templateSync).toBe(false);
     expect(configFor("production", api, "production").whatsapp.templateSync).toBe(false);
     expect(configFor("local", api, "").whatsapp.templateSync).toBe(false);
     expect(configFor("test", api, "").whatsapp.templateSync).toBe(false);
@@ -628,7 +634,7 @@ describe("vision GPU jobs (ACA-2506): public ids from the Terraform config, stag
     for (const name of [
       "production",
       "prod",
-      "prod-aws",
+      "production-aws",
       "production-gcp",
       "staging",
       "staging-aws",

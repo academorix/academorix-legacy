@@ -1381,7 +1381,7 @@ export const CAPABILITY_FLAGS = {
    * every academy, whatever its own Settings → AI switch says. On by default in development and
    * staging (which covers `staging-aws` and previews), and ON in production from day 1 (owner
    * decision 2026-11-25, "enable all ai day 1", relayed by the CTO). The server picks the catalogue environment by Encore environment type and by name
-   * (`flagEnvFor`, `selectEnvName`: `prod`, `prod-aws`, `production` read production). It fails
+   * (`flagEnvFor`, `selectEnvName`: `prod`, `production-aws`, `production` read production). It fails
    * closed: the engine trusts it only when read from the flag store (`flagOnFromStore`), so an
    * unreadable store never switches AI on from this default. A Platform Operator flips it with a
    * global override (operator app → Flags,

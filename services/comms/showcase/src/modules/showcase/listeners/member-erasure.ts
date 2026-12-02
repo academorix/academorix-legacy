@@ -7,6 +7,7 @@ import {
   accountErased,
   type AccountErasedV1,
 } from "../../../../../../id/identity/src/infra/topics";
+import { alertOnLastAttempt } from "../../../../../../platform/service-kit/account-erased-retry";
 import { getOrm } from "../../../database/orm";
 
 /*
@@ -87,6 +88,8 @@ export async function onAccountErased(
 
 export const _accountErased = new Subscription(accountErased, "showcase-account-erased", {
   handler: async (msg) => {
-    await onAccountErased(msg);
+    await alertOnLastAttempt("showcase-account-erased", msg.userId, () => onAccountErased(msg));
   },
+  // ACCOUNT_ERASED_RETRY (service-kit/account-erased-policy.ts): done well inside the 2-day erase margin.
+  retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
 });

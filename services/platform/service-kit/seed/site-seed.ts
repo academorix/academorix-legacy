@@ -172,7 +172,8 @@ export function canonical(x: unknown): string {
 function assetDir(): string | null {
   const candidates = [
     process.env.DEMO_ASSETS_DIR,
-    join(process.cwd(), "lib/seed/assets"),
+    // From services/ (where `encore test` and the seed scripts run) and from the repo root.
+    join(process.cwd(), "platform/service-kit/seed/assets"),
     join(process.cwd(), "services/platform/service-kit/seed/assets"),
   ].filter((x): x is string => !!x);
   return candidates.find((d) => existsSync(join(d, "site"))) ?? null;

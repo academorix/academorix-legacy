@@ -832,7 +832,8 @@ export const trialSweep = api(
               lastNotice: row.trialNoticeOffset ?? null,
               tenantStatus: t.status,
               closureSource: t.closureSource ?? null,
-              founding: !!foundingOffer(row.offer ?? null),
+              // The key check alone (no terms are read, so the code's defaults never decide it).
+              founding: isFoundingOfferKey(row.offer),
               inForceFrom,
             },
             now,

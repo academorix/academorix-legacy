@@ -37,7 +37,7 @@ describe("a site host is not a callback URL", () => {
       expect(isTrustedCallbackURL(url)).toBe(false);
     // Production's own hosts are callbacks there (ACA-2766: each environment trusts its own hosts,
     // so they are checked against production's configuration, not the test run's).
-    const prod = configFor("production", "https://api.academorix.com", "prod-aws");
+    const prod = configFor("production", "https://api.academorix.com", "production-aws");
     const prodOrigins = trustedOriginsFor(prod.trustedOrigins, false, [
       prod.consoleUrl,
       prod.authUrl,

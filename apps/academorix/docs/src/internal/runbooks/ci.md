@@ -328,7 +328,7 @@ another runner folder), with the same label and the same rules.
 `STAGING_ENCORE_ENV` once the owner sets it). Both wait for the **box gate** on the commit (t5; before, they waited
 for **encore tests** in the same run and for `verify` on the same commit). Production is a manual run with `env` =
 `prod`, needs the box gate too and waits for the owner ("Production approval" below); its Encore environment is
-`prod`, or `prod-aws` once the owner sets `PROD_ENCORE_ENV`.
+`prod`, or `production-aws` once the owner sets `PROD_ENCORE_ENV`.
 
 The Workers (landing, console, academy websites, ops console, help centre: `frontends.yml`) and the mobile release
 (`release.yml`) need the box gate as well. `review-loop.md` section 3 shows which push updates which environment and

@@ -1,0 +1,85 @@
+{
+  "$schema-doc": "infra/cloudflare/README.md, wave f6 (ACA-2981): the Cloudflare Managed Ruleset and the OWASP Core Ruleset on every Academorix zone (Enterprise since 1 Dec 2026), and one skip rule per zone so signed provider webhooks are never challenged, rate limited or scored. Change a switch or a path here, never in the dashboard.",
+  "ownerChoices": {
+    "clientSideSecurityAddOn": "no (owner, 2 Dec 2026, FIG-88): Page Shield keeps the plan's own alerts; page-shield.json alerts.advanced stays false; no malicious-script or code-change alerts, no content security rules",
+    "proxyApiHosts": "after the AWS move (owner, 2 Dec 2026, FIG-88): api.academorix.com and staging.api.academorix.com stay DNS-only until then, so on academorix.com the webhook skip and the API rules see no traffic; api.academorix.online is proxied and covered now"
+  },
+  "zones": {
+    "academorix.com": { "key": "com", "mode": "log", "environments": ["staging", "prod"] },
+    "academorix.online": { "key": "online", "mode": "log", "environments": ["staging-aws"] },
+    "academorix.site": { "key": "site", "mode": "log", "environments": [] }
+  },
+  "owasp": { "paranoiaLevel": 1, "scoreThreshold": 40 },
+  "webhooks": [
+    {
+      "provider": "stripe",
+      "methods": ["POST"],
+      "path": "/webhooks/stripe",
+      "match": "exact",
+      "endpoint": "services/pay/commerce/src/modules/commerce/actions/webhook.action.ts"
+    },
+    {
+      "provider": "stripe",
+      "methods": ["POST"],
+      "path": "/webhooks/stripe/connect",
+      "match": "exact",
+      "endpoint": "services/pay/commerce/src/modules/commerce/actions/webhook.action.ts"
+    },
+    {
+      "provider": "stripe",
+      "methods": ["POST"],
+      "path": "/webhooks/stripe/billing",
+      "match": "exact",
+      "endpoint": "services/platform/tenancy/src/modules/billing/actions/billing.action.ts"
+    },
+    {
+      "provider": "resend",
+      "methods": ["POST"],
+      "path": "/notifications/webhooks/resend",
+      "match": "exact",
+      "endpoint": "services/platform/notifications/src/modules/notifications/actions/email-webhooks.action.ts"
+    },
+    {
+      "provider": "footbar",
+      "methods": ["POST"],
+      "path": "/integrations/footbar/webhook/",
+      "match": "prefix",
+      "endpoint": "services/academorix/wearables/src/modules/wearables/actions/footbar-webhook.action.ts"
+    },
+    {
+      "provider": "twilio",
+      "methods": ["POST"],
+      "path": "/notifications/webhooks/sms/twilio/",
+      "match": "prefix",
+      "endpoint": "services/platform/notifications/src/modules/notifications/actions/webhooks.action.ts"
+    },
+    {
+      "provider": "unifonic",
+      "methods": ["POST"],
+      "path": "/notifications/webhooks/sms/unifonic/",
+      "match": "prefix",
+      "endpoint": "services/platform/notifications/src/modules/notifications/actions/webhooks.action.ts"
+    },
+    {
+      "provider": "whatsapp",
+      "methods": ["GET", "POST"],
+      "path": "/notifications/webhooks/whatsapp",
+      "match": "exact",
+      "endpoint": "services/platform/notifications/src/modules/whatsapp/actions/whatsapp.action.ts"
+    },
+    {
+      "provider": "telegram",
+      "methods": ["POST"],
+      "path": "/assistant/channels/telegram/webhook",
+      "match": "exact",
+      "endpoint": "services/academorix/assistant/src/modules/ai_consent/functions/channels/telegram.ts"
+    },
+    {
+      "provider": "apple-messages",
+      "methods": ["POST"],
+      "path": "/assistant/channels/apple/webhook",
+      "match": "exact",
+      "endpoint": "services/academorix/assistant/src/modules/ai_consent/functions/channels/apple.ts"
+    }
+  ]
+}

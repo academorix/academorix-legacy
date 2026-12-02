@@ -95,7 +95,7 @@ env:
 
 jobs:
   # ACA-2013 (landing blocker, 20 Nov), widened by ACA-2101 (owner, 22 Nov: "doha fine"): production refuses
-  # unless the repository variable PROD_ENCORE_ENV is exactly prod-aws (AWS me-central-1, UAE) or production-gcp
+  # unless the repository variable PROD_ENCORE_ENV is exactly production-aws (AWS me-central-1, UAE) or production-gcp
   # (Google Cloud me-central1, Doha: the interim home until AWS UAE is ready). Without it CI would fall back to
   # Encore Cloud prod in Ireland, and pilot data must never go there. First gate of every production run, before the approval issue is opened.
   # The owner sets the variable; agents never do.
@@ -112,9 +112,9 @@ jobs:
           PROD_ENCORE_ENV: ${{ vars.PROD_ENCORE_ENV }}
         run: |
           case "${PROD_ENCORE_ENV:-}" in
-            prod-aws) echo "PROD_ENCORE_ENV=prod-aws: production targets AWS me-central-1 (UAE)." ;;
+            production-aws) echo "PROD_ENCORE_ENV=production-aws: production targets AWS me-central-1 (UAE)." ;;
             production-gcp) echo "PROD_ENCORE_ENV=production-gcp: production targets Google Cloud me-central1 (Doha), the interim region (ACA-2101)." ;;
-            *) echo "::error::Production refused: PROD_ENCORE_ENV is '${PROD_ENCORE_ENV:-unset}', not prod-aws or production-gcp. Pilot data never goes to Encore Cloud prod (Ireland); the owner sets this repository variable (ACA-2013, ACA-2101)."
+            *) echo "::error::Production refused: PROD_ENCORE_ENV is '${PROD_ENCORE_ENV:-unset}', not production-aws or production-gcp. Pilot data never goes to Encore Cloud prod (Ireland); the owner sets this repository variable (ACA-2013, ACA-2101)."
                exit 1 ;;
           esac
 
@@ -195,7 +195,7 @@ jobs:
             case "${DEV_ENCORE_ENV:-}" in
               "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See apps/academorix/docs/src/internal/runbooks/review-loop.md §4."
                   echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
-              staging|staging-aws|staging-gcp|prod|prod-aws|production|production-gcp)
+              staging|staging-aws|staging-gcp|prod|production-aws|production|production-gcp)
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
             esac
           fi

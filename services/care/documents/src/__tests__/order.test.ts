@@ -112,6 +112,16 @@ interface OrderWorld {
   other: AuthData;
 }
 
+/**
+ * The node safety holds an athlete on, which is the scope of its signature request's audit lines.
+ * People places an athlete on the branch of its team and that versioned snapshot wins over this
+ * file's own syncAthlete (which carries no sourceSeq), so it is the branch, not the team.
+ */
+async function nodeOf(W: TestWorld, athleteId: string): Promise<string | undefined> {
+  const r = await safety.careContext({ athleteIds: [athleteId] }, { authData: W.owner });
+  return r.athletes.find((x) => x.id === athleteId)?.scopePath;
+}
+
 async function registeredInSafety(W: TestWorld, athleteId: string): Promise<void> {
   for (let i = 0; i < 100; i++) {
     const r = await safety.careContext({ athleteIds: [athleteId] }, { authData: W.owner });
@@ -723,7 +733,7 @@ describe("order of the documents writes and reads", () => {
     const req = sent.sent[0]!;
     const [sentLine] = forTarget("signature_request.sent", req.id);
     expect(sentLine).toMatchObject({
-      scopePath: w.W.teams.u10.scopePath,
+      scopePath: await nodeOf(w.W, w.athleteIds[0]),
       idempotencyKey: sendKey,
       target: {
         type: "signature_request",
@@ -858,7 +868,7 @@ describe("order of the documents writes and reads", () => {
       (m) => m.action === "signature_request.sent" && sent.sent.some((r) => r.id === m.target.id),
     );
     expect(sentLines).toHaveLength(2);
-    for (const l of sentLines) expect(l.scopePath).toBe(w.W.teams.u10.scopePath);
+    for (const l of sentLines) expect(l.scopePath).toBe(await nodeOf(w.W, l.target.athleteId!));
 
     // A second send of the same form (a new key): both are waiting already, nothing new is audited.
     const again = await send(t.id, [w.athleteIds[0], w.athleteIds[1]]);

@@ -92,7 +92,7 @@ describe("which provider serves the remote way (ADR 0081)", () => {
     { name: "staging-gcp", type: "production", cloud: "gcp" },
     { name: "production", type: "production", cloud: "encore" },
     { name: "production-gcp", type: "development", cloud: "gcp" },
-    { name: "prod-aws", type: "production", cloud: "aws" },
+    { name: "production-aws", type: "production", cloud: "aws" },
     { name: "prod", type: "development", cloud: "aws" },
     { name: "dev", type: "development", cloud: "aws" },
     { name: "pr42", type: "ephemeral", cloud: "encore" },

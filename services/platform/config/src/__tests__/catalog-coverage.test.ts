@@ -25,7 +25,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "../../../../..");
 const SERVICES = join(ROOT, "services");
-const APPS = join(ROOT, "apps");
+const APPS = join(ROOT, "apps", "academorix");
 const PACKAGES = join(ROOT, "packages");
 
 const USE_FLAG_LITERAL = /useFlag\("([a-zA-Z0-9_.]+)"/g;
@@ -241,7 +241,7 @@ describe("flag catalogue coverage", () => {
     const dirs = [
       join(APPS, "console/src"),
       join(APPS, "mobile"),
-      join(PACKAGES, "academorix/api/src/react"),
+      join(PACKAGES, "academorix/api/src/core/react"),
       join(SERVICES),
     ];
     for (const dir of dirs) {

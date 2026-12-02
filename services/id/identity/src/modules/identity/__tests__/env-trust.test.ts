@@ -44,7 +44,7 @@ vi.mock("encore.dev/config", () => ({ secret: () => () => "" }));
 const API = "https://example-academorix.encr.app";
 
 const env = {
-  production: configFor("production", API, "prod-aws"),
+  production: configFor("production", API, "production-aws"),
   staging: configFor("staging", API, "staging"),
   stagingAws: configFor("staging", API, STAGING_AWS_ENCORE_ENV),
   dev: configFor("staging", API, DEV_ENCORE_ENV),

@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, scheduling, tenancy } from "~encore/clients";
 
 import { idem } from "#lib/testing";
+import { clearStaff } from "../../../../../../care/safety/src/__tests__/testing";
 import {
   dayFromNow,
   opsWorld,
@@ -43,6 +44,8 @@ interface World extends OpsWorld {
 /** Downtown (chosen for the site in most documents) holds U10; Marina holds nothing. */
 async function world(tag: string): Promise<World> {
   const w = await opsWorld(tag);
+  // The head coach takes the sessions below, so safety's vetting gate (row 2.56) must clear them.
+  await clearStaff([w.staff.head], { authData: w.owner });
   await declareStaff(w.tenantId);
   const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
   await tenancy.saveTeam(

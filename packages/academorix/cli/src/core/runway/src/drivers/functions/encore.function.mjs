@@ -5,7 +5,7 @@
 //      command of the `test` job (`encore test`, in services/);
 //   2. rollout: the Encore API calls of the `deploy` job (OAuth token, POST .../rollouts with skip_tests, the poll), then
 //      packages/academorix/cli/src/core/scripts/deploy/wait-for-revision.sh and packages/academorix/cli/src/core/scripts/deploy/provider-smoke.script.mjs where the job runs them (and the dev seed).
-// The Encore environment comes from the unit's environment (staging, prod, or the AWS variants staging-aws / prod-aws, which
+// The Encore environment comes from the unit's environment (staging, prod, or the AWS variants staging-aws / production-aws, which
 // backend.yml reaches through the repository variables STAGING_ENCORE_ENV / PROD_ENCORE_ENV). Every command is read from
 // .github/workflows/backend.yml and asserted to be written there.
 //
@@ -31,7 +31,7 @@ const ENVIRONMENTS = {
   staging: { deployTarget: "staging", encoreEnv: "staging", branch: "main" },
   "staging-aws": { deployTarget: "staging-aws", encoreEnv: "staging-aws", branch: "main" },
   production: { deployTarget: "prod", encoreEnv: "prod", branch: null },
-  "production-aws": { deployTarget: "prod", encoreEnv: "prod-aws", branch: null },
+  "production-aws": { deployTarget: "prod", encoreEnv: "production-aws", branch: null },
 };
 
 /** The text of the Plan step's `plan()` helper that every test-selection command goes through. */
@@ -270,8 +270,8 @@ export function plan({ unit, doc, env, options = {} }) {
       checks.push(
         proof(
           WORKFLOW,
-          "prod-aws|production-gcp) ;;",
-          "production is prod-aws or production-gcp only",
+          "production-aws|production-gcp) ;;",
+          "production is production-aws or production-gcp only",
         ),
         proof(
           WORKFLOW,
@@ -293,7 +293,7 @@ export function plan({ unit, doc, env, options = {} }) {
     }
     if (env === "production-aws")
       notes.push(
-        "production-aws is reached when the repository variable PROD_ENCORE_ENV=prod-aws is set; the commands are the same, only ENCORE_ENV changes",
+        "production-aws is reached when the repository variable PROD_ENCORE_ENV=production-aws is set; the commands are the same, only ENCORE_ENV changes",
       );
     // No deployment by hand (owner rule, 18 Nov): staging-aws is reached through backend.yml only, never by a script call.
     if (env === "staging-aws")

@@ -21,6 +21,11 @@
       "academorix-source": "./src/core/native/index.ts",
       "types": "./dist/core/native/index.d.mts",
       "default": "./dist/core/native/index.mjs"
+    },
+    "./host": {
+      "academorix-source": "./src/core/host/index.ts",
+      "types": "./dist/core/host/index.d.mts",
+      "default": "./dist/core/host/index.mjs"
     }
   },
   "scripts": {

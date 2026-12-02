@@ -62,6 +62,16 @@
     "any": 0
    }
   },
+  "apps/academorix/venue": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
   "apps/desktop/src": {
    "never": 0,
    "unknownAs": 0,

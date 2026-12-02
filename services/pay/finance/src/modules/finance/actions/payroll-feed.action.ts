@@ -27,7 +27,13 @@ export interface PayrollSettingsWire {
 }
 
 export const payrollSettings = api(
-  { expose: false, auth: true, method: "GET", path: "/internal/finance/payroll/settings" },
+  {
+    expose: false,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/internal/finance/payroll/settings",
+  },
   async (): Promise<PayrollSettingsWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -20,6 +20,14 @@ export const DEMO_ONLY_PREFIXES = ["oversight.demo.", "oversight.academySide."];
 
 export const isDemoOnlyKey = (key) => DEMO_ONLY_PREFIXES.some((prefix) => key.startsWith(prefix));
 
+/**
+ * Whether a module id is one of Oversight's catalogue files: `<code>/oversight.json` in the i18n package's
+ * `assets/lang` folder (or the older `locales` folder). `vite.config.ts` hands only these to `catalogueForMode`; a
+ * test that missed the folder the files moved to would leave the demo's words in a production build.
+ */
+export const isCatalogueFile = (id) =>
+  /[\\/](?:locales|lang)[\\/][^\\/]+[\\/]oversight\.json(\?|$)/.test(id);
+
 /** The catalogue as the given build mode sees it. */
 export function catalogueForMode(catalogue, mode) {
   const out = {};

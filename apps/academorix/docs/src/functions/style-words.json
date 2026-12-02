@@ -1,5 +1,5 @@
 {
-  "$comment": "The word lists docs:lint enforces (apps/academorix/docs/src/internal/standards/docs.md, ACA-2685). Sport names in English also come from packages/academorix/domain/src/core/sports/sports.ts and the cast names from apps/academorix/console/public/cast; this file adds what the code does not know. Arabic and Russian lists wait for a native reader.",
+  "$comment": "The word lists docs:lint enforces (the docs style guide, ACA-2685). Sport names in English also come from packages/academorix/domain/src/core/sports/sports.ts and the cast names from apps/academorix/console/public/cast; this file adds what the code does not know. Arabic and Russian lists wait for a native reader.",
   "banned": {
     "en": ["simply", "just", "obviously", "easily", "please note"],
     "ar": [],

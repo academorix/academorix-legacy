@@ -15,7 +15,7 @@ import {
 import shots from "../constants/shots.catalogue.json" with { type: "json" };
 
 /**
- * Frontmatter v2 (docs plan section 6, ACA-2683; for writers: apps/academorix/docs/src/internal/standards/docs-frontmatter.md).
+ * Frontmatter v2 (docs plan section 6, ACA-2683; for writers: the docs frontmatter standard).
  * Every article, in every language, carries all of these fields; `next build` fails on the first
  * file that misses one (source.config.ts hands this check to Fumadocs as the collection's schema),
  * and the tests run it over every file. The publish build (`build:cf`) also refuses a Care or money
@@ -164,10 +164,7 @@ export function checkFrontmatter(data: unknown, ctx: FrontmatterContext): Frontm
 
   for (const field of FIELDS)
     if (fm[field] === undefined || fm[field] === null)
-      fail(
-        field,
-        `missing "${field}" (frontmatter v2: apps/academorix/docs/src/internal/standards/docs-frontmatter.md)`,
-      );
+      fail(field, `missing "${field}" (frontmatter v2: the docs frontmatter standard)`);
 
   const title = text(fm.title);
   const description = text(fm.description);

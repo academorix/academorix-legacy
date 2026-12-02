@@ -81083,6 +81083,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "postId"
    ],
@@ -83565,6 +83566,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -83751,6 +83753,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -158055,7 +158058,7 @@
      "runs"
     ]
    },
-   "source": "services/pay/finance/src/modules/finance/actions/payroll-feed.action.ts:108"
+   "source": "services/pay/finance/src/modules/finance/actions/payroll-feed.action.ts:114"
   },
   {
    "service": "finance",
@@ -158099,7 +158102,7 @@
      "registers"
     ]
    },
-   "source": "services/pay/finance/src/modules/finance/actions/payroll-feed.action.ts:45"
+   "source": "services/pay/finance/src/modules/finance/actions/payroll-feed.action.ts:51"
   },
   {
    "service": "finance",
@@ -158113,6 +158116,7 @@
    "expose": false,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -325835,6 +325839,7 @@
    "tags": [
     "authority"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -326323,6 +326328,7 @@
    "tags": [
     "authority"
    ],
+   "sensitive": true,
    "pathParams": [
     "approvalId"
    ],
@@ -326640,7 +326646,7 @@
     ],
     "name": "ApprovalWire"
    },
-   "source": "services/oversight/oversight/src/modules/approvals/actions/approvals-api.ts:225"
+   "source": "services/oversight/oversight/src/modules/approvals/actions/approvals-api.ts:234"
   },
   {
    "service": "oversight",
@@ -326656,6 +326662,7 @@
    "tags": [
     "authority"
    ],
+   "sensitive": true,
    "pathParams": [
     "approvalId"
    ],
@@ -326964,7 +326971,7 @@
     ],
     "name": "ApprovalWire"
    },
-   "source": "services/oversight/oversight/src/modules/approvals/actions/approvals-api.ts:273"
+   "source": "services/oversight/oversight/src/modules/approvals/actions/approvals-api.ts:283"
   },
   {
    "service": "oversight",
@@ -326980,6 +326987,7 @@
    "tags": [
     "authority"
    ],
+   "sensitive": true,
    "pathParams": [
     "approvalId"
    ],
@@ -327261,7 +327269,7 @@
     ],
     "name": "ApprovalWire"
    },
-   "source": "services/oversight/oversight/src/modules/approvals/actions/approvals-api.ts:190"
+   "source": "services/oversight/oversight/src/modules/approvals/actions/approvals-api.ts:198"
   },
   {
    "service": "oversight",
@@ -327277,6 +327285,7 @@
    "tags": [
     "authority"
    ],
+   "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -327669,7 +327678,7 @@
     ],
     "name": "ListApprovalsResponse"
    },
-   "source": "services/oversight/oversight/src/modules/approvals/actions/approvals-api.ts:128"
+   "source": "services/oversight/oversight/src/modules/approvals/actions/approvals-api.ts:129"
   },
   {
    "service": "oversight",
@@ -328277,7 +328286,7 @@
      "posted"
     ]
    },
-   "source": "services/workforce/payroll/src/modules/payroll/actions/op.action.ts:225"
+   "source": "services/workforce/payroll/src/modules/payroll/actions/op.action.ts:231"
   },
   {
    "service": "payroll",

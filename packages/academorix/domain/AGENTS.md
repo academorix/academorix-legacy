@@ -10,6 +10,14 @@
   definition.
 - Never import from `services/` or `apps/`.
 
+## Product local stores (ACA-2653 R1)
+
+`PRODUCT_LOCAL_STORES` (`src/core/site/product-local-stores.ts`) names, per product, the IndexedDB database and the
+localStorage prefix an app keeps in the browser (today the Venue editor's tracing underlay and mirrored drafts).
+Names only: the product's own code reads and writes, and a session end in any app deletes by these names without
+importing the product's code. The names sit on people's devices; a test pins them. They live here, not in a figentra
+package, because they carry the product's own names (ACA-385: the figentra packages hold no product literal).
+
 ## PII
 
 | Data | Where | Notes |

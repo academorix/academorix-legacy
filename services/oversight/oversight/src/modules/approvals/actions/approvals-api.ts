@@ -83,6 +83,7 @@ export interface ApprovalRulesResponse {
 export const listApprovalRules = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/access/approval-rules",
@@ -126,7 +127,14 @@ const SCOPES = ["mine", "requested", "all"] as const;
 
 /** `GET /oversight/approvals` — approvals in the caller's view, newest first, with the tabs' counts. */
 export const listApprovals = api(
-  { expose: true, auth: true, method: "GET", path: "/oversight/approvals", tags: ["authority"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/oversight/approvals",
+    tags: ["authority"],
+  },
   async (req: ListApprovalsRequest): Promise<ListApprovalsResponse> =>
     guard(async () => {
       enabled();
@@ -190,6 +198,7 @@ export interface GetApprovalRequest {
 export const getApproval = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/approvals/:approvalId",
@@ -225,6 +234,7 @@ export interface DecideApprovalRequest {
 export const decideApproval = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/oversight/approvals/:approvalId/decision",
@@ -273,6 +283,7 @@ export interface WithdrawApprovalRequest {
 export const withdrawApproval = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/oversight/approvals/:approvalId/withdrawal",

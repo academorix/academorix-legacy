@@ -1,6 +1,7 @@
 import coverage from "@academorix/i18n/locales/oversight-coverage.json";
 import en from "@academorix/i18n/locales/en/oversight.json";
 
+import { catalogueLoaders } from "./catalogue-loaders.function";
 import { catalogueOverEnglish, type AppLocale, type CoverageManifest } from "./locales.function";
 
 /*
@@ -8,22 +9,23 @@ import { catalogueOverEnglish, type AppLocale, type CoverageManifest } from "./l
  * only for the files that exist: the glob lists what the translation run has added, so a language
  * with no file simply has no loader and the page stays English). A file may hold any subset of
  * English's keys; it is laid over English so a missing key shows English.
+ *
+ * The glob climbs FIVE levels from this folder (src/functions -> src -> the app -> apps/oversight ->
+ * apps -> the repo root) to the i18n package's `assets/lang/<code>/oversight.json`. It is a literal
+ * because Vite reads it statically; `__tests__/catalogue-loaders.test.ts` resolves it against the real
+ * folder, so a path that matches nothing fails a test instead of silently shipping English only.
+ * Each match is a dynamic import: only the active language's chunk is part of the first load.
  */
 
 const MODULES = import.meta.glob<Record<string, string>>(
   [
-    "../../../../packages/figentra/i18n/assets/lang/*/oversight.json",
+    "../../../../../packages/figentra/i18n/assets/lang/*/oversight.json",
     "!../../../../../packages/figentra/i18n/assets/lang/en/oversight.json",
   ],
   { import: "default" },
 );
 
-const LOADERS = new Map<string, () => Promise<Record<string, string>>>(
-  Object.entries(MODULES).flatMap(([path, load]) => {
-    const code = /locales\/([^/]+)\/oversight\.json$/.exec(path)?.[1];
-    return code ? [[code, load] as const] : [];
-  }),
-);
+const LOADERS = catalogueLoaders(MODULES);
 
 /** The generated coverage of each language (`locales/oversight-coverage.json`). */
 export const COVERAGE: CoverageManifest = coverage;

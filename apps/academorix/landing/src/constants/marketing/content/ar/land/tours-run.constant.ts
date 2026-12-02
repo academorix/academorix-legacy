@@ -17,7 +17,7 @@ export const STRINGS: Record<string, string> = {
     "اشتراكات وباقات حصص والدفع لكل حصة في فاتورة واحدة لكل عائلة، تُدفع من الهاتف، وتصل الأموال إلى حسابك على Stripe.",
   "Fees paid, not chased": "رسوم تُدفع بلا مطاردة",
   "Month end used to mean WhatsApp reminders and a spreadsheet of who paid. Academorix Pay puts memberships, packs and pay as you go on one invoice per family, which parents settle from their phone, and the money goes to your own Stripe account.":
-    "كان آخر الشهر يعني تذكيرات واتساب وجدول بيانات لمن دفع. مع Academorix Pay تجتمع الاشتراكات والباقات والدفع لكل حصة في فاتورة واحدة لكل عائلة، يسددها ولي الأمر من هاتفه، وتصل الأموال إلى حسابك على Stripe.",
+    "كان آخر الشهر يعني تذكيرات واتساب وجدول بيانات لمن دفع. مع أكاديموريكس Pay تجتمع الاشتراكات والباقات والدفع لكل حصة في فاتورة واحدة لكل عائلة، يسددها ولي الأمر من هاتفه، وتصل الأموال إلى حسابك على Stripe.",
   "Membership plans": "خطط الاشتراك",
   "Session packs": "باقات الحصص",
   "Pay as you go": "الدفع لكل حصة",
@@ -27,7 +27,7 @@ export const STRINGS: Record<string, string> = {
     "ولي أمر يدفع فاتورة من هاتفه وسجل الأكاديمية يعرض أنها مدفوعة",
   "Three ways to bill, one engine": "ثلاث طرق للفوترة، ومحرك واحد",
   "Some families pay a monthly plan, some buy a pack of sessions, some pay as they go. Academorix Pay bills all three from the same engine, so a family with two children on two models still gets one invoice and one place to pay.":
-    "بعض العائلات تدفع خطة شهرية، وبعضها يشتري باقة حصص، وبعضها يدفع لكل حصة. يفوتر Academorix Pay الثلاثة من المحرك نفسه، فتبقى للعائلة التي لديها طفلان بنموذجين فاتورة واحدة ومكان واحد للدفع.",
+    "بعض العائلات تدفع خطة شهرية، وبعضها يشتري باقة حصص، وبعضها يدفع لكل حصة. يفوتر أكاديموريكس Pay الثلاثة من المحرك نفسه، فتبقى للعائلة التي لديها طفلان بنموذجين فاتورة واحدة ومكان واحد للدفع.",
   "Memberships that renew themselves": "اشتراكات تتجدد من تلقاء نفسها",
   "Monthly or termly plans renew on their own, retry a failed card on a schedule and pause while a child is injured or frozen.":
     "تتجدد الخطط الشهرية أو الفصلية تلقائياً، وتعيد محاولة البطاقة المرفوضة وفق جدول، وتتوقف مؤقتاً حين يُصاب الطفل أو يُجمَّد اشتراكه.",
@@ -144,7 +144,7 @@ export const STRINGS: Record<string, string> = {
   "Keep exploring Money and growth": "واصل استكشاف المال والنمو",
   "Send the invoice, skip the chasing": "أرسل الفاتورة، ودع المطاردة",
   "Academorix Pay is on every plan, with card payments switched on for your academy once Stripe approves it. Book a demo and we will walk through one month of fees with you.":
-    "Academorix Pay متاح في كل الخطط، ويُفعَّل الدفع بالبطاقة لأكاديميتك بعد موافقة Stripe. احجز عرضاً توضيحياً ونمرّ معك على رسوم شهر كامل.",
+    "أكاديموريكس Pay متاح في كل الخطط، ويُفعَّل الدفع بالبطاقة لأكاديميتك بعد موافقة Stripe. احجز عرضاً توضيحياً ونمرّ معك على رسوم شهر كامل.",
   "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
     "التجربة لا تحتاج إلى بطاقة. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "The ledger, expenses, pay runs and exports in one place, worked out from the same invoices and registers you run the academy on, with a WPS salary file for the UAE.":

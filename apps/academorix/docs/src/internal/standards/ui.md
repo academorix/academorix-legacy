@@ -4798,7 +4798,9 @@ Plain words and voice: section 6. These are the formats.
   names, domains and addresses, the "Powered by Academorix" badge and the other lock-ups, code, store listings and
   the published, versioned legal documents (`policies/legal/v*`, `legal-v1.generated.ts`). Checked by
   `packages/figentra/i18n/src/core/check/__tests__/arabic-ai-name.test.ts`: no Arabic text holds «ذكاء أكاديموريكس»,
-  «ذكاء Academorix» or a Latin "Academorix AI". The same table is in the Arabic glossary and the brand's logo rules.
+  «ذكاء Academorix» or a Latin "Academorix AI", nor the Latin brand or a misspelling (أكاديموركس) outside the places
+  the glossary keeps it (2 Dec 2026, the brand sweep). The same table is in the Arabic glossary and the brand's logo
+  rules.
 - **Language names.** **MUST** In their own script (English, العربية, Русский), never with a flag (section 4).
 
 ### 5g.10 Accessibility

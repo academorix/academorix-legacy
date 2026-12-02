@@ -29,8 +29,12 @@ inside that sport's screens.
   same change, with the English and the reason.
 - `packages/figentra/i18n/scripts/check.mjs` does not enforce this table yet; reviewers do.
   The Oversight catalogue check (`oversight-catalogs.mjs --check`, part of `pnpm --filter @academorix/i18n check`)
-  does enforce two rows for `locales/ar/oversight.json`: Academorix in Latin script, and رياضي for an athlete (never لاعب).
-  Its Latin-script row predates the owner's 30 Nov rule (row 1) and changes with the brand sweep (ACA-2947).
-- `packages/figentra/i18n/src/core/check/__tests__/arabic-ai-name.test.ts` enforces the AI row in the Arabic
-  catalogues, the landing's Arabic content and dictionary, and the Arabic strings of the AI services and emails.
+  does enforce two rows for `locales/ar/oversight.json`: the brand is أكاديموريكس (row 1: never the Latin "Academorix"
+  outside the "Powered by" badge, a lock-up or an address, never a misspelling), and رياضي for an athlete (never لاعب).
+- `packages/figentra/i18n/src/core/check/__tests__/arabic-ai-name.test.ts` enforces the AI row and row 1 (the brand,
+  ACA-2947 brand sweep, 2 Dec 2026) in the Arabic catalogues, the landing's Arabic content and dictionary, the Help
+  Centre, the emails and the Arabic strings of the services. The Latin brand stays only where row 1 keeps it: an
+  address, a domain, a handle or code; the "Powered by" badge («بدعم من Academorix») and the other lock-ups; a
+  sentence about a store listing (App Store, Google Play, Shopify, WordPress); the name the device shows
+  («باسم Academorix», the desktop tray's label); and the test's `KEPT_LATIN` list, each entry with its reason.
 - The owner's native read list for new strings lives with each workstream's report.

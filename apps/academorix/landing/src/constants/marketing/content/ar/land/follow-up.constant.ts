@@ -51,7 +51,7 @@ export const STRINGS: Record<string, string> = {
   "In development: match recordings from your XbotGo camera, on your sessions and matches. What it does with your data, what is coming, and the questions academies ask.":
     "قيد التطوير: تسجيلات المباريات من كاميرا XbotGo، على حصصك ومبارياتك. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
   "Match recordings from your XbotGo camera": "تسجيلات المباريات من كاميرا XbotGo",
-  "XbotGo for Academorix": "XbotGo مع Academorix",
+  "XbotGo for Academorix": "XbotGo مع أكاديموريكس",
   "When XbotGo ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
     "عند إطلاق XbotGo يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
   "{{price:addon.own_domain.starter}} a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":

@@ -608,22 +608,22 @@ export const STRINGS: Record<string, string> = {
   "Families pay from their phone, and Stripe pays your balance out to your bank on its schedule.":
     "تدفع العائلات من هواتفها، وتحوّل Stripe رصيدك إلى بنكك وفق جدولها.",
   "Connecting Stripe is free on every plan and never metered. On each family card payment, Stripe takes its card processing fee and Academorix Pay keeps a small fee, lower on larger plans.":
-    "ربط Stripe مجاني في كل الباقات ولا يُحتسب بالاستخدام. ومن كل دفعة بطاقة من عائلة تأخذ Stripe رسوم معالجة البطاقة ويحتفظ Academorix Pay برسوم صغيرة، أقل في الباقات الأكبر.",
+    "ربط Stripe مجاني في كل الباقات ولا يُحتسب بالاستخدام. ومن كل دفعة بطاقة من عائلة تأخذ Stripe رسوم معالجة البطاقة ويحتفظ أكاديموريكس Pay برسوم صغيرة، أقل في الباقات الأكبر.",
   "Both fees appear on your payout statement, each on its own line. Prices exclude VAT; VAT is added where the law requires it.":
     "تظهر الرسوم في كشف التحويل، كلٌّ في سطره. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "Connecting is free on every plan. Each card payment carries Stripe's processing fee and the Academorix Pay fee of your plan, shown above.":
-    "الربط مجاني في كل الباقات. وتحمل كل دفعة بطاقة رسوم معالجة Stripe ورسوم Academorix Pay لباقتك، الموضحة أعلاه.",
+    "الربط مجاني في كل الباقات. وتحمل كل دفعة بطاقة رسوم معالجة Stripe ورسوم أكاديموريكس Pay لباقتك، الموضحة أعلاه.",
   "Who is the seller?": "من هو البائع؟",
   "Your academy. Families pay you directly through your own Stripe account, and your academy handles VAT, refunds and disputes.":
     "أكاديميتك. تدفع لك العائلات مباشرة عبر حسابك في Stripe، وتتولى أكاديميتك ضريبة القيمة المضافة والاستردادات والنزاعات.",
   "Where do I see payouts?": "أين أرى التحويلات؟",
   "In the console, with the payments and fees of each payout. Bank details, disputes and Stripe statements are in your Stripe Dashboard.":
     "في لوحة التحكم، مع دفعات كل تحويل ورسومه. أما البيانات البنكية والنزاعات وكشوف Stripe ففي لوحة Stripe الخاصة بك.",
-  "How Academorix Pay works": "كيف يعمل Academorix Pay",
+  "How Academorix Pay works": "كيف يعمل أكاديموريكس Pay",
   "Creating or linking your Stripe account on Stripe's site":
     "إنشاء حسابك في Stripe أو ربطه على موقع Stripe",
   "Each payment's amount, currency and reference ids": "مبلغ كل دفعة وعملتها ومعرّفات المرجع",
-  "Invoices, the shop and Academorix Pay": "الفواتير والمتجر وAcademorix Pay",
+  "Invoices, the shop and Academorix Pay": "الفواتير والمتجر وأكاديموريكس Pay",
   Payouts: "التحويلات",
   "To your bank, on Stripe's schedule": "إلى بنكك، وفق جدول Stripe",
   "Coming soon. Nothing to set up yet.": "قريباً. لا شيء لإعداده بعد.",

@@ -203,7 +203,7 @@ export const STRINGS: Record<string, string> = {
   "The logo": "الشعار",
   "One wordmark, two grounds": "شعار نصي واحد، وخلفيتان",
   Do: "افعل",
-  "Write Academorix with one capital letter": "اكتب Academorix بحرف كبير واحد",
+  "Write Academorix with one capital letter": "اكتب أكاديموريكس بحرف كبير واحد",
   "Use the product pictures as they are, with their caption": "استخدم صور المنتج كما هي، مع وصفها",
   "Say that sample academies and people in pictures are fictional":
     "اذكر أن الأكاديميات والأشخاص في الصور أمثلة افتراضية",

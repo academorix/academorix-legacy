@@ -13,12 +13,12 @@
         "ios": {
           "NSMicrophoneUsageDescription": "يُستخدَم عندما تختار تسجيل الصوت.",
           "NSSpeechRecognitionUsageDescription": "يُستخدَم عندما تختار تحويل الكلام إلى نص.",
-          "NSCameraUsageDescription": "يستخدم Academorix الكاميرا لمسح رموز الاصطحاب ورموز تسجيل الوصول عند مكتب الأكاديمية، ولالتقاط صور الأشخاص الذين يصطحبون طفلك.",
-          "NSPhotoLibraryUsageDescription": "يفتح Academorix صورك لتتمكّن من إضافة صورة لأحد أشخاص الاصطحاب أو إرفاق مستند.",
-          "NSCalendarsUsageDescription": "يضيف Academorix حصص طفلك ومبارياته إلى تقويمك، فقط عندما تضغط على «إضافة إلى التقويم».",
-          "NSCalendarsWriteOnlyAccessUsageDescription": "يضيف Academorix حصص طفلك ومبارياته إلى تقويمك عندما تضغط على «إضافة إلى التقويم». ولا يقرأ أبدًا أحداثك الأخرى.",
-          "NSFaceIDUsageDescription": "يستخدم Academorix ميزة Face ID لفتح قفل التطبيق وتأكيد المدفوعات، حتى تكون أنت وحدك من يستطيع الدفع أو الاطلاع على تفاصيل عائلتك.",
-          "NFCReaderUsageDescription": "يقرأ Academorix سوار العضو أو بطاقته لتسجيل وصوله عند البوابة."
+          "NSCameraUsageDescription": "يستخدم أكاديموريكس الكاميرا لمسح رموز الاصطحاب ورموز تسجيل الوصول عند مكتب الأكاديمية، ولالتقاط صور الأشخاص الذين يصطحبون طفلك.",
+          "NSPhotoLibraryUsageDescription": "يفتح أكاديموريكس صورك لتتمكّن من إضافة صورة لأحد أشخاص الاصطحاب أو إرفاق مستند.",
+          "NSCalendarsUsageDescription": "يضيف أكاديموريكس حصص طفلك ومبارياته إلى تقويمك، فقط عندما تضغط على «إضافة إلى التقويم».",
+          "NSCalendarsWriteOnlyAccessUsageDescription": "يضيف أكاديموريكس حصص طفلك ومبارياته إلى تقويمك عندما تضغط على «إضافة إلى التقويم». ولا يقرأ أبدًا أحداثك الأخرى.",
+          "NSFaceIDUsageDescription": "يستخدم أكاديموريكس ميزة Face ID لفتح قفل التطبيق وتأكيد المدفوعات، حتى تكون أنت وحدك من يستطيع الدفع أو الاطلاع على تفاصيل عائلتك.",
+          "NFCReaderUsageDescription": "يقرأ أكاديموريكس سوار العضو أو بطاقته لتسجيل وصوله عند البوابة."
         }
       },
       "hi": {

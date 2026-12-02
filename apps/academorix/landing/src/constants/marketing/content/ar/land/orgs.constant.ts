@@ -100,7 +100,7 @@ export const STRINGS: Record<string, string> = {
   "Athletes, families, teams and staff from a spreadsheet. Rows to fix are flagged.":
     "الرياضيون والعائلات والفرق والموظفون من جدول بيانات. الصفوف التي تحتاج تصحيحاً تُعلَّم.",
   "Academorix Pay with {provider}, paid to each academy's own account, in its currency.":
-    "Academorix Pay مع {provider}، تُدفع المبالغ إلى حساب كل أكاديمية بعملتها.",
+    "أكاديموريكس Pay مع {provider}، تُدفع المبالغ إلى حساب كل أكاديمية بعملتها.",
   Website: "الموقع",
   "A free site from your teams and times, with trial requests into Enrolment.":
     "موقع مجاني يُبنى من فرقك ومواعيدك، وطلبات التجربة تصل إلى التسجيل.",

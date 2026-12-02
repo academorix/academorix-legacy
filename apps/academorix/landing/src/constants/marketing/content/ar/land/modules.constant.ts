@@ -269,7 +269,7 @@ export const STRINGS: Record<string, string> = {
   "Receipts numbered in order across the academy": "إيصالات مرقّمة بالترتيب على مستوى الأكاديمية",
   "Cash in and cash out with a reason": "نقد داخل ونقد خارج مع ذكر السبب",
   "Four-eyes review before a Z-report is final": "مراجعة بأربعة أعين قبل اعتماد تقرير Z",
-  "See Academorix Pay": "شاهد Academorix Pay",
+  "See Academorix Pay": "شاهد أكاديموريكس Pay",
   "The Z-report for Saturday 14 November with two tills closed, and the close till dialog with a difference over the limit sent to a second person for review":
     "تقرير Z ليوم السبت 14 نوفمبر مع إغلاق صندوقين، ونافذة إغلاق الصندوق وفرق فوق الحد أُرسل إلى شخص ثانٍ للمراجعة",
   "The Z-report for Saturday with two tills closed and the variance signed off":

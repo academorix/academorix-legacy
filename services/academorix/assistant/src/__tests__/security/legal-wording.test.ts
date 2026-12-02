@@ -230,7 +230,7 @@ describe("the legal v1.0.2 draft for outside assistants and chat channels", () =
     expect(s6).toContain(
       "`apps/academorix/docs/src/internal/policies/legal/v1.0/` and `apps/academorix/docs/src/internal/policies/legal/v1.0.1/` are not touched",
     );
-    expect(s6).toContain("legal-v1.mjs --check");
+    expect(s6).toContain("legal-v1.script.mjs --check");
     for (const f of ["privacy", "dpa", "terms"]) {
       for (const v of ["v1.0", "v1.0.1"]) {
         for (const lang of ["en", "ar"]) {

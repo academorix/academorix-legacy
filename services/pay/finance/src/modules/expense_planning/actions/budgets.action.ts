@@ -41,7 +41,7 @@ const view = (b: Budget): BudgetWire => ({
 
 /** `GET /finance/budgets?period` — the budgets under the caller's scopes, one month or all. */
 export const budgets = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/budgets" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/budgets" },
   async (req: { period?: Query<"period"> }): Promise<{ items: BudgetWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -71,7 +71,7 @@ interface SaveBudgetRequest {
 
 /** `POST /finance/budgets` — set one branch × category × month cell (expenses.manage there). */
 export const saveBudget = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/budgets" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/finance/budgets" },
   async (req: SaveBudgetRequest): Promise<BudgetWire> =>
     guard(async () => {
       const a = tenantCaller();

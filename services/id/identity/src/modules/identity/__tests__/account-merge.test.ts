@@ -314,7 +314,6 @@ describe("refused without proof of B", () => {
       ...auth,
       actingFor: {
         operatorUserID: "usr_operator",
-        operatorName: "Op",
         grantID: "grt_x",
         grantScope: "root",
         sessionID: "ses_x",

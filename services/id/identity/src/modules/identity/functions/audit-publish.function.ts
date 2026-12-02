@@ -2,10 +2,11 @@ import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics
 import { auditMessage, type AuditInput } from "#lib/audit";
 import type { AuthData } from "#lib/auth-data";
 import { systemAuditMessage } from "../../../../../../platform/service-kit/system-audit";
+import { actorNames } from "../actions/caller-names";
 
 /** Publish `audit.recorded` v1 for one of this service's academy writes (API keys). */
 export async function recordAudit(a: AuthData, tenantId: string, input: AuditInput): Promise<void> {
-  await auditRecorded.publish(auditMessage(a, tenantId, input));
+  await auditRecorded.publish(auditMessage(a, tenantId, input, await actorNames(a)));
 }
 
 /** Who an account change's audit line names: the person, or the system that saw it (a sign-in). */
@@ -56,7 +57,7 @@ export async function recordAuditWithClient(
   client: { ipHash: string | null; uaHash: string | null },
 ): Promise<void> {
   await auditRecorded.publish({
-    ...auditMessage(a, tenantId, input),
+    ...auditMessage(a, tenantId, input, await actorNames(a)),
     ipHash: client.ipHash,
     uaHash: client.uaHash,
   });

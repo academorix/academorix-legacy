@@ -250,30 +250,16 @@ const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
   "FacilitiesView",
 );
-const VenueBench = named(
-  () => import("@/components/dashboard/venue/venue-bench-view"),
-  "VenueBenchView",
-);
-const VenueEditor = named(
-  () => import("@/components/dashboard/venue/editor/venue-editor-view"),
-  "VenueEditorView",
-);
-const VenueLive = named(
-  () => import("@/components/dashboard/venue/live/venue-live-view"),
-  "VenueLiveView",
-);
+// Venue is its own app on `/venue/*` (ADR 0079): the console keeps only the stub that hands those addresses over.
+const ProductStub = named(() => import("@/routes/product-stub"), "ProductStub");
 const VenueCameras = named(
-  () => import("@/components/dashboard/venue/cameras/venue-cameras-view"),
+  () => import("@/components/dashboard/vision/cameras/venue-cameras-view"),
   "VenueCamerasView",
 );
 // The Vision home's camera part (ACA-2830, board VisionAddStream): behind venue.cameras.available + venue.cameras.
 const VisionHome = named(
   () => import("@/components/dashboard/vision/vision-home-view"),
   "VisionHomeView",
-);
-const VenueWall = named(
-  () => import("@/components/dashboard/venue/wall/venue-wall-view"),
-  "VenueWallView",
 );
 const FacilityBookings = named(
   () => import("@/components/dashboard/facilities/bookings-view"),
@@ -415,6 +401,7 @@ const CustomHost = named(authStatus, "CustomHostPage");
 const AuthReturn = named(authStatus, "AuthReturnPage");
 const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
+const AccountPage = named(() => import("@/routes/account"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
 const AiApprove = named(() => import("@/routes/ai-approve"), "default");
@@ -980,6 +967,9 @@ export const routes: RouteObject[] = [
       // After the platform's own sign-in: "Choose where to go" for a person with places of more
       // than one kind (board AuthRealmStates E); everyone else goes straight on to the console.
       { path: "realms", element: fullPage("auth.realm.choose.docTitle", <ChooseRealm />) },
+      // The person's own account on the sign-in host, outside any academy (ACA-2852): linked sign-ins
+      // and account deletion. Signed out goes to sign-in and back; the server decides every change.
+      { path: "account", element: fullPage("auth.account.docTitle", <AccountPage />) },
       // The desktop app signing in through this browser (public; Continue needs the session).
       {
         path: "desktop/authorize",
@@ -1046,11 +1036,15 @@ export const routes: RouteObject[] = [
           { path: "front-desk/kiosk", element: fullPage("console.kiosk.title", <Kiosk />) },
         ],
       },
-      // The Venue wall (Venue in 3D, G9): the venue alone on a big screen. Signed in and gated like the live
-      // page (`/venue`, same role and module check), but no shell and no activity beacon.
+      // Venue is its own app on `/venue/*` (ADR 0079, ui.md 5k). These routes only hand the address over with a
+      // full-document load (the product is another build): `/venue` and everything under it, and the two addresses the
+      // console used to serve (the developer bench and one venue's editor). Public like sign-in: Venue signs the
+      // person in itself (`/sign-in?next=/venue/…`) and the server answers every call.
+      { path: "venue/*", element: fullPage(undefined, <ProductStub />) },
+      { path: "academy/facilities/venue-bench", element: fullPage(undefined, <ProductStub />) },
       {
-        element: <KioskGate />,
-        children: [{ path: "venue/wall", element: fullPage("nav.item.venue", <VenueWall />) }],
+        path: "academy/facilities/venues/:venueId/edit",
+        element: fullPage(undefined, <ProductStub />),
       },
       {
         id: "console-pages",
@@ -1384,23 +1378,16 @@ export const routes: RouteObject[] = [
             path: "academy/facilities/hire",
             element: page("console.facilities.hire.title", <HireSettings />),
           },
-          { path: "venue", element: page("nav.item.venue", <VenueLive />) },
-          // Venue cameras and the venue recorder (ACA-2832): behind venue.cameras.available + venue.cameras.
+          // Venue cameras and the venue recorder (ACA-2832): behind venue.cameras.available + venue.cameras. They are
+          // Vision's (the product boundary, aca-2653-shared-parts.md section 6), so they live under `/vision`; the
+          // old `/venue/cameras` falls under Venue's prefix, where Venue sends it here.
           {
-            path: "venue/cameras",
+            path: "vision/cameras",
             element: page("nav.item.venue-cameras", <VenueCameras />, "list"),
           },
           {
             path: "vision",
             element: page("console.visionHome.title", <VisionHome />, "list"),
-          },
-          {
-            path: "academy/facilities/venue-bench",
-            element: page("nav.item.venue-bench", <VenueBench />),
-          },
-          {
-            path: "academy/facilities/venues/:venueId/edit",
-            element: page("nav.item.venue-editor", <VenueEditor />),
           },
           {
             path: "schedule/facility-bookings",

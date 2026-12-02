@@ -103,7 +103,13 @@ const trail = (a: AuthData, action: string, body: string) =>
   );
 
 export const operatorSalesLeads = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/sales-leads" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/sales-leads",
+  },
   async (): Promise<{ leads: SalesLeadWire[] }> =>
     guard(async () => {
       await gate();
@@ -133,7 +139,13 @@ export const operatorSalesLeads = api(
 );
 
 export const createSalesLead = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/sales-leads" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/sales-leads",
+  },
   async (req: SalesLeadDraft): Promise<{ lead: SalesLeadWire }> =>
     guard(async () => {
       const a = await gate();
@@ -185,7 +197,13 @@ interface UpdateSalesLeadRequest extends SalesLeadDraft {
 }
 
 export const updateSalesLead = api(
-  { expose: true, auth: true, method: "PATCH", path: "/support/operator/sales-leads/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/support/operator/sales-leads/:id",
+  },
   async (req: UpdateSalesLeadRequest): Promise<{ lead: SalesLeadWire }> =>
     guard(async () => {
       const a = await gate();
@@ -228,7 +246,13 @@ export const updateSalesLead = api(
 );
 
 export const deleteSalesLead = api(
-  { expose: true, auth: true, method: "DELETE", path: "/support/operator/sales-leads/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/support/operator/sales-leads/:id",
+  },
   async (req: { id: string }): Promise<{ deleted: boolean }> =>
     guard(async () => {
       const a = await gate();

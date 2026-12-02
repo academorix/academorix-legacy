@@ -16,7 +16,7 @@
  */
 import { ACADEMY_PLANS, ADD_ONS } from "../../../../../functions/marketing/plan-facts.function";
 
-import { planValue } from "../../../prices/plan-tokens";
+import { planValue } from "../../../prices/plan-tokens.constant";
 import { price } from "../../../prices/tokens.constant";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
@@ -594,7 +594,9 @@ const ENTERPRISE_PAGE: PageDoc = {
           { id: "authority", label: "A federation or authority", short: "An authority" },
         ],
         message: "Message",
-        optional: "optional",
+        // in brackets, as every other form on the site says it; the bare word read as an identifier
+        // and was never translated (ACA-2822)
+        optional: "(optional)",
         messagePlaceholder:
           "Three academies in Dubai, Abu Dhabi and Riyadh. We want one view of attendance and fees, with each academy kept separate.",
         consent: "Academorix may contact me about this request. No newsletters unless I ask.",

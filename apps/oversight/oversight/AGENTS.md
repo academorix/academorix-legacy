@@ -52,6 +52,17 @@ Read `apps/academorix/docs/src/internal/standards/ui.md`, `apps/academorix/docs/
    code, the other thirteen languages are produced by the translation run: a new key is added to
    `en` and `ar` only); dates and numbers through `useFmt()`. Logical `ms-` / `pe-` classes;
    geography never mirrors.
+5-bis. **The strings load in two parts** (ACA-836; the console's mechanism, `@academorix/i18n/strings`): the core
+   (`shell`, 11 KiB gzip in English) holds the keys the files `main.tsx` reaches by static imports name (the
+   sign-in page, the frame, the public pages, the words an authority's terms are built from); the rest holds every
+   other key. English's core is preloaded by `index.html`; every lazy module that reads the rest has its `import()`
+   rewritten by `src/build/catalogue-strings.plugin.ts` to resolve only once the rest is in (English and the active
+   language), so a lazy screen suspends behind its own skeleton and never paints a raw key or shifts. A screen
+   needs nothing for this: write a key as a literal (or a template with a literal head, `oversight.role.${role}`)
+   so the scan sees it; a key it cannot see shows nothing and asks for every part (`OversightI18n`'s
+   `missingText`). Never import a catalogue file, `virtual:oversight-ns/*` or `import.meta.glob` a catalogue in a
+   screen: read words through `useT()`. `scripts`-side: `check oversight-bundle-budget` reports initial, total and
+   "per user" (app code + English + the worst other language; every language stays in the total).
 5a. **Fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr, es, pt-BR, de, tr; the
     landing page's and the console's list). One registry, `src/functions/locales.function.ts`: code, own-script
     name (never a flag), direction (ar, ur, fa run right to left), script, Beta flag (every language

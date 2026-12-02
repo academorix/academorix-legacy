@@ -32,7 +32,7 @@ import {
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import { CURRENCY, price } from "../../../prices/tokens.constant";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 
 /* ------------------------------------------------------------------------------------- shared */
 

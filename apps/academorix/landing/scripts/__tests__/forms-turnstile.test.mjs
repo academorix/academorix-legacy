@@ -1,5 +1,5 @@
 /**
- * ACA-2952 wave 2: Cloudflare Turnstile on the contact form (lib/forms/turnstile.ts, wired in
+ * ACA-2952 wave 2: Cloudflare Turnstile on the contact form (src/functions/forms/turnstile.function.ts, wired in
  * lib/forms/handler.ts). The brief's four cases through the real handler: enforced + no token
  * refused; not enforced unchanged; a bad token refused; Cloudflare unreachable when enforced
  * refused. Plus: the site key is handed out only while the check is on and both keys are set, the
@@ -35,7 +35,7 @@ const {
   turnstileStatus,
   TURNSTILE_VERIFY_URL,
   withoutToken,
-} = await import("../../src/functions/forms/turnstile.ts");
+} = await import("../../src/functions/forms/turnstile.function.ts");
 const { postForm } = await import("../../src/functions/forms/post.function.ts");
 
 const SITE = "0x4AAAAAAAtestSiteKey00"; // shape only: not a real key

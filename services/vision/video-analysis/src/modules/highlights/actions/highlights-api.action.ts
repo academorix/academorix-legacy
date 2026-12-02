@@ -46,7 +46,13 @@ const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
 
 /** Cut (or cut again, for players without a live reel) the reels of an approved match. */
 export const cutMatchHighlights = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/highlights" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/matches/:id/highlights",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -60,7 +66,7 @@ export const cutMatchHighlights = api(
 
 /** Reels waiting for the caller's approval (pending reels of the teams they coach). */
 export const highlightQueue = api(
-  { expose: true, auth: true, method: "GET", path: "/video/highlights/queue" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/highlights/queue" },
   async (): Promise<{ reels: HighlightReelWire[] }> =>
     guard(async () => {
       const a = await caller();
@@ -80,7 +86,13 @@ export const highlightReview = api(
 
 /** Share the reel with the player's family (the token from this coach's review, once). */
 export const approveHighlight = api(
-  { expose: true, auth: true, method: "POST", path: "/video/highlights/:id/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/highlights/:id/approve",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -96,7 +108,13 @@ export const approveHighlight = api(
 
 /** Not for the family: the reel's files are deleted. */
 export const rejectHighlight = api(
-  { expose: true, auth: true, method: "POST", path: "/video/highlights/:id/reject" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/highlights/:id/reject",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -119,7 +137,13 @@ export const playHighlight = api(
 
 /** The approved reels of a fixture for the caller's persona (Match Day and the family app). */
 export const fixtureHighlightReels = api(
-  { expose: true, auth: true, method: "GET", path: "/video/fixtures/:fixtureId/highlights" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/fixtures/:fixtureId/highlights",
+  },
   async ({ fixtureId }: { fixtureId: string }): Promise<FixtureHighlightsWire> =>
     guard(async () => {
       const a = await caller();

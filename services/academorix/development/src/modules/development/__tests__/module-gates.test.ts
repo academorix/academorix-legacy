@@ -17,6 +17,7 @@ import {
 } from "#lib/testing";
 import { gate } from "../functions/gate.function";
 import { daysAgo, devWorld, type DevWorld } from "../../../__tests__/test-world";
+import { syntheticName } from "../../../../../../platform/service-kit/synthetic-auth";
 
 /*
  * Development's module gates (ACA-2583): `goals`, `performance`, `pathways` and `awards` each
@@ -333,8 +334,8 @@ describe("development gate performance: the card-suggestion queue stays open, it
         as(who),
       );
     for (const who of [w.guardian, w.otherGuardian, w.otherCoach])
-      expect({ who: who.displayName, c: await outcomeOf(decide(who)) }).toEqual({
-        who: who.displayName,
+      expect({ who: syntheticName(who), c: await outcomeOf(decide(who)) }).toEqual({
+        who: syntheticName(who),
         c: "development_suggestion_not_found",
       });
     expect(await outcomeOf(decide(w.coach))).toBe("ok");

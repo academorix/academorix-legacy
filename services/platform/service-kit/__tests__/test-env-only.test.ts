@@ -68,7 +68,7 @@ describe("testEnvKind: where the test-environment endpoints may answer at all", 
     for (const env of [
       { name: "production", type: "production", cloud: "aws" },
       { name: "prod", type: "production", cloud: "encore" },
-      { name: "prod-aws", type: "development", cloud: "aws" }, // a prod name whatever its type
+      { name: "production-aws", type: "development", cloud: "aws" }, // a prod name whatever its type
       { name: "production-gcp", type: "ephemeral", cloud: "gcp" },
       { name: "something", type: "production", cloud: "gcp" },
       { name: "staging", type: "development", cloud: "encore" }, // old staging: not on the list
@@ -93,7 +93,7 @@ describe("testEnvOnly: the Access token outside a local run", () => {
     const token = await sign({ email: "dev@figentra.com" });
     for (const env of [
       { name: "production", type: "production", cloud: "aws" },
-      { name: "prod-aws", type: "production", cloud: "aws" },
+      { name: "production-aws", type: "production", cloud: "aws" },
     ])
       expect(await testEnvOnly(env, token, deps)).toBeNull();
   });

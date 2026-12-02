@@ -41,7 +41,7 @@ import type {
 } from "@/src/constants/marketing/content";
 
 import { Head } from "../../../kit/base";
-import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text";
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text.constant";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";

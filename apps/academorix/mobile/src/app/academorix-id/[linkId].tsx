@@ -14,7 +14,7 @@ import { Alert, ScrollView, Text, View } from "react-native";
 import { useToast } from "@/src/functions/toast.function";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { Callout } from "@/src/components/safety/callout";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CheckField } from "@/src/components/ui/check-field";
 import { CodeDisplay } from "@/src/components/ui/code-field";
 import { Icon } from "@/src/components/ui/icon";
@@ -228,18 +228,15 @@ export default function LinkApprovalSheet() {
 
         {r.canDecide ? (
           <View className="gap-3">
-            <Button
+            <BusyButton
+              busy={decide.isPending}
               testID="academorixId.link.approve"
               onPress={() => void approve()}
               isDisabled={busy || chosen.length === 0}
               accessibilityLabel={t("mobile.idLink.approveA11y", { count: chosen.length })}
             >
-              {decide.isPending ? (
-                <ButtonSpinner />
-              ) : (
-                <Button.Label>{t("mobile.idLink.approve", { count: chosen.length })}</Button.Label>
-              )}
-            </Button>
+              <Button.Label>{t("mobile.idLink.approve", { count: chosen.length })}</Button.Label>
+            </BusyButton>
             <Button
               testID="academorixId.link.decline"
               variant="secondary"
@@ -254,19 +251,16 @@ export default function LinkApprovalSheet() {
             ) : null}
           </View>
         ) : r.canRevoke ? (
-          <Button
+          <BusyButton
+            busy={revoke.isPending}
             testID="academorixId.link.stop"
             variant="danger-soft"
             onPress={confirmRevoke}
             isDisabled={busy}
             accessibilityLabel={t("mobile.idLink.stop")}
           >
-            {revoke.isPending ? (
-              <ButtonSpinner />
-            ) : (
-              <Button.Label>{t("mobile.idLink.stop")}</Button.Label>
-            )}
-          </Button>
+            <Button.Label>{t("mobile.idLink.stop")}</Button.Label>
+          </BusyButton>
         ) : null}
       </ScrollView>
     </View>

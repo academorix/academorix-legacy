@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, marketing, scheduling, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
+import { clearStaff } from "../../../../../../care/safety/src/__tests__/testing";
 import { operatorAuth } from "../../../../../../platform/config/src/__tests__/test-world";
 import {
   dayFromNow,
@@ -44,6 +45,8 @@ interface World extends OpsWorld {
 /** An academy whose staff wrote SENTINEL in every free-text field the site could touch. */
 async function world(tag: string): Promise<World> {
   const w = await opsWorld(tag);
+  // The head coach takes the sessions below, so safety's vetting gate (row 2.56) must clear them.
+  await clearStaff([w.staff.head], { authData: w.owner });
   const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
   const plan = await commerce.upsertPlan(
     {

@@ -227,7 +227,13 @@ export interface LinkPictureWire {
  * reuses the copy (its declaration updated).
  */
 export const copyLinkPicture = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/link-picture" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/link-picture",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: "video" | "social";

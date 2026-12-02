@@ -50,7 +50,8 @@ describe("memberErasureLinks callers", () => {
       const src = readFileSync(join(ROOT, f), "utf8");
       expect(src.match(/memberErasureLinks\(/g)).toHaveLength(1);
       expect(src).toContain("new Subscription(accountErased");
-      expect(src).not.toMatch(/\bapi\s*[(<.]/);
+      // No `api(` / `api<` / `api.` call (an import path such as "../actions/api.action" is not one).
+      expect(src).not.toMatch(/(?<![\w./-])api\s*[(<.]/);
     },
   );
 });

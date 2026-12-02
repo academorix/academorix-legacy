@@ -76,6 +76,7 @@ describe("signup.inviteOnly (the Ops setting)", () => {
     expect(await identity.signupAvailability()).toEqual({
       open: true,
       captcha: expect.any(Boolean),
+      passwordCaptcha: expect.any(Boolean),
     });
     await expect(register("open")).resolves.toMatchObject({ status: "verification_sent" });
   });
@@ -86,6 +87,7 @@ describe("signup.inviteOnly (the Ops setting)", () => {
     expect(await identity.signupAvailability()).toEqual({
       open: false,
       captcha: expect.any(Boolean),
+      passwordCaptcha: expect.any(Boolean),
     });
     await expect(register("shut")).rejects.toMatchObject({
       code: "failed_precondition",
@@ -99,6 +101,7 @@ describe("signup.inviteOnly (the Ops setting)", () => {
     expect(await identity.signupAvailability()).toEqual({
       open: true,
       captcha: expect.any(Boolean),
+      passwordCaptcha: expect.any(Boolean),
     });
     env.sandbox = false;
 
@@ -106,6 +109,7 @@ describe("signup.inviteOnly (the Ops setting)", () => {
     expect(await identity.signupAvailability()).toEqual({
       open: true,
       captcha: expect.any(Boolean),
+      passwordCaptcha: expect.any(Boolean),
     });
     expect((await websiteCatalogue()).signup).toEqual({ inviteOnly: false });
     await expect(register("again")).resolves.toMatchObject({ status: "verification_sent" });

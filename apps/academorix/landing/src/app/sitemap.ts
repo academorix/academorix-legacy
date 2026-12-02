@@ -30,7 +30,7 @@ import { FACTS_DRAFT_LOCALES, FACTS_PATH } from "@/src/functions/marketing/facts
 import { indexableLocales, lastModifiedOf } from "@/src/functions/marketing/indexing.function";
 import { languageAlternates } from "@/src/functions/marketing/seo.function";
 import { absoluteUrl } from "@/src/functions/marketing/site.function";
-import { isListablePath } from "@/src/functions/marketing/sitemap-rules";
+import { isListablePath } from "@/src/functions/marketing/sitemap-rules.function";
 
 const DOC_TYPES: readonly DocType[] = ["page", "sport", "solution", "resource", "legal"];
 

@@ -67,7 +67,7 @@ describe("discover-encore-buckets.sh", { timeout: 120_000 }, () => {
     const env = fakeAws({
       buckets: {
         "encore-staging-aws-care-files-a1": { region: "me-central-1" },
-        "encore-prod-aws-care-files-b2": { region: "me-central-1" },
+        "encore-production-aws-care-files-b2": { region: "me-central-1" },
         "academorix-care-files-copy": { region: "me-central-1" },
         "encore-staging-aws-brand-assets-c3": { region: "me-central-1" },
       },
@@ -77,14 +77,14 @@ describe("discover-encore-buckets.sh", { timeout: 120_000 }, () => {
       stdout: "encore-staging-aws-care-files-a1",
     });
     expect(run("discover-encore-buckets.sh", ["production"], env).stdout).toBe(
-      "encore-prod-aws-care-files-b2",
+      "encore-production-aws-care-files-b2",
     );
   });
 
   it("matches the environment by tag when the name doesn't carry it", () => {
     const env = fakeAws({
       buckets: {
-        "app-x7-care-files-1": { region: "me-central-1", tags: ["encore", "prod-aws"] },
+        "app-x7-care-files-1": { region: "me-central-1", tags: ["encore", "production-aws"] },
         "app-x7-care-files-2": { region: "me-central-1", tags: ["encore", "staging-aws"] },
       },
     });
@@ -117,8 +117,8 @@ describe("discover-encore-buckets.sh", { timeout: 120_000 }, () => {
   it("fails rather than guess when several buckets match", () => {
     const env = fakeAws({
       buckets: {
-        "encore-prod-aws-care-files-1": { region: "me-central-1" },
-        "encore-prod-aws-care-files-2": { region: "me-central-1" },
+        "encore-production-aws-care-files-1": { region: "me-central-1" },
+        "encore-production-aws-care-files-2": { region: "me-central-1" },
       },
     });
     const r = run("discover-encore-buckets.sh", ["production"], env);
@@ -130,7 +130,7 @@ describe("discover-encore-buckets.sh", { timeout: 120_000 }, () => {
     const pinned = fakeAws({
       buckets: {
         "pinned-care": { region: "me-central-1" },
-        "encore-prod-aws-care-files-1": { region: "me-central-1" },
+        "encore-production-aws-care-files-1": { region: "me-central-1" },
       },
       ssm: { "/academorix/infra/production/encore-upload-buckets": "pinned-care" },
     });
@@ -193,7 +193,7 @@ describe("ci-context.sh", { timeout: 120_000 }, () => {
     [`academorix/ops/${stage}/smtp-password`]: 2,
   });
   const base = {
-    buckets: { "encore-prod-aws-care-files-1": { region: "me-central-1" } },
+    buckets: { "encore-production-aws-care-files-1": { region: "me-central-1" } },
     ssm: { "/academorix/infra/alert-email": "alerts@example.test" } as Record<string, string>,
   };
   const ctxOf = (out: string) => {
@@ -212,7 +212,7 @@ describe("ci-context.sh", { timeout: 120_000 }, () => {
     const c = ctxOf(r.stdout);
     expect(c["ops.production.run"]).toBe("false");
     expect(c.alertEmail).toBe("alerts@example.test");
-    expect(c["uploadBuckets.production"]).toBe("encore-prod-aws-care-files-1");
+    expect(c["uploadBuckets.production"]).toBe("encore-production-aws-care-files-1");
   });
 
   it("starts them once both the secrets and the access-ready flag are there", () => {
@@ -256,6 +256,26 @@ describe("ci-context.sh", { timeout: 120_000 }, () => {
       secrets: { "academorix/alerts/betterstack-cloudwatch-url": 2 },
     });
     expect(ctxOf(run("ci-context.sh", [], filledUrl).stdout)["alerts.betterStack"]).toBe("true");
+  });
+
+  it("passes the Better Stack log forwarding config only when the owner set it (ACA-2954)", () => {
+    const none = ctxOf(run("ci-context.sh", [], fakeAws(base)).stdout);
+    expect(Object.keys(none).filter((k) => k.startsWith("logs."))).toEqual([]);
+    const set = fakeAws({
+      ...base,
+      ssm: {
+        ...base.ssm,
+        "/academorix/infra/production/logs-betterstack/secret": "academorix/logs/betterstack-token",
+        "/academorix/infra/production/logs-betterstack/endpoint":
+          "https://s1.example.test/aws-firehose",
+        "/academorix/infra/production/logs-betterstack/groups": "/aws/ecs/a,/aws/ecs/b",
+      },
+    });
+    const c = ctxOf(run("ci-context.sh", [], set).stdout);
+    expect(c["logs.betterStack.production.secret"]).toBe("academorix/logs/betterstack-token");
+    expect(c["logs.betterStack.production.endpoint"]).toBe("https://s1.example.test/aws-firehose");
+    expect(c["logs.betterStack.production.groups"]).toBe("/aws/ecs/a,/aws/ecs/b");
+    expect(Object.keys(c).filter((k) => k.startsWith("logs.betterStack.staging"))).toEqual([]);
   });
 
   it("passes the owner's security flags and fails without the alert email", () => {

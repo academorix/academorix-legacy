@@ -141,7 +141,7 @@ async function rememberInstagramName(a: Caller): Promise<void> {
 
 /** `GET /marketing/meta-ads` — the academy's Meta ad-account connection. `marketing.view`. */
 export const metaAdsConnection = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/meta-ads" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/meta-ads" },
   async (): Promise<MetaAdsWire> =>
     guard(async () => {
       const a = me();
@@ -251,7 +251,13 @@ interface ChooseRequest extends Idem {
 
 /** `POST /marketing/meta-ads/account` — use one listed ad account and page. `marketing.manage`. */
 export const chooseMetaAdAccount = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/meta-ads/account" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/meta-ads/account",
+  },
   async (req: ChooseRequest): Promise<MetaAdsWire> =>
     guard(async () => {
       const a = me();
@@ -328,7 +334,13 @@ export const chooseMetaAdAccount = api(
  * gated by a switch, the add-on or the module: an academy can always stop. `marketing.manage`.
  */
 export const disconnectMetaAds = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/meta-ads/disconnect" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/meta-ads/disconnect",
+  },
   async (req: Idem): Promise<MetaAdsWire> =>
     guard(async () => {
       const a = me();

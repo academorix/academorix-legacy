@@ -589,7 +589,7 @@ interface DeclarationRequest {
  * the site for good. Who is in it is the editor's declaration, audited.
  */
 export const registerSiteImage = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/images" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/site/v2/images" },
   async (
     req: { idempotencyKey: Header<"Idempotency-Key">; fileId: string } & DeclarationRequest,
   ): Promise<SiteImageWire> =>
@@ -658,7 +658,13 @@ export const registerSiteImage = api(
 
 /** Change who is in a picture (the editor's declaration, audited); the site follows at once. */
 export const updateSiteImage = api(
-  { expose: true, auth: true, method: "PATCH", path: "/marketing/site/v2/images/:key" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/marketing/site/v2/images/:key",
+  },
   async (
     req: { idempotencyKey: Header<"Idempotency-Key">; key: string } & DeclarationRequest,
   ): Promise<SiteImageWire> =>
@@ -804,7 +810,7 @@ export async function copiedImageOf(a: Caller, source: string): Promise<string |
 
 /** The site's pictures, newest first (removed ones too, so the editor can say why). */
 export const listSiteImages = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/images" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/v2/images" },
   async (): Promise<{ images: SiteImageWire[] }> =>
     guard(async () => {
       const a = editor();
@@ -829,7 +835,13 @@ export const listSiteImages = api(
  * `site.content.edit`; no consent rule: the academy's staff see their own uploads).
  */
 export const siteImagePreviewUrl = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/images/:key/url" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/images/:key/url",
+  },
   async (req: { key: string; w?: Query<"w"> }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = editor();

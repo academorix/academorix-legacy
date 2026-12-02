@@ -3,11 +3,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
-import { error } from "encore.dev/log";
 
 import { envConfig } from "#lib/env-config";
-import { hitIp, retryAfterOf } from "#lib/rate-limit";
 import { readAppSecret } from "#lib/secrets";
+import { fragmentLinkUrl } from "#lib/fragment-link";
+import { serveLegacyLinkPage, serveLinkPage, type LinkPage } from "#lib/link-page";
+import { hitIp } from "#lib/rate-limit";
 import { recordSystemAudit } from "../../people/functions/audit-publish.function";
 import { LeadRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
@@ -33,10 +34,14 @@ export function signLeadUnsubscribe(tenantId: string, leadId: string): string | 
   return key ? `${tenantId}.${leadId}.${mac(key, tenantId, leadId)}` : null;
 }
 
-/** The one-click link for a lead's marketing mail; null when no signing key is set. */
+/**
+ * The link for a lead's marketing mail, its token in the FRAGMENT (`…/people/leads/unsubscribe#t=…`,
+ * trace leak f2; the one-click header moves it to the query, fragment-link.ts `oneClickUrl`); null
+ * when no signing key is set.
+ */
 export function leadUnsubscribeUrl(tenantId: string, leadId: string): string | null {
   const token = signLeadUnsubscribe(tenantId, leadId);
-  return token ? `${envConfig().apiBaseUrl}/people/leads/unsubscribe/${token}` : null;
+  return token ? fragmentLinkUrl(envConfig().apiBaseUrl, "/people/leads/unsubscribe", token) : null;
 }
 
 /** `{ tenantId, leadId }` when the signature holds; null otherwise. */
@@ -86,10 +91,44 @@ const page = (title: string, body: string, form: string | null) => `<!doctype ht
 button{font:inherit;padding:.6rem 1.2rem;border-radius:.5rem;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}</style>
 </head><body><h1>${title}</h1><p>${body}</p>${form ?? ""}</body></html>`;
 
+/** The lead unsubscribe page (fragment form + its legacy path row), lib/link-page.ts. */
+const LEAD_UNSUBSCRIBE_PAGE: LinkPage = {
+  path: "/people/leads/unsubscribe",
+  window: "emailLinks",
+  limit: () => hitIp(publicRequestCounter, PUBLIC_LIMITS.leadUnsubscribe),
+  render: page,
+  ask: {
+    title: "Unsubscribe / إلغاء الاشتراك",
+    body: "Stop marketing emails from this academy? — إيقاف الرسائل التسويقية من هذه الأكاديمية؟",
+    button: "Unsubscribe · إلغاء الاشتراك",
+  },
+  act: async (token) =>
+    (await unsubscribeLead(token)) === "done"
+      ? {
+          status: 200,
+          title: "You're unsubscribed / تم إلغاء الاشتراك",
+          body: "You won't get marketing emails from this academy any more. — لن تصلك رسائل تسويقية من هذه الأكاديمية بعد الآن.",
+        }
+      : { status: 404, title: "Link not recognised", body: "This unsubscribe link is not valid." },
+  failure: "lead unsubscribe failed",
+};
+
 /**
- * `GET|POST /people/leads/unsubscribe/:token` — PUBLIC (the link in CRM marketing mail and its
- * `List-Unsubscribe` one-click POST, RFC 8058). GET only shows a confirmation button (link
- * scanners must not unsubscribe anyone); POST withdraws the marketing consent. Rate-limited per IP.
+ * `GET|POST /people/leads/unsubscribe` — PUBLIC (the link in CRM marketing mail and its
+ * `List-Unsubscribe` one-click POST, RFC 8058). The token rides the FRAGMENT of the emailed link,
+ * never the path (ACA-2952 trace leak f2): GET only shows a confirmation button (link scanners must
+ * not unsubscribe anyone) whose script moves the token into the form; POST withdraws the marketing
+ * consent (token in the form body, or the query of the one-click header URL). Rate-limited per IP.
+ */
+export const unsubscribeLeadPage = api.raw(
+  { expose: true, auth: false, method: "*", path: "/people/leads/unsubscribe", sensitive: true },
+  (req, resp) => serveLinkPage(req, resp, LEAD_UNSUBSCRIBE_PAGE),
+);
+
+/**
+ * `GET|POST /people/leads/unsubscribe/:token` — LEGACY (trace leak f2): the link in mail sent before
+ * the fragment form. GET → one 303 to the fragment form; POST (an old one-click) still withdraws;
+ * through 2027-01-31 (lib/legacy-window.ts `emailLinks`), then 410.
  */
 export const unsubscribeLeadLink = api.raw(
   {
@@ -99,52 +138,5 @@ export const unsubscribeLeadLink = api.raw(
     path: "/people/leads/unsubscribe/:token",
     sensitive: true,
   },
-  async (req, resp) => {
-    const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
-    resp.setHeader("cache-control", "no-store");
-    resp.setHeader("content-type", "text/html; charset=utf-8");
-    try {
-      await hitIp(publicRequestCounter, PUBLIC_LIMITS.leadUnsubscribe);
-    } catch (e) {
-      resp.statusCode = 429;
-      resp.setHeader("Retry-After", String(retryAfterOf(e) ?? 60));
-      resp.end(page("Try again later", "Too many requests from this network.", null));
-      return;
-    }
-    if (req.method === "GET") {
-      resp.statusCode = 200;
-      resp.end(
-        page(
-          "Unsubscribe / إلغاء الاشتراك",
-          "Stop marketing emails from this academy? — إيقاف الرسائل التسويقية من هذه الأكاديمية؟",
-          `<form method="post"><button type="submit">Unsubscribe · إلغاء الاشتراك</button></form>`,
-        ),
-      );
-      return;
-    }
-    if (req.method !== "POST") {
-      resp.statusCode = 405;
-      resp.end();
-      return;
-    }
-    let result: "done" | "unknown" = "unknown";
-    try {
-      result = await unsubscribeLead(token);
-    } catch (e) {
-      error("lead unsubscribe failed", { error: e instanceof Error ? e.message : "unknown" });
-      resp.statusCode = 500;
-      resp.end(page("Something went wrong", "Please try the link again in a minute.", null));
-      return;
-    }
-    resp.statusCode = result === "done" ? 200 : 404;
-    resp.end(
-      result === "done"
-        ? page(
-            "You're unsubscribed / تم إلغاء الاشتراك",
-            "You won't get marketing emails from this academy any more. — لن تصلك رسائل تسويقية من هذه الأكاديمية بعد الآن.",
-            null,
-          )
-        : page("Link not recognised", "This unsubscribe link is not valid.", null),
-    );
-  },
+  (req, resp) => serveLegacyLinkPage(req, resp, LEAD_UNSUBSCRIBE_PAGE),
 );

@@ -35,7 +35,7 @@ export interface SetTeamsSeasonResult {
 }
 
 export const setTeamsSeason = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/teams/season" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/tenancy/teams/season" },
   async (req: SetTeamsSeasonRequest): Promise<SetTeamsSeasonResult> =>
     guard(async () => {
       const a = tenantCaller();

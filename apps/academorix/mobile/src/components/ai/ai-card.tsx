@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 
 import { AiMark } from "@/src/components/ui/ai-mark";
 import { AiNotForRole } from "@/src/components/ui/ai-not-for-role";
+import { FallbackText } from "@/src/components/ui/fallback-text";
 import { Pill } from "@/src/components/ui/pill";
 import { useI18n } from "@/src/components/i18n/i18n";
 
@@ -19,12 +20,15 @@ import { useAssistant, type AssistantOpenRequest } from "./assistant";
 export function AiCard({
   title,
   description,
+  descriptionKey,
   topic,
   record,
   className = "",
 }: {
   title: string;
   description: string;
+  /** The catalogue key `description` came from: drawn marked when it shows the approved English (ACA-3020). */
+  descriptionKey?: string;
   topic: string;
   record?: AssistantOpenRequest["record"];
   className?: string;
@@ -51,7 +55,9 @@ export function AiCard({
           </Text>
           <Pill label={t("mobile.ai.pill")} icon={null} />
         </View>
-        <Text className="font-body text-sm text-muted">{description}</Text>
+        <Text className="font-body text-sm text-muted">
+          {descriptionKey ? <FallbackText k={descriptionKey} text={description} /> : description}
+        </Text>
       </View>
     </PressableFeedback>
   );

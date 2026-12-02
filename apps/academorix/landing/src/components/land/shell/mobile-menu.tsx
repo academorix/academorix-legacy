@@ -227,7 +227,7 @@ export function MobileMenu({
                 {/* The shared language switcher, the bordered control beside the currency. */}
                 <LanguageSwitch variant="header" />
                 <CurrencyPicker />
-                <ThemeSwitch compact className="ms-auto" />
+                <ThemeSwitch className="ms-auto" />
               </div>
             </div>
           </Modal.Dialog>

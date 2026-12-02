@@ -20,6 +20,15 @@ Headers follow [Standard Webhooks](https://www.standardwebhooks.com): `webhook-i
 base64 part after `whsec_`. Reject timestamps more than 5 minutes off; dedupe on `webhook-id` (it is the
 same across retries and replays).
 
+## Verifying an inbound delivery (proposed standard)
+
+Deliveries **to** Academorix from a Connection or a partner app are checked by one verifier,
+`verifyInboundDelivery` (`src/modules/webhooks/functions/inbound-verify.function.ts`), to the standard in
+the ADR 0047 amendment (ACA-2984, Accepted 2 Dec 2026): the same Standard Webhooks v1 headers and MAC as above, a per-academy
+or per-app `whsec_` secret (current and previous both verify during a rotation), a 5-minute window either way,
+bodies up to 1 MiB, and an optional list of the sender's egress ranges. It answers the `webhook-id` to dedupe on,
+or a value-free refusal code. No Connection uses it yet; moving one is later work, one issue per Connection, where the provider signs.
+
 ## Retries
 
 A non-2xx answer, a redirect or a 10 s timeout is a failure. Encore's retry policy backs off from 30 s to

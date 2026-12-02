@@ -6,7 +6,7 @@ import { Text, View, ScrollView } from "react-native";
 
 import { ModerationContact } from "@/src/components/community/contact";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Notice } from "@/src/components/ui/notice";
 import { Rise } from "@/src/components/ui/rise";
 import { QueryState } from "@/src/components/ui/screen";
@@ -14,7 +14,7 @@ import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Title } from "@/src/components/ui/typography";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { useToast } from "@/src/functions/toast.function";
 
@@ -31,6 +31,7 @@ const RULES: readonly AcademorixMessageKey[] = [
 /** The community rules, shown before a member's first post or comment. */
 export default function RulesSheet() {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const home = useCommunityHome();
   const accept = useAcceptCommunityRules();
@@ -39,12 +40,12 @@ export default function RulesSheet() {
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-4 px-5 pb-10 pt-6">
       {/* A flow's first screen opens on the tone pool: the academy's own accent, these are not a team's rules. */}
       <ToneGlow testID="community.rules.glow" height={220} />
-      <Title>{t("mobile.community.rules.title")}</Title>
+      <Title>{tn("mobile.community.rules.title")}</Title>
       <QueryState query={home} title={t("mobile.queryState.title.community")}>
         {(h) => (
           <View className="gap-4">
             <Text className="font-body text-sm text-muted">
-              {t("mobile.community.rules.intro")}
+              {tn("mobile.community.rules.intro")}
             </Text>
             <View className="gap-3">
               {RULES.map((k, i) => (
@@ -56,7 +57,7 @@ export default function RulesSheet() {
                     <View className="size-9 items-center justify-center rounded-full bg-accent-soft">
                       <Text className="font-body-bold text-base text-foreground">{i + 1}</Text>
                     </View>
-                    <Text className="flex-1 font-body text-base text-foreground">{t(k)}</Text>
+                    <Text className="flex-1 font-body text-base text-foreground">{tn(k)}</Text>
                   </View>
                 </Rise>
               ))}
@@ -75,7 +76,8 @@ export default function RulesSheet() {
               </Notice>
             ) : null}
             <ModerationContact />
-            <Button
+            <BusyButton
+              busy={accept.isPending}
               size="lg"
               isDisabled={accept.isPending || !online}
               testID="community.rules.accept"
@@ -92,11 +94,10 @@ export default function RulesSheet() {
                   })
               }
             >
-              {accept.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
-                {t("mobile.community.rules.accept")}
+                {tn("mobile.community.rules.accept")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             {!online ? (
               <Text testID="community.rules.offline" className="px-1 font-body text-sm text-muted">
                 {t("mobile.offline.needsConnection")}

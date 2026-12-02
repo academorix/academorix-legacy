@@ -50,7 +50,13 @@ async function assertFlagOn(a: AuthData): Promise<void> {
 }
 
 export const connectorStaffSwitch = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/connectors/staff-switch" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/connectors/staff-switch",
+  },
   async (): Promise<StaffSwitchWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -75,7 +81,13 @@ interface SetStaffSwitchRequest {
 }
 
 export const setConnectorStaffSwitch = api(
-  { expose: true, auth: true, method: "PUT", path: "/assistant/connectors/staff-switch" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/assistant/connectors/staff-switch",
+  },
   async (req: SetStaffSwitchRequest): Promise<StaffSwitchWire> =>
     guard(async () => {
       const a = tenantCaller();

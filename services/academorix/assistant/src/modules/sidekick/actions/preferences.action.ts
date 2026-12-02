@@ -158,7 +158,7 @@ async function drawerFlags(a: AuthData): Promise<Record<string, boolean>> {
 }
 
 export const sidekickSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/sidekick" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/sidekick" },
   async (): Promise<SidekickSettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -176,7 +176,7 @@ interface PreferencesRequest {
 }
 
 export const setAiPreferences = api(
-  { expose: true, auth: true, method: "PUT", path: "/assistant/preferences" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/assistant/preferences" },
   async (req: PreferencesRequest): Promise<SidekickSettingsWire> =>
     guard(async () => {
       const a = tenantCaller();

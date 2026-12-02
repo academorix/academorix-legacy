@@ -74,7 +74,8 @@ export interface CreateFlowDefinition<V extends FlowValues = FlowValues, D = unk
   module: ModuleId;
   /** "New season", "Register athlete". */
   title: string;
-  description?: string;
+  /** The drawer's subtitle; a node, so a legal sentence can draw through `<T>` (ACA-3020). */
+  description?: ReactNode;
   /** Last-step button: "Create season". */
   submitLabel: string;
   /** Adds a Review step (required when the create touches money or notifies people). */

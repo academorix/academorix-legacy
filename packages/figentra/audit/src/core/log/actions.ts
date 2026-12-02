@@ -652,6 +652,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "guardian_link",
     "transition",
   ),
+  // ACA-2769 b1: the person's access to the academy ended; the link is kept for the record
+  // (category only, never a detail).
+  "guardian_link.ended": a("Guardian link ended", "athletes", "guardian_link", "transition"),
   "family_invite.sent": a("Family invite sent", "athletes", "family_invite", "create", "security"),
   "family_invite.accepted": a(
     "Family invite accepted",
@@ -686,6 +689,41 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "athletes",
     "family_invite",
     "transition",
+    "security",
+  ),
+  // ACA-2769 b1: an invite for a guardian whose access ended waits for staff; staff confirmed the
+  // return after seeing the earlier end's date and category (who confirmed; no detail).
+  "family_invite.awaiting_readmission": a(
+    "Family invite waiting for the academy",
+    "athletes",
+    "family_invite",
+    "create",
+    "security",
+  ),
+  "family_invite.readmission_confirmed": a(
+    "Guardian's return confirmed",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  // ACA-2769 k2 ADDITIONS (2): an invite waiting for staff to confirm a guardian's return was
+  // revoked by staff or declined by the person; the hold stays. Ids and the category only. Both
+  // readmission events are what the DSL's readmission view (audit readmissionAudit) shows.
+  "family_invite.readmission_declined": a(
+    "Guardian's return declined",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  // ACA-2769 k1: the daily purge cleared return-hold address keys 12 months after their hold
+  // opened (people return-hold-address-key-purge.ts): the academy and a count, never a key or a person.
+  "guardian.return_keys_purged": a(
+    "Guardian return-hold address keys cleared (retention)",
+    "athletes",
+    "guardian",
+    "delete",
     "security",
   ),
   "consent.changed": a("Consents changed", "athletes", "consent", "update"),
@@ -1249,6 +1287,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2769: the person asked for their account to be deleted (or it was erased), so every
+  // membership they held ended with it (identity/account-deletion-access.ts). The user id only.
+  "academy_member.account_deleted": a(
+    "Left the academy: account deleted",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
@@ -1357,6 +1404,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  // ACA-2584 f2: safety's one-off resync filled athlete birth dates missing in its copy from people
+  // (an unknown birth date fails closed); counts only (filled, left empty), never a date or a child.
+  "consistency.athlete_birth_dates_resynced": a(
+    "Athlete birth dates filled from people by the resync",
+    "safety",
+    "consistency_check",
+    "update",
+  ),
   // ACA-2894: a confirmer refused (not an owner, in the grant, or an owner made lately by someone
   // in it); ids, the rule and the outcome only
   "dsl_grant.confirm_refused": a(
@@ -1452,6 +1507,24 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // ACA-2769: a person suspended because the guardian who added them lost their link, confirmed
+  // again by a remaining guardian (ids only).
+  "pickup_person.reconfirmed": a(
+    "Pickup person confirmed again",
+    "safety",
+    "pickup_person",
+    "transition",
+    "safeguarding",
+  ),
+  // ACA-2769: a guardian's link to a child ended (or their return hold opened): their live codes
+  // cancelled and the people they added suspended (counts only, never a name or a reason).
+  "pickup_access.guardian_ended": a(
+    "Removed guardian's pickup access ended",
+    "safety",
+    "pickup_person",
+    "transition",
+    "safeguarding",
+  ),
   "incident.reported": a("Incident reported", "safety", "incident", "create", "safeguarding"),
   "safeguarding_case.raised": a(
     "Concern raised",
@@ -1464,6 +1537,26 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Safeguarding record updated",
     "safety",
     "safeguarding_case",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3088: a concern was raised in a branch with no safeguarding lead of its own, so it went to
+  // the academy root's leads; the case id and the count of root leads only, never a child or a
+  // name. Routed to Ops (#acx-alerts-prod).
+  "safeguarding_case.routed_to_root": a(
+    "Concern routed to the academy's leads (no branch lead)",
+    "safety",
+    "safeguarding_case",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3088 s4: the daily no-lead reminder found open concerns that no safeguarding lead covers
+  // (per case: a root case needs a root lead, a branch case its branch's lead or a root lead); the
+  // count only, never a case, a child or a name. Routed to Ops (#acx-alerts-prod).
+  "safeguarding_case.left_without_lead": a(
+    "Open concerns with no safeguarding lead (daily check)",
+    "safety",
+    "consistency_check",
     "update",
     "safeguarding",
   ),
@@ -4044,6 +4137,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
   "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
   "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
+  // Media day sets (ACA-867): the daily sweep deleting reference photos 30 days after the athlete's
+  // last set ended. A count only: never a file id, an athlete's name or a photo.
+  "portrait.references_expired": a(
+    "Media day reference photos deleted after their retention",
+    "development",
+    "portrait",
+    "delete",
+  ),
   // Showcase (spec 059): ids, formats, destinations, reason codes and counts only. Never a text
   // layer, a caption, alt text, a file name or a person's name.
   "showcase_piece.created": a(

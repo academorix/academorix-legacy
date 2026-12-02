@@ -96,7 +96,8 @@ export function SettingsCard({
   children,
   flush,
 }: {
-  title: string;
+  /** The heading: a string, or a node when it may show the approved English (`useMarkFallback`). */
+  title: ReactNode;
   /** The muted caption beside the title. */
   helper?: ReactNode;
   action?: ReactNode;

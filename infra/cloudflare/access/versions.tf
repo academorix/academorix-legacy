@@ -23,6 +23,7 @@ terraform {
   # Per scope, a private, versioned state bucket under the prefix `cloudflare-access`:
   #   terraform init -backend-config=envs/<scope>.gcs.tfbackend
   # The state holds application and policy settings, AUD tags and, for the figentra scope, the named admins'
-  # addresses of the admin policy (TF_VAR only, never in a file here). No secret: Access stores no key here.
+  # addresses of the admin policy; for academorix-production, once the break-glass application is not off, the
+  # break-glass addresses (TF_VAR only, never in a file here). No secret: Access stores no key here.
   backend "gcs" {}
 }

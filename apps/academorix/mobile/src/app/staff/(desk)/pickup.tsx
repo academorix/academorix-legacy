@@ -16,7 +16,7 @@ import { ChoiceChip } from "@/src/components/commerce/choice-chip";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { SlideToPayButton, useScreenReader } from "@/src/components/commerce/slide-to-pay-button";
 import { QrScanner } from "@/src/components/safety/qr-scanner";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CodeField } from "@/src/components/ui/code-field";
 import type { CodeStatus } from "@/src/components/ui/code-field-logic";
 import { Empty } from "@/src/components/ui/empty";
@@ -292,18 +292,18 @@ export default function DeskPickupScreen() {
         </Text>
       </View>
       {screenReader ? (
-        <Button
+        <BusyButton
+          busy={verify.isPending}
           size="lg"
           isDisabled={!ready || !chosen || verify.isPending}
           accessibilityLabel={t("mobile.safety.verify.verifyCode")}
           testID="desk.pickup.verify"
           onPress={() => submit(code)}
         >
-          {verify.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.safety.verify.verifyCode")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : (
         <View testID="desk.pickup.slide">
           <SlideToPayButton

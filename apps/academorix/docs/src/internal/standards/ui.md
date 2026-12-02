@@ -82,6 +82,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A country name has its flag, except the hosting/processing location line, which uses the map pin (CTO ruling 29 Nov, FIG-88); a language never does | [Flags](#flags) |
 | MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
 | MUST | Marketing and boards use realistic photos of a fictional cast; no real child, academy or sportswear brand | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
+| MUST | A child on a public page is the drawn 3D cast (`/cast/char-*`), never a realistic generated child face; one character per name, through one rule (`LandPerson`, the player card's `castPortrait`, the live shots' `faceFor`); no character: the sport's pictogram, never another child's face (ACA-2814) | [5g.1](#5g1-foundations) |
 
 **Layout and responsive**
 
@@ -117,6 +118,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Breadcrumbs from 1024 px, from the nav registry only | [5g.3](#5g3-navigation) |
 | MUST | The current page, tab or step has `aria-current` and a visible mark | [5g.3](#5g3-navigation) |
 | MUST | Tabs move between parts and change the address; segments choose a view of the same content (2 to 4); never both at one level, never tabs in tabs | [Tabs or segments](#tabs-or-segments) |
+| MUST | One segmented control everywhere, Stackra's (owner, 2 Dec 2026): `SegmentedControl` (web: `@academorix/ui` on HeroUI Pro, ACA-3098; phone: HeroUI Native, ACA-3099); a borderless tinted track, one raised thumb that slides 0.22 s (none under reduced motion), labels 14 px medium, the chosen one in ink; a count is a small badge and only an actionable count is brand green; no lime, no outline, no box in a box; a radio group with arrow keys; mirrors in Arabic. Every older segmented, tab-pill and theme-segment look is replaced | [5g.17](#5g17-segmented-control-owner-2-dec-2026) |
 | MUST | A page with no sidebar place opens with `SubPageHeader` | [Sub-pages](#sub-pages-the-back-header) |
 | MUST | A record drawer from a list steps through it with `RecordPager` (J / K) | [Record drawers](#record-drawers-previous-and-next) |
 | MUST | One command menu (Recent, Navigation, Create, Commands, Help, `?` shortcuts) | [5g.3](#5g3-navigation) |
@@ -209,7 +211,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Errors under the field with icon and words, saying how to fix; form errors in a `Notice` under the header; focus the first field; never clear input | [5g.6](#5g6-forms) |
 | MUST | Saving by kind: Your settings as you go with Undo; Academy settings on Save; editors autosave; drafts; plain forms on the primary | [5g.6](#5g6-forms) |
 | MUST | Leaving a dirty page or drawer asks first | [Confirming](#confirming-one-rule) |
-| MUST | One Picker, chosen by case: segments (2 to 4), radio cards, plain list (up to 7), search (more than 7 or server), multiple, custom value | [Picker](#choosing-a-value-one-picker-chosen-by-case) |
+| MUST | One Picker, chosen by case: segments (2 to 4, the `SegmentedControl` of 5g.17), radio cards, plain list (up to 7), search (more than 7 or server), multiple, custom value | [Picker](#choosing-a-value-one-picker-chosen-by-case) |
 | MUST | Picker rules: check at the end, start-aligned, 4 px gaps, icons only when all have one, no flag for a language, virtualised long lists, bottom sheet on phones | [Picker](#choosing-a-value-one-picker-chosen-by-case) |
 | MUST | Picker states: counts, skeleton, search spinner, loading more, end of list, empty, no matches, error, offline, scroll fades, multiple mode, field states | [Picker](#choosing-a-value-one-picker-chosen-by-case) |
 | MUST | No raw `<select>`, HeroUI `Select` or `NativeSelect` (lint) | [Picker](#choosing-a-value-one-picker-chosen-by-case) |
@@ -283,6 +285,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Plurals through the i18n plural rules; never glued sentences | [5g.9](#5g9-content) |
 | MUST | Every string in en, ar and ru; room for 30 % longer text | [5g.9](#5g9-content) |
 | MUST | Logical properties only; mixed content isolated; physical only with a reason | [5g.9](#5g9-content) |
+| MUST | A listed legal or consent key in the approved English is drawn through `useTn` / `<T>`, marked `lang="en" dir="ltr"`; never bidi characters in a string | [5g.9](#5g9-content) |
 | MUST | No annotations on product screens or screen boards | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | SHOULD | Assistant wording per the AI voice guide; Arabic terms per the glossary | [§6](#6-copy) |
 
@@ -1326,7 +1329,7 @@ follows the list:
 
 | Case | Control |
 | --- | --- |
-| 2 to 4 options, all visible, one choice, changes something at once (theme, view, period) | Segmented control (no picker) |
+| 2 to 4 options, all visible, one choice, changes something at once (theme, view, period) | `SegmentedControl` (no picker; [5g.17](#5g17-segmented-control-owner-2-dec-2026)) |
 | Choices that need a sentence each (a plan, a role, a payment model) | Radio cards |
 | One choice from up to 7 short options (language, currency, a status) | Picker without the search field (a plain list in the same popover) |
 | One choice from more than 7 options, or options that load from the server (people, teams, sessions, countries) | Picker with the search field at the top of the popover; results filter as you type; keyboard first |
@@ -1383,14 +1386,14 @@ Where it lives:
 - Mobile (`apps/academorix/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native Pro
   `ComboBox`). New screens use it; existing chip rows that pick from an unbounded list (rosters, teams, orders)
   move to it as they are touched (`cbc6fc6270:docs/plans/ui-component-map-2026-11-11.md` §3a). Two to four fixed options
-  may stay `ChoiceChip` / `FilterChip`. Several people from a list the server searches (message recipients) use
+  with one choice are the `SegmentedControl` ([5g.17](#5g17-segmented-control-owner-2-dec-2026)); `FilterChip` stays for filters that combine. Several people from a list the server searches (message recipients) use
   `SearchableMultiSelect` from `components/ui/searchable-multi-select.tsx` (Native Pro `Autocomplete`, chosen
   values as a `TagGroup` with remove buttons). Both take the options' query state (`optionsQueryState(query)`
   from `components/ui/searchable-state.ts` gives `isLoading` / `isError`) for the loading and error rows above.
 - Mobile view switches (two to four mutually exclusive views or modes, such as People / Whole team in a new
-  message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection haptic), the
-  twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move to it as they are
-  touched.
+  message): the phone `SegmentedControl` on HeroUI Native (ACA-3099, [5g.17](#5g17-segmented-control-owner-2-dec-2026)), with the selection haptic. It
+  replaces `ViewSegment` (`components/ui/view-segment.tsx`, Native Pro `Segment`); that wrapper and screens that
+  render `Segment` directly move to it as they are touched.
 
 ### Language switcher
 
@@ -1435,9 +1438,10 @@ by page. The words always come from the app.
   colours; once the hero has scrolled away they both become the solid header of the page theme. There is never a
   grey sub-bar: the sub-bar follows the main bar. The app's header reads `useHeaderMode()` and sets
   `data-header-mode` (`over-hero` | `solid`) and `data-header-tone` (`dark` | `light`) on its root.
-- **C1 Segmented and radio groups.** Concentric radii: the inner radius is the outer radius minus the inset, with a
-  2 to 3 px inset (`--seg-inset`, 3 px) on every side, so the selected pill never touches the group's edge. A group
-  we draw carries `data-segmented`; the Pro `Segment` parts follow the same rule.
+- **C1 Segmented controls and radio groups.** A segmented control is the one `SegmentedControl` of [5g.17](#5g17-segmented-control-owner-2-dec-2026)
+  (owner, 2 Dec 2026). It replaces the 19 Nov pill group (`--seg-inset` 3 px, `data-segmented`, the Pro `Segment`
+  parts). Its thumb sits 4 px inside the track, with the track's corners minus 4 px. A radio group we draw keeps
+  concentric corners: the inner radius is the outer radius minus the inset.
 - **C2 Select-like triggers** (select, dropdown, language, date, combo, autocomplete): the default is the white
   `surface` with ONE edge. Hover: the edge strengthens, the fill stays white. Pressed or open: the accent focus
   ring, and the chevron turns. Disabled: muted text, the edge does not change.
@@ -1870,8 +1874,9 @@ catalogue's. An add-on no plan prices (a contract on every plan) has no page, as
 11. **The side column** under the price card: **Price by plan** (each plan's line from the price book: the price
     line, "Included", "Free to connect", "Agreed in your contract" for a contract (never an amount), or "Not on this
     plan"; the chosen plan's row on the soft accent; the app's own line under the title; "From the price book, in
-    AED, no VAT charged."), **Works with** (the partners with their marks, or the app's own words and "No partner
-    account to connect."), **Who processes its data** (each outside service of the catalogue's `processing` and where
+    AED, excluding VAT." per the owner's VAT ruling of 29 Nov 2026), **Works with** (the partners with their marks,
+    or the app's own words and "No partner account to connect."), **Who processes its data** (each outside service
+    of the catalogue's `processing` and where
     it processes, `ProcessorWhere` said in words; "Not confirmed yet" stays so), and **Before you add it** (the app's
     requirements with icons, then who may add it from the catalogue's permission and, when priced and paid apps can
     be charged, the invoice line).
@@ -2385,11 +2390,11 @@ The approved Studio canvases (`CoachStudioMap`, `StudioMap2`, `CoachStudioBoard`
   768 px the drills column is reached through "Add a drill", which opens it in a sheet. Typing in a
   field is one Undo step per pause, never one per key. The lineup uses the same frame with the Lineup
   tab current.
-- **MUST** The drill library is a hub page: a Pro `Segment` (All · Mine · Academy · Starter set; "Template"
+- **MUST** The drill library is a hub page: a `SegmentedControl` (5g.17; All · Mine · Academy · Starter set; "Template"
   is called Starter set), filters beside it, a count line, drill cards with a drawn preview (field
   boards draw the board; set and sequence boards say what they hold in words) and a detail pane.
-- **MUST** Board comments say "Only staff can see comments" in the panel head and filter with a Pro
-  `Segment` Open · Resolved · All.
+- **MUST** Board comments say "Only staff can see comments" in the panel head and filter with a
+  `SegmentedControl` Open · Resolved · All (5g.17).
 - **MUST** People on a live board are one HeroUI `AvatarGroup` (names in its name), the Assistants
   beside it; pressing it lists each person with Follow. Following keeps the leader's step and view
   (awareness `view`: a step and metres, never content) and shows "Following <name> · Stop following
@@ -2507,7 +2512,7 @@ parts it adds, and the next editor of the kind reuses them rather than drawing i
   ground with a 1 px `border-separator` frame, scaled down (never cropped) when the column is
   narrower. It has a title naming the page and device for screen readers. The iframe's origin is
   checked on every message, both ways, against the one expected origin; messages carry ids only.
-- **Preview switcher.** A `ViewSegment` over the preview: Website, Mobile app, Email, Invoice. The
+- **Preview switcher.** A `SegmentedControl` ([5g.17](#5g17-segmented-control-owner-2-dec-2026)) over the preview: Website, Mobile app, Email, Invoice. The
   last three are samples of the brand, labelled "Sample"; the device switcher shows only for
   Website.
 - **Presence markers.** Who else has the editor open shows as `PresenceAvatars` in the top bar. A
@@ -2556,7 +2561,7 @@ generated). No screen and no component sets its own.
 | Role | Size | What takes it |
 | --- | --- | --- |
 | Mark | 2 px | speed bars, programme dots, row stripes, checkboxes, skeleton lines, progress tracks |
-| Control | 4 px | buttons, every field, selects, programme tags, menu and list rows, tabs in a segment, tooltips, key caps |
+| Control | 4 px | buttons, every field, selects, programme tags, menu and list rows, tooltips, key caps |
 | Surface | 6 px | cards, sheets, tables, menus, popovers, dialogs, drawers, alerts, toasts, illustration panels |
 | Pill | full | status chips, filter chips, switches, counts, radios. Nothing else |
 
@@ -2568,6 +2573,7 @@ generated). No screen and no component sets its own.
 - Tags say what kind (programme, sport, role) and are 4 px. Chips say what state and are pills. They never
   swap shapes.
 - Avatars keep their own shape. A part nested in a padded parent takes the parent's radius less the padding.
+- The segmented control's track and thumb follow [5g.17](#5g17-segmented-control-owner-2-dec-2026): the thumb's corners are the track's minus the 4 px inset.
 - An academy does not choose corners in the console or Ops.
 - **One corner outside the four roles: the app tile.** `--radius-app-tile` (22.5 %, `@academorix/brand/tokens.css`,
   the boards' squircle) rounds the app icon tile and nothing else. It is a share of the tile, so a 128 px and a
@@ -2612,7 +2618,8 @@ screen is a ground with surfaces on it, in that order, in light and dark.
 6. **No grey bands.** Section, header-row and toolbar backgrounds use the ground or the surface, never a third
    grey. A "secondary" or "tertiary" card or table is the same surface. (`surface-secondary` stays for a chip,
    a toggle or a pad INSIDE a surface, "Colour roles" above.)
-7. **L14 holds.** A compound part (an input with an add-on, a segmented group) has one edge and one ring.
+7. **L14 holds.** A compound part (an input with an add-on) has one edge and one ring. A segmented control has no
+   edge at all ([5g.17](#5g17-segmented-control-owner-2-dec-2026)).
 8. **Dark mode.** The surface is the raised dark tone with the same single edge, and the ground and the surface
    differ by a visible step in both modes.
 
@@ -2658,8 +2665,8 @@ ring, both on the outer frame, shown while anything inside has focus (`:focus-wi
 group state). The parts inside draw no edge and no ring of their own: the input is borderless and ringless
 inside the frame, and an icon, a prefix, a hint or a button sits in the frame without a frame of its own.
 
-A segmented switch follows the same rule: the group draws the edge, and the chosen item shows by fill and
-weight, never by a second edge.
+A segmented control is not a compound field: it draws no edge on the track or the thumb, and the chosen item
+shows by the raised thumb and the ink label ([5g.17](#5g17-segmented-control-owner-2-dec-2026)).
 
 Use the library's own grouped field (HeroUI on the web, HeroUI Native on the phone) rather than one field
 nested in another. Review BLOCK: two edges or two rings on one field, a ring on the inner input while the
@@ -2752,15 +2759,16 @@ parts, footers, marketing pages, widgets or boards.
 | Hover | pointer over it, on devices that hover only (`@media (hover: hover)`) | one step of tint (on a row or a list item: the surface with the accent's soft tone, `--surface-row-hover`, never a grey; the button's hover token on a filled one); text links go from muted to the foreground colour and may show an underline offset 3 px; the pointer cursor (`--cursor-interactive`) |
 | Pressed | pointer down, finger down, Enter or Space held | one step further than hover; the main action (a key with a ledge, C1) travels down its 2 to 4 px ledge, every other control only darkens or lightens (`controls.css`); pressable cards scale to `--press-scale` (0.97) (owner, 17 Nov, replacing the 14 Nov scale on buttons); no travel and no scale under reduced motion; phones add the press haptic where ui.md says so |
 | Focus visible | keyboard focus | the 2 px focus ring in the focus colour with a 2 px offset, never removed, never the only change on hover |
-| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover. `--lit-edge` is an accent TINT (owner test, 27 Nov 2026): the accent at low strength mixed into the fill it rings, the same family as accent-soft and a little stronger than the fill, in light and dark; never dark, never a grey or neutral line. A segment's thumb rings in `--segment-lit-edge`, the same mix of its own pair, so a person's colour preset leaves the thumb and its ring alone. The ring is on every segmented control (Segment, Tabs, ToggleButton group), on the rail's current item open or folded, on radio cards and on selected tags; the weight and foreground still mark the choice, so it is never colour alone, and the keyboard focus ring stays the separate, stronger focus style (K1: never hidden). The tint is never the only signal (ACA-2521 verify, 28 Nov 2026): the chosen words take the strong weight and it must win (a `type-*` role or an important `font-*!` beats a plain chosen weight, so the chosen weight is important or a state variant), or, where words cannot carry it (an icon, a picture, a row or card whose words keep their own weight), the item shows the shared mark `SelectedMark` (console `components/platform/selected-mark.tsx`): a tick at the end of a row or card, a filled dot on an icon toggle, a tick disc on a picture; `check-selected-ring` fails a chosen item that is the tint alone |
+| Selected / current | the chosen tab, radio card, menu item, page in the navigation (a segmented control's chosen segment is its raised thumb, [5g.17](#5g17-segmented-control-owner-2-dec-2026)) | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover. `--lit-edge` is an accent TINT (owner test, 27 Nov 2026): the accent at low strength mixed into the fill it rings, the same family as accent-soft and a little stronger than the fill, in light and dark; never dark, never a grey or neutral line. The segmented control is the one exception: its chosen segment is the raised thumb with the label in ink, no tint and no ring, so a colour preset never touches it ([5g.17](#5g17-segmented-control-owner-2-dec-2026); it replaces the `--segment-lit-edge` thumb ring). The ring is on tabs, on the rail's current item open or folded, on radio cards and on selected tags; the weight and foreground still mark the choice, so it is never colour alone, and the keyboard focus ring stays the separate, stronger focus style (K1: never hidden). The tint is never the only signal (ACA-2521 verify, 28 Nov 2026): the chosen words take the strong weight and it must win (a `type-*` role or an important `font-*!` beats a plain chosen weight, so the chosen weight is important or a state variant), or, where words cannot carry it (an icon, a picture, a row or card whose words keep their own weight), the item shows the shared mark `SelectedMark` (console `components/platform/selected-mark.tsx`): a tick at the end of a row or card, a filled dot on an icon toggle, a tick disc on a picture; `check-selected-ring` fails a chosen item that is the tint alone |
 | Disabled | cannot be used now | 50 % opacity, `--cursor-disabled`, no hover or press, and a reason nearby when the reason is not obvious |
 | Loading | after press while waiting | the component's spinner in place of its icon or label, the size unchanged, presses ignored |
 | Invalid | a field or choice with a mistake | the danger edge and the message under it |
 | Dragging | a row, card or board item being moved | lifted (elevation step), the drop place outlined |
 
-- **Groups get the same treatment as single controls:** tabs, segmented controls and "radio tabs" (for
-  example Light / Dark / System) show hover on each unselected option and pressed on the one being pressed;
-  the selected option keeps its tint while hovered.
+- **Groups get the same treatment as single controls:** tabs show hover on each unselected option and
+  pressed on the one being pressed; the selected option keeps its tint while hovered. A segmented control,
+  the Light / Dark / System theme switch included, is [5g.17](#5g17-segmented-control-owner-2-dec-2026): hover and press change the label, and the
+  chosen segment keeps its thumb.
 - **Transitions** on `motion-quick` (140 ms) (owner decision 14 Nov, on recommendation), on colour, background and shadow only; no transition on
   layout; reduced motion removes the scale.
 - **Text links in footers, menus and lists** are pressable too: hover and focus as above, current page
@@ -3047,11 +3055,12 @@ stored video stays in Qatar (Doha) (ADR 0073 EU GPU addendum, 27 Nov 2026).
 ### Tabs or segments
 
 - Tabs (`PageTabs`) move between parts of a page or record, change the address and may carry counts.
-- Segments (`ViewSegment`) choose one option for the same content: a layout, a range, a yes or no pair. Two
-  to four short options, no counts (owner, 14 Nov: section 5 "Choosing a value"; it was five).
+- Segments (`SegmentedControl`, [5g.17](#5g17-segmented-control-owner-2-dec-2026)) choose one option for the same content: a layout, a range, a yes or
+  no pair. Two to four short options (owner, 14 Nov: section 5 "Choosing a value"; it was five). A count is a
+  small badge (owner, 2 Dec 2026). It replaces `ViewSegment` and the Pro `Segment`.
 - Never both at the same level of a page. Never tabs inside tabs.
-- A visual choice on a settings page stays `ChoiceCards` (section 3). A segment may carry the same choice in a
-  menu, such as the theme in the account menu.
+- A visual choice on a settings page stays `ChoiceCards` (section 3). A `SegmentedControl` may carry the same
+  choice in a menu, such as the theme in the account menu.
 
 ### Action links and the new-tab mark
 
@@ -3729,7 +3738,7 @@ stage and the email frame (5e "Frames").
   says "Open Academorix to see the rest of this answer". Numbers are the blocks' own (money through `formatMoney`,
   Latin digits in every language).
 - **MUST** Settings > AI shows the preview to owners and admins while at least one `ai.channels.*` flag is on: one
-  section with the AI mark, the heading "How answers look in chat apps", a `ViewSegment` with one option per channel
+  section with the AI mark, the heading "How answers look in chat apps", a `SegmentedControl` (5g.17) with one option per channel
   that is on (WhatsApp, Telegram, Apple Messages, Email, in that order) and the form on the stage (a `surface` panel,
   6 px corner, 16 px padding, the page's own theme).
 - **MUST** The preview answer is a fixed sample with the fictional cast, in the console's language; never a real
@@ -4016,6 +4025,19 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
   variant (EXIF-free, never the original), on a signed URL; never a public URL.
 - **MUST** Marketing, demos and boards use realistic photos of a fictional cast (5f); never a real child, a real
   academy shown as a customer or a real sportswear brand.
+- **MUST** Imagery (ACA-2814): realistic photos of the fictional cast show adults and places only on a
+  published page. A child is the drawn 3D cast (`/cast/char-*`, the only athlete face): the player cards, the
+  `/ai` hero and any hero or strip draw the character or a scene with no readable child face. One name wears one
+  face everywhere: `LandPerson` for a drawn sample person, the player card's `castPortrait`, and `faceFor` in
+  the live shots (a cast athlete wears their own character, a guardian the drawn guardian, staff their official
+  photo). An athlete without a character of their own shows the sport's pictogram, never another child's face.
+  Guard: `apps/academorix/landing/scripts/__tests__/child-imagery.test.mjs`.
+- **MUST** Child photo ids (ACA-3126): every library photo is classified in
+  `apps/academorix/landing/src/functions/marketing/photo-children.function.ts` (`CHILD_PHOTO_IDS` or
+  `NO_CHILD_PHOTO_IDS`) before any page uses it. No landing route, menu, content file, constant or live shot
+  names a child photo, and the photo kit (`hasPhoto`) refuses one wherever its id comes from, the CMS included.
+  A scene with children only far off and unreadable (the venue at dusk, a coach with the session behind) is not
+  a child photo. Guard: `apps/academorix/landing/scripts/__tests__/child-photo-ids.test.mjs`.
 
 ### 5g.2 Layout and responsive
 
@@ -4252,10 +4274,11 @@ How the public site moves between pages and to sections. Built in
 - **MUST** One accent button per view (section 5, 5e "Danger actions").
 - **MUST** **The ledge** (the raised edge: a keyline all round and a 2 to 4 px bottom edge in `--key-edge`, inside
   the button's height, travelling down when pressed; `@academorix/theming` `controls.css`) belongs to the Primary
-  alone, the one main action of a view. Pickers, switchers (language, theme), segments, chips, menu rows and
-  secondary or quiet buttons never take it: they use the field look (5e "One field look") at the control height,
-  and the selected look of 5e "Stacked items never touch" (a pale accent tint, a 1 px ring, the strong text; a
-  neutral hover). The help centre's language and theme switchers follow this (ACA-2350).
+  alone, the one main action of a view. Pickers, the language switcher, chips, menu rows and secondary or quiet
+  buttons never take it: they use the field look (5e "One field look") at the control height, and the selected
+  look of 5e "Stacked items never touch" (a pale accent tint, a 1 px ring, the strong text; a neutral hover).
+  The help centre's language switcher follows this (ACA-2350). A segmented control, the theme switch included,
+  never takes the ledge or the field look: it is [5g.17](#5g17-segmented-control-owner-2-dec-2026), with no lime and no edge.
 - **MUST** A button starts with a verb and says what happens ("Save changes", "Send again", "Register Aisha");
   never "OK" or "Submit". The last step of a flow names its verb; a stacked layer names the return ("Add
   guardian").
@@ -4283,8 +4306,8 @@ a later decision differ, the later one is written there.
 | Rule | In one line | Held in | Date |
 | --- | --- | --- | --- |
 | C1 | The one main action of a view is a key with the ledge and travels down it when pressed; nothing else has a ledge, and the phone's main action has none | [5g.4](#5g4-actions), [States](#every-interactive-element-has-every-state-owner-14-nov) | 17 Nov 2026; the Primary's alone 26 Nov 2026 (ACA-2350) |
-| C2 | What is chosen is lit and flat: a pale accent tint, a 1 px ring in a stronger tint of the same accent (`--lit-edge`, never dark or neutral) and the strong text; the hover stays neutral and never looks chosen | [Stacked items never touch](#stacked-items-never-touch), [States](#every-interactive-element-has-every-state-owner-14-nov), [5g.4](#5g4-actions) | 17 Nov 2026; the selected look 26 Nov 2026 (ACA-2350); the tinted ring 27 Nov 2026 |
-| C3 | A view switch is one bordered group of two to four options with the chosen one lit and no bar under it | [Tabs or segments](#tabs-or-segments) | 17 Nov 2026 |
+| C2 | What is chosen is lit and flat: a pale accent tint, a 1 px ring in a stronger tint of the same accent (`--lit-edge`, never dark or neutral) and the strong text; the hover stays neutral and never looks chosen; a segmented control is the exception (its raised thumb, 5g.17) | [Stacked items never touch](#stacked-items-never-touch), [States](#every-interactive-element-has-every-state-owner-14-nov), [5g.4](#5g4-actions) | 17 Nov 2026; the selected look 26 Nov 2026 (ACA-2350); the tinted ring 27 Nov 2026 |
+| C3 | A view switch is the one `SegmentedControl`: a borderless tinted track of two to four options, one raised thumb on the chosen one, no lime, no outline and no bar under it | [5g.17](#5g17-segmented-control-owner-2-dec-2026), [Tabs or segments](#tabs-or-segments) | 17 Nov 2026; Stackra's pattern replaces the bordered, lit group, owner, 2 Dec 2026 |
 | C4 | Fields are wells: flat, one even 1 px edge, the field fill, 4 px corners, no shadow, never a ledge | [One field look](#one-field-look) | 17 Nov 2026 |
 | C5 | The accent means go, on or chosen: solid for the main action and an on state, the tint for a chosen item; the sport never colours a control | [Accent and sport](#accent-and-sport) | 17 Nov 2026 |
 | C6 | Buttons are the kinds of the 5g.4 table: one Primary per view, then secondary, quiet, and danger outlined at rest and solid only inside the confirm step | [5g.4](#5g4-actions), [Danger actions](#danger-actions) | 17 Nov 2026 |
@@ -4671,6 +4694,19 @@ Plain words and voice: section 6. These are the formats.
 - **Right to left.** **MUST** Logical properties only (`ms-`, `pe-`, `start-`, `text-start` …); physical only with an
   `rtl-physical:` reason (console-conventions "RTL rules"). Mixed content is isolated: phone numbers, emails, URLs,
   key caps left to right; names that may be either script `dir="auto"`; signed numbers in `<bdi>`.
+- **Approved English in another language.** **MUST** A legal or consent text a catalogue leaves out
+  (`packages/figentra/i18n/legal-fallback.keys`, shown in the approved English with the "translation pending
+  review" line) is drawn through the isolating path: `useTn` / `<T>` (or `useMarkFallback` for a key known only at
+  run time). The web draws `<bdi lang="en" dir="ltr">`, the phone a nested `Text` with `accessibilityLanguage`
+  "en" and `writingDirection` "ltr"; a component that takes such a text (a title, a description, a notice) takes a
+  node; a shared piece whose prop stays a string (it also names the piece for a screen reader or a test id) takes the
+  key beside it (`titleKey`, `labelKey`, `descriptionKey`) and draws it marked (`<FallbackText>` on the phone), and a
+  key reached through a key map is drawn with `tn(map.key)`, never `t(map.key)`; a key a local prefix helper builds
+  (`key("consentTitle")`) is handed on the same way (`titleKey={key("consentTitle")}`).
+  **MUST NOT** add bidi control characters to a translated string: `t()` stays plain for attributes, placeholders,
+  accessible names, toasts and native alerts, and each such use of a listed key is counted in
+  `packages/figentra/i18n/fallback-isolation.json` with its reason (ACA-3020, checked by
+  `fallback-isolation.test.ts`).
 - **Arabic typography.** **MUST** Changa and Tajawal, upright, never capitals or letter-spacing tricks; body 17 on a
   1.8 line; Arabic is never cut by a fixed height. The name stays Latin ("Academorix").
 - **Language names.** **MUST** In their own script (English, العربية, Русский), never with a flag (section 4).
@@ -4707,6 +4743,7 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 | Opening and closing (a chevron, a menu, an overlay arriving) | `motion-snap` (200 ms), `ease-burst` | |
 | Collapsing and expanding (the sidebar or rail to its strip, a nav or settings group, a docked panel, the side panel) | `motion-collapse` (= snap, 200 ms), `ease-collapse` (= burst) | the named collapse motion (THEME-C, ACA-970); in the console HeroUI Pro's `--sidebar-duration` / `--sidebar-ease` and `--app-layout-aside-duration` read it |
 | Drawers, stage transitions | `motion-sprint` (280 ms), `ease-drive`; exits at `exit-ratio` (0.7) | slide from the inline end |
+| The segmented control's thumb | its indicator duration (0.22 s), ease-out | slides to the chosen segment; at once under reduced motion ([5g.17](#5g17-segmented-control-owner-2-dec-2026)) |
 | Long sweeps | `motion-sweep` (420 ms), `ease-sweep` | the AI edge sweep uses its own `--ai-sweep-*` |
 | Press | `ease-press` and `--press-scale` (0.97) | (owner decision 14 Nov, on recommendation) |
 
@@ -4994,6 +5031,78 @@ or leaves campaigns without numbers. Owner decision, 23 Nov 2026 ("ok"), ACA-214
 - `services/platform/notifications/src/modules/notifications/__tests__/short-links.test.ts`: a message link or a secure code redirects and records no scan.
 - `packages/academorix/cli/__tests__/ci/one-time-links-inventory.test.mjs`: no public GET spends a one-time link.
 
+### 5g.17 Segmented control (owner, 2 Dec 2026)
+
+One segmented control on every surface, and it is Stackra's (owner decision, 2 Dec 2026, "go" via the CTO).
+It replaces every older segmented, tab-pill and theme-segment look in this file. No second pattern may stay.
+Reference: the board [Activity switch options](https://claude.ai/artifact/K8phBsFQ7pomV1SfKxPFWf), row
+"Option B · neutral (Stackra)".
+
+**When.** Two to four short options, one choice, that change the same content at once: a view, a period, the
+theme (Light / Dark / System). Tabs that change the address stay tabs ([Tabs or segments](#tabs-or-segments)).
+Five or more options are the [Picker](#choosing-a-value-one-picker-chosen-by-case). A visual setting stays
+`ChoiceCards`.
+
+**The components.**
+
+- **MUST** Web: `SegmentedControl` in the `@academorix/ui` package (`packages/platform/ui`), on HeroUI Pro. It
+  matches Stackra's `stackra/core/packages/design-system/ui/src/react/segmented-control` (ACA-3098). It is copied
+  once with a `NOTICE` and themed by our tokens, never imported from `@stackra/*` (ADR 0052 decision 3, §2).
+- **MUST** Phone: `SegmentedControl` on HeroUI Native. It matches Stackra's `native/segmented-control`
+  (ACA-3099) and plays the selection haptic on a change.
+- One API on both, Stackra's: `items` (id, label, optional icon), `selectedKey` or `defaultSelectedKey`,
+  `onSelectionChange`, `label`, `size` (`sm`, `md`, `lg`), `isFullWidth`, `isDisabled`. Our copy adds an
+  optional count on an item and marks whether that count is actionable.
+- **MUST** It replaces the console's and `@academorix/web-ui`'s `ViewSegment`, the phone's `ViewSegment`, the
+  HeroUI Pro and Native Pro `Segment` used directly, a single-choice `ToggleButtonGroup` used as a view switch,
+  and HeroUI `Tabs` drawn as a pill group. New screens use only `SegmentedControl`. The old ones move to it as
+  they are touched.
+
+**The look.**
+
+- **MUST** The track has no border. Its fill is the surface-2 tint (`surface-secondary`). In dark mode it is
+  one step up from the surface it sits on.
+- **MUST** One raised thumb marks the choice: the `surface` fill and one soft shadow. No ring, no outline and
+  no accent tint.
+- **MUST** The thumb sits 4 px inside the track. Its corners are the track's corners minus 4 px (the board: a
+  10 px track and a 6 px thumb).
+- **MUST** Segments are 32 px tall. The small size is 28 px and the large size is 40 px.
+- **MUST** Labels are 14 px, medium weight. The chosen label is ink (`foreground`). The others are muted. The
+  thumb's shape marks the choice too, so colour is never the only signal.
+- **MUST** A count is a small badge after the label: a quiet pill with the figure in ink. An information
+  count ("Updates 3") stays quiet.
+- **MUST** The only brand colour allowed on the control is an actionable count, one that asks the person to
+  act ("Needs you 2"). That badge is the brand green.
+- **MUST** No lime on the control: not the thumb, the label or the track. No outline. No box in a box: no
+  framed group around the track and no edged segment inside it. Lime stays on the single primary action of the
+  view (5g.4). The control never takes the ledge or the field look.
+
+**Motion and states.**
+
+- **MUST** The thumb slides to the chosen segment in 0.22 s. Under reduced motion it moves at once. Nothing
+  else moves.
+- Hover (hover devices only): an unchosen label goes from muted towards ink; the track stays the same.
+  Pressed: the label one step darker. Focus visible: the 2 px focus ring on the focused segment, never hidden.
+  Disabled: the disabled opacity on the whole control or one segment, with the reason nearby. Forced colours:
+  the thumb takes the system highlight edge.
+
+**Behaviour and access.**
+
+- **MUST** Web: a React Aria radio group (`RadioGroup` and `Radio`, horizontal) with a label. Tab enters and
+  leaves the group; the arrow keys move the choice.
+- **MUST** Phone: HeroUI Native with radio semantics. The group is a radio group and each segment is a radio
+  with its selected state, named by its label, for VoiceOver and TalkBack.
+- **MUST** It mirrors in Arabic: the first option sits at the start (the right), the arrow keys follow the
+  reading direction, and the thumb slides the right way.
+- **MUST** The touch target stays 44 px on phones (C9), even where the segment looks 32 px tall.
+- A choice applies at once. It never needs Save.
+
+**What it replaced (2 Dec 2026).** Shared parts C1 (the 3 px `--seg-inset` pill group and `data-segmented`);
+the `--segment-lit-edge` thumb ring in the selected look (5e States, C2); C3's bordered, lit view switch; the
+L14 note that a segmented group draws one edge; "no counts" in Tabs or segments; the field look and selected
+look for segments and the theme switcher (5g.4, ACA-2350); the phone's `ViewSegment` and `ChoiceChip` rows of
+two to four options; "tabs in a segment" in the Control radius role.
+
 ## 5h. Oversight (`apps/oversight/oversight`)
 
 The authorities' command centre is a sibling of the console and the ops console: the same stack,
@@ -5169,7 +5278,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 ## 7. How it is enforced
 
 - AGENTS.md rule 11 points every agent here.
-- Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
+- Builder agents (`.agents/claude/agents/{console,mobile}-builder.md`, generated into `.claude/agents`) and workflow prompts list this file first.
 - Console lint: `apps/academorix/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
   (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
   console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
@@ -5196,8 +5305,10 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 2 Dec 2026 | One segmented control, Stackra's (owner, 2 Dec 2026, "go" via the CTO; board row "Option B · neutral (Stackra)"): `SegmentedControl` on the web (`@academorix/ui`, HeroUI Pro, ACA-3098) and the phone (HeroUI Native, ACA-3099); a borderless tinted track, one raised thumb sliding 0.22 s, a count as a small badge with only an actionable count in brand green, no lime, no outline, a radio group that mirrors in Arabic (5g.17, rules index). It replaces C1's pill group, the `--segment-lit-edge` thumb ring, C3's bordered group, the L14 segment note, the field look for segments and the theme switcher, and the phone's `ViewSegment` |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
 | 29 Nov 2026 | Help Centre style v2 (owner approved): the help figure replaces the guide frame in articles; the code panel (Night on developer pages, a light well inline); the API method tag and endpoint bar; the numbered step ("STEP n" eyebrow); reading progress in "On this page" (2 "Help centre visuals", ACA-2680) |
+| 1 Dec 2026 | Approved English in another language (ACA-3020, CTO): a listed legal or consent key is drawn through `useTn` / `<T>` / `useMarkFallback` (`<bdi lang="en" dir="ltr">` on the web, a nested Text with `accessibilityLanguage` and `writingDirection` on the phone), never with bidi characters in the string; plain `t()` uses counted in `fallback-isolation.json` (5g.9) |
 | 1 Dec 2026 | About fact cards (ACA-2945, boards LandAboutToday*, owner-approved 1 Dec): a thumbnail of the brand set per fact, six in a row from 1,200 px on a subgrid, the shield's tick upright in right to left, a Latin name after "و" isolated, the registered name never broken inside its legal form (5e "About fact cards") |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
 | 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |
@@ -5243,7 +5354,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 29 Nov 2026 | CN-1a (lead 19 Nov): a stripe reads `mark`, never `keyline`; the console rail, flyout, settings and modules lists drop their keyline start bars (a class the theme never defined, so they drew nothing) for the selected look, and the Two-level strip adds the corner mark (5g.1 colour roles, ACA-953) |
 | 28 Nov 2026 | Landing layout: the sub-nav under the header in the one sticky stack, two hero types (immersive only on home, AI, Studio, Sites and Enterprise), Night and Volt bands always inset with equal gaps, standard section rhythm (5g.2, ACA-2610, from ACA-2532) |
 | 29 Nov 2026 | Academy websites: choices are real radios in their labels, radio lines and choice cards in one look (44 px, the shared chosen look and the dot, switched-off ones never press) (5g.6, SITE-T28, ACA-2652) |
-| 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
+| 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge (the segmented control part is replaced by 5g.17, 2 Dec 2026) |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |
 | 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |
@@ -5264,7 +5375,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 26 Nov 2026 | Every product picture on the landing answers a press, captured or hand-built; local state only, reset after 20 s idle; a picture that cannot answer is drawn without controls (5e Frames, ACA-2302) |
 | 26 Nov 2026 | One link rule (owner, 23 Nov): public links through the short-link engine, secret or personal links as untracked expiring codes, files as signed URLs, no outside shortener, `check-links` in CI (5g.16, ACA-2146) |
 | 26 Nov 2026 | Email frame: one surface on phones, one card on desktop, compact header with no band, no dark block in the light scheme, short button fallback (5g.12) |
-| 26 Nov 2026 | The ledge is the Primary's alone; switchers, pickers and segments take the field look and the selected look (5g.4, ACA-2350) |
+| 26 Nov 2026 | The ledge is the Primary's alone; switchers, pickers and segments take the field look and the selected look (5g.4, ACA-2350; for segments replaced by 5g.17, 2 Dec 2026) |
 | 26 Nov 2026 | Help centre visuals: one 16:9 guide frame (picture, console, phone, play disc) on every help page type; the visual list and Popular / New in one data file (2 "Help centre visuals", ACA-2351) |
 | 22 Nov 2026 | Link-preview cards: absolute `og:image` per host, 1200 x 630 PNG with size and alt, one per language, smoke-checked (5g.15) |
 | 14 Nov 2026 | Stacked items never touch: 4 px between items, 6 px panel padding, selected never looks like hovered (5e) |

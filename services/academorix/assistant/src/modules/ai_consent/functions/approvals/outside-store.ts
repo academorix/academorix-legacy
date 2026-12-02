@@ -98,7 +98,7 @@ export async function outsideApprovalMode(a: Caller): Promise<OutsideApprovalMod
   try {
     const { entries } = await settings.tenantValuesInternal({
       tenantId: a.tenantID,
-      prefix: "ai.approvals.",
+      prefix: "ai.", // a module prefix (the endpoint refuses a longer one); the key is picked below
     });
     mode = parseOutsideApprovalMode(
       entries.find((e) => e.key === OUTSIDE_APPROVAL_MODE_KEY)?.value,

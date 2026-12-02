@@ -330,6 +330,7 @@ function walk(dir: string, out: string[] = []): string[] {
 const sourceFiles = walk(services).filter((f) => !f.endsWith(".test.ts"));
 const rel = (f: string) => relative(services, f).split("\\").join("/");
 const guardSrc = readFileSync(join(here, "../modules/deploy/actions/deploy-guard.ts"), "utf8");
+const secretsSrc = readFileSync(join(here, "../infra/secrets.ts"), "utf8");
 
 describe("wiring", () => {
   it("deploy-databases.ts names every database declared under services/, once, sorted", () => {
@@ -367,13 +368,19 @@ describe("wiring", () => {
       if (/\bdeployGuardToken\b|configuredToken\b/.test(text)) holds.push(rel(f));
       if (/x-deploy-guard-token|DEPLOY_GUARD_HEADER/i.test(text)) headerUsers.push(rel(f));
     }
-    expect(declares).toEqual(["platform/config/src/modules/deploy/actions/deploy-guard.ts"]);
-    expect(holds).toEqual(["platform/config/src/modules/deploy/actions/deploy-guard.ts"]);
+    // The declaration sits with the service's other secrets (infra/secrets.ts, the one place);
+    // deploy-guard.ts imports the handle and is the only reader.
+    expect(declares).toEqual(["platform/config/src/infra/secrets.ts"]);
+    expect(holds).toEqual([
+      "platform/config/src/infra/secrets.ts",
+      "platform/config/src/modules/deploy/actions/deploy-guard.ts",
+    ]);
     expect(headerUsers.sort()).toEqual([
       "platform/config/src/modules/deploy/actions/deploy-guard.ts",
       "platform/config/src/modules/deploy/functions/deploy-migrations.ts",
     ]);
-    expect(guardSrc.match(/secret\("DeployGuardToken"\)/g)).toHaveLength(1);
+    expect(secretsSrc.match(/secret\("DeployGuardToken"\)/g)).toHaveLength(1);
+    expect(guardSrc.match(/secret\("DeployGuardToken"\)/g)).toBeNull();
     expect(guardSrc.match(/\bdeployGuardToken\b/g)).toHaveLength(2);
     expect(guardSrc).toMatch(/return readAppSecret\(deployGuardToken\);/);
     // The configured value goes to the constant-time comparison and nowhere else (r2's route, the two ledger

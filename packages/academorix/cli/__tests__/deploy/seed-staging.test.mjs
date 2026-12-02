@@ -99,7 +99,7 @@ test("the guard refuses plain staging, an unset variable, production and look-al
     "",
     "staging",
     "prod",
-    "prod-aws",
+    "production-aws",
     "production",
     "production-gcp",
     "dev",
@@ -176,7 +176,7 @@ test("seed-env.sh knows the two staging names, refuses plain staging and every p
     "deploy",
     "seed-env.sh",
   );
-  for (const name of ["prod", "prod-aws", "production", "production-gcp"]) {
+  for (const name of ["prod", "production-aws", "production", "production-gcp"]) {
     const r = spawnSync(bash, [script, name], {
       encoding: "utf8",
       env: { PATH: process.env.PATH },
@@ -248,7 +248,7 @@ test("seed-env.sh --testers: nothing to do without the list, a bad list is named
   });
   assert.equal(wrong.status, 2);
   // Production names stay refused with the testers flag too.
-  for (const name of ["prod", "prod-aws", "production", "production-gcp", "staging"]) {
+  for (const name of ["prod", "production-aws", "production", "production-gcp", "staging"]) {
     const r = spawnSync(bash, [script, name, "--testers", "add"], { encoding: "utf8", env });
     assert.equal(r.status, 1, `${name} must be refused`);
   }

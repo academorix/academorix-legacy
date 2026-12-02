@@ -15,7 +15,7 @@ import { useToast } from "@/src/functions/toast.function";
 import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { NeedsConnection } from "@/src/components/ai/read-failed";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { Icon } from "@/src/components/ui/icon";
 import { Title } from "@/src/components/ui/typography";
@@ -117,15 +117,15 @@ export default function ContactSupport() {
         </Text>
       </View>
 
-      <Button
+      <BusyButton
+        busy={create.isPending}
         size="lg"
         isDisabled={create.isPending || !online}
         onPress={() => void submit()}
         accessibilityLabel={t("support.ticket.send")}
       >
-        {create.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t("support.ticket.send")}</Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? <NeedsConnection testID="help-contact-offline" /> : null}
     </FormScreen>
   );

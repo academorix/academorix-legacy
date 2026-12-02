@@ -157,7 +157,7 @@ async function loadExistingKeys(em: Em): Promise<Set<string>> {
 }
 
 export const importPastMatches = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/matches/past" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/competition/matches/past" },
   async (req: ImportPastMatchesRequest): Promise<PastMatchesResultWire> =>
     guard(async () => {
       const a = tenantCaller();

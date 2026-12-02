@@ -9,7 +9,7 @@ import { useToast } from "@/src/functions/toast.function";
 import { Illustration } from "@/src/components/brand/illustration";
 import { toastSuccess } from "@/src/components/commerce/feedback";
 import { dismissPasskeyNudge } from "@/src/components/auth/passkey-nudge";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CalmNotice } from "@/src/components/security/calm-notice";
 import { Title } from "@/src/components/ui/typography";
 import { authErrorKey, passkeyCancelled } from "@/src/functions/auth-errors.function";
@@ -78,16 +78,16 @@ export default function AddPasskey() {
       </Text>
       {error ? <CalmNotice kind="danger" testID="passkeyNudge.error" text={error} /> : null}
       <View className="gap-2">
-        <Button
+        <BusyButton
+          busy={busy}
           size="lg"
           testID="passkeyNudge.add"
           accessibilityLabel={t("mobile.passkeyNudge.add")}
           isDisabled={busy}
           onPress={() => void add()}
         >
-          {busy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{t("mobile.passkeyNudge.add")}</Button.Label>
-        </Button>
+        </BusyButton>
         <Button
           size="lg"
           variant="ghost"

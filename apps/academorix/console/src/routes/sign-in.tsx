@@ -73,6 +73,7 @@ import {
   useConsoleSession,
   type ConsoleSignIn,
 } from "@/components/console-session/console-session";
+import { isNoAcademyAnswer, signInContinues } from "@/functions/sign-in-landing.function";
 import { holdsConsoleSession, takeSignedOutNote } from "@/functions/session-status.function";
 import { useTheme } from "@/components/theme/theme";
 import { useI18n } from "@/components/i18n/i18n";
@@ -84,7 +85,6 @@ import {
   recoveryChallengeOf,
   recoveryFailure,
 } from "@/functions/member-recovery";
-import { pendingInvite } from "@/functions/invite-flow.function";
 import { markUaePassSession } from "@/functions/uae-pass-session.function";
 import {
   encodeSsoNote,
@@ -582,6 +582,12 @@ function WebSignInPage() {
     } catch (e) {
       // Signed in, but no academy yet: a trial sign-up that stopped after verifying the email
       // (step 3, "create your academy", never ran). Finish sign-up instead of a dead end.
+      // ACA-3091: an invited official (or another page that runs without an academy) goes on to
+      // `next`, the invitation, instead of sign-up.
+      if (isNoAcademyAnswer(e) && signInContinues()) {
+        proceed();
+        return;
+      }
       if (isApiError(e, "permission_denied")) {
         void navigate("/sign-up?step=academy", { replace: true });
         return;
@@ -874,7 +880,8 @@ function WebSignInPage() {
     const outcome = afterCodeSignIn({
       meError,
       holdsConsole: me !== null && holdsConsoleSession(me),
-      pendingInvite: pendingInvite() !== null,
+      // ACA-3091: every page that runs without an academy (an Oversight invitation too).
+      pendingInvite: signInContinues(),
     });
     if (outcome === "session_missing") {
       // The code is spent but this browser holds no session: say so, never a silent loop back here.

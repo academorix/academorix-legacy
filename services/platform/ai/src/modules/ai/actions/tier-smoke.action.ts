@@ -213,6 +213,7 @@ function requirePlatformOperator(): AuthData {
 export const tierSmoke = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/ai/operator/tier-smoke",

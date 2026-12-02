@@ -62,6 +62,12 @@ static_checks() {
   run "catalog:check" pnpm academorix check catalog
   run "repo:check" pnpm academorix check repo
   run "structure:check" pnpm academorix check package-shape
+  # ACA-2958: every package.json exports target resolves.
+  run "package-exports:check" pnpm academorix check package-exports
+  # ACA-2696: the docs check, report-only: it prints its findings and never fails this run.
+  echo "::group::docs:check (report-only)"
+  pnpm --filter @academorix/docs docs:check || echo "docs:check reported findings (report-only, not counted)"
+  echo "::endgroup::"
   run "settings:gen:check" pnpm academorix gen settings --check
   # Every module of MODULE_FLAGS that ships off somewhere is refused by the server too, not only hidden
   # by the clients (ACA-2583): MODULE_SERVER_GATES against the services' gate calls, both ways.

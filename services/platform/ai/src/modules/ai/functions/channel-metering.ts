@@ -333,7 +333,7 @@ async function costRows(em: EntityManager): Promise<ChannelCostRow[]> {
 }
 
 export const myAiChannelUsage = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/usage/channels/me" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/usage/channels/me" },
   async (): Promise<MyAiChannelUsageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -357,7 +357,7 @@ export const myAiChannelUsage = api(
 );
 
 export const academyAiChannelUsage = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/usage/channels/academy" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/usage/channels/academy" },
   async (): Promise<AcademyAiChannelUsageWire> =>
     guard(async () => {
       const a = tenantCaller();

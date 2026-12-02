@@ -321,7 +321,7 @@ components:
         approval: none
         account: ks
       production:
-        trigger: after deploy-staging and approve-production on the same run; protects the Encore prod-aws upload buckets (the deploy fails if none can be found unless the owner pins them in SSM)
+        trigger: after deploy-staging and approve-production on the same run; protects the Encore production-aws upload buckets (the deploy fails if none can be found unless the owner pins them in SSM)
         target: stack AcademorixUploadScan-production
         region: me-central-1
         data: special

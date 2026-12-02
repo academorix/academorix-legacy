@@ -5,6 +5,7 @@ import { safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { seedDslRota } from "./dsl-rota-seed";
 
 /*
  * `staffCover` (W13, ACA-1358): the Workforce insight board's read of first aid, the safeguarding lead rota and lapsing
@@ -81,9 +82,9 @@ beforeAll(async () => {
     { kind: "background_check", expiresOn: inDays(5) },
   ]);
   lead = await staff(A, "Lea Lead", []);
-  await safety.syncDslRota({ members: [{ userId: lead, name: "Lea Lead" }] }, as(A.owner));
+  await seedDslRota(A.tenantId, [{ userId: lead, name: "Lea Lead" }]);
   foreign = await staff(B, "Fay Foreign", [{ kind: "first_aid", expiresOn: "2099-01-01" }]);
-  await safety.syncDslRota({ members: [{ userId: foreign, name: "Fay Foreign" }] }, as(B.owner));
+  await seedDslRota(B.tenantId, [{ userId: foreign, name: "Fay Foreign" }]);
 });
 
 describe("staffCover", () => {

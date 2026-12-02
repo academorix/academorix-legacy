@@ -156,7 +156,7 @@ export async function activityEntries(
 }
 
 export const websiteActivity = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/activity" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/website/operator/activity" },
   async (req: {
     /** page, promotion, status, provider, price, structure, redirect. */
     type?: Query<string>;
@@ -294,7 +294,7 @@ export async function fallbackReport(
 }
 
 export const websiteFallbacks = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/fallbacks" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/website/operator/fallbacks" },
   async (): Promise<WebsiteFallbackReport> =>
     guard(async () => {
       await operatorToRead();
@@ -311,7 +311,13 @@ const MAX_ROWS_PER_DAY = 300;
  * per visitor; the answer is what is counted.
  */
 export const publicWebsiteFallbackReport = api(
-  { expose: true, auth: false, method: "POST", path: "/website/public/fallback-report" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/website/public/fallback-report",
+  },
   async (req: { kind: string; path: string; locale?: string }): Promise<PublicFallbackCounted> =>
     guard(async () => {
       await limitedBeacon(FALLBACK_RULE);
@@ -390,7 +396,13 @@ type Snapshot = {
 let lastGood: Snapshot | null = null;
 
 export const websiteContentOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/content-overview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/content-overview",
+  },
   async (): Promise<WebsiteContentOverview> =>
     guard(async () => {
       const o = await operatorToRead();

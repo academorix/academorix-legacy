@@ -63,7 +63,7 @@ describe("a payer's own pay link", () => {
       { idempotencyKey: key, id },
       { authData: A.family },
     );
-    expect(link.url).toMatch(/\/pay\/[A-Za-z0-9_-]{43}$/);
+    expect(link.url).toMatch(/\/pay#token=[A-Za-z0-9_-]{43}$/);
     expect(Date.parse(link.expiresAt)).toBeGreaterThan(Date.now());
     expect((await commerce.payLinkView({ token: tokenOf(link.url) })).amountDue.amountMinor).toBe(
       18_900,

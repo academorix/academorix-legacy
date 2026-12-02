@@ -8,6 +8,7 @@ export * from "../cards/card-config";
 export * from "../cards/player-card";
 export * from "../avatars/avatars";
 export * from "../coaching/mediaday";
+export * from "../coaching/mediaday-set";
 export * from "../avatars/avatar-config";
 export * from "../avatars/avatar-seasons";
 export * from "../avatars/avatar-builder";

@@ -96,7 +96,7 @@ import type {
 
 /** `GET /commerce/wallet` — balance (ledger), usable credit, lots with expiry, history. */
 export const wallet = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/wallet" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/wallet" },
   async (req: { currency?: Query<"currency"> }): Promise<WalletViewWire> =>
     guard(async () => {
       const a = me();
@@ -133,7 +133,7 @@ async function myMethods(em: EntityManager, userId: string) {
 
 /** `GET /commerce/payment-methods` — brand, last 4, expiry and the provider ref only. */
 export const savedPaymentMethods = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/payment-methods" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/payment-methods" },
   async (): Promise<{ methods: SavedPaymentMethodWire[] }> =>
     guard(async () => {
       const a = me();
@@ -158,6 +158,7 @@ interface AddMethodRequest {
 export const addPaymentMethod = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/payment-methods",
@@ -237,6 +238,7 @@ interface MethodChange {
 export const setDefaultPaymentMethod = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/commerce/payment-methods/:id/default",
@@ -264,6 +266,7 @@ export const setDefaultPaymentMethod = api(
 export const setAutopay = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/commerce/payment-methods/:id/autopay",
@@ -311,6 +314,7 @@ export const setAutopay = api(
 export const removePaymentMethod = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/commerce/payment-methods/:id/remove",
@@ -360,6 +364,7 @@ async function myInvoice(em: EntityManager, userId: string, invoiceId: string): 
 export const myInvoices = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/invoices",
@@ -387,6 +392,7 @@ export const myInvoices = api(
 export const invoice = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/invoices/:id",
@@ -402,7 +408,7 @@ export const invoice = api(
 
 /** `GET /commerce/orders` — the caller's orders. */
 export const myOrders = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/orders" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/orders" },
   async (req: { status?: Query<"status"> }): Promise<{ orders: OrderRowOutWire[] }> =>
     guard(async () => {
       const a = await paymentsCaller();
@@ -422,7 +428,7 @@ export const myOrders = api(
 
 /** `GET /commerce/orders/:id` — payer view (staff use /commerce/admin/orders/:id). */
 export const order = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/orders/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/orders/:id" },
   async ({ id }: { id: string }): Promise<OrderViewOutWire> =>
     guard(async () => orderDetail(await paymentsCaller(), id)),
 );
@@ -453,6 +459,7 @@ async function payableInvoice(
 export const paymentQuote = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/payment-quote",
@@ -698,6 +705,7 @@ interface RequestRefundRequest {
 export const requestRefund = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/refunds/request",
@@ -747,7 +755,7 @@ interface RequestReturnRequest {
 
 /** `POST /commerce/returns` — kit only, inside its return window. */
 export const requestReturn = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/returns" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/commerce/returns" },
   async (req: RequestReturnRequest): Promise<ReturnOutWire> =>
     guard(async () => {
       const a = await paymentsCaller();
@@ -834,7 +842,7 @@ export const requestReturn = api(
 
 /** `GET /commerce/cases` — the caller's resolution cases (internal notes stripped). */
 export const myCases = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/cases" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/cases" },
   async (): Promise<{ cases: CaseOutWire[] }> =>
     guard(async () => {
       const a = me();
@@ -858,7 +866,7 @@ export const myCases = api(
  * `cases.manage` staff read it whole (with the next statuses). Anyone else gets `not_found`.
  */
 export const resolutionCase = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/cases/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/cases/:id" },
   async (req: { id: string }): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
@@ -884,7 +892,7 @@ interface OpenCaseRequest {
 
 /** `POST /commerce/cases` — a family opens a case (SLA by category priority). */
 export const openCase = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/cases" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/commerce/cases" },
   async (req: OpenCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
@@ -945,7 +953,7 @@ export const openCase = api(
 
 /** `POST /commerce/cases/:id/reply` — the family adds a message; an awaiting case goes back to staff. */
 export const replyToCase = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/cases/:id/reply" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/commerce/cases/:id/reply" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -992,7 +1000,7 @@ export const replyToCase = api(
 
 /** `GET /commerce/memberships` — the caller's memberships as payer. */
 export const myMemberships = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/memberships" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/memberships" },
   async (): Promise<{ memberships: MembershipWire[] }> =>
     guard(async () => {
       const a = me();
@@ -1034,7 +1042,13 @@ interface FreezeRequest {
 
 /** `PUT /commerce/memberships/:id/freeze` — payer freezes (policy-checked); period end moves out. */
 export const freezeMembership = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/memberships/:id/freeze" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/memberships/:id/freeze",
+  },
   async (req: FreezeRequest): Promise<MembershipWire> =>
     guard(async () => {
       const a = me();

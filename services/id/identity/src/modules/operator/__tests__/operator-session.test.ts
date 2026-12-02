@@ -109,7 +109,7 @@ describe("operator session policy (authHandler)", () => {
     expect(operatorFactorSatisfied(idle)).toBe(false);
     // Still the same signed-in account: member use is unaffected.
     expect(idle.userID).toBe(op.userId);
-    expect(idle.sessionID).toBe(op.sessionId);
+    expect(idle.sessionRef).toBe(op.sessionId);
     // A locked session's requests do not count as activity.
     expect((await auth()).operatorSession?.state).toBe("idle");
     // POST /identity/me/step-up stamps secondFactorAt; here the stamp is written directly.

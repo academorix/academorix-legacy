@@ -3,7 +3,7 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
-import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph";
+import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph.constant";
 import { LOCALES } from "../../../../../functions/i18n/locale.function";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
 import { DATA_LOCATION, LEGAL_NAME } from "@academorix/domain/company-facts";
@@ -27,7 +27,7 @@ function arLanguages(n: number): string {
 
 export const STRINGS: Record<string, string> = {
   "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
-  "Our mission, and the Academorix team by role": "مهمتنا، وفريق Academorix حسب الدور",
+  "Our mission, and the Academorix team by role": "مهمتنا، وفريق أكاديموريكس حسب الدور",
   "Our mission": "مهمتنا",
   Founder: "المؤسس",
   "Product and design": "المنتج والتصميم",
@@ -37,11 +37,11 @@ export const STRINGS: Record<string, string> = {
   "English, Arabic, Russian": "الإنجليزية والعربية والروسية",
   "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't: a missed pickup, a lost medical note, a term of unpaid invoices. We think the people responsible for children's sport deserve software made for exactly that.":
     "تُدار الأكاديميات اليوم بجداول بيانات ومجموعات دردشة وروابط دفع متفرقة. وينجح ذلك إلى أن يحدث الخطأ: طفل لم يُستلم في موعده، أو ملاحظة طبية ضاعت، أو فصل كامل من الفواتير غير المدفوعة. نؤمن بأن من يتحمّل مسؤولية رياضة الأطفال يستحق برنامجاً صُمّم لهذا الغرض تحديداً.",
-  "Building with our first academies in the Gulf": "نبني المنصة مع أولى أكاديمياتنا في الخليج",
   "In English, Arabic and Russian from day one, with prices in UAE dirhams, Saudi riyals or US dollars.":
     "بالإنجليزية والعربية والروسية منذ اليوم الأول، وبأسعار بالدرهم الإماراتي أو الريال السعودي أو الدولار الأمريكي.",
-  "United Arab Emirates, Saudi Arabia, across the Gulf":
-    "الإمارات العربية المتحدة والسعودية وعموم الخليج",
+  "Built in the UAE, for academies everywhere": "بُني في الإمارات، لأكاديميات في كل مكان",
+  "Built in the UAE": "بُني في الإمارات",
+  "For academies everywhere": "لأكاديميات في كل مكان",
   "The app, the console and this site, right to left in Arabic.":
     "التطبيق ولوحة التحكم وهذا الموقع، من اليمين إلى اليسار بالعربية.",
   "AED, SAR or USD": "AED أو SAR أو USD",
@@ -68,7 +68,7 @@ export const STRINGS: Record<string, string> = {
   Russian: "Русский",
   Places: "المناطق",
   "Questions about Academorix, a partnership or your data: write to us and a person replies.":
-    "أسئلة عن Academorix أو عن شراكة أو عن بياناتك: اكتب لنا ويردّ عليك شخص حقيقي.",
+    "أسئلة عن أكاديموريكس أو عن شراكة أو عن بياناتك: اكتب لنا ويردّ عليك شخص حقيقي.",
   General: "عام",
   "Legal and data": "الشؤون القانونية والبيانات",
   "All the ways to reach us": "كل طرق التواصل معنا",
@@ -102,7 +102,7 @@ export const STRINGS: Record<string, string> = {
   "Single academies, multi-branch groups, schools and Enterprise plans. We show you the product with your own sports.":
     "أكاديميات مستقلة ومجموعات متعددة الفروع ومدارس وخطط المؤسسات. نعرض لك المنتج بالرياضات التي تقدّمها أنت.",
   "Already on Academorix? Search the help centre, or ask from the console's Help menu and we reply there.":
-    "تستخدم Academorix بالفعل؟ ابحث في مركز المساعدة، أو اسأل من قائمة المساعدة في لوحة التحكم وسنردّ عليك هناك.",
+    "تستخدم أكاديموريكس بالفعل؟ ابحث في مركز المساعدة، أو اسأل من قائمة المساعدة في لوحة التحكم وسنردّ عليك هناك.",
   "Your academy is your first stop for sessions, payments and pickups. The help centre covers the app itself.":
     "أكاديميتك هي أول جهة تسألها عن الحصص والمدفوعات والاستلام. ومركز المساعدة يغطي التطبيق نفسه.",
   "DPA requests, sub-processors, data residency and requests about your own data.":
@@ -119,12 +119,12 @@ export const STRINGS: Record<string, string> = {
     "خيارات محلية للإمارات والسعودية: الفوترة بالدرهم الإماراتي أو الريال السعودي، مع إضافة ضريبة القيمة المضافة حيث يفرضها القانون.",
   [`${DL_EN.long} ${DL_EN.processing}`]: `${DL_AR.long} ${DL_AR.processing}`,
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
-    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
+    "أكاديموريكس علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
   "About us": "من نحن",
   "We care about craft, accessibility and getting the details right for families. Small team, one product, in English, Arabic and Russian.":
     "نهتم بإتقان الصنعة وسهولة الوصول وبأن تكون التفاصيل صحيحة للعائلات. فريق صغير ومنتج واحد، بالإنجليزية والعربية والروسية.",
   "What we value at Academorix: children's safety, three languages, craft and accessibility":
-    "ما نقدّره في Academorix: سلامة الأطفال، وثلاث لغات، وإتقان الصنعة، وسهولة الوصول",
+    "ما نقدّره في أكاديموريكس: سلامة الأطفال، وثلاث لغات، وإتقان الصنعة، وسهولة الوصول",
   "What we value": "ما نقدّره",
   "Children's safety first": "سلامة الأطفال أولاً",
   "Every role works under our safeguarding and privacy rules from week one.":
@@ -174,10 +174,10 @@ export const STRINGS: Record<string, string> = {
   "Plus UAE public holidays, and time to watch your own children play.":
     "إضافة إلى العطل الرسمية في الإمارات، ووقت لمشاهدة أطفالك وهم يلعبون.",
   "Logos, colours, type, drawings, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
-    "الشعارات والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عن Academorix، متاحة للاستخدام في المقالات مجاناً.",
-  "Everything you need to write about Academorix": "كل ما تحتاجه للكتابة عن Academorix",
+    "الشعارات والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عن أكاديموريكس، متاحة للاستخدام في المقالات مجاناً.",
+  "Everything you need to write about Academorix": "كل ما تحتاجه للكتابة عن أكاديموريكس",
   "The logo, colours, type, drawings, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
-    "الشعار والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عنا، متاحة للاستخدام مجاناً في المقالات عن Academorix. لطلب مقابلة أو لطرح سؤال، اكتب لنا وسيردّ عليك شخص خلال يوم عمل واحد.",
+    "الشعار والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عنا، متاحة للاستخدام مجاناً في المقالات عن أكاديموريكس. لطلب مقابلة أو لطرح سؤال، اكتب لنا وسيردّ عليك شخص خلال يوم عمل واحد.",
   "Download the full kit": "نزّل المجموعة كاملة",
   "Contact the press team": "تواصل مع فريق الصحافة",
   "ZIP · {mb} MB · updated {date}": "ZIP · {mb} MB · حُدّث في {date}",
@@ -198,7 +198,7 @@ export const STRINGS: Record<string, string> = {
     "الألوان والخطوط والشرطة المائلة وطريقة وضع الشعار، في هذه الصفحة.",
   "Open the guide": "افتح الدليل",
   "One page: what Academorix does, where data is kept and who it is for.":
-    "صفحة واحدة: ماذا تفعل Academorix، وأين تُحفظ البيانات، ولمن صُمّمت.",
+    "صفحة واحدة: ماذا تفعل أكاديموريكس، وأين تُحفظ البيانات، ولمن صُمّمت.",
   "Open the page": "افتح الصفحة",
   "The logo": "الشعار",
   "One wordmark, two grounds": "شعار نصي واحد، وخلفيتان",
@@ -235,8 +235,8 @@ export const STRINGS: Record<string, string> = {
     "سجل الكرة الطائرة تحت 12 سنة عند 17:30 في القاعة A: ليلى ولينا حاضرتان، وهناء متأخرة",
   "Register in the sports hall": "سجل الحضور في القاعة الرياضية",
   Facts: "حقائق",
-  "Academorix in short": "Academorix باختصار",
-  "Academorix, software that runs sports academies": "Academorix، برنامج يدير الأكاديميات الرياضية",
+  "Academorix in short": "أكاديموريكس باختصار",
+  "Academorix, software that runs sports academies": "أكاديموريكس، برنامج يدير الأكاديميات الرياضية",
   "Figentra Technologies FZ-LLC, United Arab Emirates":
     "Figentra Technologies FZ-LLC، الإمارات العربية المتحدة",
   "Sports built in": "رياضات مدمجة",
@@ -245,7 +245,7 @@ export const STRINGS: Record<string, string> = {
   "Web console, Mac and Windows, iPhone and Android":
     "لوحة تحكم على الويب، وMac وWindows، وiPhone وAndroid",
   "Where data is hosted": "أين تُستضاف البيانات",
-  "About Academorix, {count} words": "عن Academorix، {count} كلمة",
+  "About Academorix, {count} words": "عن أكاديموريكس، {count} كلمة",
   [ABOUT_PARAGRAPH]: ABOUT_PARAGRAPH_AR,
   "Copy text": "انسخ النص",
   "For articles in another language": "لمقالات بلغة أخرى",
@@ -273,7 +273,7 @@ export const STRINGS: Record<string, string> = {
   // About as a story (ACA-2336). DRAFT for a native read; the parents' wording waits for the owner.
   "As parents, we felt it first": "شعرنا بها أولاً لأننا أولياء أمور",
   "Before Academorix was software, it was something every academy family knows: the message you missed, the pickup you weren't sure about, the payment you couldn't trace. We built the place we wanted as parents, and then for everyone who runs the session.":
-    "قبل أن تصبح Academorix برنامجاً، كانت شيئاً تعرفه كل عائلة في أكاديمية رياضية: رسالة فاتتك، واستلام لم تكن متأكداً منه، ودفعة لم تعرف إن وصلت. بنينا المكان الذي تمنّيناه كأولياء أمور، ثم لكل من يدير الحصة.",
+    "قبل أن تصبح أكاديموريكس برنامجاً، كانت شيئاً تعرفه كل عائلة في أكاديمية رياضية: رسالة فاتتك، واستلام لم تكن متأكداً منه، ودفعة لم تعرف إن وصلت. بنينا المكان الذي تمنّيناه كأولياء أمور، ثم لكل من يدير الحصة.",
   "Read the story": "اقرأ القصة",
   "Our mission, in six chapters": "مهمتنا في ستة فصول",
   "Front desk and finance": "الاستقبال والمالية",
@@ -292,7 +292,7 @@ export const STRINGS: Record<string, string> = {
   "No receipt": "لا إيصال",
   "Paper form": "نموذج ورقي",
   "Medical note, filed somewhere": "ملاحظة طبية، محفوظة في مكان ما",
-  "With Academorix: one place": "مع Academorix: مكان واحد",
+  "With Academorix: one place": "مع أكاديموريكس: مكان واحد",
   "Today · Thursday": "اليوم · الخميس",
   "U12 Volleyball, 5:30 pm": "الكرة الطائرة تحت 12 سنة، 17:30",
   "Hall A": "القاعة A",
@@ -516,7 +516,7 @@ export const STRINGS: Record<string, string> = {
   "The route starts from your device's time zone. It stays on your device.":
     "يبدأ المسار من المنطقة الزمنية في جهازك، ولا يغادر جهازك.",
   "The Academorix wordmark on paper and on night, the two grounds the brand allows":
-    "شعار Academorix النصي على الخلفية الورقية والخلفية الليلية، الخلفيتان اللتان تسمح بهما الهوية",
+    "شعار أكاديموريكس النصي على الخلفية الورقية والخلفية الليلية، الخلفيتان اللتان تسمح بهما الهوية",
   Night: "ليلي",
   "The wordmark sits on paper with graphite text and a grass-green mark, or on night with chalk text and a lime mark. Use the symbol alone where the wordmark does not fit.":
     "الشعار النصي على الورقي بنص داكن ورمز أخضر، وعلى الليلي بنص فاتح ورمز ليموني. استخدم الرمز وحده حين لا يتسع الشعار النصي.",
@@ -540,7 +540,7 @@ export const STRINGS: Record<string, string> = {
   "Register taken, Hall A": "Register taken, Hall A",
   "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.":
     "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.",
-  "Coach Studio by Academorix": "Coach Studio by Academorix",
+  "Coach Studio by Academorix": "Coach Studio by أكاديموريكس",
   "4 × 100 m · lane 3 · 2:00": "4 × 100 m · lane 3 · 2:00",
   "سُجّل الحضور في القاعة A": "سُجّل الحضور في القاعة A",
   Colours: "الألوان",
@@ -605,7 +605,7 @@ export const STRINGS: Record<string, string> = {
   "Programme pictograms, faded": "رموز البرامج، باهتة",
   "Drawings and pictograms": "الرسوم والرموز التوضيحية",
   "{count} drawings in light and dark that lean 10 degrees, and pictograms on a 24 px grid. Free to use beside an article about Academorix.":
-    "{count} رسماً بنسختين فاتحة وداكنة تميل 10 درجات، ورموز على شبكة 24 بكسل. مجانية للاستخدام بجانب مقال عن Academorix.",
+    "{count} رسماً بنسختين فاتحة وداكنة تميل 10 درجات، ورموز على شبكة 24 بكسل. مجانية للاستخدام بجانب مقال عن أكاديموريكس.",
   "An academy": "أكاديمية",
   "A payment": "دفعة",
   "A win": "فوز",
@@ -628,7 +628,6 @@ export const STRINGS: Record<string, string> = {
 export const MARKS: Record<string, string> = {
   "From the Emirates to academies everywhere": "الإمارات",
   "Safety and privacy, whatever you asked": "أياً كان",
-  "Building with our first academies in the Gulf": "الخليج",
   "As parents, we felt it first": "أولياء أمور",
   "One academy, five tools and a group chat": "مجموعة دردشة",
   "The worry was never the sport": "الرياضة",

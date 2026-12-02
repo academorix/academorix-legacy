@@ -44,6 +44,7 @@ import {
   guardiansOf,
   COMMUNITY_RAISER,
   holdsDsl,
+  leadsCaseAt,
   loadSettings,
   notify,
   ownUploads,
@@ -67,6 +68,7 @@ import {
   type Session,
 } from "../../read_model/services/core.service";
 import { caseUpdateNotices } from "../../safeguarding/functions/case-notices.function";
+import { routeCase } from "../../safeguarding/actions/case-routing.action";
 import { runCancelIfDue } from "../../emergency/services/emergency-cancel.service";
 import {
   anyoneTold,
@@ -127,6 +129,7 @@ import type {
   AutonomyPolicyWire,
 } from "../../safety/functions/wire.function";
 import { gate } from "../../safety/functions/gate";
+import { callerName } from "../../safety/functions/caller-name";
 
 /*
  * Console endpoints. Safety settings, credentials and broadcasts need `safety.manage`; the
@@ -162,16 +165,44 @@ async function withCases<T>(em: Em, fn: () => Promise<T>): Promise<T> {
   return fn();
 }
 
-function canRead(a: Caller, c: Pick<Case, "assignedTo" | "restrictedTo">): boolean {
-  return holdsDsl(a) || c.assignedTo === a.userID || c.restrictedTo.includes(a.userID);
+/**
+ * Whether the caller may read the case on `node` (ACA-3088, grants ∩ scope): a lead of that node by
+ * the shared lead rule (a root lead every case, a branch lead the cases inside their branch), or a
+ * person the case names (assigned, or a reader a lead added). Owner and admin are neither.
+ */
+function canRead(
+  a: Caller,
+  c: Pick<Case, "id" | "assignedTo" | "restrictedTo">,
+  node: string,
+): boolean {
+  return (
+    c.assignedTo === a.userID ||
+    c.restrictedTo.includes(a.userID) ||
+    (!!node && leadsCaseAt(a, node, c.id as string))
+  );
 }
 
 async function readableCases(em: Em, a: Caller): Promise<Case[]> {
-  // Non-rota readers only see the cases they were assigned or added to.
-  const where = holdsDsl(a)
-    ? {}
-    : { $or: [{ assignedTo: a.userID as never }, { restrictedTo: { $contains: [a.userID] } }] };
-  return em.find(CaseRow, where as never, { orderBy: { raisedAt: "asc" } });
+  // Non-leads only see the cases they were assigned or added to.
+  if (!holdsDsl(a))
+    return em.find(
+      CaseRow,
+      {
+        $or: [{ assignedTo: a.userID as never }, { restrictedTo: { $contains: [a.userID] } }],
+      } as never,
+      { orderBy: { raisedAt: "asc" } },
+    );
+  // A lead of some node: each case on its own node (ACA-3088), so a branch lead sees only the
+  // cases inside their branch (and any case that names them).
+  const all = await em.find(CaseRow, {}, { orderBy: { raisedAt: "asc" } });
+  const kids = await athletesById(
+    em,
+    all.map((c) => c.athleteId).filter((id): id is NonNullable<typeof id> => !!id),
+  );
+  const root = academyRootOf(a) ?? "";
+  return all.filter((c) =>
+    canRead(a, c, (c.athleteId ? kids.get(String(c.athleteId))?.scopePath : undefined) ?? root),
+  );
 }
 
 export const safeguardingCases = api(
@@ -236,7 +267,8 @@ async function caseNode(em: Em, a: Caller, c: Pick<Case, "athleteId">): Promise<
 async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
   fromPublicId("safeguardingCase", id);
   const c = await withCases(em, () => em.findOne(CaseRow, { id: id as never }));
-  if (!c || !canRead(a, c)) throw coded.notFound("safety_case_not_found", "case not found");
+  if (!c || !canRead(a, c, await caseNode(em, a, c)))
+    throw coded.notFound("safety_case_not_found", "case not found");
   return c;
 }
 
@@ -271,7 +303,7 @@ export const safeguardingCase = api(
         if (x)
           await recordAccess(
             em,
-            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
             a.tenantID,
             x,
             "safeguarding_case",
@@ -298,7 +330,9 @@ async function caseReporter(
   c: Case,
   d: SafeguardingCaseDetailWire,
 ): Promise<SafeguardingCaseDetailWire> {
-  if (c.raisedByName !== COMMUNITY_RAISER || !holdsDsl(a)) return d;
+  if (c.raisedByName !== COMMUNITY_RAISER) return d;
+  // A lead of the case's own node only (ACA-3088), never a reader the lead added.
+  if (!leadsCaseAt(a, await caseNode(em, a, c), c.id as string)) return d;
   const { users } = await identity.userDirectory({ userIds: [c.raisedBy as string] });
   const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
   await recordAudit(a, a.tenantID, {
@@ -340,7 +374,7 @@ export const caseEvidenceUrl = api(
         if (x)
           await recordAccess(
             em,
-            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
             a.tenantID,
             x,
             "safeguarding_case",
@@ -357,6 +391,7 @@ export const caseEvidenceUrl = api(
 export const updateSafeguardingCase = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PATCH",
     path: "/safety/safeguarding/cases/:caseId",
@@ -385,7 +420,9 @@ export const updateSafeguardingCase = api(
         // grant on another branch; the people the case names (assigned, added) keep their access.
         const node = await caseNode(em, a, c);
         const named = c.assignedTo === a.userID || c.restrictedTo.includes(a.userID);
-        const rota = can(a, "safeguarding.cases.read", node);
+        // ACA-3088: a lead of the case's node by the shared lead rule (a branch lead inside their
+        // branch, a conditioned grant only while iam's evaluator says its conditions hold).
+        const rota = leadsCaseAt(a, node, c.id as string);
         if (!can(a, "safeguarding.cases.manage", node) && !named && !rota)
           throw coded.notFound("safety_case_not_found", "case not found");
         const before = {
@@ -442,7 +479,7 @@ export const updateSafeguardingCase = api(
             {
               at: new Date().toISOString(),
               by: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
               text: note,
               status: status as never,
             },
@@ -479,7 +516,16 @@ export const updateSafeguardingCase = api(
             assignedTo: (c.assignedTo as string | null) ?? null,
             readers: [...c.restrictedTo],
           },
-          (await dslRota(em)).map((r) => r.userId),
+          // ACA-3088: the leads of the case's own node (its branch's and the root's), never a
+          // branch lead from elsewhere on the rota.
+          (
+            await routeCase(
+              a.tenantID,
+              (await dslRota(em)).map((r) => r.userId),
+              node,
+              c.id as string,
+            )
+          ).recipients,
           a.userID,
           new Date().toISOString(),
         );
@@ -494,7 +540,14 @@ export const updateSafeguardingCase = api(
 // --- credentials --------------------------------------------------------------------------------
 
 export const credentialBoard = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/credentials" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/credentials",
+  },
   async (): Promise<CredentialBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -522,7 +575,7 @@ export const credentialBoard = api(
 );
 
 export const saveCredential = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/credentials" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/safety/credentials" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     staffId: string;
@@ -618,7 +671,7 @@ async function settingsView(em: Em, a: Caller): Promise<SafetySettingsWire> {
 }
 
 export const safetySettings = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/settings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/safety/settings" },
   async (): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -629,7 +682,7 @@ export const safetySettings = api(
 );
 
 export const saveRatioRules = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/settings/ratio" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/safety/settings/ratio" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     rules: RatioRuleWire[];
@@ -665,7 +718,7 @@ export const saveRatioRules = api(
 );
 
 export const savePickupPolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/settings/pickup" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/safety/settings/pickup" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     policy: PickupPolicyWire;
@@ -708,7 +761,7 @@ export const savePickupPolicy = api(
 );
 
 export const saveAutonomyPolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/settings/autonomy" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/safety/settings/autonomy" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     policy: AutonomyPolicyWire;
@@ -892,6 +945,7 @@ export const adminPickupEvents = api(
 export const consentReport = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -946,6 +1000,7 @@ export const consentReport = api(
 export const adminAccessLog = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -995,6 +1050,7 @@ export const adminAccessLog = api(
 export const adminIncidentReporting = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1050,6 +1106,7 @@ export const adminIncidents = api(
 export const recordRtpClearance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/incidents/:incidentId/clearance",
@@ -1178,6 +1235,7 @@ async function recipientsFor(em: Em, sessions: readonly Session[]) {
 export const emergencyCandidates = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1260,6 +1318,7 @@ async function visibleBroadcasts(a: Caller): Promise<Broadcast[]> {
 export const emergencyBroadcasts = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1328,6 +1387,7 @@ async function deliverFromRequest(a: Caller, id: string): Promise<SentEmergencyB
 export const sendEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/safety/emergency-broadcasts",
@@ -1389,7 +1449,7 @@ export const sendEmergencyBroadcast = api(
             eventIds: sessions.map((s) => s.event.id),
             sessions: sessions.map(sessionRef),
             sentBy: a.userID as never,
-            sentByName: a.displayName,
+            sentByName: await callerName(a),
             sentAt: new Date(),
             closedAt: null,
             notifiedAt: null,
@@ -1451,6 +1511,7 @@ const isUniqueViolation = (e: unknown) =>
 export const resendEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/resend",
@@ -1484,6 +1545,7 @@ export const resendEmergencyBroadcast = api(
 export const discardEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/discard",
@@ -1597,6 +1659,7 @@ async function unconfirmedUndelivered(em: Em, broadcastId: string): Promise<numb
 export const confirmEmergencyReached = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/reached",
@@ -1655,7 +1718,7 @@ export const confirmEmergencyReached = api(
           r.ackStatus = "reached";
           r.ackNote = null;
           r.ackBy = a.userID as never;
-          r.ackByName = a.displayName;
+          r.ackByName = await callerName(a);
           confirmed.push(u);
         }
         if (confirmed.length) {
@@ -1679,6 +1742,7 @@ export const confirmEmergencyReached = api(
 export const closeEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/close",

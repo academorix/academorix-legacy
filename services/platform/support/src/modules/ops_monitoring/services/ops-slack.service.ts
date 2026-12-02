@@ -28,11 +28,19 @@ export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
   // ACA-2929: a consistency check repaired drift a lost or late event left (counts only).
   "consistency.dsl_rota_repaired": "#acx-alerts-prod",
   "consistency.staff_photo_leavers_repaired": "#acx-alerts-prod",
+  // ACA-3088: a concern was raised in a branch with no safeguarding lead of its own (it went to the
+  // academy root's leads). The case id and the root-lead count only.
+  "safeguarding_case.routed_to_root": "#acx-alerts-prod",
+  // ACA-3088 s4: the daily no-lead reminder found open concerns no safeguarding lead covers. The
+  // count only (`uncovered`), never a case.
+  "safeguarding_case.left_without_lead": "#acx-alerts-prod",
 };
 
 /**
  * Change fields safe to show: plan / status words, country code, money, and the consistency
- * checks' counts (ACA-2929: how many were added / removed / taken down). Nothing personal.
+ * checks' counts (ACA-2929: how many were added / removed / taken down; ACA-3088: how many root
+ * safeguarding leads a branch's concern went to, and how many open concerns no lead covers).
+ * Nothing personal.
  */
 const SAFE_FIELDS = new Set([
   "plan",
@@ -43,6 +51,8 @@ const SAFE_FIELDS = new Set([
   "added",
   "removed",
   "left",
+  "rootLeads",
+  "uncovered",
 ]);
 
 const scalar = (v: unknown): string | null =>

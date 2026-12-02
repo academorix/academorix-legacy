@@ -213,6 +213,7 @@ export const beginInspectionHandshake = api(
 export const getInspectionHandshake = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/handshakes/:handshakeId",
@@ -288,6 +289,7 @@ export const saveHandshakeLicenceContact = api(
 export const getHandshakeLicenceContact = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/oversight/licences/:academyRef/contact",

@@ -1,4 +1,4 @@
-import { resolveScoreboard, SCOREBOARD_TOKEN } from "@/src/functions/scoreboard/resolve";
+import { resolveScoreboard, SCOREBOARD_TOKEN } from "@/src/functions/scoreboard/resolve.function";
 
 /**
  * PUBLIC BY DESIGN — the live score page's read (`/live#token=…`, L-C1; ACA-2952 u5). The page reads

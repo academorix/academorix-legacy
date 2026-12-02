@@ -17,7 +17,7 @@ import { Alert, Text, View } from "react-native";
 import { useToast } from "@/src/functions/toast.function";
 import { useNow } from "@/src/components/coach/use-now";
 import { MatchShare } from "@/src/components/competition/match-share";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormField } from "@/src/components/ui/form-field";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
 import { VideoReviewEntry } from "@/src/components/video/review-entry";
@@ -233,7 +233,8 @@ function CancelFixture({ f }: { f: FixtureDetail }) {
     );
   return (
     <View className="gap-2">
-      <Button
+      <BusyButton
+        busy={cancel.isPending}
         variant="danger-soft"
         testID="fixture.cancel"
         className="min-h-11"
@@ -241,9 +242,8 @@ function CancelFixture({ f }: { f: FixtureDetail }) {
         isDisabled={cancel.isPending || !online}
         accessibilityLabel={t("mobile.competition.fixture.cancel")}
       >
-        {cancel.isPending ? <ButtonSpinner /> : null}
         <Button.Label>{t("mobile.competition.fixture.cancel")}</Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? (
         <Text
           testID="fixture.cancel.offline"
@@ -578,18 +578,18 @@ function ResultEntry({ f }: { f: FixtureDetail }) {
           ) : null}
         </>
       )}
-      <Button
+      <BusyButton
+        busy={enter.isPending}
         testID="fixture.save-result"
         accessibilityLabel={t("mobile.competition.fixture.save")}
         onPress={save}
         isDisabled={enter.isPending || !online}
         className="min-h-11"
       >
-        {enter.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t("mobile.competition.fixture.save")}
         </Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? (
         <Text
           testID="fixture.save-result.offline"

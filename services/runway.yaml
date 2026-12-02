@@ -74,16 +74,16 @@ environments:
     data: none
   production:
     trigger: workflow_dispatch env=prod on main only (also the rollback path with an input sha); after approve-production
-    target: Encore env production-gcp (the variable PROD_ENCORE_ENV), deployed by Encore Cloud into the Google Cloud project academorix-prod; backend.yml refuses anything but production-gcp or prod-aws (ACA-2013, ACA-2101)
+    target: Encore env production-gcp (the variable PROD_ENCORE_ENV), deployed by Encore Cloud into the Google Cloud project academorix-prod; backend.yml refuses anything but production-gcp or production-aws (ACA-2013, ACA-2101)
     hosts: [api.academorix.com]
     approval: approve-production
     account: gcp-prod
     region: me-central1
     data: special
   production-aws:
-    trigger: the same production run when the variable PROD_ENCORE_ENV is prod-aws (backend.yml accepts production-gcp or prod-aws only); PLANNED, the UAE option of ACA-96, not where production runs today
-    target: Encore env prod-aws
-    hosts: ["prod-aws-academorix-xt52.encr.app"]
+    trigger: the same production run when the variable PROD_ENCORE_ENV is production-aws (backend.yml accepts production-gcp or production-aws only); PLANNED, the UAE option of ACA-96, not where production runs today
+    target: Encore env production-aws
+    hosts: ["production-aws-academorix-xt52.encr.app"]
     approval: approve-production
     account: ks
     region: me-central-1

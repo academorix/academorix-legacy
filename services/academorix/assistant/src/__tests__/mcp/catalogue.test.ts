@@ -1,4 +1,11 @@
-import { AI_CONNECTOR_SCOPES, AI_TOOL_PERMISSION, type AiPermissionId } from "@academorix/domain";
+import {
+  AI_CONNECTOR_AREA_SCOPES,
+  AI_CONNECTOR_SCOPES,
+  AI_TOOL_PERMISSION,
+  connectorScopeDef,
+  type AiConnectorAreaScope,
+  type AiPermissionId,
+} from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { NO_PROFILE, type AgentProfile } from "../../modules/chat/functions/profile.function";
@@ -144,6 +151,78 @@ describe("the safety-line denylist (ADR 0054 decision 4)", () => {
   it("no connector scope is about paying, exporting or deleting", () => {
     for (const s of [...AI_CONNECTOR_SCOPES, ...Object.values(MCP_AGENT_TOOL_SCOPE)])
       expect(s).not.toMatch(/pay|export|delete/);
+  });
+});
+
+/*
+ * ACA-3133: a scope may only reach a tool whose AI permission it covers. `family_week` reads the
+ * family's sessions (`schedule.read`), so a grant holding `family.read` alone (billing.read +
+ * athletes.read) must never list or call it.
+ */
+describe("a connector scope reaches only the tools its AI permissions cover (ACA-3133)", () => {
+  const isAreaScope = (s: string): s is AiConnectorAreaScope =>
+    (AI_CONNECTOR_AREA_SCOPES as readonly string[]).includes(s);
+
+  it("every scoped chat tool's AI permission is one its connector scope covers", () => {
+    for (const [name, scope] of Object.entries(MCP_AGENT_TOOL_SCOPE)) {
+      expect(isAreaScope(scope), `${name} → ${scope}`).toBe(true);
+      if (!isAreaScope(scope)) continue;
+      const covers = connectorScopeDef(scope)?.aiPermissions ?? [];
+      expect(covers, `${name} → ${scope}`).toContain(AI_TOOL_PERMISSION[name]);
+    }
+  });
+
+  it("family_week needs schedule.read, never family.read", () => {
+    expect(AI_TOOL_PERMISSION.family_week).toBe("schedule.read");
+    expect(MCP_AGENT_TOOL_SCOPE.family_week).toBe("schedule.read");
+    expect(connectorScopeDef("family.read")?.aiPermissions).not.toContain("schedule.read");
+  });
+
+  const familyWeek = tool({
+    name: "family_week",
+    scope: MCP_AGENT_TOOL_SCOPE.family_week ?? "",
+    permission: "schedule.read",
+    audiences: ["family"],
+  });
+
+  it("a family.read-only grant is refused family_week (scope_missing: no call, no data)", () => {
+    const only = facts({ scopes: ["family.read"] });
+    expect(toolRefusal(familyWeek, only)).toBe("scope_missing");
+    expect(visibleTools([familyWeek], only)).toEqual([]);
+    // The v1 scope that counts as family.read doesn't reach it either.
+    expect(toolRefusal(familyWeek, facts({ scopes: ["billing.read"] }))).toBe("scope_missing");
+  });
+
+  it("a grant holding schedule.read reaches family_week (AI permission allowing it)", () => {
+    const withSchedule = facts({ scopes: ["family.read", "schedule.read"] });
+    expect(toolRefusal(familyWeek, withSchedule)).toBeNull();
+    expect(
+      toolRefusal(familyWeek, {
+        ...withSchedule,
+        allowed: new Set<AiPermissionId>(["schedule.read"]),
+      }),
+    ).toBeNull();
+    expect(
+      toolRefusal(familyWeek, {
+        ...withSchedule,
+        allowed: new Set<AiPermissionId>(["billing.read"]),
+      }),
+    ).toBe("not_permitted");
+  });
+
+  it("my_goals is not an outside tool: no scope maps it, so no grant lists or calls it", () => {
+    // CTO ruling 2 Dec (ACA-3133): the tool stays in-app only for this release. It is on the
+    // never list and has no connector scope, so it is never adapted (agent-tools.ts needs both).
+    expect(AI_TOOL_PERMISSION.my_goals).toBe("athletes.drafts");
+    expect(Object.hasOwn(MCP_AGENT_TOOL_SCOPE, "my_goals")).toBe(false);
+    expect(MCP_NEVER_TOOLS).toContain("my_goals");
+    expect(agentToolEligible("my_goals")).toBe(false);
+    expect(Object.keys(MCP_AGENT_TOOL_SCOPE)).not.toContain("my_goals");
+  });
+
+  it("family.read still reaches the family tools it covers (children, billing_overview)", () => {
+    expect(MCP_AGENT_TOOL_SCOPE.children).toBe("family.read");
+    expect(MCP_AGENT_TOOL_SCOPE.billing_overview).toBe("family.read");
   });
 });
 

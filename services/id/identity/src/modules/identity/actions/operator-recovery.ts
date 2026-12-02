@@ -36,6 +36,7 @@ import {
   recordSecurityEvent,
   recordSecurityEventIn,
 } from "../../security/services/security-events-store.service";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Operator recovery (ACA-2707; rules in operator-recovery-rule.ts, migration 38):
@@ -171,6 +172,7 @@ const notAvailable = () => coded.notFound("identity_operator_recovery_not_availa
 export const myOperatorRecovery = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/me/operator-recovery",
@@ -182,9 +184,9 @@ export const myOperatorRecovery = api(
       if (!(await onRosterNow(a.userID)).operator) throw notAvailable();
       const uid = fromPublicId("user", a.userID);
       const row = await latestOf(uid);
-      const session = a.sessionID
+      const session = sessionIdOf(a)
         ? await db.queryRow<{ createdAt: Date }>`
-            SELECT "createdAt" FROM session WHERE id = ${a.sessionID} AND "userId" = ${uid}`
+            SELECT "createdAt" FROM session WHERE id = ${sessionIdOf(a)} AND "userId" = ${uid}`
         : null;
       const canEnrolNow =
         !!row &&
@@ -211,6 +213,7 @@ export const myOperatorRecovery = api(
 export const requestOperatorRecovery = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/operator-recovery",
@@ -282,6 +285,7 @@ export const requestOperatorRecovery = api(
 export const cancelMyOperatorRecovery = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/me/operator-recovery/cancel",

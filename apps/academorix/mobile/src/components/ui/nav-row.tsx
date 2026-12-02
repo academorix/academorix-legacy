@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { ExternalMark } from "@/src/components/ui/external-mark";
+import { FallbackText } from "@/src/components/ui/fallback-text";
 import { Icon } from "@/src/components/ui/icon";
 
 import { linkPressKind, linkSpokenLabel, type LinkLabelJoin } from "./link-card-model";
@@ -12,8 +13,12 @@ import { navRowState } from "./nav-row-model";
 
 export type NavRowProps = {
   title: string;
+  /** The catalogue key `title` came from: drawn marked when it shows the approved English (ACA-3020). */
+  titleKey?: string;
   /** A line under the title. Left out when empty. */
   description?: string | null;
+  /** The catalogue key `description` came from (marked like `titleKey`). */
+  descriptionKey?: string;
   /** Something that leads the row: a face, a ring, a custom icon. Wins over `icon`. */
   leading?: ReactNode;
   /** A muted 20 pt icon in the prefix slot. */
@@ -52,7 +57,9 @@ export type NavRowProps = {
  */
 export function NavRow({
   title,
+  titleKey,
   description,
+  descriptionKey,
   leading,
   icon,
   trailing,
@@ -98,10 +105,12 @@ export function NavRow({
       {face ? <ListGroup.ItemPrefix>{face}</ListGroup.ItemPrefix> : null}
       <ListGroup.ItemContent>
         <ListGroup.ItemTitle className={`font-body-semibold ${titleClassName}`.trim()}>
-          {title}
+          {titleKey ? <FallbackText k={titleKey} text={title} /> : title}
         </ListGroup.ItemTitle>
         {description ? (
-          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
+          <ListGroup.ItemDescription className="font-body">
+            {descriptionKey ? <FallbackText k={descriptionKey} text={description} /> : description}
+          </ListGroup.ItemDescription>
         ) : null}
       </ListGroup.ItemContent>
       {s.end === "heroui" ? (

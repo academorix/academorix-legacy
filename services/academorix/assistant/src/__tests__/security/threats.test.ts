@@ -11,8 +11,10 @@ import { THREATS, type ThreatId } from "../../modules/ai_consent/functions/secur
  * checked against the code and the threat model document, so neither can drift on its own.
  */
 
-const assistant = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const root = resolve(assistant, "../../..");
+/** `services/academorix/assistant/src`: the threat register names its modules and tests from here. */
+const assistant = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+/** The repository root (src, assistant, academorix, services, root). */
+const root = resolve(assistant, "../../../..");
 const doc = readFileSync(
   resolve(root, "apps/academorix/docs/src/internal/security/threat-model-ai-surface.md"),
   "utf8",

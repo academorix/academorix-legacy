@@ -2,7 +2,8 @@ import type { EmergencyAlertView } from "@academorix/api";
 import { useAcknowledgeEmergency } from "@academorix/api/react";
 import type { AckStatus, EmergencyKind } from "@academorix/domain";
 import * as Haptics from "@/src/functions/haptics.function";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CircleCheck, LifeBuoy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
@@ -138,7 +139,8 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
             </Text>
           ) : null}
           <View className="flex-row gap-2">
-            <Button
+            <BusyButton
+              busy={ack.isPending}
               testID={`alerts.safe.${a.id}`}
               className="flex-1"
               variant={a.myAck?.status === "safe" ? "secondary" : "primary"}
@@ -146,19 +148,15 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
               onPress={() => answer("safe")}
               accessibilityLabel={t("mobile.safety.alerts.imSafe")}
             >
-              {ack.isPending ? (
-                <Spinner size="sm" />
-              ) : (
-                <Icon
-                  as={CircleCheck}
-                  size={16}
-                  color={a.myAck?.status === "safe" ? "foreground" : "accent-foreground"}
-                />
-              )}
+              <Icon
+                as={CircleCheck}
+                size={16}
+                color={a.myAck?.status === "safe" ? "foreground" : "accent-foreground"}
+              />
               <Button.Label className="font-body-semibold">
                 {t("mobile.safety.alerts.imSafe")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             <Button
               testID={`alerts.needHelp.${a.id}`}
               className="flex-1"

@@ -4,10 +4,13 @@
  * The About chapters' rail (ACA-2336): the chapters as numbered links, sticky beside them from
  * 1100 px (hidden below, where the hero's index does the job). The chapter nearest the middle of
  * the window is the current one: `aria-current`, a heavier weight and the leaning lime marker, so
- * colour is never the only signal. One IntersectionObserver over the chapters; no scroll handler,
- * no motion of its own.
+ * colour is never the only signal. It starts on chapter 01 and moves only with the reader's own
+ * scroll (`util/scroll-spy`, ACA-2816): read from a tall window it once lit the last chapter while
+ * the first was in view. One passive scroll listener; no motion of its own.
  */
 import { useEffect, useState } from "react";
+
+import { spyIndex, spyLine } from "../../util/scroll-spy";
 
 export function ChapterRail({
   label,
@@ -21,16 +24,29 @@ export function ChapterRail({
     const els = items
       .map((i) => document.getElementById(i.anchor))
       .filter((el): el is HTMLElement => Boolean(el));
-    if (!els.length || !("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setCurrent(e.target.id);
-      },
-      // a line across the middle of the window: the chapter crossing it is the one being read
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    for (const el of els) io.observe(el);
-    return () => io.disconnect();
+    if (!els.length) return;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      // a line across the middle of the window: the last chapter that has reached it is the one read
+      const at = spyIndex(
+        els.map((el) => el.getBoundingClientRect().top),
+        spyLine(window.innerHeight, 0.5),
+        window.scrollY,
+      );
+      setCurrent(els[at]!.id);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [items]);
   return (
     <nav aria-label={label} className="co-ab-rail">

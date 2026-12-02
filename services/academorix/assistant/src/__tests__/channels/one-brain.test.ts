@@ -122,9 +122,17 @@ async function direct(who: AuthData, f: ChatInFrame) {
   return out;
 }
 
-/** Frames without the per-question ids (turn, draft, call). */
+/**
+ * Frames without the per-question ids (turn, draft, call) and without wall-clock values: a step's
+ * duration (`ms`) and an approval's expiry (`expiresAt`) differ between two runs of the same turn,
+ * so they compare by presence and type only (ACA-3128). Every other field compares by value.
+ */
 const shape = (frames: ChatOutFrame[]) =>
-  frames.map(({ turnId: _t, draftId: _d, id: _i, ...rest }) => rest);
+  frames.map(({ turnId: _t, draftId: _d, id: _i, ms, expiresAt, ...rest }) => ({
+    ...rest,
+    ...(ms === undefined ? {} : { ms: typeof ms }),
+    ...(expiresAt === undefined ? {} : { expiresAt: typeof expiresAt }),
+  }));
 const offered = () => (llm.stepCalls()[0]?.tools ?? []).map((t) => t.name).sort();
 
 beforeAll(async () => {

@@ -1,7 +1,10 @@
 # 0080 — The Vision data platform: a Parquet tracking store read by DuckDB, aggregate and edges tables and pgvector text search in the video-analysis Postgres; no Kafka, Milvus or Neo4j
 
-- Status: Proposed (for the CTO's acceptance; drafted for ACA-2834, Vision plan phase P3)
-- Date: 2026-11-29
+- Status: Accepted (1 Dec 2026, by the CTO in the Wave 0 close pass of ACA-2834, as built on development:
+  7903fd7bc3, 8fa246f7d8, 66acf7a2e6, fixtures 9d41be206e). Amended the same day for the AWS target
+  ([ADR 0088](0088-move-from-gcp-to-aws-ks-me-central-1.md)): see "Amendment (1 Dec 2026): the AWS target" below.
+  Drafted for ACA-2834, Vision plan phase P3.
+- Date: 2026-11-29 (accepted 2026-12-01)
 - Deciders: Idris (CTO), the owner; drafted by Claude
 - Builds on: [ADR 0041](0041-video-analysis-pipeline.md) (the pipeline), [ADR 0042](0042-object-detector-licence.md)
   (the detector licence), [ADR 0073](0073-video-analysis-cpu-doha.md) (Doha CPU job, EU GPU job, the
@@ -143,6 +146,35 @@ Run job's identity (ADR 0073), an operator with database access.
     the athlete's aggregate rows go, the team and season rows of the affected matches are rebuilt, the
     search entries are rebuilt without the athlete, and the rewrites start (or the files are deleted,
     decision 3). An approval's exclusions take the same path.
+
+## Amendment (1 Dec 2026): the AWS target
+
+[ADR 0088](0088-move-from-gcp-to-aws-ks-me-central-1.md) makes AWS in the UAE (KS account, me-central-1) the
+target and keeps Google Cloud in Doha ready, with one residency profile per environment choosing between them.
+The decisions above stand; only the place they run follows the profile:
+
+- **"The Doha CPU job"** in decisions 1 to 3 and 9 means the environment's CPU job runner: the Cloud Run job in
+  Doha (me-central1) on the GCP profile, the ECS task on Fargate in me-central-1 on the AWS profile (ADR 0088,
+  precondition P4). The `tracking` job still runs only on that CPU runner, in the storage region, never on a GPU.
+- **The `video_tracking` file slot** lives in the private video store of the environment's region: GCS in Doha
+  on the GCP profile, S3 in me-central-1 on the AWS profile (ADR 0088, P4). Retention, sealing, strict removal
+  and the 15-minute worker link are unchanged.
+- **The EU GPU job** of decision 1 follows ADR 0088 section 6: Modal for agents and development (synthetic or
+  openly licensed adult video only), AWS in the KS account for production once the GPU quota is granted; until
+  then the production runner stays `fake`, so no tracking file is written in production.
+- **Production stays off.** `video.analysis.dataPlatform` remains off in production (decision 9) whichever
+  cloud serves it.
+
+### Before migration 14 deploys to production (environment gates, not decisions)
+
+1. **pgvector on the production database.** `14_data_platform.up.sql` runs `CREATE EXTENSION IF NOT EXISTS
+   vector`. pgvector was confirmed on staging (GCP, 0.8.7, 30 Nov). It must be confirmed on the AWS production
+   database (the RDS instance of ADR 0088) before the migration deploys there. A missing extension fails the
+   migration, so the deploy stops safely and no data is touched.
+2. **Vision images for the AWS target.** The vision CPU image (the `tracking` and analysis job) and the GPU
+   image are rebuilt for the AWS runners (ECS on Fargate, and the production GPU of ADR 0088 section 6) before
+   the AWS profile runs any remote vision job. Until then the runner stays `fake` and the data platform reads
+   only the shared sample results (decision 2).
 
 ## Consequences
 

@@ -168,6 +168,13 @@ export const commands = [
     load: () => import("./check/root-scripts.command.mjs"),
   },
   {
+    group: "check",
+    name: "package-exports",
+    summary:
+      "fail when a package.json exports target is missing (source file) or built by no tsdown entry (dist target), ACA-2958",
+    load: () => import("./check/package-exports.command.mjs"),
+  },
+  {
     group: "meta",
     name: "list",
     summary: "print every registered command as JSON",

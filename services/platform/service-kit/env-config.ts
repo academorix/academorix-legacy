@@ -272,6 +272,13 @@ export interface EnvConfig {
    */
   readonly kybPartySources: boolean;
   /**
+   * Oversight's approvals engine (ACA-1539, OV-P6, HIGH, flag key `oversightApprovals`): the five approval
+   * routes of `services/oversight` and the governing of an authority's writes. false = off: every route
+   * answers `not_found` and nothing is held for approval (a governed write applies at once, as before).
+   * On locally, in tests and in staging; always off in production until the owner turns it on.
+   */
+  readonly oversightApprovals: boolean;
+  /**
    * Which service sends email (`channels.ts`), per environment: `resend` | `ses`. Not a secret and
    * not a code path: this one value is the switch. Default `resend` everywhere until the owner has
    * verified the sending domain in SES and moved the account out of the sandbox
@@ -804,6 +811,12 @@ const STRIPE_SANDBOX_ROUTING = { staging: false, production: false } as const;
  */
 const KYB_PARTY_SOURCES = { staging: false, production: false } as const;
 
+/**
+ * Oversight's approvals engine (ACA-1539, HIGH, flag key `oversightApprovals`): on in staging, OFF in
+ * production. The routes and the governing stay dark there until the owner says go.
+ */
+const OVERSIGHT_APPROVALS = { staging: true, production: false } as const;
+
 interface Origins {
   consoleUrl: string;
   authUrl: string;
@@ -1109,6 +1122,8 @@ export function configFor(
     stripeSandboxRouting:
       sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
     kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
+    oversightApprovals:
+      sandbox || OVERSIGHT_APPROVALS[name === "production" ? "production" : "staging"],
     email: {
       provider: sandbox ? "resend" : EMAIL_PROVIDER[emailKey],
       from: {

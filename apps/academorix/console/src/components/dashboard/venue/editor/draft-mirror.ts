@@ -1,3 +1,4 @@
+import { localKeyPerson, PRODUCT_LOCAL_STORES } from "@academorix/domain";
 import type { VenueModel } from "@academorix/venue";
 
 /*
@@ -7,7 +8,7 @@ import type { VenueModel } from "@academorix/venue";
  * blocked or missing store means the edits stay in memory only.
  */
 
-export const MIRROR_PREFIX = "academorix.venue-draft";
+export const MIRROR_PREFIX = PRODUCT_LOCAL_STORES.venue.localStoragePrefix;
 
 export interface Mirror {
   /** The server draft version the edits sit on. */
@@ -46,11 +47,8 @@ export const mirrorKeyOf = (
 };
 
 /** The person a mirror key names (`prefix.<academy>.<person>.<venue>`), or null for an older key with no person. */
-export const mirrorPersonOf = (key: string): string | null => {
-  if (!key.startsWith(`${MIRROR_PREFIX}.`)) return null;
-  const parts = key.slice(MIRROR_PREFIX.length + 1).split(".");
-  return parts.length === 3 && parts[1] ? parts[1] : null;
-};
+export const mirrorPersonOf = (key: string): string | null =>
+  localKeyPerson(PRODUCT_LOCAL_STORES.venue, key);
 
 export function browserStore(): MirrorStore | null {
   try {

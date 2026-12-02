@@ -136,7 +136,7 @@ test("the shell reaches the centre: the bell mounts it, ⌘K and a job refusal o
   assert.match(bell, /openJobs\(\)/);
   const commands = read("../../src/components/platform/command-center/use-commands.tsx");
   assert.match(commands, /JOBS_LINK/);
-  const notify = read("../../src/components/platform/notify.ts");
+  const notify = read("../../../../../packages/platform/web-ui/src/core/feedback/notify.ts");
   assert.match(notify, /runningJobOf\(e\)/);
 });
 

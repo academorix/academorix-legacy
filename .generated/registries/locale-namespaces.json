@@ -21,83 +21,150 @@
           "entries": 291
         }
       }
+    },
+    {
+      "unit": "packages/figentra/i18n",
+      "namespace": "venue",
+      "product": "platform",
+      "locales": {
+        "ar": {
+          "path": "packages/figentra/i18n/assets/lang/ar/venue.json",
+          "entries": 430
+        },
+        "bn": {
+          "path": "packages/figentra/i18n/assets/lang/bn/venue.json",
+          "entries": 365
+        },
+        "de": {
+          "path": "packages/figentra/i18n/assets/lang/de/venue.json",
+          "entries": 430
+        },
+        "en": {
+          "path": "packages/figentra/i18n/assets/lang/en/venue.json",
+          "entries": 430
+        },
+        "es": {
+          "path": "packages/figentra/i18n/assets/lang/es/venue.json",
+          "entries": 430
+        },
+        "fa": {
+          "path": "packages/figentra/i18n/assets/lang/fa/venue.json",
+          "entries": 430
+        },
+        "fil": {
+          "path": "packages/figentra/i18n/assets/lang/fil/venue.json",
+          "entries": 430
+        },
+        "fr": {
+          "path": "packages/figentra/i18n/assets/lang/fr/venue.json",
+          "entries": 430
+        },
+        "hi": {
+          "path": "packages/figentra/i18n/assets/lang/hi/venue.json",
+          "entries": 430
+        },
+        "ml": {
+          "path": "packages/figentra/i18n/assets/lang/ml/venue.json",
+          "entries": 1
+        },
+        "pt-BR": {
+          "path": "packages/figentra/i18n/assets/lang/pt-BR/venue.json",
+          "entries": 430
+        },
+        "ru": {
+          "path": "packages/figentra/i18n/assets/lang/ru/venue.json",
+          "entries": 430
+        },
+        "tr": {
+          "path": "packages/figentra/i18n/assets/lang/tr/venue.json",
+          "entries": 430
+        },
+        "ur": {
+          "path": "packages/figentra/i18n/assets/lang/ur/venue.json",
+          "entries": 430
+        },
+        "zh-Hans": {
+          "path": "packages/figentra/i18n/assets/lang/zh-Hans/venue.json",
+          "entries": 1
+        }
+      }
     }
   ],
   "flat": [
     {
       "path": "packages/figentra/i18n/assets/lang/ar.json",
       "locale": "ar",
-      "entries": 39331
+      "entries": 38901
     },
     {
       "path": "packages/figentra/i18n/assets/lang/bn.json",
       "locale": "bn",
-      "entries": 25901
+      "entries": 25536
     },
     {
       "path": "packages/figentra/i18n/assets/lang/de.json",
       "locale": "de",
-      "entries": 35605
+      "entries": 35175
     },
     {
       "path": "packages/figentra/i18n/assets/lang/en.json",
       "locale": "en",
-      "entries": 39336
+      "entries": 38906
     },
     {
       "path": "packages/figentra/i18n/assets/lang/es.json",
       "locale": "es",
-      "entries": 38893
+      "entries": 38463
     },
     {
       "path": "packages/figentra/i18n/assets/lang/fa.json",
       "locale": "fa",
-      "entries": 35605
+      "entries": 35175
     },
     {
       "path": "packages/figentra/i18n/assets/lang/fil.json",
       "locale": "fil",
-      "entries": 35605
+      "entries": 35175
     },
     {
       "path": "packages/figentra/i18n/assets/lang/fr.json",
       "locale": "fr",
-      "entries": 38876
+      "entries": 38446
     },
     {
       "path": "packages/figentra/i18n/assets/lang/hi.json",
       "locale": "hi",
-      "entries": 38694
+      "entries": 38264
     },
     {
       "path": "packages/figentra/i18n/assets/lang/ml.json",
       "locale": "ml",
-      "entries": 7561
+      "entries": 7560
     },
     {
       "path": "packages/figentra/i18n/assets/lang/pt-BR.json",
       "locale": "pt-BR",
-      "entries": 38893
+      "entries": 38463
     },
     {
       "path": "packages/figentra/i18n/assets/lang/ru.json",
       "locale": "ru",
-      "entries": 39001
+      "entries": 38571
     },
     {
       "path": "packages/figentra/i18n/assets/lang/tr.json",
       "locale": "tr",
-      "entries": 35605
+      "entries": 35175
     },
     {
       "path": "packages/figentra/i18n/assets/lang/ur.json",
       "locale": "ur",
-      "entries": 38694
+      "entries": 38264
     },
     {
       "path": "packages/figentra/i18n/assets/lang/zh-Hans.json",
       "locale": "zh-Hans",
-      "entries": 7548
+      "entries": 7547
     }
   ]
 }

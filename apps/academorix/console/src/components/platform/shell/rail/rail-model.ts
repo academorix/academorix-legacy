@@ -1,4 +1,5 @@
 import { PINNED_PAGES_MAX } from "@academorix/domain";
+import type { CountLook, CountWord, RailCount } from "@academorix/web-ui/rail/rail-count";
 
 import {
   NAV_ITEMS,
@@ -20,16 +21,12 @@ import {
  * section (or label) with no page left is hidden.
  */
 
-/** What a count means; the words go into the accessible name ("Enrolment, 7 waiting"). */
-export type CountWord = "waiting" | "overdue" | "unread";
-/** The two looks of R1-22: `for-you` is filled, `overdue` is an outline. */
-export type CountLook = "for-you" | "overdue";
-
-export interface RailCount {
-  value: number;
-  word: CountWord;
-  look: CountLook;
-}
+export {
+  countText,
+  type CountLook,
+  type CountWord,
+  type RailCount,
+} from "@academorix/web-ui/rail/rail-count";
 
 /** The data the console already loads, keyed by the rail page it counts for. */
 export type RailCountValues = Readonly<
@@ -50,9 +47,6 @@ export function pageCount(pageId: string, values: RailCountValues): RailCount | 
   const value = src ? values[src.key] : undefined;
   return src && value && value > 0 ? { value, word: src.word, look: src.look } : null;
 }
-
-/** The text of a count chip: 99+ past two digits. */
-export const countText = (value: number) => (value > 99 ? "99+" : String(value));
 
 export interface RailPage {
   /** The hub item's id. */

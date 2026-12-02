@@ -1,3 +1,4 @@
+import { VenueStrings } from "../venue-strings";
 import type { VenueScheduleSpace } from "@academorix/api";
 import type { Id } from "@academorix/domain";
 import {
@@ -73,7 +74,7 @@ type Conflict = { serverDraftVersion: number } | null;
 type ConflictChoice = "keep-mine" | "use-server";
 type WithConflict = { conflict?: Conflict; resolveConflict?(choice: ConflictChoice): void };
 
-export function VenueEditorView() {
+function VenueEditorBody() {
   const t = useT();
   const params = useParams();
   const venueId = (params.venueId ?? "") as Id<"resource">;
@@ -834,5 +835,14 @@ function EditorShell({
         )}
       </div>
     </UnderlayKeepContext.Provider>
+  );
+}
+
+/** The view, with the Venue strings (`console.venue*`, a catalogue part) loaded for its language first. */
+export function VenueEditorView() {
+  return (
+    <VenueStrings>
+      <VenueEditorBody />
+    </VenueStrings>
   );
 }

@@ -1,4 +1,5 @@
 import type { ScopeNode } from "@academorix/domain";
+import type { ConfirmSpec } from "@academorix/web-ui/overlays";
 import type { ReactNode } from "react";
 
 import type { ActionCost, ActionState } from "@/components/platform/actions/model.action";
@@ -142,20 +143,7 @@ export interface ResourceFilter<T> {
   onChange?: (value: string) => void;
 }
 
-export interface ConfirmSpec {
-  title: string;
-  body: ReactNode;
-  confirmLabel: string;
-  tone?: "danger" | "default";
-  /** Not yet: Confirm is disabled and shows `waitingLabel` (with a spinner) instead of its label. */
-  waiting?: boolean;
-  waitingLabel?: string;
-  /**
-   * Not until the person has done what the body asks (every required box ticked, ACA-2251):
-   * Confirm is disabled with its own label, no spinner. The body says what is missing.
-   */
-  confirmDisabled?: boolean;
-}
+export type { ConfirmSpec };
 
 /**
  * What the action system (R1-11) adds to a row or bulk action: what it costs, why it cannot run

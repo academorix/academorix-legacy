@@ -4,7 +4,7 @@ import { HELP_CODE_THEME } from "./src/functions/code-theme.ts";
 import { helpFrontmatterSchema } from "./src/functions/frontmatter.ts";
 
 // Frontmatter v2 (ACA-2683): every article's fields are checked as it is loaded, so `next build`
-// fails on a page that misses one (src/functions/frontmatter.ts, src/internal/standards/docs-frontmatter.md).
+// fails on a page that misses one (src/functions/frontmatter.ts, the docs frontmatter standard).
 // `includeProcessedMarkdown` keeps each page's Markdown for "View as Markdown" (`<page>.md`,
 // src/app/md/[lang]/[...slug]/route.ts).
 export const docs = defineDocs({

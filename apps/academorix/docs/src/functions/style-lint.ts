@@ -5,7 +5,7 @@ import { bodyShots, checkFrontmatter, parseFrontmatter } from "./frontmatter.ts"
 
 /**
  * docs:lint, the Help Centre style check (docs plan section 7, ACA-2685; for writers:
- * apps/academorix/docs/src/internal/standards/docs.md). It reads one article and reports what a script can see: sentence length,
+ * the docs style guide). It reads one article and reports what a script can see: sentence length,
  * banned and internal words, academy and cast names, sport words, the terminology line, bold text
  * that is not an interface label in that language's catalogue, shot ids missing from the screenshot
  * catalogue, and every frontmatter v2 problem. The Docs checker reads the rest.
@@ -255,12 +255,7 @@ export function lintArticle(article: ArticleRef, ctx: StyleContext): StyleFindin
   };
 
   const data = parseFrontmatter(source);
-  if (data === null)
-    add(
-      "frontmatter",
-      1,
-      "no frontmatter (apps/academorix/docs/src/internal/standards/docs-frontmatter.md)",
-    );
+  if (data === null) add("frontmatter", 1, "no frontmatter (the docs frontmatter standard)");
   else {
     const checked = checkFrontmatter(data, { path: article.path, source });
     for (const issue of checked.issues ?? []) add("frontmatter", 1, issue.message);

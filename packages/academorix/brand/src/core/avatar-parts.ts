@@ -1,6 +1,6 @@
 /**
  * The parts of the Academorix character avatars (owner decision, 2026-11-11; rule in
- * `apps/academorix/docs/src/internal/standards/ui.md`, "Avatars"). One geometry, two looks: every part is a list of shapes
+ * the UI standard, "Avatars"). One geometry, two looks: every part is a list of shapes
  * painted with a *material* (`skin`, `hair`, `kit` …); the style decides whether a material is a
  * soft radial gradient (`soft3d`) or one flat colour (`flat`). Nothing here is drawn twice, so a
  * part can never exist in one style and not the other.

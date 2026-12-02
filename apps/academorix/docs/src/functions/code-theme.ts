@@ -1,6 +1,6 @@
 /**
  * The Help Centre's code colours as one Shiki theme written from tokens (Help Centre style v2, "Code
- * in articles" and "Code on developer pages"; apps/academorix/docs/src/internal/standards/ui.md "Code panel"). Every colour is a
+ * in articles" and "Code on developer pages"; the UI standard "Code panel"). Every colour is a
  * CSS variable the help stylesheet sets per place, so the same highlighted HTML reads as the light
  * well in an article and as the Night panel on a developer page, in both themes, with no colour
  * written here: the command or keyword (`--help-code-kw`, volt bold on the Night panel), strings

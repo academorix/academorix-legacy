@@ -54,7 +54,7 @@ test("a button that shows a shortcut hint is named by its label only, and announ
     "dashboard/crud/shortcut-button.tsx",
     "dashboard/crud/page-header.tsx",
     "dashboard/crud/filter-bar.tsx",
-    "dashboard/crud/confirm-dialog.tsx",
+    "../../../../../packages/platform/web-ui/src/core/overlays/confirm-dialog.tsx",
     "dashboard/drawer/resource-drawer.tsx",
     "dashboard/drawer/record-pager.tsx",
     "platform/inline-confirm.tsx",

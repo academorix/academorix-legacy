@@ -20,6 +20,15 @@
   behaviour takes a factory, not a constant.
 - Never import from `services/` or `apps/`.
 
+## The browser client (ACA-2653 R1)
+
+`@academorix/api/http/web` is the factory every Academorix web app uses (the console, the Venue app):
+`createWebHttpClient` (the cookie session, or an operator's support bearer while the tab holds one; `X-Tenant-Hint`;
+`X-Scope-Path`; the maintenance block; the session-lock step-up), `usesSameOriginApi` / `webApiBaseURL` (a custom
+domain or a workers.dev build calls `/api` on its own origin) and the support-session credential
+(`readSupportToken`, `beginSupportSession`, `endSupportSession` …; sessionStorage, this tab only). What only one app
+has (the desktop keychain bearer, Dev tools, the live streams) stays in that app and is passed in as a parameter.
+
 ## PII
 
 | Data | Where | Notes |

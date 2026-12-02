@@ -5,3 +5,4 @@
 export { ScopeSwitcher, type ScopeSwitcherProps } from "./scope-switcher";
 export { TenantSwitcher, type TenantSwitcherProps } from "./tenant-switcher";
 export { TenantMark } from "./parts";
+export { browserScopeStorage } from "./scope-storage";

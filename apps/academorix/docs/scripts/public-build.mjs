@@ -1,6 +1,6 @@
 // Academorix file contract:
-// Purpose: finds the internal documents (src/internal: runbooks, security, policies, DPIAs, specs, standards) in the Help Centre's build output.
-// Boundary: plain Node, no dependencies, reads files and writes nothing; shared by scripts/check-public-build.mjs (run after `next build`) and __tests__/public-build.test.mjs.
+// Purpose: finds the internal documents (src/internal: runbooks, security, policies, DPIAs, specs, standards) in the Help Centre's build output, and in the import graph of its public entries.
+// Boundary: plain Node, no dependencies, reads files and writes nothing; shared by scripts/check-public-build.mjs (run after `next build`), __tests__/public-build.test.mjs and __tests__/public-import-graph.test.mjs.
 // Runtime: node
 // Governing contract: .generated/structure/docs.json
 //
@@ -8,6 +8,8 @@
 //                 output (words only, lower case); a sentence that also appears in the public articles or the site's
 //                 code is shared on purpose and is not a fingerprint
 //   scanOutput    every text file of the build output, made comparable the same way, searched for each fingerprint
+//   importGraph   every source file reachable by import from the public entries (src/app, source.config.ts)
+//   graphLeaks    the reachable files that are, import or name an internal document: the guard that needs no build
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative, sep } from "node:path";
 
@@ -124,4 +126,165 @@ export function scanOutput(outDirs, prints) {
     }
   }
   return leaks;
+}
+
+// ── The import graph (the guard that runs without a build) ──────────────────────────────────────────────────────────
+//
+//   importGraph   every source file reachable by import from the app's public entries (src/app, source.config.ts)
+//   graphLeaks    the reachable files that are, import, or name an internal document or catalogue
+
+/** Entry points of the public build: every route file under src/app, and the Fumadocs config. */
+export const PUBLIC_ENTRIES = ["src/app", "source.config.ts"];
+
+/** Files that make an import resolve: scripts, data and documents (an imported .md or .mdx is reachable too). */
+const CODE_EXT = [".ts", ".tsx", ".mjs", ".js", ".jsx", ".mts", ".json"];
+const REACH_EXT = [...CODE_EXT, ".md", ".mdx"];
+/** Files whose own imports are followed. */
+const SCRIPT_EXT = new Set([".ts", ".tsx", ".mjs", ".js", ".jsx", ".mts"]);
+const IMPORT_SPECIFIER =
+  /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"'\n]+)["']/g;
+
+/** Text that names the internal collection or one of its catalogues, whatever file it sits in. */
+export const INTERNAL_MARKERS = [
+  /src\/internal/,
+  /\binternal\/(?:api|standards|runbooks|policies|adr|specs|security)\//,
+  /\bapi\/(?:actions|events|endpoints)\.json\b/,
+  /\bendpoints\.json\b/,
+];
+
+/** The file a specifier of `from` points at, inside the app (null for a package or a file that is not there). */
+export function resolveImport(appDir, from, specifier) {
+  let base;
+  if (specifier.startsWith(".")) base = join(from, "..", specifier);
+  else if (specifier.startsWith("@/")) base = join(appDir, specifier.slice(2));
+  else return null;
+  const bare = base.replace(/\.(?:m?js|jsx)$/, "");
+  const candidates = [
+    base,
+    ...CODE_EXT.map((e) => base + e),
+    ...CODE_EXT.map((e) => bare + e),
+    ...CODE_EXT.map((e) => join(base, `index${e}`)),
+  ];
+  for (const c of candidates) {
+    try {
+      if (statSync(c).isFile()) return c;
+    } catch {
+      // not this candidate
+    }
+  }
+  return null;
+}
+
+/**
+ * Every source file reachable by import from the public entries.
+ * @param {string} appDir - apps/academorix/docs (absolute).
+ * @param {string[]} [entries] - entry files or folders relative to appDir.
+ * @returns {string[]} absolute paths, sorted.
+ */
+export function importGraph(appDir, entries = PUBLIC_ENTRIES) {
+  const seen = new Set();
+  const queue = entries.flatMap((e) => {
+    const path = join(appDir, e);
+    try {
+      return statSync(path).isDirectory() ? walk(path) : [path];
+    } catch {
+      return [];
+    }
+  });
+  while (queue.length) {
+    const file = queue.pop();
+    if (seen.has(file) || !REACH_EXT.includes(extname(file).toLowerCase())) continue;
+    seen.add(file);
+    if (!SCRIPT_EXT.has(extname(file).toLowerCase())) continue;
+    const text = readFileSync(file, "utf8");
+    for (const m of text.matchAll(IMPORT_SPECIFIER)) {
+      const target = resolveImport(appDir, file, m[1]);
+      if (target && !seen.has(target)) queue.push(target);
+    }
+  }
+  return [...seen].sort();
+}
+
+/**
+ * The reachable files that leak: one inside src/internal, one importing a path inside it, or one whose text names the
+ * internal collection (a path, a catalogue such as endpoints.json), because a comment travels in the source maps.
+ * @returns {{ file: string, reason: string }[]} file relative to appDir, POSIX separators.
+ */
+export function graphLeaks(appDir, entries = PUBLIC_ENTRIES) {
+  const internal = join(appDir, INTERNAL_DIR) + sep;
+  const rel = (f) => relative(appDir, f).split(sep).join("/");
+  const leaks = [];
+  for (const file of importGraph(appDir, entries)) {
+    if (file.startsWith(internal)) {
+      leaks.push({
+        file: rel(file),
+        reason: "an internal file is reachable from the public entries",
+      });
+      continue;
+    }
+    const text = readFileSync(file, "utf8");
+    const marker = INTERNAL_MARKERS.find((re) => re.test(text));
+    if (marker)
+      leaks.push({ file: rel(file), reason: `names the internal collection (${marker})` });
+  }
+  return leaks;
+}
+
+/** The workspace packages whose sources the docs build bundles into its server chunks (and so into their source maps). */
+export const BUNDLED_PACKAGES = ["@academorix/brand"];
+
+/**
+ * The bundled workspace packages whose sources name the internal collection: a comment in a shared package travels in
+ * the docs build's source maps just like one in the app.
+ * @param {string} appDir - apps/academorix/docs (absolute).
+ * @param {string} repoDir - the repository root (absolute).
+ * @param {string[]} [names] - package names to scan; each must be a `workspace:` dependency of the app.
+ * @returns {{ file: string, reason: string }[]} file relative to repoDir, POSIX separators.
+ */
+export function packageLeaks(appDir, repoDir, names = BUNDLED_PACKAGES) {
+  const pkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const wanted = names.filter((name) => String(deps[name] ?? "").startsWith("workspace:"));
+  const roots = [];
+  for (const group of ["packages"]) {
+    for (const path of walkPackageJson(join(repoDir, group))) {
+      const name = JSON.parse(readFileSync(path, "utf8")).name;
+      if (wanted.includes(name)) roots.push(join(path, "..", "src"));
+    }
+  }
+  const rel = (f) => relative(repoDir, f).split(sep).join("/");
+  const leaks = [];
+  for (const root of roots) {
+    for (const file of walk(root)) {
+      if (!/\.(?:m?[jt]sx?|json|css|md)$/.test(file) || /__tests__|\.test\./.test(file)) continue;
+      const text = readFileSync(file, "utf8");
+      const marker = INTERNAL_MARKERS.find((re) => re.test(text));
+      if (marker)
+        leaks.push({ file: rel(file), reason: `names the internal collection (${marker})` });
+    }
+  }
+  return leaks;
+}
+
+/** Every package.json of a workspace folder, two levels deep at most (packages/<group>/<name>/package.json). */
+function walkPackageJson(dir) {
+  const out = [];
+  let names = [];
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return out;
+  }
+  for (const name of names) {
+    if (SKIP_DIRS.has(name)) continue;
+    const path = join(dir, name);
+    if (!statSync(path).isDirectory()) continue;
+    try {
+      statSync(join(path, "package.json"));
+      out.push(join(path, "package.json"));
+    } catch {
+      out.push(...walkPackageJson(path));
+    }
+  }
+  return out;
 }

@@ -263,7 +263,8 @@ page: 15 languages, right to left where needed, "Try again" and a link to `statu
 `*.academorix.site`, `*-sites-staging.academorix.com`), which keep their own outage page. On Ops,
 `/maintenance`, `/sign-in`, `/api/*` and the built files keep working so an operator can turn it off.
 
-**Who turns it on, and how.** The on-call operator (roster `support`), in **Ops > Platform >
+**Who turns it on and off, and how.** The table is in `incident-annex-academorix.md` section 4. In
+short: the lead decides; the on-call operator (roster `support`) switches it in **Ops > Platform >
 Maintenance** (`ops.academorix.com/maintenance`): an end time at most 8 hours away, a reason (10 to 500
 characters), "Confirm it's you". It ends by itself at the end time; "Turn off maintenance" ends it
 sooner. It is in the operator trail (Ops > Change history, `maintenance.*`).
@@ -333,9 +334,10 @@ and the production id in place of `ACA-2928-PLACEHOLDER-production-maintenance-k
 deploy with a placeholder id fails, so this comes first.
 
 **Deploy.** The edge and operator Workers deploy through CI (`frontends.yml`) after the change lands,
-staging first; production through the GitHub Environment approval. Until the edge owns the production
-console routes (ACA-2088 step 4; `workers/platform/edge/src/functions/owned.function.ts` `production` is empty), the switch has no
-effect in production: the console's own route still serves those hosts.
+staging first; production through the GitHub Environment approval. In production the edge owns
+`console.`, `auth.` and `go.` today (`workers/platform/edge/src/functions/owned.function.ts`), so the switch
+covers those hosts; `ops.`, the academy hosts and custom hostnames still reach their own routes until
+their moves (`edge.md`, "Maintenance move") and do not switch yet.
 
 **Emergency without Ops.** With the namespace id and a Cloudflare login, a person can write the switch
 by hand (it is plain JSON):

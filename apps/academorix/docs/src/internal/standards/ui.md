@@ -2663,11 +2663,6 @@ ring, both on the outer frame, shown while anything inside has focus (`:focus-wi
 group state). The parts inside draw no edge and no ring of their own: the input is borderless and ringless
 inside the frame, and an icon, a prefix, a hint or a button sits in the frame without a frame of its own.
 
-A segmented switch follows the same rule: the group draws the edge. The selected and resting segments split
-(CTO ruling, 1 Dec 2026): the SELECTED segment shows by the accent-soft fill, the strong weight and the 1 px
-`--segment-lit-edge` ring (the 27 Nov rule, "Selected / current" in the states table); a RESTING segment draws no
-edge of its own.
-
 A segmented control is not a compound field: it draws no edge on the track or the thumb, and the chosen item
 shows by the raised thumb and the ink label ([5g.17](#5g17-segmented-control-owner-2-dec-2026)).
 
@@ -5147,6 +5142,8 @@ L14 note that a segmented group draws one edge; "no counts" in Tabs or segments;
 look for segments and the theme switcher (5g.4, ACA-2350); the phone's `ViewSegment` and `ChoiceChip` rows of
 two to four options; "tabs in a segment" in the Control radius role.
 
+Replaces the accent-soft + segment-lit-edge selected state (L14).
+
 ## 5h. Oversight (`apps/oversight/oversight`)
 
 The authorities' command centre is a sibling of the console and the ops console: the same stack,
@@ -5351,7 +5348,6 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | --- | --- |
 | 1 Dec 2026 | CTO ruling (ACA-2942): the Help Centre has both, per ADR 0083: help.academorix.com shows the public widget (signed out, the bot check, public answers); the signed-in assistant lives in the Help Centre on the academy host and in the console (5e "The shared Assistant widget") |
 | 1 Dec 2026 | CTO ruling (ACA-2942): the assistant composer is a named exception to the visible label: a visible placeholder hint plus a programmatic accessible name (`aria-label` / `accessibilityLabel`), no separate visible label (5g.6 "Labels and hints") |
-| 1 Dec 2026 | CTO ruling (ACA-2942): L14 splits segments: the SELECTED segment takes accent-soft and the 1 px `--segment-lit-edge` ring (the 27 Nov rule); a RESTING segment drawing its own edge is still a BLOCK (5e "Compound parts draw one edge and one focus ring (L14)") |
 | 2 Dec 2026 | One segmented control, Stackra's (owner, 2 Dec 2026, "go" via the CTO; board row "Option B · neutral (Stackra)"): `SegmentedControl` on the web (`@academorix/ui`, HeroUI Pro, ACA-3098) and the phone (HeroUI Native, ACA-3099); a borderless tinted track, one raised thumb sliding 0.22 s, a count as a small badge with only an actionable count in brand green, no lime, no outline, a radio group that mirrors in Arabic (5g.17, rules index). It replaces C1's pill group, the `--segment-lit-edge` thumb ring, C3's bordered group, the L14 segment note, the field look for segments and the theme switcher, and the phone's `ViewSegment` |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
 | 29 Nov 2026 | Help Centre style v2 (owner approved): the help figure replaces the guide frame in articles; the code panel (Night on developer pages, a light well inline); the API method tag and endpoint bar; the numbered step ("STEP n" eyebrow); reading progress in "On this page" (2 "Help centre visuals", ACA-2680) |

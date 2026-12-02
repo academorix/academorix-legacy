@@ -125,7 +125,7 @@ import {
 } from "./rate-limits.service";
 import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflows.service";
 import { groupAnswer, planSendUnits, settleGroupFailure } from "../actions/push-batch";
-import { oneClickUrl } from "../../../../../service-kit/fragment-link";
+import { oneClickUrl } from "#lib/fragment-link";
 
 /*
  * The pipeline: intent → shouldDeliver(recipient's preferences) → one inbox row (deduped on

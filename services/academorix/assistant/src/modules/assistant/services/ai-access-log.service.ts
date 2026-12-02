@@ -1,7 +1,8 @@
 import { warn } from "encore.dev/log";
-import { safety } from "~encore/clients";
+import { identity, safety } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
+import { callerNameVia } from "#lib/caller-name";
 
 /*
  * The family access-log line (plan ai-full-scope §11): every tool and card that reads a child's
@@ -12,6 +13,18 @@ import type { AuthData } from "#lib/auth-data";
  * Best effort: a safety failure never fails the answer (it is logged without ids). Never called
  * for safeguarding or medical: the AI never reads them, and safety refuses those sources anyway.
  */
+
+/*
+ * This service's name helpers (#lib/caller-name.ts): AuthData carries ids only (ACA-2952 trace
+ * leak lane 1), so the caller's display name is fetched per request from identity's internal
+ * `callerNames`. Encore attributes a `~encore/clients` call to the service whose file makes it,
+ * so the call is made here, in the file that already names the caller's session to another
+ * service, and not in a new client file of the assistant (ADR 0084 section 7: the assistant's
+ * client imports only shrink).
+ */
+export const { callerName, operatorName, actorNames, namesOf } = callerNameVia((req) =>
+  identity.callerNames(req),
+);
 
 export type AiAccessSource =
   | "attendance"

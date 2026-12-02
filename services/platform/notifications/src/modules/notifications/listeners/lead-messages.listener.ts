@@ -19,7 +19,7 @@ import { smsProvider } from "../../providers/functions/registry.function";
 import { credentialsFor, loadSmsConfig } from "../services/sms-config.service";
 import { textSuppressed } from "../services/text-suppressions.service";
 import { callbackDataFor, sendWhatsApp } from "../../whatsapp/services/whatsapp-send.service";
-import { oneClickUrl } from "../../../../../service-kit/fragment-link";
+import { oneClickUrl } from "#lib/fragment-link";
 
 /*
  * `people.lead-message-requested` → the CRM "Message leads" email (`lead-message` template,

@@ -25,6 +25,7 @@ import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
 import {
   ADULT_DECIDES_CONSENT,
+  CONSENT_AGE_UNREADABLE,
   guardianDecidesConsent,
 } from "../../../../../../platform/service-kit/adult-consent";
 import { idempotencyStore } from "../../../infra/cache";
@@ -131,10 +132,7 @@ async function childrenOf(em: Em, userId: string): Promise<Athlete[]> {
 function refuseWithoutChild(linked: Record<ConsentAge, Athlete[]>): void {
   if (linked.child.length) return;
   if (linked.unknown.length)
-    throw coded.failedPrecondition(
-      "safety_consent_age_unreadable",
-      "We couldn't check who decides this consent just now. Try again in a moment.",
-    );
+    throw coded.failedPrecondition("safety_consent_age_unreadable", CONSENT_AGE_UNREADABLE);
   if (linked.adult.length)
     throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
 }

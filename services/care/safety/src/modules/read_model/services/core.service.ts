@@ -19,7 +19,8 @@ import { coded } from "#lib/errors";
 import { ownLoginOf } from "#lib/own-login";
 import {
   ADULT_DECIDES_CONSENT,
-  guardianDecidesConsent,
+  CONSENT_AGE_UNREADABLE,
+  consentDeciderAge,
 } from "../../../../../../platform/service-kit/adult-consent";
 import { consentDataMinimumGate } from "../../safety/services/consent-minimum-flag";
 import { athleteOwnLoginGate } from "../../safety/services/own-login-flag";
@@ -188,7 +189,7 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
  * child is indistinguishable from none). R6 (ACA-2584, CTO ruling FIG-88, 28 Nov; main hotfix 1
  * Dec): from 18 a guardian's NEW decision on any kind is refused (`safety_adult_decides_consent`;
  * "ai" keeps its older code), and so is one for an athlete with no readable birth date (fails
- * closed, `guardianDecidesConsent`); their answer from the athlete's childhood stands until the
+ * closed, `consentDeciderAge`; its own code, `safety_consent_age_unreadable`); their answer from the athlete's childhood stands until the
  * athlete answers. With
  * `identity.athleteOwnLogin` on (ACA-2775, the 18th-birthday handover) the stricter rule applies on
  * top: from 18 a guardian (a former guardian after the handover) neither reads nor decides
@@ -198,19 +199,24 @@ export const ADULT_DECIDES_AI =
   "From 18 an athlete decides Academorix AI for themself, in their own Consent Centre";
 
 /**
- * R6: the refusal of a guardian's (or a guardian's paper form's) new decision for an adult or an
- * athlete of unknown age. The neutral wording main's hotfix uses (no name, no reason); one copy, in
- * services/platform/service-kit/adult-consent.ts.
+ * R6: the refusal of a guardian's (or a guardian's paper form's) new decision for an adult: the
+ * English catalogue's words for `safety_adult_decides_consent` (development's wording, CTO 2 Dec);
+ * one copy, in services/platform/service-kit/adult-consent.ts. An athlete of unknown age gets
+ * `safety_consent_age_unreadable` (CONSENT_AGE_UNREADABLE) instead.
  */
 export { ADULT_DECIDES_CONSENT };
 
 /**
  * R6: refuse a new decision a guardian (or their paper form) would make for this athlete from 18,
- * or while their birth date is missing or unreadable (fails closed, `guardianDecidesConsent`, the
- * same rule main's hotfix uses).
+ * or while their birth date is missing or unreadable (fails closed, `consentDeciderAge`, the same
+ * rule main's hotfix uses). Each reason keeps its own code (CTO 2 Dec): an unknown age is
+ * `safety_consent_age_unreadable`, 18 or over `safety_adult_decides_consent`.
  */
 export function refuseGuardianDecisionForAdult(x: Pick<Athlete, "dateOfBirth">): void {
-  if (!guardianDecidesConsent(x.dateOfBirth))
+  const age = consentDeciderAge(x.dateOfBirth);
+  if (age === "unknown")
+    throw coded.failedPrecondition("safety_consent_age_unreadable", CONSENT_AGE_UNREADABLE);
+  if (age === "adult")
     throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
 }
 

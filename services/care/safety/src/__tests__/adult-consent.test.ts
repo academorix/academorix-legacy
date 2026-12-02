@@ -3,7 +3,10 @@ import { CONSENT_CENTER_KINDS, stableCodeIn } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
-import { ADULT_DECIDES_CONSENT } from "../../../../platform/service-kit/adult-consent";
+import {
+  ADULT_DECIDES_CONSENT,
+  CONSENT_AGE_UNREADABLE,
+} from "../../../../platform/service-kit/adult-consent";
 import { authAs, grant, idem } from "../../../../platform/service-kit/testing";
 import { ADULT_DECIDES_AI } from "../modules/read_model/services/core.service";
 import { ConsentRow } from "../database/entities/entities";
@@ -79,6 +82,8 @@ const outcome = async (p: Promise<unknown>) => {
 };
 const REFUSED = `failed_precondition:safety_adult_decides_consent:${ADULT_DECIDES_CONSENT}`;
 const REFUSED_AI = `failed_precondition:safety_adult_decides_ai:${ADULT_DECIDES_AI}`;
+/** An unknown age is its own reason (CTO 2 Dec), never the adult one. */
+const REFUSED_AGE_UNKNOWN = `failed_precondition:safety_consent_age_unreadable:${CONSENT_AGE_UNREADABLE}`;
 
 const rowsOf = async (athleteId: string) =>
   (
@@ -137,11 +142,11 @@ describe("consent from 18 (R6)", () => {
     expect(await outcome(x.decide(x.self, "photo", false))).toBe("ok");
   });
 
-  it("no birth date: the guardian is refused (fails closed) and still reads", async () => {
+  it("no birth date: the guardian is refused (fails closed, its own code) and still reads", async () => {
     const x = athlete();
     await x.sync("");
-    for (const kind of ["photo", "medical_sharing", "marketing", "video"])
-      expect(await outcome(x.decide(w.guardian, kind, true))).toBe(REFUSED);
+    for (const kind of ["photo", "medical_sharing", "marketing", "video", "ai"])
+      expect(await outcome(x.decide(w.guardian, kind, true))).toBe(REFUSED_AGE_UNKNOWN);
     expect(await rowsOf(x.id)).toEqual([]);
     expect(await outcome(safety.consentCenter({ athleteId: x.id }, { authData: w.guardian }))).toBe(
       "ok",

@@ -31,7 +31,7 @@ import type { AuthData } from "#lib/auth-data";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { readOnlyError, suspendedError } from "#lib/read-only";
-import { legacyOpen, movedHint } from "../../../../../service-kit/legacy-window";
+import { legacyOpen, movedHint } from "#lib/legacy-window";
 import { recordAudit } from "../functions/audit-publish.function";
 import { heartbeats, idempotencyStore } from "../../../infra/cache";
 import {

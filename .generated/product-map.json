@@ -79,7 +79,7 @@
    "files": 2554,
    "source": 1867,
    "tests": 569,
-   "lines": 450453,
+   "lines": 450472,
    "database": null,
    "tables": []
   },
@@ -610,7 +610,7 @@
    "files": 116,
    "source": 41,
    "tests": 29,
-   "lines": 11300,
+   "lines": 11306,
    "database": null,
    "tables": []
   },
@@ -871,9 +871,9 @@
    ],
    "shell": false,
    "files": 422,
-   "source": 222,
-   "tests": 146,
-   "lines": 92735,
+   "source": 221,
+   "tests": 147,
+   "lines": 92884,
    "database": null,
    "tables": [
     "ai_drafts",
@@ -1358,7 +1358,7 @@
    "files": 155,
    "source": 67,
    "tests": 66,
-   "lines": 30809,
+   "lines": 30944,
    "database": null,
    "tables": [
     "access_log",
@@ -2068,10 +2068,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 15,
+   "files": 16,
    "source": 8,
-   "tests": 4,
-   "lines": 1567,
+   "tests": 5,
+   "lines": 1679,
    "database": null,
    "tables": []
   },
@@ -2084,10 +2084,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 252,
-   "source": 136,
-   "tests": 95,
-   "lines": 38692,
+   "files": 255,
+   "source": 138,
+   "tests": 96,
+   "lines": 39055,
    "database": null,
    "tables": []
   },
@@ -2312,10 +2312,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 11,
+   "files": 12,
    "source": 7,
-   "tests": 1,
-   "lines": 1801,
+   "tests": 2,
+   "lines": 1942,
    "database": null,
    "tables": []
   },
@@ -2382,10 +2382,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 14,
+   "files": 15,
    "source": 8,
-   "tests": 3,
-   "lines": 1247,
+   "tests": 4,
+   "lines": 1395,
    "database": null,
    "tables": []
   },
@@ -2623,15 +2623,15 @@
   "products": {
    "academorix": {
     "files": 10536,
-    "source": 5112,
-    "tests": 1900,
-    "lines": 1382866
+    "source": 5111,
+    "tests": 1901,
+    "lines": 1383025
    },
    "care": {
     "files": 312,
     "source": 151,
     "tests": 95,
-    "lines": 52621
+    "lines": 52756
    },
    "community": {
     "files": 165,
@@ -2676,10 +2676,10 @@
     "lines": 2300
    },
    "platform": {
-    "files": 3965,
-    "source": 1952,
-    "tests": 1171,
-    "lines": 588663
+    "files": 3969,
+    "source": 1954,
+    "tests": 1173,
+    "lines": 589153
    },
    "shop": {
     "files": 42,
@@ -2694,16 +2694,16 @@
     "lines": 11365
    },
    "sites": {
-    "files": 741,
+    "files": 742,
     "source": 434,
-    "tests": 101,
-    "lines": 144658
+    "tests": 102,
+    "lines": 144799
    },
    "studio": {
-    "files": 194,
+    "files": 195,
     "source": 128,
-    "tests": 28,
-    "lines": 35192
+    "tests": 29,
+    "lines": 35340
    },
    "unplaced": {
     "files": 939,
@@ -2852,10 +2852,10 @@
     "lines": 83584
    },
    "os:unknown": {
-    "files": 16153,
-    "source": 8042,
-    "tests": 3101,
-    "lines": 2242866
+    "files": 16159,
+    "source": 8043,
+    "tests": 3106,
+    "lines": 2243939
    },
    "os:verification": {
     "files": 61,
@@ -2877,9 +2877,9 @@
    },
    "tamo": {
     "files": 641,
-    "source": 335,
-    "tests": 215,
-    "lines": 130596
+    "source": 334,
+    "tests": 216,
+    "lines": 130745
    }
   }
  },
@@ -2890,8 +2890,8 @@
     "sites": 3260
    },
    "platform": {
-    "links": 1320,
-    "sites": 1911
+    "links": 1318,
+    "sites": 1909
    },
    "unplaced": {
     "links": 140,
@@ -2952,8 +2952,8 @@
     "sites": 754
    },
    "platform": {
-    "links": 910,
-    "sites": 1321
+    "links": 904,
+    "sites": 1315
    },
    "unplaced": {
     "links": 99,
@@ -30934,32 +30934,6 @@
    ]
   },
   {
-   "path": "services/academorix/assistant/src/modules/ai_consent/functions/caller-name.ts",
-   "line": 12,
-   "lines": [
-    12
-   ],
-   "from": "services/academorix/assistant",
-   "to": "services/id/identity",
-   "via": "client",
-   "fromProduct": "academorix",
-   "toProduct": "id",
-   "fromLabels": [
-    "tamo",
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:identity",
-    "os:security-center"
-   ],
-   "names": [
-    "callerNames"
-   ],
-   "toPaths": [
-    "services/id/identity/src/modules/identity/actions/caller-names.ts"
-   ]
-  },
-  {
    "path": "services/academorix/assistant/src/modules/ai_consent/functions/channels/link.ts",
    "line": 204,
    "lines": [
@@ -31189,9 +31163,35 @@
   },
   {
    "path": "services/academorix/assistant/src/modules/assistant/services/ai-access-log.service.ts",
-   "line": 33,
+   "line": 26,
    "lines": [
-    33
+    26
+   ],
+   "from": "services/academorix/assistant",
+   "to": "services/id/identity",
+   "via": "client",
+   "fromProduct": "academorix",
+   "toProduct": "id",
+   "fromLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:identity",
+    "os:security-center"
+   ],
+   "names": [
+    "callerNames"
+   ],
+   "toPaths": [
+    "services/id/identity/src/modules/identity/actions/caller-names.ts"
+   ]
+  },
+  {
+   "path": "services/academorix/assistant/src/modules/assistant/services/ai-access-log.service.ts",
+   "line": 46,
+   "lines": [
+    46
    ],
    "from": "services/academorix/assistant",
    "to": "services/care/safety",
@@ -37010,10 +37010,10 @@
   },
   {
    "path": "services/care/safety/src/modules/read_model/services/core.service.ts",
-   "line": 226,
+   "line": 232,
    "lines": [
-    226,
-    317
+    232,
+    323
    ],
    "from": "services/care/safety",
    "to": "services/academorix/people",
@@ -37036,12 +37036,12 @@
   },
   {
    "path": "services/care/safety/src/modules/read_model/services/core.service.ts",
-   "line": 486,
+   "line": 492,
    "lines": [
-    486,
-    491,
-    511,
-    562
+    492,
+    497,
+    517,
+    568
    ],
    "from": "services/care/safety",
    "to": "services/academorix/scheduling",
@@ -37668,9 +37668,9 @@
   },
   {
    "path": "services/care/safety/src/modules/session_safety/actions/coach.action.ts",
-   "line": 709,
+   "line": 731,
    "lines": [
-    709
+    731
    ],
    "from": "services/care/safety",
    "to": "services/academorix/people",
@@ -58778,9 +58778,9 @@
   },
   {
    "path": "services/sites/site-sync/src/modules/site_sync/actions/stream.action.ts",
-   "line": 48,
+   "line": 58,
    "lines": [
-    48
+    58
    ],
    "from": "services/sites/site-sync",
    "to": "services/id/identity",
@@ -59204,9 +59204,9 @@
   },
   {
    "path": "services/studio/studio-sync/src/modules/studio_sync/actions/stream.action.ts",
-   "line": 60,
+   "line": 70,
    "lines": [
-    60
+    70
    ],
    "from": "services/studio/studio-sync",
    "to": "services/id/identity",
@@ -114821,7 +114821,7 @@
    "linksIn": 1801,
    "sitesIn": 2172,
    "shellIn": 0,
-   "kernelOut": 1320,
+   "kernelOut": 1318,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-money.seeder.ts:84",
@@ -115608,7 +115608,7 @@
    "linksIn": 149,
    "sitesIn": 233,
    "shellIn": 0,
-   "kernelOut": 152,
+   "kernelOut": 146,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-platform.seeder.ts:411",
@@ -115714,7 +115714,7 @@
    "linksIn": 47,
    "sitesIn": 90,
    "shellIn": 0,
-   "kernelOut": 228,
+   "kernelOut": 227,
    "worst": [
     {
      "from": "services/platform/support/src/modules/support/actions/ai-provider-switch.action.ts:12",

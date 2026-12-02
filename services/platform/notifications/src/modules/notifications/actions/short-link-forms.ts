@@ -7,7 +7,7 @@
  */
 import { SECURE_SHORT_CODE_LENGTH, SECURE_SHORT_FRAGMENT_KEY } from "@academorix/domain";
 
-import { legacyOpen } from "../../../../../service-kit/legacy-window";
+import { legacyOpen } from "#lib/legacy-window";
 
 /** The minimal response a resolution is written to (node's ServerResponse fits). */
 export interface ResolutionResponse {

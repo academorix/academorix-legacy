@@ -34567,7 +34567,7 @@
   "mobile.settings.ownConsents": "Mga consent ko",
   "mobile.settings.ownConsentsDescription": "Mga larawan, pagbabahagi ng medical, transportasyon, Academorix AI at iba pa: ikaw ang magpapasya",
   "mobile.settings.ownConsentsToAnswer": "Mula 18, ikaw na ang nagpapasya sa mga consent mo: may ilang naghihintay ng sagot mo",
-  "error.code.safety_adult_decides_consent": "Desisyon na ito ngayon ng atleta mismo.",
+  "error.code.safety_adult_decides_consent": "Mula 18, ang atleta na ang nagpapasya sa sarili niyang mga consent, sa sarili niyang Consent Centre. Nananatili ang mga naunang sagot hanggang sumagot siya.",
   "error.code.people_trial_video_adult_trialist_decides": "Mula 18, ang trialist na mismo ang nagpapasya sa sarili niyang pahintulot sa video ng trial. Hindi na ito masasagot ng kanyang guardian.",
   "error.code.people_trial_video_adult_signs_own_form": "Mula 18, tanging form na pinirmahan mismo ng trialist ang maaaring ilagay sa file.",
   "auth.signIn.desktopApp": "Kunin ang desktop app",

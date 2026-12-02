@@ -34567,7 +34567,7 @@
   "mobile.settings.ownConsents": "Onaylarım",
   "mobile.settings.ownConsentsDescription": "Fotoğraflar, sağlık bilgisi paylaşımı, ulaşım, Academorix AI ve dahası: karar sizin",
   "mobile.settings.ownConsentsToAnswer": "18 yaşından itibaren onaylarınıza siz karar verirsiniz: bazıları yanıtınızı bekliyor",
-  "error.code.safety_adult_decides_consent": "Bu artık sporcunun kendi kararı.",
+  "error.code.safety_adult_decides_consent": "18 yaşından itibaren sporcu, kendi onay merkezinde kendi onaylarına kendisi karar verir. O yanıtlayana kadar önceki yanıtlar geçerli kalır.",
   "error.code.people_trial_video_adult_trialist_decides": "18 yaşından itibaren deneme sporcusu, deneme videosu onayına kendisi karar verir. Velisi artık bu onayı yanıtlayamaz.",
   "error.code.people_trial_video_adult_signs_own_form": "18 yaşından itibaren yalnızca deneme sporcusunun kendisinin imzaladığı form dosyaya eklenebilir.",
   "auth.signIn.desktopApp": "Masaüstü uygulamasını edinin",

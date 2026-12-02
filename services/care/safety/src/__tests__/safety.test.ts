@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "v
 import { ai, config, safety } from "~encore/clients";
 
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
+import { CONSENT_AGE_UNREADABLE } from "#lib/adult-consent";
 import { authAs, grant, idem } from "#lib/testing";
 import { forgetConsentFeatures } from "../modules/safety/listeners/consent-features.listener";
 import {
@@ -1018,7 +1019,7 @@ describe("consent center + access log", () => {
       for (const kind of CONSENT_CENTER_KINDS)
         await expect(decide(kind, true), `${dateOfBirth} ${kind}`).rejects.toMatchObject({
           code: "failed_precondition",
-          message: ADULT_DECIDES_CONSENT,
+          message: CONSENT_AGE_UNREADABLE,
         });
       expect(await history()).toEqual([]);
     }

@@ -7101,7 +7101,7 @@
   "mobile.settings.ownConsents": "എന്റെ സമ്മതങ്ങൾ",
   "mobile.settings.ownConsentsDescription": "ഫോട്ടോകൾ, മെഡിക്കൽ വിവരം പങ്കിടൽ, യാത്ര, Academorix AI എന്നിവയും മറ്റും: തീരുമാനം നിങ്ങളുടേത്",
   "mobile.settings.ownConsentsToAnswer": "18 വയസ്സ് മുതൽ നിങ്ങളുടെ സമ്മതങ്ങൾ നിങ്ങൾ തീരുമാനിക്കുന്നു: ചിലത് നിങ്ങളുടെ മറുപടി കാത്തിരിക്കുന്നു",
-  "error.code.safety_adult_decides_consent": "ഇത് ഇപ്പോൾ കായികതാരത്തിന്റെ സ്വന്തം തീരുമാനമാണ്.",
+  "error.code.safety_adult_decides_consent": "18 വയസ്സ് മുതൽ അത്‌ലറ്റ് സ്വന്തം സമ്മത കേന്ദ്രത്തിൽ സ്വന്തം സമ്മതങ്ങൾ തീരുമാനിക്കുന്നു. അതുവരെ മുൻ മറുപടികൾ നിലനിൽക്കും.",
   "error.code.people_trial_video_adult_trialist_decides": "18 വയസ്സ് മുതൽ ട്രയൽ വീഡിയോയ്ക്കുള്ള സമ്മതം ട്രയലിൽ പങ്കെടുക്കുന്നയാൾ തന്നെ തീരുമാനിക്കുന്നു. രക്ഷിതാവിന് ഇനി അതിന് മറുപടി നൽകാനാവില്ല.",
   "error.code.people_trial_video_adult_signs_own_form": "18 വയസ്സ് മുതൽ, ട്രയലിൽ പങ്കെടുക്കുന്നയാൾ സ്വയം ഒപ്പിട്ട ഫോം മാത്രമേ ഫയലിൽ ചേർക്കാനാകൂ.",
   "factor.useAnotherWay": "മറ്റൊരു മാർഗം ഉപയോഗിക്കുക",

@@ -13,12 +13,25 @@ export const ADULT_CONSENT_AGE = 18;
 
 /**
  * The refusal a guardian (or staff recording a guardian's decision) sees for an athlete of 18 or
- * over, or of unknown age. Neutral: no name, no reason, no detail; the apps show the catalogue's
- * words for the stable code (`error.code.safety_adult_decides_consent` /
- * `error.code.people_adult_decides_consent`) and name the athlete only where the screen already
- * does, to their own guardian.
+ * over. The words are the English catalogue's for the stable code
+ * (`error.code.safety_adult_decides_consent` in packages/figentra/i18n/assets/lang/en.json, the
+ * source; CTO 2 Dec: development's wording), checked equal by __tests__/adult-consent.test.ts. No
+ * name and no detail of the athlete; the apps show the catalogue's words for the code.
  */
-export const ADULT_DECIDES_CONSENT = "This is now the athlete's own decision.";
+export const ADULT_DECIDES_CONSENT =
+  "From 18 an athlete decides their own consents, in their own Consent Centre. Their earlier answers stand until they do.";
+
+/**
+ * The refusal for an athlete whose birth date is missing or unreadable: who decides can't be told,
+ * so nobody's new decision is taken (fails closed). A reason of its own, never folded into the
+ * adult one. The English catalogue's words for `error.code.safety_consent_age_unreadable` (also
+ * checked equal by the test).
+ */
+export const CONSENT_AGE_UNREADABLE =
+  "We couldn't check who decides this consent just now. Try again in a moment.";
+
+/** Who decides a consent by the birth date: a guardian for a `child`; never for `adult` or `unknown`. */
+export type ConsentDeciderAge = "child" | "adult" | "unknown";
 
 /** The birth date as `YYYY-MM-DD`, from a stored text or date column; "" when there is none. */
 function isoDay(dateOfBirth: unknown): string {
@@ -35,8 +48,18 @@ function isoDay(dateOfBirth: unknown): string {
  * or unreadable birth date refuses the guardian (unknown age is never read as a child here).
  */
 export function guardianDecidesConsent(dateOfBirth: unknown, now: Date = new Date()): boolean {
+  return consentDeciderAge(dateOfBirth, now) === "child";
+}
+
+/**
+ * The same rule with its reason kept (CTO 2 Dec, R6): `child` by a readable birth date under 18,
+ * `adult` by a readable one of 18 or over, `unknown` for a missing or unreadable one. A refusal
+ * names `adult` and `unknown` with their own codes, so the two are never collapsed.
+ */
+export function consentDeciderAge(dateOfBirth: unknown, now: Date = new Date()): ConsentDeciderAge {
   const day = isoDay(dateOfBirth);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "unknown";
   const age = ageOn(day, now);
-  return Number.isFinite(age) && age < ADULT_CONSENT_AGE;
+  if (!Number.isFinite(age)) return "unknown";
+  return age < ADULT_CONSENT_AGE ? "child" : "adult";
 }

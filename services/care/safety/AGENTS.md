@@ -13,7 +13,10 @@
   at once when the last lead is removed (`onGrantChanged`). The cron runs hourly (ACA-3101 s6): 07:00
   UTC is the daily run for every academy; other hours rerun only academies whose run failed (retry
   mark `noLeadRetries`, 26 h), and each failure alerts Ops (`safeguarding_reminder.check_failed`,
-  counts only, at most hourly). A late-pickup or incident notice that falls back to the whole lead
+  counts only, at most hourly). When the run can't list academies at all (ACA-3115), Ops gets one
+  platform-level `safeguarding_reminder.run_failed` (no academy; run time + error class; at most
+  hourly; via support's internal `opsPlatformAlert`) and the run mark `noLeadRunRetry` makes the next
+  hour the whole daily run again. A late-pickup or incident notice that falls back to the whole lead
   rota alerts Ops too (`safeguarding_notice.sent_to_whole_rota`, the rota count only). Only a COUNT of open cases is read; owners
   and admins still cannot read a case. The operator console's "No safeguarding lead" attention item
   comes from `leadlessTenants` (ids only).

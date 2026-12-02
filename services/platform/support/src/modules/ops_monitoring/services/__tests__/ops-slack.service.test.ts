@@ -1,7 +1,12 @@
 import { AUDIT_ACTIONS } from "@academorix/audit";
 import { describe, expect, it } from "vitest";
 
-import { OPS_SLACK_ROUTES, opsSlackMessage } from "../ops-slack.service";
+import {
+  OPS_PLATFORM_ROUTES,
+  OPS_SLACK_ROUTES,
+  opsPlatformMessage,
+  opsSlackMessage,
+} from "../ops-slack.service";
 
 const base = {
   tenantId: "ten_01JQ",
@@ -213,5 +218,49 @@ describe("ops slack (row 20.41)", () => {
     const known = new Set(Object.keys(AUDIT_ACTIONS));
     const missing = Object.keys(OPS_SLACK_ROUTES).filter((a) => !known.has(a));
     expect(missing).toEqual([]);
+  });
+
+  it("ACA-3115: a no-lead run that could not list academies reaches the alerts channel, tied to no academy", () => {
+    const m = opsPlatformMessage(
+      {
+        action: "safeguarding_reminder.run_failed",
+        check: "safety-no-lead-reminder",
+        errorClass: "DriverException",
+        at: "2026-12-02T07:00:03.120Z",
+      },
+      "prod",
+    );
+    expect(m?.channel).toBe("#acx-alerts-prod");
+    expect(m?.text).toBe(
+      "[prod] safeguarding_reminder.run_failed · platform (no academy) · consistency_check safety-no-lead-reminder · errorClass: DriverException · 2026-12-02T07:00:03.120Z",
+    );
+    expect(m?.text).not.toContain("tenant");
+  });
+
+  it("ACA-3115: free text never posts in a platform alert", () => {
+    const m = opsPlatformMessage(
+      {
+        action: "safeguarding_reminder.run_failed",
+        check: "a child's name",
+        errorClass: "connect ECONNREFUSED 10.0.0.7",
+        at: "not a time",
+      },
+      "prod",
+    );
+    expect(m?.text).toContain("consistency_check unknown");
+    expect(m?.text).toContain("errorClass: Error");
+    expect(m?.text).not.toContain("child");
+    expect(m?.text).not.toContain("10.0.0.7");
+    expect(
+      opsPlatformMessage(
+        { action: "academy.created", check: "x", errorClass: "Error", at: "" },
+        "prod",
+      ),
+    ).toBeNull();
+  });
+
+  it("ACA-3115: platform alerts are catalogued too", () => {
+    const known = new Set(Object.keys(AUDIT_ACTIONS));
+    expect(Object.keys(OPS_PLATFORM_ROUTES).filter((a) => !known.has(a))).toEqual([]);
   });
 });

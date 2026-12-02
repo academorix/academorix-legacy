@@ -1498,6 +1498,18 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  // ACA-3115: the no-lead reminder run could not list academies at all (the safety database, for
+  // one, was down), so no academy was checked. Platform-level: tied to no academy, never sealed on
+  // a tenant chain; safety hands it to support's `opsPlatformAlert`, which posts it to Ops
+  // (#acx-alerts-prod). The run time and the error class only; at most once per hour; the next
+  // hourly run retries the whole run.
+  "safeguarding_reminder.run_failed": a(
+    "No-lead reminder could not list academies (retrying hourly)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
   // ACA-3101 s6: a late-pickup or incident notice could not be narrowed to the child's leads (iam
   // or tenancy did not answer), so it went to the whole safeguarding lead rota; the rota count
   // only. At most once per academy, notice type and hour. Routed to Ops (#acx-alerts-prod).

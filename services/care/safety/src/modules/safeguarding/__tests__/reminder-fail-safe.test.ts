@@ -10,10 +10,16 @@
  *   again · a mark store that is down never stops the alert · the cron's hour decides: 07:00 UTC
  *   is the daily run, every other hour reruns only marked academies.
  *
+ *   ACA-3115, the run can't list academies: listing throws → one platform-level alert
+ *   `safeguarding_reminder.run_failed` (the run time and the error class, no academy), no academy
+ *   reminded or alerted, and the run ends cleanly · listing succeeds → no platform alert · a repeated
+ *   failure in the same hour → still one alert · the next hour's run is the whole daily run, and it
+ *   clears the mark.
+ *
  * Purpose: pin the decision logic `remindNoLeadSafely` / `retryNoLeadChecks` apply.
  * Boundary: test-only; fakes for every effect, made-up errors, no I/O.
  * Runtime: vitest (plain).
- * Governing contract: Linear ACA-3101 (s6).
+ * Governing contract: Linear ACA-3101 (s6), ACA-3115.
  */
 import { describe, expect, it } from "vitest";
 
@@ -21,14 +27,18 @@ import {
   NO_LEAD_DAILY_HOUR_UTC,
   NO_LEAD_RETRY_TTL_HOURS,
   NoLeadCheckError,
+  errorClassOf,
   hourOf,
   nextRetryMark,
   noLeadRunKind,
   runNoLeadFailSafe,
+  runNoLeadHour,
   shouldAlertCheckFailed,
   type NoLeadCheckFailedAlert,
   type NoLeadFailSafeDeps,
   type NoLeadRetryMark,
+  type NoLeadRunDeps,
+  type NoLeadRunFailedAlert,
 } from "../functions/reminder-fail-safe.function";
 
 const AT = new Date("2026-12-02T07:00:00.000Z");
@@ -189,5 +199,123 @@ describe("the hourly cron", () => {
       since: AT.toISOString(),
       alertedHour: null,
     });
+  });
+});
+
+/** A made-up database error class, as MikroORM's driver would throw. */
+class DriverException extends Error {}
+
+/** Fakes for one hourly run: the listing, both kinds of marks, the reminder and the alert. */
+function runFakes(
+  list: NoLeadRunDeps["listTenants"],
+  opts: { runMark?: NoLeadRetryMark; marked?: string[] } = {},
+) {
+  let runMark = opts.runMark;
+  const platformAlerts: NoLeadRunFailedAlert[] = [];
+  const reminded: string[][] = [];
+  const logs: Record<string, string | number | null>[] = [];
+  const deps: NoLeadRunDeps = {
+    listTenants: list,
+    readRunMark: async () => runMark,
+    writeRunMark: async (m) => {
+      runMark = m;
+    },
+    clearRunMark: async () => {
+      runMark = undefined;
+    },
+    isMarked: async (t) => (opts.marked ?? []).includes(t),
+    // The per-academy path (where `check_failed` lives): reached only after a listing.
+    remind: async (tenants) => {
+      reminded.push([...tenants]);
+      return { academies: tenants.length, told: tenants.length * 2 };
+    },
+    alertRunFailed: async (a) => {
+      platformAlerts.push(a);
+      return true;
+    },
+    log: (_message, fields) => logs.push(fields),
+  };
+  return { deps, platformAlerts, reminded, logs, runMark: () => runMark };
+}
+
+const dbDown = async (): Promise<never> => {
+  throw new DriverException("connect ECONNREFUSED 10.0.0.7:5432 (safety)");
+};
+const TENANTS = async () => ["ten_a", "ten_b", "ten_c"];
+
+describe("ACA-3115: the run can't list academies", () => {
+  it("listing throws: one platform alert, no academy reminded or alerted, the run ends cleanly", async () => {
+    const f = runFakes(dbDown);
+    const r = await runNoLeadHour(AT, f.deps);
+    expect(r).toEqual({ listed: false, attempt: 1, alerted: true, errorClass: "DriverException" });
+    expect(f.platformAlerts).toEqual([
+      { at: AT.toISOString(), hour: "2026-12-02T07", errorClass: "DriverException" },
+    ]);
+    expect(f.reminded).toEqual([]);
+    expect(f.runMark()).toEqual({
+      attempt: 1,
+      since: AT.toISOString(),
+      alertedHour: "2026-12-02T07",
+    });
+  });
+
+  it("the alert and the log carry the error class only, never the message", async () => {
+    const f = runFakes(dbDown);
+    await runNoLeadHour(AT, f.deps);
+    const said = JSON.stringify([f.platformAlerts, f.logs]);
+    expect(said).not.toContain("ECONNREFUSED");
+    expect(said).not.toContain("10.0.0.7");
+    expect(said).not.toContain("ten_");
+  });
+
+  it("listing succeeds: no platform alert", async () => {
+    const f = runFakes(TENANTS);
+    const r = await runNoLeadHour(AT, f.deps);
+    expect(r).toEqual({ listed: true, kind: "daily", academies: 3, told: 6 });
+    expect(f.platformAlerts).toEqual([]);
+    expect(f.reminded).toEqual([["ten_a", "ten_b", "ten_c"]]);
+    expect(f.runMark()).toBeUndefined();
+  });
+
+  it("a repeated failure in the same hour: still one alert", async () => {
+    const f = runFakes(dbDown);
+    await runNoLeadHour(AT, f.deps);
+    const again = await runNoLeadHour(LATER_SAME_HOUR, f.deps);
+    expect(again).toMatchObject({ listed: false, attempt: 2, alerted: false });
+    expect(f.platformAlerts).toHaveLength(1);
+    const next = await runNoLeadHour(NEXT_HOUR, f.deps);
+    expect(next).toMatchObject({ listed: false, attempt: 3, alerted: true });
+    expect(f.platformAlerts.map((a) => a.hour)).toEqual(["2026-12-02T07", "2026-12-02T08"]);
+  });
+
+  it("the next hour retries on its own: the whole daily run, then the mark is cleared", async () => {
+    const f = runFakes(TENANTS, {
+      runMark: { attempt: 1, since: AT.toISOString(), alertedHour: "2026-12-02T07" },
+      marked: ["ten_b"],
+    });
+    const r = await runNoLeadHour(NEXT_HOUR, f.deps);
+    expect(r).toEqual({ listed: true, kind: "daily", academies: 3, told: 6 });
+    expect(f.reminded).toEqual([["ten_a", "ten_b", "ten_c"]]);
+    expect(f.platformAlerts).toEqual([]);
+    expect(f.runMark()).toBeUndefined();
+  });
+
+  it("an ordinary retry hour (no run mark) reminds only the marked academies", async () => {
+    const f = runFakes(TENANTS, { marked: ["ten_b"] });
+    const r = await runNoLeadHour(NEXT_HOUR, f.deps);
+    expect(r).toEqual({ listed: true, kind: "retries", academies: 1, told: 2 });
+    expect(f.reminded).toEqual([["ten_b"]]);
+  });
+
+  it("the manual run is a full run whatever the hour", async () => {
+    const f = runFakes(TENANTS);
+    const r = await runNoLeadHour(NEXT_HOUR, f.deps, { full: true });
+    expect(r).toMatchObject({ listed: true, kind: "daily", academies: 3 });
+  });
+
+  it("error classes", () => {
+    expect(errorClassOf(new DriverException("x"))).toBe("DriverException");
+    expect(errorClassOf(new TypeError("x"))).toBe("TypeError");
+    expect(errorClassOf("down")).toBe("NonError");
   });
 });

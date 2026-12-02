@@ -11,13 +11,18 @@
  *     academy per hour, and writes the academy's retry mark (attempt + 1) so the next hour tries
  *     again. The alert goes first: a mark written before a lost alert would swallow it.
  *   - A finished run clears the mark.
+ *   - ACA-3115: when the run can't even list academies, one platform-level Ops alert
+ *     (`safeguarding_reminder.run_failed`, no academy; run time + error class) at most once per
+ *     hour, and a platform run mark makes the next hour's run the whole daily run
+ *     ({@link runNoLeadHour}).
  *
  * Purpose: the decision logic of `remindNoLeadSafely` / `retryNoLeadChecks` (no-lead.action.ts),
  * with every effect injected so it is tested without Encore.
  * Boundary: no I/O of its own; the mark holds a count and two times, never a case, a child or a
  * person; the alert carries the academy id and counts only.
  * Runtime: any (pure TypeScript).
- * Governing contract: Linear ACA-3101 (s6); ACA-3088 s4 (the per-case no-lead reminder).
+ * Governing contract: Linear ACA-3101 (s6); ACA-3115 (the listing failure); ACA-3088 s4 (the
+ * per-case no-lead reminder).
  */
 
 /** The UTC hour of the daily run for every academy (the cron's old daily schedule, 07:00 UTC). */
@@ -197,4 +202,109 @@ export async function runNoLeadFailSafe(
     }
     return { ok: false, stage, attempt, uncovered, alerted };
   }
+}
+
+/*
+ * ACA-3115: the run can't list academies. The hourly run starts by listing academies
+ * (`knownTenants()`); when that throws (the safety database is down, for one), no academy is
+ * reached, so no per-academy `check_failed` alert can fire. Instead ONE platform-level Ops alert,
+ * `safeguarding_reminder.run_failed` (no academy; the run time and the error class only), goes at
+ * most once per hour, and a platform run mark (the same shape as an academy's) makes the next
+ * hourly run the whole daily run again, until one lists academies. A successful run sends nothing
+ * and clears the mark. The run ends cleanly either way.
+ */
+
+/** What the platform-level Ops alert carries (ACA-3115): no academy, no message. */
+export interface NoLeadRunFailedAlert {
+  /** When the run happened (ISO). */
+  at: string;
+  /** The UTC hour (`YYYY-MM-DDTHH`): the alert's throttle window. */
+  hour: string;
+  /** The error's class name (`DriverException`, `APIError` …), never its message. */
+  errorClass: string;
+}
+
+/** What one hourly run answers. */
+export type NoLeadRunResult =
+  | { listed: true; kind: NoLeadRunKind; academies: number; told: number }
+  | { listed: false; attempt: number; alerted: boolean; errorClass: string };
+
+/** The effects of one hourly run (injected: Encore in production, fakes in tests). */
+export interface NoLeadRunDeps {
+  /** Every academy (`knownTenants()`): throws when the safety database can't answer. */
+  listTenants(): Promise<readonly string[]>;
+  /** The platform run mark, if any (set while listing fails). */
+  readRunMark(): Promise<NoLeadRetryMark | undefined>;
+  /** Write the platform run mark (26 h expiry). */
+  writeRunMark(mark: NoLeadRetryMark): Promise<void>;
+  /** Clear the platform run mark. */
+  clearRunMark(): Promise<void>;
+  /** Whether an academy carries a retry mark (its own run failed). */
+  isMarked(tenantId: string): Promise<boolean>;
+  /** The fail-safe reminder for these academies (`remindNoLeadSafely` each; never throws). */
+  remind(tenants: readonly string[]): Promise<{ academies: number; told: number }>;
+  /** Raise the platform-level Ops alert; answers whether it was handed off (never throws). */
+  alertRunFailed(alert: NoLeadRunFailedAlert): Promise<boolean>;
+  /** Log (fixed words, counts and the error class only). */
+  log(message: string, fields: Record<string, string | number | null>): void;
+}
+
+const CLASS_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+
+/**
+ * The class name of what was thrown (never its message): the constructor's name, else the error's
+ * `name`, else `Error`; `NonError` for a thrown non-Error.
+ *
+ * @param e - what was thrown.
+ */
+export function errorClassOf(e: unknown): string {
+  if (!(e instanceof Error)) return "NonError";
+  const ctor = (e as { constructor?: { name?: unknown } }).constructor?.name;
+  for (const name of [ctor, e.name])
+    if (typeof name === "string" && CLASS_NAME.test(name)) return name;
+  return "Error";
+}
+
+/**
+ * One hourly `safety-no-lead-reminder` run that never fails silently and never throws on a failed
+ * listing (ACA-3115). The daily run (07:00 UTC, a forced run, or any hour while the platform run
+ * mark stands) reminds every academy; other hours only the marked academies.
+ *
+ * @param now - the run's moment.
+ * @param deps - the listing, the marks, the reminder, the alert and the log.
+ * @param opts - `full`: remind every academy whatever the hour (the manual run).
+ */
+export async function runNoLeadHour(
+  now: Date,
+  deps: NoLeadRunDeps,
+  opts: { full?: boolean } = {},
+): Promise<NoLeadRunResult> {
+  const prev = await deps.readRunMark().catch(() => undefined);
+  let tenants: readonly string[];
+  try {
+    tenants = await deps.listTenants();
+  } catch (e) {
+    const errorClass = errorClassOf(e);
+    const attempt = (prev?.attempt ?? 0) + 1;
+    deps.log("safety: the no-lead reminder run could not list academies; Ops alerted, retrying", {
+      errorClass,
+      attempt,
+    });
+    const alerted = shouldAlertCheckFailed(prev, now)
+      ? await deps.alertRunFailed({ at: now.toISOString(), hour: hourOf(now), errorClass })
+      : false;
+    try {
+      await deps.writeRunMark(nextRetryMark(prev, now, alerted));
+    } catch {
+      deps.log("safety: the no-lead run mark was not written", { errorClass, attempt });
+    }
+    return { listed: false, attempt, alerted, errorClass };
+  }
+  const kind: NoLeadRunKind = opts.full || prev ? "daily" : noLeadRunKind(now);
+  const picked: string[] = [];
+  if (kind === "daily") picked.push(...tenants);
+  else for (const t of tenants) if (await deps.isMarked(t).catch(() => false)) picked.push(t);
+  const r = await deps.remind(picked);
+  if (prev && kind === "daily") await deps.clearRunMark().catch(() => undefined);
+  return { listed: true, kind, academies: r.academies, told: r.told };
 }

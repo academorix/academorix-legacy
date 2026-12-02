@@ -63,3 +63,15 @@ export const noLeadRetries = new StructKeyspace<{ tenant: string }, NoLeadRetryM
   // NO_LEAD_RETRY_TTL_HOURS (26): a literal, as Encore reads keyspace options statically.
   defaultExpiry: expireInHours(26),
 });
+
+/*
+ * The no-lead reminder's platform run mark (ACA-3115, reminder-fail-safe.function.ts `runNoLeadHour`):
+ * set while the hourly run can't list academies, so the next hour's run is the whole daily run
+ * again; cleared by a daily run that listed them. One key (`daily`); the attempt count and two times
+ * only: no academy, case, child or person.
+ */
+export const noLeadRunRetry = new StructKeyspace<{ run: string }, NoLeadRetryMark>(cluster, {
+  keyPattern: "safety/no-lead/run-retry/:run",
+  // NO_LEAD_RETRY_TTL_HOURS (26): a literal, as Encore reads keyspace options statically.
+  defaultExpiry: expireInHours(26),
+});

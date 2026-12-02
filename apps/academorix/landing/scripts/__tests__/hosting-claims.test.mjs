@@ -33,8 +33,10 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const C = "../../src/constants/marketing/content";
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 

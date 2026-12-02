@@ -582,9 +582,14 @@ describe("analytics only after consent", () => {
         "NEXT_PUBLIC_LINKEDIN_PARTNER_ID",
       ])
         assert.ok(src.includes(`process.env.${name}`), `${name} is read`);
-      const offer = src.slice(
-        src.indexOf("const OFFER_ADVERTISING"),
-        src.indexOf("/** The landing's one ad"),
+      // The Advertising offer is decided by `adPixelConfig` (ACA-2109, src/functions/ad-pixels.function.ts);
+      // the component takes it from there.
+      assert.match(src, /offerAdvertising: OFFER_ADVERTISING,[\s\S]*?\} = adPixelConfig\(/);
+      const pixels = readFileSync(join(WEB, "src", "functions", "ad-pixels.function.ts"), "utf8");
+      const offer = pixels.slice(pixels.indexOf("offerAdvertising: Boolean("));
+      assert.ok(
+        offer.startsWith("offerAdvertising: Boolean("),
+        "the offer is computed from the ids",
       );
       for (const v of ["snapPixelId", "tiktokPixelId", "linkedInPartnerId"])
         assert.ok(offer.includes(v), `${v} turns the Advertising choice on`);
@@ -881,7 +886,8 @@ describe("every private route is noindex, nofollow", () => {
     it(`${page}: its metadata says index false, follow false`, () => {
       const src = readFileSync(join(WEB, "src", "app", "[locale]", ...page.split("/")), "utf8");
       assert.match(src, /export const generateMetadata = \w+\.generateMetadata;/, "no metadata");
-      const imp = /from "@\/(src\/components\/[^"]+)"/.exec(src);
+      // `@/*` is the app root: a route module is under `src/components/` or `components/`.
+      const imp = /from "@\/((?:src\/)?components\/[^"]+)"/.exec(src);
       assert.ok(imp, `${page} imports its route module from components/`);
       const route = readFileSync(join(WEB, `${imp[1]}.tsx`), "utf8");
       assert.match(route, NOINDEX, `${imp[1]} sets noindex, nofollow`);

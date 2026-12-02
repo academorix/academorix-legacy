@@ -70,9 +70,9 @@ globalThis.fetch = async () => {
 
 const C = "../../src/constants/marketing/content";
 const { getAll, getPage } = await import(`${C}/index.ts`);
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { isPinned, LEGAL_INDEX_SLUG } = await import(`${C}/legal-pin.ts`);
-const { dictionaryFor, translate } = await import(`${C}/translate.ts`);
+const { dictionaryFor, translate } = await import(`${C}/translate.constant.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
 const { LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
 const { render, OUT_EN, OUT_AR, SLUGS, CURRENT } =

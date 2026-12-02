@@ -39,7 +39,9 @@ const {
   resolveRolloutText,
   rolloutTokensIn,
 } = await import("../../src/constants/marketing/regions/rollout.constant.ts");
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
 const { LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);

@@ -19,7 +19,7 @@ const { DELETION_TOKEN, confirmAnswer, confirmViewOf, prop, requestAnswer } =
 const C = "../lib/marketing/content";
 const { legalDoc } = await import(`${C}/docs/legal.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 
 const reply = (status, body = null, retryAfter = null) => ({ status, body, retryAfter });
 

@@ -1745,8 +1745,8 @@ test(`the change set names the company only as ${COMPANY_NAME}`, (t) => {
 const C = "../../src/constants/marketing/content";
 const { LEGAL_FOOTER_FIELDS, withLegalFooter } =
   await import("../../src/functions/marketing/legal-footer.function.ts");
-const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.constant.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { COMPANY_FACTS } = await import("@academorix/domain/company-facts");
 
 /** Every language's dictionary as the loader reads it (`public/i18n/<locale>.json`); English has none. */

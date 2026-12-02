@@ -20,13 +20,13 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const C = "../../src/constants/marketing/content";
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { REGISTRY_SPORT_COUNT, SPORT_PAGE_COUNT, SPORTS_FAQ_ANSWER } = await import(
   `${C}/sport-counts.ts`
 );
 const { switcherHref } = await import("../../src/functions/marketing/sport-links.function.ts");
 const { REGISTRY_SPORTS } = await import("@academorix/domain");
-const { translate } = await import(`${C}/translate.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 

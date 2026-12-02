@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const C = "../lib/marketing/content";
-const { conflicts, mergeParts, translate } = await import(`${C}/translate.ts`);
+const { conflicts, mergeParts, translate } = await import(`${C}/translate.constant.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
 const { renderAsset } = await import("../gen-dictionary-assets.mjs");
 const ruDict = await import(`${C}/ru/index.ts`);

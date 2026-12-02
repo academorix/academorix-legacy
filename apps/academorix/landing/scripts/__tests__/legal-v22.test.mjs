@@ -63,8 +63,8 @@ const { LEGAL_V22 } = await import(`${C}/docs/legal-v22.generated.ts`);
 const { DEFAULT_LEGAL_SETTINGS, LEGAL_SETTINGS, isoDate, longDate, readLegalSettings } =
   await import(`${C}/legal-version.ts`);
 const { isPinned } = await import(`${C}/legal-pin.ts`);
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
-const { isLegalDraft } = await import(`${C}/translate.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
+const { isLegalDraft } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { parse, render, OUT, SLUGS, TOKENS } =

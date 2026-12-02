@@ -73,8 +73,10 @@ const C = "../../src/constants/marketing/content";
 const { DATA_LOCATION } = await import("@academorix/domain/company-facts");
 const { DATA_REGION_REGISTRY, dataRegionHosting } =
   await import("../../../../../packages/academorix/domain/src/core/platform/data-regions.ts");
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { LEGAL_V1 } = await import(`${C}/docs/legal-v1.generated.ts`);

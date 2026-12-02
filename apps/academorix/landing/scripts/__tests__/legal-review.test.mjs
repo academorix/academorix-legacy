@@ -27,7 +27,7 @@ const { LEGAL, LEGAL_CONFIRMED, LEGAL_HUB_INTRO, legalDoc, legalHubIntro } = awa
   `${C}/docs/legal.ts`
 );
 const { LEGAL_V1 } = await import(`${C}/docs/legal-v1.generated.ts`);
-const { isLegalDraft } = await import(`${C}/translate.ts`);
+const { isLegalDraft } = await import(`${C}/translate.constant.ts`);
 const { noticeKind } = await import("../../src/functions/marketing/translation-notice.function.ts");
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);

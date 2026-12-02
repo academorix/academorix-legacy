@@ -57,9 +57,9 @@ const { looksLegal, parseLegalReview } =
 const L = await import(`${C}/legal-strings.ts`);
 const T = await import(`${C}/legal-text.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
-const { NO_TRANSLATION, dictionaryFor, isLegalDraft } = await import(`${C}/translate.ts`);
+const { NO_TRANSLATION, dictionaryFor, isLegalDraft } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { LOCALES, LOCALE_META } = await import("../../src/functions/i18n/locale.function.ts");
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));

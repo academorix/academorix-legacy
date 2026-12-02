@@ -3,7 +3,7 @@
  *
  * Every word the landing renders is authored in Sanity and reaches components through the
  * loader (`src/constants/marketing/content/index.ts`: getPage / getAll / getNavigation / getSiteSettings).
- * The snapshot (`content/local.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`, `content/ru/*`,
+ * The snapshot (`content/local.constant.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`, `content/ru/*`,
  * `content/library/*`)
  * exists only so tests can run with `SANITY_DISABLED=1` and the Studio seed can build its NDJSON. A component
  * importing it directly would render text that editing in Sanity cannot change — the bug this

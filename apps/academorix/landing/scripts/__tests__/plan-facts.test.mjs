@@ -38,7 +38,7 @@ const residency = await import(`${M}/residency.ts`);
 const domain = await import("@academorix/domain");
 const { codePriceTable } = await import(`${K}/prices/book.ts`);
 const { PRICE_CURRENCIES } = await import(`${K}/prices/currency.ts`);
-const { LOCAL_DOCS } = await import(`${K}/content/local.ts`);
+const { LOCAL_DOCS } = await import(`${K}/content/local.constant.ts`);
 const { AR } = await import(`${K}/content/ar/index.ts`);
 
 /* ------------------------------------------------------------------------------------ sources */

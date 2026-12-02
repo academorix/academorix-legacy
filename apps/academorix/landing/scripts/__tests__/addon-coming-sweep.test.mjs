@@ -35,9 +35,11 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 const C = "../lib/marketing/content";
 const { ADD_ONS } =
   await import("../../../../../packages/academorix/domain/src/core/billing/pricing-catalogue.ts");
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
 const { ADDON_OF, titleFor } = await import(`${C}/docs/land/addons-prices.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { codePriceTable, overlayCatalogue, NOT_ON_SALE_TEXT, isOffSaleKey } =

@@ -54,8 +54,8 @@ const { render, check, srcOf, OUT_EN, OUT_AR, SLUGS, VERSIONS, CURRENT, ARCHIVED
   await import("../../../../../packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs");
 const { LEGAL_DOCUMENTS, LEGAL_VERSION, documentsInForce } =
   await import("../../../../../packages/academorix/domain/src/core/platform/requirements.ts");
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
-const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
+const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.constant.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
 const { AR, arabicDoc } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);

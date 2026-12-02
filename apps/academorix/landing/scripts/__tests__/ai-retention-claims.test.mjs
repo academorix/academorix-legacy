@@ -27,7 +27,7 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = resolve(WEB, "../../..");
 const C = "../lib/marketing/content";
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 

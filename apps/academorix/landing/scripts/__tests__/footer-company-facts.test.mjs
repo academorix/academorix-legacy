@@ -88,7 +88,7 @@ globalThis.fetch = async () => {
 const C = "../../src/constants/marketing/content";
 const { getSiteSettings } = await import(`${C}/index.ts`);
 const { getSiteSettings: getSiteSettingsBypassed } = await import(`${C}/index.ts?${BYPASS}`);
-const { LOCAL_DOCS, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS, LOCAL_SITE_SETTINGS } = await import(`${C}/local.constant.ts`);
 const { getSiteFacts } = await import("../../src/functions/marketing/facts.function.ts");
 const { llmsTxt } = await import("../../src/functions/marketing/llms.function.ts");
 const { FACTS_LABELS } = await import("../../src/functions/marketing/facts-labels.function.ts");

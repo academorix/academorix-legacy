@@ -446,7 +446,10 @@ export const navMenu = defineType({
             str("badge", { description: 'Status chip word, e.g. "Module".' }),
             text("body", { required: true, rows: 2 }),
             typed("link", "linkRef", { required: true }),
-            str("photo", { description: "Library photo id behind the play mark, e.g. img-004." }),
+            str("photo", {
+              description:
+                "Library photo id behind the play mark, e.g. img-069 (never a photo of a child: ACA-3126).",
+            }),
             num("seconds", {
               integer: true,
               min: 1,
@@ -499,7 +502,10 @@ export const navMenu = defineType({
         str("badge", { description: 'Status chip word, e.g. "Module".' }),
         text("body", { required: true, rows: 2 }),
         typed("link", "linkRef", { required: true }),
-        str("photo", { description: "Library photo id behind the play mark, e.g. img-004." }),
+        str("photo", {
+          description:
+            "Library photo id behind the play mark, e.g. img-069 (never a photo of a child: ACA-3126).",
+        }),
         num("seconds", { integer: true, min: 1, description: "Length of the clip, in seconds." }),
         str("visual", {
           list: ["photo", "fan"],
@@ -579,7 +585,15 @@ export const navigation = defineType({
           [
             str("key", {
               required: true,
-              list: ["product", "solutions", "resources", "company"].map((v) => ({
+              list: [
+                "product",
+                "scale",
+                "solutions",
+                "sports",
+                "resources",
+                "company",
+                "trust",
+              ].map((v) => ({
                 title: v,
                 value: v,
               })),
@@ -593,21 +607,21 @@ export const navigation = defineType({
                 "At most six. A new link reaches the phone footer only by replacing one of them.",
             }),
             typed("all", "navItem", {
-              required: true,
-              description: '"All product pages": the group\'s part of the More page.',
+              description:
+                '"All product pages": the group\'s part of the More page; none when the six links cover the group.',
             }),
             typedList("more", "navItem", {
               required: true,
               description: "Every footer link of the group, as the More page lists them.",
             }),
           ],
-          { required: true, max: 4, preview: { select: { title: "heading", subtitle: "key" } } },
+          { required: true, max: 7, preview: { select: { title: "heading", subtitle: "key" } } },
         ),
       ],
       {
         title: "Phone footer",
         description:
-          "The phone footer's four closed groups and the More page that lists every footer link (ACA-2360).",
+          "The phone footer's seven closed groups and the More page that lists every footer link (ACA-2360).",
         collapsed: true,
       },
     ),

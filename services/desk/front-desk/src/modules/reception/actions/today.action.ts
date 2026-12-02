@@ -18,7 +18,7 @@ import { gate } from "../../front_desk/functions/gate.function";
  */
 
 export const frontDeskToday = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/today" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/front-desk/today" },
   async (): Promise<FrontDeskTodayWire> =>
     guard(async () => {
       const a = tenantCaller();

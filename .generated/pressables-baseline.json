@@ -192,7 +192,7 @@
     "apps/academorix/console/src/components/dashboard/structure-tree.tsx": 1,
     "apps/academorix/console/src/components/dashboard/structure-view.tsx": 2,
     "apps/academorix/console/src/components/dashboard/studio/dashboard-kiosk.tsx": 1,
-    "apps/academorix/console/src/components/dashboard/venue/venue-plan.tsx": 2,
+    "apps/academorix/venue/src/components/plan/venue-plan.tsx": 2,
     "apps/academorix/console/src/components/dashboard/video/calibration.tsx": 1,
     "apps/academorix/console/src/components/dashboard/workspace/workspace-picker.tsx": 1,
     "apps/academorix/console/src/components/dashboard/workspace/workspace-switcher.tsx": 5,
@@ -253,8 +253,8 @@
   },
   "role": {
     "apps/academorix/console/src/components/dashboard/schedule/resource-view.tsx": 1,
-    "apps/academorix/console/src/components/dashboard/venue/editor/editor-plan.tsx": 4,
-    "apps/academorix/console/src/components/dashboard/venue/venue-plan.tsx": 1,
+    "apps/academorix/venue/src/components/editor/editor-plan.tsx": 4,
+    "apps/academorix/venue/src/components/plan/venue-plan.tsx": 1,
     "apps/academorix/console/src/components/platform/person-hover-card.tsx": 1
   },
   "router-link": {

@@ -50,6 +50,12 @@
   A new internal endpoint that writes as its caller is tagged `writes-as-caller`. Never send a push that names a child or carries a detail
   (`workflows/rules.ts` `workflowIntents`); never run a workflow without claiming its period's
   row first.
+- Planner advice (`agent/functions/planner.function.ts`, ACA-1310): `planner_advise_options` is read-only, staff-only and
+  offered ONLY on a planner page (`isPlannerPage`: a venue plan on screen or the `planner` section; `toolsFor` with
+  `page`), so no MCP client or chat channel gets it. Who may read is the planner's answer (`planner.canPlanNow`
+  `canView`); never work it out here. The planner loads the plan and runs `adviseOptions` (`planner.planAdvice`): never
+  pass a figure from the model or a client. The plan on screen is a `plan` handle, never its id. An answer that calls a
+  layout approved, certified or safe after advice was sent is held (`checks.ts` `layoutClaims`). No write, no approval card.
 - Coach Studio (`agent/tools/studio.ts`, `ai.studio.agent`): the assistant only READS boards and
   hands the coach an "open in Studio" action. Never call `studio.proposeStudioBoardChanges` or
   apply ops from here (`agent/studio.test.ts` fails on it): the editor runs the proposal on the

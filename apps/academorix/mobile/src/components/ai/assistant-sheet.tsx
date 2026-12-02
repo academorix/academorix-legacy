@@ -19,6 +19,7 @@ import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router, type Href } from "expo-router";
 import * as Haptics from "@/src/functions/haptics.function";
 import { BottomSheet, Button, Spinner } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import {
   Check,
   CircleAlert,
@@ -53,7 +54,7 @@ import {
 } from "@/src/functions/assistant-context.function";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { formatNumber } from "@/src/functions/format.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useToast } from "@/src/functions/toast.function";
 import { memberText } from "@/src/functions/member-text.function";
 
@@ -106,6 +107,7 @@ export function AssistantSheet({
   openedAt: number;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   useSheetAnnouncement(isOpen, t("mobile.ai.name"));
   const online = useIsOnline();
   const prompts = suggestedPrompts(t, context);
@@ -357,7 +359,7 @@ export function AssistantSheet({
 
                   {context.private ? (
                     <Text className="font-body text-sm text-muted">
-                      {t("mobile.ai.sheet.privateScreen")}
+                      {tn("mobile.ai.sheet.privateScreen")}
                     </Text>
                   ) : off ? (
                     <View
@@ -622,7 +624,8 @@ export function AssistantSheet({
                           }}
                         />
                         {attachOn ? (
-                          <Button
+                          <BusyButton
+                            busy={picking}
                             isIconOnly
                             variant="ghost"
                             className="size-11"
@@ -631,8 +634,8 @@ export function AssistantSheet({
                             isDisabled={!online || room === 0 || picking}
                             onPress={() => void pickPhotos()}
                           >
-                            {picking ? <Spinner size="sm" /> : <Icon as={ImagePlus} size={18} />}
-                          </Button>
+                            <Icon as={ImagePlus} size={18} />
+                          </BusyButton>
                         ) : null}
                         {dictation ? (
                           <DictationButton
@@ -696,7 +699,7 @@ export function AssistantSheet({
                       ) : null}
                       {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
                       <Text className="font-body text-xs text-muted">
-                        {t("mobile.ai.freeTextGuard")}
+                        {tn("mobile.ai.freeTextGuard")}
                       </Text>
                     </>
                   )}

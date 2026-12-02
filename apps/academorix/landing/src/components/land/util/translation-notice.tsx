@@ -2,7 +2,10 @@ import { CircleInfo } from "@gravity-ui/icons";
 
 import type { Locale } from "@/src/functions/i18n/locale.function";
 import { getSiteSettings, noticeStrings } from "@/src/constants/marketing/content";
-import { legalLangAttrs, legalWordsOf } from "@/src/constants/marketing/content/legal-text";
+import {
+  legalLangAttrs,
+  legalWordsOf,
+} from "@/src/constants/marketing/content/legal-text.constant";
 import { noticeText, type NoticeKind } from "@/src/functions/marketing/translation-notice.function";
 
 /**

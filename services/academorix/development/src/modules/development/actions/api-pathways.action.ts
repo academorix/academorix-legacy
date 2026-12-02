@@ -197,7 +197,7 @@ async function board(em: Em, a: Caller, p: PathwayRec): Promise<PathwayBoardWire
 // --- endpoints ----------------------------------------------------------------------------------
 
 export const pathways = api(
-  { expose: true, auth: true, method: "GET", path: "/development/pathways" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/development/pathways" },
   async (): Promise<{ pathways: PathwayViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -237,7 +237,7 @@ interface SavePathwayRequest {
 }
 
 export const savePathway = api(
-  { expose: true, auth: true, method: "POST", path: "/development/pathways" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/development/pathways" },
   async (req: SavePathwayRequest): Promise<PathwayViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -325,6 +325,7 @@ interface RecommendRequest {
 export const recommendForPromotion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/development/pathways/:pathwayId/recommendations",
@@ -400,7 +401,13 @@ interface PromoteRequest {
  * Transfers). Unmet criteria need an override reason; one open promotion per placement.
  */
 export const promoteAthlete = api(
-  { expose: true, auth: true, method: "POST", path: "/development/pathways/:pathwayId/promotions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/pathways/:pathwayId/promotions",
+  },
   async (req: PromoteRequest): Promise<PathwayBoardWire> =>
     guard(async () => {
       const a = tenantCaller();

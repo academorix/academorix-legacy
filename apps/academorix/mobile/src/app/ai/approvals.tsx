@@ -18,7 +18,7 @@ import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { AiPoster } from "@/src/components/ai/ai-poster";
 import { NeedsConnection } from "@/src/components/ai/read-failed";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { FormField } from "@/src/components/ui/form-field";
 import { Icon } from "@/src/components/ui/icon";
@@ -321,7 +321,8 @@ function ApprovalItem({ approval, fromPush }: { approval: OutsideApproval; fromP
                   maxLength: 12,
                 }}
               />
-              <Button
+              <BusyButton
+                busy={confirm.isPending || approve.isPending}
                 size="md"
                 className="min-h-11 self-start"
                 isDisabled={busy || !online || code.trim().length < 6}
@@ -336,16 +337,16 @@ function ApprovalItem({ approval, fromPush }: { approval: OutsideApproval; fromP
                   void confirmAndPress();
                 }}
               >
-                {confirm.isPending || approve.isPending ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {t("assistant.outsideApprovals.stepUpConfirm")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
             </View>
           ) : null}
           <View className="flex-row flex-wrap gap-2">
             {stepUp ? null : (
-              <Button
+              <BusyButton
+                busy={approve.isPending}
                 size="md"
                 className="min-h-11"
                 isDisabled={busy || !hash || !online}
@@ -356,13 +357,13 @@ function ApprovalItem({ approval, fromPush }: { approval: OutsideApproval; fromP
                   void press();
                 }}
               >
-                {approve.isPending ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {t("assistant.outsideApprovals.approve")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
             )}
-            <Button
+            <BusyButton
+              busy={decline.isPending}
               size="md"
               variant="secondary"
               className="min-h-11"
@@ -374,11 +375,10 @@ function ApprovalItem({ approval, fromPush }: { approval: OutsideApproval; fromP
                 void no();
               }}
             >
-              {decline.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
                 {t("assistant.outsideApprovals.decline")}
               </Button.Label>
-            </Button>
+            </BusyButton>
           </View>
           {!online ? (
             <NeedsConnection testID={`ai-outside-approval-offline-${approval.id}`} />

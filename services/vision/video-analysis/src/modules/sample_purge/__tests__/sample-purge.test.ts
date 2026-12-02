@@ -162,15 +162,20 @@ async function seedBoard(matchId: string): Promise<string> {
     await em.flush();
   });
   await appendAuditEvent(
-    auditMessage(w.coach, w.tenantId, {
-      action: "video_match.moment_opened",
-      scopePath: "root",
-      target: { type: "video_match", id: matchId, label: "match moment" },
-      changes: [
-        { field: "boardId", after: boardId, class: "internal" },
-        { field: "tMs", after: 125_000, class: "internal" },
-      ],
-    }),
+    auditMessage(
+      w.coach,
+      w.tenantId,
+      {
+        action: "video_match.moment_opened",
+        scopePath: "root",
+        target: { type: "video_match", id: matchId, label: "match moment" },
+        changes: [
+          { field: "boardId", after: boardId, class: "internal" },
+          { field: "tMs", after: 125_000, class: "internal" },
+        ],
+      },
+      { name: "Member", operatorName: "Operator" },
+    ),
   );
   return boardId;
 }

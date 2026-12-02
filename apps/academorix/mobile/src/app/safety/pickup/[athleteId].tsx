@@ -9,7 +9,8 @@ import {
 import type { Id } from "@academorix/domain";
 import * as Haptics from "@/src/functions/haptics.function";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Camera, CircleCheck, KeyRound, Phone, ShieldX, UserPlus } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
@@ -99,18 +100,19 @@ export default function PickupScreen() {
                     {t("mobile.safety.pickup.noLiveCodes")}
                   </Text>
                 )}
-                <Button
+                <BusyButton
+                  busy={issue.isPending}
                   testID="pickup.issueSelf"
                   variant="secondary"
                   isDisabled={issue.isPending}
                   onPress={() => issueFor(null, null)}
                   accessibilityLabel={t("mobile.safety.pickup.issueForSelfLabel", { first })}
                 >
-                  {issue.isPending ? <Spinner size="sm" /> : <Icon as={KeyRound} size={16} />}
+                  <Icon as={KeyRound} size={16} />
                   <Button.Label className="font-body-semibold">
                     {t("mobile.safety.pickup.codeForMe")}
                   </Button.Label>
-                </Button>
+                </BusyButton>
               </Section>
 
               <Section

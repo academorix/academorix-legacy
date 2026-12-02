@@ -63,6 +63,7 @@ import type {
   SaveAssessmentOutcomeWire,
 } from "../functions/wire.function";
 import type { ActionContext } from "#lib/kit/action";
+import { callerName } from "./caller-name";
 
 async function enrollmentOr404(em: Em, id: string) {
   const e = await em.findOne(DevEnrollmentRow, { id: id as never }, { filters: { scope: false } });
@@ -118,6 +119,7 @@ interface SaveAssessmentRequest {
 export const saveAssessment = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/development/cards/:enrollmentId/assessments",
@@ -194,7 +196,7 @@ export const saveAssessment = api(
               changed,
               note: req.note?.trim() || null,
               assessedBy: a.userID as never,
-              assessedByName: a.displayName,
+              assessedByName: await callerName(a),
               assessedAt: now,
             });
             // Approved suggestions whose proposed value this assessment saved are applied.
@@ -512,7 +514,7 @@ export const recordGalaTimes = api(
           testKeys: [],
           source: "gala",
           recordedBy: a.userID as never,
-          recordedByName: a.displayName,
+          recordedByName: await callerName(a),
           createdAt: new Date(),
         });
         return storeResults(em, a, {

@@ -127,6 +127,32 @@ export const AuthorisationRow = defineEntity({
     addedBy: publicIdRef("user"),
     addedAt: ts(),
     revokedAt: ts().nullable(),
+    /**
+     * ACA-2769: the guardian who added this person lost their link to the child; off the desk list,
+     * codes refused, photo not served, until a remaining guardian confirms them again.
+     */
+    suspendedAt: ts().nullable(),
+  },
+});
+
+/**
+ * ACA-2769: the last `guardian-linked` seq applied per child and guardian (people's
+ * `athletes.facts_seq`, commit-ordered). An older or equal event is ignored, so a stale "linked"
+ * can't re-link a removed guardian or un-revoke their pickup row; `linked` false is the tombstone
+ * an add-only snapshot (athlete-registered) respects. No athlete foreign key: an "unlinked" that
+ * arrives before the athlete is still recorded.
+ */
+export const GuardianLinkVersionRow = defineEntity({
+  name: "GuardianLinkVersionRow",
+  tableName: "guardian_link_versions",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    ...tenantColumns(),
+    seq: p.bigint("number").nullable(),
+    linked: p.boolean(),
+    updatedAt: ts(),
   },
 });
 
@@ -512,6 +538,7 @@ export const ENTITIES = [
   StaffRow,
   DslRow,
   AuthorisationRow,
+  GuardianLinkVersionRow,
   CodeRow,
   PickupEventRow,
   MarkRow,

@@ -11,6 +11,8 @@ const TENANT_TABLES = [
   "staff",
   "dsl_rota",
   "pickup_authorisations",
+  // ACA-2769: the last guardian-linked seq applied per child and guardian
+  "guardian_link_versions",
   "pickup_codes",
   "pickup_events",
   "timeline_marks",

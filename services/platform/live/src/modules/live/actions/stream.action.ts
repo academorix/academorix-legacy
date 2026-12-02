@@ -29,7 +29,7 @@ const MAX_LIFETIME_MS = 30 * 60_000;
  * the tenant and grants are AuthData's — the client sends nothing.
  */
 export const changes = api.streamOut<LiveFrame>(
-  { expose: true, auth: true, path: "/live/changes" },
+  { expose: true, sensitive: true, auth: true, path: "/live/changes" },
   async (stream) => {
     const a = tenantCaller();
     const id = randomUUID();

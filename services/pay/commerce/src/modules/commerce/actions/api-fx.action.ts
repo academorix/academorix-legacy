@@ -70,7 +70,7 @@ async function ratesView(em: EntityManager): Promise<FxRatesWire> {
 
 /** `GET /commerce/admin/fx/rates` — entered rates and what is still unconverted. */
 export const fxRates = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/fx/rates" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/fx/rates" },
   async (): Promise<FxRatesWire> =>
     guard(async () => {
       const a = me();
@@ -84,7 +84,7 @@ export const fxRates = api(
  * effect from `rateDate` (today or earlier), then convert the movements it now covers.
  */
 export const setFxRate = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/fx/rates" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/commerce/admin/fx/rates" },
   async (
     req: Idem & { from: string; rate: number; rateDate: string },
   ): Promise<FxRatesWire & { converted: number }> =>

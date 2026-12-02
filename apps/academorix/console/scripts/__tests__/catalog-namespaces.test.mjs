@@ -27,7 +27,8 @@ import {
 } from "../../src/build/catalog-namespaces.plugin.ts";
 import { withoutParts } from "../../src/build/catalog-parts.plugin.ts";
 import { withoutDeferred } from "../../src/build/catalog-prune.plugin.ts";
-import { referencedKeys, resolverFor, shellReach } from "../../src/build/shell-keys.plugin.ts";
+import { referencedKeys } from "../../../../../packages/figentra/i18n/src/core/strings/scan.ts";
+import { resolverFor, shellReach } from "../../src/build/shell-keys.plugin.ts";
 import {
   inShellFamilies,
   SHELL_ENTRIES,

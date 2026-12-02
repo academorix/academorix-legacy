@@ -32,7 +32,7 @@ import {
 import { price as priceToken } from "../../../prices/tokens.constant";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, ProductShot } from "../../schema";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
@@ -127,9 +127,9 @@ export const DOCS: AnyDoc[] = [
         slides: [
           {
             sport: "football",
-            photo: { photo: "img-004" },
-            focus: "16% 32%",
-            subject: { x: 0.31, y: 0.03, w: 0.4, h: 0.92 },
+            character: "char-zayd",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Tuesday, 18:40. The under-11s finish training.",
             aiTitle: "Session notes for the under-11s",
             aiBody: "14 of 16 attended. Zayd's first touch is much better; next, his weaker foot.",
@@ -137,9 +137,9 @@ export const DOCS: AnyDoc[] = [
           },
           {
             sport: "swimming",
-            photo: { photo: "img-009" },
+            character: "char-lina",
             focus: "50% 18%",
-            subject: { x: 0.25, y: 0.06, w: 0.52, h: 0.92 },
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Thursday, 07:10. Lina's morning session at the pool.",
             aiTitle: "Lina's week, for her family",
             aiBody: "3 of 3 sessions this week. Next: Saturday at 09:00, pool 1.",
@@ -147,9 +147,9 @@ export const DOCS: AnyDoc[] = [
           },
           {
             sport: "karate",
-            photo: { photo: "img-020" },
-            focus: "8% 30%",
-            subject: { x: 0.25, y: 0.03, w: 0.52, h: 0.95 },
+            character: "char-hana",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Monday, 17:30. Kata practice in the dojo.",
             aiTitle: "Assessment wording for Hana",
             aiBody:
@@ -157,10 +157,10 @@ export const DOCS: AnyDoc[] = [
             aiLabel: "AI suggestion · the coach decides",
           },
           {
-            sport: "tennis",
-            photo: { photo: "img-016" },
-            focus: "6% 40%",
-            subject: { x: 0.41, y: 0.1, w: 0.24, h: 0.88 },
+            sport: "volleyball",
+            character: "char-layla",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Wednesday, 08:00. Before the first lesson.",
             aiTitle: "Coach Maya's brief for today",
             aiBody: "4 lessons on court 2. Two replies still missing for Saturday.",
@@ -168,9 +168,9 @@ export const DOCS: AnyDoc[] = [
           },
           {
             sport: "athletics",
-            photo: { photo: "img-028" },
-            focus: "8% 30%",
-            subject: { x: 0.27, y: 0.04, w: 0.37, h: 0.94 },
+            character: "char-idris",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Saturday, 09:00. Starts on the red track.",
             aiTitle: "Player summary for Idris",
             aiBody: "11 of 12 sessions this term. 100m assessed last week.",
@@ -178,9 +178,9 @@ export const DOCS: AnyDoc[] = [
           },
           {
             sport: "gymnastics",
-            photo: { photo: "img-024" },
-            focus: "12% 30%",
-            subject: { x: 0.25, y: 0.02, w: 0.55, h: 0.9 },
+            character: "char-maya",
+            focus: "50% 18%",
+            subject: { x: 0.2, y: 0.04, w: 0.6, h: 0.92 },
             moment: "Tuesday, 16:00. Beam session in the main hall.",
             aiTitle: "Session notes for the beam group",
             aiBody: "Two new beam skills passed this week. Next: the same skills on the high beam.",

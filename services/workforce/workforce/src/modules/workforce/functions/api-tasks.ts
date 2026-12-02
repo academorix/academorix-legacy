@@ -132,7 +132,7 @@ interface CreateTaskRequest {
 }
 
 export const createTask = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/tasks" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/tasks" },
   async (req: CreateTaskRequest): Promise<WorkforceTaskWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -252,7 +252,7 @@ interface ListTasksRequest {
 }
 
 export const listTasks = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/tasks" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/tasks" },
   async (req: ListTasksRequest): Promise<Page<WorkforceTaskWire>> =>
     guard(async () => {
       const { a, staffId: self, all } = readerCaller();
@@ -344,7 +344,7 @@ interface UpdateTaskRequest {
 }
 
 export const updateTask = api(
-  { expose: true, auth: true, method: "PATCH", path: "/workforce/tasks/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/workforce/tasks/:id" },
   async (req: UpdateTaskRequest): Promise<WorkforceTaskWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -516,16 +516,28 @@ interface TaskActionRequest {
 }
 
 export const completeTask = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/tasks/:id/done" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/tasks/:id/done" },
   async (req: TaskActionRequest): Promise<WorkforceTaskWire> => guard(() => act("done", req)),
 );
 
 export const reopenTask = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/tasks/:id/reopen" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/tasks/:id/reopen",
+  },
   async (req: TaskActionRequest): Promise<WorkforceTaskWire> => guard(() => act("reopen", req)),
 );
 
 export const cancelTask = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/tasks/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/tasks/:id/cancel",
+  },
   async (req: TaskActionRequest): Promise<WorkforceTaskWire> => guard(() => act("cancel", req)),
 );

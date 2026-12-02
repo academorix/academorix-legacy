@@ -121,6 +121,8 @@ function build(
         d < 0.18 ? (d / 0.18) * 0.85 : Math.pow(Math.max(0, 1 - (d - 0.18) / 0.72), 2.2) * 0.9;
       if (rand() > keep) continue;
       const i = (r * cols + c) * 4;
+      // A cut-out character (ACA-2814) is transparent around the figure: no bars from empty ground.
+      if (data[i + 3]! < 128) continue;
       const lum = (0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!) / 255;
       // Dark theme: bright parts glow lime. Light theme: darker parts in the dark limes and only the
       // darkest in ink, so the band reads as lime data rather than a grey block.

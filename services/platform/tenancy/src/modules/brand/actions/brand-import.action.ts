@@ -64,7 +64,13 @@ async function brandImportOn(): Promise<boolean> {
 }
 
 export const brandImportPreview = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/branding/import-preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/branding/import-preview",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     /** The academy's public website ("youracademy.com" or a full address). */
@@ -137,7 +143,13 @@ export const BRAND_IMPORT_LOGO_REFUSED =
  * public) only when the theme is saved with it. Answers the stored file id.
  */
 export const brandImportLogo = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/branding/import-logo" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/branding/import-logo",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     /** The academy's public website, as given to the preview. */

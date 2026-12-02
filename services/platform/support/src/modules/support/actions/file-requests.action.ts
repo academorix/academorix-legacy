@@ -31,6 +31,7 @@ import {
 } from "./tickets.action";
 import { logOperatorActionQuietly } from "../../operator_roster/services/trail.service";
 import type { SupportFileRequestWire, SupportTicketMessageWire } from "../functions/wire.function";
+import { callerName } from "./caller-name";
 
 /*
  * Staff-initiated file requests inside a support case (ACA-949).
@@ -68,6 +69,7 @@ export interface FileRequestAskWire {
 export const operatorRequestFile = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/tickets/:id/file-requests",
@@ -115,7 +117,7 @@ export const operatorRequestFile = api(
               ticketId: t.id as never,
               authorKind: "operator",
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               body: msg.body,
               fileRefs: [],
               createdAt: now,
@@ -165,7 +167,7 @@ export const operatorRequestFile = api(
             message: {
               id: messageId,
               authorKind: "operator" as const,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               body: msg.body,
               fileRefs: [],
               createdAt: now.toISOString(),
@@ -187,6 +189,7 @@ export const operatorRequestFile = api(
 export const sendRequestedFile = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/tickets/:id/file-requests/:requestId/send",

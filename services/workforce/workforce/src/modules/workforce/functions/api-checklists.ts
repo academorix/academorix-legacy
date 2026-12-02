@@ -46,7 +46,7 @@ interface ListChecklistsResponse {
 }
 
 export const listChecklists = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/checklists" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/checklists" },
   async (req: ListChecklistsRequest): Promise<ListChecklistsResponse> =>
     guard(async () => {
       const { a, staffId: self, all } = readerCaller();

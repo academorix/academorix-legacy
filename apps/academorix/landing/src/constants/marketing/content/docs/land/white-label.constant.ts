@@ -21,7 +21,7 @@ import {
 import { CURRENCY, price } from "../../../prices/tokens.constant";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, PageDoc, ProductShot, WlCell, WlMock } from "../../schema";
-import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 
 /* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
 

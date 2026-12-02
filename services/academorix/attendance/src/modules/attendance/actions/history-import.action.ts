@@ -115,7 +115,7 @@ function isPublicAthlete(ref: string): boolean {
 }
 
 export const importAttendanceHistory = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/history" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/attendance/history" },
   async (req: ImportAttendanceHistoryRequest): Promise<AttendanceHistoryResultWire> =>
     guard(async () => {
       const a = tenantCaller();

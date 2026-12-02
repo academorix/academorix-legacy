@@ -20,10 +20,10 @@ import {
   TRANSLATED_ALT,
   type CONSOLE_LANGUAGES,
 } from "./src/build/aria-locales.plugin.ts";
-import { indexCatalog, indexedModule } from "./src/build/catalog-index.plugin.ts";
+import { indexCatalog, indexedModule } from "@academorix/i18n/strings/indexed";
 import { consoleStrings } from "./src/build/catalog-namespaces.plugin.ts";
 import { catalogParts, withoutParts } from "./src/build/catalog-parts.plugin.ts";
-import { trieModule, trieOrder } from "./src/build/catalog-trie.plugin.ts";
+import { trieModule, trieOrder } from "@academorix/i18n/strings/trie";
 import {
   dropSameAsSource,
   onlyDeferred,
@@ -106,10 +106,10 @@ function consoleCatalogs(devTools: boolean): Plugin {
       const ns = m[1] as DeferredNamespace;
       this.addWatchFile(localeFile(m[2]!));
       const strings = onlyDeferred(readLocale(m[2]!), ns);
-      // English as a trie of its keys, flattened on load (src/build/catalog-trie.plugin.ts).
+      // English as a trie of its keys, flattened on load (packages/figentra/i18n/src/core/strings/trie.ts).
       if (m[2] === "en") return trieModule(strings);
       // A translation's values in the order of the English chunk it is always loaded with
-      // (`useDeferredCatalog` fetches English too; src/build/catalog-index.plugin.ts): the order the English
+      // (`useDeferredCatalog` fetches English too; packages/figentra/i18n/src/core/strings/indexed.ts): the order the English
       // trie module yields its keys in.
       this.addWatchFile(localeFile("en"));
       const enKeys = trieOrder(onlyDeferred(readLocale("en"), ns));
@@ -147,11 +147,11 @@ function finalCatalog(lang: string, devTools: boolean): Record<string, string> {
 }
 
 /**
- * The translated catalogues as values in the English key order (build only; `src/build/catalog-index.plugin.ts`):
+ * The translated catalogues as values in the English key order (build only; `packages/figentra/i18n/src/core/strings/indexed.ts`):
  * the keys were over a third of each file (~110 KiB gzip apiece). An import of `ar.json` /
  * `ru.json` resolves to a module that imports the English catalogue (loaded with every language) and
  * rebuilds the same object the plugins above would have produced. The English module itself ships as
- * a trie of its keys, flattened on load (src/build/catalog-trie.plugin.ts; ≈46 KiB gzip of its 342), so the
+ * a trie of its keys, flattened on load (packages/figentra/i18n/src/core/strings/trie.ts; ≈46 KiB gzip of its 342), so the
  * values are laid out in the order that flattening yields (`trieOrder`). buildEnd checks that the
  * English module really yields the keys, in the order, the values were laid out against.
  */

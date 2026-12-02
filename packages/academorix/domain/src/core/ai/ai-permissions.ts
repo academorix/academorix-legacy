@@ -301,6 +301,8 @@ export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   payment_status: "finance.read",
   revenue_summary: "finance.read",
   mark_attendance: "attendance.mark",
+  // Planner advice (ACA-1310), read-only, planner pages only; the planner checks planning.view.
+  planner_advise_options: "schedule.read",
 };
 
 /** Every capability the engine is called with (cards, chat, web, workflows) → its permission. */

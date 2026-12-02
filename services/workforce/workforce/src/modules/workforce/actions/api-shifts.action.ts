@@ -127,7 +127,7 @@ interface CreateShiftRequest {
 }
 
 export const createShift = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/shifts" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/workforce/shifts" },
   async (req: CreateShiftRequest): Promise<ShiftWithAssignmentsWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -216,7 +216,7 @@ interface ListShiftsRequest {
 }
 
 export const listShifts = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/shifts" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/shifts" },
   async (req: ListShiftsRequest): Promise<Page<ShiftWithAssignmentsWire>> =>
     guard(async () => {
       const a = viewerCaller();
@@ -280,7 +280,7 @@ interface MyShiftsRequest {
 }
 
 export const myShifts = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/my-shifts" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/my-shifts" },
   async (req: MyShiftsRequest): Promise<Page<MyShiftWire>> =>
     guard(async () => {
       const { a, staffId } = selfCaller();
@@ -339,7 +339,13 @@ interface AssignShiftRequest {
 }
 
 export const assignShift = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/shifts/:id/assign" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/shifts/:id/assign",
+  },
   async (req: AssignShiftRequest): Promise<ShiftWithAssignmentsWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -456,7 +462,13 @@ interface CancelShiftRequest {
 }
 
 export const cancelShift = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/shifts/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/shifts/:id/cancel",
+  },
   async (req: CancelShiftRequest): Promise<ShiftWithAssignmentsWire> =>
     guard(async () => {
       const a = managerCaller(true);
@@ -547,7 +559,13 @@ export const cancelShift = api(
 // --- confirm --------------------------------------------------------------------------------------
 
 export const confirmAssignment = api(
-  { expose: true, auth: true, method: "POST", path: "/workforce/assignments/:id/confirm" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/workforce/assignments/:id/confirm",
+  },
   async (req: { id: string; idempotencyKey: Header<"Idempotency-Key"> }): Promise<AssignmentWire> =>
     guard(async () => {
       // The staff member is the caller, never a request field: another person's assignment is not found.

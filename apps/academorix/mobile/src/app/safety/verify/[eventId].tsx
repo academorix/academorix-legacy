@@ -16,7 +16,7 @@ import { PickupPhoto } from "@/src/components/safety/pickup-photo";
 import { QrScanner } from "@/src/components/safety/qr-scanner";
 import { AUTH_STATE, RELATIONSHIP_LABEL_KEYS, splitName } from "@/src/components/safety/labels";
 import { errorText } from "@/src/functions/error-text.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CodeField } from "@/src/components/ui/code-field";
 import { Empty } from "@/src/components/ui/empty";
 import { FormScreen } from "@/src/components/ui/form-screen";
@@ -168,17 +168,17 @@ export default function VerifyPickupScreen() {
               {t("mobile.safety.verify.codeHint")}
             </Text>
           </View>
-          <Button
+          <BusyButton
+            busy={verify.isPending}
             testID="verifyPickup.verify"
             size="lg"
             isDisabled={!codeReady || verify.isPending}
             onPress={() => submit({ kind: "code", code })}
           >
-            {verify.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.verify.verifyCode")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             testID="verifyPickup.scan"
             variant="secondary"
@@ -301,7 +301,8 @@ export default function VerifyPickupScreen() {
               </Text>
             </View>
           ) : null}
-          <Button
+          <BusyButton
+            busy={verify.isPending}
             testID="verifyPickup.release"
             size="lg"
             isDisabled={!athleteId || !personId || verify.isPending}
@@ -311,11 +312,10 @@ export default function VerifyPickupScreen() {
               submit({ kind: "person", authorisationId: personId }, athleteId)
             }
           >
-            {verify.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.verify.release")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         </View>
       ) : null}
 
@@ -434,6 +434,8 @@ function ResultView({
   const released = r.outcome === "released";
   const who = r.collector;
   const state = t(released ? "mobile.safety.verify.released" : "mobile.safety.verify.blocked");
+  // ACA-2769: a catalogued answer ("code no longer valid") reads in the user's language.
+  const reason = (r.reasonCode && t.dynamic(`error.code.${r.reasonCode}`, "").trim()) || r.reason;
   return (
     <ScrollView
       {...verticalScrollProps()}
@@ -446,7 +448,7 @@ function ResultView({
         accessibilityLabel={`${t("mobile.safety.verify.resultA11y", {
           state,
           athlete: r.athleteName ?? "",
-          reason: r.reason,
+          reason,
         })}${who ? `. ${t("mobile.safety.verify.collectorA11y", { name: who.name, relation: t(RELATIONSHIP_LABEL_KEYS[who.relationship]) })}` : ""}`}
         className={`w-full items-center gap-4 rounded-md border-2 p-6 ${released ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
       >
@@ -462,7 +464,7 @@ function ResultView({
           {state}
         </Title>
         {r.athleteName ? <DataNum className="text-center text-xl">{r.athleteName}</DataNum> : null}
-        <Text className="text-center font-body text-base text-foreground">{r.reason}</Text>
+        <Text className="text-center font-body text-base text-foreground">{reason}</Text>
       </View>
 
       {who ? (

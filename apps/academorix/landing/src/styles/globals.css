@@ -104,6 +104,8 @@
 @import "./land/live-shots.css";
 /* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */
 @import "./land/live-shots-box.css";
+/* Hand-written, after the generated sheet: its scroll-timeline entrances never hide a picture (ACA-2816). */
+@import "./land/scroll-fallbacks.css";
 /* Hand-written, after the generated sheets: every product picture sits on the page's ground (ACA-2304). */
 @import "./land/frame-grounds.css";
 /* Phones (375 to 430 px): the landing's phone layouts, one file per area (ACA-2291). Loaded last

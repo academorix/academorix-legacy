@@ -4,7 +4,7 @@ import { Lock, Share } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { useT } from "@/src/components/i18n/i18n";
 import type { ShareGate } from "@/src/functions/share.function";
@@ -107,7 +107,8 @@ function ShareAllowed({
           </View>
         </View>
       ) : null}
-      <Button
+      <BusyButton
+        busy={busy}
         variant="secondary"
         size={size}
         isDisabled={busy}
@@ -116,9 +117,9 @@ function ShareAllowed({
         accessibilityLabel={label}
         accessibilityHint={hint}
       >
-        {busy ? <ButtonSpinner /> : <Icon as={Share} size={16} />}
+        <Icon as={Share} size={16} />
         <Button.Label className="font-body-semibold">{label}</Button.Label>
-      </Button>
+      </BusyButton>
     </>
   );
 }

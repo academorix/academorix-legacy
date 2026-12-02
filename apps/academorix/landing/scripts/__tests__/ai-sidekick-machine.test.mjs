@@ -24,7 +24,6 @@ const {
   nextRole,
   sidekickReducer: step,
   timerFor,
-  tipShown,
 } = M;
 
 const run = (events, from = INITIAL_SIDEKICK) => events.reduce(step, from);
@@ -38,7 +37,6 @@ describe("ai sidekick machine: the play order", () => {
     assert.equal(INITIAL_SIDEKICK.view, "intro");
     assert.equal(INITIAL_SIDEKICK.phase, "idle");
     assert.equal(timerFor(INITIAL_SIDEKICK, false), null);
-    assert.equal(tipShown(INITIAL_SIDEKICK, false), false);
     // nothing but an entry moves it on
     for (const e of [
       { type: "woke" },
@@ -56,7 +54,6 @@ describe("ai sidekick machine: the play order", () => {
     assert.deepEqual(timerFor(s, false), { event: "woke", ms: WAKE_MS, clock: "play" });
     s = step(s, { type: "woke" });
     assert.equal(s.phase, "tip");
-    assert.ok(tipShown(s, false));
     assert.deepEqual(timerFor(s, false), {
       event: "introDone",
       ms: INTRO_HOLD_MS,
@@ -189,7 +186,6 @@ describe("ai sidekick machine: leaving and coming back", () => {
 
 describe("ai sidekick machine: reduced motion", () => {
   it("shows the tip at once and never advances on its own", () => {
-    assert.equal(tipShown(INITIAL_SIDEKICK, true), true, "the server render shows the tip");
     let s = step(INITIAL_SIDEKICK, { type: "enter", reduced: true });
     assert.equal(s.phase, "tip");
     assert.equal(timerFor(s, true), null);

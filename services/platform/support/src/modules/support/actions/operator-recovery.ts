@@ -51,7 +51,13 @@ export interface RecoveryRequestView {
 
 /** `GET /support/operator/recovery-requests` — open and recent requests, newest first. */
 export const operatorRecoveryRequests = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/recovery-requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/recovery-requests",
+  },
   async (): Promise<{ requests: RecoveryRequestView[] }> =>
     guard(async () => {
       const a = await operatorWith("platform_config");
@@ -86,6 +92,7 @@ export const operatorRecoveryRequests = api(
 export const decideOperatorRecovery = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/recovery-requests/:id/decision",

@@ -36,7 +36,7 @@ import type {
 import { sampleStateHandler, type SampleStateWire } from "./sample.action";
 
 export const onboardingRun = api(
-  { expose: true, auth: true, method: "GET", path: "/onboarding/runs/:runId" },
+  { expose: true, auth: true, method: "GET", path: "/onboarding/runs/:runId", sensitive: true },
   async (req: { runId: string }): Promise<JourneyRunWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -46,7 +46,13 @@ export const onboardingRun = api(
 );
 
 export const saveOnboardingDraft = api(
-  { expose: true, auth: true, method: "PATCH", path: "/onboarding/runs/:runId/draft" },
+  {
+    expose: true,
+    auth: true,
+    method: "PATCH",
+    path: "/onboarding/runs/:runId/draft",
+    sensitive: true,
+  },
   async (req: DraftRequest): Promise<JourneyRunWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -73,6 +79,7 @@ export const completeOnboardingStep = api(
     auth: true,
     method: "PUT",
     path: "/onboarding/runs/:runId/steps/:stepId/complete",
+    sensitive: true,
   },
   async (req: CompleteRequest): Promise<JourneyRunWire> =>
     guard(async () => {
@@ -95,7 +102,13 @@ export const completeOnboardingStep = api(
 );
 
 export const skipOnboardingStep = api(
-  { expose: true, auth: true, method: "PUT", path: "/onboarding/runs/:runId/steps/:stepId/skip" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/onboarding/runs/:runId/steps/:stepId/skip",
+    sensitive: true,
+  },
   async (req: StepRequest): Promise<JourneyRunWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -116,7 +129,13 @@ export const skipOnboardingStep = api(
 );
 
 export const finishOnboardingLater = api(
-  { expose: true, auth: true, method: "PUT", path: "/onboarding/runs/:runId/finish-later" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/onboarding/runs/:runId/finish-later",
+    sensitive: true,
+  },
   async (req: RunRequest): Promise<JourneyRunWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -141,7 +160,13 @@ export const finishOnboardingLater = api(
  * never change, and a complete run ignores it. Same ownership as every other run write.
  */
 export const saveOnboardingPosition = api(
-  { expose: true, auth: true, method: "PUT", path: "/onboarding/runs/:runId/position" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/onboarding/runs/:runId/position",
+    sensitive: true,
+  },
   async (req: PositionRequest): Promise<JourneyRunWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -163,7 +188,7 @@ export const saveOnboardingPosition = api(
 
 /** Counts only, never who: the academy's owner / admin sees where members stop. */
 export const onboardingAnalytics = api(
-  { expose: true, auth: true, method: "GET", path: "/onboarding/analytics" },
+  { expose: true, auth: true, method: "GET", path: "/onboarding/analytics", sensitive: true },
   async (req: AnalyticsRequest): Promise<JourneyFunnelWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -174,7 +199,7 @@ export const onboardingAnalytics = api(
 );
 
 export const onboardingSample = api(
-  { expose: true, auth: true, method: "GET", path: "/onboarding/sample" },
+  { expose: true, auth: true, method: "GET", path: "/onboarding/sample", sensitive: true },
   async (): Promise<SampleStateWire> =>
     guard(async () => {
       const a = tenantCaller();

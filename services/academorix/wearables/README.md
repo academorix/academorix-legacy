@@ -27,15 +27,32 @@ development and staging, OFF in production until its staging run) and lives in
 | ----------------------- | ----------------------------------------------------- | ---------------------------------- |
 | 18 or over              | the athlete, from their own login                     | `wearables_adult_athlete_decides`  |
 | under 18                | a guardian of the athlete (`wearables.connect`)       | `wearables_guardian_decides`       |
-| age can't be read       | nobody (people unreachable; fails closed)             | `wearables_consent_giver_unknown`  |
+| age can't be read       | nobody (people unreachable, an athlete people does not know, or no readable date of birth; fails closed) | `wearables_consent_giver_unknown`  |
 
 Staff and coaches never record it. Who the caller is comes from people's `relationships` feed, the
-age from people's `anyAthleteUnder18` (an unknown athlete or unreadable date of birth counts as under
-18); neither is taken from the request. Disconnecting withdraws the consent: whoever holds
-`wearables.connect` may, and with the flag on the adult athlete themself too, while a guardian of an
-adult athlete may not. The connection view's `canConnect` / `blockedReason` give the same answer.
-With the flag off, or a flag store that can't be read, whoever holds `wearables.connect` records it,
-as before. When the flag is on for good, delete it and the `fromEighteen` branches.
+age from people's `consentDecider` (two booleans on UTC calendar days, the shared rule in
+`services/platform/service-kit/adult-consent.ts`; the birth date never leaves people); neither is
+taken from the request. Disconnecting withdraws the consent: whoever holds `wearables.connect` may,
+and with the flag on the adult athlete themself too, while a guardian of an adult athlete may not.
+The connection view's `canConnect` / `blockedReason` give the same answer. When the flag is on for
+good, delete it and the `fromEighteen` branches.
+
+### With the flag off: main hotfix #4 (R6, ACA-2584)
+
+With the flag off (production), or a flag store that can't be read, the rule of main's hotfix #4
+still holds (development twin of main 2a494e4a73, 476fdba620 and 66d5600053): no consent row is
+written for a refused connect.
+
+| Caller                                                   | Records it                                         | Otherwise refused with             |
+| -------------------------------------------------------- | -------------------------------------------------- | ---------------------------------- |
+| the athlete, from their own login (`wearables.view`)    | from 18 only                                       | `wearables_guardian_decides`       |
+| a guardian (`own-children` grant of `wearables.connect`) | under 18 only                                      | `wearables_adult_athlete_decides`  |
+| staff holding `wearables.connect` unconditionally        | under 18 only (CTO ruling, main h4)                | `wearables_adult_athlete_decides`  |
+| anyone, age can't be read                                | nobody (no readable birth date, or people down)   | `wearables_consent_age_unreadable` |
+| anyone, relationships unreadable                         | nobody (the athlete can't be told from staff)      | `wearables_consent_age_unreadable` |
+
+The athlete's own login records it only as the athlete, from 18, whatever staff grant it holds (main
+h5); so does one that `relationships` no longer shows as the athlete (hotfix #6).
 
 ## Webhook authentication
 
@@ -75,11 +92,14 @@ session we already hold. The run logs one `footbar reconcile` line of counts; a 
 count is the signal to look.
 
 **Rotate the path token** (flag on; a human sets every value, generate with `openssl rand -hex 32`, never
-base64: a `/` breaks the URL path):
+base64: a `/` or `+` breaks the URL):
 
 1. Set `FootbarWebhookPathToken` to `<new>,<old>` (Infisical `/services/backend`, then sync to Encore).
 2. In the Footbar developer portal, change the app's webhook callback to
-   `{API}/integrations/footbar/webhook/<new>`.
+   `{API}/integrations/footbar/webhook?token=<new>` (trace leak f2: the token rides the QUERY of the
+   sensitive raw endpoint, which Encore never records; the old path form
+   `{API}/integrations/footbar/webhook/<token>` keeps taking deliveries until 2026-12-15 only, so a person
+   re-registers the callback in this query form before then).
 3. Watch the log line "footbar webhook on the previous path token": once it stops (and at least 24 h,
    the replay window, after step 2), set `FootbarWebhookPathToken` to `<new>` alone.
 

@@ -47,6 +47,9 @@ export async function redeemHandoff(
   // The console session is the phone's sign-in continued, not a new one (ACA-2778): it keeps the
   // parent's age and last activity, so an academy's lifetime or idle limit can't be restarted by
   // handing off from another academy (as custom-host-sign-in.ts and the desktop exchange do).
+  // ACA-2769: no sign-in hook runs on this insert, so an account closed since the token was minted
+  // (deletion asked, erased, merged away; account-deleted-check.ts) gets no session, even when its
+  // parent session survived a race with the deletion's delete.
   const row = await db.queryRow<{ userId: string }>`
     INSERT INTO "session" (id, "expiresAt", token, "createdAt", "updatedAt", "ipAddress", "userAgent",
       "userId", "activeTenantId", "secondFactor", "parentSessionId", "signInMethod", "providerMfa",
@@ -54,8 +57,9 @@ export async function redeemHandoff(
     SELECT ${uuidv7()}, p."expiresAt", ${sessionToken}, p."createdAt", now(), NULL,
       'academorix-console-handoff', p."userId", ${used.tenant_id}, p."secondFactor", p.id,
       p."signInMethod", p."providerMfa", p."lastActiveAt"
-    FROM "session" p
+    FROM "session" p JOIN "user" u ON u.id = p."userId"
     WHERE p.id = ${used.session_id} AND p."expiresAt" > now() AND p."impersonationId" IS NULL
+      AND u."deletion_requested_at" IS NULL AND u."erased_at" IS NULL AND u.merged_into IS NULL
     RETURNING "userId"`;
   if (!row) return null;
   // Membership may have ended since the token was minted.

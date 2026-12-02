@@ -10,16 +10,17 @@
 // (`packages/figentra/i18n/assets/lang/<lang>/venue.json`, listed in `assets/lang/parts.json`) so the Venue app can load
 // them without the console's catalogue. The build serves that file as `virtual:catalog-part/venue/<lang>`
 // (a translation in the order of English's keys, without the values equal to English's, as the main catalogues are);
-// each Venue route wraps itself in `<VenueStrings>` (src/components/dashboard/venue/venue-strings.tsx).
+// each Venue route wraps itself in `<VenueStrings>` (apps/academorix/venue/src/components/i18n/venue-strings.tsx). Since R3 the
+// console imports no Venue view, so no console chunk asks for this part (ADR 0079 guards: product-guards.ts).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Plugin } from "vite";
 
 import { LANGUAGE_ALT } from "./aria-locales.plugin.ts";
-import { indexCatalog, indexedModule } from "./catalog-index.plugin.ts";
+import { indexCatalog, indexedModule } from "@academorix/i18n/strings/indexed";
 import { dropSameAsSource } from "./catalog-prune.plugin.ts";
-import { trieModule, trieOrder } from "./catalog-trie.plugin.ts";
+import { trieModule, trieOrder } from "@academorix/i18n/strings/trie";
 
 /** A part cut out of the shared catalogue by key prefix, or one stored in its own file per language. */
 type PartSpec =
@@ -110,7 +111,7 @@ export function catalogParts(localesDir: string): Plugin {
       const file = join(localesDir, `${lang}.json`);
       this.addWatchFile(file);
       const strings = catalogPart(readJson(file), part);
-      // A trie of the part's keys, flattened on load: the same object (src/build/catalog-trie.plugin.ts).
+      // A trie of the part's keys, flattened on load: the same object (packages/figentra/i18n/src/core/strings/trie.ts).
       return trieModule(strings);
     },
     transform(code, id) {

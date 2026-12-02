@@ -51,6 +51,7 @@ import type {
   SupportGrantWire,
   SupportSessionWire,
 } from "../functions/wire.function";
+import { callerName, operatorName } from "./caller-name";
 
 /*
  * Support Grants, the Grantor's side (spec 046, Requirements 1, 2, 4.3):
@@ -91,7 +92,7 @@ interface CreateGrantRequest {
 }
 
 export const createGrant = api(
-  { expose: true, auth: true, method: "POST", path: "/support/grants" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/support/grants" },
   async (req: CreateGrantRequest): Promise<SupportGrantWire> =>
     guard(async () => {
       const a = caller();
@@ -144,7 +145,7 @@ export const createGrant = api(
                 "the academy has no root scope",
               );
             let impersonatedUserId = a.userID;
-            let impersonatedName = a.displayName;
+            let impersonatedName = await callerName(a);
             if (req.impersonatedUserId && req.impersonatedUserId !== a.userID) {
               const m = await identity.memberCheck({ userId: req.impersonatedUserId, tenantId });
               if (!m.member)
@@ -160,7 +161,7 @@ export const createGrant = api(
                 id: id as never,
                 tenantId: tenantId as never,
                 grantorUserId: a.userID as never,
-                grantorName: a.displayName,
+                grantorName: await callerName(a),
                 impersonatedUserId: impersonatedUserId as never,
                 impersonatedName,
                 rootPath,
@@ -182,7 +183,7 @@ export const createGrant = api(
               const r = em.create(AccountGrantRow, {
                 id: id as never,
                 grantorUserId: a.userID as never,
-                grantorName: a.displayName,
+                grantorName: await callerName(a),
                 originTenantId: (a.tenantID ?? null) as never,
                 originRootPath: a.tenantID ? rootPath : null,
                 reason,
@@ -222,7 +223,7 @@ export const createGrant = api(
 );
 
 export const listGrants = api(
-  { expose: true, auth: true, method: "GET", path: "/support/grants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/grants" },
   async (): Promise<{ grants: SupportGrantWire[] }> =>
     guard(async () => {
       const a = caller();
@@ -296,7 +297,7 @@ interface RevokeGrantRequest {
 }
 
 export const revokeGrant = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/grants/:id/revoke" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/support/grants/:id/revoke" },
   async (req: RevokeGrantRequest): Promise<SupportGrantWire> =>
     guard(async () => {
       const a = caller();
@@ -323,7 +324,13 @@ export const revokeGrant = api(
 );
 
 export const grantActivity = api(
-  { expose: true, auth: true, method: "GET", path: "/support/grants/:id/activity" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/grants/:id/activity",
+  },
   async (req: { id: string }): Promise<SupportActivityWire> =>
     guard(async () => {
       const a = caller();
@@ -372,7 +379,14 @@ export const grantActivity = api(
 
 /** `lock-open`: Ops reads whether its session is locked here (identity/session-lock.ts). */
 export const supportSession = api(
-  { expose: true, auth: true, method: "GET", path: "/support/session", tags: ["lock-open"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/session",
+    tags: ["lock-open"],
+  },
   async (): Promise<SupportSessionWire> =>
     guard(async () => {
       const a = caller();
@@ -385,13 +399,13 @@ export const supportSession = api(
           operatorSession: null,
           actingFor: {
             operatorUserId: a.actingFor.operatorUserID,
-            operatorName: a.actingFor.operatorName,
+            operatorName: (await operatorName(a)) ?? "Operator",
             grantId: a.actingFor.grantID,
             grantScope: a.actingFor.grantScope,
             sessionId: a.actingFor.sessionID,
             special: a.actingFor.special,
             expiresAt: a.actingFor.expiresAt,
-            memberName: a.displayName,
+            memberName: await callerName(a),
           },
         };
       if (a.operator !== true)
@@ -424,7 +438,7 @@ export const supportSession = api(
         // its maximum age is `operatorSession.state`, so the app can tell the three apart.)
         operatorFactor: !!row && operatorFactorPresent(a),
         capabilities: row?.capabilities ?? [],
-        self: row ? { name: row.name || a.displayName, email } : null,
+        self: row ? { name: row.name || (await callerName(a)), email } : null,
         actingFor: null,
         operatorSession: row
           ? {

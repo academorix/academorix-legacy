@@ -8,7 +8,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { AudiencePicker } from "@/src/components/community/audience-picker";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
@@ -19,7 +19,7 @@ import { useReachableAudiences } from "@/src/components/community/hooks";
 import { playCommunitySound } from "@/src/functions/community-sound.function";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { useToast } from "@/src/functions/toast.function";
 import { FormField } from "@/src/components/ui/form-field";
@@ -32,6 +32,7 @@ import { FormField } from "@/src/components/ui/form-field";
  */
 export default function GoLive() {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const online = useIsOnline();
   const home = useCommunityHome();
@@ -210,7 +211,7 @@ export default function GoLive() {
                   <SwitchRow
                     variant="plain"
                     titleClassName="font-body-semibold text-sm text-foreground"
-                    title={t("mobile.community.live.confirmCamera")}
+                    title={tn("mobile.community.live.confirmCamera")}
                     switchTestID="community.live.confirm"
                     accessibilityLabel={t("mobile.community.live.confirmCamera")}
                     selected={confirmed}
@@ -218,18 +219,18 @@ export default function GoLive() {
                   />
                 </View>
               ) : null}
-              <Button
+              <BusyButton
+                busy={start.isPending}
                 size="lg"
                 isDisabled={!ready || !online}
                 testID="community.live.start"
                 accessibilityLabel={t("mobile.community.live.start")}
                 onPress={go}
               >
-                {start.isPending ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {t("mobile.community.live.start")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
               {!online ? (
                 <Text testID="community.live.offline" className="px-1 font-body text-sm text-muted">
                   {t("mobile.offline.needsConnection")}

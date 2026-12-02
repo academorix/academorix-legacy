@@ -235,7 +235,7 @@ async function audit(a: Caller, action: string, id: string, key: string, at?: st
 
 /** `GET /marketing/site/v2/schedule` */
 export const siteSchedule = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/schedule" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/v2/schedule" },
   async (): Promise<SiteScheduleViewWire> =>
     guard(async () => {
       const a = editor();
@@ -253,7 +253,7 @@ interface SetScheduleRequest extends Idem {
 
 /** `PUT /marketing/site/v2/schedule` — set the time, or move a waiting schedule. */
 export const setSiteSchedule = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/schedule" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/v2/schedule" },
   async (req: SetScheduleRequest): Promise<SiteScheduleViewWire> =>
     guard(async () => {
       const a = editor();
@@ -312,7 +312,13 @@ export const setSiteSchedule = api(
 
 /** `POST /marketing/site/v2/schedule/include` — "Include them": the current draft, same time. */
 export const includeInSiteSchedule = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/schedule/include" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/schedule/include",
+  },
   async (req: Idem & { version: number }): Promise<SiteScheduleViewWire> =>
     guard(async () => {
       const a = editor();
@@ -351,7 +357,13 @@ export const includeInSiteSchedule = api(
 
 /** `DELETE /marketing/site/v2/schedule` — cancel the waiting schedule. */
 export const cancelSiteSchedule = api(
-  { expose: true, auth: true, method: "DELETE", path: "/marketing/site/v2/schedule" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/marketing/site/v2/schedule",
+  },
   async (req: Idem): Promise<SiteScheduleViewWire> =>
     guard(async () => {
       const a = editor();
@@ -387,7 +399,13 @@ export const cancelSiteSchedule = api(
 
 /** `POST /marketing/site/v2/schedule/:id/restore` — "Undo cancel". */
 export const restoreSiteSchedule = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/schedule/:id/restore" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/schedule/:id/restore",
+  },
   async (req: Idem & { id: string }): Promise<SiteScheduleViewWire> =>
     guard(async () => {
       const a = editor();

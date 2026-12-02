@@ -116,7 +116,7 @@ export interface IntegrationsControlsSection extends SectionBase {
 
 /**
  * `integrationsReach` — what to do when a tool is not listed: up to three boxes, each drawn only where
- * it is true (`hubReachItems` in lib/apps-store/hub.ts).
+ * it is true (`hubReachItems` in src/functions/apps-store/hub.function.ts).
  */
 export interface IntegrationsReachSection extends SectionBase {
   _type: "integrationsReach";
@@ -169,7 +169,7 @@ export interface IntegrationsCloseSection extends SectionBase {
 }
 
 /**
- * The apps of the store a connection lives in, as the hub names them (`lib/apps-store/hub.ts`,
+ * The apps of the store a connection lives in, as the hub names them (`src/functions/apps-store/hub.function.ts`,
  * `HUB_APP_KEYS`): which connection lives in which app is code; only the app's name is content.
  */
 export type IntegrationsHubAppKey =
@@ -190,7 +190,7 @@ export type IntegrationsHubAppKey =
  * `integrationsHub` — the integrations hub's hero (ACA-2609; boards AppsStoreHub, Dark and Phone
  * P1-P2; apps/academorix/docs/src/internal/standards/ui.md "The integrations hub"): the words beside the drift-and-connect
  * drawing of every connection around Academorix. Which connections there are, their status, marks
- * and places come from the catalogue (`lib/apps-store/hub.ts`); the counts fill `{count}`.
+ * and places come from the catalogue (`src/functions/apps-store/hub.function.ts`); the counts fill `{count}`.
  */
 export interface IntegrationsHubSection extends SectionBase {
   _type: "integrationsHub";

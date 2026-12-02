@@ -15,7 +15,7 @@ import { useState } from "react";
 import { AiMark } from "@/components/platform/ai-mark";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { formatDate, formatNumber } from "../format";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
@@ -35,6 +35,7 @@ const seconds = (ms: number) => formatNumber(ms / 1000, { maximumFractionDigits:
 
 export function HighlightQueueRoute() {
   const t = useT();
+  const tn = useTn();
   const highlights = useFlag("video.highlights") === true;
   const analysis = useFlag("video.analysis") === true;
   const on = highlights && analysis;
@@ -52,7 +53,7 @@ export function HighlightQueueRoute() {
       <PageHeader description={t("console.video.highlights.subtitle")} title={title} />
       <p className="type-small flex items-center gap-1.5 text-muted">
         <ShieldCheck aria-hidden className="size-3.5" />
-        {t("console.video.highlights.privacyNote")}
+        {tn("console.video.highlights.privacyNote")}
       </p>
       {q.isError ? (
         <Panel title={title}>

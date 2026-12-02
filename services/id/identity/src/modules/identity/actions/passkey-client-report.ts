@@ -95,6 +95,7 @@ export interface PasskeyClientFailureRequest {
 export const reportPasskeyClientFailure = api(
   {
     expose: true,
+    sensitive: true,
     auth: false,
     method: "POST",
     path: "/identity/passkey/client-failed",

@@ -96,3 +96,57 @@ export function isAllowedShortTarget(url: string, apex: string): boolean {
 /** A message body with its short link on its own last line (SMS / WhatsApp text). */
 export const withShortLink = (body: string, link: string | null): string =>
   link ? `${body.trimEnd()}\n${link}` : body;
+
+/*
+ * ACA-2952 trace leak f2 (CTO 1 Dec 2026, under the owner-away rule): a short-link code that ONLY
+ * redirects to a public target and grants no data or session is a NAME, not a credential, so it may
+ * ride the URL path (`/go/<code>`, `/go/l/<code>`). A code whose target carries a secret (a pay,
+ * invite, sign or recovery token) is a CAPABILITY: it is always a secure code, and its link carries
+ * it in the FRAGMENT (`go.<apex>/#c=<code>`), never the path. `shortTargetCarriesSecret` decides,
+ * whatever the caller said, so a staff member shortening a token link by hand gets a secure code too
+ * (notifications), or a refusal (marketing, whose links are for printed QR codes and campaigns).
+ */
+
+/** Query keys that name a credential in a target URL (case-insensitive). */
+const SECRET_QUERY_KEYS =
+  /^(?:t|s|c|k|token|code|key|secret|sig|signature|otp|pin|ticket|auth|jwt|hash|nonce)$|token|secret|signature|password|passcode|apikey|api_key|credential/i;
+
+/** Path prefixes of our pages whose address holds a credential. */
+const SECRET_PATHS =
+  /^\/(?:pay|join|invite|i|s|sign|security\/wasnt-me|reset-password|email\/undo|ai\/approve|connect)(?:\/|$|#)/i;
+
+/**
+ * A path segment shaped like a token: 20+ URL-safe characters with letters and digits mixed. A
+ * public record id (`evt_01JX…`, `ath_01JX…`: a lower-case prefix and `_`) is a name, not a token.
+ */
+const TOKEN_SEGMENT =
+  /^(?![a-z]{2,8}_[0-9A-Za-z]+$)(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}$/;
+
+/**
+ * Whether a short link's target carries a secret: a fragment, a credential-named query key, a page
+ * whose address holds a credential, or a token-shaped path segment. A target that can't be parsed
+ * counts as carrying one (fail closed).
+ */
+export function shortTargetCarriesSecret(target: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(target);
+  } catch {
+    return true;
+  }
+  if (u.hash.length > 1) return true;
+  for (const key of u.searchParams.keys()) if (SECRET_QUERY_KEYS.test(key)) return true;
+  if (SECRET_PATHS.test(u.pathname)) return true;
+  return u.pathname.split("/").some((seg) => TOKEN_SEGMENT.test(seg));
+}
+
+/** The key of a secure short link's fragment (`#c=<code>`). */
+export const SECURE_SHORT_FRAGMENT_KEY = "c";
+
+/** The code of a secure short link's fragment (`#c=<code>`, or a bare `#<code>`), or "". */
+export function secureCodeFromFragment(hash: string): string {
+  const h = hash.replace(/^#/, "");
+  const m = new RegExp(`(?:^|&)${SECURE_SHORT_FRAGMENT_KEY}=([^&]*)`).exec(h);
+  const code = decodeURIComponent(m ? m[1]! : h);
+  return code.length === SECURE_SHORT_CODE_LENGTH && isShortCode(code) ? code : "";
+}

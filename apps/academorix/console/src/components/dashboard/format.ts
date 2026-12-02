@@ -8,6 +8,7 @@ import { terminology } from "@academorix/domain";
 export {
   configureFormats,
   formatDate,
+  formatDateIn,
   formatShortDate,
   formatWeekday,
   formatTime,

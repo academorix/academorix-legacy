@@ -312,8 +312,8 @@ export interface HoloCardData {
   /** First name only. */
   name: string;
   /**
-   * A consented cut-out photo from the library (`img-003`); without it the card shows `avatar`,
-   * the child's own drawn character.
+   * A cut-out photo from the library. Never drawn on a public page (ACA-2814, ACA-3126): the card
+   * always shows `avatar`, the child's own drawn character.
    */
   photo?: string;
   /** The drawn character (a file under `/shots/…/avatars/`). */
@@ -379,11 +379,14 @@ export interface PlayerCardData {
   /** First name only. */
   name: string;
   /**
-   * The cut-out photo, with the guardian's consent (a file in `/cast`, "photo-zayd"). Without it
-   * the card shows `character`.
+   * @deprecated Kept only so stored Studio content still parses. A public page never draws it: a
+   * card on the landing shows `character`, never a realistic photo of a child (ACA-2814).
    */
   photo?: string;
-  /** The athlete's own drawn character, cut out in the same pose ("char-zayd"). */
+  /**
+   * The athlete's own drawn 3D character, cut out ("char-zayd", a file in `/cast`). Without one the
+   * card shows the sport's pictogram, never another athlete's character.
+   */
   character?: string;
   /** Under the big figure: "against U10 · midfield", "50 m freestyle", "6th kyu". */
   sub: string;

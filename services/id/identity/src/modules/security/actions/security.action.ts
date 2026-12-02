@@ -85,6 +85,7 @@ async function backupCodesLeft(userUuid: string): Promise<number | null> {
 export const mySecurity = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/me/security",
@@ -217,7 +218,13 @@ export interface SignInHistoryResponse {
  * last 90 days, newest first (device label, method, country, outcome).
  */
 export const mySignInHistory = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me/security/history" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/identity/me/security/history",
+  },
   async (req: SignInHistoryRequest): Promise<SignInHistoryResponse> =>
     guard(async () => {
       const uid = fromPublicId("user", caller().userID);
@@ -276,7 +283,7 @@ export interface AcademySignInsResponse {
  * coarse device labels as the member's own history — never a user agent or IP.
  */
 export const academySignIns = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/security/sign-ins" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/security/sign-ins" },
   async (req: SignInHistoryRequest): Promise<AcademySignInsResponse> =>
     guard(async () => {
       const a = tenantCaller();

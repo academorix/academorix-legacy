@@ -176,7 +176,7 @@ async function mcpStanding(
       oauth: opts.oauth ?? null,
       connectorsOn: grantNeeded,
       grant,
-      sessionID: a.sessionID,
+      sessionRef: a.sessionRef,
     }),
   };
 }

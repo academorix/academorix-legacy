@@ -24,6 +24,7 @@ import { getOrm } from "../../../database/orm";
 import type { CreateAthleteRequest } from "../actions/athletes.action";
 import {
   buildTestWorld,
+  draft,
   idem,
   letters,
   untilSafetyKnowsGuardian,
@@ -208,6 +209,109 @@ describe("staff can't record a guardian's consent, on any path", () => {
         ),
       ),
     ).toBe("ok");
+  });
+});
+
+/*
+ * R6 (ACA-2584; development twin of main hotfix #4 h1v, 9fa03c1002): from the athlete's 18th
+ * birthday a guardian link takes no consent decision. On main the link's consent ticks were
+ * dropped for an adult; here no link takes a tick at any age (the Consent Centre is the one store,
+ * and staff ticks are refused), and the guardian's own answer through people reaches the Consent
+ * Centre, which refuses it from 18 (safety_adult_decides_consent).
+ */
+describe("guardian consent ticks on a link from 18 (R6, main hotfix #4)", () => {
+  /** An athlete (no team, so no age band applies) of the given birth date, guardian claimed. */
+  const athleteBorn = async (dateOfBirth: string) => {
+    const r = await people.createAthlete(
+      draft(null, {
+        athlete: {
+          firstName: "Lina",
+          lastName: `Haddad${letters()}`,
+          dateOfBirth,
+          gender: "female",
+        },
+      }) as never,
+      { authData: W.frontDesk },
+    );
+    const guardianId = first(r.guardians).userId;
+    await W.claim(guardianId);
+    await safetyLearns(r.athlete.id);
+    return { athleteId: r.athlete.id, guardianId };
+  };
+
+  it("the create flow and Link guardian take no tick for an adult: refused, nothing recorded", async () => {
+    const adultDob = `${new Date().getUTCFullYear() - 20}-01-15`;
+    // The create flow with the guardian's ticks (register, quick-add, imports): refused.
+    expect(
+      await code(
+        people.createAthlete(
+          draft(null, {
+            athlete: {
+              firstName: "Omar",
+              lastName: `Haddad${letters()}`,
+              dateOfBirth: adultDob,
+              gender: "male",
+            },
+            guardians: [
+              {
+                firstName: "Huda",
+                lastName: "Haddad",
+                email: `huda.${letters()}@example.com`,
+                relationship: "mother",
+                communication: { channels: ["email"], language: "en" },
+                consents: { photo: true, medical: true },
+              },
+            ],
+          }) as never,
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
+    // Link guardian on an adult's existing link, with ticks: refused, and nothing is on the link.
+    const adult = await athleteBorn(adultDob);
+    expect(
+      await code(
+        people.upsertGuardianLink(
+          {
+            idempotencyKey: idem(),
+            athleteId: adult.athleteId,
+            guardian: { userId: adult.guardianId },
+            relationship: "mother",
+            consents: { transport: true },
+          },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const p = await people.athleteProfile({ id: adult.athleteId }, { authData: W.owner });
+    expect(p.consents.transport).toMatchObject({ granted: false });
+    expect(p.consents.photo).toMatchObject({ granted: false });
+  });
+
+  it("the guardian's own answer for an adult is refused by the Consent Centre; for a child it is taken", async () => {
+    const adult = await athleteBorn(`${new Date().getUTCFullYear() - 19}-02-10`);
+    const asAdultsGuardian = W.guardianAuth(adult.guardianId, "Huda Haddad");
+    await untilSafetyKnowsGuardian(adult.athleteId, asAdultsGuardian);
+    expect(
+      await code(
+        people.setConsents(
+          { idempotencyKey: idem(), athleteId: adult.athleteId, consents: { photo: true } },
+          { authData: asAdultsGuardian },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const p = await people.athleteProfile({ id: adult.athleteId }, { authData: W.owner });
+    expect(p.consents.photo).toMatchObject({ granted: false });
+
+    const kid = await athleteBorn(`${new Date().getUTCFullYear() - 11}-02-10`);
+    const asKidsGuardian = W.guardianAuth(kid.guardianId, "Huda Haddad");
+    await untilSafetyKnowsGuardian(kid.athleteId, asKidsGuardian);
+    await people.setConsents(
+      { idempotencyKey: idem(), athleteId: kid.athleteId, consents: { photo: true } },
+      { authData: asKidsGuardian },
+    );
+    const k = await people.athleteProfile({ id: kid.athleteId }, { authData: W.owner });
+    expect(k.consents.photo).toMatchObject({ granted: true, by: kid.guardianId, basis: "person" });
   });
 });
 

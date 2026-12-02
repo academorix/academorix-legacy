@@ -14,7 +14,7 @@
  *   related apps         up to three cards of the same category, then the slab and the footer.
  *
  * Every fact comes from the catalogue when the page renders (`storeAppPage` in
- * `lib/apps-store/app-page.ts` with the Ops status record, for the environment the page is served in:
+ * `src/functions/apps-store/app-page.function.ts` with the Ops status record, for the environment the page is served in:
  * an app its pilot switch holds back there is Coming): the status (the one source of the landing's
  * Coming badges), the prices for each plan from the price book in integer minor units
  * through the landing's one money function, the partners, what it reads and changes (`DATA_KINDS`,
@@ -67,7 +67,7 @@ import {
   priceLineText,
   storeEnv,
   storeShelves,
-} from "@/src/constants/marketing/content/apps-store";
+} from "@/src/constants/marketing/content/apps-store.constant";
 import { HELP_CENTRE_URL } from "@/src/constants/marketing/content/collections.constant";
 import { fill } from "@/src/constants/marketing/copy.constant";
 import { PHOTOS, type PhotoMeta } from "@/src/functions/marketing/photos.function";
@@ -82,12 +82,12 @@ import {
   permissionWord,
   storeAppPage,
   type PlanRow,
-} from "@/src/functions/apps-store/app-page";
-import { storePageApps } from "@/src/functions/apps-store/catalogue";
+} from "@/src/functions/apps-store/app-page.function";
+import { storePageApps } from "@/src/functions/apps-store/catalogue.function";
 import catalogueFile from "@/src/functions/apps-store/catalogue.generated.json";
-import { DATA_KINDS, type DataKind } from "@/src/functions/apps-store/catalogue-model";
-import { storeListedApps } from "@/src/functions/apps-store/category";
-import { storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.mjs";
+import { DATA_KINDS, type DataKind } from "@/src/functions/apps-store/catalogue-model.function";
+import { storeListedApps } from "@/src/functions/apps-store/category.function";
+import { storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.function.mjs";
 import { getCatalogue } from "@/src/constants/website/catalogue.constant";
 import { getStatusMap } from "@/src/functions/website/status.function";
 

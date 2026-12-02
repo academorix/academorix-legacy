@@ -73,7 +73,7 @@ async function heldFor(em: EntityManager, a: AuthData): Promise<FamilyInviteEnti
 
 /** `GET /people/invites/held-count` — how many invites wait, and whether the caller may send them. */
 export const heldInviteCount = api(
-  { expose: true, auth: true, method: "GET", path: "/people/invites/held-count" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/invites/held-count" },
   async (): Promise<HeldInviteCountWire> =>
     guard(async () => {
       const a = tenantCaller();

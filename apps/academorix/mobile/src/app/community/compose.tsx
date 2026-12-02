@@ -21,7 +21,7 @@ import { useReachableAudiences, useRulesGate } from "@/src/components/community/
 import { useCommunityOn } from "@/src/components/community/on";
 import { errorText } from "@/src/functions/error-text.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
@@ -454,7 +454,8 @@ export default function Compose() {
                   {error}
                 </Text>
               ) : null}
-              <Button
+              <BusyButton
+                busy={busy}
                 size="lg"
                 isDisabled={!ready || busy || !online}
                 testID="community.compose.submit"
@@ -467,7 +468,6 @@ export default function Compose() {
                 }
                 onPress={submit}
               >
-                {busy ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {editId
                     ? t("mobile.community.compose.save")
@@ -475,7 +475,7 @@ export default function Compose() {
                       ? t("mobile.community.compose.shareStory")
                       : t("mobile.community.compose.post")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
               {!online ? (
                 <Text
                   testID="community.compose.offline"

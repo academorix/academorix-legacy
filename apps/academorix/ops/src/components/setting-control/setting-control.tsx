@@ -1,4 +1,6 @@
 import type { SettingFormMeta } from "@academorix/api";
+import { pendingReviewLine } from "@academorix/i18n";
+import { useMarkFallback } from "@academorix/i18n/react";
 import { Xmark } from "@gravity-ui/icons";
 import {
   Button,
@@ -10,11 +12,11 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Picker } from "@/components/picker/picker";
 import { useI18n } from "@/components/i18n/i18n";
-import { controlOf, type DraftProblem } from "@/functions/platform-settings.function";
+import { controlOf, legalTextsOf, type DraftProblem } from "@/functions/platform-settings.function";
 import { Choice, MultiChoice } from "@/components/ui";
 
 /*
@@ -38,8 +40,22 @@ export function SettingControl({
   tried: boolean;
 }) {
   const { t } = useI18n();
+  // ACA-3020: a name or description shown in the approved English is marked lang="en" dir="ltr"
+  // (driven by the key: a setting text legal-fallback.keys adds is marked with no change here).
+  const mark = useMarkFallback();
   const label = t.dynamic(meta.label, meta.key);
-  const hint = meta.description ? t.dynamic(meta.description, "") : "";
+  const labelNode = mark(meta.label, label);
+  // ACA-2987: a legal text reads in the approved English, with the "translation pending review" line.
+  const description = meta.description ? t.dynamic(meta.description, "") : "";
+  const pending = pendingReviewLine(t, legalTextsOf(meta)) ?? "";
+  const hint: ReactNode =
+    description || pending ? (
+      <>
+        {description ? mark(meta.description ?? "", description) : null}
+        {description && pending ? " " : null}
+        {pending}
+      </>
+    ) : null;
   const options = meta.options.map((o) => ({ id: o.id, label: t.dynamic(o.i18n, o.id) }));
   const invalid = tried && problem !== null;
   const said = problem ? t(problem.key, problem.values) : null;
@@ -66,7 +82,7 @@ export function SettingControl({
           value={typeof value === "number" ? value : Number.NaN}
           onChange={(v) => onChange(Number.isNaN(v) ? null : v)}
         >
-          <Label>{label}</Label>
+          <Label>{labelNode}</Label>
           <NumberField.Group>
             <NumberField.DecrementButton />
             <NumberField.Input className="w-full tabular-nums" />
@@ -74,7 +90,11 @@ export function SettingControl({
             <NumberField.IncrementButton />
           </NumberField.Group>
           {hint || range ? (
-            <Description>{[hint, range].filter(Boolean).join(" · ")}</Description>
+            <Description>
+              {hint}
+              {hint && range ? " · " : null}
+              {range}
+            </Description>
           ) : null}
           <FieldError>{said}</FieldError>
         </NumberField>
@@ -115,7 +135,7 @@ export function SettingControl({
           value={typeof value === "string" ? value : ""}
           onChange={onChange}
         >
-          <Label>{label}</Label>
+          <Label>{labelNode}</Label>
           <TextArea dir="auto" rows={4} />
           {hint ? <Description>{hint}</Description> : null}
         </TextField>
@@ -127,7 +147,7 @@ export function SettingControl({
           value={typeof value === "string" ? value : ""}
           onChange={onChange}
         >
-          <Label>{label}</Label>
+          <Label>{labelNode}</Label>
           <Input dir="ltr" />
           {hint ? <Description>{hint}</Description> : null}
         </TextField>
@@ -158,7 +178,7 @@ function ListControl({
   problem,
 }: {
   label: string;
-  hint: string;
+  hint: ReactNode;
   value: string[];
   onChange: (v: string[]) => void;
   invalid: boolean;

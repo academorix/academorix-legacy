@@ -45,6 +45,13 @@
           }
         },
         {
+          "id": "academorix.community",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/community.json",
+            "en": "apps/academorix/console/assets/lang/en/community.json"
+          }
+        },
+        {
           "id": "academorix.errors",
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
@@ -162,6 +169,13 @@
     },
     "mobile": {
       "namespaces": [
+        {
+          "id": "academorix.community.phone",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/community.phone.json",
+            "en": "apps/academorix/mobile/assets/lang/en/community.phone.json"
+          }
+        },
         {
           "id": "academorix.errors",
           "files": {
@@ -403,6 +417,13 @@
             "tr": "apps/academorix/console/assets/lang/tr/assistant.json",
             "ur": "apps/academorix/console/assets/lang/ur/assistant.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/assistant.json"
+          }
+        },
+        {
+          "id": "academorix.community",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/community.json",
+            "en": "apps/academorix/console/assets/lang/en/community.json"
           }
         },
         {

@@ -217,6 +217,63 @@
       }
     },
     {
+      "id": "academorix.community",
+      "namespace": "community",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "community",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.community",
+      "source": "apps/academorix/console/src/modules/community/community.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/community.json",
+          "entries": 3,
+          "hash": "sha256:ac3a74eb55ed8fa8fb4d285a3c8873aa2e64a5bb4836d4a7277f2c6b84a9821d",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/community.json",
+          "entries": 3,
+          "hash": "sha256:2ed4849dd895293390a3cc10c78eb6039d6b3770f3c64dc365613203b45360ae",
+          "coverage": 1
+        }
+      }
+    },
+    {
+      "id": "academorix.community.phone",
+      "namespace": "community.phone",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "module": "community",
+      "surfaces": [
+        "mobile"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "mobile.community",
+      "source": "apps/academorix/mobile/src/modules/community/community.phone.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/mobile/assets/lang/ar/community.phone.json",
+          "entries": 9,
+          "hash": "sha256:5458485108ec4fde2e34cf7a4f450899fa87938bcc72c0528b64590878c05a47",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/mobile/assets/lang/en/community.phone.json",
+          "entries": 9,
+          "hash": "sha256:789651ef3da3bd09e879b6e0a16d04e157d28d3f61844c14211406fc3a3e02bb",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.errors",
       "namespace": "errors",
       "product": "academorix",

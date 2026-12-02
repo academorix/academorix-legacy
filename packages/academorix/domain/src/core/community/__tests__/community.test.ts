@@ -809,18 +809,21 @@ describe("communityMediaConsent: one source of truth, the strictest wins (PR 874
   const base = { photoConsent: true, status: "active" };
   it("people's consent with no Consent Centre answer is photo consent, never video consent", () => {
     expect(communityMediaConsent(base)).toEqual({ photo: true, video: false });
-    expect(communityMediaConsent({ ...base, ccVideo: null })).toEqual({
+    expect(communityMediaConsent({ ...base, ccCommunityVideo: null })).toEqual({
       photo: true,
       video: false,
     });
-    expect(communityMediaConsent({ ...base, ccVideo: true })).toEqual({ photo: true, video: true });
+    expect(communityMediaConsent({ ...base, ccCommunityVideo: true })).toEqual({
+      photo: true,
+      video: true,
+    });
   });
   it("an explicit Consent Centre no wins over people's yes", () => {
     expect(communityMediaConsent({ ...base, ccPhoto: false })).toEqual({
       photo: false,
       video: false,
     });
-    expect(communityMediaConsent({ ...base, ccVideo: false })).toEqual({
+    expect(communityMediaConsent({ ...base, ccCommunityVideo: false })).toEqual({
       photo: true,
       video: false,
     });
@@ -831,9 +834,25 @@ describe("communityMediaConsent: one source of truth, the strictest wins (PR 874
         photoConsent: false,
         status: "active",
         ccPhoto: true,
-        ccVideo: true,
+        ccCommunityVideo: true,
       }),
     ).toEqual({ photo: false, video: false });
+  });
+  it("ACA-3163: community video rests on the community_video answer, never the coaching video one", () => {
+    // A coaching `video` yes (venue cameras, analysis) is not carried over: the facts keep only the
+    // community video answer, so a child with no community video answer is not in any clip or live.
+    expect(communityMediaConsent({ ...base, ccPhoto: true } as never)).toEqual({
+      photo: true,
+      video: false,
+    });
+    expect(communityMediaConsent({ ...base, ccVideo: true } as never)).toEqual({
+      photo: true,
+      video: false,
+    });
+    expect(communityMediaConsent({ ...base, ccCommunityVideo: true })).toEqual({
+      photo: true,
+      video: true,
+    });
   });
   it("no facts or an archived athlete is no consent", () => {
     expect(communityMediaConsent(undefined)).toEqual({ photo: false, video: false });

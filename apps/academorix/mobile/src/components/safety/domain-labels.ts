@@ -6,6 +6,7 @@ import type {
 } from "@academorix/domain";
 
 import type { AcademorixMessageKey } from "@/src/types/message.type";
+import type { MobileMessageKey } from "@/src/components/i18n/message-key";
 
 /**
  * Catalog keys for the safety domain's English-only label tables
@@ -21,10 +22,10 @@ export const INCIDENT_KIND_KEYS: Record<IncidentKind, AcademorixMessageKey> = {
 };
 
 export interface ConsentWords {
-  labelKey: AcademorixMessageKey;
-  descriptionKey: AcademorixMessageKey;
+  labelKey: MobileMessageKey;
+  descriptionKey: MobileMessageKey;
   /** The same consent in the first person, for an adult athlete deciding for themself (R6). */
-  descriptionSelfKey: AcademorixMessageKey;
+  descriptionSelfKey: MobileMessageKey;
 }
 
 /**
@@ -87,6 +88,14 @@ export const CONSENT_KIND_KEYS = {
     labelKey: "mobile.safety.consentKind.skills_challenges.label",
     descriptionKey: "mobile.safety.consentKind.skills_challenges.description",
     descriptionSelfKey: "mobile.safety.consentKind.skills_challenges.descriptionSelf",
+  },
+  // ACA-3163 (CTO ruling 2 Dec, FIG-88): community live, clips and replays. Its words live in the
+  // phone's `community.phone` locale namespace (en + ar); the description is a marked PLACEHOLDER
+  // until the owner signs the privacy agent's draft, and the i18n guard test fails while it is.
+  community_video: {
+    labelKey: "mobile.community.videoConsent.label",
+    descriptionKey: "mobile.community.videoConsent.description",
+    descriptionSelfKey: "mobile.community.videoConsent.descriptionSelf",
   },
 } as const satisfies Partial<Record<ConsentCenterKind, ConsentWords>>;
 

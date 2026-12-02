@@ -1,0 +1,13 @@
+{
+  "videoConsent": {
+    "label": "Community video",
+    "description": "PLACEHOLDER-ACA-3163-COMMUNITY-VIDEO-TEXT - privacy agent draft pending owner signature",
+    "descriptionSelf": "PLACEHOLDER-ACA-3163-COMMUNITY-VIDEO-TEXT - privacy agent draft pending owner signature",
+    "askTitle": "Community video",
+    "askBody": "We need your answer before {first} can appear in community live, clips or replays. You can change it any time in the Consent Centre.",
+    "allow": "Allow",
+    "decline": "Don't allow",
+    "allowA11y": "Allow community video for {first}",
+    "declineA11y": "Don't allow community video for {first}"
+  }
+}

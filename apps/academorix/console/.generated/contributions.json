@@ -20,6 +20,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "community",
+      "product": "academorix",
+      "module": "community",
+      "source": "apps/academorix/console/src/modules/community/community.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "organization.sso",
       "product": "academorix",
       "module": "organization",

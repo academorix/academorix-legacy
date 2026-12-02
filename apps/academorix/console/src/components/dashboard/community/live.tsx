@@ -44,6 +44,9 @@ import { ReportSheet } from "./report";
  * the server names (`home.livePaths`): pick the audience, check how many athletes lack photo
  * consent, confirm the camera stays away from them, then paste the server address and stream key
  * into streaming software (for example OBS). The key is shown once and never stored or logged.
+ * ACA-3163: a child counts as consented for live, clips and replays only with their family's
+ * community video consent in force (`community_video`, never the coaching video answer); the tab
+ * says so, and families are asked the first time they open community video on the phone.
  */
 
 const STATE: Record<CommunityLive["state"], Lifecycle> = {
@@ -137,6 +140,9 @@ export function LiveTab() {
           </Button>
         ) : null}
       </div>
+      {q.data?.video ? (
+        <p className="type-small text-muted">{t("console.community.videoConsent.staffNotice")}</p>
+      ) : null}
       <ResourceTable
         ariaLabel={t("console.community.tab.live")}
         columns={columns}

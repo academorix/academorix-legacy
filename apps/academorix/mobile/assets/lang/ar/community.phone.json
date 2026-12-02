@@ -1,0 +1,13 @@
+{
+  "videoConsent": {
+    "label": "فيديو المجتمع",
+    "description": "PLACEHOLDER-ACA-3163-COMMUNITY-VIDEO-TEXT - مسودة وكيل الخصوصية بانتظار توقيع المالك",
+    "descriptionSelf": "PLACEHOLDER-ACA-3163-COMMUNITY-VIDEO-TEXT - مسودة وكيل الخصوصية بانتظار توقيع المالك",
+    "askTitle": "فيديو المجتمع",
+    "askBody": "نحتاج إلى إجابتك قبل أن يظهر {first} في البث المباشر أو المقاطع أو الإعادات في المجتمع. يمكنك تغييرها في أي وقت من مركز الموافقات.",
+    "allow": "السماح",
+    "decline": "عدم السماح",
+    "allowA11y": "السماح بفيديو المجتمع لـ {first}",
+    "declineA11y": "عدم السماح بفيديو المجتمع لـ {first}"
+  }
+}

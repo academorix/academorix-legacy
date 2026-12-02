@@ -65,6 +65,66 @@
     },
     {
       "kind": "locale",
+      "from": "console.community.videoConsent.kindDescription",
+      "to": "academorix.community::videoConsent.kindDescription"
+    },
+    {
+      "kind": "locale",
+      "from": "console.community.videoConsent.kindLabel",
+      "to": "academorix.community::videoConsent.kindLabel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.community.videoConsent.staffNotice",
+      "to": "academorix.community::videoConsent.staffNotice"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.videoConsent.allow",
+      "to": "academorix.community.phone::videoConsent.allow"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.videoConsent.allowA11y",
+      "to": "academorix.community.phone::videoConsent.allowA11y"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.videoConsent.askBody",
+      "to": "academorix.community.phone::videoConsent.askBody"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.videoConsent.askTitle",
+      "to": "academorix.community.phone::videoConsent.askTitle"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.videoConsent.decline",
+      "to": "academorix.community.phone::videoConsent.decline"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.videoConsent.declineA11y",
+      "to": "academorix.community.phone::videoConsent.declineA11y"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.videoConsent.description",
+      "to": "academorix.community.phone::videoConsent.description"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.videoConsent.descriptionSelf",
+      "to": "academorix.community.phone::videoConsent.descriptionSelf"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.videoConsent.label",
+      "to": "academorix.community.phone::videoConsent.label"
+    },
+    {
+      "kind": "locale",
       "from": "error.code.ai_athlete_data_needs_bedrock",
       "to": "academorix.errors::ai_athlete_data_needs_bedrock"
     },

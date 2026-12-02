@@ -23,6 +23,11 @@ export interface ConsentFeatureReads {
   showNames: () => Promise<boolean>;
   /** The academy's own AI switch: on, with the current AI notice accepted (platform/ai). */
   academyAi: () => Promise<boolean>;
+  /**
+   * ACA-3163: community video exists for the academy: module `community` AND the platform's
+   * `community.video.available` (off everywhere until Cloudflare is confirmed).
+   */
+  communityVideo: () => Promise<boolean>;
 }
 
 /** Fails closed: only an explicit `true` is on; a read that throws counts as off. */
@@ -38,18 +43,22 @@ async function on(read: () => Promise<boolean>): Promise<boolean> {
 export async function consentFeatureAnswersFrom(
   r: ConsentFeatureReads,
 ): Promise<ConsentFeatureAnswers> {
-  const [marketing, videoAnalysis, skillsChallenges, names, ai] = await Promise.all([
-    on(r.marketing),
-    on(r.videoAnalysis),
-    on(r.skillsChallenges),
-    on(r.showNames),
-    on(r.academyAi),
-  ]);
+  const [marketing, videoAnalysis, skillsChallenges, names, ai, communityVideo] = await Promise.all(
+    [
+      on(r.marketing),
+      on(r.videoAnalysis),
+      on(r.skillsChallenges),
+      on(r.showNames),
+      on(r.academyAi),
+      on(r.communityVideo),
+    ],
+  );
   return {
     marketing,
     videoAnalysis,
     skillsChallenges,
     leaderboardNames: skillsChallenges && names,
     ai,
+    communityVideo,
   };
 }

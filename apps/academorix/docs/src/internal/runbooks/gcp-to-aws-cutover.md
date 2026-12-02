@@ -97,7 +97,10 @@ Status: **ready for the staging rehearsal.** Each step gets its exact commands a
    only if Encore gives a new target (the owner's DNS token).
 2. Phase 0, step 7a (and the steps after it): the production AI provider, at this point, by the CTO.
 3. Smoke on production with a test academy, the T3 trace check, Better Stack heartbeats green (the
-   safeguarding backlog heartbeat of P1 included).
+   safeguarding backlog heartbeat of P1 included). **E3 (monitoring):** the 9 production monitors of the Better
+   Stack plan are paused (state `maintenance`) until now; set `PRODUCTION_MONITOR_STATE` to `active` in
+   `monitoring.function.mjs`, run `pnpm academorix gen monitoring`, commit the plan, then
+   `pnpm academorix monitoring apply --env production --yes --owner-approved` (ADR 0084 section 12.5).
 4. Maintenance off. Sign-up is open: academies, staff and families create their accounts on AWS. Nobody's
    Google Cloud account carries over.
 5. There is no rollback to Google Cloud. A problem after the switch is fixed forward on AWS, or restored from

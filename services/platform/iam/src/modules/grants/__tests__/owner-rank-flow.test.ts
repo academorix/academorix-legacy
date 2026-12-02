@@ -174,14 +174,20 @@ describe("owner rank (ACA-2894)", () => {
 
     it("admin → an owner-only permission refused", async () => {
       const target = await member(A.tenantId);
-      for (const permission of ["settings.ownership.transfer", "settings.billing.manage"]) {
+      // The transfer permission is never a grant of its own (ACA-2774, 60d641ca17), so it answers
+      // iam_owner_by_transfer_only for anyone; the other owner-rank permission needs an owner.
+      const refusals: [string, string][] = [
+        ["settings.ownership.transfer", "iam_owner_by_transfer_only"],
+        ["settings.billing.manage", "iam_owner_change_needs_owner"],
+      ];
+      for (const [permission, code] of refusals) {
         const e = await iam
           .createGrant(
             { idempotencyKey: idem(), subjectUserId: target, permission, scopeId: A.rootScopeId },
             { authData: admin.auth },
           )
           .catch((x: unknown) => x);
-        expect(refusalCode(e)).toBe("iam_owner_change_needs_owner");
+        expect(refusalCode(e), permission).toBe(code);
       }
       const r = await iam.resolve({ userID: target, tenantID: A.tenantId });
       expect(r.grants).toEqual([]);

@@ -87,7 +87,7 @@ describe("notification categories: the shared module gate (ACA-2890)", () => {
     reset();
     const spy = vi
       .spyOn(config, "moduleFlag")
-      .mockResolvedValue({ on: true, source: "store", killSwitch: "engaged" });
+      .mockResolvedValue({ on: true, source: "store", killSwitch: "engaged", academyOff: false });
     try {
       expect(await listed(W.owner)).toBe(false);
     } finally {

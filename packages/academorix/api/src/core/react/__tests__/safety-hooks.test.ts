@@ -8,7 +8,7 @@ import { safetyKeys } from "../safety";
 /*
  * ACA-183: the safety reads and writes are generated. What the family and the console rely on:
  * the reads about a child's medical, injury, safeguarding or pickup data stay never-cached
- * (`gcTime: 0` through `sensitive`), every read sits under the "safety" root, and every write
+ * (`gcTime: 0` through `specialCategory`), every read sits under the "safety" root, and every write
  * refreshes "safety" and the notifications it can raise.
  */
 
@@ -29,7 +29,7 @@ const NEVER_CACHED = [
 
 describe("generated safety hooks", () => {
   it("every read about a child's special-category data is never cached", () => {
-    for (const name of NEVER_CACHED) expect(E[name], name).toMatchObject({ sensitive: true });
+    for (const name of NEVER_CACHED) expect(E[name], name).toMatchObject({ specialCategory: true });
   });
 
   it("the hand-written reads keep gcTime 0 as well", () => {

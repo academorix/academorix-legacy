@@ -18,15 +18,16 @@ import { can, tenantCaller } from "../../../../../../platform/service-kit/authz"
 import { coded, guard } from "../../../../../../platform/service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../../platform/service-kit/idempotency";
 import { readOnlyError } from "../../../../../../platform/service-kit/read-only";
-import { recordAudit } from "../../../../../../platform/files/src/modules/files/functions/audit-publish.function";
+import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { consentChangeDetails } from "../functions/consent-audit";
 import { unversionedPhotoPolicy } from "../../safety_admin/services/consent-policy.service";
 import {
   athleteOr404,
   consoleCovers,
+  isAthleteOwnLogin,
   isGuardianOf,
-  refuseGuardianDecisionForAdult,
+  refuseGuardianDecisionForAdultNow,
   rememberTenant,
   selfAthleteOf,
   type Caller,
@@ -179,7 +180,13 @@ export const recordPaperConsentForm = api(
               };
             }
             // R6: a guardian's form decides nothing for an athlete of 18 or over.
-            refuseGuardianDecisionForAdult(x);
+            await refuseGuardianDecisionForAdultNow(x);
+            // Hotfix #6 (ACA-2584): filing a form is deciding. A staff member who is this
+            // athlete's own login (an athlete who also works here) never files one for their own
+            // record: as for any record outside their reach, not_found and nothing on file. People
+            // not answering refuses too (fails closed).
+            if (await isAthleteOwnLogin(a, x))
+              throw coded.notFound("safety_athlete_not_found", "athlete not found");
             const entries = await consentEntries(em, [x.id]);
             const latest = latestConsent(entries, x.id, kind);
             const own = latest !== null && (latest.basis ?? "person") === "person";
@@ -611,7 +618,13 @@ export const recordOwnConsents = api(
         if (!x || !(await isGuardianOf(em, a.userID, req.athleteId)))
           throw coded.notFound("safety_athlete_not_found", "athlete not found");
         // R6: from 18 the athlete decides every kind; a guardian's new decision is refused.
-        if (decisions.length > 0) refuseGuardianDecisionForAdult(x);
+        if (decisions.length > 0) await refuseGuardianDecisionForAdultNow(x);
+        // Hotfix #6 (ACA-2584), as `requireConsentDecider`: the athlete's own login linked as
+        // their own guardian decides nothing as a guardian (from 18 R6 above already refused; the
+        // athlete decides in their own Consent Centre). Safety's copy of the login, else people;
+        // people not answering refuses. not_found, nothing recorded.
+        if (decisions.length > 0 && (await isAthleteOwnLogin(a, x)))
+          throw coded.notFound("safety_athlete_not_found", "athlete not found");
         const entries = await consentEntries(em, [req.athleteId]);
         const now = new Date();
         for (const d of decisions) {

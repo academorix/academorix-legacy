@@ -10,7 +10,7 @@
 -- (`@academorix/workflows`, `outboxTableSql()`, as attendance and development do) and published
 -- after commit; the `iam-grant-outbox-relay` cron publishes whatever a crash left behind.
 -- Numbered 13: the identity stack holds 12 (12_ownership_transfers) on its own branch; whichever
--- lands second keeps a number above development's highest (packages/academorix/cli/src/core/scripts/check/check-migration-order.mjs).
+-- lands second keeps a number above development's highest (ci/scripts/check-migration-order.mjs).
 -- Tenant-owned: RLS ENABLE + FORCE with the tenant policies. Ids, the role and the path only.
 CREATE TABLE event_outbox (
   id           uuid PRIMARY KEY,

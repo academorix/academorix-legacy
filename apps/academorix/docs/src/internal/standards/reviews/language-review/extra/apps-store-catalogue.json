@@ -160,6 +160,24 @@
       "where": "footbar, search words (found by, never shown)"
     },
     {
+      "key": "app.xbotgo.tagline",
+      "en": "Bring match recordings from your XbotGo camera to your sessions and matches.",
+      "ar": "أضف تسجيلات المباريات من كاميرا XbotGo إلى حصصك ومبارياتك.",
+      "where": "xbotgo, one line"
+    },
+    {
+      "key": "app.xbotgo.comingTagline",
+      "en": "Coming: match recordings from your XbotGo camera, now in development.",
+      "ar": "قريباً: تسجيلات المباريات من كاميرا XbotGo، قيد التطوير الآن.",
+      "where": "xbotgo, one line where it is Coming"
+    },
+    {
+      "key": "app.xbotgo.search",
+      "en": "camera · sports camera · ai camera · match video · match recording · video",
+      "ar": "كاميرا · كاميرا رياضية · فيديو المباراة · تسجيل المباريات · تصوير المباريات",
+      "where": "xbotgo, search words (found by, never shown)"
+    },
+    {
       "key": "app.meta.tagline",
       "en": "Report trial bookings to your Meta ads.",
       "ar": "أبلغ إعلاناتك على Meta بحجوزات الحصص التجريبية.",
@@ -668,6 +686,12 @@
       "en": "Footbar · foot bar",
       "ar": "فوتبار · فوت بار",
       "where": "footbar: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.xbotgo.alsoCalled",
+      "en": "XbotGo · xbot go · xbot",
+      "ar": "إكس بوت جو · اكس بوت قو",
+      "where": "xbotgo: its product name, then other spellings for the search (never shown)"
     },
     {
       "key": "partner.meta.alsoCalled",

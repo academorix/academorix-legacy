@@ -12,7 +12,7 @@ import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
 import { BigNum, Eyebrow } from "@/src/components/ui/typography";
 import { confirmWithBiometrics } from "@/src/components/biometrics/biometrics";
-import { saveDeskDevice } from "@/src/functions/desk-devices";
+import { saveDeskDevice } from "@/src/functions/desk-devices.function";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useToast } from "@/src/functions/toast.function";

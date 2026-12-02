@@ -630,8 +630,8 @@ export const STRINGS: Record<string, string> = {
   "Stop adding up your branches by hand": "كفّ عن جمع فروعك يدوياً",
   "Three sites should not mean three spreadsheets. One academy keeps each branch's own timetable, settings and prices, shows them side by side, and gives each person only the branches they are given.":
     "ثلاثة مواقع لا تعني ثلاثة جداول بيانات. تحتفظ أكاديمية واحدة بجدول كل فرع وإعداداته وأسعاره، وتعرضها جنباً إلى جنب، وتمنح كل شخص الفروع المسندة إليه فقط.",
-  "Pro includes 2 branches and Business includes 5. The trial needs no card.":
-    "تشمل Pro فرعين وتشمل Business خمسة فروع. والتجربة لا تحتاج إلى بطاقة.",
+  "Pro includes {{plan:pro.branches}} branches and Business includes {{plan:business.branches}}. The trial needs no card.":
+    "تشمل Pro {{plan:pro.branches}} فروع وتشمل Business {{plan:business.branches}} فروع. والتجربة لا تحتاج إلى بطاقة.",
   "A tree of the sample Elite Sports Academy: three branches, Downtown, Marina and Al Ain, each with athletes, attendance and money collected, adding up to an all-branches roll-up, with a branch switch":
     "شجرة لأكاديمية إيليت الرياضية النموذجية: ثلاثة فروع، داون تاون ومارينا والعين، لكل منها رياضيوها وحضورها وما حُصِّل من مال، تجتمع في إجمالي كل الفروع، مع مفتاح تبديل الفرع",
   "Sample data: Elite Sports Academy, with three branches in Dubai and Al Ain.":
@@ -723,17 +723,19 @@ export const STRINGS: Record<string, string> = {
     "نقل الموظفين بين الفروع: سارة ناصر ونور كريم وعمر حداد مع جهة النقل منها وإليها وتاريخ السريان والحالة، ونقل قيد الموافقة",
   "Plans and growth": "الخطط والنمو",
   "Branches by plan": "الفروع بحسب الخطة",
-  "Multi-branch is self-serve: pick Pro for two sites or Business for five, and add branches as you open them. Talk to us when it is a group of academies.":
-    "تعدد الفروع بخدمة ذاتية: اختر Pro لموقعين أو Business لخمسة، وأضف فروعاً كلما فتحتها. وتواصل معنا حين يكون لديك مجموعة أكاديميات.",
-  "One site, one academy": "موقع واحد، وأكاديمية واحدة",
+  "Multi-branch is self-serve: pick Pro for {{plan:pro.branches|word}} sites or Business for {{plan:business.branches|word}}, and add branches as you open them. Talk to us when it is a group of academies.":
+    "تعدد الفروع بخدمة ذاتية: اختر Pro لـ{{plan:pro.branches|word}} مواقع أو Business لـ{{plan:business.branches|word}}، وأضف فروعاً كلما فتحتها. وتواصل معنا حين يكون لديك مجموعة أكاديميات.",
+  "{{plan:starter.branches|Word}} site, {{plan:starter.academies|word}} academy":
+    "موقع {{plan:starter.branches|Word}}، وأكاديمية {{plan:starter.academies|word}}",
   "{{price:plan.starter.month}} a month · no VAT":
     "{{price:plan.starter.month}} شهرياً · دون ضريبة قيمة مضافة",
-  "2 branches": "فرعان",
-  "Two sites, self-serve": "موقعان، بخدمة ذاتية",
+  "{{plan:pro.branches}} branches": "{{plan:pro.branches}} فروع",
+  "{{plan:pro.branches|Word}} sites, self-serve": "{{plan:pro.branches|Word}} مواقع، بخدمة ذاتية",
   "{{price:plan.pro.month}} a month · no VAT":
     "{{price:plan.pro.month}} شهرياً · دون ضريبة قيمة مضافة",
-  "5 branches": "5 فروع",
-  "Five sites, with areas, and 3 academies": "خمسة مواقع، مع مناطق، و3 أكاديميات",
+  "{{plan:business.branches}} branches": "{{plan:business.branches}} فروع",
+  "{{plan:business.branches|Word}} sites, with areas, and {{plan:business.academies}} academies":
+    "{{plan:business.branches|Word}} مواقع، مع مناطق، و{{plan:business.academies}} أكاديميات",
   "{{price:plan.business.month}} a month · no VAT":
     "{{price:plan.business.month}} شهرياً · دون ضريبة قيمة مضافة",
   "Groups and federations, through sales": "المجموعات والاتحادات، عبر المبيعات",
@@ -743,8 +745,8 @@ export const STRINGS: Record<string, string> = {
   "An extra-branch add-on is next: {{price:addon.extra_branch.pro}} a month on Pro and {{price:addon.extra_branch.business}} on Business, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.":
     "إضافة الفرع الإضافي هي الخطوة التالية: {{price:addon.extra_branch.pro}} شهرياً في Pro و{{price:addon.extra_branch.business}} في Business، تُحتسب عن الأيام المتبقية من الشهر. وإلى أن تصدر، يُرفض أي فرع يتجاوز خطتك، فاختر الخطة المناسبة.",
   "Plans, add-ons and the estimator": "الخطط والإضافات والمُقدِّر",
-  "Adding a branch beyond the plan: Pro includes 2 branches and a third is {{price:addon.extra_branch.pro}} a month, with the price for the days left in the month":
-    "إضافة فرع فوق الخطة: تشمل Pro فرعين، والثالث {{price:addon.extra_branch.pro}} شهرياً، بسعر الأيام المتبقية من الشهر",
+  "Adding a branch beyond the plan: Pro includes {{plan:pro.branches}} branches and each one more is {{price:addon.extra_branch.pro}} a month, with the price for the days left in the month":
+    "إضافة فرع فوق الخطة: تشمل Pro {{plan:pro.branches}} فروع، وكل فرع إضافي {{price:addon.extra_branch.pro}} شهرياً، بسعر الأيام المتبقية من الشهر",
   "Everything in multi-branch": "كل ما في تعدد الفروع",
   "What you get when you run more than one place": "ما تحصل عليه حين تدير أكثر من مكان",
   "How the academy is laid out": "كيف تُنظَّم الأكاديمية",
@@ -785,8 +787,8 @@ export const STRINGS: Record<string, string> = {
   "Branches are sites inside one academy. Separate academies, countries or currencies sit under an organization on Enterprise, each with its own records and its own money, added up per currency.":
     "الفروع مواقع داخل أكاديمية واحدة. أما الأكاديميات المنفصلة أو الدول أو العملات فتقع تحت مؤسسة في Enterprise، لكل منها سجلاتها وأموالها، وتُجمع لكل عملة.",
   "Organization level": "مستوى المؤسسة",
-  "One switcher for the organization and its academies, roll-ups per currency and roles with reach. Enterprise includes 5 academies.":
-    "مفتاح واحد للمؤسسة وأكاديمياتها، وإجماليات لكل عملة، وأدوار بنطاق. تشمل Enterprise 5 أكاديميات.",
+  "One switcher for the organization and its academies, roll-ups per currency and roles with reach. Enterprise includes {{plan:enterprise.academies}} academies.":
+    "مفتاح واحد للمؤسسة وأكاديمياتها، وإجماليات لكل عملة، وأدوار بنطاق. تشمل Enterprise {{plan:enterprise.academies}} أكاديميات.",
   "Enterprise and organizations": "المؤسسات والمنظمات",
   "Before you open a second site": "قبل أن تفتح موقعاً ثانياً",
   "The questions owners ask": "الأسئلة التي يطرحها المالكون",
@@ -804,8 +806,8 @@ export const STRINGS: Record<string, string> = {
   "No. Branches share their academy's currency. A site that bills in another currency is its own academy under an organization on Enterprise, and money is added up per currency, never converted.":
     "لا. تتشارك الفروع عملة أكاديميتها. والموقع الذي يحاسب بعملة أخرى أكاديمية قائمة بذاتها تحت مؤسسة في Enterprise، ويُجمع المال لكل عملة ولا يُحوَّل أبداً.",
   "What happens at my plan's branch limit?": "ماذا يحدث عند حد الفروع في خطتي؟",
-  "Pro includes 2 branches and Business includes 5. Until the extra-branch add-on ships, a branch past your plan is declined, so choose the plan that fits.":
-    "تشمل Pro فرعين وتشمل Business خمسة فروع. وإلى أن تصدر إضافة الفرع الإضافي، يُرفض أي فرع يتجاوز خطتك، فاختر الخطة المناسبة.",
+  "Pro includes {{plan:pro.branches}} branches and Business includes {{plan:business.branches}}. Until the extra-branch add-on ships, a branch past your plan is declined, so choose the plan that fits.":
+    "تشمل Pro {{plan:pro.branches}} فروع وتشمل Business {{plan:business.branches}} فروع. وإلى أن تصدر إضافة الفرع الإضافي، يُرفض أي فرع يتجاوز خطتك، فاختر الخطة المناسبة.",
   "What do families see?": "ماذا ترى العائلات؟",
   "Families see their own children's sessions, venues and prices at the branch they train at. Nothing about another branch's people reaches them.":
     "ترى العائلات حصص أطفالها وأماكنها وأسعارها في الفرع الذي يتدرّبون فيه. ولا يصلها شيء عن أشخاص فرع آخر.",
@@ -817,7 +819,8 @@ export const STRINGS: Record<string, string> = {
   "Roles, checks and transfers": "الأدوار والفحوص والنقل",
   "Copy the set-up to a new branch": "انسخ الإعداد إلى فرع جديد",
   "Groups of academies": "مجموعات الأكاديميات",
-  "Plans, add-ons and the 15-day trial": "الخطط والإضافات والتجربة لمدة 15 يوماً",
+  "Plans, add-ons and the {{plan:trial.days}}-day trial":
+    "الخطط والإضافات والتجربة لمدة {{plan:trial.days}} يوماً",
   "Keep exploring Platform and scale": "تابع استكشاف المنصة والتوسّع",
   "Open the next site on the same academy": "افتح الموقع التالي على الأكاديمية نفسها",
   "The check-in station locked behind a PIN, two digits entered and the next cell waiting, with a keypad":

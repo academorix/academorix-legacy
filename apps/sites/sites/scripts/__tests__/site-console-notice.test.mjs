@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { printConsoleNotice } from "../../../../../packages/academorix/console-notice/src/core/print.ts";
-import { siteNoticeOptions } from "../../src/functions/console-notice.ts";
+import { siteNoticeOptions } from "../../src/functions/console-notice.function.ts";
 import { LOCALES } from "../../src/functions/locales.function.ts";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -75,7 +75,7 @@ test("the root layout mounts the notice with the language only, never a brand fl
 });
 
 test("the options helper holds the one literal brand: false and no academy input", () => {
-  const lib = code(read("sites", "src", "functions", "console-notice.ts"));
+  const lib = code(read("sites", "src", "functions", "console-notice.function.ts"));
   assert.match(lib, /brand: false/);
   assert.doesNotMatch(lib, /brand: true/);
   assert.match(lib, /siteNoticeOptions\(locale: string, production: boolean\)/);

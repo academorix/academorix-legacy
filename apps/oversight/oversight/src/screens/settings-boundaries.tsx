@@ -19,10 +19,9 @@ import { Button, Label, ProgressBar, Switch } from "@heroui/react";
 import { useState } from "react";
 
 import { FileUpload } from "@/components/file-upload/file-upload";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn, EmptyState, IconButton } from "@academorix/console-kit";
 import { PersonLine, QueryState } from "@/components/kit/kit";
-import { EmptyState, IconButton } from "@academorix/console-kit";
-import { ErrorState } from "@/components/kit-console/error-state";
+import { ErrorState } from "@/components/error-state/error-state";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlayConfirm } from "@/components/overlay/overlay";
 import { Picker } from "@/components/picker/picker";

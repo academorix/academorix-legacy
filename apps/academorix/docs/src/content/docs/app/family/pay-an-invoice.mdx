@@ -1,0 +1,51 @@
+---
+title: Pay an invoice in the app
+description: Pay what you owe with wallet credit, a saved card or a new card, and find your receipts.
+product: app
+section: family
+status: invoices
+appliesTo: [app]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/mobile/src/app/family/(payments)/payments.tsx"
+  - "apps/academorix/mobile/src/app/invoices/[id].tsx"
+  - "apps/academorix/mobile/src/app/pay-split.tsx"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["parent"]} />
+
+The **Payments** tab shows what your family owes, your memberships and past invoices. Only the
+designated payer can pay an invoice. Another guardian can see it but not pay it.
+
+## Pay an invoice
+
+1. Open **Payments**. Under **Open invoices**, choose the invoice.
+2. Check the lines, any discount and the tax, then choose **Pay**.
+3. Under **Wallet credit to use**, choose how much credit to use, if you have any.
+4. Choose the **Card for the rest**, or **Use a new card**.
+5. Press and hold, or slide, to pay. Nothing is charged until you do.
+
+The receipt shows what came from your wallet, what went on the card and the wallet balance left.
+
+## If a payment doesn't go through
+
+- **Your bank needs to check this payment**: nothing was charged. Pay with a new card, or ask your
+  academy for a payment link.
+- **Payment not confirmed yet**: check the invoice in a minute before you pay again. It shows the
+  payment once the bank confirms it.
+- Payments need a connection. If you are offline, reconnect first.
+
+## Without the app
+
+Your academy can send a payment link, so you can pay one invoice by card in the browser. The link
+charges the full amount by card: wallet credit isn't used there.
+
+## Related
+
+- [Save a card and turn on autopay](/app/family/payment-methods)
+- [Ask for a refund](/app/family/ask-for-a-refund)
+- [The app for families](/app/family/families)

@@ -1,4 +1,4 @@
--- Channel account linking (ACA-2718, services/academorix/assistant/src/modules/ai_consent/functions/channels/link.ts).
+-- Channel account linking (ACA-2718, services/insights/assistant/channels/link.ts).
 --
 -- assistant_channel_links.stepped_up_at: when the person last stepped up for this link (a fresh second
 -- factor on the sign-in page). A write from the chat needs one in the last ten minutes, and a link idle

@@ -7,7 +7,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import {

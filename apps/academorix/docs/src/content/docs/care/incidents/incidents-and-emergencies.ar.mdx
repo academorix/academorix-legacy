@@ -1,0 +1,48 @@
+---
+title: الحوادث والطوارئ
+description: "أبلغ عن حادثة، واعتمدها، واسمح للرياضي بالعودة، وأجرِ تفقّد الحضور في حالات الطوارئ."
+product: care
+section: incidents
+status: incidents
+appliesTo: [console, app]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/mobile/src/app/safety/report-incident.tsx"
+  - "services/care/safety/src/modules/safety/listeners/emergency-delivery.listener.ts"
+  - "apps/academorix/console/src/components/dashboard/safety/emergency-view.tsx"
+permission: safety.manage
+shots: []
+review: pending
+assistant: true
+---
+
+<WhoFor roles={["coach", "frontDesk", "parent"]} />
+
+## بلاغات الحوادث
+
+يبلّغ المدربون وطاقم المكتب عن الحوادث في التطبيق. ويُطلب من أولياء أمر الطفل قراءة البلاغ واعتماده.
+ويراه مدربو الطفل وطاقم لوحة التحكم.
+قد تستخدم أكاديميتك كلمات أخرى.
+
+## العودة إلى اللعب
+
+بعد الإصابة، يعود الرياضي عبر مراحل العودة إلى اللعب. ويسجّل الطاقم الطبي التصريح؛ ويرى المدربون هل
+الرياضي متاح، ولا يرون التشخيص أبدًا.
+
+## تنبيهات الطوارئ
+
+تتيح **تنبيهات الطوارئ** للطاقم تحذير كل من في الحصص المتأثرة وإجراء تفقّد للحضور، ليُعرف حال الجميع.
+
+1. أرسل التنبيه بنوعه وعنوانه ورسالة قصيرة. ويصل إشعارًا فوريًا إلى أولياء الأمور والطاقم في الحصص
+   التي تختارها.
+2. يجيب كل شخص بأنه بأمان، أو بأنه يحتاج إلى مساعدة.
+3. أغلق التنبيه حين يُعرف حال الجميع.
+
+يمكنك إلغاء الحصص المتأثرة مع التنبيه. راجع
+[أرسل تنبيه طوارئ وتفقّد الحضور](/care/incidents/emergency-alerts).
+
+## ذو صلة
+
+- [أبلغ عن حادثة](/care/incidents/report-an-incident)
+- [اتبع خطة العودة إلى اللعب](/care/incidents/return-to-play)
+- [سجّل إصابة وامنح الرياضي تصريحًا](/care/incidents/injuries-and-clearances)

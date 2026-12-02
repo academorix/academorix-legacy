@@ -23,7 +23,7 @@ import {
   type SiteImageLookup,
   type SiteImagePeople,
 } from "@academorix/domain";
-import { fromPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, tryFromPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
@@ -106,9 +106,6 @@ export const CONSENT_TTL_MS = 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** A pg array literal of already-validated keys or ids (the ORM would expand a JS array). */
-const pgArray = (xs: readonly string[]): string => `{${xs.join(",")}}`;
-
 const system = (tenantId: string) => ({
   authData: authAs({ tenantID: tenantId, name: "Website" }),
 });
@@ -138,7 +135,7 @@ async function rowsByKey(em: EntityManager, keys: readonly string[]): Promise<Im
   if (!ok.length) return [];
   return em.execute<ImageRow[]>(
     `SELECT ${COLUMNS} FROM site_images WHERE tenant_id = ?::uuid AND key = ANY(?::text[])`,
-    [tid(em), pgArray(ok)],
+    [tid(em), pgArrayLiteral(ok)],
   );
 }
 
@@ -287,7 +284,7 @@ export async function consentsFor(
     em.execute<{ athlete_id: string; allowed: boolean; checked_at: Date }[]>(
       `SELECT athlete_id, allowed, checked_at FROM site_image_consents
         WHERE tenant_id = ?::uuid AND athlete_id = ANY(?::text[])`,
-      [tid(em), pgArray(wanted)],
+      [tid(em), pgArrayLiteral(wanted)],
     ),
   );
   const fresh = Date.now() - CONSENT_TTL_MS;
@@ -630,7 +627,7 @@ export const registerSiteImage = api(
                 newKey(),
                 req.fileId,
                 d.people,
-                pgArray(d.athletes),
+                pgArrayLiteral(d.athletes),
                 fromPublicId("user", a.userID),
               ],
             );
@@ -689,7 +686,13 @@ export const updateSiteImage = api(
                  updated_at = now()
                WHERE tenant_id = ?::uuid AND key = ? AND purged_at IS NULL
                RETURNING ${COLUMNS}`,
-              [d.people, pgArray(d.athletes), fromPublicId("user", a.userID), tid(em), req.key],
+              [
+                d.people,
+                pgArrayLiteral(d.athletes),
+                fromPublicId("user", a.userID),
+                tid(em),
+                req.key,
+              ],
             );
             return { before: prev, after: r! };
           });
@@ -745,7 +748,7 @@ export async function registerCopiedImage(
         `UPDATE site_images SET people = ?, athletes = ?::text[], updated_by = ?::uuid,
            updated_at = now()
          WHERE tenant_id = ?::uuid AND key = ? RETURNING ${COLUMNS}`,
-        [d.people, pgArray(d.athletes), fromPublicId("user", a.userID), tid(em), prev.key],
+        [d.people, pgArrayLiteral(d.athletes), fromPublicId("user", a.userID), tid(em), prev.key],
       );
       return { row: r!, created: false };
     }
@@ -759,7 +762,7 @@ export async function registerCopiedImage(
         newKey(),
         o.fileId,
         d.people,
-        pgArray(d.athletes),
+        pgArrayLiteral(d.athletes),
         fromPublicId("user", a.userID),
         o.source,
       ],
@@ -1064,7 +1067,7 @@ export async function removeSiteImages(
     em.execute(
       `UPDATE site_images SET purged_at = now(), purge_reason = ?
         WHERE tenant_id = ?::uuid AND key = ANY(?::text[]) AND purged_at IS NULL`,
-      [reason, tid(em), pgArray(rows.map((r) => r.key))],
+      [reason, tid(em), pgArrayLiteral(rows.map((r) => r.key))],
     ),
   );
   await recordSystemAudit(
@@ -1409,13 +1412,13 @@ export async function sweepSiteImages(
       await em.execute(
         `UPDATE site_images SET unused_since = NULL
           WHERE tenant_id = ?::uuid AND key = ANY(?::text[]) AND unused_since IS NOT NULL`,
-        [tid(em), pgArray(used)],
+        [tid(em), pgArrayLiteral(used)],
       );
     if (unusedNow.length)
       await em.execute(
         `UPDATE site_images SET unused_since = ?
           WHERE tenant_id = ?::uuid AND key = ANY(?::text[]) AND unused_since IS NULL`,
-        [now, tid(em), pgArray(unusedNow)],
+        [now, tid(em), pgArrayLiteral(unusedNow)],
       );
   });
   const unused = await removeSiteImages(tenantId, expired, "unused");

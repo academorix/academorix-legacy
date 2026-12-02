@@ -21,7 +21,7 @@ import { color, font } from "../tokens";
 import { ACADEMORIX_BRAND, BrandProvider, brandOf } from "./brand";
 import { barStyle, CHIP, DARK_HOOK, darkModeCss, lockedGround, type ChipTone } from "./dark-mode";
 import { FRAME, FRAME_BREAKPOINT, FRAME_PAD } from "./frame";
-import { jsonLd } from "./markup";
+import { jsonLd, markupBlocks, type EmailMarkup } from "./markup";
 
 export interface Academy {
   name: string;
@@ -107,8 +107,12 @@ export interface LayoutProps {
   mandatoryReason?: string | null;
   /** The pill kicker above the heading ("Staff invite", "Payment failed"). */
   eyebrow?: { label: string; tone: Tone };
-  /** schema.org email markup (`emailMarkup()`), rendered as JSON-LD in the head. */
-  markup?: object | null;
+  /**
+   * schema.org email markup (`emailMarkup()`, `invoiceMarkup()` …), rendered as JSON-LD in the head
+   * (HTML part only): one `<script>` per object, so an email can carry several (a ViewAction and an
+   * Invoice).
+   */
+  markup?: EmailMarkup | null;
   children: ReactNode;
 }
 
@@ -220,12 +224,13 @@ export function Layout({
           <meta name="supported-color-schemes" content="light dark" />
           {/* Static CSS from tokens and the hex-only brand (no user input): the desktop card, the dark scheme. */}
           <style dangerouslySetInnerHTML={{ __html: darkModeCss(brand) }} />
-          {markup ? (
+          {markupBlocks(markup).map((block, n) => (
             <script
+              key={n}
               type="application/ld+json"
-              dangerouslySetInnerHTML={{ __html: jsonLd(markup) }}
+              dangerouslySetInnerHTML={{ __html: jsonLd(block) }}
             />
-          ) : null}
+          ))}
         </Head>
         <Preview>{preview}</Preview>
         {/* The page ground sits on our own hooked table: `Body` copies its style to a cell we cannot hook. */}

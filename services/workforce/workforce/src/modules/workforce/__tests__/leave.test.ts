@@ -139,6 +139,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
@@ -261,6 +262,7 @@ describe("availability", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     expect(await fail(saveWindows(A.person("Lina"), [win(1, 0, 60)]))).toEqual({
       status: "failed_precondition",
@@ -394,6 +396,7 @@ describe("asking for leave", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     expect(
       await fail(ask(A.person("Lina"), { fromDate: "2031-03-03", toDate: "2031-03-04", days: 1 })),
@@ -863,6 +866,7 @@ describe("balances", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     expect(await fail(workforce.listLeaveBalances({}, { authData: mgr }))).toEqual({
       status: "failed_precondition",

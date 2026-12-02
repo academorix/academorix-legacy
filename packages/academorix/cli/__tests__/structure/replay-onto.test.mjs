@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves `structure replay --onto`: a development range is carried onto a restructured tree through the move map (renamed files merged three-way at their new place, new files placed where their folder's files went, tests by the tests' vote, deletions followed, copies of one file paired by their paths), development's side wins where both changed a line and the spot is listed, the rewriter re-points what the carried lines name (specifiers, the climb to the root and paths joined to it, file and folder URLs, registry strings, repo paths of moved files and folders, in shell, regex and part-joined forms), a key the restructure deleted stays deleted, every carried file holds development's lines, a stale path and a removed line left in an extracted file are listed until the record resolves them, the committed m1 transplant record is well formed, a file the restructure deleted is listed, a second run writes nothing, a gitleaks fingerprint pinned to a commit survives a replay byte for byte, a versioned legal record folder is carried as development's bytes and never re-pointed, and the transplant refuses a dirty tree or the wrong commit.
+// Purpose: proves `structure replay --onto`: a development range is carried onto a restructured tree through the move map (renamed files merged three-way at their new place, new files placed where their folder's files went, tests by the tests' vote, deletions followed, copies of one file paired by their paths, a same-named copy never paired with another service's (ACA-2958 C2)), development's side wins where both changed a line and the spot is listed, the rewriter re-points what the carried lines name (specifiers, the climb to the root and paths joined to it, file and folder URLs, registry strings, repo paths of moved files and folders, in shell, regex and part-joined forms), a key the restructure deleted stays deleted, every carried file holds development's lines, a stale path and a removed line left in an extracted file are listed until the record resolves them, the committed m1 transplant record is well formed, a file the restructure deleted is listed, a second run writes nothing, a gitleaks fingerprint pinned to a commit survives a replay byte for byte, a versioned legal record folder is carried as development's bytes and never re-pointed, and the transplant refuses a dirty tree or the wrong commit.
 // Boundary: builds throwaway git repositories under the OS temp directory; never touches the real repository.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
@@ -17,6 +17,7 @@ import {
   developmentLines,
   folderPlace,
   isTest,
+  keepUnits,
   lineShare,
   linePaths,
   mergeJson,
@@ -368,6 +369,144 @@ test("folder places: a folder's own files vote first, then every file below it; 
   assert.equal(place("web/other"), null, "a folder that is still there");
   assert.equal(place("app"), null, "one part is never read as a moved folder");
   assert.equal(place("split/a"), null, "not a folder of the old layout");
+});
+
+/** An old `getOrm` file and its restructured copy: alike enough for git's rename detection, but not byte-identical. */
+const OLD_ORM =
+  'import { db } from "./database";\nexport const getOrm = () => db;\nexport const one = 1;\nexport const two = 2;\n';
+const NEW_ORM =
+  'import { db } from "../infra/database";\nexport const getOrm = () => db;\nexport const one = 1;\nexport const two = 2;\n';
+
+/**
+ * ACA-2958 C2 plant: two services hold the same `orm.ts`; the restructure moves `alpha` to `zeta` and `beta` to
+ * `beta`, changing every copy alike. Git pairs `old/alpha/orm.ts` with beta's new orm (the destinations sort the
+ * other way round from their sources). Development adds `old/alpha/c.ts`, which imports alpha's own `./orm`.
+ */
+function crossHistory() {
+  const repo = join(root, `r${(n += 1)}`);
+  mkdirSync(repo, { recursive: true });
+  git(repo, "init", "-q");
+  git(repo, "config", "user.name", "replay test");
+  git(repo, "config", "user.email", "replay-test@example.invalid");
+  const old = {};
+  for (const s of ["alpha", "beta"]) {
+    old[`services/old/${s}/orm.ts`] = OLD_ORM;
+    old[`services/old/${s}/a.ts`] = `export const ${s}A = "${s} a";\n`;
+    old[`services/old/${s}/b.ts`] = `export const ${s}B = "${s} b";\n`;
+  }
+  write(repo, old);
+  git(repo, "commit", "-q", "-m", "base");
+  const base = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "-b", "dev");
+  write(repo, {
+    "services/old/alpha/c.ts": 'import { getOrm } from "./orm";\nexport const alphaC = getOrm;\n',
+  });
+  git(repo, "commit", "-q", "-m", "development");
+  const to = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "-b", "restructured", base);
+  git(repo, "rm", "-rq", "services/old");
+  const moved = {};
+  for (const [s, unit] of [
+    ["alpha", "services/new/zeta"],
+    ["beta", "services/new/beta"],
+  ]) {
+    moved[`${unit}/src/database/orm.ts`] = NEW_ORM;
+    moved[`${unit}/src/functions/a.ts`] = `export const ${s}A = "${s} a";\n`;
+    moved[`${unit}/src/functions/b.ts`] = `export const ${s}B = "${s} b";\n`;
+  }
+  write(repo, moved);
+  git(repo, "commit", "-q", "-m", "restructure");
+  const onto = git(repo, "rev-parse", "HEAD");
+  return { repo, base, to, onto };
+}
+
+test("a same-named file is never paired with another service's copy (ACA-2958 C2): planted crosswise pair re-paired", () => {
+  // the planted map: the WB transplant's real pairs (workforce's orm went to calendar-sync's, calendar-sync's to
+  // marketing's), plus a real move to another unit (no file of its name where its unit went) that must stay
+  const renamed = new Map([
+    ["services/academy/workforce/orm.ts", "services/academorix/calendar-sync/src/database/orm.ts"],
+    [
+      "services/academy/workforce/api-plan.ts",
+      "services/workforce/workforce/src/functions/api-plan.ts",
+    ],
+    [
+      "services/academy/workforce/api-status.ts",
+      "services/workforce/workforce/src/functions/api-status.ts",
+    ],
+    ["services/academy/calendar-sync/orm.ts", "services/academorix/marketing/src/database/orm.ts"],
+    [
+      "services/academy/calendar-sync/sync.ts",
+      "services/academorix/calendar-sync/src/functions/sync.ts",
+    ],
+    [
+      "services/academy/calendar-sync/feed.ts",
+      "services/academorix/calendar-sync/src/functions/feed.ts",
+    ],
+    ["services/comms/marketing/orm.ts", "services/workforce/workforce/src/database/orm.ts"],
+    ["services/comms/marketing/site.ts", "services/academorix/marketing/src/functions/site.ts"],
+    ["services/comms/marketing/leads.ts", "services/academorix/marketing/src/functions/leads.ts"],
+    ["services/comms/marketing/forms.ts", "services/academorix/marketing/src/functions/forms.ts"],
+    ["services/comms/marketing/pages.ts", "services/academorix/marketing/src/functions/pages.ts"],
+    ["services/comms/marketing/moved.ts", "services/platform/tenancy/src/functions/moved.ts"],
+    ["services/comms/marketing/notes.json", "services/platform/tenancy/src/notes.json"],
+  ]);
+  const ontoFiles = new Set([...renamed.values(), "services/academorix/marketing/src/notes.ts"]);
+  const kept = keepUnits(renamed, ontoFiles);
+  assert.equal(
+    kept.get("services/academy/workforce/orm.ts"),
+    "services/workforce/workforce/src/database/orm.ts",
+  );
+  assert.equal(
+    kept.get("services/academy/calendar-sync/orm.ts"),
+    "services/academorix/calendar-sync/src/database/orm.ts",
+  );
+  assert.equal(
+    kept.get("services/comms/marketing/orm.ts"),
+    "services/academorix/marketing/src/database/orm.ts",
+  );
+  assert.equal(
+    kept.get("services/comms/marketing/moved.ts"),
+    "services/platform/tenancy/src/functions/moved.ts",
+    "a real move to another unit stays",
+  );
+  assert.equal(
+    kept.get("services/comms/marketing/notes.json"),
+    "services/platform/tenancy/src/notes.json",
+    "a file of the same name but another extension is not a copy",
+  );
+  assert.deepEqual(
+    [...kept].filter(([from]) => !from.endsWith("/orm.ts")),
+    [...renamed].filter(([from]) => !from.endsWith("/orm.ts")),
+    "every other rename is untouched",
+  );
+
+  // the same through git: the plant's precondition is that git really pairs the copies crosswise
+  const h = crossHistory();
+  const raw = parseNameStatus(
+    git(h.repo, "diff", "-M", "-l0", "--name-status", "-z", "--diff-filter=R", h.base, h.onto),
+  ).filter((e) => e.status === "R");
+  assert.equal(
+    raw.find((e) => e.from === "services/old/alpha/orm.ts")?.to,
+    "services/new/beta/src/database/orm.ts",
+    "plant precondition: git pairs alpha's orm with beta's",
+  );
+  const map = moveMap(h.repo, h.base, h.onto);
+  assert.equal(
+    map.renamed.get("services/old/alpha/orm.ts"),
+    "services/new/zeta/src/database/orm.ts",
+  );
+  assert.equal(
+    map.renamed.get("services/old/beta/orm.ts"),
+    "services/new/beta/src/database/orm.ts",
+  );
+
+  // and the transplant re-points development's `./orm` to alpha's own orm, never beta's
+  const r = transplant({ repoRoot: h.repo, onto: h.onto, from: h.base, to: h.to });
+  assert.deepEqual(r.missing, []);
+  assert.equal(
+    readFileSync(join(h.repo, "services/new/zeta/src/functions/c.ts"), "utf8"),
+    'import { getOrm } from "../database/orm";\nexport const alphaC = getOrm;\n',
+  );
 });
 
 test("copies of one file are paired with the new place most like their own path", () => {

@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   LATEST_ATTESTATIONS_SQL,
   latestAttestationsParams,
-  textArrayLiteral,
 } from "../modules/config/functions/attestation-read";
+import { pgArrayLiteral } from "@academorix/db";
 
 /*
  * ACA-2587, 22d round 4b (wave w2): the Ops console's attestation list (`listFlagAttestations`,
@@ -87,12 +87,12 @@ describe("the attestation ledger query as Postgres receives it (ACA-2587)", () =
 
   it("a key with a quote, a double quote, a backslash, a brace or a comma stays one element", () => {
     const keys = ["a'b", 'c"d', "e\\f", "{g}", "h,i", ""];
-    const sql = inlined(LATEST_ATTESTATIONS_SQL, [textArrayLiteral(keys)]);
+    const sql = inlined(LATEST_ATTESTATIONS_SQL, [pgArrayLiteral(keys)]);
     expect(platform.unmarshallArray(oneLiteral(anyArgument(sql)))).toEqual(keys);
   });
 
   it("an empty key list is the empty array, never a bare ANY()", () => {
-    const sql = inlined(LATEST_ATTESTATIONS_SQL, [textArrayLiteral([])]);
+    const sql = inlined(LATEST_ATTESTATIONS_SQL, [pgArrayLiteral([])]);
     expect(oneLiteral(anyArgument(sql))).toBe("{}");
     expect(platform.unmarshallArray("{}")).toEqual([]);
   });

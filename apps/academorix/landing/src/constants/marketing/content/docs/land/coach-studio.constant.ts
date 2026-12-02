@@ -17,17 +17,17 @@
 import {
   ACADEMY_PLANS,
   SELF_SERVE_PLANS,
-  TRIAL_DAYS,
 } from "../../../../../functions/marketing/plan-facts.function";
 import { pitchSize } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, Cta, PageDoc, StudioLayer, StudioSport } from "../../schema";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 
 /* ------------------------------------------------------------------------------------- shared */
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
-const TRIAL: Cta = { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF };
+const TRIAL: Cta = { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF };
 /** The plan Coach Studio starts on (every plan has it). */
 const FIRST_PLAN = ACADEMY_PLANS[SELF_SERVE_PLANS[0]!].name;
 

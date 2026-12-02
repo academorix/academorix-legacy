@@ -6,7 +6,11 @@ import type { ComponentType, SVGProps } from "react";
 import { useNavigate } from "react-router";
 
 import { PremisesChip } from "@/components/academy-kit/academy-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  StatusChip as KitStatusChip,
+} from "@academorix/console-kit";
 import {
   AsOfLine,
   BandChip,
@@ -26,7 +30,6 @@ import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
 import { useNames } from "@/functions/names.function";
 import { usePublicContext, usePublicWords } from "@/functions/public.function";
 import { useTextRef } from "@/functions/text-ref.function";
-import { StatusChip as KitStatusChip } from "@academorix/console-kit";
 
 /*
  * The free academy portal, home (design canvas, board PortalHome): what the authority asks of

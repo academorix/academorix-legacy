@@ -103,12 +103,12 @@
   tokens, redirects, grants and tool arguments follow `security/deputy-rules.ts`; channels follow
   `security/channel-rules.ts`; limits and minimising follow `security/exfiltration-rules.ts`. New
   OAuth, MCP, channel and tool code imports these rules, never a copy, and adds its attacks to
-  `security/red-team-corpus.ts` / `evals/cases/red-team.json` (`pnpm ai:red-team`, in CI).
+  `security/red-team-corpus.ts` / `evals/cases/red-team.json` (`pnpm academorix test ai-red-team`, in CI).
 - Generated AI tools (ACA-2721, `agent/tools/generated.ts`, `generated/tool-table.ts`, flag
-  `ai.tools.generated` off): one tool per catalogue row the safety lines allow, written by `pnpm ai:tool-table` from
+  `ai.tools.generated` off): one tool per catalogue row the safety lines allow, written by `pnpm academorix gen ai-tool-table` from
   the MCP manifest, each with its output allow-list and an eval case (`evals/generated/tool-cases.json`). Off unless
   the flag AND the academy's `ai.tools.generated.on` name it; the gate (`generated-gate.ts`) is read from the session
-  on every use. Never edit the table by hand; a new tool needs `pnpm ai:tool-table --evals` and a reviewed case.
+  on every use. Never edit the table by hand; a new tool needs `pnpm academorix gen ai-tool-table --evals` and a reviewed case.
 - AI surface DPIA (ACA-2752, `apps/academorix/docs/src/internal/policies/dpia-ai-surface-addendum-2026-11-29.md`, a draft: counsel reviews, the owner
   signs): one row per new surface (staff connectors, the OAuth registry, generated tools, WhatsApp, Telegram, the Apple
   messaging provider, email, the morning brief, channel transcripts), each naming what is sent, to whom, for how long and

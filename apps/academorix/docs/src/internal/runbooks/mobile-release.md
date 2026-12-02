@@ -211,7 +211,7 @@ Source of truth: `apps/academorix/mobile/src/content/store.config.json` (EAS Met
   landing per session notes; `TODO(verify)` live). Target audience: **13 and over** (owner and CTO,
   25 Nov 2026; own logins from 13, under-13 profiles refused while the L03 gate is closed); the owner
   confirms it in Play Console after counsel's L03 determination (ACA-2566).
-- **Disclosures match the build.** Before entering either form, run `pnpm store:disclosures` (ACA-2563,
+- **Disclosures match the build.** Before entering either form, run `pnpm academorix mobile store-disclosures` (ACA-2563,
   Legal v2.2 T17). It reads the version, permissions, age-rating advisory, production modules, AI
   providers and Regions, the Stripe live-key guard and the under-13 rules from the code and fails when
   `store/APP-PRIVACY.md` or `store/PLAY-CONSOLE.md` no longer matches. With the release `.aab`'s merged

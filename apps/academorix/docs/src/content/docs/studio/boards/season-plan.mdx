@@ -1,0 +1,44 @@
+---
+title: Read your season plan
+description: See a team's season week by week, its phases and the planned load of its sessions.
+product: studio
+section: boards
+status: studio
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/studio/season-plan.tsx"
+  - "apps/academorix/console/src/components/studio/season-model.ts"
+permission: studio.use
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach"]} />
+
+The season plan shows a team's weeks across the season, its phases and how hard each week is. It is
+worked out from the session plans you attach to sessions. Your academy may use other words.
+
+## Open a team's season plan
+
+1. In Coach Studio, open **Season plan**.
+2. Choose the **Team**.
+
+Each week shows its sessions and its load. Phases are **Pre-season**, **Competition** and
+**Transition**, worked out from the season's dates.
+
+## How the load is counted
+
+Load is minutes times intensity (1 to 5), added up from the blocks of each attached plan. The week
+with the most load is the peak. A week with **No planned sessions** has no plan attached yet.
+
+## If the plan is empty
+
+- If it says **No season to plan yet**, set an active or upcoming season with a start and an end date.
+- If no plan is attached to a session yet, attach one from the session plan.
+- The plan says how many planned sessions fall outside the season's dates. Check the dates if it does.
+
+## Related
+
+- [Plan a session](/studio/boards/plan-a-session)

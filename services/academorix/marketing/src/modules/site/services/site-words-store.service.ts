@@ -14,7 +14,7 @@ import {
   type SiteWordText,
   type SiteWordUsedPlace,
 } from "@academorix/domain";
-import { withGlobal } from "@academorix/db";
+import { withGlobal, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error as logError } from "encore.dev/log";
@@ -325,9 +325,6 @@ async function readPlan(em: EntityManager): Promise<SeedPlan> {
   return planSeed(catalogueSeed(), keys, live, opsTouched);
 }
 
-const pgArray = (xs: readonly string[]): string =>
-  `{${xs.map((u) => `"${u.replace(/["\\]/g, "")}"`).join(",")}}`;
-
 /**
  * Write a plan as ONE published version (author: the platform). Returns the version, or null when
  * the plan changes no words (facts alone are updated in place, without a version).
@@ -343,13 +340,22 @@ async function applyPlan(
       `UPDATE site_word_keys SET area = ?, kind = ?, used_in = ?::text[], places = ?::text[],
               max_en = ?, max_ar = ?, max_ru = ?
         WHERE key = ?`,
-      [e.area, e.kind, pgArray(e.usedIn), pgArray(e.places), e.max.en, e.max.ar, e.max.ru, e.key],
+      [
+        e.area,
+        e.kind,
+        pgArrayLiteral(e.usedIn),
+        pgArrayLiteral(e.places),
+        e.max.en,
+        e.max.ar,
+        e.max.ru,
+        e.key,
+      ],
     );
   // Retired phrases go with their platform words (site_words cascades); an academy's own override of a
   // retired phrase has no foreign key and stays (F64).
   if (update && plan.retire.length)
     await em.execute(`DELETE FROM site_word_keys WHERE key = ANY(?::text[])`, [
-      pgArray(plan.retire),
+      pgArrayLiteral(plan.retire),
     ]);
   const sets = update ? plan.set : plan.set.filter((x) => !x.replaces);
   if (!plan.add.length && !sets.length) return null;
@@ -371,8 +377,8 @@ async function applyPlan(
         e.key,
         e.area,
         e.kind,
-        pgArray(e.usedIn),
-        pgArray(e.places),
+        pgArrayLiteral(e.usedIn),
+        pgArrayLiteral(e.places),
         e.max.en,
         e.max.ar,
         e.max.ru,

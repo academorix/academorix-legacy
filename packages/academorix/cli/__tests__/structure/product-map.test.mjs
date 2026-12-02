@@ -356,14 +356,9 @@ test("--check: a missing, stale or hand-edited map fails, the regenerated one pa
 test("the CI gate runs the drift check: product:map:check in full-checks' static checks", () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
   const { scripts } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(
-    scripts["product:map"],
-    "node packages/academorix/cli/src/core/scripts/structure/product-map.script.mjs",
-  );
-  assert.equal(
-    scripts["product:map:check"],
-    "node packages/academorix/cli/src/core/scripts/structure/product-map.script.mjs --check",
-  );
+  // ACA-2999: no root `product:map`; the alias full-checks.sh calls runs the command
+  assert.equal(scripts["product:map"], undefined);
+  assert.equal(scripts["product:map:check"], "pnpm academorix structure product-map --check");
   const sh = readFileSync(
     join(root, "packages/academorix/cli/src/core/scripts/ci/full-checks.sh"),
     "utf8",

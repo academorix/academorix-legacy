@@ -149,8 +149,8 @@ export const STRINGS: Record<string, string> = {
   "Signed events on invoices, registrations and attendance go to Zapier or your own endpoint, with retries and a delivery log.":
     "تذهب الأحداث الموقعة عن الفواتير والتسجيلات والحضور إلى Zapier أو إلى نقطة الاستقبال الخاصة بك، مع إعادة المحاولة وسجل تسليم.",
   "The developer API": "واجهة المطورين",
-  "Keys, a requests meter and private apps your academy builds. Included from Business, with 100,000 requests a month.":
-    "مفاتيح وعداد للطلبات وتطبيقات خاصة تبنيها أكاديميتك. مضمنة من باقة Business، مع 100,000 طلب شهرياً.",
+  "Keys, a requests meter and private apps your academy builds. Included from Business, with {{plan:addon.developer_api.business.included}} requests a month.":
+    "مفاتيح وعداد للطلبات وتطبيقات خاصة تبنيها أكاديميتك. مضمنة من باقة Business، مع {{plan:addon.developer_api.business.included}} طلب شهرياً.",
   "Tell us which tool": "أخبرنا بالأداة التي تحتاجها",
   "QuickBooks, Xero, Odoo, Google Calendar, Zendesk, Freshdesk and Tawk.to are on the way because academies asked. Write to hello@academorix.com with the tool you need.":
     "QuickBooks وXero وOdoo وGoogle Calendar وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
@@ -542,8 +542,8 @@ export const STRINGS: Record<string, string> = {
   "Signed events with retries and a delivery log, and an API from Business. What it does with your data, how to connect it, and the questions academies ask.":
     "أحداث موقعة مع إعادة المحاولة وسجل تسليم، وواجهة API من باقة Business. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
   "Your events, your tools": "أحداثك، وأدواتك",
-  "Send academy events to your own systems, with retries and a delivery log, and read your own data through the developer API. Included from Business, with 100,000 requests a month.":
-    "أرسل أحداث الأكاديمية إلى أنظمتك مع إعادة المحاولة وسجل تسليم، واقرأ بياناتك عبر واجهة المطورين. مضمنة من باقة Business، مع 100,000 طلب شهرياً.",
+  "Send academy events to your own systems, with retries and a delivery log, and read your own data through the developer API. Included from Business, with {{plan:addon.developer_api.business.included}} requests a month.":
+    "أرسل أحداث الأكاديمية إلى أنظمتك مع إعادة المحاولة وسجل تسليم، واقرأ بياناتك عبر واجهة المطورين. مضمنة من باقة Business، مع {{plan:addon.developer_api.business.included}} طلب شهرياً.",
   "Webhooks and API for Academorix": "الـ webhooks وواجهة API مع Academorix",
   // ACA-2280: the provider page's Connectors preview, sample screens, pricing and setup.
   "{name} in the console's Connectors: what it does and what it can access":

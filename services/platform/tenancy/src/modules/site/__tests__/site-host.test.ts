@@ -22,7 +22,7 @@ describe("custom domains stay in the platform (PL-8k, ACA-1026)", () => {
     const src = readFileSync(resolve(__dirname, "../services/site-host.service.ts"), "utf8");
     expect(src).not.toMatch(/\bcustom_domain(s|_index)\b/);
     expect(src).not.toContain("app.domain_lookup");
-    expect(src).toContain('from "./domain-lookup"');
+    expect(src).toContain('from "../../domain/services/domain-lookup.service"');
   });
 });
 

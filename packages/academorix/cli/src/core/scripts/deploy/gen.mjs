@@ -3,7 +3,7 @@
 //
 //   pnpm gen          run the stages in order: client, then contract, then hooks + Refine; stop at the
 //                     first that fails (a later stage reads what an earlier one wrote)
-//   pnpm gen:check    run every stage's --check, keep going after a failure, and fail naming each
+//   pnpm academorix gen api --check    run every stage's --check, keep going after a failure, and fail naming each
 //                     stage whose committed output drifted
 //
 // The stages (ADR 0050 keeps hand-written Encore; ACA-201: no compose step):
@@ -54,7 +54,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`gen: ${STAGES.map((s) => s.id).join(", ")} ${check ? "are current" : "written"}`);
   } else if (check) {
     console.error(
-      `gen: drifted: ${failed.join(", ")}. Run \`pnpm gen\` and commit what it writes.`,
+      `gen: drifted: ${failed.join(", ")}. Run \`pnpm academorix gen api\` and commit what it writes.`,
     );
   } else {
     console.error(`gen: stage ${failed[0]} failed; the stages after it did not run.`);

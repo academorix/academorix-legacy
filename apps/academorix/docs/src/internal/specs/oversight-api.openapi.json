@@ -1931,7 +1931,7 @@
     }
    }
   },
-  "/oversight/invitations/{token}/request-new": {
+  "/oversight/invitations/request-new": {
    "post": {
     "operationId": "requestNewInvitation",
     "tags": [
@@ -1941,14 +1941,6 @@
     "summary": "Asks the inviter for a new link to an invitation that expired.",
     "description": "asks the inviter for a new link to an expired invitation; answers when; `failed_precondition` (400) reasons `invitation_open`, `invitation_used`, `already_requested`\n\nContract: Asks the inviter for a new link to an invitation that expired. Answers when it was asked; `failed_precondition`: `invitation_open` (it has not expired), `invitation_used`, `already_requested`.\n\nWho: public. Levels: -.",
     "parameters": [
-     {
-      "name": "token",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string"
-      }
-     },
      {
       "$ref": "#/components/parameters/OversightRequest"
      },
@@ -1962,6 +1954,25 @@
       "$ref": "#/components/parameters/AcceptLanguage"
      }
     ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "token": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "token"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "The call's result, no envelope.",
@@ -1992,9 +2003,6 @@
      },
      "403": {
       "$ref": "#/components/responses/Error403"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error404"
      },
      "409": {
       "$ref": "#/components/responses/Error409"

@@ -4,7 +4,7 @@ import { files, finance } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
 

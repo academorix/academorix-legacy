@@ -7,7 +7,7 @@ import {
   payFeeBpsFor,
   timezoneForCountry,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, pgArrayLiteral } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -26,7 +26,6 @@ import { getOrm } from "../../../database/orm";
 import { payoutsCsv } from "../functions/payouts-csv.function";
 import { recordAudit } from "../functions/report-audit.function";
 import { me, read, readScoped, staff } from "../services/shared.service";
-import { pgArrayLiteral } from "../../shop/actions/stock";
 import {
   connectClientId,
   isProduction,
@@ -237,13 +236,7 @@ export async function saveAccountState(em: EntityManager, s: ConnectAccountState
             currently_due = ?::text[], updated_at = now()
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         AND account_ref = ?`,
-    [
-      s.chargesEnabled,
-      s.payoutsEnabled,
-      s.detailsSubmitted,
-      `{${s.currentlyDue.map((k) => `"${k.replace(/["\\]/g, "")}"`).join(",")}}`,
-      s.id,
-    ],
+    [s.chargesEnabled, s.payoutsEnabled, s.detailsSubmitted, pgArrayLiteral(s.currentlyDue), s.id],
   );
 }
 
@@ -559,6 +552,7 @@ export const startConnectOAuth = api(
     method: "POST",
     path: "/commerce/admin/connect/oauth-link",
     tags: ["financial"],
+    sensitive: true,
   },
   /** `redirectUri`: where to come back to (the academy's own origin + path), kept server side. */
   async (req: { redirectUri: string }): Promise<{ url: string }> =>
@@ -746,7 +740,7 @@ export const completeConnectOAuth = api(
               fresh.chargesEnabled,
               fresh.payoutsEnabled,
               fresh.detailsSubmitted,
-              `{${fresh.currentlyDue.map((k) => `"${k.replace(/["\\]/g, "")}"`).join(",")}}`,
+              pgArrayLiteral(fresh.currentlyDue),
             ],
           );
           await tx.em.execute(

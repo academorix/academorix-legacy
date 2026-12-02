@@ -76,3 +76,17 @@ test("a repeated id is shown once", () => {
   });
   assert.equal(r.slides.length, 1);
 });
+
+test("the Studio's answer (GET /public/console-content, ACA-757): null dates mean always", () => {
+  const r = readSignInSlides("signin", say, "2026-12-01", {
+    context: "signin",
+    slides: [
+      { id: "studio", scene: "owner", title: "From the Studio", body: "", from: null, until: null },
+      { id: "later", scene: "coach", title: "Later", body: "", from: "2027-01-01", until: null },
+    ],
+  });
+  assert.deepEqual(
+    r.slides.map((s) => s.id),
+    ["studio"],
+  );
+});

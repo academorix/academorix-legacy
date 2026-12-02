@@ -3,8 +3,7 @@ import { useReferralHandoff } from "@academorix/oversight-api/react";
 import { ArrowRight, Check, CircleXmark } from "@gravity-ui/icons";
 
 import { Ltr } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { PageHeader, PageShell } from "@academorix/console-kit";
+import { SummaryTable, type SummaryColumn, PageHeader, PageShell } from "@academorix/console-kit";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
 import { Panel, QueryState, SafetyValue } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";

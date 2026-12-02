@@ -95,8 +95,8 @@ export const STRINGS: Record<string, string> = {
     "اصطحب من يديرونها معك: المالك أو مسؤول الإدارة أو المدرّب الرئيسي. رابط واحد يكفي للجميع.",
   "Before you book": "قبل أن تحجز",
   "Can I try it without a call?": "هل يمكنني تجربته من دون مكالمة؟",
-  "Yes. Start a 15-day free trial and set it up yourself. You can still book a demo later.":
-    "نعم. ابدأ تجربة مجانية لمدة 15 يومًا وأعِدّه بنفسك. ويبقى بإمكانك حجز عرض توضيحي لاحقاً.",
+  "Yes. Start a {{plan:trial.days}}-day free trial and set it up yourself. You can still book a demo later.":
+    "نعم. ابدأ تجربة مجانية لمدة {{plan:trial.days}} يومًا وأعِدّه بنفسك. ويبقى بإمكانك حجز عرض توضيحي لاحقاً.",
   "Do I need to prepare anything?": "هل أحتاج إلى تحضير شيء؟",
   "No. If you have one, a timetable or a fee list helps us show your own week.":
     "لا. إن كان لديك جدول حصص أو قائمة رسوم، فهي تساعدنا على أن نعرض أسبوعك أنت.",
@@ -119,7 +119,7 @@ export const STRINGS: Record<string, string> = {
   "Guardian safety built in": "سلامة الأطفال مدمجة",
   "Pickup, medical cards and access logs, in every plan.":
     "الاستلام والبطاقات الطبية وسجلات الوصول، في كل خطة.",
-  "15-day free trial": "تجربة مجانية لمدة 15 يومًا",
+  "{{plan:trial.days}}-day free trial": "تجربة مجانية لمدة {{plan:trial.days}} يومًا",
   "Try it yourself, before or after the call.": "جرّبه بنفسك، قبل المكالمة أو بعدها.",
 };
 

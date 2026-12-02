@@ -33,6 +33,7 @@ import {
   type DeferredNamespace,
 } from "./src/build/catalog-prune.plugin.ts";
 import { buildRecord, bundleMeta, deployEnvNames } from "./src/build/bundle-meta.plugin.ts";
+import { buildId, versionFile } from "./src/build/build-id.plugin.ts";
 import { desktopBuild } from "./src/build/desktop.plugin.ts";
 import { devToolsBuild, withoutDevTools } from "./src/build/dev-tools.plugin.ts";
 import { isEncoreClient, stripServiceBinds } from "./src/build/encore-binds.plugin.ts";
@@ -405,6 +406,9 @@ export default defineConfig(({ mode }) => {
   // away, and its strings leave the catalogues (src/build/dev-tools.plugin.ts, scripts/no-dev-tools-in-prod.mjs).
   const devTools = devToolsBuild(viteEnv.VITE_APP_ENV);
   const tailwindVariants = sharedTailwindVariants();
+  // The id this build runs as and writes into `version.json`, so an open tab can tell a newer build is live
+  // (ACA-2936, src/build/build-id.plugin.ts).
+  const thisBuildId = buildId(process.env);
   return {
     // The desktop app's own code (menu, first-run welcome, keychain sign-in, shell sockets, window
     // feel, desktop strings) ships in the desktop app's build only, the one Tauri's CLI runs
@@ -412,8 +416,10 @@ export default defineConfig(({ mode }) => {
     define: {
       __DEV_TOOLS__: JSON.stringify(devTools),
       __DESKTOP__: JSON.stringify(desktopBuild(process.env)),
+      __BUILD_ID__: JSON.stringify(thisBuildId),
     },
     plugins: [
+      versionFile(thisBuildId),
       consoleCatalogs(devTools),
       encoreClientBinds(),
       ariaLocales(),

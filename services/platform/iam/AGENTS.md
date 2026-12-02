@@ -40,6 +40,14 @@
   left out. "Change": a new request for a held position leaves the holder until the new person
   accepts; the acceptance revokes only the grant the holder's own request gave
   (`replaced_grant_id`, `grant.revoked`, `iam.grant-changed`) and tells them (`replaced`).
+- Chain hardening leftovers (ACA-2911): the academy's owner set and the notice recipients are the
+  academy-wide owners / admins who are also ACTIVE members (`identity.activeMembers`, `dsl-store.ts`
+  `activeMemberIds`): a removed member whose grant is still in force never confirms and is never told.
+  An unreadable membership fails the owner read (never an empty owner set) and only empties a notice.
+  `idempotent()` stores only successes, so a refusal is never replayed from the cache; a retried
+  refusal whose confirmation request is still waiting (`reused`) skips the second owner notice behind
+  the flag `iam.dslRefusalReplay` (`dsl-refusal-flag.ts`; on in development and staging, OFF in
+  production; a failed read leaves it off).
 - Owner rank (ACA-2894, `owner-rank.ts`, flag `iam.ownerRank`: on in development and staging, OFF in
   production until the staging run): a grant that gives owner rank (the `owner` role, a permission only
   the owner role holds, or a custom role holding one) is given only by someone holding the `owner` role

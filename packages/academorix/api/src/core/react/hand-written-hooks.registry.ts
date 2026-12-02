@@ -369,7 +369,7 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "runtime",
     "endpoint-hooks.ts",
     "useEndpointQuery",
-    "the read every generated hook calls into (key, sensitive gcTime, read options)",
+    "the read every generated hook calls into (key, special-category gcTime, read options)",
   ),
   site(
     "runtime",

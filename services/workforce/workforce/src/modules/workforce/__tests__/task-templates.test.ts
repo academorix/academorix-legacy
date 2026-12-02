@@ -7,7 +7,7 @@ import type { AuthData } from "../../../../../../platform/service-kit/auth-data"
 import { authAs, grant, idem, testSlug } from "../../../../../../platform/service-kit/testing";
 import { _resetModuleCache } from "../functions/authz.function";
 import { AssignmentRow, ClockEventRow, ShiftRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 
 /*
  * ACA-937, task templates, opening / closing checklists, the insight and hours to pay
@@ -155,6 +155,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,

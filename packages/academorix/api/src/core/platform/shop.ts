@@ -1,11 +1,14 @@
 /**
- * The academy Shop's stocktakes for staff (ACA-776): a whole-branch count of kit stock on the one
- * stock ledger (`services/pay/commerce/src/modules/shop/actions/stock.ts`, `stocktake.ts`). Read models are
- * screen-shaped over the commerce wire; the server decides who may count (`orders.manage` on the
- * branch). Tenant and scope come from the session, never from here: a branch id is a view filter
- * the server re-checks against the caller's grants. Quantities are whole numbers of items.
+ * The academy Shop's stock for staff: stocktakes (ACA-776), a whole-branch count of kit stock on the
+ * one stock ledger (`services/pay/commerce/src/modules/shop/actions/stock.ts`, `stocktake.ts`), and kit
+ * handed out from that stock at registration (ACA-1912 API, ACA-2888 screen:
+ * `services/academorix/people/src/modules/crm/actions/registration-kit.ts`). Read models are
+ * screen-shaped over the commerce and people wire; the server decides who may count or hand out
+ * (`orders.manage` on the branch, `registrations.review` on the request). Tenant and scope come from
+ * the session, never from here: a branch id is a view filter the server re-checks against the
+ * caller's grants. Quantities are whole numbers of items.
  */
-import type { Id } from "@academorix/domain";
+import type { Id, RegistrationId } from "@academorix/domain";
 
 import type { Idempotent } from "../idempotency";
 
@@ -107,4 +110,79 @@ export interface ShopApi {
   cancelShopStocktake(
     input: Idempotent & { id: Id<"shopStocktake">; version?: number },
   ): Promise<ShopStocktakeDetail>;
+  // --- stock levels and kit handed out at registration (ACA-2888) ---
+  /** Stock levels per product, size and branch the caller manages (one branch or all of them). */
+  adminShopStock(query?: {
+    scopeId?: Id<"scope">;
+    productId?: Id<"product">;
+  }): Promise<{ levels: readonly ShopStockLevel[] }>;
+  /**
+   * Every line of kit a registration was handed, each with its reversal once the request was
+   * declined or withdrawn (staff with `registrations.review`).
+   */
+  registrationKit(registrationId: RegistrationId): Promise<{ kit: readonly RegistrationKitLine[] }>;
+  /**
+   * Hand kit out from one branch's shelf for a registration. The key makes a retry replay the first
+   * answer, so stock is never taken twice. A shelf that cannot cover a line refuses the whole
+   * hand-out. Answers every line the registration was handed so far.
+   */
+  handOutRegistrationKit(
+    input: Idempotent & {
+      registrationId: RegistrationId;
+      /** The branch whose shelf the kit comes from. */
+      scopeId: Id<"scope">;
+      items: readonly RegistrationKitItem[];
+      /** Kept on the stock movements, never in the audit. */
+      note?: string | null;
+    },
+  ): Promise<{ kit: readonly RegistrationKitLine[] }>;
+}
+
+/** One product (and size) at one branch: how many are on the shelf (staff only). */
+export interface ShopStockLevel {
+  productId: Id<"product">;
+  productName: string;
+  /** The size; null for a product without sizes. */
+  variant: string | null;
+  scopeId: Id<"scope">;
+  scopeName: string | null;
+  /** Whole items on the shelf; never below zero. */
+  onHand: number;
+  /** "Running low" at or below this many; null when not set. */
+  lowAt: number | null;
+  low: boolean;
+  version: number;
+  updatedAt: string;
+}
+
+/** One kit line staff hand out at registration: a product, its size, how many (1 to 50). */
+export interface RegistrationKitItem {
+  productId: Id<"product">;
+  /** The size; absent, null or empty for a product without sizes. */
+  variant?: string | null;
+  /** A whole number from 1 to 50. */
+  quantity: number;
+}
+
+/**
+ * One line of kit a registration was handed, read from the one stock ledger: the `issued` movement
+ * and, once the request was declined or withdrawn, its compensating reversal.
+ */
+export interface RegistrationKitLine {
+  movementId: string;
+  registrationId: Id<"registration">;
+  /** The member the kit was handed to; null when the registration named no athlete yet. */
+  athleteId: Id<"athlete"> | null;
+  productId: Id<"product">;
+  productName: string;
+  variant: string | null;
+  /** The branch whose shelf it came from. */
+  scopeId: Id<"scope">;
+  quantity: number;
+  byUserId: string | null;
+  issuedAt: string;
+  /** The compensating movement; null while the kit is still handed out. */
+  reversalMovementId: string | null;
+  /** When the kit went back on the shelf; null while it is still handed out. */
+  reversedAt: string | null;
 }

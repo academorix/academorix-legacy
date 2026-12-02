@@ -13,10 +13,17 @@ import { lazy, Suspense, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { GateChip, Ltr, OfficialLine } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  EmptyState,
+  PageHeader,
+  PageShell,
+  ALL,
+  Filters,
+  type ResourceFilter,
+} from "@academorix/console-kit";
 import { AsOfLine, Loading, Panel, QueryState } from "@/components/kit/kit";
-import { EmptyState, PageHeader, PageShell } from "@academorix/console-kit";
-import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { Notice } from "@/components/notice/notice";
 import { StandardVersionsSheet } from "@/components/standard-versions-sheet/standard-versions-sheet";
 import { Pressable } from "@/components/pressable/pressable";

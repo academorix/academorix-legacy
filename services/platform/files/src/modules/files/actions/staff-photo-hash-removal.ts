@@ -16,7 +16,14 @@
  * `dpia-staff-photo-hashes` section 3; ACA-2995 (held copies stay until the owner and DPO decide).
  */
 
-import { fromPublicId, toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withGlobal,
+  withTenant,
+  pgArrayLiteral,
+} from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -27,7 +34,6 @@ import { recordSystemAudit } from "../functions/audit-publish.function";
 import { errorClass } from "../services/bucket.service";
 import { STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { getOrm } from "../../../database/orm";
-import { pgArrayLiteral } from "../functions/pg-array-literal.function";
 import {
   orphanFiles,
   ORPHAN_HASH_DAYS,

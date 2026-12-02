@@ -1,9 +1,10 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community, tenancy } from "~encore/clients";
 
+import { GAP_MS } from "#lib/realtime/relay";
 import { idem } from "#lib/testing";
 import { staffPathsOf } from "../modules/access/services/context.service";
-import { hub as realHub } from "../modules/realtime/listeners/fanout.listener";
+import { hub as realHub, relay as realRelay } from "../modules/realtime/listeners/fanout.listener";
 import type { CommunityEvent, CommunityFrame } from "../modules/realtime/functions/hub.function";
 import { setup, viewerOf } from "./realtime-testing";
 import { communityWorld, post, type CommunityWorld } from "./test-world";
@@ -167,6 +168,19 @@ describe("community realtime through the endpoints", () => {
     });
   };
 
+  // A notice reaches this instance's sockets as it is published, but the relay holds one back
+  // behind an unfilled sequence gap (up to GAP_MS) and only the subscription's tail pass frees
+  // it. A loaded full suite looked at the inbox first and read it empty (ACA-2906), so tail the
+  // room as the subscription does and wait until the frames are in.
+  const heard = (name: string, types: string[]) =>
+    vi.waitFor(
+      async () => {
+        await realRelay.tick();
+        expect(inbox.get(name)!.map((f) => f.t)).toEqual(types);
+      },
+      { timeout: GAP_MS + 2_000, interval: 100 },
+    );
+
   beforeAll(async () => {
     W = await communityWorld("cmrt");
     X = await communityWorld("cmrtx");
@@ -203,7 +217,7 @@ describe("community realtime through the endpoints", () => {
       { idempotencyKey: idem(), targetType: "post", targetId: p.id, emoji: "👏" },
       { authData: W.guardian },
     );
-    expect(inbox.get("u10coach")!.map((f) => f.t)).toEqual(["reaction"]);
+    await heard("u10coach", ["reaction"]);
     expect(inbox.get("other-academy-owner")).toEqual([]);
     for (const f of inbox.get("u10coach")!) expect(JSON.stringify(f)).not.toContain("👏");
   });

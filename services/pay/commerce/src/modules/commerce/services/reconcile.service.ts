@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { error } from "encore.dev/log";
 
@@ -170,7 +170,7 @@ export async function reconcileTenant(tenantId: string, day: string): Promise<Re
             l.ledgerMinor,
             l.driftMinor,
             // A Postgres array literal: the driver would spread a JS array into the VALUES list.
-            `{${l.unmatchedRefs.map((r) => JSON.stringify(r)).join(",")}}`,
+            pgArrayLiteral(l.unmatchedRefs),
             tx.now,
           ],
         );

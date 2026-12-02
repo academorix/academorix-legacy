@@ -13,6 +13,8 @@
  */
 export type {
   AuthMethod,
+  AuthorityInvitationAccepted,
+  AuthorityInvitationLookup,
   ClientSurface,
   IdentitySession,
   LinkedAccount,

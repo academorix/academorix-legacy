@@ -28,6 +28,139 @@ export const commands = [
     load: () => import("./agents/sync.command.mjs"),
   },
   {
+    group: "check",
+    name: "migration-order",
+    summary:
+      "fail when a change adds a migration numbered at or below its base's highest, per database (ACA-2851)",
+    load: () => import("./check/migration-order.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "migration-sweep",
+    summary:
+      "report migration number clashes across a base and the branches or trains on their way (ACA-2851)",
+    load: () => import("./check/migration-sweep.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "migration-guard",
+    summary:
+      "deploy-time guard: refuse a release whose unapplied migrations sit below what the environment applied (ACA-2851)",
+    load: () => import("./check/migration-guard.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "dependency-scan",
+    summary:
+      "scan every tracked lockfile for known vulnerabilities through OSV-Scanner (--check-ignores, --print)",
+    load: () => import("./check/dependency-scan.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "url-credentials",
+    summary: "fail on a credential carried in a URL, outside the reviewed allow-list",
+    load: () => import("./check/url-credentials.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "sensitive-credentials",
+    summary: "fail on a sensitive credential field outside the reviewed allow-list",
+    load: () => import("./check/sensitive-credentials.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "peripherals-imports",
+    summary: "fail on an import that crosses the peripherals boundary",
+    load: () => import("./check/peripherals-imports.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "locale-baseline",
+    summary:
+      "locale coverage only goes down: the i18n check in ratchet mode (--write lowers the baseline, never adds an error)",
+    load: () => import("./check/locale-baseline.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "docs-lint",
+    summary: "the Help Centre style check against its baseline (--all, --write-baseline)",
+    load: () => import("./check/docs-lint.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "docs-check",
+    summary:
+      "the Help Centre drift report: pages whose text the code no longer backs (--strict fails on a broken finding)",
+    load: () => import("./check/docs-check.command.mjs"),
+  },
+  {
+    group: "test",
+    name: "recorder",
+    summary:
+      "run the venue recorder's node --test suite and its tsc (workers/venue-recorder, ACA-2832)",
+    load: () => import("./test/recorder.command.mjs"),
+  },
+  {
+    group: "test",
+    name: "ai-red-team",
+    summary:
+      "run the pure AI red-team evals: threat register, safety-line denylist, corpus, chat agent cases (ACA-2754)",
+    load: () => import("./test/ai-red-team.command.mjs"),
+  },
+  {
+    group: "gen",
+    name: "api",
+    summary:
+      "the API pipeline: client, contract, hooks + Refine, each drifted stage named (--check)",
+    load: () => import("./gen/api.command.mjs"),
+  },
+  {
+    group: "gen",
+    name: "mcp-manifest",
+    summary:
+      "the MCP manifest from the API catalogue, no row the AI safety lines refuse (--check, ACA-2719)",
+    load: () => import("./gen/mcp-manifest.command.mjs"),
+  },
+  {
+    group: "gen",
+    name: "ai-tool-table",
+    summary:
+      "the generated AI tool table from the manifest, every entry passing the safety lines (--check, ACA-2721)",
+    load: () => import("./gen/ai-tool-table.command.mjs"),
+  },
+  {
+    group: "db",
+    name: "seed",
+    summary:
+      "seed an environment: local (snapshot restore in seconds, else a full load) or staging-gcp / staging-aws (the /ops endpoints); --fresh wipes first; production is refused (ACA-2849)",
+    load: () => import("./db/seed.command.mjs"),
+  },
+  {
+    group: "deploy",
+    name: "breach-clock",
+    summary: "print the breach procedure deadlines for one aware time (--aware <ISO>, ACA-2559)",
+    load: () => import("./deploy/breach-clock.command.mjs"),
+  },
+  {
+    group: "deploy",
+    name: "stripe-test-set",
+    summary: "run the Stripe test-mode transaction set and write its record (ACA-2560)",
+    load: () => import("./deploy/stripe-test-set.command.mjs"),
+  },
+  {
+    group: "mobile",
+    name: "store-disclosures",
+    summary: "fail when the App Store and Play answers no longer match the build (ACA-2563)",
+    load: () => import("./mobile/store-disclosures.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "root-scripts",
+    summary:
+      "fail on a root package.json script that is not a standard entry point (repo tasks are CLI commands)",
+    load: () => import("./check/root-scripts.command.mjs"),
+  },
+  {
     group: "meta",
     name: "list",
     summary: "print every registered command as JSON",
@@ -79,6 +212,25 @@ export const commands = [
     name: "test-layout",
     summary: "fail on a test outside __tests__/, any .spec file or a root tests/ folder",
     load: () => import("./check/test-layout.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "encore-reexports",
+    summary: "fail on a re-export of an Encore resource; import it from the file that declares it",
+    load: () => import("./check/encore-reexports.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "service-data-imports",
+    summary: "fail when a service imports another service's database code or audit publisher",
+    load: () => import("./check/service-data-imports.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "frozen-records",
+    summary:
+      "fail on a byte change to an applied migration or a published legal record (pinned in .generated/frozen-records.sha256)",
+    load: () => import("./check/frozen-records.command.mjs"),
   },
   {
     group: "structure",

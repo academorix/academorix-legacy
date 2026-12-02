@@ -9,7 +9,8 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles, variantKey } from "../services/bucket.service";
+import { variantKey } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import {
   SITE_IMAGE_VARIANTS,
   deriveFile,

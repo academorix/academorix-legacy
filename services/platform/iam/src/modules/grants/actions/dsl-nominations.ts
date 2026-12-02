@@ -75,7 +75,7 @@ import { toIamGrants } from "../../../../../service-kit/grants";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
 import { sendIntents } from "../../../../../service-kit/notify-intents";
 import { requireFreshSecondFactor } from "../../../../../service-kit/step-up";
-import { recordAudit } from "../../../../../../academorix/scheduling/src/modules/scheduling/functions/audit-publish.function";
+import { recordAudit } from "../../iam/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { isCustomRole } from "../../custom_roles/functions/custom-roles-core.function";
 import {

@@ -1,0 +1,5 @@
+{
+  "title": "Shop",
+  "root": true,
+  "pages": ["orders"]
+}

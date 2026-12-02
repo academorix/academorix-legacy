@@ -37,9 +37,6 @@ const allowed = {
     "src/components/dashboard/reports/report-charts.tsx",
     "src/components/dashboard/player-card/attribute-radar.tsx",
     // Data entry and switch matrices: the cells are inputs / toggles, not figures.
-    // The test-results grid is still a raw <table> with no 5g.7 key handling; it can't take the
-    // data-entry marker (5g.7 never allows a raw table) until it moves to the HeroUI Table pattern.
-    "src/components/dashboard/development/performance-view.tsx",
     "src/components/dashboard/notifications/settings-page.tsx",
     "src/components/dashboard/my-notifications-view.tsx",
     // Branch rows that expand into a teams sub-table (#59); neither shared table expands rows.
@@ -83,6 +80,8 @@ const allowed = {
 export const dataEntry = [
   // The Shop's stocktake count sheet (ACA-776).
   "src/components/dashboard/inventory/stocktakes-view.tsx",
+  // The Development performance view's record-results grid (ACA-2902): one box per athlete and test.
+  "src/components/dashboard/development/performance-view.tsx",
 ];
 
 const MARKER = /\/\*\s*check-platform:\s*data-entry-table\s+(begin|end)\s*\*\//g;

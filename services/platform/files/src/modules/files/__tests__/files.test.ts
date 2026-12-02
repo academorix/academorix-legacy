@@ -7,7 +7,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { brandAssets, careFiles } from "../services/bucket.service";
+import { brandAssets, careFiles } from "../../../infra/buckets";
 import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { FileRow } from "../../../database/entities/entities";

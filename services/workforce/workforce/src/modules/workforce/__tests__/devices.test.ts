@@ -82,6 +82,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(iam, "effectiveHolders").mockImplementation((async () => ({
     userIds: managers,

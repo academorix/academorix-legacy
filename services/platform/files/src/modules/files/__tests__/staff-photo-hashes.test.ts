@@ -9,7 +9,7 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { backfillStaffPhotoHashes, noteStaffPhotoHash } from "../actions/staff-photo-hashes";

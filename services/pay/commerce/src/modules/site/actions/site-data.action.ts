@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "#lib/authz";
@@ -6,9 +6,6 @@ import { guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import { maySiteFees } from "../functions/site-fees-rule.function";
 import { offerRefsState } from "./site-offers.action";
-
-/** A uuid list as one Postgres array literal for `= ANY(?::uuid[])` (the ORM would expand an array). */
-const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
 
 /*
  * What an academy website may show about the membership plans the academy chose, one by one, in
@@ -51,7 +48,7 @@ export const sitePlans = api(
         >(
           `SELECT id::text AS id, cadence, price_minor, currency FROM membership_plans
             WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[]) AND active`,
-          [fromPublicId("tenant", req.tenantId), pgArray(ids)],
+          [fromPublicId("tenant", req.tenantId), pgArrayLiteral(ids)],
         ),
       );
       return {
@@ -104,7 +101,7 @@ export const siteChoicesAllowed = api(
         const rows = ids.length
           ? await em.execute<{ id: string }[]>(
               `SELECT id::text AS id FROM membership_plans WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[])`,
-              [fromPublicId("tenant", a.tenantID), pgArray(ids)],
+              [fromPublicId("tenant", a.tenantID), pgArrayLiteral(ids)],
             )
           : [];
         const ok = new Set(rows.map((r) => toPublicId("plan", r.id)));

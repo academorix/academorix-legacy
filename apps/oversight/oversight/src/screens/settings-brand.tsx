@@ -23,7 +23,7 @@ import { Segment } from "@heroui-pro/react/segment";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn } from "@academorix/console-kit";
 import { useEditGuard } from "@/components/conflict-guard/conflict-guard";
 import { ChoiceCards } from "@/components/fields/fields";
 import { QueryState } from "@/components/kit/kit";

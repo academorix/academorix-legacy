@@ -26,6 +26,7 @@ import {
   venueOr404,
   type Resource,
 } from "../../facilities/actions/venues.action";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * The virtual tour of a venue on the academy's website (LV9, ACA-1496). A manager chooses which spaces of the venue's
@@ -146,6 +147,7 @@ export const venueTour = api(
   async (req: { venueId: string }): Promise<VenueTourWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireTourOn(a);
       const all = await resourcesOf();
       const v = venueOr404(all, a, req.venueId);
@@ -228,6 +230,7 @@ export const setVenueTour = api(
   async (req: SetVenueTourRequest): Promise<VenueTourWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireTourOn(a);
       return idempotent(
         idempotencyStore,

@@ -54,13 +54,18 @@ no stated reason.
 
 ## Go / no-go (signed by the owner before each release)
 
-- Staging + prod on the same green commit; no open P0/P1 findings.
-- Secrets present in prod (names), SMS + email + push verified in prod.
-- Rollback rehearsed (rollout id known); backups present.
-- Stores: TestFlight build available; Play internal track live (or a decision to launch web-first).
+Each row needs its evidence before the owner signs. Engineering fills the evidence; the decision
+and the signature are the owner's.
+
+| Go / no-go criterion | Evidence (v1.0.0) |
+| --- | --- |
+| Staging + prod on the same green commit; no open P0/P1 findings. | pending: Lukas smoke |
+| Secrets present in prod (names), SMS + email + push verified in prod. | pending: Lukas smoke |
+| Rollback rehearsed (rollout id known); backups present. | pending: Lukas smoke (rollout ids and Worker versions recorded 2026-12-01 in `apps/academorix/docs/src/internal/release/v1.0.0.md`, "Current rollback targets"; backups / PITR: owner, row 1.1) |
+| Stores: TestFlight build available; Play internal track live (or a decision to launch web-first). | pending: Lukas smoke |
 
 | Release | Commit | Decision (go / no-go) | Signed by | Date |
 | --- | --- | --- | --- | --- |
-| v1.0.0 | | | | |
+| v1.0.0 | pending: Lukas smoke | | | |
 
 Record the rollback targets for the release in its notes (`apps/academorix/docs/src/internal/release/<version>.md`, "Release record").

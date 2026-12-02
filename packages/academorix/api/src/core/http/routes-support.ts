@@ -541,6 +541,22 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorDslRotaHealth: {
+    service: "support",
+    endpoint: "GET /support/operator/safeguarding/dsl-rota/health",
+    impl: (c) => () => wire(c.enc.support.operatorDslRotaHealth()),
+  },
+  clearOperatorDslRotaDeadLetters: {
+    service: "support",
+    endpoint: "POST /support/operator/safeguarding/dsl-rota/dead-letters/clear",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorClearDslRotaDeadLetters({
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   operatorStarterPolicies: {
     service: "support",
     endpoint: "GET /support/operator/starter-policies",
@@ -859,6 +875,23 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           ...(q.locale !== undefined ? { locale: q.locale } : {}),
         }),
       ),
+  },
+  signInSlides: {
+    service: "support",
+    endpoint: "GET /public/console-content",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.consoleContent({
+          context: q.context,
+          ...(q.locale !== undefined ? { locale: q.locale } : {}),
+        }),
+      ),
+  },
+  whatsNewNotes: {
+    service: "support",
+    endpoint: "GET /support/whats-new",
+    impl: (c) => (q) =>
+      wire(c.enc.support.whatsNew(q.locale !== undefined ? { locale: q.locale } : {})),
   },
   createSupportTicket: {
     service: "support",

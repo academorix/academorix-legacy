@@ -172,7 +172,13 @@ async function requireConnectable(a: Caller): Promise<void> {
  * Meta's consent address (10 minutes). `marketing.manage`.
  */
 export const connectMetaAds = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/meta-ads/connect" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/meta-ads/connect",
+    sensitive: true,
+  },
   async (req: Idem): Promise<{ authorizeUrl: string; expiresAt: string }> =>
     guard(async () => {
       const a = me();

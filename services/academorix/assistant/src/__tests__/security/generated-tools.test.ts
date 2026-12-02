@@ -25,8 +25,10 @@ import { tenantArgumentPaths } from "../../modules/ai_consent/functions/security
 import {
   argumentLines,
   channelWriteRefusal,
+  inNeverToolService,
   NEVER_TOOL_SERVICES,
   rowService,
+  rowServiceNames,
   toolInputRefusal,
   toolKind,
   toolRowRefusal,
@@ -56,6 +58,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..
 const RowSchema = z.object({
   key: z.string(),
   name: z.string(),
+  service: z.string(),
   source: z.string(),
   write: z.boolean().nullable(),
   risk: z.string().nullable(),
@@ -162,8 +165,11 @@ function violations(
     if (!["L0", "L1", "L2"].includes(spec.risk)) out.push(`${at}: table risk ${spec.risk}`);
     if (row.sensitive) out.push(`${at}: sensitive`);
     const service = rowService(row);
-    if (NEVER_TOOL_SERVICES.includes(service) || NEVER_TOOL_SERVICES.includes(rowService(spec)))
-      out.push(`${at}: never-tool service ${service}`);
+    const never = [...new Set([...rowServiceNames(row), ...rowServiceNames(spec)])].filter((n) =>
+      NEVER_TOOL_SERVICES.includes(n),
+    );
+    if (never.length || inNeverToolService(row) || inNeverToolService(spec))
+      out.push(`${at}: never-tool service ${never.join(" / ")}`);
     const classes = classesOf(service);
     const refusal = toolRowRefusal(row, classes.special);
     if (refusal) out.push(`${at}: ${refusal}`);
@@ -220,7 +226,7 @@ describe("the generated tools cross no safety line (the denylist test)", () => {
   });
 
   it("no tool lives in a never-tool service or names one of its areas", () => {
-    const services = new Set(GENERATED_TOOLS.map((t) => rowService(t)));
+    const services = new Set(GENERATED_TOOLS.flatMap((t) => rowServiceNames(t)));
     for (const s of NEVER_TOOL_SERVICES) expect(services.has(s), s).toBe(false);
     for (const t of GENERATED_TOOLS)
       expect(t.key, t.name).not.toMatch(
@@ -230,7 +236,7 @@ describe("the generated tools cross no safety line (the denylist test)", () => {
 
   it("no tool reads OCR, and none takes an argument whose keys the model would pick (D8, D9)", () => {
     for (const t of GENERATED_TOOLS) {
-      expect(rowService(t), t.name).not.toBe("platform/ocr");
+      expect(rowServiceNames(t), t.name).not.toContain("ocr");
       expect(`${t.key} ${t.path}`, t.name).not.toMatch(/(^|[^a-zA-Z])ocr([^a-z]|$)/i);
       expect(
         argumentLines(t.input).filter((a) => a.line === "open"),
@@ -268,19 +274,33 @@ describe("the denylist test fails on every row it must refuse", () => {
   });
 
   it("the named services: medical, safeguarding, messaging, documents and signatures", () => {
-    for (const service of [
-      "care/medical",
-      "care/safety",
-      "comms/messaging",
-      "care/documents",
-      "comms/marketing",
-      "platform/audit",
-      "platform/identity",
-      "platform/support",
-      "platform/ocr",
-    ]) {
-      const source = `services/${service}/api.ts`;
-      expect(planted({ source }, { source }).length, service).toBeGreaterThan(0);
+    // Each by its folder on the tree as it is (ACA-2958 C5: Window B moved messaging, marketing and
+    // identity, and a list of the old folders let their generated tools through), by its key, and
+    // by the catalogue's service name, so a folder that moves again changes nothing.
+    for (const [service, folder] of [
+      ["medical", "care/medical"],
+      ["safety", "care/safety"],
+      ["messaging", "academorix/messaging"],
+      ["documents", "care/documents"],
+      ["marketing", "academorix/marketing"],
+      ["audit", "platform/audit"],
+      ["identity", "id/identity"],
+      ["support", "platform/support"],
+      ["ocr", "platform/ocr"],
+    ] as const) {
+      const source = `services/${folder}/src/modules/x/actions/api.action.ts`;
+      expect(planted({ source }, { source }), folder).toContain(
+        `planted_tool (planted.row): never-tool service ${service}`,
+      );
+      const moved = "services/elsewhere/moved/src/modules/x/actions/api.action.ts";
+      const key = `${service}.plantedRead`;
+      expect(planted({ key, source: moved }, { source: moved }), key).toContain(
+        `planted_tool (${key}): service_never`,
+      );
+      expect(
+        planted({ source: moved }, { source: moved, service }),
+        `catalogue service ${service}`,
+      ).toContain("planted_tool (planted.row): service_never");
     }
   });
 
@@ -508,11 +528,12 @@ describe("the denylist test fails on every row it must refuse", () => {
       { key, source, path: "/ocr/jobs/:id", method: "GET", fields },
       { key, source, endpoint: { expose: true, auth: true, path: "/ocr/jobs/:id", method: "GET" } },
     );
-    expect(hits).toContain(`planted_tool (${key}): never-tool service platform/ocr`);
+    expect(hits).toContain(`planted_tool (${key}): never-tool service ocr`);
     expect(hits).toContain(`planted_tool (${key}): service_never`);
-    // The same job served from any other service is still an identity document, by key or path.
+    // The same job served from any other service is still an identity document, by key or path
+    // (a key of the ocr service itself names its service: refused as service_never, above).
     for (const [k, path] of [
-      ["ocr.getJob", "/jobs/:id"],
+      ["files.ocrJob", "/jobs/:id"],
       ["files.jobResult", "/ocr/jobs/:id"],
       ["people.scanOcr", "/scan"],
     ]) {

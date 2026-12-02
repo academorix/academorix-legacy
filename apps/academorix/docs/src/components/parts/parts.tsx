@@ -1,10 +1,22 @@
-import { Bulb, CircleCheck, CircleInfo, Play, TriangleExclamation } from "@gravity-ui/icons";
-import type { ReactNode } from "react";
+import { CircleCheck, Play } from "@gravity-ui/icons";
+import { Step as FumadocsStep, Steps as FumadocsSteps } from "fumadocs-ui/components/steps";
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
 import { Pictogram } from "@/src/components/pictogram/pictogram";
-import { COPY, type HelpRole } from "@/src/constants/copy.constant";
+import { CHROME } from "@/src/functions/chrome-copy";
+import { COPY } from "@/src/constants/copy.constant";
 import type { Lang } from "@/src/functions/i18n.function";
-import { SHOTS, shotExists, type ShotId, type ShotSpec } from "@/src/functions/shots.function";
+import { SHELL } from "@/src/functions/shell-copy";
+import {
+  SHOTS,
+  shotExists,
+  type ShotId,
+  type ShotRegion,
+  type ShotSpec,
+} from "@/src/functions/shots.function";
+
+import { FigureFold } from "../brand-illustration/figure-fold";
+import { LineIcon, type LineIconName } from "../brand-illustration/line-icons";
 
 /**
  * The article parts (the UI standard and its surface ladder): every part sits on the white
@@ -13,31 +25,44 @@ import { SHOTS, shotExists, type ShotId, type ShotSpec } from "@/src/functions/s
  * Logical properties only, so Arabic mirrors.
  */
 
-type CalloutKind = "tip" | "note" | "warning";
+/** The feedback family's statuses a callout can take (ui.md "Feedback": one toast and alert family). */
+export type CalloutKind = "tip" | "note" | "warning" | "success" | "danger";
 
 /** Fumadocs' callout types an older article may still use, mapped to ours. */
 const KIND_OF: Record<string, CalloutKind> = {
   tip: "tip",
   idea: "tip",
-  success: "tip",
+  success: "success",
   note: "note",
   info: "note",
   warning: "warning",
   warn: "warning",
-  error: "warning",
+  error: "danger",
+  danger: "danger",
 };
 
-const KINDS: Record<CalloutKind, { Icon: typeof Bulb; tint: string; icon: string }> = {
-  tip: { Icon: Bulb, tint: "bg-(--accent-soft)", icon: "text-(--accent-soft-foreground)" },
-  note: { Icon: CircleInfo, tint: "bg-(--surface-secondary)", icon: "text-fd-muted-foreground" },
-  warning: {
-    Icon: TriangleExclamation,
-    tint: "bg-(--warning-soft)",
-    icon: "text-(--warning-soft-foreground)",
-  },
+const ICONS: Record<CalloutKind, LineIconName> = {
+  tip: "bulb",
+  note: "info",
+  warning: "warn",
+  success: "done",
+  danger: "danger",
 };
 
-/** A tip, a note or a warning: a tint, one edge, the icon and the word (never a side bar). */
+/** The word a callout carries when the article gives it no title. */
+function calloutWord(lang: Lang, kind: CalloutKind): string {
+  const parts = COPY[lang].parts;
+  if (kind === "success") return CHROME[lang].callout.success;
+  if (kind === "danger") return CHROME[lang].callout.danger;
+  return parts[kind];
+}
+
+/**
+ * A callout (MDX `<Callout>`, replacing Fumadocs' default in the MDX components map), drawn in the
+ * feedback family (Help canvas v3 `.hp-call`): a soft tint of its status, ONE edge all the way round,
+ * the icon at the start, then the title (the article's, else the status word) and the text. Never a
+ * side bar; a status is never colour alone (the icon and the word say it).
+ */
 export function Callout({
   lang,
   kind,
@@ -53,19 +78,15 @@ export function Callout({
   children?: ReactNode;
 }) {
   const resolved = kind ?? KIND_OF[type ?? "note"] ?? "note";
-  const { Icon, tint, icon } = KINDS[resolved];
-  const word = COPY[lang].parts[resolved];
   return (
     <aside
-      className={`my-6 flex gap-3 rounded-[6px] border border-fd-border p-4 text-sm ${tint}`}
-      role={resolved === "warning" ? "note" : undefined}
+      className="help-callout"
+      data-kind={resolved}
+      role={resolved === "warning" || resolved === "danger" ? "note" : undefined}
     >
-      <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${icon}`} />
-      <div className="min-w-0 flex-1 [&>:first-child]:mt-0 [&>:last-child]:mb-0">
-        <p className="mb-1 font-semibold">
-          {word}
-          {title ? <span className="font-medium text-fd-muted-foreground"> · {title}</span> : null}
-        </p>
+      <LineIcon className="help-callout-icon" name={ICONS[resolved]} />
+      <div className="help-callout-body">
+        <p className="help-callout-title">{title ?? calloutWord(lang, resolved)}</p>
         {children}
       </div>
     </aside>
@@ -75,102 +96,191 @@ export function Callout({
 /** The "Before you start" box at the top of a how-to: a list of what the reader needs. */
 export function BeforeYouStart({ lang, children }: { lang: Lang; children: ReactNode }) {
   return (
-    <section className="my-6 rounded-[6px] border border-fd-border bg-(--surface) p-4">
-      <h2 className="mt-0 mb-2 flex items-center gap-2 text-base font-semibold">
-        <CircleCheck aria-hidden className="size-4 text-(--mark)" />
+    <section className="help-box help-before">
+      <h2 className="help-box-title">
+        <CircleCheck aria-hidden className="help-ic help-box-mark" />
         {COPY[lang].parts.beforeYouStart}
       </h2>
-      <div className="text-sm [&>:last-child]:mb-0">{children}</div>
+      <div className="help-box-body">{children}</div>
     </section>
   );
 }
 
-/** "Who this is for": the roles an article is written for, one tag each, at the top. */
-export function WhoFor({ lang, roles }: { lang: Lang; roles: HelpRole[] }) {
-  const parts = COPY[lang].parts;
+/**
+ * A numbered list of steps: Fumadocs' `Steps` (`fumadocs-ui/components/steps`, the `fd-steps` /
+ * `fd-step` blocks), drawn as Help Centre style v2's numbered step (apps/academorix/docs/src/internal/standards/ui.md "Numbered
+ * step"): each step opens with the eyebrow "STEP n" after the slanted tick, then its H3 and text; no
+ * circles, no numbered discs, no rail. The number is counted here and the word comes from the
+ * catalogue (Latin digits in every language), so screen readers hear it too. Each `Step` keeps its
+ * `title`, so the articles stay as they are; a step may hold a `Figure`.
+ */
+export function Steps({ lang, children }: { lang: Lang; children: ReactNode }) {
+  const steps = Children.toArray(children).filter(
+    (child): child is ReactElement<{ n?: number; lang?: Lang }> => isValidElement(child),
+  );
   return (
-    <div className="not-prose mb-6 flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-fd-muted-foreground">{parts.whoFor}</span>
-      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-        {roles.map((role) => (
-          <li
-            key={role}
-            className="rounded-sm border border-fd-border bg-(--surface) px-2 py-0.5 text-xs font-semibold"
-          >
-            {parts.roles[role]}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <FumadocsSteps>{steps.map((step, i) => cloneElement(step, { n: i + 1, lang }))}</FumadocsSteps>
   );
 }
 
-/** A numbered list of steps; each `Step` may hold a `Screenshot`. */
-export function Steps({ children }: { children: ReactNode }) {
-  return <ol className="help-steps my-6 list-none p-0">{children}</ol>;
+export function Step({
+  title,
+  n,
+  lang,
+  children,
+}: {
+  title?: ReactNode;
+  /** The step's number, given by `Steps`. */
+  n?: number;
+  lang?: Lang;
+  children?: ReactNode;
+}) {
+  return (
+    <FumadocsStep>
+      {n !== undefined && lang ? (
+        <p className="help-step-eyebrow">
+          <span aria-hidden className="help-tick" />
+          {SHELL[lang].step.replace("{n}", String(n))}
+        </p>
+      ) : null}
+      {title ? <h3 className="help-step-title">{title}</h3> : null}
+      <div className="help-step-body">{children}</div>
+    </FumadocsStep>
+  );
 }
 
-export function Step({ title, children }: { title: ReactNode; children?: ReactNode }) {
-  return (
-    <li className="help-step">
-      <h3 className="mt-0 mb-2 text-base font-semibold">{title}</h3>
-      <div className="[&>:last-child]:mb-0">{children}</div>
-    </li>
-  );
+/** Which captures of a shot exist, for the figure (the screenshot pipeline's manifest). */
+export interface ShotPlan {
+  /** The language whose capture shows (Russian readers see the English capture until theirs exist). */
+  shotLang: Lang;
+  light: boolean;
+  /** Whether the dark capture of the same sample-academy screen exists. */
+  dark: boolean;
+  /** Whether the capture is of the app (a phone screen) or of the console. */
+  frame: "phone" | "console";
+}
+
+export function shotPlan(
+  lang: Lang,
+  id: ShotId,
+  exists: (lang: Lang, mode: "light" | "dark", id: ShotId) => boolean = shotExists,
+): ShotPlan {
+  const shot: ShotSpec = SHOTS[id];
+  const shotLang: Lang = exists(lang, "light", id) ? lang : "en";
+  return {
+    shotLang,
+    light: exists(shotLang, "light", id),
+    dark: exists(shotLang, "dark", id),
+    frame: shot.app === "mobile" ? "phone" : "console",
+  };
+}
+
+/** The tallest a figure's stage grows before the capture is cut at its bottom edge (CSS px). */
+export const STAGE_MAX = 420;
+
+/** Where the fragment starts inside the capture, and how tall the stage is, for a region. */
+export function stageBox(
+  shot: Pick<ShotSpec, "width" | "height">,
+  region: ShotRegion | undefined,
+): { x: number; y: number; width: number; height: number } {
+  const x = region?.x ?? 0;
+  const y = region?.y ?? 0;
+  const tall = region?.height ?? shot.height - y;
+  return { x, y, width: shot.width - x, height: Math.min(tall, STAGE_MAX) };
 }
 
 /**
- * A real screenshot of the console or the app, taken by script from the demo world
- * (scripts/screenshots.mjs), per language and per colour mode. Caption and alt text come from the
- * catalogue (src/functions/shots.function.ts). The frame is the app's own window: a white surface, one edge, one soft
- * shadow, no bezel.
+ * A figure (MDX `<Figure shot region>`; `<Screenshot id>` is its older name): Help Centre style v2's
+ * help figure (apps/academorix/docs/src/internal/standards/ui.md "Help figure"). A real capture of the console or the app, made
+ * by script from the sample academy per language and per theme (scripts/screenshots.mjs,
+ * scripts/app-shots.mjs; ACA-2688), sits on the stage (`surface`, one edge, 16 px corners, the faint
+ * dot grid, 24 px in at the top and the inline start). The fragment wears the calm frame at scale 1,
+ * starts at its region's first line (`regions` in lib/shots.catalogue.json) and bleeds off the
+ * stage's bottom and inline-end edges, cut straight there. Under it the caption: the slanted bars,
+ * the catalogue's bold line, then the article's own muted line. No illustration stands in for a
+ * capture: the dark theme shows the dark capture, else the light one; and a published page leaves a
+ * figure out until its capture exists.
  */
-export function Screenshot({ lang, id }: { lang: Lang; id: ShotId }) {
+export function Figure({
+  lang,
+  shot: id,
+  region,
+  children,
+}: {
+  lang: Lang;
+  shot: ShotId;
+  /** A region named under the shot's `regions` in the catalogue; the whole capture without one. */
+  region?: string;
+  /** The muted line after the caption's bold line. */
+  children?: ReactNode;
+}) {
+  const plan = shotPlan(lang, id);
+  // The "not available yet" block shows only in development, so the missing capture is seen and fixed.
+  if (!plan.light && process.env.NODE_ENV === "production") return null;
+  return (
+    <FigureStage id={id} lang={lang} plan={plan} region={region}>
+      {children}
+    </FigureStage>
+  );
+}
+
+/** The stage of a figure, drawn from its plan (`shotPlan`). */
+export function FigureStage({
+  lang,
+  id,
+  plan,
+  region,
+  children,
+}: {
+  lang: Lang;
+  id: ShotId;
+  plan: ShotPlan;
+  region?: string;
+  children?: ReactNode;
+}) {
   const shot: ShotSpec = SHOTS[id];
   const caption = shot.caption[lang] ?? shot.caption.en;
   const alt = shot.alt[lang] ?? shot.alt.en;
-  // Russian readers see the English capture (its words stay English) until Russian ones exist.
-  const shotLang: Lang = shotExists(lang, "light", id) ? lang : "en";
-  const has = shotExists(shotLang, "light", id);
-  // A published page never shows an empty frame: without its capture the figure is left out. The
-  // "not available yet" block shows only in development, so the missing capture is seen and fixed.
-  if (!has && process.env.NODE_ENV === "production") return null;
+  const box = stageBox(shot, region ? shot.regions?.[region] : undefined);
+  const capture = (mode: "light" | "dark") => (
+    <img
+      alt={alt}
+      className="help-capture"
+      data-theme={plan.dark ? mode : undefined}
+      height={shot.height}
+      loading="lazy"
+      src={`/shots/${plan.shotLang}/${mode}/${id}.png`}
+      style={{ marginInlineStart: -box.x, marginBlockStart: -box.y }}
+      width={shot.width}
+    />
+  );
   return (
-    <figure className="my-6">
-      <div className="overflow-hidden rounded-[6px] border border-fd-border bg-(--surface) shadow-(--surface-shadow,0_1px_2px_rgb(0_0_0/0.06))">
-        {has ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered capture, sized by its own ratio */}
-            <img
-              alt={alt}
-              className="m-0 block h-auto w-full dark:hidden"
-              height={shot.height}
-              loading="lazy"
-              src={`/shots/${shotLang}/light/${id}.png`}
-              width={shot.width}
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered capture, sized by its own ratio */}
-            <img
-              alt={alt}
-              className="m-0 hidden h-auto w-full dark:block"
-              height={shot.height}
-              loading="lazy"
-              src={`/shots/${shotLang}/dark/${id}.png`}
-              width={shot.width}
-            />
-          </>
-        ) : (
-          <div
-            className="flex items-center justify-center gap-2 p-10 text-sm text-fd-muted-foreground"
-            style={{ aspectRatio: `${shot.width} / ${shot.height}` }}
-          >
-            <Pictogram name="ui-info" size={16} />
-            {COPY[lang].parts.screenshotMissing}
+    <FigureFold label={COPY[lang].parts.showPicture}>
+      <div className="help-stage" data-kind={plan.frame}>
+        {plan.light ? (
+          <div className="help-frag" style={{ width: box.width, height: box.height }}>
+            {capture("light")}
+            {plan.dark ? capture("dark") : null}
           </div>
+        ) : (
+          <span className="help-frame-missing">
+            <Pictogram name="ui-info" />
+            {COPY[lang].parts.screenshotMissing}
+          </span>
         )}
       </div>
-      <figcaption className="mt-2 text-sm text-fd-muted-foreground">{caption}</figcaption>
-    </figure>
+      <figcaption className="help-cap">
+        <span aria-hidden className="help-bars">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span>
+          <b>{caption}</b>
+          {children ? <> {children}</> : null}
+        </span>
+      </figcaption>
+    </FigureFold>
   );
 }
 
@@ -196,50 +306,55 @@ export function Video({
   const parts = COPY[lang].parts;
   const shot: ShotSpec = SHOTS[still];
   const shotLang: Lang = shotExists(lang, "light", still) ? lang : "en";
+  const light = shotExists(shotLang, "light", still);
+  // The dark still shows only once its own capture exists (the guide-frame rule); until then the
+  // dark theme shows the "coming soon" card on the plain surface, never the light capture.
+  const dark = shotExists(shotLang, "dark", still);
   return (
-    <figure className="my-6">
-      <div className="relative overflow-hidden rounded-[6px] border border-fd-border bg-(--surface) shadow-(--surface-shadow,0_1px_2px_rgb(0_0_0/0.06))">
+    <figure className="help-video">
+      <div className="help-video-card">
         {src ? (
           <video
-            className="m-0 block h-auto w-full"
+            className="help-video-film"
             controls
             poster={`/shots/${shotLang}/light/${still}.png`}
             preload="none"
             src={src}
           />
         ) : (
-          <div className="relative" style={{ aspectRatio: `${shot.width} / ${shot.height}` }}>
-            {shotExists(shotLang, "light", still) ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered capture */}
-                <img
-                  alt=""
-                  className="m-0 block h-full w-full object-cover opacity-60 dark:hidden"
-                  loading="lazy"
-                  src={`/shots/${shotLang}/light/${still}.png`}
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered capture */}
-                <img
-                  alt=""
-                  className="m-0 hidden h-full w-full object-cover opacity-60 dark:block"
-                  loading="lazy"
-                  src={`/shots/${shotLang}/dark/${still}.png`}
-                />
-              </>
+          <div
+            className="help-video-still"
+            style={{ aspectRatio: `${shot.width} / ${shot.height}` }}
+          >
+            {light ? (
+              <img
+                alt=""
+                className="help-video-img"
+                data-theme="light"
+                loading="lazy"
+                src={`/shots/${shotLang}/light/${still}.png`}
+              />
             ) : null}
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-              <span className="flex size-12 items-center justify-center rounded-full bg-(--accent) text-(--accent-foreground)">
-                <Play aria-hidden className="size-5 rtl:-scale-x-100" />
+            {dark ? (
+              <img
+                alt=""
+                className="help-video-img"
+                data-theme="dark"
+                loading="lazy"
+                src={`/shots/${shotLang}/dark/${still}.png`}
+              />
+            ) : null}
+            <div className="help-video-soon">
+              <span className="help-video-play">
+                <Play aria-hidden className="help-ic" data-dir="" />
               </span>
-              <span className="rounded-sm border border-fd-border bg-(--surface) px-2 py-1 text-xs font-semibold">
-                {parts.videoSoon}
-              </span>
+              <span className="help-video-tag">{parts.videoSoon}</span>
             </div>
           </div>
         )}
-        <div className="flex items-center justify-between gap-3 border-t border-fd-border px-4 py-2 text-sm">
-          <span className="min-w-0 flex-1">{caption}</span>
-          <span className="shrink-0 tabular-nums text-fd-muted-foreground" dir="ltr">
+        <div className="help-video-foot">
+          <span className="help-video-caption">{caption}</span>
+          <span className="help-video-time" dir="ltr">
             {duration}
           </span>
         </div>

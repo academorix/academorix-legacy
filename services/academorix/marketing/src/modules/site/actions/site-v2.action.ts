@@ -312,6 +312,9 @@ const liveSections = (doc: SiteDocumentV2) =>
 
 export type FeesChoices = { offers?: SiteChoice[]; camps?: SiteChoice[] };
 
+/** The fee-bearing lists a section may carry (offers, camps); the section union does not name them. */
+export const feesOf = (section: object): FeesChoices => section as FeesChoices;
+
 /** The plan, offer and camp refs a document's fees sections choose (pure). */
 export const feeRefsOf = (doc: SiteDocumentV2): Set<string> =>
   new Set(
@@ -319,8 +322,8 @@ export const feeRefsOf = (doc: SiteDocumentV2): Set<string> =>
       .filter((x) => x.s.kind === "fees")
       .flatMap((x) => [
         ...(x.s.items as SiteChoice[]),
-        ...((x.s as unknown as FeesChoices).offers ?? []),
-        ...((x.s as unknown as FeesChoices).camps ?? []),
+        ...(feesOf(x.s).offers ?? []),
+        ...(feesOf(x.s).camps ?? []),
       ])
       .map((c) => c.ref),
   );
@@ -427,7 +430,7 @@ export async function recheckChoices(
   const skip = (ref: string) => !com.fees && kept.has(ref);
   const gone = new Map((com.unavailable ?? []).map((u) => [u.ref, u.why]));
   for (const x of sections) {
-    const own = x.s as unknown as FeesChoices;
+    const own = feesOf(x.s);
     const groups: [string, SiteChoice[]][] = [
       ["items", x.s.items as SiteChoice[]],
       ...(x.s.kind === "fees"

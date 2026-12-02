@@ -8,7 +8,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark/authority-mark";
 import { PremisesChip } from "@/components/academy-kit/academy-kit";
-import { SummaryTable } from "@/components/kit-console/summary-table";
+import { SummaryTable } from "@academorix/console-kit";
 import {
   BandChip,
   Fact,

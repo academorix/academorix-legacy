@@ -37,7 +37,7 @@ describe("generated messaging hooks", () => {
   });
 
   it("an open thread is never kept once unused and keeps its key under messages", () => {
-    expect(E.messageThreadFor.sensitive).toBe(true);
+    expect(E.messageThreadFor.specialCategory).toBe(true);
     expect(endpointKey(E.messageThreadFor, { threadId: "thr_1" })).toEqual([
       "messages",
       "thread",

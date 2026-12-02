@@ -217,7 +217,7 @@ export interface BuyTopUpResponse {
 
 /** `POST /tenancy/billing/ai-top-up` — buy an AI top-up pack (one-time Stripe Checkout). */
 export const buyAiTopUp = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/billing/ai-top-up" },
+  { expose: true, auth: true, method: "POST", path: "/tenancy/billing/ai-top-up", sensitive: true },
   async (req: BuyTopUpRequest): Promise<BuyTopUpResponse> =>
     guard(async () => {
       const a = tenantCaller();

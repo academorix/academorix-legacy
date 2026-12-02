@@ -48,6 +48,7 @@ import { gateCaller, regateAcademy } from "./stream-gate";
 import { safeIngest } from "./stream-provider";
 import { streamProvider, streamProviderFor } from "./stream-provider-registry";
 import type { PhonePairWire, PhoneStateWire } from "./stream-wire";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * A phone on a tripod, the phone's side (ACA-2830, Cameras 1; board VenueCameraAdd "A phone on a tripod": "A phone
@@ -140,6 +141,7 @@ export const pairPhone = api(
         );
         if (!codeRow) throw badCode();
         const auth = gateCaller(tenantId, codeRow.createdBy);
+        await gate.requireModuleForAcademy("facilities", tenantId);
         if (!(await camerasOn(auth))) throw badCode();
         const now = Date.now();
         const { places } = await placesAndSessions(auth, now, now + 60_000);
@@ -254,14 +256,14 @@ async function stateOf(
         (await recordingOnFor(em, [session.id])).has(session.id),
       )
     : false;
-  let gate: RecordingGateDecision | null = null;
+  let decision: RecordingGateDecision | null = null;
   if (
     session &&
     recordingOn &&
     input.recordEventId === session.id &&
     input.armedEventId !== session.id
   )
-    gate = await gateNow(auth, session.id, true, switchesOn);
+    decision = await gateNow(auth, session.id, true, switchesOn);
   const state = phoneRecordState({
     added,
     sessionId: session?.id ?? null,
@@ -282,7 +284,7 @@ async function stateOf(
     venueName: venue?.name ?? "",
     spaceName: space?.name ?? null,
     state,
-    hold: gate && !gate.arm ? gate.hold : null,
+    hold: decision && !decision.arm ? decision.hold : null,
     session: session
       ? {
           sessionId: session.id,
@@ -303,7 +305,11 @@ async function stateOf(
 export const phoneState = api(
   { expose: true, auth: false, method: "POST", path: "/facilities/phone/state", sensitive: true },
   async (req: { credential?: Header<"X-Camera-Credential"> }): Promise<PhoneStateWire> =>
-    guard(async () => stateOf(await phoneOf(req.credential), true)),
+    guard(async () => {
+      const p = await phoneOf(req.credential);
+      await gate.requireModuleForAcademy("facilities", p.tenantId);
+      return stateOf(p, true);
+    }),
 );
 
 /**
@@ -319,6 +325,7 @@ export const phoneRecord = api(
   }): Promise<PhoneStateWire> =>
     guard(async () => {
       const p = await phoneOf(req.credential);
+      await gate.requireModuleForAcademy("facilities", p.tenantId);
       if (typeof req.on !== "boolean")
         throw coded.invalidArgument("facilities_camera_invalid", "say whether to record");
       const before = await stateOf(p, false);

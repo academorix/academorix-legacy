@@ -20,9 +20,8 @@ import { useState } from "react";
 
 import { PremisesChip } from "@/components/academy-kit/academy-kit";
 import { Ltr, useCaseWords } from "@/components/case-kit/case-kit";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn, EmptyState, StatusChip } from "@academorix/console-kit";
 import { EntityLink } from "@/components/entity-link/entity-link";
-import { EmptyState, StatusChip } from "@academorix/console-kit";
 import {
   CountValue,
   Fact,

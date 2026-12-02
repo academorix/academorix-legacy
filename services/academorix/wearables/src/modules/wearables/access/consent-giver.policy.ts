@@ -44,6 +44,13 @@ import {
  * Who the caller is comes from people's `relationships` feed (`footbarConsentGiverOf`); the age
  * from people's `anyAthleteUnder18`. Neither is ever taken from the request. With the flag off, or
  * a flag store that cannot be read, nothing changes: whoever holds `wearables.connect` records it.
+ *
+ * Hotfix #6 (ACA-2584), flag on or off: the athlete's own login that `relationships` no longer
+ * reads as the athlete (one who has left, or under 13) is still theirs, as people says from the
+ * stored login (`consentDecider.ownLogin`). Linked as their guardian, or holding
+ * `wearables.connect` through a staff grant, it never records the consent as a guardian or as
+ * staff: only as the athlete, from 18 (under 18 `wearables_guardian_decides`). People not
+ * answering refuses (`wearables_consent_giver_unknown`: fails closed).
  */
 
 /** The platform capability flag (global only; `packages/academorix/api/src/core/flags.ts`). */
@@ -62,6 +69,12 @@ export const consentGiverReads: {
   flag: () => Promise<boolean>;
   /** Whether the athlete is 18 or over today (server date of birth); throws when unreadable. */
   adult: (athleteId: string) => Promise<boolean>;
+  /**
+   * Hotfix #6: whether the caller is the athlete's own login, from people's stored login (any
+   * status, any age); throws when unreadable. The caller is the propagated AuthData (`a` only
+   * lets a test answer per caller).
+   */
+  ownLogin: (athleteId: string, a: AuthData) => Promise<boolean>;
 } = {
   flag: async () => {
     try {
@@ -81,7 +94,30 @@ export const consentGiverReads: {
     const r = await people.anyAthleteUnder18({ athleteIds: [athleteId] });
     return !r.anyUnder18;
   },
+  ownLogin: async (athleteId) => (await people.consentDecider({ athleteId })).ownLogin === true,
 };
+
+/**
+ * Hotfix #6: the caller as people knows them for this athlete. A caller `relationships` already
+ * reads as the athlete stays the athlete; anyone else is the athlete too when people says the
+ * caller is the athlete's own login (from the stored login, any status, any age). Null when
+ * people can't say (the caller then records nothing: fails closed).
+ */
+async function ownLoginGiver(
+  a: AuthData,
+  athleteId: string,
+  giver: FootbarConsentGiver,
+): Promise<FootbarConsentGiver | null> {
+  if (giver === "athlete") return giver;
+  try {
+    return (await consentGiverReads.ownLogin(athleteId, a)) ? "athlete" : giver;
+  } catch (e) {
+    warn("footbar consent: people did not say whether the caller is the athlete's own login", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    return null;
+  }
+}
 
 /** Who the caller is for the athlete and what the rule says about them. */
 export interface ConsentGiverAnswer {
@@ -121,23 +157,72 @@ export async function consentGiverAnswer(
 async function recordBlockedReason(
   a: AuthData,
   access: AthleteAccess,
-): Promise<{ code: ErrorCode; message: string; kind: "denied" | "unknown" } | null> {
+): Promise<BlockedReason | null> {
   const ans = await consentGiverAnswer(a, access);
-  if (ans.adult === null)
-    return {
-      code: "wearables_consent_giver_unknown",
-      message: GIVER_UNKNOWN_MESSAGE,
-      kind: "unknown",
-    };
-  if (ans.refusal) return { ...ans.refusal, kind: "denied" };
+  if (ans.adult === null) return GIVER_UNKNOWN;
+  // Hotfix #6: the athlete's own login is the athlete, whatever else it is (guardian, staff).
+  const giver = await ownLoginGiver(a, access.athleteId, ans.giver);
+  if (giver === null) return GIVER_UNKNOWN;
+  const refusal = footbarConsentGiverRefusal({ adult: ans.adult, giver });
+  if (refusal) return { ...refusal, kind: "denied" };
   // A guardian still needs the permission their role gives them (own-children).
-  if (ans.giver === "guardian" && !(await allowedForAthlete(a, "wearables.connect", access)))
+  if (giver === "guardian" && !(await allowedForAthlete(a, "wearables.connect", access)))
     return {
       code: "wearables_missing_permission",
       message: "missing permission wearables.connect",
       kind: "denied",
     };
   return null;
+}
+
+/** Why the consent can't be recorded: a stable code, the words, and whether it is a decision. */
+interface BlockedReason {
+  code: ErrorCode;
+  message: string;
+  kind: "denied" | "unknown";
+}
+
+/** The age or the caller could not be read: nobody's decision is taken (fails closed). */
+const GIVER_UNKNOWN: BlockedReason = {
+  code: "wearables_consent_giver_unknown",
+  message: GIVER_UNKNOWN_MESSAGE,
+  kind: "unknown",
+};
+
+/**
+ * Flag off (hotfix #6): whoever holds `wearables.connect` records the consent, except the athlete's
+ * own login (as `relationships` or people's stored login says), which records it only as the
+ * athlete, from 18. Null when the caller may; assumes they hold `wearables.connect`.
+ */
+async function ownLoginBlockedReason(
+  a: AuthData,
+  access: AthleteAccess,
+): Promise<BlockedReason | null> {
+  const giver = await ownLoginGiver(
+    a,
+    access.athleteId,
+    footbarConsentGiverOf(access.athleteId, await relationsOf(a)),
+  );
+  if (giver === null) return GIVER_UNKNOWN;
+  if (giver !== "athlete") return null;
+  let adult: boolean;
+  try {
+    adult = await consentGiverReads.adult(access.athleteId);
+  } catch (e) {
+    warn("footbar consent: age unreadable for the athlete's own login; the consent is refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    return GIVER_UNKNOWN;
+  }
+  const refusal = footbarConsentGiverRefusal({ adult, giver });
+  return refusal ? { ...refusal, kind: "denied" } : null;
+}
+
+/** Throws the refusal for a blocked reason (none: returns). */
+function throwBlocked(why: BlockedReason | null): void {
+  if (!why) return;
+  if (why.kind === "unknown") throw coded.failedPrecondition(why.code, why.message);
+  throw coded.permissionDenied(why.code, why.message);
 }
 
 /** Not found unless the caller reaches the athlete at all (view or connect). */
@@ -149,7 +234,8 @@ async function requireReach(a: AuthData, access: AthleteAccess): Promise<void> {
 
 /**
  * Refuses a caller who may not record the Footbar consent for this athlete. Flag off: whoever
- * holds `wearables.connect` (as before). Flag on: the from-18 rule above.
+ * holds `wearables.connect` (as before), except the athlete's own login under 18 (hotfix #6).
+ * Flag on: the from-18 rule above, the athlete's own login counted as the athlete (hotfix #6).
  *
  * @throws `wearables_athlete_not_found` (not_found) when the caller doesn't reach the athlete;
  *   `wearables_adult_athlete_decides` / `wearables_guardian_decides` / `wearables_missing_permission`
@@ -161,12 +247,12 @@ export async function requireConsentGiver(
   access: AthleteAccess,
   fromEighteen: boolean,
 ): Promise<void> {
-  if (!fromEighteen) return requireForAthlete(a, "wearables.connect", access);
+  if (!fromEighteen) {
+    await requireForAthlete(a, "wearables.connect", access);
+    return throwBlocked(await ownLoginBlockedReason(a, access));
+  }
   await requireReach(a, access);
-  const why = await recordBlockedReason(a, access);
-  if (!why) return;
-  if (why.kind === "unknown") throw coded.failedPrecondition(why.code, why.message);
-  throw coded.permissionDenied(why.code, why.message);
+  throwBlocked(await recordBlockedReason(a, access));
 }
 
 /**
@@ -180,7 +266,7 @@ export async function connectBlockedReason(
 ): Promise<string | null> {
   if (!fromEighteen)
     return (await allowedForAthlete(a, "wearables.connect", access))
-      ? null
+      ? ((await ownLoginBlockedReason(a, access))?.message ?? null)
       : "Ask a parent or guardian to connect Footbar";
   return (await recordBlockedReason(a, access))?.message ?? null;
 }

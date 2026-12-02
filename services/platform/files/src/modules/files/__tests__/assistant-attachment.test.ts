@@ -11,7 +11,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { purgeExpiredExports } from "../actions/exports.action";
 import { getOrm } from "../../../database/orm";
 import { enqueueScan, onFileUploaded } from "../actions/scan.action";

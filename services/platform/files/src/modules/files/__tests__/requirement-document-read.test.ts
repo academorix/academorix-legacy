@@ -6,7 +6,7 @@ import { files, identity, support, tenancy, verification } from "~encore/clients
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { onFileUploaded } from "../actions/scan.action";
 
 /*
@@ -271,7 +271,7 @@ describe("requirement_document: Ops read only through the owner service's audite
     let itemId: string | undefined;
     let cursor: string | undefined;
     do {
-      const q = await support.operatorRequirementsQueue(
+      const q = await tenancy.opsRequirementsQueue(
         { key: "trade_licence", search: A.name, limit: 100, ...(cursor ? { cursor } : {}) },
         { authData: reviewer },
       );
@@ -280,7 +280,7 @@ describe("requirement_document: Ops read only through the owner service's audite
     } while (!itemId && cursor);
     expect(itemId).toBeTruthy();
     audits = vi.spyOn(auditRecorded, "publish");
-    const d = await support.operatorRequirement({ itemId: itemId! }, { authData: reviewer });
+    const d = await tenancy.opsRequirement({ itemId: itemId! }, { authData: reviewer });
     const doc = d.documents.find((x) => x.fileId === fileId);
     expect(doc?.url).toMatch(/^http/);
     const viewed = recorded("requirement.review_viewed", reviewer.userID);
@@ -289,10 +289,9 @@ describe("requirement_document: Ops read only through the owner service's audite
       target: { type: "requirement", id: itemId, label: "trade_licence" },
     });
     expect(JSON.stringify(viewed[0])).not.toContain(doc!.url!);
-    // Without the roster capability the same Ops route answers not_found.
-    const stranger = await operatorWith(["support"]);
-    expect(
-      await code(support.operatorRequirement({ itemId: itemId! }, { authData: stranger })),
-    ).toBe("not_found");
+    // Anyone who is not an operator (here the academy's owner) gets not_found from the same view.
+    expect(await code(tenancy.opsRequirement({ itemId: itemId! }, { authData: A.owner }))).toBe(
+      "not_found",
+    );
   });
 });

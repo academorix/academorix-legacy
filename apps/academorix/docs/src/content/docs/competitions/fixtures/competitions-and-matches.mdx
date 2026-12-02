@@ -1,0 +1,79 @@
+---
+title: Competitions and matches
+description: "Run leagues and cups, schedule matches, record results and keep the standings and ladders right."
+product: competitions
+section: fixtures
+status: competition
+appliesTo: [console, app]
+updated: 2026-11-20
+sources:
+  - "apps/academorix/console/src/components/dashboard/competition/fixtures-list.tsx"
+  - "apps/academorix/console/src/components/dashboard/competition/fixtures-standings.tsx"
+  - "services/competitions/competition/src/modules/competition/actions/api.action.ts"
+permission: competitions.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["staff", "coach"]} />
+
+Matches, fixtures and standings are in the **console**. Results feed the standings and athlete
+stats, so update a score and the table follows.
+
+## Competitions
+
+**Competitions** groups the fixtures and standings of each league or cup, with its teams and rules.
+Your teams can enter more than one, and you can run your own internal league.
+
+<Steps>
+  <Step title="Create the competition">Create it with its format and a points rule.</Step>
+  <Step title="Enter your teams">Add the teams that take part.</Step>
+  <Step title="Add fixtures and record results">Points follow the rule you set.</Step>
+</Steps>
+
+## Fixtures
+
+**Fixtures** lists every game with its date, teams and result, and can be shared with families.
+
+1. Filter by competition or team.
+2. Add or edit a fixture.
+3. Record the final score.
+
+You can move a fixture: edit the date and the people involved are told. If a game is postponed,
+mark it postponed and set a new date later.
+
+## Matches
+
+**Matches** lists the games your teams play, with opponent, venue, kick-off and score. A match
+doesn't need a competition, so friendlies work too.
+
+1. Create a match and pick the team, opponent and venue.
+2. Select the squad from the roster.
+3. Enter the result after the game.
+
+The team's athletes and guardians are told about a match once you publish it.
+
+## Standings
+
+**Standings** ranks teams by points and tie-breakers from the results you enter, and updates
+whenever a result changes. Ties are resolved by the tie-break order set for the competition. If the
+table looks wrong, correct a result. In the competition's settings you choose whether families see
+the table.
+
+## Ladders
+
+A **ladder** ranks athletes in a head-to-head sport such as tennis or squash. An athlete challenges
+someone a few places above, inside the ladder's time window. The result is scored by the sport's own
+rules: when the challenger wins, the order changes; otherwise it stays.
+
+1. Create a ladder with its starting order and its challenge rules: how many places up, and how long
+   a challenge stays open.
+2. Athletes or staff open challenges; open challenges are listed on the ladder.
+3. Enter the result of each match; the ladder updates its order at once.
+
+<Callout kind="note" title="Why can't this athlete challenge?">
+  The person challenged is further up than the ladder's range allows, either player already has a
+  challenge to play first, or the two of you played recently and the rematch wait isn't over. A
+  challenge must be played within the ladder's response days, or the defender forfeits.
+</Callout>

@@ -11,7 +11,9 @@
     "build": {
       // The legal version the site serves is read at build time (src/constants/marketing/content/legal-version.constant.ts):
       // a build with another value is another output, never a cache hit of the other one.
-      "env": ["LEGAL_VERSION", "LEGAL_EFFECTIVE_DATE"],
+      // LANDING_SANITY_CONTENT_REQUIRED arms the content-source guard (ACA-2546): a production build
+      // with it on fails when content resolves from the code snapshot.
+      "env": ["LEGAL_VERSION", "LEGAL_EFFECTIVE_DATE", "LANDING_SANITY_CONTENT_REQUIRED"],
     },
   },
 }

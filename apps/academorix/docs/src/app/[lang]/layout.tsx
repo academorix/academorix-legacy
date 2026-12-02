@@ -1,5 +1,5 @@
 import { ChunkReloadBoundary, ChunkReloadGuard } from "@academorix/chunk-reload/react";
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
+import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
@@ -7,16 +7,23 @@ import type { ReactNode } from "react";
 
 import "@/src/styles/globals.css";
 
-import { AssistantButton } from "@/src/components/brand-illustration/assistant-button";
 import { ConsoleNotice } from "@/src/components/brand-illustration/console-notice";
+import { HelpFooter } from "@/src/components/brand-illustration/help-footer";
+import { HelpHeader } from "@/src/components/brand-illustration/help-header";
+import { LineIcon } from "@/src/components/brand-illustration/line-icons";
 import { Logo } from "@/src/components/logo/logo";
-import { SidebarFoot } from "@/src/components/preferences/preferences";
+import { ProductMark } from "@/src/components/brand-illustration/product-mark";
 import HelpSearchDialog from "@/src/components/search-dialog/search-dialog";
+import { SearchStartProvider } from "@/src/components/brand-illustration/search-start";
+import { SidebarBanner } from "@/src/components/brand-illustration/sidebar-banner";
 import { COPY, UI_TRANSLATIONS } from "@/src/constants/copy.constant";
 import { i18n, isLang, LANG_META, LANGS, langPath } from "@/src/functions/i18n.function";
-import { LANDING_URL, SITE_URL, STATUS_URL } from "@/src/functions/site.function";
+import { SHELL } from "@/src/functions/shell-copy";
+import { SITE_URL, STATUS_URL, SUPPORT_URL } from "@/src/functions/site.function";
 import { shareImage } from "@/src/functions/seo.function";
-import { helpTree } from "@/src/constants/catalog.constant";
+import { startLists } from "@/src/functions/start-lists";
+import { helpTree, searchTags } from "@/src/constants/catalog.constant";
+import { productOfPath } from "@/src/functions/help-nav";
 import { DEFAULT_THEME } from "@/src/functions/theme.function";
 
 /** One root layout per language: a static `<html lang dir>`; any other segment is a 404. */
@@ -25,15 +32,6 @@ export function generateStaticParams() {
 }
 
 export const dynamicParams = false;
-
-/**
- * The page grid: the sidebar starts at the reading edge (no empty gutter beside it), then the
- * article column (at most 72 rem) and the table of contents; the room left over is on the far side.
- */
-const LAYOUT_GRID = `"sidebar sidebar header toc toc"
-"sidebar sidebar toc-popover toc toc"
-"sidebar sidebar tabs toc toc"
-"sidebar sidebar main toc toc" 1fr / 0px var(--fd-sidebar-col) minmax(0, 72rem) var(--fd-toc-width) minmax(0, 1fr)`;
 
 type Props = { children: ReactNode; params: Promise<{ lang: string }> };
 
@@ -73,7 +71,10 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   };
 }
 
+// The page runs under the notch and the home indicator (viewport-fit=cover); the header, the
+// search sheet and the footer keep clear of them with the safe-area insets (styles/globals.css).
 export const viewport: Viewport = {
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fafbf7" },
     { media: "(prefers-color-scheme: dark)", color: "#0c0d0b" },
@@ -94,41 +95,59 @@ export default async function LangLayout({ children, params }: Props) {
         suppressHydrationWarning
       >
         <ChunkReloadGuard />
-        <RootProvider
-          dir={dir}
-          i18n={{
-            locale: lang,
-            defaultLanguage: i18n.defaultLanguage,
-            hideLocale: i18n.hideLocale,
-            translations: ui,
-            locales: LANGS.map((l) => ({ locale: l, name: UI_TRANSLATIONS[l].displayName })),
-          }}
-          search={{ SearchDialog: HelpSearchDialog }}
-          theme={{ attribute: "class", defaultTheme: DEFAULT_THEME, enableSystem: true }}
-        >
-          <DocsLayout
-            containerProps={{ style: { gridTemplate: LAYOUT_GRID } }}
-            links={[
-              // "Ask the Assistant" (ACA-2732): renders nothing unless the backend has it on.
-              { type: "custom", children: <AssistantButton lang={lang} /> },
-              { text: copy.contact, url: langPath("/troubleshooting/contact-support", lang) },
-              { text: copy.status, url: STATUS_URL, external: true },
-              { text: copy.landing, url: LANDING_URL, external: true },
-            ]}
-            nav={{
-              title: <Logo label={copy.title} lang={lang} />,
-              url: langPath("/", lang),
+        {/* The search dialog's start lists (nothing typed): roles and Popular. */}
+        <SearchStartProvider value={startLists(lang)}>
+          <RootProvider
+            dir={dir}
+            i18n={{
+              locale: lang,
+              defaultLanguage: i18n.defaultLanguage,
+              hideLocale: i18n.hideLocale,
+              translations: ui,
+              locales: LANGS.map((l) => ({ locale: l, name: UI_TRANSLATIONS[l].displayName })),
             }}
-            // Our own switchers sit in the sidebar foot, desktop and phone drawer alike: the language
-            // list (LANGUAGE-SWITCHER-SPEC.md) in the site's field look, then the Light / Dark / System
-            // segment. Fumadocs' pickers are off: their bordered icon row stayed an empty box (ACA-2350).
-            sidebar={{ footer: <SidebarFoot lang={lang} /> }}
-            slots={{ languageSelect: false, themeSwitch: false }}
-            tree={helpTree(lang)}
+            search={{ SearchDialog: HelpSearchDialog, options: { tags: searchTags(lang) } }}
+            theme={{ attribute: "class", defaultTheme: DEFAULT_THEME, enableSystem: true }}
           >
-            <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
-          </DocsLayout>
-        </RootProvider>
+            {/*
+             * Fumadocs' notebook layout (Help Centre style v2): nav mode "top" (the bar spans the page)
+             * and tab mode "navbar" (one tab per `root: true` product folder,
+             * content/docs/<product>/meta.json). The header slot (components/help-header.tsx) draws the
+             * two rows: search, the `links` (System status, Contact support on Zoho Desk), Ask the
+             * Assistant and the language, then the tab row with the More menu and Developers last.
+             * The sidebar lists only the open product's sections under its head (`banner`). Fumadocs'
+             * language and theme pickers are off: the language sits in the header and the footer, the
+             * theme in the footer only (components/help-footer.tsx, drawn after the layout).
+             */}
+            <DocsLayout
+              containerProps={{ className: "help-layout [--fd-layout-width:100vw]" }}
+              links={[
+                { text: SHELL[lang].header.status, url: STATUS_URL, external: true },
+                { text: copy.contact, url: SUPPORT_URL, icon: <LineIcon name="chat" /> },
+              ]}
+              nav={{
+                mode: "top",
+                title: <Logo label={copy.title} lang={lang} />,
+                url: langPath("/", lang),
+              }}
+              sidebar={{ banner: <SidebarBanner />, collapsible: false }}
+              slots={{ header: HelpHeader, languageSelect: false, themeSwitch: false }}
+              tabMode="navbar"
+              tabs={{
+                // Every product folder is a tab (the phone drawer's product list too); the header puts
+                // each in the tab row or the More menu (lib/help-nav.ts). The mark is the product's.
+                transform: (option, node) => {
+                  const product = productOfPath(option.url) ?? "";
+                  return { ...option, title: node.name, icon: <ProductMark product={product} /> };
+                },
+              }}
+              tree={helpTree(lang)}
+            >
+              <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
+            </DocsLayout>
+            <HelpFooter lang={lang} />
+          </RootProvider>
+        </SearchStartProvider>
         <ConsoleNotice locale={lang} />
       </body>
     </html>

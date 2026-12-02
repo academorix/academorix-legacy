@@ -246,7 +246,7 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
   says. Once those grants end, the header path is gone for that academy. Where OAuth is off (production until the
   switch-on), nothing changes. The phone app's "Connect an outside assistant" sheet is the OAuth consent screen
   instead (threat SA, `consentDecider`), and Connected apps lists OAuth grants, the remaining pasted-token grants and
-  the linked chat channels (ACA-2755) together, each with Revoke or Unlink (`apps/academorix/mobile/src/functions/oauth-connect.ts`
+  the linked chat channels (ACA-2755) together, each with Revoke or Unlink (`apps/academorix/mobile/src/functions/oauth-connect.function.ts`
   `connectedApps`, tested in `oauth-connect.test.ts`). Its tests: `connectors/retirement-rule.test.ts` and `connectors/retirement.test.ts`
   (revoke, expiry, a token from academy A never working in B, no header path on `/mcp`).
   Connector grants v2 (ACA-2716, `connectors.ts`):
@@ -518,7 +518,7 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
   plants those people in every case's answer and at the real paths (a report grouped by athlete included), and fails
   if any reaches the model.
 - **Applied today:** the catalogue denylist test runs on every CI run. The generated tools (ACA-2721): the manifest
-  (`pnpm api:mcp-manifest`) and the tool table (`pnpm ai:tool-table`) hold only eligible rows and refuse to generate
+  (`pnpm academorix gen mcp-manifest`) and the tool table (`pnpm academorix gen ai-tool-table`) hold only eligible rows and refuse to generate
   otherwise; `generatedToolRefusal` runs on every use. No generated tool is on: `ai.tools.generated` is off in
   production and every academy's own list (`ai.tools.generated.on`) starts empty.
   The hand-written role tool set (ACA-2722): no input argument crosses a line or names a tenant, academy or scope

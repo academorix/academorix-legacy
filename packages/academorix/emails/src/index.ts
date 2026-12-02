@@ -218,6 +218,24 @@ export {
 } from "./core/emails/staff-notice";
 export type { EmailBlock } from "./core/components/blocks";
 export type { Academy, AcademyContact } from "./core/components/layout";
+export {
+  eventReservationMarkup,
+  invoiceMarkup,
+  invoiceMarkupFor,
+  orderMarkup,
+  parcelDeliveryMarkup,
+  type EventReservationInput,
+  type InvoiceFacts,
+  type InvoiceMarkupInput,
+  type InvoicePaymentStatus,
+  type MarkupOrganization,
+  type OrderItemInput,
+  type OrderMarkupInput,
+  type OrderStatus,
+  type ParcelDeliveryInput,
+  type PostalAddressInput,
+  type ReservationStatus,
+} from "./core/components/markup";
 export { brandOf, type EmailBrand } from "./core/components/brand";
 export { personName } from "./core/names";
 export { assistantAnswerPreview };

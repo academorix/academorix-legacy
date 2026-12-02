@@ -705,7 +705,25 @@ describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542) unles
   const COMING_ADD_ONS: Readonly<Record<string, string>> = {
     ads_connector:
       "CTO 28 Nov: off sale until it connects something (ACA-1416 runs on local fakes until its DPIA is signed)",
+    shop: "ACA-754: no amount until the owner's prices yes; not sold on any plan",
+    showcase: "ACA-754: no amount until the owner's prices yes; not sold on any plan",
+    operations:
+      "ACA-754: Workforce has no amount until the owner's prices yes; not sold on any plan",
+    video_analysis:
+      "ACA-754: credit packs only (billing.packs.video, off everywhere); no amount until the owner's prices yes",
   };
+
+  /** ACA-754: Coming with no amount (CTO 1 Dec: no price without the owner's prices yes). */
+  const AWAITING_PRICE = ["shop", "showcase", "operations", "video_analysis"] as const;
+
+  it("the ACA-754 add-ons carry no amount, no minimum plan and no price rule", () => {
+    for (const id of AWAITING_PRICE) {
+      expect(ADD_ONS[id].launchState).toBe("soon");
+      expect(ADD_ONS[id].minimumPlan).toBeNull();
+      expect(ADD_ONS[id].rule).toBeNull();
+      expect(Object.values(ADD_ONS[id].perPlan).every((on) => on.kind === "not_sold")).toBe(true);
+    }
+  });
 
   it("no add-on is left Coming unless the plan says so", () => {
     const notLive = ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState !== "live");

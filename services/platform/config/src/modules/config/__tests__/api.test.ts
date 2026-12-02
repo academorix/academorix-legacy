@@ -80,7 +80,19 @@ describe("GET /config/bootstrap", () => {
   });
 
   it("never reads a credential: the handler has no auth input (1.2)", () => {
-    const src = readFileSync(join(servicesDir(), "platform", "config", "api.ts"), "utf8");
+    const src = readFileSync(
+      join(
+        servicesDir(),
+        "platform",
+        "config",
+        "src",
+        "modules",
+        "config",
+        "actions",
+        "api.action.ts",
+      ),
+      "utf8",
+    );
     const handler = src.slice(
       src.indexOf("export const bootstrap"),
       src.indexOf("export const myConfig"),

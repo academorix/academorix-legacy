@@ -8,7 +8,8 @@
  *                          the 3D A (decorative: the directory is its text) and its Pause button;
  *   `integrationsApps`     "Every connection, by what it does": one card per connection with its
  *                          category, status and the app it lives in, linking the connection's own
- *                          page `/integrations/<slug>` (so does its tile in the drawing);
+ *                          page `/integrations/<slug>` (so does its tile in the drawing); each
+ *                          category's first card is that category's anchor (`#payments`, ACA-3038);
  *   `integrationsReach`    "A tool we do not list?": Zapier and webhooks, the developer API and
  *                          writing to us, each only where it is true (`hubReachItems`);
  *   `integrationsRequest`  the store's lime request slab, in the store's own words, whose action opens
@@ -36,6 +37,7 @@ import { fill } from "@/src/constants/marketing/copy.constant";
 import { storePageApps } from "@/src/functions/apps-store/catalogue";
 import {
   hubCardIds,
+  hubCategoryAnchors,
   hubConnections,
   hubCounts,
   hubDetailHref,
@@ -302,6 +304,8 @@ export async function IntegrationsApps({
   const store = hubStoreLinks(locale, DEFAULT_LOCALE, storeBuild());
   const appName = (key: string) => section.apps.find((a) => a.key === key)?.name ?? "";
   const anchor = section.anchor ?? section._key;
+  // each category's first card is its anchor: a connection's page links "All <category> apps" there
+  const categoryAt = hubCategoryAnchors(connections);
   const link = store.home
     ? { href: store.home, label: section.store }
     : { href: section.storeClosed.href, label: section.storeClosed.label };
@@ -320,7 +324,7 @@ export async function IntegrationsApps({
         {connections.map((c) => {
           const ids = hubCardIds(anchor, c.slug);
           return (
-            <li key={c.slug}>
+            <li key={c.slug} id={categoryAt.get(c.slug)}>
               {/* the name says the provider and its status; the description, all else the card shows */}
               <Link
                 aria-describedby={`${ids.category} ${ids.app}`}

@@ -7,7 +7,7 @@ import {
 import { createElement } from "react";
 
 /**
- * The Academorix AI mark (`@academorix/brand/ai-mark`; apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI"): three
+ * The Academorix AI mark (`@academorix/brand/ai-mark`; the UI standard, "Academorix AI"): three
  * slanted speed bars trailing a ball, never a sparkle. Decorative beside the words it marks, so
  * hidden from assistive tech. Without a `className` (the header's "Ask the Assistant") its colour
  * (`--ai-ink`), size and the mirror in Arabic live in the help stylesheet (`.help-ai`); with one

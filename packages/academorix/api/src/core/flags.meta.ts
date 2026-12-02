@@ -477,6 +477,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "the safeguarding minimum of document types and incident kinds, and the server refusing a switched-off type (ACA-2708): on in development and staging, off in production until its staging run; then on for good and removed",
     removal: "services/care/safety/README.md (Incident kinds and the safeguarding minimum)",
   },
+  "care.consentDataMinimum": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "safety checks people's birth date before a guardian's consent decision stands, and a guest visit keeps no guardian photo or medical answer once handed to the Consent Centre (ACA-3017): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/care/safety/README.md (Consent owner at 18)",
+  },
   "wearables.footbarConsentFromEighteen": {
     owner: "coaching",
     expires: "2027-03-31",

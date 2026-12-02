@@ -1188,6 +1188,24 @@ describe("wearables.webhookAuthV2 (ACA-2952, HIGH)", () => {
   });
 });
 
+describe("care.consentDataMinimum (ACA-3017, HIGH)", () => {
+  it("is on in development and staging, off in production, global only", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["care.consentDataMinimum"]]).toEqual([
+        env,
+        env !== "production",
+      ]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.consentDataMinimum", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.consentDataMinimum", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.consentDataMinimum", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(FLAG_META["care.consentDataMinimum"]?.owner).toBe("safety");
+  });
+});
+
 describe("support.ai.redaction (ACA-2896, HIGH)", () => {
   const KEY = "support.ai.redaction";
 

@@ -1123,6 +1123,27 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Consent data minimum (ACA-3017, HIGH: child data and consent; `services/care/safety/src/modules/read_model/services/core.service.ts`
+   * `refuseGuardianDecisionForAdultNow`, `services/academorix/people/src/modules/athletes/actions/guest-visit-minimise.ts`). With it on:
+   * (1) safety asks people, the owner of the birth date, before it accepts a guardian's consent decision for an athlete its own
+   * copy still shows as a child, so a birth date corrected by staff to 18 or over refuses at once (`safety_adult_decides_consent`)
+   * instead of after the copy catches up; people not answering refuses (fails closed); (2) once an academy's old guest-visit
+   * ticks (the guardian's photo and emergency-treatment answers the desk used to record) have been handed to the Consent
+   * Centre, people clears them from `guest_visits`, so the guest-visit row keeps only the visit window and the visitor-terms
+   * acceptance. Off, or a store that cannot be read, and everything stays as before. On in development and staging; OFF in
+   * production (HIGH: child data, FIG-88 ship-first rule) until its staging run, then a Platform Operator turns it on.
+   * Global only.
+   */
+  "care.consentDataMinimum": {
+    label:
+      "Consent data minimum: people's birth date decides, guest visits keep no guardian answers",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The from-18 rule for the Footbar data-sharing consent (ACA-2674;
    * `services/academorix/wearables/src/modules/wearables/access/consent-giver.policy.ts`). With it on,
    * `connectFootbar` records the "Share Footbar data with <academy>" consent only from the person

@@ -47,7 +47,8 @@
 # NEXT_PUBLIC_GA_ID, and the ad pixel ids VITE_META_PIXEL_ID, VITE_GOOGLE_ADS_ID,
 # VITE_GOOGLE_ADS_SIGNUP_LABEL, VITE_TURNSTILE_SITE_KEY (the public Cloudflare Turnstile site key), NEXT_PUBLIC_META_PIXEL_ID, NEXT_PUBLIC_GOOGLE_ADS_ID,
 # NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL, NEXT_PUBLIC_SNAP_PIXEL_ID, NEXT_PUBLIC_TIKTOK_PIXEL_ID,
-# NEXT_PUBLIC_LINKEDIN_PARTNER_ID, NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID, and VITE_WEB_PUSH_PUBLIC_KEY (the VAPID public key matching the backend's
+# NEXT_PUBLIC_LINKEDIN_PARTNER_ID, NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID (the NEXT_PUBLIC_* ad ids: dev and staging
+# only, never production; ACA-3055), and VITE_WEB_PUSH_PUBLIC_KEY (the VAPID public key matching the backend's
 # WebPushVapidPrivateKey; unset = no browser push), and CF_ACCESS_AUD (staging: the console Worker's Dev tools
 # Access AUD, passed at deploy; unset = Dev tools refused). Without CLOUDFLARE_API_TOKEN the job skips with a notice.
 name: frontends
@@ -176,6 +177,16 @@ jobs:
       VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
       NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
       NEXT_PUBLIC_GA_ID: ${{ secrets.NEXT_PUBLIC_GA_ID }}
+      # ACA-3055 (ACA-2867): the landing's public ad ids, dev and staging ONLY (owner yes, gate-file train 3,
+      # 2 Dec). This one job also deploys production, so each name is blank there: no production build gets
+      # an ad id from GitHub. Unset = that tag is off; a tag loads only after the visitor's Advertising yes.
+      NEXT_PUBLIC_META_PIXEL_ID: ${{ inputs.env != 'prod' && secrets.NEXT_PUBLIC_META_PIXEL_ID || '' }}
+      NEXT_PUBLIC_GOOGLE_ADS_ID: ${{ inputs.env != 'prod' && secrets.NEXT_PUBLIC_GOOGLE_ADS_ID || '' }}
+      NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL: ${{ inputs.env != 'prod' && secrets.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL || '' }}
+      NEXT_PUBLIC_SNAP_PIXEL_ID: ${{ inputs.env != 'prod' && secrets.NEXT_PUBLIC_SNAP_PIXEL_ID || '' }}
+      NEXT_PUBLIC_TIKTOK_PIXEL_ID: ${{ inputs.env != 'prod' && secrets.NEXT_PUBLIC_TIKTOK_PIXEL_ID || '' }}
+      NEXT_PUBLIC_LINKEDIN_PARTNER_ID: ${{ inputs.env != 'prod' && secrets.NEXT_PUBLIC_LINKEDIN_PARTNER_ID || '' }}
+      NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID: ${{ inputs.env != 'prod' && secrets.NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID || '' }}
       # Staging only: the AUD tag of the Access app in front of Dev tools on staging.console (from
       # Infisical /ci CF_ACCESS_AUD). deploy-frontends.sh passes it to the console Worker with
       # `--var`; it is never in wrangler.jsonc. Unset = Dev tools on staging refuse every call.

@@ -17,7 +17,7 @@
  * (`background`) and a card (`surface`), ΔL ≥ 0.06. assets/css/roles.css (console and Ops only) sets the
  * fill to `var(--surface)` (FIELD_LOOK), so there the edge does the work and an academy's field
  * follows its own surface. Radius roles live below (RADIUS_ROLES): see
- * cbc6fc6270:docs/plans/radius-and-field-unification.md.
+ * the radius and field unification plan, commit cbc6fc6270.
  */
 
 import { contrastRatio, formatOklch, mixOklab, toOklch } from "./color";
@@ -59,7 +59,7 @@ export const RADIUS_ROLES = {
   pill: "9999px",
 } as const;
 
-/** Where an avatar keeps its own shape: a rounded square at 27 percent (ui.md, "Avatars"). */
+/** Where an avatar keeps its own shape: a rounded square at 27 percent (the UI standard, "Avatars"). */
 export const AVATAR_RADIUS = "27%";
 
 /**
@@ -119,7 +119,7 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     success: "oklch(0.37 0.067 180)",
     "success-foreground": P.white,
     "success-soft": "oklch(0.95 0.03 180)",
-    // Soft hover (theming.md finding 10): a step stronger than the soft fill, same hue.
+    // Soft hover (the theming standard finding 10): a step stronger than the soft fill, same hue.
     "success-soft-hover": "oklch(0.92 0.038 180)",
     "success-soft-foreground": "oklch(0.41 0.085 180)",
     warning: "oklch(0.645 0.148 62)",
@@ -128,7 +128,7 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     "warning-soft-hover": "oklch(0.92 0.053 65)",
     "warning-soft-foreground": "oklch(0.43 0.119 65)",
     // Amber as text, an icon or a count's digits on Paper: warning itself is 3.4:1 there, so light
-    // takes the deep amber (the soft foreground). R1-22; apps/academorix/docs/src/internal/standards/theming.md section 4.
+    // takes the deep amber (the soft foreground). R1-22; the theming standard section 4.
     "warning-text": "oklch(0.43 0.119 65)",
     danger: "oklch(0.53 0.2 25)",
     "danger-foreground": P.white,
@@ -213,7 +213,7 @@ export const DARK_SHADOWS = {
 } as const;
 
 /**
- * The glass of the floating tier (apps/academorix/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only"): one recipe per
+ * The glass of the floating tier (the UI standard 5e "Glass, on the floating tier only"): one recipe per
  * mode, drawn only by the `glass` utility (assets/css/roles.css; assets/css/native.css for Uniwind). `ground` is mixed with
  * transparent at `mix` percent under a `blur` and a `saturate`; `hi` is the percent of Chalk in the 1 px inner
  * highlight; `edge` is the hairline. Light reads the live ground and separator, so an academy's colours carry
@@ -270,7 +270,7 @@ export const GLASS: Record<ColorMode, GlassRecipe> = {
   },
 };
 
-/** The glass variables both theme files carry in both modes (apps/academorix/docs/src/internal/standards/theming.md section 4). */
+/** The glass variables both theme files carry in both modes (the theming standard section 4). */
 export const GLASS_VARIABLE_NAMES = [
   "glass-ground",
   "glass-mix",
@@ -435,7 +435,7 @@ export const DENSITY_LEVELS = {
  * The console's and Ops's font stacks (assets/css/roles.css). The values are the brand's
  * (`ACADEMORIX_CONSOLE_FONT_STACKS` in @academorix/brand/theme-definitions), passed in by the build:
  * this package names no typeface. `base` is the `:root` rule, `arabic` the `:root:lang(ar)` one,
- * `scripts` one `:root:lang(<code>)` rule per other script of LANGUAGES-15.md, written after the
+ * `scripts` one `:root:lang(<code>)` rule per other script of the fifteen-language list, written after the
  * vetted academy fonts (the apps declare no font family: R1-38b, rule 9).
  */
 export interface ConsoleFontStacks {

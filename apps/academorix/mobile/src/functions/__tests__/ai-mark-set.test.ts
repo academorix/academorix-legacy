@@ -52,7 +52,7 @@ function aiCss(): string {
   const { streak, sweep, edgeWidth } = AI_MOTION;
   const low = `transform: scaleX(${streak.fromScaleX});\n    opacity: ${streak.fromOpacity};`;
   return `/*
- * The Academorix AI look (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI"). Generated from ai-mark.ts by
+ * The Academorix AI look (the UI standard, "Academorix AI"). Generated from ai-mark.ts by
  * apps/academorix/mobile/src/functions/__tests__/ai-mark-set.test.ts; do not edit by hand. Import after tokens.css. These are
  * brand colours: an academy's accent never replaces them, like the logo.
  */

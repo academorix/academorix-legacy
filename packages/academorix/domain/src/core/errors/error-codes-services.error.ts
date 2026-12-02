@@ -1293,6 +1293,8 @@ export const SERVICE_ERROR_CODES = [
   "video_allowance_count_must_be_1_100",
   "video_allowance_invalid_source_ref",
   "video_allowance_refid_is_required_1_64_letters_digits",
+  // video allowance: the Video Analytics usage ledger carved out of ai (ACA-2797)
+  "video_allowance_usage_carve_off",
   // showcase (the academy's studio: services/comms/showcase, spec 059)
   "showcase_module_off",
   "showcase_missing_permission",

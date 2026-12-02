@@ -10,3 +10,10 @@
  * services/vision/video-allowance instead of platform/tenancy.
  */
 export const VIDEO_ALLOWANCE_CARVE_FLAG = "carve.video_allowance.enabled";
+
+/**
+ * ACA-2797: the Video Analytics usage ledger (`ai_video_usage`: reserve / settle / release, the
+ * hourly expiry, the operator's footage view) runs in services/vision/video-allowance
+ * (`video_usage`) instead of platform/ai. Switched on its own, after the packs' flag.
+ */
+export const VIDEO_USAGE_CARVE_FLAG = "carve.ai_video_usage.enabled";

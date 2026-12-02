@@ -38,11 +38,11 @@ const CAPACITY = (() => {
   return `${parts.join(" and ")}, more as agreed`;
 })();
 
-/** "From <Enterprise price> a month, 12 months. No VAT charged": the price is a token. */
+/** "From <Enterprise price> a month, 12 months. Prices exclude VAT": the price is a token. */
 const PRICE = (() => {
   const from = ENTERPRISE.priceFrom ? "From " : "";
   const term = planValue("enterprise.term_months");
-  return `${from}${price("plan.enterprise.month")} a month, ${term} months. No VAT charged`;
+  return `${from}${price("plan.enterprise.month")} a month, ${term} months. Prices exclude VAT`;
 })();
 
 /**

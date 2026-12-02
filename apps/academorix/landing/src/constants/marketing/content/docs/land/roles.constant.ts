@@ -2459,7 +2459,7 @@ const SCHOOLS: SolutionDoc = {
         {
           icon: "receipt",
           title: "One invoice from us",
-          body: `The organisation that subscribes gets one invoice from us for all its sites, in ${planValue("plans.currency")}. No VAT is charged on Academorix prices.`,
+          body: `The organisation that subscribes gets one invoice from us for all its sites, in ${planValue("plans.currency")}. Prices exclude VAT; VAT is added where the law requires it.`,
         },
         {
           icon: "persons",
@@ -2507,7 +2507,7 @@ const SCHOOLS: SolutionDoc = {
             term: `a month, ${ENTERPRISE_TERM} months`,
           },
         ],
-        note: `No VAT charged. ${ACADEMY_PLANS.starter.name} and ${ACADEMY_PLANS.pro.name} suit a single school club.`,
+        note: `Prices exclude VAT. ${ACADEMY_PLANS.starter.name} and ${ACADEMY_PLANS.pro.name} suit a single school club.`,
         link: { label: "See pricing", href: "/pricing" },
       },
     },
@@ -2762,7 +2762,7 @@ const SPORTS_ACADEMIES: SolutionDoc = {
           "A family and athlete export",
           "Who should have which access",
         ],
-        note: "Plans differ by size only: athletes, branches and staff logins. No VAT charged.",
+        note: "Plans differ by size only: athletes, branches and staff logins. Prices exclude VAT.",
         link: { label: "See pricing", href: "/pricing" },
       },
     },

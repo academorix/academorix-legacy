@@ -113,7 +113,7 @@ export const STRINGS: Record<string, string> = {
   "Sync the ledger with the accounting tool you already use.":
     "Синхронизируйте учёт с бухгалтерским сервисом, которым уже пользуетесь.",
   "Pricing by capacity": "Цены по ёмкости",
-  "Four plans by capacity, no VAT charged, and a card fee that falls as you grow.":
+  "Four plans by capacity, excluding VAT, and a card fee that falls as you grow.":
     "Четыре тарифа по ёмкости, без НДС и с комиссией за карты, которая снижается по мере роста.",
   "Add-ons and estimator": "Дополнения и калькулятор",
   "Own domain, white label and more, priced once and added when you need them.":
@@ -307,7 +307,7 @@ export const STRINGS: Record<string, string> = {
   "sports built in, each with its own words": "видов спорта встроено, у каждого свои слова",
   "languages in the app: Arabic right to left, English and Russian":
     "языка в приложении: арабский справа налево, английский и русский",
-  "plans by capacity, no VAT charged": "тарифа по вместимости, без НДС",
+  "plans by capacity, excluding VAT": "тарифа по вместимости, без НДС",
   "day free trial, no card needed": "дней бесплатного пробного периода, без карты",
   "places where the Assistant works, with sources":
     "мест, где работает Ассистент, со ссылками на источники",
@@ -340,7 +340,7 @@ export const STRINGS: Record<string, string> = {
   "Mansour family": "Семья Мансур",
   "Paid 14:10": "Оплачено 14:10",
   "Paid 11:25": "Оплачено 11:25",
-  "plans by capacity, no VAT charged, and a card fee that falls as you grow.":
+  "plans by capacity, excluding VAT, and a card fee that falls as you grow.":
     "тарифа по вместимости, без НДС, и комиссия за карту, которая снижается по мере роста.",
   "Sell team kit and equipment from your academy site and the app. Orders are paid with the rest of the family's account, and the front desk gets a pick-up list.":
     "Продавайте командную форму и инвентарь на сайте академии и в приложении. Заказы оплачиваются вместе с остальным счётом семьи, а ресепшен получает список выдачи.",

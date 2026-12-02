@@ -321,8 +321,13 @@ LandCoachStudioShowcase). Other areas use those section types and do not build t
 1. No headline figures at launch: no counts of academies or athletes, no percentages or hours
    saved, no counters. Product facts that come from code (number of sports, languages, roles) stay.
 2. No customer logo strip at launch (the trustLogos section stays in the document, empty and hidden).
-3. No VAT is charged on any Academorix price, plans and add-ons included: write "No VAT charged",
-   never "before VAT". Family invoices follow each academy's own VAT status.
+3. VAT (the VAT rule, CTO ruling of 2 Dec 2026, which confirms the owner decision of 29 Nov; it
+   replaces the 15 Nov decision, ACA-3112). Academorix prices to academies: write "Prices
+   exclude VAT; VAT is added where the law requires it." (short forms: "Prices exclude VAT",
+   "..., excluding VAT"). Family prices, only where the price belongs to a family: "set by your
+   academy, includes any VAT it charges". Never a claim that Academorix prices carry zero VAT, in
+   any language. `VAT_REGISTERED` stays false. The no-VAT-claims walk (`packages/figentra/i18n`,
+   `no-vat-claims.test.ts`) walks this site's sources and fails when the old claim comes back.
 4. Own domain is a priced add-on on every plan (`{{price:addon.own_domain.starter}}`); no plan includes
    it. Prices are still read from the price book: if the code says otherwise, show what the code gives and report
    it under openDecisions (the price book is changed by its own owners, not typed over here).

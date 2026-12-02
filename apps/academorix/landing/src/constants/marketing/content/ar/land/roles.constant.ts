@@ -813,8 +813,8 @@ export const STRINGS: Record<string, string> = {
   "From the first request to a paid place.": "من أول طلب إلى مكان مدفوع.",
   "Safe pickup, consent, medical cards and safeguarding cases are in every plan, and guardians can see who opened their child's record.":
     "الاستلام الآمن والموافقات والبطاقات الطبية وقضايا الحماية في كل الباقات، ويستطيع أولياء الأمور معرفة من فتح سجل طفلهم.",
-  "Plans differ by size only: athletes, branches and staff logins. No VAT charged.":
-    "تختلف الباقات بالحجم فقط: الرياضيون والفروع وحسابات الموظفين. دون ضريبة قيمة مضافة.",
+  "Plans differ by size only: athletes, branches and staff logins. Prices exclude VAT.":
+    "تختلف الباقات بالحجم فقط: الرياضيون والفروع وحسابات الموظفين. الأسعار لا تشمل ضريبة القيمة المضافة.",
   "From first call to every branch": "من أول اتصال إلى كل فرع",
   "Start with a walk-through on your own branches. We set up the academy once, with its branches, venues and prices, and each branch's staff and families join from there.":
     "ابدأ بجولة على فروعك أنت. نُعدّ الأكاديمية مرة واحدة، بفروعها وأماكنها وأسعارها، ثم ينضم موظفو كل فرع وعائلاته من هناك.",
@@ -914,8 +914,8 @@ export const STRINGS: Record<string, string> = {
   "Pay monthly, or once a year and pay for {{plan:plans.annual_months}} months. Enterprise is a {{plan:enterprise.term_months}}-month contract that can start with your school year.":
     "ادفع شهرياً، أو مرة في السنة وادفع عن {{plan:plans.annual_months}} أشهر. وباقة Enterprise عقد لمدة {{plan:enterprise.term_months}} شهراً يمكن أن يبدأ مع سنتك الدراسية.",
   "One invoice from us": "فاتورة واحدة منا",
-  "The organisation that subscribes gets one invoice from us for all its sites, in {{plan:plans.currency}}. No VAT is charged on Academorix prices.":
-    "تحصل المؤسسة المشتركة على فاتورة واحدة منا لكل مواقعها، بعملة {{plan:plans.currency}}. ولا تُفرض ضريبة قيمة مضافة على أسعار أكاديموريكس.",
+  "The organisation that subscribes gets one invoice from us for all its sites, in {{plan:plans.currency}}. Prices exclude VAT; VAT is added where the law requires it.":
+    "تحصل المؤسسة المشتركة على فاتورة واحدة منا لكل مواقعها، بعملة {{plan:plans.currency}}. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "Unlimited staff logins on Business and Enterprise. Each coach sees only the schools and classes they deliver.":
     "حسابات موظفين غير محدودة في Business وEnterprise. ويرى كل مدرّب المدارس والفصول التي يقدّمها فقط.",
   "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted on Google Cloud in Doha, Qatar.":
@@ -934,8 +934,8 @@ export const STRINGS: Record<string, string> = {
   "From {{price:plan.enterprise.month}}": "ابتداءً من {{price:plan.enterprise.month}}",
   "a month, {{plan:enterprise.term_months}} months":
     "شهرياً، لمدة {{plan:enterprise.term_months}} شهراً",
-  "No VAT charged. Starter and Pro suit a single school club.":
-    "دون ضريبة قيمة مضافة. باقتا Starter وPro تناسبان نادياً مدرسياً واحداً.",
+  "Prices exclude VAT. Starter and Pro suit a single school club.":
+    "الأسعار لا تشمل ضريبة القيمة المضافة. باقتا Starter وPro تناسبان نادياً مدرسياً واحداً.",
   "From first call to first club": "من أول اتصال إلى أول نادٍ",
   "Start with a walk-through on your own term dates. We set up the school once, with its terms, breaks and venues, and your coaches and families join from there.":
     "ابدأ بجولة على تواريخ فصولك أنت. نُعدّ المدرسة مرة واحدة، بفصولها وإجازاتها وأماكنها، ثم ينضم مدرّبوك وعائلاتك من هناك.",

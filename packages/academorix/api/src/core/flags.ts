@@ -2257,7 +2257,9 @@ export const CAPABILITY_FLAGS = {
    * tenancy serves them from its own tables, as before. Global only (where an academy's data
    * lives is not the academy's switch); read by tenancy, ai and video-allowance through
    * `config.platformCapabilityFlag` (`VIDEO_ALLOWANCE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
-   * Off everywhere until the copy is checked on staging.
+   * Off everywhere until the copy is checked on staging. FAILS CLOSED (ACA-3161,
+   * `CARVE_FLAGS_FAIL_CLOSED` in ./flags.carves.ts): no copy-back yet, so config refuses to turn it
+   * on and reads it off whatever a default or override says; once on, an OFF write is refused.
    */
   "carve.video_allowance.enabled": offEverywhere(
     "Carve: Video Analytics packs served by video-allowance",
@@ -2271,7 +2273,9 @@ export const CAPABILITY_FLAGS = {
    * serves them from its own tables, as before. Global only (where an academy's payroll lives is
    * not the academy's switch); read by finance and payroll through `config.platformCapabilityFlag`
    * (`PAYROLL_CARVE_FLAG`, platform/service-kit/carve-flags.ts). Off in every environment,
-   * production included, until the copy is checked on staging.
+   * production included, until the copy is checked on staging. FAILS CLOSED (ACA-3161,
+   * `CARVE_FLAGS_FAIL_CLOSED` in ./flags.carves.ts): no copy-back yet, so config refuses to turn it
+   * on and reads it off whatever a default or override says; once on, an OFF write is refused.
    */
   "carve.payroll.enabled": offEverywhere("Carve: payroll served by the payroll service", false),
   /**
@@ -2282,7 +2286,9 @@ export const CAPABILITY_FLAGS = {
    * its own table, as before. Global only; read by ai and video-allowance through
    * `config.platformCapabilityFlag` (`VIDEO_USAGE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
    * Off everywhere until the copy is checked on staging; best switched after
-   * `carve.video_allowance.enabled`, so a pack spend stays in one service.
+   * `carve.video_allowance.enabled`, so a pack spend stays in one service. FAILS CLOSED (ACA-3161,
+   * `CARVE_FLAGS_FAIL_CLOSED` in ./flags.carves.ts): no copy-back yet, so config refuses to turn it
+   * on and reads it off whatever a default or override says; once on, an OFF write is refused.
    */
   "carve.ai_video_usage.enabled": offEverywhere(
     "Carve: Video Analytics usage ledger served by video-allowance",

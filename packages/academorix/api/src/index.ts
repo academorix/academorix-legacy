@@ -108,6 +108,7 @@ export * from "./core/platform/sign-in-realm";
 export * from "./core/platform/access";
 export * from "./core/flags";
 export * from "./core/flags.gates";
+export * from "./core/flags.carves";
 export * from "./core/module-install";
 export * from "./core/platform/attestations";
 export * from "./core/platform/bedrock-offers";

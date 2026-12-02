@@ -12,6 +12,7 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { VIDEO_ALLOWANCE_CARVE_FLAG } from "#lib/carve-flags";
 import { getOrm } from "../../../database/orm";
+import { liftCarveGuardForTest } from "../../../../../../platform/config/src/modules/flags/services/store.service";
 
 /*
  * security-tenancy-isolation-test for video-allowance. A has a paid pack and a spend; B cannot see
@@ -66,6 +67,8 @@ let B: Academy;
 const refA = `vjb_iso_${idem().slice(0, 8)}`;
 
 beforeAll(async () => {
+  // ACA-3161: the carve rule is lifted for this file only, so it can switch the carve flag.
+  liftCarveGuardForTest(true);
   await setCarve(true);
   A = await academy("vaa");
   B = await academy("vab");
@@ -86,6 +89,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await setCarve(null);
+  liftCarveGuardForTest(false);
 });
 
 describe("video-allowance tenant isolation", () => {

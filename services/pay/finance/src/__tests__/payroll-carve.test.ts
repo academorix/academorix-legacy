@@ -13,6 +13,7 @@ import { PAYROLL_CARVE_FLAG } from "#lib/carve-flags";
 import { authAs, idem } from "#lib/testing";
 import { makeWorld, type World } from "../../../commerce/src/__tests__/test-world";
 import { getOrm } from "../database/orm";
+import { liftCarveGuardForTest } from "../../../../platform/config/src/modules/flags/services/store.service";
 
 const IBAN = "AE070331234567890123456"; // the published example IBAN (checksum-valid), not a real account
 
@@ -74,6 +75,8 @@ let before: { id: string };
 let runBefore: { id: string };
 
 beforeAll(async () => {
+  // ACA-3161: the carve rule is lifted for this file only, so it can switch the carve flag.
+  liftCarveGuardForTest(true);
   await setCarve(false);
   A = await makeWorld("pca");
   B = await makeWorld("pcb");
@@ -81,6 +84,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await setCarve(null);
+  liftCarveGuardForTest(false);
 });
 
 describe("carve off (the default everywhere)", () => {

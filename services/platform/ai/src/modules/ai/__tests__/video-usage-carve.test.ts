@@ -16,6 +16,7 @@ import {
   expireVideoReservations,
   VIDEO_RESERVATION_TTL_MS,
 } from "../actions/video-allowance.action";
+import { liftCarveGuardForTest } from "../../../../../config/src/modules/flags/services/store.service";
 
 const operator: AuthData = {
   ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
@@ -72,6 +73,8 @@ const refA = job();
 const refB = job();
 
 beforeAll(async () => {
+  // ACA-3161: the carve rule is lifted for this file only, so it can switch the carve flag.
+  liftCarveGuardForTest(true);
   await setFlag(VIDEO_USAGE_CARVE_FLAG, false);
   await setFlag("ai.video.allowance", true);
   A = await academy("vca");
@@ -89,6 +92,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await setFlag("ai.video.allowance", null);
   await setFlag(VIDEO_USAGE_CARVE_FLAG, null);
+  liftCarveGuardForTest(false);
 });
 
 describe("ai video usage carve (ACA-2797)", () => {

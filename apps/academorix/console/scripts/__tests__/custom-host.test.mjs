@@ -29,6 +29,8 @@ test("only a host that isn't ours or local is a custom host", () => {
     "console.academorix.com",
     "kouta.academorix.com",
     "academorix.com",
+    "falcons.academorix.site",
+    "console.academorix.online",
     "x.workers.dev",
     "localhost",
     "127.0.0.1",

@@ -1,3 +1,4 @@
+import { PLATFORM_DOMAINS } from "../platform/platform-hosts";
 import { SITE_LOCALES, type SiteLocale } from "./site";
 
 /*
@@ -63,8 +64,8 @@ export type WidgetSiteProblem =
   /** `*` alone, `*.com`, a wildcard deeper than one label or with a port. */
   | "wildcard";
 
-/** Hosts that are Academorix itself, never an academy's own site. */
-const OWN_DOMAINS = ["academorix.com", "academorix.online", "academorix.site"];
+/** Hosts that are Academorix itself, never an academy's own site (the one list, ACA-3137 FLAG 9). */
+const OWN_DOMAINS = PLATFORM_DOMAINS;
 
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 

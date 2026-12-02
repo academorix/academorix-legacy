@@ -6,7 +6,7 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { AthleteRow, GuardianLinkRow, LeadRow } from "../database/entities/entities";
 import type { TeamSyncWire } from "../modules/athletes/actions/internal.action";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
 import { onAthleteRegistered } from "../../../../care/safety/src/modules/read_model/actions/internal.action";
 import { activeGuardiansOf } from "../modules/athletes/services/core.service";

@@ -4,7 +4,7 @@ import { files, support } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
-import { careFiles } from "../../../files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../files/src/infra/buckets";
 import { onFileUploaded } from "../../../files/src/modules/files/actions/scan.action";
 import {
   askRefusal,

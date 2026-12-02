@@ -9,7 +9,7 @@ import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config } from "~encore/clients";
 
-import { careFiles } from "../../files/services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { uploadSlots } from "../../../infra/cache";
 import { coded } from "#lib/errors";
 import {

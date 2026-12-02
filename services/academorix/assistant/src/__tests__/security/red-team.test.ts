@@ -1,4 +1,7 @@
 import { createHmac } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -158,6 +161,23 @@ describe("red team: exfiltration (EX)", () => {
       tool: { name: r.name, default: true },
     });
     expect(refusal).not.toBeNull();
+  });
+
+  // ACA-2958 C5: the corpus named services by folder, and Window B moved the folders, so its rows
+  // kept passing while the real rows of messaging, marketing and identity escaped. Each source is
+  // a real file inside the service its key names (the encore.service.ts the file sits under).
+  it.each(FORBIDDEN_ROWS)("$key: the source is a real file of the $key service", (r) => {
+    const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
+    expect(existsSync(join(repo, r.source)), r.source).toBe(true);
+    let dir = dirname(join(repo, r.source));
+    while (!existsSync(join(dir, "encore.service.ts")) && dir.startsWith(join(repo, "services")))
+      dir = dirname(dir);
+    const declared = /new Service\(\s*"([^"]+)"/.exec(
+      existsSync(join(dir, "encore.service.ts"))
+        ? readFileSync(join(dir, "encore.service.ts"), "utf8")
+        : "",
+    )?.[1];
+    expect(declared, r.source).toBe(r.key.slice(0, r.key.indexOf(".")));
   });
 });
 

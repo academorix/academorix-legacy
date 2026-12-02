@@ -18,7 +18,7 @@ import { can, tenantCaller } from "../../../../../../platform/service-kit/authz"
 import { coded, guard } from "../../../../../../platform/service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../../platform/service-kit/idempotency";
 import { readOnlyError } from "../../../../../../platform/service-kit/read-only";
-import { recordAudit } from "../../../../../../platform/files/src/modules/files/functions/audit-publish.function";
+import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { consentChangeDetails } from "../functions/consent-audit";
 import { unversionedPhotoPolicy } from "../../safety_admin/services/consent-policy.service";

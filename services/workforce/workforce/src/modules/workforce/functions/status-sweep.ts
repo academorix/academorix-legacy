@@ -2,7 +2,7 @@ import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error as logError, info } from "encore.dev/log";
 
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 
 /*
  * The staff status sweep (ACA-1837): a word past its clearing instant is never shown (every read

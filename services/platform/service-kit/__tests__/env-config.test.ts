@@ -616,7 +616,7 @@ describe("WhatsApp public ids and template sync", () => {
 
 describe("vision GPU jobs (ACA-2506): public ids from the Terraform config, staging-gcp only", () => {
   const vision = (p: string) =>
-    readFileSync(new URL(`../../infra/gcp-vision/${p}`, import.meta.url), "utf8");
+    readFileSync(new URL(`../../../../infra/gcp-vision/${p}`, import.meta.url), "utf8");
 
   it("staging-gcp names academorix-staging's GPU job; production and every other name stay empty", () => {
     expect(Object.keys(VIDEO_GPU_JOBS_BY_ENV_NAME)).toEqual(["staging-gcp"]);

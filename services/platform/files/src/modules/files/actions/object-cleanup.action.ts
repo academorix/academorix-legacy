@@ -5,7 +5,8 @@ import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
 import { recordSystemAudit } from "../functions/audit-publish.function";
-import { brandAssets, errorClass, isObjectNotFound } from "../services/bucket.service";
+import { errorClass, isObjectNotFound } from "../services/bucket.service";
+import { brandAssets } from "../../../infra/buckets";
 import { getOrm } from "../../../database/orm";
 import {
   CLEANUP_STUCK_ATTEMPTS_RANGE,

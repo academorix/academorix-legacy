@@ -4,7 +4,8 @@ import { files } from "~encore/clients";
 import type { AuthData } from "../../../../../service-kit/auth-data";
 import { idem } from "../../../../../service-kit/testing";
 import { CREST_VARIANT } from "./academy-crest";
-import { careFiles, variantKey } from "../services/bucket.service";
+import { variantKey } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

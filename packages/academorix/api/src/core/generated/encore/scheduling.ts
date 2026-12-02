@@ -29,6 +29,7 @@ export namespace scheduling {
             this.availabilityExceptions = this.availabilityExceptions.bind(this)
             this.bookSession = this.bookSession.bind(this)
             this.calendarFeedIcs = this.calendarFeedIcs.bind(this)
+            this.calendarFeedIcsByQuery = this.calendarFeedIcsByQuery.bind(this)
             this.calendarFeeds = this.calendarFeeds.bind(this)
             this.cancelPrivateBooking = this.cancelPrivateBooking.bind(this)
             this.cancelSession = this.cancelSession.bind(this)
@@ -179,12 +180,28 @@ export namespace scheduling {
         }
 
         /**
-         * PUBLIC BY DESIGN — calendar apps subscribe without credentials. The token in the path is
-         * the credential (hashed at rest, revocable); every miss is the same 404, nothing to probe.
-         * The feed's own academy answers the `schedule` gate (ACA-2630): switched off, the feed 404s.
+         * `GET /feeds/:feedId/:token` — LEGACY (trace leak f2, CTO 1 Dec 2026: a compatibility window).
+         * Subscriptions made before the query form keep this URL in the family's calendar app, which can
+         * only GET it. It keeps serving through 2027-01-31 (lib/legacy-window.ts `calendarFeed`, policy
+         * `tokenPaths.legacy`); each fetch marks the feed (`feedOldLinkFetches`, by feed id) so the app
+         * shows "Update your calendar link". After the window it answers 410 and the route is deleted. The
+         * path it is called on is recorded by Encore: its trace sampling is 0% for the window
+         * (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
          */
-        public async calendarFeedIcs(method: "GET", feedId: string, file: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
-            return this.baseClient.callAPI(method, `/feeds/${encodeURIComponent(feedId)}/${encodeURIComponent(file)}`, body, options)
+        public async calendarFeedIcs(method: "GET", feedId: string, token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/feeds/${encodeURIComponent(feedId)}/${encodeURIComponent(token)}`, body, options)
+        }
+
+        /**
+         * `GET /feeds/<feedId>.ics?t=<token>` — PUBLIC BY DESIGN: calendar apps subscribe without
+         * credentials and can only GET a URL, so the token (hashed at rest, revocable) rides the QUERY of
+         * this sensitive raw endpoint (ACA-2952 trace leak f2, CTO 1 Dec 2026). Encore records the request
+         * path (`uri.path()`: `/feeds/cal_….ics`, api/endpoint.rs:724) and writes '<redacted>' for the
+         * payload of a sensitive endpoint (trace/protocol.rs:228, :262); the query is never written. Every
+         * miss is the same 404. The feed's own academy answers the `schedule` gate (ACA-2630).
+         */
+        public async calendarFeedIcsByQuery(method: "GET", feedId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/feeds/${encodeURIComponent(feedId)}`, body, options)
         }
 
         /**
@@ -1837,6 +1854,11 @@ export namespace scheduling {
         lastFetchedAt: string | null
         ownerName: string
         active: boolean
+        /**
+         * Fetched on its old path-form URL in the last 30 days (trace leak f2): "Update your calendar
+         * link" before 2027-01-31, when the old form stops.
+         */
+        oldLink?: boolean
     }
 
     /**

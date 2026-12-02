@@ -169,7 +169,7 @@ interface SubmitJobRequest {
 }
 
 export const submitJob = api(
-  { expose: true, auth: true, method: "POST", path: "/ocr/jobs" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/ocr/jobs" },
   async (req: SubmitJobRequest): Promise<OcrJobWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -271,7 +271,7 @@ interface EditFieldRequest {
 }
 
 export const editField = api(
-  { expose: true, auth: true, method: "PATCH", path: "/ocr/jobs/:id/fields/:key" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/ocr/jobs/:id/fields/:key" },
   async (req: EditFieldRequest): Promise<OcrJobWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -336,7 +336,7 @@ interface TransitionRequest {
 }
 
 export const confirmJob = api(
-  { expose: true, auth: true, method: "PUT", path: "/ocr/jobs/:id/confirm" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/ocr/jobs/:id/confirm" },
   async (req: TransitionRequest): Promise<OcrJobWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -404,7 +404,7 @@ export const confirmJob = api(
 );
 
 export const discardJob = api(
-  { expose: true, auth: true, method: "PUT", path: "/ocr/jobs/:id/discard" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/ocr/jobs/:id/discard" },
   async (req: TransitionRequest): Promise<OcrJobWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -451,7 +451,7 @@ export const discardJob = api(
 );
 
 export const retryJob = api(
-  { expose: true, auth: true, method: "PUT", path: "/ocr/jobs/:id/retry" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/ocr/jobs/:id/retry" },
   async (req: TransitionRequest): Promise<OcrJobWire> =>
     guard(async () => {
       const a = tenantCaller();

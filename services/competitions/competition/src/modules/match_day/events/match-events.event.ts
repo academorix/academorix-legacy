@@ -269,6 +269,7 @@ interface SyncRequest {
 export const syncMatchEvents = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/competition/fixtures/:fixtureId/events/sync",
@@ -427,6 +428,7 @@ export async function matchEventLogHandler(
 export const voidMatchEvent = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/competition/fixtures/:fixtureId/events/:eventId/void",

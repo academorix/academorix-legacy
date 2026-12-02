@@ -31,6 +31,7 @@ export namespace wearables {
             this.footbarIntegration = this.footbarIntegration.bind(this)
             this.footbarStatus = this.footbarStatus.bind(this)
             this.footbarWebhook = this.footbarWebhook.bind(this)
+            this.footbarWebhookByQuery = this.footbarWebhookByQuery.bind(this)
             this.quoteEpts = this.quoteEpts.bind(this)
             this.teamLoad = this.teamLoad.bind(this)
             this.wearableSession = this.wearableSession.bind(this)
@@ -201,10 +202,27 @@ export namespace wearables {
         }
 
         /**
-         * `POST /integrations/footbar/webhook/:token` — PUBLIC by necessity (Footbar → us), unsigned.
+         * `POST /integrations/footbar/webhook/:token` — LEGACY (trace leak f2): the callback registered with
+         * Footbar before the query form. It keeps taking deliveries (an ack only, never data) through
+         * 2026-12-15 (lib/legacy-window.ts `footbarWebhook`), by which time a person re-registers the
+         * callback in the Footbar developer portal (services/academorix/wearables/README.md); after it every
+         * delivery on this path is 410 and the route is deleted. The path it is called on is recorded by
+         * Encore: its trace sampling is 0% for the window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
          */
         public async footbarWebhook(method: "POST", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/integrations/footbar/webhook/${encodeURIComponent(token)}`, body, options)
+        }
+
+        /**
+         * `POST /integrations/footbar/webhook?token=<token>` — PUBLIC by necessity (Footbar → us), unsigned
+         * (Footbar offers no signature and publishes no source ranges; checked 1 Dec 2026). The URL secret
+         * rides the QUERY of this sensitive raw endpoint, never a path segment (ACA-2952 trace leak f2):
+         * Encore records the path (`/integrations/footbar/webhook`) and keeps no query on a sensitive
+         * endpoint (webhookQueryToken). The callback registered with Footbar is
+         * `{API}/integrations/footbar/webhook?token=<FootbarWebhookPathToken>`.
+         */
+        public async footbarWebhookByQuery(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/integrations/footbar/webhook`, body, options)
         }
 
         /**

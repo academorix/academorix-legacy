@@ -1,5 +1,6 @@
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { STAFF_PHOTO_NOTICE_VERSION } from "@academorix/domain";
+import { pendingReviewLine } from "@academorix/i18n";
 import { Button } from "@heroui/react";
 
 import { Notice } from "@/components/platform";
@@ -17,7 +18,9 @@ export const NOTICE_ACK_SETTING = "staff.photo.noticeAcknowledged";
  * (`staff.photo.requireAcknowledgement`, on by default) the member's approved photo is held back
  * from everyone else, who see their initials / character, until they press "I understand". That
  * saves the notice version in their own per-academy setting, whose history is the record (who +
- * when). The server re-checks the value; this only offers the button.
+ * when). The server re-checks the value; this only offers the button. Where nobody has signed off
+ * the notice's translation it reads in the approved English, with the "translation pending review"
+ * line (ACA-2987).
  */
 export function StaffPhotoNotice() {
   const t = useT();
@@ -32,6 +35,11 @@ export function StaffPhotoNotice() {
     acknowledgedValue: ack?.value,
     loaded: mine.isSuccess && !!ack,
   });
+
+  const pending = pendingReviewLine(t, [
+    "console.staffPhoto.notice.line",
+    "console.staffPhoto.notice.acknowledge",
+  ]);
 
   const acknowledge = () =>
     save.mutate(
@@ -71,6 +79,7 @@ export function StaffPhotoNotice() {
         : view.photoHeld
           ? t("console.staffPhoto.notice.held")
           : t("console.staffPhoto.notice.optional")}
+      {pending ? <span className="mt-1 block type-caption text-muted">{pending}</span> : null}
     </Notice>
   );
 }

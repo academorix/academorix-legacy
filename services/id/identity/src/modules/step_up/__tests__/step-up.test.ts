@@ -531,7 +531,7 @@ describe("maskEmail", () => {
 });
 
 describe("an emailed code is not an enrolled second factor", () => {
-  const session = { method: "bearer", sessionID: "ses_x", actingFor: null } as const;
+  const session = { method: "bearer", sessionRef: "sr1.x", actingFor: null } as const;
   const notEnrolled = async () => ({ enrolled: false });
 
   it("the money-moment rule still asks for an enrolled factor", async () => {

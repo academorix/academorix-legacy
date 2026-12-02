@@ -35,7 +35,9 @@ export namespace notifications {
             this.createShortLink = this.createShortLink.bind(this)
             this.discardBackgroundJob = this.discardBackgroundJob.bind(this)
             this.emailBrandingPreview = this.emailBrandingPreview.bind(this)
+            this.goExchange = this.goExchange.bind(this)
             this.goRedirect = this.goRedirect.bind(this)
+            this.goSecurePage = this.goSecurePage.bind(this)
             this.markAnnouncementRead = this.markAnnouncementRead.bind(this)
             this.markNotifications = this.markNotifications.bind(this)
             this.messagingUsage = this.messagingUsage.bind(this)
@@ -48,6 +50,7 @@ export namespace notifications {
             this.retryBackgroundJob = this.retryBackgroundJob.bind(this)
             this.retryDelivery = this.retryDelivery.bind(this)
             this.revokeShortLink = this.revokeShortLink.bind(this)
+            this.revokeShortLinkByBody = this.revokeShortLinkByBody.bind(this)
             this.saveTemplateCopy = this.saveTemplateCopy.bind(this)
             this.seedCompetition = this.seedCompetition.bind(this)
             this.seedOps = this.seedOps.bind(this)
@@ -255,10 +258,38 @@ export namespace notifications {
         }
 
         /**
-         * `GET /go/:code` — PUBLIC by design (people tap it in SMS / WhatsApp or scan it).
+         * `POST /go/exchange` — PUBLIC: a short code in the BODY → its target (`{ location }`), for the secure
+         * link page. Every miss is the same `not_found`; rate-limited per IP like `/go/:code`.
+         */
+        public async goExchange(params: {
+    code: string
+}): Promise<{
+    location: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/go/exchange`, JSON.stringify(params))
+            return await resp.json() as {
+    location: string
+}
+        }
+
+        /**
+         * `GET /go/:code` — PUBLIC by design (people tap it in SMS / WhatsApp or scan it). For a PUBLIC code
+         * the code is a NAME, not a credential (CTO policy, trace leak f2): it only redirects to a public
+         * page on our hosts and grants no data or session, so it may ride the path (policy
+         * `tokenPaths.reviewed`). The answer is a bare 302 (no body, no cookie) or the gone text. A SECURE
+         * code is served here only in its legacy window (pathServesCode).
          */
         public async goRedirect(method: "GET", code: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/go/${encodeURIComponent(code)}`, body, options)
+        }
+
+        /**
+         * `GET /go` — PUBLIC: the page a secure short link opens (`go.<apex>/#c=<code>`). It carries no code
+         * on the wire; its script exchanges the fragment's code (trace leak f2).
+         */
+        public async goSecurePage(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/go`, body, options)
         }
 
         /**
@@ -462,7 +493,9 @@ export namespace notifications {
         }
 
         /**
-         * `PUT /notifications/short-links/:code/revoke` — stops a link; a second call is a no-op.
+         * `PUT /notifications/short-links/:code/revoke` — LEGACY (trace leak f2): the same revoke for console
+         * builds from before the body form, through 2026-12-15 (lib/legacy-window.ts `shortLinkRevoke`); after
+         * it only the hint, and the route is deleted.
          */
         public async revokeShortLink(code: string, params: {
     idempotencyKey: string
@@ -476,6 +509,33 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/short-links/${encodeURIComponent(code)}/revoke`, undefined, {headers})
+            return await resp.json() as {
+    revoked: true
+}
+        }
+
+        /**
+         * `POST /notifications/short-links/revoke` — stops a link; a second call is a no-op. The code travels
+         * in the BODY (trace leak f2: a secure code is a capability, so no code rides a revoke's path).
+         */
+        public async revokeShortLinkByBody(params: {
+    idempotencyKey: string
+    code: string
+}): Promise<{
+    revoked: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code: params.code,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/short-links/revoke`, JSON.stringify(body), {headers})
             return await resp.json() as {
     revoked: true
 }
@@ -700,11 +760,13 @@ export namespace notifications {
         }
 
         /**
-         * `DELETE /notifications/push-devices/:token` — LEGACY (ACA-2952 G5): the same revoke for app
-         * builds released before the body form, which still call this path on sign-out (a revoke that
-         * stopped working would keep pushing to a signed-out phone). New clients use
-         * `POST /notifications/push-devices/revoke`. Remove once the minimum supported app version is past
-         * the body form (allow-list class `legacy`).
+         * `DELETE /notifications/push-devices/:token` — LEGACY (ACA-2952 G5, trace leak f2): the same
+         * revoke for app builds released before the body form, which still call this path on sign-out (a
+         * revoke that stopped working would keep pushing to a signed-out phone). New clients use
+         * `POST /notifications/push-devices/revoke`. Window: through 2026-12-15 (lib/legacy-window.ts
+         * `pushDeviceRevoke`, policy `tokenPaths.legacy`); after it the row answers only the hint, and the
+         * route is deleted. The path it is called on is recorded by Encore: the row's trace sampling is 0%
+         * for the window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
          */
         public async unregisterPushDeviceByPath(token: string): Promise<{
     devices: number

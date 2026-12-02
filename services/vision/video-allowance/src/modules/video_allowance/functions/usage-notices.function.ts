@@ -12,6 +12,7 @@ import { systemAuditMessage } from "#lib/system-audit";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { aiCreditAlert } from "../../../../../../platform/ai/src/infra/topics";
 import { getOrm } from "../../../database/orm";
+import { actorNames } from "./caller-name";
 
 /*
  * What the usage ledger tells people (ACA-2797), as ai told them before the carve:
@@ -70,7 +71,12 @@ export async function auditVideo(
   reason?: string,
 ): Promise<void> {
   await auditRecorded.publish(
-    auditMessage(a, a.tenantID, videoAudit(a.tenantID, rootOf(a), action, r, reason)),
+    auditMessage(
+      a,
+      a.tenantID,
+      videoAudit(a.tenantID, rootOf(a), action, r, reason),
+      await actorNames(a),
+    ),
   );
 }
 

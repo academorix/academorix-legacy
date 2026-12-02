@@ -16,6 +16,8 @@ import {
   isRtpStage,
   medicalAccess,
   medicalWindow,
+  PICKUP_CHECK_UNAVAILABLE,
+  PICKUP_CODE_NO_LONGER_VALID,
   pickupBlockedIntents,
   pickupCompletedIntents,
   rtpStaleAdvance,
@@ -29,7 +31,7 @@ import {
   type SessionStage,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { files } from "~encore/clients";
+import { files, people } from "~encore/clients";
 import { api, type APIError, type Header } from "encore.dev/api";
 
 import type { AuthData } from "#lib/auth-data";
@@ -86,12 +88,14 @@ import {
   CaseRow,
   CodeRow,
   CounterRow,
+  GuardianRow,
   IncidentRow,
   MarkRow,
   PickupEventRow,
   RecipientRow,
   StartRow,
   AthleteRow,
+  type Authorisation,
 } from "../../../database/entities/entities";
 import { incidentOr404, incidentViews } from "../../family_safety/actions/family.action";
 import { incidentStaffRecipients } from "../services/incident-staff.service";
@@ -119,6 +123,7 @@ import type {
   VerifyPickupResultWire,
 } from "../../safety/functions/wire.function";
 import { gate } from "../../safety/functions/gate";
+import { callerName } from "../../safety/functions/caller-name";
 
 /*
  * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at
@@ -197,6 +202,27 @@ async function rosterViews(
   // Grouped once per athlete (a busy day lists the same children in many sessions).
   const authsOf = new Map<string, typeof auths>();
   for (const p of auths) authsOf.set(p.athleteId, [...(authsOf.get(p.athleteId) ?? []), p]);
+  // ACA-2769 (main hotfix #1135, `standingGuardians` / `isSuspendedPerson`): the guardians whose
+  // word still stands in safety's read model, per athlete: linked here AND their own pickup row
+  // unrevoked (an erased guardian keeps the link but not the row). A pickup person whose adder is
+  // not among them, or who is suspended, is off the release list the coach and the desk read (no
+  // name, no photo); the gate (verifyPickup) refuses them either way.
+  const linked = allIds.length
+    ? new Set(
+        (await em.find(GuardianRow, { athleteId: { $in: allIds as never[] } })).map(
+          (g) => `${g.athleteId}:${g.userId}`,
+        ),
+      )
+    : new Set<string>();
+  const standing = new Set(
+    auths
+      .filter((p) => p.isGuardian && p.guardianUserId)
+      .map((p) => `${p.athleteId}:${p.guardianUserId}`)
+      .filter((k) => linked.has(k)),
+  );
+  const onTheList = (p: (typeof auths)[number]) =>
+    authorisationState(toDomainAuth(p), now) !== "suspended" &&
+    (p.isGuardian || standing.has(`${p.athleteId}:${p.addedBy}`));
   const photoConsent = new Map<string, boolean>();
   const mediaConsent = (athleteId: string) => {
     let v = photoConsent.get(athleteId);
@@ -228,7 +254,7 @@ async function rosterViews(
             mediaConsent: mediaConsent(r.athleteId),
             declined: s.declined.includes(r.athleteId),
             // Names and state only — never phone numbers or codes.
-            pickupList: (authsOf.get(r.athleteId) ?? []).map((p) => ({
+            pickupList: (authsOf.get(r.athleteId) ?? []).filter(onTheList).map((p) => ({
               authorisationId: p.id as string,
               name: p.name,
               relationship: p.relationship,
@@ -334,6 +360,7 @@ async function sessionView(
 export const sessionSafety = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -394,6 +421,7 @@ export const sessionRosters = api(
 export const safetyAthleteName = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -469,9 +497,11 @@ export const pickupPersonPhoto = api(
           "A pickup photo is shown only around the session",
         );
       const p = await withTenant(await getOrm(), a, async (em) => {
+        // ACA-2769: a suspended person's photo is not served (off the list until re-confirmed).
         const authorisation = await em.findOne(AuthorisationRow, {
           id: authorisationId as never,
           revokedAt: null,
+          suspendedAt: null,
         });
         if (
           !authorisation?.photoRef ||
@@ -479,9 +509,24 @@ export const pickupPersonPhoto = api(
           !s.roster.some((r) => r.athleteId === authorisation.athleteId)
         )
           throw coded.notFound("safety_photo_not_found", "photo not found");
+        // ACA-2769 d1v: no photo for someone the gate would not release: a guardian whose pickup
+        // is off, or a person whose adder may no longer collect (link ended, even if safety never
+        // heard, or pickup off). people decides at this moment; a failed call serves nothing.
+        const answer = await people
+          .releasingGuardiansInternal({ athleteId: authorisation.athleteId })
+          .catch(() => null);
+        const whoseWord = authorisation.isGuardian
+          ? authorisation.guardianUserId
+          : authorisation.addedBy;
+        if (
+          !Array.isArray(answer?.collectorUserIds) ||
+          !whoseWord ||
+          !answer.collectorUserIds.includes(whoseWord as string)
+        )
+          throw coded.notFound("safety_photo_not_found", "photo not found");
         await recordAccess(
           em,
-          { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+          { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
           a.tenantID,
           await athleteOr404(em, authorisation.athleteId),
           "photos",
@@ -540,6 +585,7 @@ async function markStage(
 export const advanceSession = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/safety/sessions/:eventId/stage",
@@ -668,6 +714,39 @@ export const advanceSession = api(
 
 // --- the gate -----------------------------------------------------------------------------------
 
+/**
+ * The child's CURRENT guardians for a release (ACA-2769): people's active links, kept only where
+ * the guardian's own pickup row here is unrevoked (`linked`: whose codes may release), and of those
+ * the ones people lets collect the child themself (`collecting`: `canPickUp` on the link, ACA-2769
+ * d1b). Both read from people at decision time, never from safety's copy. Null when people can't
+ * be asked (the release then fails closed). Ids only.
+ *
+ * @param athleteId - the child (`ath_…`).
+ * @param auths - every pickup row of the child (safety's copy).
+ */
+async function currentGuardians(
+  athleteId: string,
+  auths: readonly Authorisation[],
+): Promise<{ linked: string[]; collecting: string[] } | null> {
+  const answer = await people.releasingGuardiansInternal({ athleteId }).catch(() => null);
+  if (!answer || !Array.isArray(answer.userIds) || !Array.isArray(answer.collectorUserIds))
+    return null;
+  const inPeople = new Set(answer.userIds);
+  const collectors = new Set(answer.collectorUserIds);
+  const linked = auths
+    .filter((p) => p.isGuardian && !p.revokedAt && p.guardianUserId)
+    .map((p) => p.guardianUserId as string)
+    .filter((u) => inPeople.has(u));
+  return { linked, collecting: linked.filter((u) => collectors.has(u)) };
+}
+
+/** The catalogue code for a release answer the apps translate (ACA-2769); null = show the text. */
+function reasonCodeOf(reason: string): string | null {
+  if (reason === PICKUP_CODE_NO_LONGER_VALID) return "safety_pickup_code_no_longer_valid";
+  if (reason === PICKUP_CHECK_UNAVAILABLE) return "safety_pickup_check_unavailable";
+  return null;
+}
+
 interface VerifyPickupRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   eventId: string;
@@ -764,6 +843,7 @@ export const verifyPickup = api(
           return {
             outcome: "blocked",
             reason: "That code doesn't match anyone in this session",
+            reasonCode: null,
             athleteId: null,
             athleteName: null,
             collector: null,
@@ -772,14 +852,51 @@ export const verifyPickup = api(
           };
         }
         const x = await athleteOr404(em, athleteId);
-        const auths = await em.find(AuthorisationRow, { athleteId: x.id as never });
+        const allAuths = await em.find(AuthorisationRow, { athleteId: x.id as never });
         const codeRows = hash
           ? await em.find(CodeRow, { athleteId: x.id as never, codeHash: hash })
           : [];
+        // ACA-2769 (SAFEGUARDING): who is a guardian of this child NOW is people's answer (the
+        // source of truth), never only safety's copy, which an "unlinked" delayed, lost or out of
+        // order would leave stale. A guardian counts only while people links them AND their own
+        // pickup row here is unrevoked (an erased member keeps the link but not the row). Only
+        // their codes release, and only their own guardian rows stay on the list. People can't be
+        // asked: nothing is released and the lead is alerted (decidePickup, fail closed).
+        // ACA-2769 d1b: a guardian whose pickup is off in people (`canPickUp`) is never released,
+        // by code, from the list or on the person path: their own row stays off the list here and
+        // a code made out to them answers "Code no longer valid". Read at decision time, with the
+        // link, in the same people call; a failed call refuses everything (fail closed).
+        // ACA-2769 d1v: a pickup person (not a guardian's own row) carries the word of the guardian
+        // who added them, so they stand only while that guardian may collect the child themself
+        // right now in people (linked, own row unrevoked, `canPickUp` on). This closes two ways
+        // round: a guardian whose link ended while safety never heard (the "unlinked" lost, delayed
+        // or overtaken), whose people were therefore never suspended; and a guardian whose pickup
+        // is off delegating to someone they add (the CTO's "never released, by any path"). Such a
+        // person is treated as suspended: off the list, a code naming them refused, no name or
+        // photo back. A guardian who may collect takes them over by saving them (savePickupPerson
+        // makes the saver the adder).
+        const current = await currentGuardians(x.id, allAuths);
+        const linkedGuardians = current?.linked ?? null;
+        const auths = current
+          ? allAuths.filter(
+              (row) => !row.isGuardian || current.collecting.includes(row.guardianUserId as string),
+            )
+          : allAuths;
+        const suspendedAt = at.toISOString();
         const decision = decidePickup({
           athleteId: x.id as never,
           presented,
-          authorisations: auths.map(toDomainAuth),
+          linkedGuardians,
+          collectingGuardians: current?.collecting ?? null,
+          authorisations: auths.map((row) => {
+            const d = toDomainAuth(row);
+            return !row.isGuardian &&
+              !d.suspendedAt &&
+              current &&
+              !current.collecting.includes(row.addedBy as string)
+              ? { ...d, suspendedAt }
+              : d;
+          }),
           // Only rows whose keyed hash matches carry the entered digits; nothing else can match.
           codes: codeRows.map((c) =>
             toDomainCode(c, presented.kind === "code" ? presented.code : null),
@@ -807,7 +924,7 @@ export const verifyPickup = api(
           authorisationId: (decision.authorisation?.id ?? null) as never,
           codeHint: hash && presented.kind === "code" ? presented.code.slice(-2) : null,
           verifiedBy: a.userID as never,
-          verifiedByName: a.displayName,
+          verifiedByName: await callerName(a),
           at,
           reason: decision.reason,
         });
@@ -883,6 +1000,7 @@ export const verifyPickup = api(
         return {
           outcome: decision.outcome,
           reason: decision.reason,
+          reasonCode: reasonCodeOf(decision.reason),
           athleteId: x.id,
           athleteName: fullName(x),
           collector: decision.authorisation
@@ -921,7 +1039,14 @@ interface ReportIncidentRequest {
 }
 
 export const reportIncident = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/incidents", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/incidents",
+    tags: ["safety-always"],
+  },
   async (req: ReportIncidentRequest): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -975,7 +1100,7 @@ export const reportIncident = api(
           suspectedConcussion: req.suspectedConcussion,
           outcome: req.outcome.trim(),
           reportedBy: a.userID as never,
-          reportedByName: a.displayName,
+          reportedByName: await callerName(a),
           reportedAt: new Date(),
           status: "awaiting_sign_off",
           signOff: null,
@@ -1084,6 +1209,7 @@ function withDetail(e: APIError, d: { field: string; message: string }): APIErro
 export const advanceRtp = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/incidents/:incidentId/rtp",
@@ -1173,7 +1299,14 @@ export const advanceRtp = api(
  * the athlete's guardians and the athlete themself may raise one.
  */
 export const raiseConcern = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/concerns", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/concerns",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -1230,7 +1363,7 @@ export const raiseConcern = api(
           severity: req.severity,
           summary: req.summary.trim(),
           raisedBy: a.userID as never,
-          raisedByName: a.displayName,
+          raisedByName: await callerName(a),
           raisedAt: new Date(),
           status: "new",
           assignedTo: null,
@@ -1402,6 +1535,7 @@ export const raiseCommunityConcern = api(
 export const emergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",

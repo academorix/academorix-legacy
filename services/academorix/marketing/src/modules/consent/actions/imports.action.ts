@@ -8,7 +8,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { randomToken, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
-import { error, warn } from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { identity, notifications, people } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
@@ -16,8 +16,10 @@ import { envConfig } from "#lib/env-config";
 import { requirePermission } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
-import { hit, hitIp, retryAfterOf } from "#lib/rate-limit";
 import { authAs } from "#lib/synthetic-auth";
+import { fragmentLinkUrl } from "#lib/fragment-link";
+import { serveLegacyLinkPage, serveLinkPage, type LinkPage } from "#lib/link-page";
+import { hit, hitIp } from "#lib/rate-limit";
 import {
   recordAudit,
   recordSystemAudit,
@@ -25,7 +27,7 @@ import {
 } from "../../marketing/functions/audit-publish.function";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
 import { academyName } from "../../campaigns/services/campaigns.service";
-import { CONFIRM_PAGE_HEADERS, confirmPage } from "../../site/actions/confirm-page";
+import { confirmPage } from "../../site/actions/confirm-page";
 import { appendConsent, effectiveFor, ledgerOf } from "../services/consent.service";
 import { gate } from "../../marketing/functions/gate.function";
 import { getOrm } from "../../../database/orm";
@@ -124,7 +126,7 @@ async function listImports(em: EntityManager, limit: number): Promise<ContactImp
 
 /** `GET /marketing/imports` — the latest 50 imports with their confirmation counts. */
 export const contactImports = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/imports" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/imports" },
   async (): Promise<{ items: ContactImportWire[] }> =>
     guard(async () => {
       const a = me();
@@ -479,7 +481,7 @@ export async function sendConfirmations(tenantId: string, now = new Date()): Pro
         academy,
         d.channels as MarketingChannel[],
         locale === "ar" ? settings.consentText.ar : settings.consentText.en,
-        `${envConfig().apiBaseUrl}/marketing/confirm/${encodeURIComponent(token)}`,
+        fragmentLinkUrl(envConfig().apiBaseUrl, "/marketing/confirm", token),
         settings.importConfirmDays,
       );
       try {
@@ -608,65 +610,58 @@ export async function confirmByToken(token: string, now = new Date()): Promise<C
   return out.outcome;
 }
 
+/** The double opt-in confirm page (fragment form + its legacy path row), lib/link-page.ts. */
+const CONFIRM_PAGE: LinkPage = {
+  path: "/marketing/confirm",
+  window: "emailLinks",
+  limit: () => hitIp(sendLimits, CONFIRM_LIMIT),
+  render: confirmPage,
+  ask: {
+    title: "Confirm / تأكيد",
+    body: "Get news and offers from this academy? You can unsubscribe at any time. — هل تريد تلقي الأخبار والعروض من هذه الأكاديمية؟ يمكنك إلغاء الاشتراك في أي وقت.",
+    button: "Yes, confirm · نعم، أؤكد",
+  },
+  act: async (token) => {
+    const outcome: ConfirmOutcome = await confirmByToken(token);
+    return outcome === "confirmed"
+      ? {
+          status: 200,
+          title: "Thank you / شكرًا",
+          body: "You're subscribed. Every message has a way to unsubscribe. — تم الاشتراك. كل رسالة تتضمن طريقة لإلغاء الاشتراك.",
+        }
+      : outcome === "expired"
+        ? {
+            status: 410,
+            title: "Link expired / انتهت صلاحية الرابط",
+            body: "Ask the academy to send a new one. — اطلب من الأكاديمية رابطًا جديدًا.",
+          }
+        : {
+            status: 404,
+            title: "Link not recognised",
+            body: "This confirmation link is not valid.",
+          };
+  },
+  failure: "consent confirmation failed",
+};
+
 /**
- * `GET|POST /marketing/confirm/:token` — PUBLIC (the link in the double opt-in email). GET only
- * shows a confirm button (link scanners must not opt anyone in); POST records the opt-in. The
- * token is random, stored hashed, and nothing about the person is shown. Rate-limited per IP.
+ * `GET|POST /marketing/confirm` — PUBLIC (the link in the double opt-in email). The token rides the
+ * FRAGMENT of the emailed link (`#t=`), never the path (ACA-2952 trace leak f2). GET only shows a
+ * confirm button (link scanners must not opt anyone in) whose script moves the token into the form;
+ * POST records the opt-in. The token is random, stored hashed, and nothing about the person is
+ * shown. No-store, no Referer, noindex on every answer. Rate-limited per IP.
+ */
+export const confirmMarketingConsentPage = api.raw(
+  { expose: true, auth: false, method: "*", path: "/marketing/confirm", sensitive: true },
+  (req, resp) => serveLinkPage(req, resp, CONFIRM_PAGE),
+);
+
+/**
+ * `GET|POST /marketing/confirm/:token` — LEGACY (trace leak f2): the link in opt-in emails sent before
+ * the fragment form. GET → one 303 to the fragment form (never the data); POST still confirms;
+ * through 2027-01-31 (lib/legacy-window.ts `emailLinks`), then 410.
  */
 export const confirmMarketingConsent = api.raw(
   { expose: true, auth: false, method: "*", path: "/marketing/confirm/:token", sensitive: true },
-  async (req, resp) => {
-    const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
-    // ACA-2952: a capability URL: no-store, no Referer, noindex on every answer (confirm-page.ts).
-    for (const [name, value] of Object.entries(CONFIRM_PAGE_HEADERS)) resp.setHeader(name, value);
-    try {
-      await hitIp(sendLimits, CONFIRM_LIMIT);
-    } catch (e) {
-      resp.statusCode = 429;
-      resp.setHeader("Retry-After", String(retryAfterOf(e) ?? 60));
-      resp.end(confirmPage("Try again later", "Too many requests from this network.", null));
-      return;
-    }
-    if (req.method === "GET") {
-      resp.statusCode = 200;
-      resp.end(
-        confirmPage(
-          "Confirm / تأكيد",
-          "Get news and offers from this academy? You can unsubscribe at any time. — هل تريد تلقي الأخبار والعروض من هذه الأكاديمية؟ يمكنك إلغاء الاشتراك في أي وقت.",
-          `<form method="post"><button type="submit">Yes, confirm · نعم، أؤكد</button></form>`,
-        ),
-      );
-      return;
-    }
-    if (req.method !== "POST") {
-      resp.statusCode = 405;
-      resp.end();
-      return;
-    }
-    let outcome: ConfirmOutcome = "unknown";
-    try {
-      outcome = await confirmByToken(token);
-    } catch (e) {
-      error("consent confirmation failed", { error: e instanceof Error ? e.message : "unknown" });
-      resp.statusCode = 500;
-      resp.end(confirmPage("Something went wrong", "Please try the link again in a minute.", null));
-      return;
-    }
-    resp.statusCode = outcome === "confirmed" ? 200 : outcome === "expired" ? 410 : 404;
-    resp.end(
-      outcome === "confirmed"
-        ? confirmPage(
-            "Thank you / شكرًا",
-            "You're subscribed. Every message has a way to unsubscribe. — تم الاشتراك. كل رسالة تتضمن طريقة لإلغاء الاشتراك.",
-            null,
-          )
-        : outcome === "expired"
-          ? confirmPage(
-              "Link expired / انتهت صلاحية الرابط",
-              "Ask the academy to send a new one. — اطلب من الأكاديمية رابطًا جديدًا.",
-              null,
-            )
-          : confirmPage("Link not recognised", "This confirmation link is not valid.", null),
-    );
-  },
+  (req, resp) => serveLegacyLinkPage(req, resp, CONFIRM_PAGE),
 );

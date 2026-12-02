@@ -68,7 +68,7 @@ one afresh.
 | `personMarketingConsent`   | GET    | `/marketing/consent/:userId`                 | `marketing.view` or `registrations.review` |
 | `recordMarketingConsent`   | POST   | `/marketing/consent`                         | `marketing.manage` or `registrations.review` |
 | `myMarketingConsent` / `setMyMarketingConsent` | GET / PUT | `/me/marketing-consent` | the caller (opt-in: recipients only) |
-| `unsubscribe`              | GET / POST | `/marketing/unsubscribe/:token`          | **public** — random token, hashed; GET only confirms |
+| `unsubscribeLink`          | GET / POST | `/marketing/unsubscribe` (`#t=<token>`; one-click `?t=`) | **public** — random token, hashed, in the link's fragment (trace leak f2); GET only confirms; the legacy `/marketing/unsubscribe/:token` (`unsubscribe`) redirects GET to the fragment form and ends 2027-01-31 |
 | `runDispatch` (cron `marketing-dispatch`, 1 min) | POST | `/internal/marketing/dispatch/run` | internal |
 | `submitWebsiteLead`        | POST   | `/public/marketing/website-leads`            | **public** — the landing's fallback when its form email fails, and its CRM hand-off (`emailed: true`, landing `CRM_HANDOFF`) when it did not: validated, 10 / 10 min per IP + 300 / h overall (the hand-off has its own buckets), honeypot, idempotent on `ref`; emailed to the team inbox via notifications; a demo / DPA lead with the landing's edge proof is queued for the Twenty CRM while `marketing.crm.twenty` is on (a hand-off without the proof is dropped) |
 | `myReferral`               | GET    | `/me/referral`                               | the caller (code made on first ask while the programme is on) |
@@ -144,7 +144,8 @@ paid invoice (`invoice-changed` kind `paid`) or at once under `registration`, an
 - CSV contact import with double opt-in (row 2.75, `imports.ts`): only the email column is read;
   members of this academy who are Recipients (guardians / adults, never a minor) get
   `pending_double_opt_in` / `import_declared` (never an opt-in) and a confirmation email; only
-  their POST on `/marketing/confirm/:token` appends the opt-in (source `link`). Opted-out people
+  their POST on `/marketing/confirm` (the token in the link's fragment, then the form body; trace leak f2)
+  appends the opt-in (source `link`). Opted-out people
   are never asked again. Imports keep counts only; tokens are stored hashed.
   Link lifetime: setting `marketing.importConfirmDays`.
 

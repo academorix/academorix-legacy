@@ -77,7 +77,7 @@ export async function studioLineupsHandler(
 
 /** One lineup, with its match. */
 export const studioLineup = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/lineups/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/lineups/:id" },
   async (q: { id: string }): Promise<StudioLineupViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -107,7 +107,7 @@ interface SaveLineupRequest extends LineupContentWire {
 
 /** Create or update a lineup: formation slots, bench, captain, set pieces (optimistic lock). */
 export const saveStudioLineup = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/lineups" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/lineups" },
   async (req: SaveLineupRequest): Promise<StudioLineupViewWire> =>
     guard(async () => {
       const a = tenantCaller();

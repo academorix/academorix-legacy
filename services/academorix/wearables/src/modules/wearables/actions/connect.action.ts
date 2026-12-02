@@ -602,7 +602,7 @@ interface ConfirmRequest {
 
 /** Back from the browser: the connection's state for that attempt. */
 export const confirmFootbarConnect = api(
-  { expose: true, auth: true, method: "POST", path: "/wearables/footbar/confirm" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/wearables/footbar/confirm" },
   async (req: ConfirmRequest): Promise<WearableConnectionViewWire & { outcome: string | null }> =>
     guard(async () => {
       const a = tenantCaller();

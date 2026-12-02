@@ -79,7 +79,7 @@ async function currentNote(a: Caller, matchId: string) {
 
 /** The match's note (or none). */
 export const videoMatchNote = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/note" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/matches/:id/note" },
   async ({ id }: { id: string }): Promise<VideoMatchNoteWire> =>
     guard(async () => {
       const a = await noteCaller();
@@ -94,7 +94,7 @@ export const videoMatchNote = api(
  * (purpose `match_note`) once the virus check has passed.
  */
 export const setVideoMatchNote = api(
-  { expose: true, auth: true, method: "PUT", path: "/video/matches/:id/note" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/video/matches/:id/note" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -193,7 +193,7 @@ export const setVideoMatchNote = api(
 
 /** Take the note away (its file is deleted). */
 export const removeVideoMatchNote = api(
-  { expose: true, auth: true, method: "DELETE", path: "/video/matches/:id/note" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/video/matches/:id/note" },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<{ ok: true }> =>
     guard(async () => {
       const a = await noteCaller();

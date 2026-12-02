@@ -55,6 +55,7 @@ const PATH = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
 export const grantTrial = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/entitlements/trial",

@@ -16,7 +16,7 @@ import { gate } from "../functions/gate.function";
 import type { ReportScheduleViewWire } from "../functions/wire.function";
 
 export const reportSchedules = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/schedules" },
+  { expose: true, auth: true, method: "GET", path: "/reports/schedules", sensitive: true },
   async (): Promise<{ schedules: ReportScheduleViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

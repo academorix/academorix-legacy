@@ -127,6 +127,7 @@ async function schoolInvoiceWires(
 export const schoolInvoices = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/billing-accounts/:id/invoices",
@@ -380,6 +381,7 @@ function checkLines(lines: readonly SchoolInvoiceLineInput[]): IssueLine[] {
 export const issueSchoolInvoice = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/billing-accounts/:id/invoices",
@@ -632,7 +634,13 @@ function quoteOf(
  * part, per account the total. Amounts are before VAT. Reads only; nothing is issued.
  */
 export const quoteSchoolSplit = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/school-split/quote" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/school-split/quote",
+  },
   async (req: SplitChargeInput): Promise<SchoolSplitQuoteWire> =>
     guard(async () => {
       const a = me();
@@ -663,6 +671,7 @@ interface SplitChargeRequest extends Idem, SplitChargeInput {
 export const issueSchoolSplitCharge = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/school-split",

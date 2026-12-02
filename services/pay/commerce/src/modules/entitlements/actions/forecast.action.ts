@@ -44,7 +44,13 @@ export function weeklySeries(rows: readonly { ago: number; units: number }[], we
 
 /** `GET /commerce/admin/credit-forecast` — entitlements.view. */
 export const creditForecast = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/credit-forecast" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/credit-forecast",
+  },
   async (): Promise<CreditForecastWire> =>
     guard(async () => {
       const a = me();

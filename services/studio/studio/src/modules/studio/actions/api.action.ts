@@ -60,7 +60,7 @@ import type {
 
 /** Live boards the caller can read (optionally one team's). */
 export const studioBoards = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/boards" },
+  { expose: true, auth: true, method: "GET", path: "/studio/boards", sensitive: true },
   async (req: { teamId?: Query<"teamId"> }): Promise<{ boards: StudioBoardSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -76,7 +76,7 @@ export const studioBoards = api(
  * the level / age group when set); drafts are listed for academy editors only.
  */
 export const studioCurricula = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/curricula" },
+  { expose: true, auth: true, method: "GET", path: "/studio/curricula", sensitive: true },
   async (req: {
     sportKey?: Query<"sportKey">;
     teamId?: Query<"teamId">;
@@ -91,7 +91,7 @@ export const studioCurricula = api(
 );
 
 export const studioCurriculum = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/curricula/:id" },
+  { expose: true, auth: true, method: "GET", path: "/studio/curricula/:id", sensitive: true },
   async (req: { id: string }): Promise<CurriculumViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -104,7 +104,7 @@ export const studioCurriculum = api(
 
 /** Drills the caller can see: their own, the academy library, templates. */
 export const studioDrills = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/drills" },
+  { expose: true, auth: true, method: "GET", path: "/studio/drills", sensitive: true },
   async (req: {
     q?: Query<"q">;
     sportKey?: Query<"sportKey">;
@@ -122,7 +122,7 @@ export const studioDrills = api(
 
 /** Copy a template / academy drill (and its diagram) into the caller's own drills. */
 export const forkStudioDrill = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/drills/:id/fork" },
+  { expose: true, auth: true, method: "POST", path: "/studio/drills/:id/fork", sensitive: true },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -158,7 +158,7 @@ export const forkStudioDrill = api(
 
 /** Tag one event (the second tap of two-tap tagging). */
 export const tagMapEvent = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/map-events" },
+  { expose: true, auth: true, method: "POST", path: "/studio/map-events", sensitive: true },
   async (req: TagRequest): Promise<MapEventWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -186,7 +186,7 @@ export const tagMapEvent = api(
 
 /** The academy's formations for a sport (all sports when omitted). */
 export const studioFormations = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/formations" },
+  { expose: true, auth: true, method: "GET", path: "/studio/formations", sensitive: true },
   async (req: { sportKey?: Query<"sportKey"> }): Promise<{ formations: StudioFormationWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -199,7 +199,7 @@ export const studioFormations = api(
 
 /** Lineups of the teams the caller can read. */
 export const studioLineups = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/lineups" },
+  { expose: true, auth: true, method: "GET", path: "/studio/lineups", sensitive: true },
   async (req: { teamId?: Query<"teamId"> }): Promise<{ lineups: StudioLineupSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -211,7 +211,7 @@ export const studioLineups = api(
 
 /** Session plans the caller can read (optionally one team's). */
 export const studioPlans = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/plans" },
+  { expose: true, auth: true, method: "GET", path: "/studio/plans", sensitive: true },
   async (req: { teamId?: Query<"teamId"> }): Promise<{ plans: StudioPlanSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -224,7 +224,7 @@ export const studioPlans = api(
 
 /** The academy's props, by name. Archived props are left out. */
 export const studioProps = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/props" },
+  { expose: true, auth: true, method: "GET", path: "/studio/props", sensitive: true },
   async (): Promise<{ props: StudioPropWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -237,7 +237,7 @@ export const studioProps = api(
 
 /** Archive a prop: it leaves the list. A second call is not_found. */
 export const archiveStudioProp = api(
-  { expose: true, auth: true, method: "PUT", path: "/studio/props/:id/archive" },
+  { expose: true, auth: true, method: "PUT", path: "/studio/props/:id/archive", sensitive: true },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

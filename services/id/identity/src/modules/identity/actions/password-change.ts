@@ -16,6 +16,7 @@ import { CURRENT_PASSWORD_MAX, passwordChangeRoute, signOutOthersOf } from "./pa
 import { passwordRefusal, type PasswordRefusalCode } from "./password-policy.action";
 import { recordSecurityEvent } from "../../security/services/security-events-store.service";
 import { forgetAllDevices } from "./trusted-device-store";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Change password (ACA-2771; rules and the threat model: password-change-rule.ts).
@@ -146,7 +147,7 @@ export const changeMyPassword = api(
               WITH d AS (
                 DELETE FROM "session"
                 WHERE "userId" = ${uid}
-                  AND (${a.sessionID}::text IS NULL OR id <> ${a.sessionID}::text)
+                  AND (${sessionIdOf(a)}::text IS NULL OR id <> ${sessionIdOf(a)}::text)
                 RETURNING 1)
               SELECT count(*)::int AS n FROM d`;
             signedOutOthers = ended?.n ?? 0;

@@ -455,7 +455,7 @@ interface AdminShopStockRequest {
 
 /** `GET /commerce/admin/shop/stock`: stock levels per product, size and node the caller manages. */
 export const adminShopStock = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/shop/stock" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/shop/stock" },
   async (req: AdminShopStockRequest): Promise<{ levels: ShopStockLevelWire[] }> =>
     guard(async () => {
       const a = await paymentsCaller();
@@ -498,7 +498,13 @@ interface MoveShopStockRequest extends Idem {
 
 /** `POST /commerce/admin/shop/stock/movements`: receive, adjust or count stock at one node. */
 export const moveShopStock = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stock/movements" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/shop/stock/movements",
+  },
   async (
     req: MoveShopStockRequest,
   ): Promise<{ level: ShopStockLevelWire; movement: ShopStockMovementWire }> =>
@@ -576,7 +582,13 @@ interface TransferShopStockRequest extends Idem {
  * `transfer_out` and one `transfer_in` movement sharing a transfer id, in one transaction.
  */
 export const transferShopStock = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stock/transfers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/shop/stock/transfers",
+  },
   async (
     req: TransferShopStockRequest,
   ): Promise<{ from: ShopStockLevelWire; to: ShopStockLevelWire; transferId: string }> =>
@@ -665,7 +677,13 @@ interface SetShopStockLowAtRequest extends Idem {
 
 /** `POST /commerce/admin/shop/stock/low-at`: set or clear the "running low" threshold. */
 export const setShopStockLowAt = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stock/low-at" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/shop/stock/low-at",
+  },
   async (req: SetShopStockLowAtRequest): Promise<ShopStockLevelWire> =>
     guard(async () => {
       const a = await paymentsCaller();
@@ -717,7 +735,13 @@ interface AdminShopStockMovementsRequest {
 
 /** `GET /commerce/admin/shop/stock/movements`: the stock history, newest first, paged. */
 export const adminShopStockMovements = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/shop/stock/movements" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/shop/stock/movements",
+  },
   async (
     req: AdminShopStockMovementsRequest,
   ): Promise<{ movements: ShopStockMovementWire[]; nextCursor: string | null }> =>

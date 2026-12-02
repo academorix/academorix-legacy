@@ -206,7 +206,13 @@ export async function schoolAccount(
 
 /** `GET /commerce/admin/billing-accounts` — every account with its athlete and order counts. */
 export const adminBillingAccounts = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/billing-accounts" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/billing-accounts",
+  },
   async (): Promise<{ accounts: BillingAccountWire[] }> =>
     guard(async () => {
       const a = me();
@@ -249,7 +255,13 @@ interface SaveBillingAccountRequest extends Idem {
 
 /** `POST /commerce/admin/billing-accounts` — create or update one account. */
 export const saveBillingAccount = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/billing-accounts" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/billing-accounts",
+  },
   async (req: SaveBillingAccountRequest): Promise<BillingAccountWire> =>
     guard(async () => {
       const a = me();
@@ -408,6 +420,7 @@ export const saveBillingAccount = api(
 export const billingAccountAthletes = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/billing-accounts/:id/athletes",
@@ -451,6 +464,7 @@ interface AttachAthleteRequest extends Idem {
 export const attachBillingAccountAthlete = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/billing-accounts/:id/athletes",
@@ -587,6 +601,7 @@ interface DetachAthleteRequest extends Idem {
 export const detachBillingAccountAthlete = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/billing-accounts/:id/athletes/:athleteId/detach",
@@ -643,6 +658,7 @@ export const detachBillingAccountAthlete = api(
 export const adminPurchaseOrders = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/billing-accounts/:id/purchase-orders",
@@ -689,6 +705,7 @@ interface SavePurchaseOrderRequest extends Idem {
 export const savePurchaseOrder = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/billing-accounts/:id/purchase-orders",

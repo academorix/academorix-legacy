@@ -279,7 +279,7 @@ interface JoinRequest extends Idem {
 
 /** `POST /events/:id/waitlist` — join the line for a full session. */
 export const joinSessionWaitlist = api(
-  { expose: true, auth: true, method: "POST", path: "/events/:id/waitlist" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/events/:id/waitlist" },
   async (req: JoinRequest): Promise<SessionWaitlistEntryWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -368,7 +368,7 @@ export const joinSessionWaitlist = api(
 
 /** `PUT /session-waitlist/:id/leave` — leave the line or decline an offer; the next family moves up. */
 export const leaveSessionWaitlist = api(
-  { expose: true, auth: true, method: "PUT", path: "/session-waitlist/:id/leave" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/session-waitlist/:id/leave" },
   async (req: Idem & { id: string }): Promise<SessionWaitlistEntryWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -438,7 +438,7 @@ export const leaveSessionWaitlist = api(
 
 /** `GET /events/:id/waitlist` — the line: managers see everyone, families their own children. */
 export const sessionWaitlist = api(
-  { expose: true, auth: true, method: "GET", path: "/events/:id/waitlist" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/events/:id/waitlist" },
   async (req: { id: string }): Promise<SessionWaitlistWire> =>
     guard(async () => {
       const a = tenantCaller();

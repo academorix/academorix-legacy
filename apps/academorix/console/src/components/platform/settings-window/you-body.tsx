@@ -1,9 +1,9 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { MyNotificationsPanel } from "@/components/dashboard/my-notifications-view";
 import { RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { PreferencesView } from "../preferences-view";
 import { PrivacyChoicesView } from "../privacy-choices";
@@ -36,15 +36,16 @@ const ConnectedChats = lazy(() =>
  */
 export function YouBody({ page }: { page: YouPageId }) {
   const t = useT();
+  const tn = useTn();
   const navigate = useNavigate();
   const title = t.dynamic(`settingsWindow.page.you.${page}`, page);
-  const hint: Record<YouPageId, string> = {
+  const hint: Record<YouPageId, ReactNode> = {
     profile: t("console.myProfile.yourOwnDetailsInThis"),
     security: t("auth.security.subtitle"),
     appearance: t("console.prefs.description"),
     notifications: t("console.me.notifications.description"),
     apps: t("console.appsPage.lead"),
-    privacy: t("consent.title"),
+    privacy: tn("consent.title"),
   };
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">

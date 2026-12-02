@@ -23,7 +23,7 @@ import { Rise } from "@/src/components/ui/rise";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Title } from "@/src/components/ui/typography";
 import { useIsOnline } from "@/src/functions/connectivity.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useReducedMotion } from "@/src/components/motion/motion";
 import { saveCardWithSheet } from "@/src/functions/stripe.function";
 import { useCardPayments } from "@/src/components/stripe-provider/stripe-provider";
@@ -68,6 +68,7 @@ function CardsNotSetUp() {
  */
 function AddCardWithSheet() {
   const { t } = useI18n();
+  const tn = useTn();
   const setup = useCreateCardSetup();
   const { key: publishableKey, wallet } = useCardPayments();
   const qc = useQueryClient();
@@ -187,7 +188,7 @@ function AddCardWithSheet() {
         <View className="flex-row items-center gap-2 px-1">
           <Icon as={Lock} size={14} color="muted" />
           <Text className="flex-1 font-body text-xs text-muted">
-            {t("mobile.paymentMethods.privacy")}
+            {tn("mobile.paymentMethods.privacy")}
           </Text>
         </View>
       </Rise>

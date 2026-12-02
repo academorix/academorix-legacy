@@ -102,7 +102,7 @@ import {
 } from "@/components/console-session/console-session";
 import { isDesktop } from "@/functions/desktop-env.function";
 import { formatDate, formatDateTime } from "@/components/dashboard/format";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 import { identity } from "@/functions/identity.function";
 import { reportPasskeyFailure } from "@/functions/passkey-failure";
 import { Notice } from "@/components/platform";
@@ -1187,6 +1187,7 @@ function TrustedDevicesCard() {
  */
 function UaePassCard() {
   const { t, locale } = useI18n();
+  const tn = useTn();
   const qc = useQueryClient();
   const user = useConsoleSession().me?.user;
   const email = user?.email ?? null;
@@ -1322,7 +1323,7 @@ function UaePassCard() {
             </Notice>
           ) : null}
           <p className="type-small text-muted">{t("auth.uaePass.notLinked")}</p>
-          <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
+          <p className="type-caption text-muted">{tn("identity.uaePass.consent")}</p>
           <UaePassButton isPending={busy} label="auth.uaePass.link" onPress={() => void link()} />
         </div>
       )}

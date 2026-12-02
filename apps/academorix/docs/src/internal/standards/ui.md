@@ -282,6 +282,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Plurals through the i18n plural rules; never glued sentences | [5g.9](#5g9-content) |
 | MUST | Every string in en, ar and ru; room for 30 % longer text | [5g.9](#5g9-content) |
 | MUST | Logical properties only; mixed content isolated; physical only with a reason | [5g.9](#5g9-content) |
+| MUST | A listed legal or consent key in the approved English is drawn through `useTn` / `<T>`, marked `lang="en" dir="ltr"`; never bidi characters in a string | [5g.9](#5g9-content) |
 | MUST | No annotations on product screens or screen boards | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | SHOULD | Assistant wording per the AI voice guide; Arabic terms per the glossary | [§6](#6-copy) |
 
@@ -4646,6 +4647,19 @@ Plain words and voice: section 6. These are the formats.
 - **Right to left.** **MUST** Logical properties only (`ms-`, `pe-`, `start-`, `text-start` …); physical only with an
   `rtl-physical:` reason (console-conventions "RTL rules"). Mixed content is isolated: phone numbers, emails, URLs,
   key caps left to right; names that may be either script `dir="auto"`; signed numbers in `<bdi>`.
+- **Approved English in another language.** **MUST** A legal or consent text a catalogue leaves out
+  (`packages/figentra/i18n/legal-fallback.keys`, shown in the approved English with the "translation pending
+  review" line) is drawn through the isolating path: `useTn` / `<T>` (or `useMarkFallback` for a key known only at
+  run time). The web draws `<bdi lang="en" dir="ltr">`, the phone a nested `Text` with `accessibilityLanguage`
+  "en" and `writingDirection` "ltr"; a component that takes such a text (a title, a description, a notice) takes a
+  node; a shared piece whose prop stays a string (it also names the piece for a screen reader or a test id) takes the
+  key beside it (`titleKey`, `labelKey`, `descriptionKey`) and draws it marked (`<FallbackText>` on the phone), and a
+  key reached through a key map is drawn with `tn(map.key)`, never `t(map.key)`; a key a local prefix helper builds
+  (`key("consentTitle")`) is handed on the same way (`titleKey={key("consentTitle")}`).
+  **MUST NOT** add bidi control characters to a translated string: `t()` stays plain for attributes, placeholders,
+  accessible names, toasts and native alerts, and each such use of a listed key is counted in
+  `packages/figentra/i18n/fallback-isolation.json` with its reason (ACA-3020, checked by
+  `fallback-isolation.test.ts`).
 - **Arabic typography.** **MUST** Changa and Tajawal, upright, never capitals or letter-spacing tricks; body 17 on a
   1.8 line; Arabic is never cut by a fixed height. The name stays Latin ("Academorix").
 - **Language names.** **MUST** In their own script (English, العربية, Русский), never with a flag (section 4).
@@ -5172,6 +5186,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
+| 1 Dec 2026 | Approved English in another language (ACA-3020, CTO): a listed legal or consent key is drawn through `useTn` / `<T>` / `useMarkFallback` (`<bdi lang="en" dir="ltr">` on the web, a nested Text with `accessibilityLanguage` and `writingDirection` on the phone), never with bidi characters in the string; plain `t()` uses counted in `fallback-isolation.json` (5g.9) |
 | 1 Dec 2026 | About fact cards (ACA-2945, boards LandAboutToday*, owner-approved 1 Dec): a thumbnail of the brand set per fact, six in a row from 1,200 px on a subgrid, the shield's tick upright in right to left, a Latin name after "و" isolated, the registered name never broken inside its legal form (5e "About fact cards") |
 | 30 Nov 2026 | Second step under the CTO ruling (ACA-2901 vs ACA-2765, ACA-2763 r1): the choice lists exactly the factors the account has and the server will accept for this action (`emailCode` for a "Confirm it's you", `emailCodeUnlock` for the lock screen); the console no longer always lists "Code by email"; the lock screen's emailed-code escape for a passkey-only member, whatever the flag (audited, rate-limited, always told, "This wasn't me" only with the flag on); operators never; **Sign out** always on the lock screen; the passkey lines stay the one shared map (ACA-2765) |
 | 30 Nov 2026 | Floating sub-nav pill (landing) and mega-menu tiles (ACA-2939, CTO decision with the owner; design first, the board before the build): the header is one glass bar with one bottom hairline and dark glass in dark mode; the sub-nav is a centred floating glass pill (switcher, links, Help; filled current chip; pinned on scroll with anchor offsets; a chip row with the switcher pinned on phones; RTL mirrored), with the one merged glass block as the fallback; mega-menu tiles are neutral with a `mark` pictogram, only the current page lime with an Ink pictogram, one hover and one current look, one tile size per column, no black bands in dark (5e; rules index; the top-stack seam rule and 5g.2 "Landing layout" now name the pill) |

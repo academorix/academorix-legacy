@@ -19,7 +19,7 @@ import { useReachableAudiences } from "@/src/components/community/hooks";
 import { playCommunitySound } from "@/src/functions/community-sound.function";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { useToast } from "@/src/functions/toast.function";
 import { FormField } from "@/src/components/ui/form-field";
@@ -32,6 +32,7 @@ import { FormField } from "@/src/components/ui/form-field";
  */
 export default function GoLive() {
   const { t } = useI18n();
+  const tn = useTn();
   const { toast } = useToast();
   const online = useIsOnline();
   const home = useCommunityHome();
@@ -210,7 +211,7 @@ export default function GoLive() {
                   <SwitchRow
                     variant="plain"
                     titleClassName="font-body-semibold text-sm text-foreground"
-                    title={t("mobile.community.live.confirmCamera")}
+                    title={tn("mobile.community.live.confirmCamera")}
                     switchTestID="community.live.confirm"
                     accessibilityLabel={t("mobile.community.live.confirmCamera")}
                     selected={confirmed}

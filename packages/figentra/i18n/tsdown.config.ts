@@ -11,6 +11,7 @@ export default defineConfig({
     "src/core/web/index.ts",
     "src/core/web/fallback.tsx",
     "src/core/check/check.ts",
+    "src/core/check/fallback-isolation.ts",
     "src/core/definitions/index.ts",
     "src/core/definitions/locales.ts",
   ],

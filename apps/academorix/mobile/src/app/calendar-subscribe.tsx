@@ -23,7 +23,7 @@ import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
 import { Empty } from "@/src/components/ui/empty";
 import { useIsOnline } from "@/src/functions/connectivity.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 
 /**
  * "Subscribe to calendar" (formSheet). Creates a one-way ICS link for the family, one
@@ -37,6 +37,7 @@ import { useI18n } from "@/src/components/i18n/i18n";
  */
 export default function CalendarSubscribe() {
   const { t } = useI18n();
+  const tn = useTn();
   const feeds = useCalendarFeeds();
   const refresh = usePullRefresh(() => feeds.refetch());
   const create = useCreateCalendarFeed();
@@ -194,7 +195,7 @@ export default function CalendarSubscribe() {
                   {t("mobile.offline.needsConnection")}
                 </Text>
               ) : null}
-              <Text className="font-body text-xs text-muted">{t("mobile.calendar.privacy")}</Text>
+              <Text className="font-body text-xs text-muted">{tn("mobile.calendar.privacy")}</Text>
 
               {data.feeds.some((f) => f.active) ? (
                 <View className="gap-2">

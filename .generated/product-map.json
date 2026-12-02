@@ -76,10 +76,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 2510,
+   "files": 2511,
    "source": 1828,
-   "tests": 564,
-   "lines": 444391,
+   "tests": 565,
+   "lines": 444631,
    "database": null,
    "tables": []
   },
@@ -124,10 +124,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 1732,
-   "source": 1137,
-   "tests": 350,
-   "lines": 170445,
+   "files": 1736,
+   "source": 1138,
+   "tests": 353,
+   "lines": 171604,
    "database": null,
    "tables": []
   },
@@ -143,7 +143,7 @@
    "files": 408,
    "source": 275,
    "tests": 118,
-   "lines": 80774,
+   "lines": 80805,
    "database": null,
    "tables": []
   },
@@ -482,7 +482,7 @@
    "files": 44,
    "source": 32,
    "tests": 5,
-   "lines": 5461,
+   "lines": 5486,
    "database": null,
    "tables": []
   },
@@ -578,7 +578,7 @@
    "files": 43,
    "source": 29,
    "tests": 6,
-   "lines": 4466,
+   "lines": 4501,
    "database": null,
    "tables": []
   },
@@ -591,10 +591,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 96,
-   "source": 38,
-   "tests": 28,
-   "lines": 10840,
+   "files": 100,
+   "source": 39,
+   "tests": 30,
+   "lines": 11653,
    "database": null,
    "tables": []
   },
@@ -2560,22 +2560,22 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 9854,
-    "source": 4958,
-    "tests": 1858,
-    "lines": 1344510
+    "files": 9859,
+    "source": 4959,
+    "tests": 1862,
+    "lines": 1345829
    },
    "care": {
     "files": 305,
     "source": 148,
     "tests": 91,
-    "lines": 51402
+    "lines": 51416
    },
    "community": {
     "files": 154,
     "source": 82,
     "tests": 33,
-    "lines": 24082
+    "lines": 24085
    },
    "competitions": {
     "files": 108,
@@ -2587,13 +2587,13 @@
     "files": 201,
     "source": 71,
     "tests": 28,
-    "lines": 18178
+    "lines": 18179
    },
    "id": {
     "files": 483,
     "source": 244,
     "tests": 173,
-    "lines": 97657
+    "lines": 97658
    },
    "oversight": {
     "files": 1275,
@@ -2614,10 +2614,10 @@
     "lines": 2300
    },
    "platform": {
-    "files": 3909,
-    "source": 1927,
-    "tests": 1162,
-    "lines": 586358
+    "files": 3913,
+    "source": 1928,
+    "tests": 1164,
+    "lines": 587315
    },
    "shop": {
     "files": 42,
@@ -2629,19 +2629,19 @@
     "files": 101,
     "source": 65,
     "tests": 13,
-    "lines": 11365
+    "lines": 11366
    },
    "sites": {
     "files": 749,
     "source": 434,
     "tests": 101,
-    "lines": 144709
+    "lines": 144712
    },
    "studio": {
     "files": 194,
     "source": 128,
     "tests": 28,
-    "lines": 35022
+    "lines": 35023
    },
    "unplaced": {
     "files": 769,
@@ -2659,7 +2659,7 @@
     "files": 332,
     "source": 117,
     "tests": 77,
-    "lines": 45489
+    "lines": 45492
    },
    "workforce": {
     "files": 120,
@@ -2721,7 +2721,7 @@
     "files": 308,
     "source": 160,
     "tests": 79,
-    "lines": 72737
+    "lines": 72772
    },
    "os:files": {
     "files": 160,
@@ -2790,10 +2790,10 @@
     "lines": 83185
    },
    "os:unknown": {
-    "files": 15403,
-    "source": 7853,
-    "tests": 3041,
-    "lines": 2200569
+    "files": 15412,
+    "source": 7855,
+    "tests": 3047,
+    "lines": 2202832
    },
    "os:verification": {
     "files": 61,
@@ -2817,7 +2817,7 @@
     "files": 634,
     "source": 331,
     "tests": 214,
-    "lines": 129517
+    "lines": 129522
    }
   }
  },
@@ -2828,8 +2828,8 @@
     "sites": 3209
    },
    "platform": {
-    "links": 1299,
-    "sites": 1849
+    "links": 1310,
+    "sites": 1868
    },
    "unplaced": {
     "links": 116,
@@ -2890,8 +2890,8 @@
     "sites": 755
    },
    "platform": {
-    "links": 902,
-    "sites": 1312
+    "links": 904,
+    "sites": 1314
    },
    "unplaced": {
     "links": 53,
@@ -2978,8 +2978,8 @@
     "sites": 109
    },
    "platform": {
-    "links": 153,
-    "sites": 199
+    "links": 155,
+    "sites": 201
    },
    "unplaced": {
     "links": 2,
@@ -64444,9 +64444,9 @@
   },
   {
    "path": "apps/academorix/console/src/components/analytics/analytics.tsx",
-   "line": 25,
+   "line": 27,
    "lines": [
-    25
+    27
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -64857,7 +64857,8 @@
    ],
    "names": [
     "PasswordField",
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/password-field/password-field",
@@ -67704,13 +67705,13 @@
    "line": 1,
    "lines": [
     1,
-    26,
-    29,
-    32,
+    27,
+    30,
     33,
     34,
-    50,
-    53
+    35,
+    51,
+    54
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -67742,11 +67743,11 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/athletes/profile-guardians.tsx",
-   "line": 42,
+   "line": 43,
    "lines": [
-    42,
-    48,
-    49
+    43,
+    49,
+    50
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -70381,7 +70382,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -70506,7 +70508,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -70708,7 +70711,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -74723,7 +74727,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -79461,7 +79466,8 @@
     "os:unknown"
    ],
    "names": [
-    "useI18n"
+    "useI18n",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -80061,7 +80067,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -82107,9 +82114,9 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/safety/consent-report-view.tsx",
-   "line": 7,
+   "line": 8,
    "lines": [
-    7
+    8
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -82132,10 +82139,10 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/safety/consent-report-view.tsx",
-   "line": 9,
+   "line": 10,
    "lines": [
-    9,
-    10
+    10,
+    11
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -82323,10 +82330,10 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/safety/family-consent-report.tsx",
-   "line": 6,
+   "line": 7,
    "lines": [
-    6,
-    12
+    7,
+    13
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -82354,10 +82361,10 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/safety/family-consent-report.tsx",
-   "line": 14,
+   "line": 15,
    "lines": [
-    14,
-    15
+    15,
+    16
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -82655,7 +82662,8 @@
    ],
    "names": [
     "useI18n",
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -84077,12 +84085,12 @@
    "names": [
     "useI18n",
     "useT",
+    "useTn",
     "AiChannelPreviewCard",
     "AiQualityModesCard",
     "readAiSettings",
     "AiVideoOutsideUsCard",
-    "AiSkewGuard",
-    "AiSkewNote"
+    "AiSkewGuard"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n",
@@ -85323,9 +85331,9 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/settings/framework/framework-page.tsx",
-   "line": 10,
+   "line": 11,
    "lines": [
-    10
+    11
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -85961,6 +85969,7 @@
     "OrganizationMembersCard",
     "OrganizationOverviewCard",
     "VatStatusCard",
+    "T",
     "useI18n",
     "useT"
    ],
@@ -86193,6 +86202,7 @@
    ],
    "names": [
     "useI18n",
+    "useTn",
     "ErasureProgress"
    ],
    "toPaths": [
@@ -86447,14 +86457,14 @@
     "os:unknown"
    ],
    "names": [
+    "T",
     "useT",
     "AddOnRows",
     "AiChannelRows",
     "AiCreditRows",
     "InvoiceRows",
     "SubscriptionRows",
-    "UsageRows",
-    "WebsiteEditorLink"
+    "UsageRows"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n",
@@ -86541,12 +86551,12 @@
    "names": [
     "useI18n",
     "useT",
+    "useTn",
     "canApprove",
     "canRemove",
     "PHOTO_STATUS_LIFECYCLE",
     "photoToSend",
-    "photoUsable",
-    "QUEUE_EMPTY_KEY"
+    "photoUsable"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n",
@@ -86799,13 +86809,13 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
-   "line": 21,
+   "line": 22,
    "lines": [
-    21,
     22,
     23,
     24,
-    28
+    25,
+    29
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -86823,7 +86833,7 @@
     "SHORTCUTS",
     "Notice",
     "notify",
-    "formatDate"
+    "formatDateIn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/platform/command-center/shortcut-kbd",
@@ -86987,13 +86997,13 @@
   },
   {
    "path": "apps/academorix/console/src/components/dashboard/setup/requirements-centre.tsx",
-   "line": 42,
+   "line": 43,
    "lines": [
-    42,
-    46,
+    43,
     47,
     48,
-    49
+    49,
+    50
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -87010,11 +87020,11 @@
     "StatusChip",
     "StatusTone",
     "formatDate",
+    "formatDateIn",
     "useUrlView",
     "ViewSegment",
     "SettingsCard",
-    "ErrorNote",
-    "FormSkeleton"
+    "ErrorNote"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/platform/status",
@@ -89298,7 +89308,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -90987,7 +90998,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -91050,7 +91062,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -91332,7 +91345,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -91817,7 +91831,8 @@
    "line": 17,
    "lines": [
     17,
-    18
+    18,
+    19
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -91831,11 +91846,13 @@
     "os:unknown"
    ],
    "names": [
+    "formatDateIn",
     "notify",
     "Notice",
     "ExternalLink"
    ],
    "toPaths": [
+    "apps/academorix/console/src/components/dashboard/format",
     "apps/academorix/console/src/components/platform",
     "apps/academorix/console/src/components/platform/external-link"
    ]
@@ -92034,7 +92051,8 @@
    ],
    "names": [
     "AppLinks",
-    "useI18n"
+    "useI18n",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/dashboard/apps/get-apps",
@@ -92878,13 +92896,13 @@
   },
   {
    "path": "apps/academorix/console/src/components/platform/account-drawer.tsx",
-   "line": 35,
+   "line": 36,
    "lines": [
-    35,
-    39,
-    41,
-    94,
-    100
+    36,
+    40,
+    42,
+    95,
+    101
    ],
    "from": "apps/academorix/console",
    "to": "apps/academorix/console",
@@ -92900,7 +92918,8 @@
    "names": [
     "StaffAvatar",
     "useConsoleSession",
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/dashboard/staff-avatar",
@@ -94500,7 +94519,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -95092,7 +95112,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n",
@@ -96520,6 +96541,7 @@
    ],
    "names": [
     "useI18n",
+    "useTn",
     "landingUrl",
     "fireSignupConversion",
     "signupAttribution"
@@ -96555,6 +96577,7 @@
     "PasswordField",
     "useConsoleSession",
     "useI18n",
+    "useTn",
     "landingUrl",
     "turnstileMode",
     "turnstileRefusalCode"
@@ -96608,7 +96631,8 @@
     "os:unknown"
    ],
    "names": [
-    "useI18n"
+    "useI18n",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -97107,7 +97131,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -99774,7 +99799,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -100906,6 +100932,7 @@
    "names": [
     "StaffAvatar",
     "useT",
+    "useTn",
     "usePriceText"
    ],
    "toPaths": [
@@ -101555,7 +101582,8 @@
     "os:unknown"
    ],
    "names": [
-    "useT"
+    "useT",
+    "useTn"
    ],
    "toPaths": [
     "apps/academorix/console/src/components/i18n/i18n"
@@ -104595,6 +104623,7 @@
     "useOptionalConsoleSession",
     "isDesktop",
     "useI18n",
+    "useTn",
     "reportPasskeyFailure",
     "currentFirst"
    ],
@@ -113946,7 +113975,7 @@
    "linksIn": 1781,
    "sitesIn": 2141,
    "shellIn": 0,
-   "kernelOut": 1299,
+   "kernelOut": 1310,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-money.seeder.ts:84",
@@ -114498,7 +114527,7 @@
    "linksIn": 93,
    "sitesIn": 206,
    "shellIn": 0,
-   "kernelOut": 153,
+   "kernelOut": 155,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-care.seeder.ts:105",

@@ -29,7 +29,8 @@ export function Callout({
   testID,
 }: {
   tone: NoticeTone;
-  title: string;
+  /** A string, or a legal title marked in the approved English (`useTn`, ACA-3020). */
+  title: ReactNode;
   children?: ReactNode;
   icon?: LucideIcon;
   onPress?: () => void;

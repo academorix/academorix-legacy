@@ -18,7 +18,7 @@ import { QueryState, Screen } from "@/src/components/ui/screen";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { consoleUrl } from "@/src/functions/console-url.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useToast } from "@/src/functions/toast.function";
 
 /*
@@ -49,12 +49,13 @@ const tone = (s: VerificationStatus): Tone =>
 
 export default function IdentityChecksScreen() {
   const { t } = useI18n();
+  const tn = useTn();
   const q = useMyVerificationChecks();
 
   return (
     <Screen contentClassName="gap-6" onRefresh={() => q.refetch()}>
       <Text className="px-1 font-body text-base leading-6 text-muted">
-        {t("console.verification.mine.notice")}
+        {tn("console.verification.mine.notice")}
       </Text>
       <CalmNotice testID="identityChecks.handover" text={t("mobile.security.identity.handover")} />
       <View className="gap-3">

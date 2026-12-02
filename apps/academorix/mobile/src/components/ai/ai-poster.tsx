@@ -7,7 +7,9 @@
  * the AI ink on Night), the bars are Volt at rising strength, and the AI mark sits on a surface
  * tile so it keeps its contrast in both themes. Chalk type.
  *
- * Words arrive as props. It carries no action: the one accent action of a screen stays where the
+ * Words arrive as props; `titleKey` / `bodyKey` name the catalogue key a title or body came from, so
+ * a key `legal-fallback.keys` lists is drawn marked (`FallbackText`, ACA-3020) while the string stays
+ * the plain words. It carries no action: the one accent action of a screen stays where the
  * screen puts it. Start and end logic throughout, so it mirrors right to left (the bars lean the
  * other way with `leanSkew`). Given an `index` it rises in with the rest of the screen. Calm routes
  * never take it (none of the AI routes are calm).
@@ -15,6 +17,7 @@
 import { Text, View } from "react-native";
 
 import { AiMark } from "@/src/components/ui/ai-mark";
+import { FallbackText } from "@/src/components/ui/fallback-text";
 import { leanSkew } from "@/src/components/ui/lean";
 import { Rise } from "@/src/components/ui/rise";
 import { useScript } from "@/src/components/i18n/i18n";
@@ -33,8 +36,12 @@ export interface AiPosterProps {
   eyebrow?: string;
   /** The title, two lines at most. */
   title: string;
+  /** The catalogue key `title` came from: drawn marked when it shows the approved English (ACA-3020). */
+  titleKey?: string;
   /** One quiet line under the title. */
   body?: string;
+  /** The catalogue key `body` came from: drawn marked when it shows the approved English (ACA-3020). */
+  bodyKey?: string;
   /** Position in the screen's arrival order: given, the poster rises in with `Rise`. */
   index?: number;
   /** A shorter poster (a sheet that also holds a conversation). */
@@ -42,7 +49,16 @@ export interface AiPosterProps {
   testID?: string;
 }
 
-export function AiPoster({ eyebrow, title, body, index, compact = false, testID }: AiPosterProps) {
+export function AiPoster({
+  eyebrow,
+  title,
+  titleKey,
+  body,
+  bodyKey,
+  index,
+  compact = false,
+  testID,
+}: AiPosterProps) {
   const script = useScript();
   const poster = (
     <View
@@ -85,7 +101,7 @@ export function AiPoster({ eyebrow, title, body, index, compact = false, testID 
             style={arabicTextStyle(script, 38)}
             maxFontSizeMultiplier={1.6}
           >
-            {title}
+            {titleKey ? <FallbackText k={titleKey} text={title} /> : title}
           </Text>
           {body ? (
             <Text
@@ -93,7 +109,7 @@ export function AiPoster({ eyebrow, title, body, index, compact = false, testID 
               style={arabicTextStyle(script)}
               maxFontSizeMultiplier={1.6}
             >
-              {body}
+              {bodyKey ? <FallbackText k={bodyKey} text={body} /> : body}
             </Text>
           ) : null}
         </View>

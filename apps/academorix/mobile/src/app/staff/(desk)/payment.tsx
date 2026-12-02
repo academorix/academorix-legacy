@@ -65,7 +65,7 @@ import { confirmWithBiometrics } from "@/src/components/biometrics/biometrics";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { buildDeskReceipt, recordedAmount } from "@/src/functions/desk-receipt.function";
 import * as Haptics from "@/src/functions/haptics.function";
-import { useI18n } from "@/src/components/i18n/i18n";
+import { useI18n, useTn } from "@/src/components/i18n/i18n";
 import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
 import { useStaffTaskDone } from "@/src/functions/staff-task.function";
 import { useDeskPeripherals } from "@/src/functions/use-desk-peripherals";
@@ -962,6 +962,7 @@ function CardOnFilePicker({
   onConsent: (v: boolean) => void;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const list = cards.data?.cards ?? [];
   const blockedKey = (b: NonNullable<DeskSavedCard["blocked"]>) =>
     b === "expired"
@@ -1022,7 +1023,7 @@ function CardOnFilePicker({
             className="flex-row items-center gap-3 py-1"
           >
             <Text className="flex-1 font-body text-sm text-foreground">
-              {t("mobile.desk.payment.cardOnFile.consent", {
+              {tn("mobile.desk.payment.cardOnFile.consent", {
                 payer: payerName,
                 amount: formatMoney(due),
               })}

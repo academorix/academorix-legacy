@@ -77,3 +77,27 @@ Everything here is **proposed**. It needs the video-analysis DPIA and a separate
 | Derived stats and clips | the academy's performance-data retention; clips deleted on consent withdrawal |
 | Drafts about a child after AI consent is withdrawn | deleted at withdrawal |
 | Provider retention | zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies. State the period that applies in the DPA and the privacy policy; Amazon Bedrock is the default and the only route for athlete data unless the academy chooses the Claude API (ACA-2892) |
+
+## 6. Provider settings (no training, zero data retention)
+
+Added 2 December 2026 (ACA-2554, legal v2.2 item T08). The settings each AI provider account must hold,
+and the evidence to file for each. The v2.2 Responsible AI policy (§3) says external providers must be
+contractually barred from training on customer data and that "configuration and contracts must be verified
+before activation". The code never assumes a setting below: it routes by the legal text in force and the
+academy's choice (`ai-route-lineage.md`). What each route sends, logs and caches is in that file.
+
+| Provider account | Setting | Required value | State today | Evidence to file |
+| --- | --- | --- | --- | --- |
+| Anthropic, Claude API (platform key) | Training on API inputs and outputs | Off (no training) | Anthropic's commercial terms say so | The signed commercial terms or order form naming no training, with the date |
+| Anthropic, Claude API | Zero data retention | On | **Declined by Anthropic, 30 November 2026.** Standard API retention applies | Anthropic's written answer, and the retention period that applies, stated in the DPA and the privacy notice |
+| Anthropic, Claude API | Inference location (`inference_geo`) | "us" | Set by the engine on every call (`ai.anthropic.inferenceGeo`) | None beyond the code; any other value needs the DPIA revised first (`ai.anthropic.globalAssessed`) |
+| Anthropic, Claude API | Prompt caching | On only for the platform's prompt prefix and a question's own steps | On in staging and production (`ai.promptCaching`); short provider-side lifetime | Anthropic's prompt caching terms, filed with the retention answer |
+| Anthropic, web search and fetch | Server tools for web mode | Allowed domains only | `ai.webSearch` off in production; domains from `ai.webSearch.allowedDomains` | The name and place of Anthropic's search provider, for the DPA annex |
+| Amazon Bedrock (platform AWS account) | Inputs and outputs passed to the model maker or used for training | No | AWS's stated rule for Bedrock | The AWS service terms clause and the AWS DPA, with the date read |
+| Amazon Bedrock | Model invocation logging | Off | Not set by code; an account setting | A dated record of the account's Bedrock settings page in each Region used |
+| Amazon Bedrock | Region | eu-north-1 under legal 1.0.x; eu-west-1 (Ireland) once v2.2 is in force | eu-north-1 in every environment (`ai.bedrock.region`) | The owner's pick of the Ireland model (`ai-route-lineage.md` R5) |
+| The academy's own Claude API key | All of the above | The academy's own agreement with Anthropic | Billed and held in the academy's account | None from us; the console says so where the key is set |
+
+Owner steps (needs owner, ACA-2554): pick the Ireland model; file the signed no-training and zero-data-
+retention vendor settings above, with Anthropic and AWS. Until they are filed, the public texts make no
+provider no-retention promise (the website guard `ai-retention-claims.test.mjs` holds that).

@@ -203,7 +203,7 @@ describe("demoSiteSeedAllowed (a demo site is published in staging, never in pro
       env("production", "production", "aws"),
       env("prod", "production", "encore"),
       env("prod", "development", "encore"),
-      env("prod-aws", "production", "aws"),
+      env("production-aws", "production", "aws"),
     ])
       expect(demoSiteSeedAllowed(e, "production")).toBe(false);
     // Either check alone is enough: a staging-looking environment whose config says production,

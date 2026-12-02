@@ -45,7 +45,9 @@ const origins = (encoreEnv: string, api: string, type: "staging" | "production",
 
 describe("trusted origins per environment", () => {
   it("production: its own hosts and no staging host (pinned)", () => {
-    expect(origins("prod-aws", "https://api.academorix.com", "production")).toEqual(PRODUCTION);
+    expect(origins("production-aws", "https://api.academorix.com", "production")).toEqual(
+      PRODUCTION,
+    );
     expect(origins("production", "https://api.academorix.com", "production")).toEqual(PRODUCTION);
   });
 
@@ -92,7 +94,7 @@ describe("only the named hosts may sign in (F45)", () => {
     isTrustedUrlFor(url, originsOf(c), c.untrustedHosts);
 
   const aws = cfg("staging-aws", "staging");
-  const prod = cfg("prod-aws", "production");
+  const prod = cfg("production-aws", "production");
 
   it("academy hosts, their sandbox hosts and the product hosts may sign in", () => {
     for (const url of [

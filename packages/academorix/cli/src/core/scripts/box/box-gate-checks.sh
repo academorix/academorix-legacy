@@ -115,7 +115,7 @@ for step in "${STEPS[@]}"; do
       else skip video-worker "workers/vision/video-analysis unchanged"; fi ;;
     infra-platform)
       if changed infra/platform; then
-        run infra-platform bash -c 'p=@academorix/infra-platform; pnpm --filter "$p" typecheck && pnpm --filter "$p" test && pnpm --filter "$p" exec cdk synth --quiet -c alertEmail=alerts@example.invalid -c uploadBuckets.staging=encore-staging-aws-care-files-example -c uploadBuckets.production=encore-prod-aws-care-files-example'
+        run infra-platform bash -c 'p=@academorix/infra-platform; pnpm --filter "$p" typecheck && pnpm --filter "$p" test && pnpm --filter "$p" exec cdk synth --quiet -c alertEmail=alerts@example.invalid -c uploadBuckets.staging=encore-staging-aws-care-files-example -c uploadBuckets.production=encore-production-aws-care-files-example'
       else skip infra-platform "infra/platform unchanged"; fi ;;
     edge)
       if changed workers/platform/edge; then run edge pn --filter @academorix/edge test

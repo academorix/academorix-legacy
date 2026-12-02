@@ -241,7 +241,7 @@ offered there, stop and ask which region to use. Never pick one without deciding
    `SesSecretAccessKey`. Until you do step 5, set each to the word `off` (the code treats `off` and an empty
    value as "SES off"; the sync skips empty values, so use `off`). Then sync:
    `pnpm academorix secrets sync-to-encore staging env=staging-aws SesAccessKeyId SesSecretAccessKey`
-   (production: `prod env=prod-aws`; the argument shapes are in `cloudflare-stream-setup.md` section 5).
+   (production: `prod env=production-aws`; the argument shapes are in `cloudflare-stream-setup.md` section 5).
 7. **The switch (the only one).** In `services/platform/service-kit/env-config.ts` each of these has ONE line per Encore
    environment name, so the AWS environments move on their own, apart from Encore Cloud's `staging` /
    `production` (dev and previews follow `staging`). Per environment, set:
@@ -250,7 +250,7 @@ offered there, stop and ask which region to use. Never pick one without deciding
    - `EMAIL_SES_ACCOUNT_ID` → the 12-digit account id (default `""` = the webhook answers 503);
    - `EMAIL_SES_TOPIC` → the topic name `academorix-ses-events-<env>` (default `""` = any topic of the account;
      set it, so no other topic of the account can talk to the webhook).
-   The lines, one per environment: `staging-aws`, `prod-aws`, `staging` (Encore Cloud), `production`
+   The lines, one per environment: `staging-aws`, `production-aws`, `staging` (Encore Cloud), `production`
    (Encore Cloud). Local and test always stay on Resend with nothing set. `EMAIL_SES_REGION` is the region.
    Deploy.
    Do staging first. The SNS subscription confirms on its own once the deploy is live (SNS → resend the

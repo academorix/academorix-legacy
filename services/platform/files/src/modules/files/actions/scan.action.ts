@@ -106,7 +106,7 @@ export const SCAN_BUCKET_BY_ENV_NAME: Readonly<Record<string, ScanBucket>> = {
   staging: { bucket: "academorix-scan-staging", region: "eu-west-1" },
   prod: { bucket: "academorix-scan-prod", region: "eu-west-1" },
   "staging-aws": { bucket: "academorix-scan-staging-aws", region: "me-central-1" },
-  "prod-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
+  "production-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
 };
 
 /**

@@ -18,7 +18,7 @@ const ENVIRONMENTS = [
   { env: { name: "pr12", type: "ephemeral", cloud: "encore" }, flags: "staging" },
   { env: { name: "staging-aws", type: "development", cloud: "aws" }, flags: "staging" },
   { env: { name: "production", type: "production", cloud: "encore" }, flags: "production" },
-  { env: { name: "prod-aws", type: "production", cloud: "aws" }, flags: "production" },
+  { env: { name: "production-aws", type: "production", cloud: "aws" }, flags: "production" },
   // Selected by type: any production-type environment reads the production defaults.
   { env: { name: "prod-me", type: "production", cloud: "aws" }, flags: "production" },
 ] as const;
@@ -33,7 +33,7 @@ describe("flag environment per Encore environment", () => {
 describe("production is recognised by name as well as by type", () => {
   const NAMED = [
     { name: "prod", type: "development", cloud: "aws" },
-    { name: "prod-aws", type: "development", cloud: "aws" },
+    { name: "production-aws", type: "development", cloud: "aws" },
     { name: "production", type: "development", cloud: "encore" },
   ] as const;
   for (const env of NAMED)
@@ -67,10 +67,14 @@ describe("per-environment flags (ai.agent on from day 1, the community module st
       agent: true,
       community: false,
     },
-    { env: { name: "prod-aws", type: "production", cloud: "aws" }, agent: true, community: false },
+    {
+      env: { name: "production-aws", type: "production", cloud: "aws" },
+      agent: true,
+      community: false,
+    },
     // By name alone (Encore type not production): still the production catalogue.
     {
-      env: { name: "prod-aws", type: "development", cloud: "aws" },
+      env: { name: "production-aws", type: "development", cloud: "aws" },
       agent: true,
       community: false,
     },

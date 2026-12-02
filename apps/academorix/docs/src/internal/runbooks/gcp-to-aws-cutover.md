@@ -43,7 +43,7 @@ Status: **skeleton.** Each step gets its exact commands after the `staging-aws` 
 3. Sync its secrets from Infisical ([infisical.md](infisical.md)); check the names against ADR 0088,
    appendix A (classes a and c; class b is not set).
 4. Deploy the current `development` commit with `backend.yml` `env=staging-aws`.
-5. Create `prod-aws` the same way; size it (Multi-AZ per the owner's answer to Q10); sync its secrets with
+5. Create `production-aws` the same way; size it (Multi-AZ per the owner's answer to Q10); sync its secrets with
    the **same** values as production-gcp for every encryption, hashing and signing key (ADR 0088, section 3).
 
 ## Phase 2. Rehearsal on `staging-aws`
@@ -63,9 +63,9 @@ Status: **skeleton.** Each step gets its exact commands after the `staging-aws` 
 
 1. Announce the window (status page, academies); the 14-day written notice of phase 0, step 8, went out
    first.
-2. Deploy production-gcp at a commit that carries the preconditions (write freeze flag OFF), then `prod-aws`
-   at the same commit, with `PROD_ENCORE_ENV=prod-aws`, through the production approval.
-3. Smoke `prod-aws` with no traffic (phase 2, step 1, read-only), then T3 (both parts).
+2. Deploy production-gcp at a commit that carries the preconditions (write freeze flag OFF), then `production-aws`
+   at the same commit, with `PROD_ENCORE_ENV=production-aws`, through the production approval.
+3. Smoke `production-aws` with no traffic (phase 2, step 1, read-only), then T3 (both parts).
 4. Check `schema_migrations`: same version, not dirty, for every database on both sides.
 
 ## Phase 4. Production, in the window
@@ -75,8 +75,8 @@ Status: **skeleton.** Each step gets its exact commands after the `staging-aws` 
 2. Pub/Sub backlogs at zero on GCP; crons paused except the safety crons.
 3. Copy Postgres in the ADR's order, verify each database (counts, checksums, `schema_migrations`).
 4. Copy and check the buckets; rewrite stored `storage.googleapis.com` URLs (P7).
-5. Replay the write-ahead journal into `prod-aws`; go on only at 0 pending.
-6. Move the custom domain `api.academorix.com` to `prod-aws` in Encore; change the Cloudflare record only if
+5. Replay the write-ahead journal into `production-aws`; go on only at 0 pending.
+6. Move the custom domain `api.academorix.com` to `production-aws` in Encore; change the Cloudflare record only if
    Encore gives a new target.
 7. Smoke on production, T3 trace check, Better Stack heartbeats green.
 8. Decision point: go (maintenance off) or roll back (domain back to production-gcp, freeze lifted on GCP).

@@ -305,7 +305,7 @@ from the registry in `@academorix/domain` (`DATA_REGION_REGISTRY`, `data-regions
 rewrote the old placeholder `primary` to `uae` and keeps the column's CHECK equal to the registry's
 ids (`data-region.test.ts` compares them).
 
-- One live region today: `uae` (AWS me-central-1; Encore environments `staging-aws` and `prod-aws`,
+- One live region today: `uae` (AWS me-central-1; Encore environments `staging-aws` and `production-aws`,
   plus Encore Cloud's `staging` as the demo environment and `prod` as the legacy one). `ksa` is
   coming soon; `bhr` is planned and shown in no UI.
 - `services/platform/service-kit/env-config.ts` `currentRegion()` is the region this cell serves, from the Encore

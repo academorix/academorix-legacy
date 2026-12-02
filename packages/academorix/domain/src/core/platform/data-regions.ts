@@ -165,9 +165,9 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
     cloudRegion: "me-central-1",
     environments: [
       { name: "staging-aws", stage: "staging", role: "primary" },
-      { name: "prod-aws", stage: "production", role: "primary" },
+      { name: "production-aws", stage: "production", role: "primary" },
       // Encore Cloud's original environments (owner, 2026-11-12): `staging` stays as the demo
-      // environment with fake data only; `prod` is deleted after the cutover to `prod-aws`.
+      // environment with fake data only; `prod` is deleted after the cutover to `production-aws`.
       { name: "staging", stage: "staging", role: "demo" },
       { name: "prod", stage: "production", role: "legacy" },
     ],

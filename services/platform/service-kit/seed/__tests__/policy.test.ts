@@ -96,7 +96,12 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
   });
 
   it("the four production names are refused, spelled out and by every type (CTO 24 Nov)", () => {
-    expect(PRODUCTION_ENVIRONMENTS).toEqual(["prod", "prod-aws", "production", "production-gcp"]);
+    expect(PRODUCTION_ENVIRONMENTS).toEqual([
+      "prod",
+      "production-aws",
+      "production",
+      "production-gcp",
+    ]);
     const envs = PRODUCTION_ENVIRONMENTS.flatMap((name) =>
       ["production", "development", "ephemeral", "test"].map((type) =>
         env(name, type, name.endsWith("gcp") ? "gcp" : "aws"),
@@ -111,7 +116,7 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
 
   it("a prod-* or production-* name is production whatever type it declares (ACA-2016)", () => {
     const envs = [
-      env("prod-aws", "development", "aws"),
+      env("production-aws", "development", "aws"),
       env("production-gcp", "development", "gcp"),
       env("Production-GCP", "ephemeral", "gcp"),
       env("prod-eu", "test", "local"),
@@ -211,7 +216,7 @@ describe("the one local-dev guard of the four open tenancy seeds (CTO 28 Nov, AC
       env("pr-7", "ephemeral", "aws"),
       env("local", "development", "gcp"),
       env("production", "production", "aws"),
-      env("prod-aws", "production", "aws"),
+      env("production-aws", "production", "aws"),
       env("production-gcp", "production", "gcp"),
     ];
     expect(open(deployed)).toEqual(all(deployed, false));
@@ -268,7 +273,7 @@ describe("demo-world addresses are never mailed for real on any staging name (AC
       env("local", "development", "local"),
       env("pr-9", "ephemeral", "encore"),
       env("production-gcp", "production", "gcp"),
-      env("prod-aws", "production", "aws"),
+      env("production-aws", "production", "aws"),
     ];
     expect(yes.map((e) => ({ ...e, suppressed: demoAddressesSuppressed(e) }))).toEqual(
       yes.map((e) => ({ ...e, suppressed: true })),

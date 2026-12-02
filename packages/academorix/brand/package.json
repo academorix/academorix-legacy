@@ -67,7 +67,7 @@
       "default": "./dist/ai-states.mjs"
     },
     "./app-icons": {
-      "academorix-source": "./app-icons.ts",
+      "academorix-source": "./src/core/app-icons.ts",
       "types": "./dist/app-icons.d.mts",
       "default": "./dist/app-icons.mjs"
     }

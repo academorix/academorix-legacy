@@ -249,8 +249,8 @@ async function stopAndWait() {
   await sleep(8000);
   if (backendPid && fs.existsSync(`/proc/${backendPid}`) && findBackendPid() === backendPid)
     process.kill(backendPid, "SIGTERM"); // by PID: the one this script started
-  for (let i = 0; i < 30 && backendPid && fs.existsSync(`/proc/${backendPid}`); i++)
-    await sleep(1000);
+  if (backendPid)
+    for (let i = 0; i < 30 && fs.existsSync(`/proc/${backendPid}`); i++) await sleep(1000);
   encore = null;
   backendPid = null;
 }

@@ -81,7 +81,9 @@ test("a .po file counts translated entries and keeps msgctxt in the key", () => 
 
 test("the gate fails on a lost key or a lower count, and a key-map move counts at its new name", () => {
   const base = measureTree(
-    tree({ "packages/figentra/i18n/locales/en.json": JSON.stringify({ "a.x": "1", "a.y": "2" }) }),
+    tree({
+      "packages/figentra/i18n/assets/lang/en.json": JSON.stringify({ "a.x": "1", "a.y": "2" }),
+    }),
   );
   const same = measureTree(
     tree({

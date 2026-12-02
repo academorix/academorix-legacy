@@ -50,9 +50,9 @@ export function effective(budget, date) {
   // Fail closed: a temporary block that cannot say when it ends or what comes back must not keep the raised budget.
   const real = (d) => {
     if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
-    const t = new Date(`${d}T00:00:00Z`);
+    const day = new Date(`${d}T00:00:00Z`);
     // Round trip: Date.parse accepts a day that does not exist (2026-02-30 becomes 2 March).
-    return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+    return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === d;
   };
   const num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
   if (!real(t.until) || !num(t.restore?.initialGzip) || !num(t.restore?.totalGzip))

@@ -3,7 +3,7 @@
 //          becomes an `onConnectionTokenRequest` event with a request id, and the JavaScript answer (a token from our
 //          server, or a failure) completes it.
 // Boundary: holds no token beyond the one in flight and never stores, logs or reuses one; our server mints each token
-//           on the academy's own Stripe account (services/money/commerce terminal.ts). Not certified on a device.
+//           on the academy's own Stripe account (services/pay/commerce terminal.ts). Not certified on a device.
 // Runtime: ios
 // Governing contract: ACA-2792 wave h5 (connection tokens from our server; the app holds no key); ADR 0052 (copied
 //                     from Stackra native-card-terminal `ios/ConnectionTokenRelay.swift`, renamed, see NOTICE).

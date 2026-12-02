@@ -407,7 +407,7 @@ test("R10: ordinary runway content is not flagged", () => {
     "secrets:\n  ci: [CLOUDFLARE_API_TOKEN, SANITY_AUTH_TOKEN, ENCORE_CLIENT_SECRET]",
     "  - https://staging.api.academorix.com/health",
     "build: { command: pnpm --filter @academorix/console build }",
-    "  - packages/academorix/oversight-api/src/privacy/something/long-name-here/index.ts",
+    "  - packages/oversight/api/src/core/privacy/something/long-name-here/index.ts",
     "paths: [apps/academorix/console/src-tauri/**, packages/api/src/AnotherVeryLongFolderNameThatKeepsGoing2/x]",
     "target: academorix-console-staging-aws",
     "note: sha is not here, only names like AppleWalletWwdrCertificate and StripeTestConnectWebhookSecret",

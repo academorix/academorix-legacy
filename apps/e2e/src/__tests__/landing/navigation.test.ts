@@ -120,9 +120,11 @@ const BOOK_DEMO = /\/demo$/;
 
 test.describe("header actions", () => {
   // PAGE-TYPES 10 and 11: the header carries Book a demo with Sign in beside it; "Start free trial"
-  // is never lime, it is the hero's outline button. The header's Book a demo is the brand's primary
-  // (lime) button always, also while the hero's own lime action is in view (owner, 25 Nov,
-  // ACA-2380: the older one-lime-action step-down to the secondary button is retired).
+  // is never lime, it is the hero's outline button. One lime action in view (DH-0003; CTO, 1 Dec
+  // 2026, ACA-2940, which supersedes ACA-2380's "always lime"; ui.md "Floating sub-nav pill
+  // (landing)", "The header"; boards LandSubnavPillDark / LandSubnavPillLight): the header's Book a
+  // demo is the ghost button while the hero's primary action is on screen and the lime primary once
+  // it has scrolled out. Never the secondary.
   test("Sign in and Book a demo in the header; the free trial is the hero's outline button", async ({
     page,
   }) => {
@@ -134,15 +136,15 @@ test.describe("header actions", () => {
     await expect(demo).toHaveAttribute("href", BOOK_DEMO);
     await expect(header.getByRole("link", { name: /free trial/i })).toHaveCount(0);
 
-    // The hero's Book a demo is lime, and the header's is the primary button beside it (same as
-    // sticky-bars.spec), never the secondary or the outline.
+    // The hero's Book a demo is the one lime action in view, so the header's beside it is the ghost
+    // button (same as sticky-bars.test), never the primary, the secondary or the outline.
     const main = page.locator("main");
     const heroDemo = main.getByRole("link", { name: "Book a demo" }).first();
     await expect(heroDemo).toHaveClass(/button--primary/);
     await expect(heroDemo).toHaveAttribute("data-volt", "");
-    await expect(demo).toHaveClass(/button--primary/);
+    await expect(demo).toHaveClass(/button--ghost/);
     await expect(demo).toHaveClass(/lk-head-cta/);
-    await expect(demo).not.toHaveClass(/button--secondary/);
+    await expect(demo).not.toHaveClass(/button--(primary|secondary|outline)/);
 
     // The trial is the hero's secondary action: the console sign-up, never lime.
     const trial = main.getByRole("link", { name: /^Start (15-day )?free trial/ }).first();
@@ -153,20 +155,22 @@ test.describe("header actions", () => {
     await expect(page.locator("a[href*='plan=free']")).toHaveCount(0);
   });
 
-  test("the header's action stays primary at the top and after scrolling", async ({ page }) => {
-    // ACA-2380 retired the step-down: the header's Book a demo is the lime primary button at the
-    // top (beside the hero's lime action) and in the long middle of the page alike.
+  test("the header's action is ghost at the top and lime once the hero's has scrolled out", async ({
+    page,
+  }) => {
+    // ACA-2940 (DH-0003, one lime action in view): ghost beside the hero's lime action at the top,
+    // the lime primary in the long middle of the page.
     await openLanding(page, "/");
     const demo = page.locator("header").first().getByRole("link", { name: "Book a demo" });
-    await expect(demo).toHaveClass(/button--primary/);
-    await expect(demo).not.toHaveClass(/button--secondary/);
-    // The long middle of the home page; the header shows again on a scroll up (ACA-2449), with the
-    // same primary action.
+    await expect(demo).toHaveClass(/button--ghost/);
+    await expect(demo).not.toHaveClass(/button--(primary|secondary)/);
+    // The long middle of the home page; the header shows again on a scroll up (ACA-2449), and with
+    // the hero's action out of view its Book a demo is the lime primary.
     await page.locator("#every-sport").scrollIntoViewIfNeeded();
     await page.mouse.wheel(0, -120);
     await expect(demo).toBeVisible();
     await expect(demo).toHaveClass(/button--primary/);
-    await expect(demo).not.toHaveClass(/button--secondary/);
+    await expect(demo).not.toHaveClass(/button--(ghost|secondary)/);
   });
 
   test("the Arabic header and hero carry the demo and trial actions", async ({ page }) => {

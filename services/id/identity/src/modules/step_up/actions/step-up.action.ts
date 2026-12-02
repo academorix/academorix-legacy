@@ -142,7 +142,7 @@ export const STEP_UP_LOCKED =
 
 const TOTP = /^\d{6}$/;
 
-const sha = (s: string) => createHash("sha256").update(s).digest();
+const _sha = (s: string) => createHash("sha256").update(s).digest();
 // A keyed hash of the code with the member AND the session in it (a bare SHA-256 of six digits would be
 // guessed offline from a leaked cache entry). Without a configured key (local runs, tests) a per-process one.
 let localKey: Buffer | null = null;

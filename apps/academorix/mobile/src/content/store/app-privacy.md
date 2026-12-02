@@ -88,7 +88,7 @@ life.
 | **User Content → Gameplay Content** | No | — | — | — | — |
 | **User Content → Customer Support** | Yes | Yes | No | App Functionality | In-app support requests (`src/app/help/contact.tsx`): category, message, app version. |
 | **User Content → Other User Content** | Yes | Yes | No | App Functionality | Uploaded documents, e-signatures (`app/documents/`), consent choices, incident report text, "Request a place" message, emergency-alert answers ("I'm safe" / "Need help"); **Academorix AI** questions (up to 2,000 characters) and saved conversations (kept 90 days after the last message), see "Academorix AI" below. |
-| **Browsing History / Search History** | No | — | — | — | — An Academorix AI question is not a search of the app's content; it is kept as a conversation and declared under Other User Content (counsel question S2 in `docs/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md`). |
+| **Browsing History / Search History** | No | — | — | — | — An Academorix AI question is not a search of the app's content; it is kept as a conversation and declared under Other User Content (counsel question S2 in `cbc6fc6270:docs/history/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md`). |
 | **Identifiers → User ID** | Yes | Yes | No | App Functionality | Account id, used by the server for every request. |
 | **Identifiers → Device ID** | Yes | Yes | No | App Functionality | The APNs push token, registered against the account when the person turns on notifications (`apps/academorix/mobile/src/functions/push.function.ts`, `useRegisterPushDevice`). ⚠ See uncertainty 1. |
 | **Purchases → Purchase History** | Yes | Yes | No | App Functionality | Invoices, orders, refunds and memberships (modules `invoices`, `payments`, `memberships` on). |
@@ -113,7 +113,7 @@ get permission first. Facts from the build (production defaults, see the table a
   ages, teams, attendance, results, balances) from our server, not from the phone. Dictation turns
   speech into text on the device (`requiresOnDeviceRecognition`); no audio goes to a model.
 - **What is never sent.** Medical, safeguarding, injury and incident records
-  (`services/insights/assistant/assistant.ts`).
+  (`services/academorix/assistant/src/modules/ai_consent/functions/security/safety-lines.ts`).
 - **Children.** An athlete under 18 gets no AI: the server refuses (`minors-rule.ts`) and the app
   offers none. A child's records reach a model only after a guardian agrees on the family consent
   screen (`app/family-consent.tsx`), which names the places: AI in Sweden (Amazon Bedrock) and the

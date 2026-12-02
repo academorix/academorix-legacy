@@ -24,11 +24,12 @@ import {
 } from "../services/core.service";
 import { AnnouncementRow, DeliveryRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
+import type * as AuditPublish from "../functions/audit-publish.function";
 
 // The audit rows the notifications service publishes are captured (and still published).
 const audits: { action: string; target: { id: string } }[] = [];
 vi.mock("../functions/audit-publish.function", async (orig) => {
-  const m = await orig<typeof import("../functions/audit-publish.function")>();
+  const m = await orig<typeof AuditPublish>();
   return {
     ...m,
     recordAudit: vi.fn(async (...args: Parameters<typeof m.recordAudit>) => {

@@ -9,10 +9,10 @@
   "secret"
  ],
  "summary": {
-  "services": 46,
+  "services": 47,
   "servicesWithClasses": 10,
-  "entities": 448,
-  "fields": 5342,
+  "entities": 450,
+  "fields": 5380,
   "classed": 1280,
   "missing": 0,
   "unknown": 0,
@@ -939,7 +939,7 @@
   "platform/ai": {
    "file": null,
    "entities": 13,
-   "fields": 124
+   "fields": 125
   },
   "platform/audit": {
    "file": null,
@@ -1913,6 +1913,11 @@
     }
    },
    "unknownEntities": []
+  },
+  "workforce/payroll": {
+   "file": null,
+   "entities": 2,
+   "fields": 37
   },
   "workforce/workforce": {
    "file": "services/workforce/workforce/src/database/entities/field-classes.ts",

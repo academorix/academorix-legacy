@@ -78,7 +78,7 @@ export const ROWS_PER_TRANSACTION = 100;
  * dispatch does (ACA-2120). A failed outcome leaves its row `sending` for the reaper, never
  * `queued`, so the group size is a speed choice only: it sets how many claims a request takes.
  * Ten, not three: with three, 500 alerts took about 167 dispatch rounds and missed the 15 s target
- * (17.4 s, docs/plans/emergency-fanout-option-b-2026-11-17.md, run 2). Fifty since a group sends
+ * (17.4 s, cbc6fc6270:docs/plans/emergency-fanout-option-b-2026-11-17.md, run 2). Fifty since a group sends
  * up to the operator's concurrency at once (ACA-2249): a claim of ten pushes would leave most send
  * slots idle.
  */

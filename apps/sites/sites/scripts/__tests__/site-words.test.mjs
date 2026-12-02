@@ -55,6 +55,32 @@ const AREAS = [
 const PLURAL = /\.(zero|one|two|few|many|other)$/;
 const plain = SEED_ENTRIES.filter((e) => !e.key.endsWith(".free"));
 
+test("the seed's 'used in' names files the sites app still has, never a retired view", () => {
+  // `where` feeds Ops' "Used in" (wordPlacesOf): a file that is gone (the retired v2 view, ACA-1122)
+  // would show a phrase in a place no page draws any more. A name is a path under src/, under
+  // src/components/, src/components/site/ or src/assets/ (the loader keeps `.src.js`), or a folder
+  // holding its namesake (components/sections); `lib/<name>` is now src/functions/<name>.function.
+  const found = (p) => {
+    const last = p.split("/").at(-1);
+    const bases = [
+      ...(p.startsWith("lib/") ? [`src/functions/${p.slice(4)}`] : []),
+      ...["src/", "src/components/", "src/components/site/", "src/assets/"].map((d) => d + p),
+      `src/${p}/${last}`,
+    ];
+    return bases.some((b) =>
+      [".ts", ".tsx", ".mjs", ".js", ".src.js", ".function.ts", ".function.mjs"].some((ext) =>
+        existsSync(join(SITES, b + ext)),
+      ),
+    );
+  };
+  const missing = new Set();
+  for (const e of SEED_ENTRIES) {
+    assert.ok(e.where === undefined || Array.isArray(e.where), e.key);
+    for (const p of e.where ?? []) if (!found(p)) missing.add(p);
+  }
+  assert.deepEqual([...missing].sort(), []);
+});
+
 test("the seed: valid, unique keys of the catalogue's areas, each with its text in every language", () => {
   const seen = new Set();
   for (const e of SEED_ENTRIES) {

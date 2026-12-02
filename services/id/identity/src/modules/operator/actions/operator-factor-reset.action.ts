@@ -1,7 +1,6 @@
 import { toPublicId } from "@academorix/db";
 import type { Transaction } from "encore.dev/storage/sqldb";
 
-import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
 import { sendAuthEmail } from "../../identity/services/mailer.service";
 import { revokeTokensBeforeIn } from "../../identity/actions/token-revocation";

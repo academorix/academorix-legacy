@@ -249,6 +249,8 @@ export const AiVideoUsageRow = defineEntity({
     createdAt: ts(),
     settledAt: ts().nullable(),
     releasedAt: ts().nullable(),
+    /** When the row was handed to video-allowance (ACA-2797, migration 16); null = still ai's. */
+    carvedAt: ts().nullable(),
   },
 });
 

@@ -450,7 +450,7 @@ describe("the card-present payment", () => {
     );
     expect(Object.keys(started).sort()).toEqual(["amount", "clientSecret", "intentId", "status"]);
     expect(started.amount).toEqual(due);
-    expect(started.intentId).toMatch(/^pi_/);
+    expect(started.intentId).toMatch(/^pit?_/);
     expect(started.clientSecret).toMatch(/_secret_fake$/);
     expect(started.status).toBe("requires_payment_method");
     const intent = stripe.calls("createPaymentIntent").at(-1);

@@ -156,7 +156,7 @@ vi.mock("@academorix/db", () => ({
     fn(db.em(ctx.tenantID)),
   withGlobal: async (_orm: unknown, fn: (em: unknown) => unknown) => fn(db.em(null)),
   // The real one makes a Postgres array literal; the fake database reads the list itself.
-  pgArrayLiteral: (xs: unknown) => xs,
+  pgArrayLiteral: (xs: readonly string[]) => `{${xs.map((x) => JSON.stringify(x)).join(",")}}`,
 }));
 vi.mock("~encore/clients", () => ({
   config: {

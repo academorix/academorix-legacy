@@ -296,6 +296,7 @@ describe("a message on one sender never reaches the other (ACA-2733)", () => {
       // A plain typed message answers no earlier one and carries no tapped reply.
       contextMessageId: null,
       reply: null,
+      forwarded: false,
       sentAt: expect.any(String),
       receivedAt: expect.any(String),
     });

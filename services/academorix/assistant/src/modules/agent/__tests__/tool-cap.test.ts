@@ -103,7 +103,7 @@ describe("the request tool cap (ACA-2131)", () => {
         "modules",
         "ai",
         "functions",
-        "step-call.ts",
+        "step-call.function.ts",
       ),
       "utf8",
     );

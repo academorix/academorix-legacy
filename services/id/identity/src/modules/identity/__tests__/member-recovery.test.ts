@@ -124,7 +124,7 @@ async function counts(uuid: string) {
 
 async function events(subjectId: string, action: string) {
   return db.rawQueryAll<{ details: unknown }>(
-    `SELECT details FROM security_events WHERE subject_id = $1 AND action = $2 ORDER BY occurred_at`,
+    `SELECT details FROM security_events WHERE subject_id = $1 AND action = $2 ORDER BY at`,
     subjectId,
     action,
   );

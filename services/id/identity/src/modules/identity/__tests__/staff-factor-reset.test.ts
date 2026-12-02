@@ -136,7 +136,7 @@ async function factorCounts(uuid: string) {
 async function eventsFor(subjectId: string, action: string) {
   return db.rawQueryAll<{ actor_id: string | null; realm_id: string | null; details: unknown }>(
     `SELECT actor_id, realm_id, details FROM security_events
-     WHERE subject_id = $1 AND action = $2 ORDER BY occurred_at`,
+     WHERE subject_id = $1 AND action = $2 ORDER BY at`,
     subjectId,
     action,
   );

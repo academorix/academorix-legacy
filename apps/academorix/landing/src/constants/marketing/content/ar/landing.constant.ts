@@ -10,8 +10,8 @@ export const STRINGS: Record<string, string> = {
   "Open dashboard": "افتح لوحة التحكم",
   "Learn more": "اعرف المزيد",
   "Start a 15-day free trial with every Pro feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
-    "ابدأ تجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية ودون بطاقة دفع، أو شاهد Academorix مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
-  "Academies on Academorix": "أكاديميات تعمل على Academorix",
+    "ابدأ تجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية ودون بطاقة دفع، أو شاهد أكاديموريكس مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
+  "Academies on Academorix": "أكاديميات تعمل على أكاديموريكس",
 
   // Solutions menu previews (real screens)
   "Real screens from the demo academy.": "شاشات حقيقية من الأكاديمية التجريبية.",
@@ -73,7 +73,7 @@ export const STRINGS: Record<string, string> = {
   English: "English",
   Arabic: "العربية",
   "Questions about Academorix, a partnership or your data — write to us and a person replies.":
-    "أسئلة عن Academorix أو شراكة أو بياناتك — راسلنا وسيرد عليك شخص حقيقي.",
+    "أسئلة عن أكاديموريكس أو شراكة أو بياناتك — راسلنا وسيرد عليك شخص حقيقي.",
   "General enquiries": "الاستفسارات العامة",
   "Legal and data protection": "الشؤون القانونية وحماية البيانات",
   "How we build": "كيف نبني",

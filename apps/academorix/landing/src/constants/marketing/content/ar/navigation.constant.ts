@@ -30,8 +30,8 @@ export const STRINGS: Record<string, string> = {
   "One app for coaches, families, athletes": "تطبيق واحد للمدرّبين والعائلات والرياضيين",
   Console: "لوحة التحكم",
   "The web console for owners and admins": "لوحة التحكم على الويب للمالكين والإداريين",
-  "Academorix AI": "Academorix AI",
-  "Academorix Intelligence": "ذكاء Academorix",
+  "Academorix AI": "ذكاء أكاديموريكس",
+  "Academorix Intelligence": "ذكاء أكاديموريكس",
   "Explainable insights from the records you already keep. Humans decide.":
     "رؤى قابلة للتفسير من السجلات التي تحتفظ بها أصلاً. والقرار للبشر.",
   "See what's coming": "اطّلع على ما هو قادم",
@@ -96,7 +96,7 @@ export const STRINGS: Record<string, string> = {
   "Athlete assistant": "مساعد الرياضي",
   "Goals and home drills, age-appropriate": "أهداف وتمارين منزلية تناسب العمر",
   "A weekly digest per child, EN ⇄ AR": "ملخّص أسبوعي لكل طفل، EN ⇄ AR",
-  "Academorix AI overview": "نظرة عامة على Academorix AI",
+  "Academorix AI overview": "نظرة عامة على ذكاء أكاديموريكس",
   "The engine": "المحرّك",
   "Your records": "سجلاتك",
   "Explainable analysis": "تحليل قابل للتفسير",
@@ -128,7 +128,7 @@ export const STRINGS: Record<string, string> = {
   "Status page coming soon": "صفحة الحالة قريباً",
   Soon: "قريباً",
   "What's new": "ما الجديد",
-  "Academorix AI waitlist is open": "قائمة انتظار Academorix AI مفتوحة",
+  "Academorix AI waitlist is open": "قائمة انتظار ذكاء أكاديموريكس مفتوحة",
   "Four assistants, explainable by design. Join to hear first.":
     "أربعة مساعدين، قابلون للتفسير بطبيعتهم. انضم لتسمع عنهم أولاً.",
   "From the blog": "من المدوّنة",
@@ -136,7 +136,7 @@ export const STRINGS: Record<string, string> = {
   "Our first posts are being written now.": "نكتب أولى تدويناتنا الآن.",
   Company: "الشركة",
   About: "من نحن",
-  "Why we build Academorix": "لماذا نبني Academorix",
+  "Why we build Academorix": "لماذا نبني أكاديموريكس",
   Careers: "الوظائف",
   "Build for the touchline": "ابنِ من أجل خط الملعب",
   Contact: "تواصل معنا",
@@ -156,7 +156,7 @@ export const STRINGS: Record<string, string> = {
   "Delete account": "حذف الحساب",
   "Child safety": "سلامة الأطفال",
   "Live uptime and incident history": "التوافر المباشر وسجل الأعطال",
-  "The Academorix Engine waitlist is open": "قائمة انتظار محرّك Academorix مفتوحة",
+  "The Academorix Engine waitlist is open": "قائمة انتظار محرّك أكاديموريكس مفتوحة",
   "AI built for the people who coach kids. Join to hear first.":
     "ذكاء اصطناعي صُمّم لمن يدرّبون الأطفال. انضم لتسمع أولاً.",
   "Six weeks out, one calendar and a plan families can read.":
@@ -164,11 +164,11 @@ export const STRINGS: Record<string, string> = {
 
   // AI navigation entries
   "See what it does": "شاهد ما يفعله",
-  "Academorix AI is live": "Academorix AI متاح الآن",
+  "Academorix AI is live": "ذكاء أكاديموريكس متاح الآن",
   "Briefs, summaries and suggestions in the console and apps, on every plan.":
     "موجزات وملخّصات واقتراحات في لوحة التحكم والتطبيقات، على كل خطة.",
   // Academorix AI beta (row 5.11)
-  "Academorix AI is in beta": "Academorix AI في مرحلة تجريبية",
+  "Academorix AI is in beta": "ذكاء أكاديموريكس في مرحلة تجريبية",
   "Briefs, summaries and suggestions in the console and apps, with monthly AI credits on every plan.":
     "موجزات وملخّصات واقتراحات في لوحة التحكم والتطبيقات، مع رصيد شهري من نقاط الذكاء الاصطناعي على كل خطة.",
   Apps: "التطبيقات",
@@ -179,7 +179,7 @@ export const STRINGS: Record<string, string> = {
   "All company pages": "كل صفحات الشركة",
   "All pages": "كل الصفحات",
   "Every page of the Academorix site in one list: product, solutions, resources and company.":
-    "كل صفحات موقع Academorix في قائمة واحدة: المنتج والحلول والموارد والشركة.",
+    "كل صفحات موقع أكاديموريكس في قائمة واحدة: المنتج والحلول والموارد والشركة.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

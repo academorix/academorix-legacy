@@ -101,7 +101,7 @@ export const STRINGS: Record<string, string> = {
   "A request for one named record approved by a second official and answered by the academy, then the four levels of what an authority may see. Sample data. Beta":
     "طلب سجل واحد باسمه يوافق عليه مسؤول ثانٍ وترد عليه الأكاديمية، ثم المستويات الأربعة لما تستطيع الهيئة رؤيته. بيانات تجريبية. إصدار تجريبي",
   "Never, at any level": "أبداً، في أي مستوى",
-  "Set by Academorix, not by a setting": "تحدده Academorix، لا إعداد يمكن تغييره",
+  "Set by Academorix, not by a setting": "تحدده أكاديموريكس، لا إعداد يمكن تغييره",
   "A child's name, or who raised a concern": "اسم الطفل، أو من رفع البلاغ",
   "Medical data of any kind": "أي بيانات طبية",
   "Messages, pickup people and their photos": "الرسائل والأشخاص المخوّلون بالاستلام وصورهم",
@@ -126,7 +126,7 @@ export const STRINGS: Record<string, string> = {
     "السجل العام للأكاديميات الرياضية لهيئة خيالية: بحث بالاسم أو برقم الترخيص، ولكل أكاديمية فئتها وترخيصها وآخر تفتيش. بيانات تجريبية. إصدار تجريبي",
   "A free portal for everyone else": "بوابة مجانية لكل من عداهم",
   "Academies not on Academorix send counts and evidence at no cost, never names.":
-    "ترسل الأكاديميات غير المشتركة في Academorix أرقاماً وأدلة دون مقابل، ولا أسماء أبداً.",
+    "ترسل الأكاديميات غير المشتركة في أكاديموريكس أرقاماً وأدلة دون مقابل، ولا أسماء أبداً.",
   "The free academy portal: a quarterly report of athlete counts by age from the academy's own register, small numbers held back as fewer than 6, sent or uploaded as a CSV. Sample data. Beta":
     "بوابة الأكاديميات المجانية: تقرير ربع سنوي بأعداد اللاعبين حسب العمر من سجل الأكاديمية نفسها، والأرقام الصغيرة محجوبة بعبارة أقل من 6، ويُرسل أو يُرفع بصيغة CSV. بيانات تجريبية. إصدار تجريبي",
   "In the beta": "في النسخة التجريبية",
@@ -169,7 +169,7 @@ export const STRINGS: Record<string, string> = {
   "An invented case on sample data": "حالة خيالية على بيانات تجريبية",
   "The academy answers from its own console": "ترد الأكاديمية من لوحة التحكم الخاصة بها",
   "Academies on Academorix report without typing anything twice. The ones that are not use the free portal.":
-    "الأكاديميات على Academorix ترفع تقاريرها دون إدخال أي شيء مرتين. وغيرها يستخدم البوابة المجانية.",
+    "الأكاديميات على أكاديموريكس ترفع تقاريرها دون إدخال أي شيء مرتين. وغيرها يستخدم البوابة المجانية.",
   "Requirements from the invented authority in the sample Elite Sports Academy's console, with first aid that needs the academy, and in front the academy's scorecard on pack v3: 86, meets standards. Sample data":
     "متطلبات الهيئة الخيالية في لوحة تحكم Elite Sports Academy التجريبية، مع إسعافات أولية تحتاج إلى إجراء من الأكاديمية، وأمامها بطاقة تقييم الأكاديمية على الحزمة v3: 86، تستوفي المعايير. بيانات تجريبية",
   "Requirements from the invented authority in the sample academy's console, and its scorecard on pack v3: 86, meets standards. Sample data":
@@ -209,7 +209,7 @@ export const STRINGS: Record<string, string> = {
   "Priced per authority, agreed in the pilot": "التسعير لكل هيئة، ويُتفق عليه في التجربة",
   Academies: "الأكاديميات",
   "Reporting is free, on Academorix or through the portal":
-    "رفع التقارير مجاني، على Academorix أو عبر البوابة",
+    "رفع التقارير مجاني، على أكاديموريكس أو عبر البوابة",
   Billing: "الفوترة",
   "One invoice from us, in {{plan:plans.currency}}. No VAT charged":
     "فاتورة واحدة منا، بعملة {{plan:plans.currency}}. لا تُحتسب ضريبة القيمة المضافة",
@@ -220,7 +220,7 @@ export const STRINGS: Record<string, string> = {
   'No. Officials see numbers and statuses, and counts under 6 show as "Fewer than 6". One named record opens only on a request a second official approves, and the academy and the family see that it was opened.':
     "لا. يرى المسؤولون أرقاماً وحالات، وتظهر الأعداد الأقل من 6 على أنها «أقل من 6». ولا يُفتح سجل بالاسم إلا بطلب يوافق عليه مسؤول ثانٍ، وترى الأكاديمية والعائلة أنه فُتح.",
   "What about academies that don't use Academorix?":
-    "وماذا عن الأكاديميات التي لا تستخدم Academorix؟",
+    "وماذا عن الأكاديميات التي لا تستخدم أكاديموريكس؟",
   "They use the free portal. They send counts and evidence at no cost, never names, and appear in the same register as everyone else.":
     "تستخدم البوابة المجانية. ترسل أرقاماً وأدلة دون مقابل، ولا أسماء أبداً، وتظهر في السجل نفسه مع الجميع.",
   "Does the academy see what we see?": "هل ترى الأكاديمية ما نراه؟",
@@ -251,7 +251,7 @@ export const STRINGS: Record<string, string> = {
   "Three offices and a swimming federation. We want licences and inspections in one place.":
     "ثلاثة مكاتب واتحاد للسباحة. نريد التراخيص والتفتيش في مكان واحد.",
   "Academorix may contact me about this request. No newsletters unless I ask.":
-    "يجوز لـ Academorix التواصل معي بشأن هذا الطلب. لا نشرات بريدية إلا إذا طلبتها.",
+    "يجوز لأكاديموريكس التواصل معي بشأن هذا الطلب. لا نشرات بريدية إلا إذا طلبتها.",
   "Send the request": "أرسل الطلب",
   "Your request is hosted on Google Cloud in Doha, Qatar.":
     "يُستضاف طلبكم على Google Cloud في الدوحة، قطر.",

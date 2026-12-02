@@ -224,6 +224,10 @@ export const PLACE_ONLY = {
     "a word-list test sentence about a match won in Ras Al Khaimah (a place name that must pass the filter), not our company",
   "apps/academorix/docs/src/internal/product/community-word-lists/pack-ar.md":
     "generated from make.mjs: the same place-name test sentence (Ras Al Khaimah), not our company",
+  "services/pay/commerce/src/modules/uae-einvoice/functions/pint-ae.function.ts":
+    "the UAE PINT AE e-invoice schema's free-zone transaction flag (a supply in a designated zone, the tax authority's field name): a customer's supply, not our company (ACA-3144)",
+  "services/pay/commerce/src/modules/uae-einvoice/__tests__/pint-ae.test.ts":
+    "the PINT AE builder's test sets the schema's free-zone transaction flag: a customer's supply, not our company (ACA-3144)",
 };
 
 /**

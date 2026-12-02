@@ -35917,6 +35917,7 @@
   "console.video.events.error.clock": "Saisissez un temps comme 12:34.",
   "ops.requirements.doc.hide": "Masquer",
   "console.video.upload.refused.empty": "Ce fichier vidéo est vide. Choisissez-en un autre.",
+  "console.video.upload.unavailable": "Les envois ne sont pas encore disponibles, donc la vidéo ne peut pas être envoyée. Réessayez plus tard.",
   "console.video.fail.step.waiting": "en attente",
   "notifications.staff.video_analysis_ready.body": "Une analyse de match attend votre vérification.",
   "ops.requirements.academyStatus.rejected": "Refusé",
@@ -38444,5 +38445,16 @@
   "console.video.analytics.report.ball.title": "Qu'a-t-il fait du ballon ?",
   "console.video.analytics.report.ball.help": "Buts, tirs et passes d'après la vidéo",
   "console.video.analytics.report.shared": "Partagé avec la famille",
-  "console.video.analytics.report.held": "Non partagé"
+  "console.video.analytics.report.held": "Non partagé",
+  "auth.account.docTitle": "Votre compte · Academorix",
+  "auth.account.title": "Votre compte",
+  "auth.account.subtitle": "Comment vous vous connectez, et la suppression de votre compte. Les préférences d'une académie restent dans chaque académie.",
+  "auth.account.loading": "Chargement de votre compte…",
+  "auth.account.linked.title": "Connexions liées",
+  "auth.account.linked.body": "Les moyens de vous connecter à Academorix.",
+  "auth.account.linked.empty": "Aucune méthode de connexion n'a été trouvée pour ce compte.",
+  "auth.account.linked.unlinked": "Méthode de connexion dissociée",
+  "auth.account.linked.onlyOne": "Votre seule méthode de connexion",
+  "auth.account.linked.unlinkTitle": "Dissocier {method} ?",
+  "auth.account.linked.unlinkBody": "Vous ne pourrez plus vous connecter avec {method}. Vous pourrez la lier de nouveau plus tard, une fois connecté."
 }

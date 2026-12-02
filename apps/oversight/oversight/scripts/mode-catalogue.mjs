@@ -28,6 +28,13 @@ export const isDemoOnlyKey = (key) => DEMO_ONLY_PREFIXES.some((prefix) => key.st
 export const isCatalogueFile = (id) =>
   /[\\/](?:locales|lang)[\\/][^\\/]+[\\/]oversight\.json(\?|$)/.test(id);
 
+/**
+ * Whether a module id is English's catalogue file (`en/oversight.json`): the one `vite.config.ts` names in its
+ * `manualChunks`. A test holds it to the real path, since the rule once named a folder the files had left.
+ */
+export const isEnglishCatalogueFile = (id) =>
+  /[\\/](?:locales|lang)[\\/]en[\\/]oversight\.json(\?|$)/.test(id);
+
 /** The catalogue as the given build mode sees it. */
 export function catalogueForMode(catalogue, mode) {
   const out = {};

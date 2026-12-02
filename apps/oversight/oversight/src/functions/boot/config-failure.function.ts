@@ -1,4 +1,4 @@
-import { ENGLISH, loadCatalogue } from "@/functions/catalogues.function";
+import { loadCatalogue } from "@/functions/catalogues.function";
 import type { ConfigProblem } from "@/functions/config.function";
 import { failureRows } from "@/functions/config-failure.function";
 import { buildId } from "@/functions/mode.function";
@@ -16,10 +16,12 @@ const fill = (message: string, values: Record<string, string>): string =>
 
 export async function showConfigFailure(problems: readonly ConfigProblem[]): Promise<void> {
   const lang = document.documentElement.lang;
+  // Every part of the catalogue (the page is rare and small, and no screen waits behind it).
+  const english: Readonly<Record<string, string>> = (await loadCatalogue("en")) ?? {};
   const words: Readonly<Record<string, string>> =
-    (isAppLocale(lang) ? await loadCatalogue(lang) : null) ?? ENGLISH;
+    (isAppLocale(lang) ? await loadCatalogue(lang) : null) ?? english;
   const say = (key: string, values: Record<string, string> = {}): string =>
-    fill(words[key] ?? ENGLISH[key] ?? key, values);
+    fill(words[key] ?? english[key] ?? key, values);
 
   document.documentElement.dir = isAppLocale(lang) ? LOCALE_INFO[lang].dir : "ltr";
   document.title = say("oversight.configFailure.title");

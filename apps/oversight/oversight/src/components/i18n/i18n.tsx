@@ -5,7 +5,7 @@ import {
   type LocaleSet,
   type MessageValues,
 } from "@academorix/i18n";
-import en from "@academorix/i18n/locales/en/oversight.json";
+import type en from "@academorix/i18n/locales/en/oversight.json";
 import { I18nProvider, useI18n as useBaseI18n } from "@academorix/i18n/react";
 import { I18nProvider as AriaLocale } from "@heroui/react";
 import type { JurisdictionProfile, LocalizedText } from "@academorix/oversight-api";
@@ -16,14 +16,17 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
-import { COVERAGE, hasCatalogue, loadCatalogue } from "../../functions/catalogues.function";
+import { COVERAGE } from "../../functions/catalogues.function";
+import { SHELL_NAMESPACE, SOURCE_CATALOG, strings } from "../../functions/strings.function";
 import {
   APP_LOCALES,
   ariaTag,
   catalogOf,
+  catalogueOverEnglish,
   isPickerLocale,
   LOCALE_INFO,
   lowerInSentence,
@@ -38,11 +41,14 @@ import {
 /*
  * Oversight i18n: the product's own module catalogue (`oversight.*`) from the shared catalogue
  * package, the shared provider and formatters, in the fifteen languages of the landing page and the
- * console (registry: `locales.ts`). English ships in the entry chunk; every other language loads on
- * demand from its own file (`catalogues.ts`) and is laid over English, so a language may hold only
- * part of the catalogue and the rest shows English. A language is offered once its catalogue
- * covers 90% of English (English and Arabic always); `VITE_OVERSIGHT_ALL_LOCALES=1` offers all
- * fifteen and the two QA pseudo-locales for testing.
+ * console (registry: `locales.ts`). The strings load in two parts (2 Dec 2026, ACA-836;
+ * `functions/strings.function.ts`, `src/build/catalogue-strings.plugin.ts`): the core (`shell`: what the
+ * first screen paints with, English's preloaded by index.html) and the rest, which a lazy screen waits
+ * for behind its own skeleton. The app paints once the core of English (every key's fallback) and of
+ * the active language are in; the language overlay then loads the active language's rest. A language
+ * is laid over English, so it may hold only part of the catalogue and the rest shows English. A
+ * language is offered once its catalogue covers 90% of English (English and Arabic always);
+ * `VITE_OVERSIGHT_ALL_LOCALES=1` offers all fifteen and the two QA pseudo-locales for testing.
  *
  * The authority's profile decides which languages are offered, the time zone and the words of
  * its law: `useT()` fills every message with the profile's terms, so a screen writes
@@ -112,6 +118,16 @@ function saved(): PickerLocale {
 }
 
 /**
+ * Starts the core of English and of this browser's saved language: called first thing by main.tsx, so the
+ * strings are on their way (English's already preloaded by index.html) while the client is still loading.
+ */
+export function startStrings(): Promise<void> {
+  const catalog = catalogOf(saved());
+  strings.setActiveCatalog(catalog);
+  return strings.ensure([SHELL_NAMESPACE], [SOURCE_CATALOG, catalog]);
+}
+
+/**
  * What the words and names need of a jurisdiction profile: the terms, the languages, the time zone
  * and the region. A signed-in session has the whole profile; before sign-in the app has only the
  * host's presentation-safe context (languages), and the public register and portal only the public
@@ -169,26 +185,20 @@ export function OversightI18n({
   const [published, publish] = useState<ProfileFacts | null>(null);
   const profile: ProfileFacts | null = sessionProfile ?? published;
   const [chosen, setChosen] = useState<PickerLocale>(saved);
-  // A catalogue per language that has finished loading (`null`: no file, or it failed: English shows).
-  const [catalogs, setCatalogs] = useState<Record<string, Record<string, string> | null>>({
-    en,
-  });
 
   // A language the authority does not offer is not used: fall back to its first one we have.
   const offered = useMemo(() => offeredFor(profile, languages), [profile, languages]);
   const locale: PickerLocale = offered.includes(chosen) ? chosen : (offered[0] ?? "en");
   const catalog = catalogOf(locale);
 
+  // Re-render on every part that comes in (the store's catalogues are new objects then).
+  useSyncExternalStore(strings.subscribe, strings.version, strings.version);
+  // The language overlay: the core, then every part English has, in the active language; a lazy module
+  // loads its own parts for the active language from here on.
   useEffect(() => {
-    if (catalog in catalogs || !hasCatalogue(catalog)) return;
-    let live = true;
-    void loadCatalogue(catalog).then((c) => {
-      if (live) setCatalogs((prev) => ({ ...prev, [catalog]: c }));
-    });
-    return () => {
-      live = false;
-    };
-  }, [catalog, catalogs]);
+    strings.setActiveCatalog(catalog);
+    void strings.ensureLanguage(catalog);
+  }, [catalog]);
 
   const setLocale = useCallback((l: PickerLocale) => {
     setChosen(l);
@@ -199,15 +209,42 @@ export function OversightI18n({
     }
   }, []);
 
-  // The page switches language (and direction) once the words are in; until then English shows.
-  const ready = catalog === "en" || !hasCatalogue(catalog) || catalog in catalogs;
+  // Keep showing the last ready language while the next one loads (no English flash).
+  const [shown, setShown] = useState<PickerLocale | null>(null);
+  // Ready: the core of English and of the active language, and every part English has in the active
+  // language too (a language with no file is ready once its empty parts are "in").
+  const ready = [SHELL_NAMESPACE, ...strings.loaded(SOURCE_CATALOG)].every(
+    (ns) => strings.isLoaded(SOURCE_CATALOG, ns) && strings.isLoaded(catalog, ns),
+  );
+  if (ready && shown !== locale) setShown(locale); // derived state, updated during render
+  const activeLocale = ready ? locale : shown;
+  // The page switches language (and direction) once the words are in.
+  const painted = activeLocale ? catalogOf(activeLocale) : catalog;
+  // A key no loaded part holds: nothing while strings are still out (and every part of the language on
+  // screen is asked for), the key itself once everything is in (a missing key, as before).
+  const missingText = useCallback(
+    (key: string) => {
+      if (strings.complete(painted)) return key;
+      void strings.loadEverything(painted);
+      return "";
+    },
+    [painted],
+  );
+  const sourceStrings = strings.catalog(SOURCE_CATALOG);
+  const paintedStrings = strings.catalog(painted);
   const providerCatalogs = useMemo(
     () => ({
-      en,
-      ...(catalog !== "en" && catalogs[catalog] ? { [catalog]: catalogs[catalog]! } : {}),
+      [SOURCE_CATALOG]: sourceStrings,
+      ...(painted !== SOURCE_CATALOG
+        ? { [painted]: catalogueOverEnglish(sourceStrings, paintedStrings) }
+        : {}),
     }),
-    [catalog, catalogs],
+    [sourceStrings, paintedStrings, painted],
   );
+
+  // First paint before the core is in: nothing (the page has drawn nothing yet either way; index.html
+  // already set `lang` and `dir`).
+  if (!activeLocale) return null;
 
   return (
     <PublishProfileContext.Provider value={publish}>
@@ -217,17 +254,16 @@ export function OversightI18n({
             syncDocument
             gregorianOnly
             catalogs={providerCatalogs}
-            locale={ready ? locale : "en"}
+            locale={activeLocale}
             locales={OVERSIGHT_LOCALES}
             // Latin digits in every language; the profile's region only when it gives one.
             region={profile?.country ?? null}
             timeZone={profile?.timeZone ?? null}
             onLocaleChange={setLocale}
+            missingText={missingText}
           >
             {/* React Aria's own words (Dismiss, the drop zone) follow the language; digits stay Latin. */}
-            <AriaLocale locale={ariaTag(ready ? locale : "en", profile?.country)}>
-              {children}
-            </AriaLocale>
+            <AriaLocale locale={ariaTag(activeLocale, profile?.country)}>{children}</AriaLocale>
           </I18nProvider>
         </ProfileContext.Provider>
       </HostLanguagesContext.Provider>

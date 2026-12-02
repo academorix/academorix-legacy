@@ -41,7 +41,7 @@ A later generator reads an earlier one's output, so after a change to services r
 | `pnpm academorix gen legal` | `apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts` and `ar/legal-v1.generated.ts` from `apps/academorix/docs/src/internal/policies/legal/v<CURRENT>`; the check also proves every version's SHA256SUMS and that the frozen v1.0 renders byte for byte what production served (every train, `packages/academorix/cli/src/core/scripts/ci/full-checks.sh`) | `pnpm academorix gen legal --check` |
 | `pnpm academorix gen id-types` | `packages/academorix/domain/src/core/generated/id-types.ts` | `pnpm academorix gen id-types --check` |
 | `pnpm gen:contract-part` (later) | the generated contract parts of `@academorix/api` and their route tables, from the catalogue plus `tools/scripts/data/contract-parts/<domain>.json` | `pnpm gen:contract-part:check` |
-| `pnpm academorix agents sync` | `.claude/agents` and `.opencode/agent` from `.agents/agents` | `pnpm academorix agents check` |
+| `pnpm academorix agents sync` | `.claude/agents` from `.agents/agents` (roles with `status: used`) and `.agents/claude/agents`; `.claude/skills`, `.claude/settings.json` and `.claude/launch.json` from `.agents` (see `.agents/README.md`) | `pnpm academorix agents check` |
 | `pnpm academorix gen service <service>` (encore-gen) | a declared service's `api.ts`, `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts` and the generated topics, subscriptions and cron | `--all --check`; `--surface` prints what Encore reads |
 
 ## Scaffolds and codemods

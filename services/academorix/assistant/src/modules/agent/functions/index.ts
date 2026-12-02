@@ -3,6 +3,7 @@ import type { AiPermissionId } from "@academorix/domain";
 
 import { permittedTools, type AgentProfile } from "../../chat/functions/profile.function";
 import { selectTools } from "../../chat/functions/rows.function";
+import type { ToolPage } from "../../chat/functions/tool-cap.function";
 import type { AgentTool } from "../../chat/functions/types.function";
 import { athleteTools } from "./athlete.function";
 import { attendanceMarkTools } from "./attendance-mark";
@@ -15,6 +16,8 @@ import { frontdeskTools } from "./frontdesk";
 import { NO_PERSONAS, PERSONA_KEYS, type PersonaKey } from "./names.function";
 import { ownerTools } from "./owner.function";
 import { ownerDeskTools } from "./owner-desk";
+import { plannerTools } from "./planner.function";
+import { isPlannerPage } from "./planner-rule.function";
 import { readTools } from "./read.function";
 import { studioTools } from "./studio.function";
 import { videoTools } from "./video.function";
@@ -33,7 +36,9 @@ import { videoAskTools } from "./video-ask.function";
  * on (phase 5a). "Ask about this match" (`video_match_events`) only with
  * `ai.video.ask` on for a US-region academy (AI scope wave 2). The hand-written role tool set
  * (ACA-2722, names.ts ROLE_SET_TOOL_NAMES) only with `ai.tools.roleSet` on (`roleSet`, off
- * everywhere) AND the persona's own flag on, then narrowed exactly like every other tool.
+ * everywhere) AND the persona's own flag on, then narrowed exactly like every other tool. Planner
+ * advice (`planner_advise_options`, ACA-1310) only on a planner page (`page`, planner-rule.function.ts
+ * `isPlannerPage`): a caller with no page (MCP, a chat channel) is never offered it.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -72,6 +77,8 @@ export function toolsFor(
     personas?: Readonly<Record<PersonaKey, boolean>>;
     /** `ai.tools.roleSet` (ACA-2722): off = no role tool set tool at all. */
     roleSet?: boolean;
+    /** The page the question was asked on: planner advice only on a planner page (ACA-1310). */
+    page?: ToolPage | null;
   } = {},
 ): AgentTool[] {
   const personas = opts.personas ?? NO_PERSONAS;
@@ -88,6 +95,8 @@ export function toolsFor(
         ...bookingTools(a),
         // Facilities, read-only, staff (ACA-1512); facilities.view is checked first.
         ...venueTools(a),
+        // Planner advice, read-only, staff, planner pages only (ACA-1310); canView is the planner's.
+        ...(isPlannerPage(opts.page) ? plannerTools(a) : []),
         ...(studio ? studioTools(a) : []),
         ...(opts.video ? videoTools(a) : []),
         ...(opts.videoAsk ? videoAskTools(a) : []),

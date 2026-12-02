@@ -19,6 +19,7 @@ import { agentInstructions } from "../functions/instructions.function";
 import { permittedTools, profileOf } from "../functions/profile.function";
 import { videoSummariesOn } from "../../agent/functions/video.function";
 import { videoAskOn } from "../../agent/functions/video-ask.function";
+import { PLANNER_PAGE_KINDS } from "../../agent/functions/planner-rule.function";
 import { toolsFor } from "../../agent/functions";
 import { anchorCatalogue, GUIDE_TOOL, guideTool } from "../../agent/functions/guide.function";
 import { uiToolsFor } from "../../agent/functions/ui.function";
@@ -546,6 +547,7 @@ export function firstMessage(
   ctx: { facts: unknown } | null,
   onScreen: string | null,
   matchOnScreen: string | null = null,
+  planOnScreen: string | null = null,
 ): string {
   return [
     ...(ctx
@@ -555,6 +557,8 @@ export function firstMessage(
       : []),
     // "Ask about this match" (`ai.video.ask`): only the handle, never the fixture id.
     ...(matchOnScreen ? [`The match on screen is handle ${matchOnScreen}.`] : []),
+    // Planner advice (ACA-1310): only the handle, never the plan id, name or a figure.
+    ...(planOnScreen ? [`The plan on screen is handle ${planOnScreen}.`] : []),
     `Question: ${question}`,
   ].join("\n\n");
 }
@@ -570,6 +574,16 @@ async function matchOnScreenRecord(
 ): Promise<HandleRecord | null> {
   if (kind !== "fixture" || !recordId || !isId("fixture", recordId)) return null;
   return (await videoAskOn(a)) ? { kind: "fixture", id: recordId, label: "this match" } : null;
+}
+
+/**
+ * The venue plan on screen as a handle for `planner_advise_options` (ACA-1310). No figure is read here: the tool asks the
+ * planner, as the caller, whether they may read plans before anything is loaded.
+ */
+function planOnScreenRecord(kind: string | null, recordId: string | null): HandleRecord | null {
+  if (!kind || !PLANNER_PAGE_KINDS.includes(kind) || !recordId || !isId("venuePlan", recordId))
+    return null;
+  return { kind: "plan", id: recordId, label: "this plan" };
 }
 
 /** The record on screen as a handle the tools can use (only when its facts were readable). */
@@ -760,7 +774,16 @@ export function agentSession(
     // decided above; this only removes, page tools first, then the core set (agent/tool-cap.ts).
     const offeredTools = toolsForSources(
       [
-        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas, roleSet }),
+        ...toolsFor(a, profile, writes, {
+          studio,
+          video,
+          videoAsk,
+          allowed,
+          personas,
+          roleSet,
+          // ACA-1310: planner advice only on a planner page.
+          page: { kind: meta.kind, route: meta.route ?? null },
+        }),
         ...ui,
         ...guide,
       ],
@@ -1166,6 +1189,7 @@ export function agentSession(
         const ctx = await guard(() => chatContext(kind, recordId));
         const onScreen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
         const match = onScreen ? null : await matchOnScreenRecord(a, kind, recordId);
+        const planOnScreen = onScreen || match ? null : planOnScreenRecord(kind, recordId);
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
         const help = await helpFor(a, question, turnId, channel);
         const personas = await personaFlags(a, profile);
@@ -1200,8 +1224,20 @@ export function agentSession(
             ...(threadSample ? { sample: true } : {}),
           }),
           history,
-          question: firstMessage(question, ctx, onScreen ? "r1" : null, match ? "r1" : null),
-          handles: onScreen ? [["r1", onScreen]] : match ? [["r1", match]] : [],
+          question: firstMessage(
+            question,
+            ctx,
+            onScreen ? "r1" : null,
+            match ? "r1" : null,
+            planOnScreen ? "r1" : null,
+          ),
+          handles: onScreen
+            ? [["r1", onScreen]]
+            : match
+              ? [["r1", match]]
+              : planOnScreen
+                ? [["r1", planOnScreen]]
+                : [],
           screen,
           app,
           academyName,

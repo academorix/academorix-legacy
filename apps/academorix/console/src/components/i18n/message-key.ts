@@ -1,0 +1,24 @@
+/**
+ * The keys the console's `t()` takes (ADR 0084 section 10, ACA-3070).
+ *
+ * The shared catalogue's keys (`AcademorixMessageKey`), plus the words console modules moved into their own
+ * locale namespaces (`src/modules/<m>/<id>.locale.ts`, `assets/lang/<locale>/<id>.json`), still read by their
+ * old dotted keys: each namespace's English file under its declaration's `movedFrom` prefix. The console's
+ * catalogue loader adds them back under the same keys (src/build/catalog-modules.plugin.ts). When a namespace
+ * moves, its line here moves with it; the console wave replaces this with gen's typed `<namespace>::<path>` tree.
+ */
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+
+import type enAccount from "../../../assets/lang/en/account.json";
+import type enVideo from "../../../assets/lang/en/video.json";
+
+/** The dotted leaf paths of a namespace file nested by path, each under `P.`. */
+export type NamespaceKeys<T, P extends string> = {
+  [K in keyof T & string]: T[K] extends string ? `${P}.${K}` : NamespaceKeys<T[K], `${P}.${K}`>;
+}[keyof T & string];
+
+/** Every key the console's `t()` accepts: the shared catalogue's and the moved module namespaces'. */
+export type ConsoleMessageKey =
+  | AcademorixMessageKey
+  | NamespaceKeys<typeof enAccount, "auth.account">
+  | NamespaceKeys<typeof enVideo, "console.video">;

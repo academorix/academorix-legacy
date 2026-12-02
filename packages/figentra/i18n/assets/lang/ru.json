@@ -35297,7 +35297,6 @@
   "ops.starter.editOf": "Изменить: {name}",
   "console.pricing.allowance.allowedDays": "Дни посещения",
   "console.video.upload.refused.empty": "Этот видеофайл пуст. Выберите другой файл.",
-  "console.video.upload.unavailable": "Загрузка файлов пока недоступна, поэтому видео не получится отправить. Попробуйте позже.",
   "console.video.fail.cancelled": "Запуск отменён.",
   "ops.settings.group.security.session": "Сессии",
   "ops.requirements.decided.nextPage": "Следующая страница",
@@ -38570,16 +38569,5 @@
   "console.video.analytics.report.ball.title": "Что он делал с мячом?",
   "console.video.analytics.report.ball.help": "Голы, удары и пасы по видео",
   "console.video.analytics.report.shared": "Передаётся семье",
-  "console.video.analytics.report.held": "Не передаётся",
-  "auth.account.docTitle": "Ваш аккаунт · Academorix",
-  "auth.account.title": "Ваш аккаунт",
-  "auth.account.subtitle": "Как вы входите и как удалить аккаунт. Настройки академии остаются в каждой академии.",
-  "auth.account.loading": "Загружаем ваш аккаунт…",
-  "auth.account.linked.title": "Привязанные способы входа",
-  "auth.account.linked.body": "Способы, которыми вы можете войти в Academorix.",
-  "auth.account.linked.empty": "Для этого аккаунта не найдено способов входа.",
-  "auth.account.linked.unlinked": "Способ входа отвязан",
-  "auth.account.linked.onlyOne": "Ваш единственный способ входа",
-  "auth.account.linked.unlinkTitle": "Отвязать {method}?",
-  "auth.account.linked.unlinkBody": "Вы больше не сможете входить через {method}. Позже его можно привязать снова, когда вы войдёте в аккаунт."
+  "console.video.analytics.report.held": "Не передаётся"
 }

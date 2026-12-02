@@ -5,7 +5,7 @@
  * Runtime: console (React Router, browser and desktop).
  * Governing contract: apps/academorix/docs/src/internal/standards/ui.md; console-conventions.md; ACA-2881 adds /me/safeguarding-lead.
  */
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import type { ConsoleMessageKey } from "@/components/i18n/message-key";
 import { useFlag } from "@academorix/api/react";
 import { appsStoreOpen } from "@academorix/domain";
 import {
@@ -786,13 +786,13 @@ const MarketingSettings = named(
 
 const RecordRedirect = named(() => import("@/routes/record-redirect"), "RecordRedirect");
 
-const page = (title: AcademorixMessageKey, el: ReactNode, shape?: "list" | "kpi" | "form") => (
+const page = (title: ConsoleMessageKey, el: ReactNode, shape?: "list" | "kpi" | "form") => (
   <RoutePage shape={shape} title={title}>
     {el}
   </RoutePage>
 );
 /** A page outside the shell (auth, onboarding): loads behind a spinner, not a table skeleton. */
-const fullPage = (title: AcademorixMessageKey | undefined, el: ReactNode) => (
+const fullPage = (title: ConsoleMessageKey | undefined, el: ReactNode) => (
   <RoutePage fullScreen title={title}>
     {el}
   </RoutePage>

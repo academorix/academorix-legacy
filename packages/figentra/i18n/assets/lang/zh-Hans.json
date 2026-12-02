@@ -7545,16 +7545,5 @@
   "edge.page.notFound.link": "前往 Academorix",
   "edge.page.outage.title": "本网站暂时休息一下",
   "edge.page.outage.body": "我们暂时无法加载此页面。没有任何内容丢失。请一分钟后再试。",
-  "edge.page.outage.retry": "重试",
-  "auth.account.docTitle": "你的账号 · Academorix",
-  "auth.account.title": "你的账号",
-  "auth.account.subtitle": "你如何登录，以及删除账号。学院的偏好设置保留在各个学院中。",
-  "auth.account.loading": "正在加载你的账号…",
-  "auth.account.linked.title": "已关联的登录方式",
-  "auth.account.linked.body": "你可以用来登录 Academorix 的方式。",
-  "auth.account.linked.empty": "此账号没有找到任何登录方式。",
-  "auth.account.linked.unlinked": "已取消关联登录方式",
-  "auth.account.linked.onlyOne": "你唯一的登录方式",
-  "auth.account.linked.unlinkTitle": "取消关联 {method}？",
-  "auth.account.linked.unlinkBody": "你将无法再使用 {method} 登录。登录状态下，你之后可以重新关联。"
+  "edge.page.outage.retry": "重试"
 }

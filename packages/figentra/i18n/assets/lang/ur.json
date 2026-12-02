@@ -31035,7 +31035,6 @@
   "console.website.widgets.sample.page.timetable.title": "تربیت کے اوقات",
   "console.facilities.quotes.phone": "فون (اختیاری)",
   "console.video.upload.refused.empty": "یہ ویڈیو فائل خالی ہے۔ کوئی اور فائل منتخب کریں۔",
-  "console.video.upload.unavailable": "اپ لوڈ ابھی دستیاب نہیں ہے، اس لیے ویڈیو نہیں بھیجی جا سکتی۔ بعد میں دوبارہ کوشش کریں۔",
   "marketing.inApp.format.inbox_card": "ان باکس کارڈ",
   "ops.templates.check.limitsOk": "ہر متن اپنی حد کے اندر ہے۔",
   "ops.policies.editorTitle": "{kind}، ورژن {version}",
@@ -38263,16 +38262,5 @@
   "console.video.analytics.report.ball.title": "گیند کے ساتھ انہوں نے کیا کیا؟",
   "console.video.analytics.report.ball.help": "ویڈیو سے گول، شاٹس اور پاس",
   "console.video.analytics.report.shared": "خاندان کے ساتھ شیئر",
-  "console.video.analytics.report.held": "شیئر نہیں",
-  "auth.account.docTitle": "آپ کا اکاؤنٹ · Academorix",
-  "auth.account.title": "آپ کا اکاؤنٹ",
-  "auth.account.subtitle": "آپ کیسے سائن اِن کرتے ہیں، اور اکاؤنٹ حذف کرنا۔ اکیڈمی کی ترجیحات ہر اکیڈمی میں ہی رہتی ہیں۔",
-  "auth.account.loading": "آپ کا اکاؤنٹ لوڈ ہو رہا ہے…",
-  "auth.account.linked.title": "منسلک سائن اِن",
-  "auth.account.linked.body": "Academorix میں سائن اِن کرنے کے طریقے۔",
-  "auth.account.linked.empty": "اس اکاؤنٹ کے لیے سائن اِن کا کوئی طریقہ نہیں ملا۔",
-  "auth.account.linked.unlinked": "سائن اِن کے طریقے کا لنک ہٹا دیا گیا",
-  "auth.account.linked.onlyOne": "آپ کا واحد سائن اِن طریقہ",
-  "auth.account.linked.unlinkTitle": "{method} کا لنک ہٹائیں؟",
-  "auth.account.linked.unlinkBody": "آپ {method} سے سائن اِن نہیں کر سکیں گے۔ سائن اِن رہتے ہوئے آپ اسے بعد میں دوبارہ لنک کر سکتے ہیں۔"
+  "console.video.analytics.report.held": "شیئر نہیں"
 }

@@ -35386,7 +35386,6 @@
   "ops.requirements.doc.history": "Histórico",
   "console.video.events.locked": "Somente leitura: esta análise já foi compartilhada, então os eventos dela não podem mais ser alterados.",
   "console.video.upload.refused.empty": "Este arquivo de vídeo está vazio. Escolha outro.",
-  "console.video.upload.unavailable": "Os envios ainda não estão disponíveis, então não é possível enviar o vídeo. Tente novamente mais tarde.",
   "ops.requirements.ask.kind": "Documento",
   "console.setup.requirements.documents.submit": "Enviar documento",
   "console.video.events.trackUnnumbered": "Um jogador (número não lido)",
@@ -38462,16 +38461,5 @@
   "console.video.analytics.report.ball.title": "O que fez com a bola?",
   "console.video.analytics.report.ball.help": "Gols, chutes e passes segundo o vídeo",
   "console.video.analytics.report.shared": "Compartilhado com a família",
-  "console.video.analytics.report.held": "Não compartilhado",
-  "auth.account.docTitle": "Sua conta · Academorix",
-  "auth.account.title": "Sua conta",
-  "auth.account.subtitle": "Como você entra e a exclusão da conta. As preferências da academia ficam em cada academia.",
-  "auth.account.loading": "Carregando sua conta…",
-  "auth.account.linked.title": "Acessos vinculados",
-  "auth.account.linked.body": "As formas de entrar no Academorix.",
-  "auth.account.linked.empty": "Nenhum método de acesso foi encontrado para esta conta.",
-  "auth.account.linked.unlinked": "Método de acesso desvinculado",
-  "auth.account.linked.onlyOne": "Seu único método de acesso",
-  "auth.account.linked.unlinkTitle": "Desvincular {method}?",
-  "auth.account.linked.unlinkBody": "Você não poderá mais entrar com {method}. Você pode vinculá-lo de novo depois, com o acesso iniciado."
+  "console.video.analytics.report.held": "Não compartilhado"
 }

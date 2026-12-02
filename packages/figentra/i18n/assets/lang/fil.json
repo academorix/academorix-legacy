@@ -33889,7 +33889,6 @@
   "console.video.events.error.kind": "Piliin kung ano ang nangyari.",
   "error.code.marketing_single_send_cannot_be_ab_test": "Hindi puwedeng maging A/B test ang isang beses na padala.",
   "console.video.upload.refused.empty": "Walang laman ang video file na ito. Pumili ng iba.",
-  "console.video.upload.unavailable": "Hindi pa available ang mga upload, kaya hindi maipapadala ang video. Subukan muli mamaya.",
   "ops.requirements.ask.kind": "Dokumento",
   "console.video.fail.cancelFailed": "Hindi makansela ang takbo. Subukan ulit sa ilang sandali.",
   "ops.video.runs.tile.videos": "Mga video na nagamit",
@@ -35174,16 +35173,5 @@
   "console.video.analytics.report.ball.title": "Ano ang ginawa niya sa bola?",
   "console.video.analytics.report.ball.help": "Mga goal, tira at pasa mula sa video",
   "console.video.analytics.report.shared": "Ibinabahagi sa pamilya",
-  "console.video.analytics.report.held": "Hindi ibinabahagi",
-  "auth.account.docTitle": "Ang iyong account · Academorix",
-  "auth.account.title": "Ang iyong account",
-  "auth.account.subtitle": "Kung paano ka nagsa-sign in, at ang pagbura ng iyong account. Nananatili sa bawat akademya ang mga kagustuhan ng akademya.",
-  "auth.account.loading": "Nilo-load ang iyong account…",
-  "auth.account.linked.title": "Mga naka-link na sign-in",
-  "auth.account.linked.body": "Ang mga paraan para mag-sign in sa Academorix.",
-  "auth.account.linked.empty": "Walang nahanap na paraan ng pag-sign in para sa account na ito.",
-  "auth.account.linked.unlinked": "Na-unlink ang paraan ng pag-sign in",
-  "auth.account.linked.onlyOne": "Ang tanging paraan mo ng pag-sign in",
-  "auth.account.linked.unlinkTitle": "I-unlink ang {method}?",
-  "auth.account.linked.unlinkBody": "Hindi ka na makakapag-sign in gamit ang {method}. Maaari mo itong i-link muli mamaya habang naka-sign in ka."
+  "console.video.analytics.report.held": "Hindi ibinabahagi"
 }

@@ -84,7 +84,7 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = resolve(WEB, "../../..");
-const C = "../lib/marketing/content";
+const C = "../../src/constants/marketing/content";
 const P = `${C}/docs/land`;
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
   `${C}/local.constant.ts`
@@ -93,14 +93,16 @@ const { translate } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { CHANGELOG } = await import(`${C}/library/changelog/index.ts`);
-const { WORDS } = await import(`${P}/addons.ts`);
-const { ADDON_OF, ADDON_SLUGS, statusOf, titleFor } = await import(`${P}/addons-prices.ts`);
+const { WORDS } = await import(`${P}/addons.constant.ts`);
+const { ADDON_OF, ADDON_SLUGS, statusOf, titleFor } = await import(
+  `${P}/addons-prices.constant.ts`
+);
 const { ADD_ONS } = await import("../../src/functions/marketing/plan-facts.function.ts");
 const { NOT_CONFIGURED_ADD_ONS, NOT_CONFIGURED_CHANNELS } =
   await import("../../src/functions/marketing/production-config.ts");
 const { integrationBySlug } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
-const { addOnChipKey } = await import(`${P}/addons-prices.ts`);
+const { addOnChipKey } = await import(`${P}/addons-prices.constant.ts`);
 const { storeAppStatus } = await import("../../src/functions/apps-store/store-status.ts");
 const { STORE_APP_SOURCES } = await import("../../src/functions/apps-store/catalogue-source.ts");
 const { storeAppId } = await import("../../src/functions/apps-store/catalogue.ts");

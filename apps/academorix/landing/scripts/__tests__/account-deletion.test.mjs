@@ -16,8 +16,8 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (...p) => readFileSync(join(WEB, ...p), "utf8");
 const { DELETION_TOKEN, confirmAnswer, confirmViewOf, prop, requestAnswer } =
   await import("../../src/functions/account-deletion/state.ts");
-const C = "../lib/marketing/content";
-const { legalDoc } = await import(`${C}/docs/legal.ts`);
+const C = "../../src/constants/marketing/content";
+const { legalDoc } = await import(`${C}/docs/legal.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { translate } = await import(`${C}/translate.constant.ts`);
 

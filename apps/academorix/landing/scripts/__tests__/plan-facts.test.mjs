@@ -33,11 +33,11 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const M = "../../src/functions/marketing";
 const K = "../../src/constants/marketing";
-const facts = await import(`${M}/plan-facts.ts`);
-const residency = await import(`${M}/residency.ts`);
+const facts = await import(`${M}/plan-facts.function.ts`);
+const residency = await import(`${M}/residency.function.ts`);
 const domain = await import("@academorix/domain");
-const { codePriceTable } = await import(`${K}/prices/book.ts`);
-const { PRICE_CURRENCIES } = await import(`${K}/prices/currency.ts`);
+const { codePriceTable } = await import(`${K}/prices/book.constant.ts`);
+const { PRICE_CURRENCIES } = await import(`${K}/prices/currency.constant.ts`);
 const { LOCAL_DOCS } = await import(`${K}/content/local.constant.ts`);
 const { AR } = await import(`${K}/content/ar/index.ts`);
 
@@ -111,8 +111,8 @@ function callersOf(door) {
 
 test("plan-facts and residency only re-export: nothing is declared, computed or typed in them", () => {
   for (const [name, src] of [
-    ["plan-facts.ts", FACTS_SRC],
-    ["residency.ts", RESIDENCY_SRC],
+    ["plan-facts.function.ts", FACTS_SRC],
+    ["residency.function.ts", RESIDENCY_SRC],
   ]) {
     assert.ok(src.trim().length > 0, `${name} is empty`);
     // Every statement is `export { ... } from "@academorix/domain"` or `export type { ... } from ...`.
@@ -365,8 +365,8 @@ const BARE_AMOUNT = /(?<![\d.,:{])\d{1,3}(?:,\d{3})*\.\d{2,3}(?![\d%])/;
 
 test("neither door types a currency amount, a price or a decimal figure", () => {
   for (const [name, src] of [
-    ["plan-facts.ts", FACTS_SRC],
-    ["residency.ts", RESIDENCY_SRC],
+    ["plan-facts.function.ts", FACTS_SRC],
+    ["residency.function.ts", RESIDENCY_SRC],
   ])
     for (const [i, line] of src.split("\n").entries()) {
       assert.doesNotMatch(line, LITERAL, `${name}:${i + 1}`);
@@ -374,14 +374,14 @@ test("neither door types a currency amount, a price or a decimal figure", () => 
     }
 });
 
-test("no module under lib/marketing outside the price code, the content and the live shots types an amount", () => {
+test("no module under src/functions/marketing outside the price code, the content and the live shots types an amount", () => {
   const files = walk(join(WEB, "src/functions/marketing")).filter((f) => {
     const rel = relative(join(WEB, "src/functions/marketing"), f);
     return !/^(prices|content|live-shots)\//.test(rel) && !/assets\.embedded/.test(rel);
   });
   assert.ok(files.length >= 25, `only ${files.length} modules read`);
-  assert.ok(files.some((f) => f.endsWith("plan-facts.ts")));
-  assert.ok(files.some((f) => f.endsWith("residency.ts")));
+  assert.ok(files.some((f) => f.endsWith("plan-facts.function.ts")));
+  assert.ok(files.some((f) => f.endsWith("residency.function.ts")));
   const found = [];
   for (const file of files)
     for (const [i, line] of stripComments(readFileSync(file, "utf8")).split("\n").entries())
@@ -393,7 +393,7 @@ test("no module under lib/marketing outside the price code, the content and the 
 /* -------------------------------------------------------- 5. the doors export what callers import */
 
 test("every name a caller imports from plan-facts exists in it", () => {
-  const callers = callersOf("src/functions/marketing/plan-facts");
+  const callers = callersOf("src/functions/marketing/plan-facts.function");
   // K1, K2 and K9 callers of the boundaries document.
   const expected = [
     "src/components/land/sections/ai/tokens.ts",
@@ -425,7 +425,7 @@ test("every name a caller imports from plan-facts exists in it", () => {
 });
 
 test("every name a caller imports from residency exists in it", () => {
-  const callers = callersOf("src/functions/marketing/residency");
+  const callers = callersOf("src/functions/marketing/residency.function");
   const have = callers.map((c) => c.rel);
   for (const rel of [
     "src/components/land/sections/orgs/security.tsx",
@@ -444,7 +444,7 @@ test("every name a caller imports from residency exists in it", () => {
 });
 
 test("the release manifest reader (A3) exports what the download page's helper imports", async () => {
-  const release = await import(`${M}/desktop-release.ts`);
+  const release = await import(`${M}/desktop-release.function.ts`);
   const src = stripComments(read("src/components/land/sections/apps/release.ts"));
   const names = importsOf(src)
     .filter(
@@ -528,8 +528,8 @@ test("content documents and components import no plan, allowance, trial or resid
   for (const name of ["TRIAL_DAYS", "ACADEMY_PLANS", "AI_TOKEN_CREDITS_PER_MONTH", "dataRegion"])
     assert.ok(FORBIDDEN.has(name), `${name} is not in the forbidden set`);
   assert.ok(GUARDED.length >= 150, `only ${GUARDED.length} guarded files read`);
-  assert.ok(GUARDED.some((f) => f.endsWith("docs/land/pricing.ts")));
-  assert.ok(GUARDED.some((f) => f.endsWith("ar/land/ai.ts")));
+  assert.ok(GUARDED.some((f) => f.endsWith("docs/land/pricing.constant.ts")));
+  assert.ok(GUARDED.some((f) => f.endsWith("ar/land/ai.constant.ts")));
   assert.ok(GUARDED.some((f) => f.endsWith("sections/integrations/catalogue.ts")));
 
   const offenders = new Map();
@@ -544,7 +544,7 @@ test("content documents and components import no plan, allowance, trial or resid
   assert.deepEqual(
     unexpected,
     [],
-    `import these from lib/marketing/plan-facts or residency instead: ${JSON.stringify(unexpected)}`,
+    `import these from src/functions/marketing/plan-facts.function or residency.function instead: ${JSON.stringify(unexpected)}`,
   );
   for (const rel of DIRECT_ALLOWED.keys())
     assert.ok(

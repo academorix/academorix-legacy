@@ -18,7 +18,7 @@ import { join, matchesGlob } from "node:path";
 import { test } from "node:test";
 import { boardPage, formatBoard, REPO } from "../land-board-format.mjs";
 
-const BOARDS = "apps/web/scripts/land-shots-src/boards";
+const BOARDS = "apps/academorix/landing/scripts/land-shots-src/boards";
 const OXFMT = join(REPO, "node_modules", ".bin", "oxfmt");
 const CONFIG = join(REPO, ".oxfmtrc.jsonc");
 

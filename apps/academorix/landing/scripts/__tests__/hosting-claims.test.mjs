@@ -487,6 +487,7 @@ test("no page, legal text or language dictionary says the data is on Neon", () =
     WEB,
     "..",
     "..",
+    "..",
     "apps",
     "academorix",
     "docs",

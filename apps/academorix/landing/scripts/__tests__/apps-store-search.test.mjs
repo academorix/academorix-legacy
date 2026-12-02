@@ -1104,7 +1104,7 @@ describe("the search is wired to the store home", () => {
     for (const [match] of client.matchAll(/track="[^"]*"/g))
       assert.match(match, /^track="cta\.store\.search\.request"$/);
     for (const lib of ["search.ts", "search-normalise.ts"]) {
-      const src = read(`lib/apps-store/${lib}`);
+      const src = read(`src/functions/apps-store/${lib}`);
       for (const m of src.matchAll(/^import (type )?[^;]*from "([^"]+)";/gms)) {
         const [, isType, from] = m;
         if (isType) continue;

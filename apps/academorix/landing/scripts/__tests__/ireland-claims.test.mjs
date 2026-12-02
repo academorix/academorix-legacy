@@ -51,7 +51,7 @@ import { fileURLToPath } from "node:url";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ROOT = resolve(WEB, "../..");
+const ROOT = resolve(WEB, "../../..");
 const C = "../../src/constants/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
   `${C}/local.constant.ts`
@@ -342,7 +342,7 @@ const pageText = (html) =>
 
 test("the pitch names Ireland nowhere outside Textract, in any locale", () => {
   const found = [];
-  const content = join(PITCH, "deck/content");
+  const content = join(PITCH, "src/content/deck/content");
   const decks = readdirSync(content).filter((n) => n.endsWith(".json"));
   assert.ok(decks.length >= 3, "the deck content, every locale");
   for (const f of decks)
@@ -421,7 +421,7 @@ const stringsOf = (value) =>
 
 test("the pitch states no planned move of data to the UAE, in any locale", () => {
   const found = [];
-  const content = join(PITCH, "deck/content");
+  const content = join(PITCH, "src/content/deck/content");
   for (const f of readdirSync(content).filter((n) => n.endsWith(".json")))
     for (const s of stringsOf(JSON.parse(readFileSync(join(content, f), "utf8")))) {
       const c = uaePlanClaim(s);

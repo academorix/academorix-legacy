@@ -312,7 +312,7 @@ describe("no ratings, no popularity, no install counts", () => {
       join(WEB, "src", "functions", "apps-store", "hosts.mjs"),
       join(WEB, "src", "constants", "marketing", "content", "schema", "land", "apps-store.ts"),
       ...readdirSync(join(WEB, "src", "components", "land", "sections", "apps-store")).map((f) =>
-        join(WEB, "components", "land", "sections", "apps-store", f),
+        join(WEB, "src", "components", "land", "sections", "apps-store", f),
       ),
     ];
     for (const f of files) {

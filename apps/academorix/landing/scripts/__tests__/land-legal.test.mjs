@@ -46,7 +46,7 @@ import { hostingPattern, renderAsset, strippedAssets } from "../land-legal.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const I18N = join(WEB, "..", "..", "..", "packages", "figentra", "i18n");
-const C = "../lib/marketing/content";
+const C = "../../src/constants/marketing/content";
 
 const { ACADEMORIX_LOCALE_DEFINITIONS, ACADEMORIX_LOCALES } =
   await import("../../../../../packages/figentra/i18n/src/core/definitions/locales.ts");
@@ -56,7 +56,7 @@ const { looksLegal, parseLegalReview } =
   await import("../../../../../packages/figentra/i18n/src/core/check/legal-detector.ts");
 const L = await import(`${C}/legal-strings.ts`);
 const T = await import(`${C}/legal-text.ts`);
-const { toDictionary } = await import(`${C}/dictionaries.ts`);
+const { toDictionary } = await import(`${C}/dictionaries.constant.ts`);
 const { NO_TRANSLATION, dictionaryFor, isLegalDraft } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);

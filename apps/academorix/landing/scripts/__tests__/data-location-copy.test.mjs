@@ -68,7 +68,7 @@ import { fileURLToPath } from "node:url";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ROOT = resolve(WEB, "../..");
+const ROOT = resolve(WEB, "../../..");
 const C = "../../src/constants/marketing/content";
 const { DATA_LOCATION } = await import("@academorix/domain/company-facts");
 const { DATA_REGION_REGISTRY, dataRegionHosting } =
@@ -371,7 +371,8 @@ const DICTS = { ar: AR, ru: RU };
 /** A dictionary's `legal` part (its `STRINGS`), by file. */
 const legalPart = (locale) =>
   PARTS[locale].find(
-    ([f]) => f === `apps/academorix/landing/src/constants/marketing/content/${locale}/legal.ts`,
+    ([f]) =>
+      f === `apps/academorix/landing/src/constants/marketing/content/${locale}/legal.constant.ts`,
   )[1].strings;
 /** A dictionary's parts other than the legal one. */
 const marketingParts = (locale) => PARTS[locale].filter(([f]) => !isLegalFile(f));
@@ -512,7 +513,7 @@ function sourceFiles(dir, source = SOURCE) {
  */
 const STORE_TEXT = [
   "apps/academorix/mobile/src/content/store",
-  "apps/academorix/mobile/src/content/store.config.json",
+  "apps/academorix/mobile/store.config.json",
 ];
 const SERVED_SOURCES = [
   "apps/academorix/landing/src/app",
@@ -537,7 +538,7 @@ const SERVED_SOURCES = [
   "packages/platform/web-ui",
   "packages/venue/venue",
   "packages/figentra/i18n/assets/lang",
-  "services/academorix/assistant/generated",
+  "services/academorix/assistant/src/modules/assistant/generated",
   "services/platform/service-kit/seed",
 ];
 
@@ -571,7 +572,7 @@ test("the scan reads the modules a fixed list once missed", () => {
     "apps/academorix/pitch/src/content/deck/content/academorix-sales.ar.json",
     "apps/academorix/pitch/src/content/deck/content/academorix-sales.ru.json",
     "apps/academorix/cms/scripts/seed.ts",
-    "apps/academorix/mobile/src/content/store.config.json",
+    "apps/academorix/mobile/store.config.json",
     "apps/academorix/mobile/src/content/store/app-privacy.md",
   ])
     assert.ok(scanned.has(f), `${f} is scanned`);
@@ -1078,7 +1079,9 @@ test("a v1.0 legal entry planted in a dictionary part other than the legal one f
   const en = Object.keys(AR_LEGAL_V1).find((k) => termIn(k) || termIn(AR_LEGAL_V1[k]));
   assert.ok(en, "a v1.0 dictionary entry the guard would match");
   for (const locale of ["ar", "ru"]) {
-    const [file, part] = marketingParts(locale).find(([f]) => f.endsWith(`/${locale}/site.ts`));
+    const [file, part] = marketingParts(locale).find(([f]) =>
+      f.endsWith(`/${locale}/site.constant.ts`),
+    );
     assert.deepEqual(termsInDictionary(part, file), [], `${file} is clean before planting`);
     const planted = { strings: { ...part.strings, [en]: AR_LEGAL_V1[en] } };
     assert.equal(termsInDictionary(planted, file).length, 1, `${file}: the planted entry`);
@@ -1265,8 +1268,8 @@ test("the pitch deck, help articles, help corpora and store listing pair the UAE
     ...sourceFiles(join(ROOT, "apps/academorix/docs/src/content"), /\.mdx$/).map((f) =>
       relative(ROOT, f),
     ),
-    ...sourceFiles(join(ROOT, "services/academorix/assistant/generated")).map((f) =>
-      relative(ROOT, f),
+    ...sourceFiles(join(ROOT, "services/academorix/assistant/src/modules/assistant/generated")).map(
+      (f) => relative(ROOT, f),
     ),
     ...STORE_TEXT.flatMap((p) => sourceFiles(join(ROOT, p), /\.(json|md)$/)).map((f) =>
       relative(ROOT, f),

@@ -10,11 +10,11 @@
  */
 import "../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
-const C = "../lib/marketing/content";
+const C = "../src/constants/marketing/content";
 const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
 const { LOCAL_LIBRARY } = await import(`${C}/library/index.ts`);
 const { COLLECTIONS, collectionOfHub, hubMode, itemsOf, libraryPath } = await import(
-  `${C}/collections.ts`
+  `${C}/collections.constant.ts`
 );
 const { docIndexing } = await import("../src/functions/marketing/indexing.function.ts");
 const { isListablePath } = await import("../src/functions/marketing/sitemap-rules.ts");

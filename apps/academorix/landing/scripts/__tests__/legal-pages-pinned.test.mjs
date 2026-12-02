@@ -71,9 +71,9 @@ globalThis.fetch = async () => {
 const C = "../../src/constants/marketing/content";
 const { getAll, getPage } = await import(`${C}/index.ts`);
 const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
-const { isPinned, LEGAL_INDEX_SLUG } = await import(`${C}/legal-pin.ts`);
+const { isPinned, LEGAL_INDEX_SLUG } = await import(`${C}/legal-pin.constant.ts`);
 const { dictionaryFor, translate } = await import(`${C}/translate.constant.ts`);
-const { toDictionary } = await import(`${C}/dictionaries.ts`);
+const { toDictionary } = await import(`${C}/dictionaries.constant.ts`);
 const { LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
 const { render, OUT_EN, OUT_AR, SLUGS, CURRENT } =
   await import("../../../../../packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs");

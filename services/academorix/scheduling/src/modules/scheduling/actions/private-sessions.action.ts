@@ -29,6 +29,8 @@ import { recordChanged } from "../../../../../../platform/live/src/infra/topics"
 import {
   blockedAudit,
   blockedStaff,
+  noAdultAudit,
+  requireAdultInCharge,
   requireStaffCleared,
   type ClearanceCall,
 } from "#lib/staff-clearance";
@@ -750,6 +752,14 @@ export const createPrivateBooking = api(
             await requireStaffCleared([req.staffId], clearance, (b) =>
               recordAudit(a, a.tenantID, blockedAudit(coach.branchPath, "private_session", b)),
             );
+            // ACA-1372: a private session is run by its one coach, who must be an adult in charge.
+            await requireAdultInCharge([req.staffId], clearance, (refused) =>
+              recordAudit(
+                a,
+                a.tenantID,
+                noAdultAudit(coach.branchPath, "private_session", refused),
+              ),
+            );
             if (!coach.branchScopeId)
               throw coded.failedPrecondition(
                 "scheduling_coach_s_team_is_not",
@@ -1146,6 +1156,14 @@ export const proposePrivateSession = api(
             await requireStaffCleared([b.staffId], clearance, (x) =>
               recordAudit(a, a.tenantID, blockedAudit(coach.branchPath, "private_session", x)),
             );
+            // ACA-1372: a private session is run by its one coach, who must be an adult in charge.
+            await requireAdultInCharge([b.staffId], clearance, (refused) =>
+              recordAudit(
+                a,
+                a.tenantID,
+                noAdultAudit(coach.branchPath, "private_session", refused),
+              ),
+            );
             const minutes = (b.endsAt.getTime() - b.startsAt.getTime()) / MINUTE;
             const profile = await checkSlot(em, a, coach, b.athleteIds, startsAt, minutes);
             const price = priceOf(profile, minutes, b.athleteIds);
@@ -1260,6 +1278,14 @@ export const acceptPrivateSession = api(
             }
             await requireStaffCleared([b.staffId], clearance, (x) =>
               recordAudit(a, a.tenantID, blockedAudit(coach.branchPath, "private_session", x)),
+            );
+            // ACA-1372: a private session is run by its one coach, who must be an adult in charge.
+            await requireAdultInCharge([b.staffId], clearance, (refused) =>
+              recordAudit(
+                a,
+                a.tenantID,
+                noAdultAudit(coach.branchPath, "private_session", refused),
+              ),
             );
             const minutes = (b.endsAt.getTime() - b.startsAt.getTime()) / MINUTE;
             await checkSlot(em, a, coach, b.athleteIds, b.startsAt, minutes);

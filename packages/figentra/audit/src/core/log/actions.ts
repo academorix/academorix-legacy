@@ -1572,6 +1572,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   // the vetting gate refused a team / session / private-session assignment (kind + status only)
   "staff.assignment_blocked": a("Staff assignment blocked", "safety", "staff", "transition"),
+  // staff under 18 and volunteers (ACA-1372): the two yes / no answers only, never a date
+  "staff.standing_set": a("Staff standing recorded", "safety", "staff", "update"),
   // wallet passes (services/pay/wallet): ids and kind only, never the QR token
   "wallet_pass.issued": a("Wallet pass issued", "access", "wallet_pass", "create"),
   "wallet_pass.revoked": a("Wallet pass revoked", "access", "wallet_pass", "transition"),

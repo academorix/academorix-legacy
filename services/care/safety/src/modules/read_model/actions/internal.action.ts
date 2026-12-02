@@ -1,6 +1,7 @@
 import {
   CREDENTIAL_LABELS,
   assignmentBlockedMessage,
+  canBeInCharge,
   checkRatio,
   checkStaffAssignment,
   consentGrantCurrent,
@@ -9,6 +10,7 @@ import {
   latestCredentials,
   leaderboardNameGranted,
   photoBlockedMessage,
+  requiredCredentialsFor,
   skillsChallengesGranted,
   videoAnalysisGranted,
   filmingGranted,
@@ -105,6 +107,7 @@ import { unversionedPhotoPolicy } from "../../safety_admin/services/consent-poli
 import { notifications, tenancy } from "~encore/clients";
 import { authAs } from "#lib/synthetic-auth";
 import { callerName } from "../../safety/functions/caller-name";
+import { standingsOf } from "../../safety/services/staff-standing.service";
 
 /*
  * Internal endpoints (expose: false) and event handlers.
@@ -1144,15 +1147,22 @@ export const ratioCheck = api(
 
 /**
  * Which staff may be assigned today: required credentials valid + verified, and, when the academy
- * set `staff.officialPhoto.missing` to `block`, an approved official photo (tenancy).
+ * set `staff.officialPhoto.missing` to `block`, an approved official photo (tenancy). The same
+ * credentials for everyone: staff under 18 and volunteers pass this gate exactly as staff
+ * (ACA-1372, `requiredCredentialsFor` has no exemption). `canLead`: may be the adult in charge of
+ * a session (18 or over and not a volunteer, `staff_standing`); scheduling refuses a session whose
+ * staff would all answer no.
  */
 export const staffClearance = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/staff-clearance" },
   async (req: {
     staffIds: string[];
-  }): Promise<{ staff: { staffId: string; ok: boolean; blockedReason: string | null }[] }> =>
+  }): Promise<{
+    staff: { staffId: string; ok: boolean; blockedReason: string | null; canLead: boolean }[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
+      const day = today();
       const out = await withTenant(await getOrm(), a, async (em) => {
         const creds = await credentialsOf(em, req.staffIds);
         const names = new Map(
@@ -1161,10 +1171,18 @@ export const staffClearance = api(
             s.name,
           ]),
         );
+        const standing = await standingsOf(em, req.staffIds);
         return req.staffIds.map((id) => {
-          const check = checkStaffAssignment(creds, id, today());
+          const s = standing.get(id);
+          const check = checkStaffAssignment(creds, id, day, requiredCredentialsFor(s));
           const name = names.get(id) ?? "This coach";
-          return { id, name, ok: check.ok, reason: assignmentBlockedMessage(name, check) };
+          return {
+            id,
+            name,
+            ok: check.ok,
+            reason: assignmentBlockedMessage(name, check),
+            canLead: canBeInCharge(s, day),
+          };
         });
       });
       // Staff official photos (2026-11-14): in `block` mode a staff member without an approved
@@ -1181,6 +1199,7 @@ export const staffClearance = api(
             staffId: s.id,
             ok: s.ok && !missing.has(s.id),
             blockedReason: blocked.length ? blocked.join("; ") : null,
+            canLead: s.canLead,
           };
         }),
       };

@@ -1,0 +1,8 @@
+{
+  "safety_pickup_code_no_longer_valid": "该码已失效。",
+  "safety_pickup_check_unavailable": "目前无法核验接送。请让孩子留在身边，并致电接送负责人。",
+  "safety_pickup_code_not_allowed": "无法为此人生成接送码。请咨询学院。",
+  "safety_pickup_code_unavailable": "目前无法生成接送码。请一分钟后再试。",
+  "safety_consent_age_unreadable": "目前无法确认这项同意由谁决定。请稍后再试。",
+  "wearables_consent_age_unreadable": "目前无法确认这项同意由谁决定。请稍后再试。"
+}

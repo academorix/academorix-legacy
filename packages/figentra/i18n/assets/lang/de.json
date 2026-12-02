@@ -1529,7 +1529,6 @@
   "boot.settingUp": "Ihre Akademie wird eingerichtet …",
   "common.academy": "Akademie",
   "common.applyingLanguage": "Sprache wird angewendet…",
-  "common.translationPendingReview": "Übersetzung wird noch geprüft. Bis zur Freigabe auf Englisch angezeigt.",
   "common.cancel": "Abbrechen",
   "common.comingSoon": "Bald verfügbar",
   "common.digits": "Ziffern",
@@ -35169,11 +35168,5 @@
   "console.video.analytics.report.ball.help": "Tore, Schüsse und Pässe laut Video",
   "console.video.analytics.report.shared": "Mit der Familie geteilt",
   "console.video.analytics.report.held": "Nicht geteilt",
-  "error.code.safety_pickup_code_no_longer_valid": "Der Code ist nicht mehr gültig.",
-  "error.code.safety_pickup_check_unavailable": "Die Abholung kann gerade nicht geprüft werden. Behalten Sie das Kind bei sich und rufen Sie die für Abholungen zuständige Person an.",
-  "error.code.safety_pickup_code_not_allowed": "Für diese Person kann kein Abholcode ausgestellt werden. Wenden Sie sich an die Akademie.",
-  "error.code.safety_pickup_code_unavailable": "Abholcodes können gerade nicht ausgestellt werden. Versuchen Sie es in einer Minute erneut.",
-  "mobile.labels.authState.suspended": "Bestätigung nötig",
-  "error.code.safety_consent_age_unreadable": "Gerade konnten wir nicht prüfen, wer über diese Einwilligung entscheidet. Versuchen Sie es gleich noch einmal.",
-  "error.code.wearables_consent_age_unreadable": "Gerade konnten wir nicht prüfen, wer über diese Einwilligung entscheidet. Versuchen Sie es gleich noch einmal."
+  "mobile.labels.authState.suspended": "Bestätigung nötig"
 }

@@ -2233,7 +2233,6 @@
   "auth.uaePass.unlinked": "UAE PASS का लिंक हट गया",
   "common.academy": "अकादमी",
   "common.applyingLanguage": "भाषा लागू हो रही है…",
-  "common.translationPendingReview": "अनुवाद की समीक्षा बाकी है। स्वीकृत होने तक यह अंग्रेज़ी में दिखाया जाता है।",
   "common.cancel": "रद्द करें",
   "common.comingSoon": "जल्द आ रहा है",
   "common.digits": "अंक",
@@ -38199,11 +38198,5 @@
   "console.video.analytics.report.ball.help": "वीडियो से गोल, शॉट और पास",
   "console.video.analytics.report.shared": "परिवार के साथ साझा",
   "console.video.analytics.report.held": "साझा नहीं",
-  "error.code.safety_pickup_code_no_longer_valid": "यह कोड अब मान्य नहीं है।",
-  "error.code.safety_pickup_check_unavailable": "अभी पिकअप की जाँच नहीं हो सकती। बच्चे को अपने पास रखें और पिकअप प्रभारी को कॉल करें।",
-  "error.code.safety_pickup_code_not_allowed": "इस व्यक्ति के लिए पिकअप कोड जारी नहीं किया जा सकता। अकादमी से संपर्क करें।",
-  "error.code.safety_pickup_code_unavailable": "अभी पिकअप कोड जारी नहीं किए जा सकते। एक मिनट बाद फिर से कोशिश करें।",
-  "mobile.labels.authState.suspended": "पुष्टि ज़रूरी है",
-  "error.code.safety_consent_age_unreadable": "अभी यह जाँच नहीं हो सकी कि इस सहमति का निर्णय कौन करता है। थोड़ी देर में फिर कोशिश करें।",
-  "error.code.wearables_consent_age_unreadable": "अभी यह जाँच नहीं हो सकी कि इस सहमति का निर्णय कौन करता है। थोड़ी देर में फिर कोशिश करें।"
+  "mobile.labels.authState.suspended": "पुष्टि ज़रूरी है"
 }

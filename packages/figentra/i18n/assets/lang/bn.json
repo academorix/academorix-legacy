@@ -616,7 +616,6 @@
   "boot.settingUp": "আপনার একাডেমি প্রস্তুত করা হচ্ছে…",
   "common.academy": "একাডেমি",
   "common.applyingLanguage": "ভাষা প্রয়োগ করা হচ্ছে…",
-  "common.translationPendingReview": "অনুবাদ পর্যালোচনার অপেক্ষায়। অনুমোদিত না হওয়া পর্যন্ত এটি ইংরেজিতে দেখানো হয়।",
   "common.cancel": "বাতিল করুন",
   "common.comingSoon": "শীঘ্রই আসছে",
   "common.digits": "সংখ্যা",
@@ -25536,11 +25535,5 @@
   "edge.page.outage.title": "এই সাইট কিছুক্ষণের জন্য বিরতিতে আছে",
   "edge.page.outage.body": "আমরা এখন এই পাতাটি লোড করতে পারছি না। কিছুই হারায়নি। অনুগ্রহ করে এক মিনিট পরে আবার চেষ্টা করুন।",
   "edge.page.outage.retry": "আবার চেষ্টা করুন",
-  "error.code.safety_pickup_code_no_longer_valid": "কোডটি আর বৈধ নয়।",
-  "error.code.safety_pickup_check_unavailable": "এখন পিকআপ যাচাই করা যাচ্ছে না। শিশুটিকে নিজের কাছে রাখুন এবং পিকআপ প্রধানকে ফোন করুন।",
-  "error.code.safety_pickup_code_not_allowed": "এই ব্যক্তির জন্য পিকআপ কোড দেওয়া যাবে না। একাডেমিকে জিজ্ঞাসা করুন।",
-  "error.code.safety_pickup_code_unavailable": "এখন পিকআপ কোড দেওয়া যাচ্ছে না। এক মিনিট পরে আবার চেষ্টা করুন।",
-  "mobile.labels.authState.suspended": "নিশ্চিত করা দরকার",
-  "error.code.safety_consent_age_unreadable": "এই সম্মতির সিদ্ধান্ত কে নেবেন, তা এখন যাচাই করা যায়নি। একটু পরে আবার চেষ্টা করুন।",
-  "error.code.wearables_consent_age_unreadable": "এই সম্মতির সিদ্ধান্ত কে নেবেন, তা এখন যাচাই করা যায়নি। একটু পরে আবার চেষ্টা করুন।"
+  "mobile.labels.authState.suspended": "নিশ্চিত করা দরকার"
 }

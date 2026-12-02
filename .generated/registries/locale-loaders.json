@@ -25,6 +25,26 @@
           }
         },
         {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
           "id": "academorix.people",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/people.json",
@@ -60,6 +80,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/video.json",
             "ur": "apps/academorix/console/assets/lang/ur/video.json"
           }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
         }
       ],
       "flat": [
@@ -81,7 +121,48 @@
       ]
     },
     "mobile": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -101,7 +182,48 @@
       ]
     },
     "ops": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -121,7 +243,48 @@
       ]
     },
     "oversight": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -163,6 +326,26 @@
           }
         },
         {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
           "id": "academorix.people",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/people.json",
@@ -198,6 +381,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/video.json",
             "ur": "apps/academorix/console/assets/lang/ur/video.json"
           }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
         }
       ],
       "flat": [
@@ -219,7 +422,48 @@
       ]
     },
     "sites": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -239,7 +483,48 @@
       ]
     },
     "web": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -259,7 +544,48 @@
       ]
     },
     "docs": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -279,7 +605,48 @@
       ]
     },
     "emails": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -299,7 +666,48 @@
       ]
     },
     "pdf": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -319,7 +727,48 @@
       ]
     },
     "push": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -339,7 +788,48 @@
       ]
     },
     "assistant": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -359,7 +849,48 @@
       ]
     },
     "server": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",
@@ -379,7 +910,48 @@
       ]
     },
     "edge": {
-      "namespaces": [],
+      "namespaces": [
+        {
+          "id": "academorix.errors",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
+            "bn": "packages/academorix/domain/assets/lang/bn/errors.json",
+            "de": "packages/academorix/domain/assets/lang/de/errors.json",
+            "en": "packages/academorix/domain/assets/lang/en/errors.json",
+            "es": "packages/academorix/domain/assets/lang/es/errors.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/errors.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/errors.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/errors.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/errors.json",
+            "ml": "packages/academorix/domain/assets/lang/ml/errors.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/errors.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/errors.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
+            "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "platform.common",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
+            "bn": "packages/figentra/i18n/assets/lang/bn/common.json",
+            "de": "packages/figentra/i18n/assets/lang/de/common.json",
+            "en": "packages/figentra/i18n/assets/lang/en/common.json",
+            "es": "packages/figentra/i18n/assets/lang/es/common.json",
+            "fa": "packages/figentra/i18n/assets/lang/fa/common.json",
+            "fil": "packages/figentra/i18n/assets/lang/fil/common.json",
+            "fr": "packages/figentra/i18n/assets/lang/fr/common.json",
+            "hi": "packages/figentra/i18n/assets/lang/hi/common.json",
+            "ml": "packages/figentra/i18n/assets/lang/ml/common.json",
+            "pt-BR": "packages/figentra/i18n/assets/lang/pt-BR/common.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/common.json",
+            "tr": "packages/figentra/i18n/assets/lang/tr/common.json",
+            "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
+            "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
+          }
+        }
+      ],
       "flat": [
         "packages/figentra/i18n/assets/lang/ar.json",
         "packages/figentra/i18n/assets/lang/bn.json",

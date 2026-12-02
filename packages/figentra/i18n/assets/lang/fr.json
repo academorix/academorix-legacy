@@ -931,7 +931,6 @@
   "boot.settingUp": "Préparation de votre académie…",
   "common.academy": "Académie",
   "common.applyingLanguage": "Application de la langue…",
-  "common.translationPendingReview": "Traduction en attente de relecture. Affiché en anglais jusqu’à son approbation.",
   "common.cancel": "Annuler",
   "common.comingSoon": "Bientôt disponible",
   "common.digits": "Chiffres",
@@ -38380,11 +38379,5 @@
   "console.video.analytics.report.ball.help": "Buts, tirs et passes d'après la vidéo",
   "console.video.analytics.report.shared": "Partagé avec la famille",
   "console.video.analytics.report.held": "Non partagé",
-  "error.code.safety_pickup_code_no_longer_valid": "Ce code n'est plus valide.",
-  "error.code.safety_pickup_check_unavailable": "Impossible de vérifier la sortie pour le moment. Gardez l'enfant avec vous et appelez le responsable des sorties.",
-  "error.code.safety_pickup_code_not_allowed": "Impossible d'émettre un code de sortie pour cette personne. Contactez l'académie.",
-  "error.code.safety_pickup_code_unavailable": "Impossible d'émettre des codes de sortie pour le moment. Réessayez dans une minute.",
-  "mobile.labels.authState.suspended": "À confirmer",
-  "error.code.safety_consent_age_unreadable": "Impossible de vérifier pour le moment qui décide de ce consentement. Réessayez dans un instant.",
-  "error.code.wearables_consent_age_unreadable": "Impossible de vérifier pour le moment qui décide de ce consentement. Réessayez dans un instant."
+  "mobile.labels.authState.suspended": "À confirmer"
 }

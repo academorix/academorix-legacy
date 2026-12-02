@@ -645,7 +645,6 @@
   "ops.requirements.decide.academyReasonNoNumber": "请描述问题；不要输入编号。",
   "common.academy": "学院",
   "common.applyingLanguage": "正在应用语言…",
-  "common.translationPendingReview": "译文待审核。获批准前以英文显示。",
   "common.cancel": "取消",
   "common.comingSoon": "即将推出",
   "common.digits": "数字",
@@ -7547,11 +7546,5 @@
   "edge.page.outage.title": "本网站暂时休息一下",
   "edge.page.outage.body": "我们暂时无法加载此页面。没有任何内容丢失。请一分钟后再试。",
   "edge.page.outage.retry": "重试",
-  "error.code.safety_pickup_code_no_longer_valid": "该码已失效。",
-  "error.code.safety_pickup_check_unavailable": "目前无法核验接送。请让孩子留在身边，并致电接送负责人。",
-  "error.code.safety_pickup_code_not_allowed": "无法为此人生成接送码。请咨询学院。",
-  "error.code.safety_pickup_code_unavailable": "目前无法生成接送码。请一分钟后再试。",
-  "mobile.labels.authState.suspended": "待确认",
-  "error.code.safety_consent_age_unreadable": "目前无法确认这项同意由谁决定。请稍后再试。",
-  "error.code.wearables_consent_age_unreadable": "目前无法确认这项同意由谁决定。请稍后再试。"
+  "mobile.labels.authState.suspended": "待确认"
 }

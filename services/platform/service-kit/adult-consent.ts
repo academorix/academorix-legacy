@@ -24,8 +24,9 @@ export const ADULT_DECIDES_CONSENT =
 /**
  * The refusal for an athlete whose birth date is missing or unreadable: who decides can't be told,
  * so nobody's new decision is taken (fails closed). A reason of its own, never folded into the
- * adult one. The English catalogue's words for `error.code.safety_consent_age_unreadable` (also
- * checked equal by the test).
+ * adult one. The English words for `error.code.safety_consent_age_unreadable` (since ACA-3070 in the
+ * public `errors` namespace, packages/academorix/domain/assets/lang/en/errors.json; also checked equal
+ * by the test).
  */
 export const CONSENT_AGE_UNREADABLE =
   "We couldn't check who decides this consent just now. Try again in a moment.";

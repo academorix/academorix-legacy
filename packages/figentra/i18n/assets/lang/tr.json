@@ -1529,7 +1529,6 @@
   "boot.settingUp": "Akademiniz hazırlanıyor…",
   "common.academy": "Akademi",
   "common.applyingLanguage": "Dil uygulanıyor…",
-  "common.translationPendingReview": "Çeviri inceleme bekliyor. Onaylanana kadar İngilizce gösteriliyor.",
   "common.cancel": "Vazgeç",
   "common.comingSoon": "Yakında",
   "common.digits": "Rakamlar",
@@ -35169,11 +35168,5 @@
   "console.video.analytics.report.ball.help": "Videodan goller, şutlar ve paslar",
   "console.video.analytics.report.shared": "Aileyle paylaşılır",
   "console.video.analytics.report.held": "Paylaşılmaz",
-  "error.code.safety_pickup_code_no_longer_valid": "Kod artık geçerli değil.",
-  "error.code.safety_pickup_check_unavailable": "Teslim şu anda kontrol edilemiyor. Çocuğu yanınızda tutun ve teslim sorumlusunu arayın.",
-  "error.code.safety_pickup_code_not_allowed": "Bu kişi için teslim kodu oluşturulamaz. Akademiye başvurun.",
-  "error.code.safety_pickup_code_unavailable": "Teslim kodları şu anda oluşturulamıyor. Bir dakika sonra tekrar deneyin.",
-  "mobile.labels.authState.suspended": "Onay gerekiyor",
-  "error.code.safety_consent_age_unreadable": "Bu onay hakkında kimin karar verdiği şu anda kontrol edilemedi. Biraz sonra tekrar deneyin.",
-  "error.code.wearables_consent_age_unreadable": "Bu onay hakkında kimin karar verdiği şu anda kontrol edilemedi. Biraz sonra tekrar deneyin."
+  "mobile.labels.authState.suspended": "Onay gerekiyor"
 }

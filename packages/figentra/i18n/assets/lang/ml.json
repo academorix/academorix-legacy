@@ -645,7 +645,6 @@
   "ops.requirements.decide.academyReasonNoNumber": "പ്രശ്നം വിവരിക്കുക; നമ്പർ ടൈപ്പ് ചെയ്യരുത്.",
   "common.academy": "അക്കാദമി",
   "common.applyingLanguage": "ഭാഷ മാറ്റുന്നു…",
-  "common.translationPendingReview": "വിവർത്തനം അവലോകനത്തിനായി കാത്തിരിക്കുന്നു. അംഗീകരിക്കുന്നതുവരെ ഇത് ഇംഗ്ലീഷിൽ കാണിക്കുന്നു.",
   "common.cancel": "റദ്ദാക്കുക",
   "common.comingSoon": "ഉടൻ വരുന്നു",
   "common.digits": "അക്കങ്ങൾ",
@@ -7560,11 +7559,5 @@
   "edge.page.outage.title": "ഈ സൈറ്റ് അല്പനേരത്തേക്ക് ഇടവേളയിലാണ്",
   "edge.page.outage.body": "ഈ പേജ് ഇപ്പോൾ ലോഡ് ചെയ്യാൻ കഴിയുന്നില്ല. ഒന്നും നഷ്ടപ്പെട്ടിട്ടില്ല. ദയവായി ഒരു മിനിറ്റിനു ശേഷം വീണ്ടും ശ്രമിക്കുക.",
   "edge.page.outage.retry": "വീണ്ടും ശ്രമിക്കുക",
-  "error.code.safety_pickup_code_no_longer_valid": "കോഡ് ഇനി സാധുവല്ല.",
-  "error.code.safety_pickup_check_unavailable": "ഇപ്പോൾ പിക്കപ്പ് പരിശോധിക്കാൻ കഴിയില്ല. കുട്ടിയെ കൂടെ നിർത്തി പിക്കപ്പ് മേധാവിയെ വിളിക്കുക.",
-  "error.code.safety_pickup_code_not_allowed": "ഈ വ്യക്തിക്ക് പിക്കപ്പ് കോഡ് നൽകാൻ കഴിയില്ല. അക്കാദമിയോട് ചോദിക്കുക.",
-  "error.code.safety_pickup_code_unavailable": "ഇപ്പോൾ പിക്കപ്പ് കോഡുകൾ നൽകാൻ കഴിയില്ല. ഒരു മിനിറ്റ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
-  "mobile.labels.authState.suspended": "സ്ഥിരീകരിക്കേണ്ടതുണ്ട്",
-  "error.code.safety_consent_age_unreadable": "ഈ സമ്മതം ആര് തീരുമാനിക്കണമെന്ന് ഇപ്പോൾ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
-  "error.code.wearables_consent_age_unreadable": "ഈ സമ്മതം ആര് തീരുമാനിക്കണമെന്ന് ഇപ്പോൾ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക."
+  "mobile.labels.authState.suspended": "സ്ഥിരീകരിക്കേണ്ടതുണ്ട്"
 }

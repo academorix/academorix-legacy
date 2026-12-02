@@ -2277,7 +2277,6 @@
   "auth.uaePass.unlinked": "UAE PASS desvinculado",
   "common.academy": "Academia",
   "common.applyingLanguage": "Aplicando el idioma…",
-  "common.translationPendingReview": "Traducción pendiente de revisión. Se muestra en inglés hasta que se apruebe.",
   "common.cancel": "Cancelar",
   "common.comingSoon": "Próximamente",
   "common.digits": "Dígitos",
@@ -38398,11 +38397,5 @@
   "console.video.analytics.report.ball.help": "Goles, tiros y pases según el vídeo",
   "console.video.analytics.report.shared": "Se comparte con la familia",
   "console.video.analytics.report.held": "No se comparte",
-  "error.code.safety_pickup_code_no_longer_valid": "El código ya no es válido.",
-  "error.code.safety_pickup_check_unavailable": "No se puede comprobar la recogida en este momento. Quédate con el niño y llama al responsable de recogidas.",
-  "error.code.safety_pickup_code_not_allowed": "No se puede emitir un código de recogida para esta persona. Consulta con la academia.",
-  "error.code.safety_pickup_code_unavailable": "Ahora no se pueden emitir códigos de recogida. Inténtalo de nuevo en un minuto.",
-  "mobile.labels.authState.suspended": "Por confirmar",
-  "error.code.safety_consent_age_unreadable": "No pudimos comprobar ahora mismo quién decide este consentimiento. Inténtalo de nuevo en un momento.",
-  "error.code.wearables_consent_age_unreadable": "No pudimos comprobar ahora mismo quién decide este consentimiento. Inténtalo de nuevo en un momento."
+  "mobile.labels.authState.suspended": "Por confirmar"
 }

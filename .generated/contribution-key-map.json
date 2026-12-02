@@ -60,6 +60,36 @@
     },
     {
       "kind": "locale",
+      "from": "error.code.safety_consent_age_unreadable",
+      "to": "academorix.errors::safety_consent_age_unreadable"
+    },
+    {
+      "kind": "locale",
+      "from": "error.code.safety_pickup_check_unavailable",
+      "to": "academorix.errors::safety_pickup_check_unavailable"
+    },
+    {
+      "kind": "locale",
+      "from": "error.code.safety_pickup_code_no_longer_valid",
+      "to": "academorix.errors::safety_pickup_code_no_longer_valid"
+    },
+    {
+      "kind": "locale",
+      "from": "error.code.safety_pickup_code_not_allowed",
+      "to": "academorix.errors::safety_pickup_code_not_allowed"
+    },
+    {
+      "kind": "locale",
+      "from": "error.code.safety_pickup_code_unavailable",
+      "to": "academorix.errors::safety_pickup_code_unavailable"
+    },
+    {
+      "kind": "locale",
+      "from": "error.code.wearables_consent_age_unreadable",
+      "to": "academorix.errors::wearables_consent_age_unreadable"
+    },
+    {
+      "kind": "locale",
       "from": "console.people.guardianReturn.category.account_deleted",
       "to": "academorix.people::guardianReturn.category.account_deleted"
     },
@@ -97,6 +127,11 @@
       "kind": "locale",
       "from": "console.video.upload.unavailable",
       "to": "academorix.video::upload.unavailable"
+    },
+    {
+      "kind": "locale",
+      "from": "common.translationPendingReview",
+      "to": "platform.common::translationPendingReview"
     }
   ]
 }

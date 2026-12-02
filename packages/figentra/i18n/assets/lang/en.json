@@ -2317,7 +2317,6 @@
   "auth.uaePass.unlinked": "UAE PASS unlinked",
   "common.academy": "Academy",
   "common.applyingLanguage": "Applying language…",
-  "common.translationPendingReview": "Translation pending review. Shown in English until it is approved.",
   "common.cancel": "Cancel",
   "common.comingSoon": "Coming soon",
   "common.digits": "Digits",
@@ -38907,11 +38906,5 @@
   "console.video.analytics.report.ball.help": "Goals, shots and passes from the video",
   "console.video.analytics.report.shared": "Shared with the family",
   "console.video.analytics.report.held": "Not shared",
-  "error.code.safety_pickup_code_no_longer_valid": "Code no longer valid.",
-  "error.code.safety_pickup_check_unavailable": "Pickup can't be checked right now. Keep the child and call the pickup lead.",
-  "error.code.safety_pickup_code_not_allowed": "A pickup code can't be issued for this person. Ask the academy.",
-  "error.code.safety_pickup_code_unavailable": "Pickup codes can't be issued right now. Try again in a minute.",
-  "mobile.labels.authState.suspended": "Needs confirming",
-  "error.code.safety_consent_age_unreadable": "We couldn't check who decides this consent just now. Try again in a moment.",
-  "error.code.wearables_consent_age_unreadable": "We couldn't check who decides this consent just now. Try again in a moment."
+  "mobile.labels.authState.suspended": "Needs confirming"
 }

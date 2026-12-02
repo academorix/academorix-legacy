@@ -1,9 +1,9 @@
 /**
  * The page's one inverse stage, under the hero (`entSays`, LandEnterprise v2 P1 / PhoneP1–P2;
- * Night on a light page, Paper on a dark page, ACA-2328): three statements
+ * Night on a light page and on a dark one, ACA-2328 / ACA-2821): three statements
  * in place of figures, a sample-data caption, then the organization home and the command centre,
- * each with its caption above and its frame cut by the stage's bottom edge (light frame, tray, no
- * bar). Tablets keep the organization home alone; phones its narrower screen, cut on two edges.
+ * each with its caption above and its frame cut by the stage's bottom edge (the frame follows the
+ * stage's Night, tray, no bar). Tablets keep the organization home alone; phones its narrower screen, cut on two edges.
  */
 import { Shot } from "../../kit/shot";
 import type { EntSaysSection, EntScreen } from "@/src/constants/marketing/content";

@@ -11,6 +11,13 @@ import { useSyncExternalStore, type ComponentPropsWithoutRef } from "react";
  * (`data-tone`), which the top stack's glass reads (shell/top-stack.tsx), so the stuck header and
  * sub-nav follow the stage under them. Layout (the panel, 24 px around it, 24 px corners)
  * is `[data-ld-stage]` in src/styles/land.css.
+ *
+ * `hold` keeps the stage Night on a dark page too (it never turns to Paper): the product screens
+ * inside are drawn from the stage's own tone, and a Paper stage on a dark page was a bright box
+ * with mixed-theme screens in it (ACA-2821). A held stage marks itself `data-ld-hold`, and the
+ * page's own sheet draws it as a lifted panel with a hairline on a dark page (src/styles/land/
+ * orgs.css); on a light page it is the same Night stage as one without `hold`. Its `data-tone` is
+ * always dark.
  */
 function subscribe(onChange: () => void) {
   const mo = new MutationObserver(onChange);
@@ -30,13 +37,20 @@ const serverSnapshot = () => false;
 export function InverseStage({
   className,
   children,
+  hold,
   ...rest
-}: ComponentPropsWithoutRef<"section">) {
-  const dark = useSyncExternalStore(subscribe, pageIsDark, serverSnapshot);
+}: ComponentPropsWithoutRef<"section"> & {
+  /** Stay Night on a dark page instead of turning to Paper (a stage that holds product screens). */
+  hold?: boolean;
+}) {
+  const pageDark = useSyncExternalStore(subscribe, pageIsDark, serverSnapshot);
+  // the opposite tone of the page, unless the stage holds Night
+  const dark = hold ? false : pageDark;
   return (
     <section
       {...rest}
       className={cn("ld-band", dark ? "light" : "dark", className)}
+      data-ld-hold={hold ? "" : undefined}
       data-ld-stage="inverse"
       data-tone={dark ? "light" : "dark"}
     >

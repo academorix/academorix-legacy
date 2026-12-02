@@ -2,8 +2,8 @@
    PhoneP1–P4, canvas v43). The page follows the visitor's theme (Light / Dark / System, ACA-2328;
    it was a dark page until then) and is built from full-width bands, one raised band colour and
    cards with a real edge and fill; no column guides, no decorative hairlines. One band is the
-   page's inverse stage (`en-stage`, the kit's InverseStage: Night on a light page, Paper on a dark
-   one, PAGE-TYPES 18), drawn as a panel by land.css 0d. Tokens only; logical properties;
+   page's inverse stage (`en-stage`, the kit's InverseStage held Night: a Night panel on a light
+   page, a lifted dark panel with a hairline on a dark one, ACA-2821), drawn as a panel by land.css 0d. Tokens only; logical properties;
    everything inside @layer components. Breakpoints: 640, 768, 1024 (apps/academorix/docs/src/internal/standards/ui.md 5g.2). */
 @layer components {
   /* ── the page: bands, the raised colour, cards ─────────────────────────────────────────────── */
@@ -48,6 +48,14 @@
   /* the stage is a panel (land.css 0d clips it): only its bottom space goes */
   .en-stage.flush-b {
     padding-block-end: 0;
+  }
+  /* on a dark page the held Night stage is Night on Night: it reads as a lifted dark panel with a
+     hairline (the dark picture band's treatment, land.css 0d), so the screens in it stand on a
+     dark ground of their own and never on a Paper box (ACA-2821) */
+  :root:is(.dark, [data-theme="dark"]) .en-stage[data-ld-hold] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--ld-lift-edge);
   }
   .en-band.no-top {
     padding-block-start: 0;

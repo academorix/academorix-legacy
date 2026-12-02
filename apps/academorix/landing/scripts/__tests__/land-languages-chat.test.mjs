@@ -64,15 +64,24 @@ test("not live: nothing to settle, old and new states agree after every step", (
   assert.equal(oldM.st.changes, newM.st.changes);
 });
 
-test("languages-client.tsx returns early when not live and sets nothing", () => {
+test("languages-client.tsx sets nothing when not live: it starts settled, steps only while the loop runs, and settles on leaving", () => {
   const web = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const src = readFileSync(
     resolve(web, "src", "components", "land", "sections", "home", "languages-client.tsx"),
     "utf8",
   );
-  assert.match(src, /if \(!live\) return;\n\s+const chars = /);
-  assert.match(src, /const \[chat, setChat\] = useState<Chat>\("reply"\);/);
+  // The chat now plays on the kit's loop (`useLoop`): there is no effect that sets state when the demo
+  // is not live. Settled is `null` for both (the whole notice, every reply), the state starts there,
+  // a step only runs while the loop does, and leaving the screen settles the picture again.
+  assert.match(src, /const \[chat, setChat\] = useState<Chat \| null>\(null\);/);
   assert.match(src, /const \[typed, setTyped\] = useState<number \| null>\(null\);/);
-  // the cleanup still settles the picture
-  assert.match(src, /clearTimeout\(t\);\n\s+setChat\("reply"\);\n\s+setTyped\(null\);\n\s+\};/);
+  assert.match(src, /useLoop\(demo, \{\n\s+first: LEAD,\n\s+every: TICK,\n\s+onStep: \(n\) => \{/);
+  assert.match(src, /onLeave: \(\) => \{\n\s+setChat\(null\);\n\s+setTyped\(null\);\n\s+\},/);
+  // reduced motion shows the settled end whatever the state holds
+  assert.match(
+    src,
+    /return \{ chat: demo\.reduced \? null : chat, typed: demo\.reduced \? null : typed \};/,
+  );
+  // no effect of its own sets the chat
+  assert.doesNotMatch(src, /useEffect\(\(\) => \{\s*if \(!live\)/);
 });

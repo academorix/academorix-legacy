@@ -37,6 +37,7 @@ export function AiJourney({ section, site }: SectionProps<AiJourneySection>) {
   const figures = aiFigures();
   const fill = (s: string) => fillAi(s, figures, site.locale);
   const stageText = Object.fromEntries(section.stage.map((s) => [s.key, fill(s.text)]));
+  const words = site.settings.land.status;
   const cases: JourneyChapterData[] = section.chapters.map((ch) => ({
     anchor: ch.anchor,
     number: ch.number,
@@ -45,6 +46,10 @@ export function AiJourney({ section, site }: SectionProps<AiJourneySection>) {
     title: ch.title,
     titleMark: ch.titleMark,
     lede: fill(ch.lede),
+    // A chapter not on sale yet (Vision while video analysis is Coming, ACA-3144) carries its chip.
+    ...(ch.status && ch.status !== "shipped"
+      ? { status: { kind: ch.status, label: words[ch.status] } }
+      : {}),
     steps: ch.steps.map((st) => ({
       label: st.label,
       title: st.title,

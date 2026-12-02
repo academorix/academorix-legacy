@@ -713,7 +713,7 @@ export const STRINGS: Record<string, string> = {
     "Каждое находится внутри приложения магазина, с его ценой и тем, какие данные оно читает.",
   "In the app: {app}.": "В приложении: {app}.",
   "Email delivery": "Доставка email",
-  "Sign-in, every plan": "Вход, на любом тарифе",
+
   "Support desk": "Служба поддержки",
   // The hub's "not in the list" boxes, each drawn only where true (ACA-2609 r3). Drafted.
   "Keys and a requests meter, to read your own data from your own tools. Included from Business, with 100,000 requests a month.":

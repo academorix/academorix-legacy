@@ -88,19 +88,39 @@ const LETTERS_HELPER = /\binitials?Of\b/; // a call, or the helper handed on by 
 /** Source without its comments (block, JSX and line comments; a `//` inside a URL is kept). */
 const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\w])\/\/.*$/gm, "$1");
 
-/** What a source draws as a person's letters: the forms above, by name. */
-function personLetters(s, { helperAllowed = false } = {}) {
+/** The stored `initials` field drawn as text: the last of FIRST_LETTERS. */
+const STORED_INITIALS = FIRST_LETTERS[FIRST_LETTERS.length - 1];
+
+/**
+ * What a source draws as a person's letters: the forms above, by name. `helperAllowed` lets a
+ * listed mark call the shared helper; `storedAllowed` lets a listed crest draw a stored `initials`
+ * field it was handed (the academy's, see ACADEMY_CREST_DRAWN) and nothing else.
+ */
+function personLetters(s, { helperAllowed = false, storedAllowed = false } = {}) {
   const c = code(s);
-  const hits = FIRST_LETTERS.filter((re) => re.test(c)).map(String);
+  const hits = FIRST_LETTERS.filter((re) => !(storedAllowed && re === STORED_INITIALS))
+    .filter((re) => re.test(c))
+    .map(String);
   if (!helperAllowed && LETTERS_HELPER.test(c)) hits.push("initialsOf / initialOf");
   return hits;
 }
 
 /** Lettered marks for things that are not one person, each through the shared helper. */
 const NON_PERSON_MARKS = {
-  "src/components/pay/pay-route.tsx": "the academy's crest on /pay",
+  // The pay link's read builds the crest's letters from the ACADEMY's name (commerce's branding),
+  // the only name that answer carries (ACA-3143: no payer, guardian or child name on /pay).
+  "src/app/api/pay/view/route.ts": "the academy's crest letters on /pay (the academy's name only)",
   "src/components/land/sections/addons/email-sender/index.tsx":
     "an inbox sender that is not one person (`org`: an office, a school, a business)",
+};
+
+/**
+ * Crests that DRAW a stored `initials` field they were handed, and where it comes from. Only that
+ * one form is allowed there; every other spelling of a person's letters is still refused.
+ */
+const ACADEMY_CREST_DRAWN = {
+  "src/components/pay/pay-open.tsx":
+    "the academy's crest on /pay: `academy.initials` from `/api/pay/view`, built from the academy's name",
 };
 
 /** Not read by the scan, on purpose. */
@@ -189,7 +209,10 @@ describe("no landing picture draws a person's letters, in any spelling", () => {
 
   test("no first letters of a name, no initials builder, no stored initials drawn", () => {
     const found = files.flatMap((p) =>
-      personLetters(read(p), { helperAllowed: p in NON_PERSON_MARKS }).map((h) => `${p}: ${h}`),
+      personLetters(read(p), {
+        helperAllowed: p in NON_PERSON_MARKS,
+        storedAllowed: p in ACADEMY_CREST_DRAWN,
+      }).map((h) => `${p}: ${h}`),
     );
     assert.deepEqual(found, []);
   });
@@ -200,6 +223,27 @@ describe("no landing picture draws a person's letters, in any spelling", () => {
       assert.match(s, /import \{[^}]*\binitialsOf\b[^}]*\} from "@academorix\/ui\/names";/, p);
       assert.match(code(s), LETTERS_HELPER, `${p}: listed, but draws no letters`);
     }
+  });
+
+  test("the pay link's crest is the academy's: its letters come from the academy's name only", () => {
+    for (const p of Object.keys(ACADEMY_CREST_DRAWN)) assert.ok(files.includes(p), `${p}: not read`);
+    // The answer the page draws carries the academy and the invoice, no person (commerce: "the
+    // amount and the academy only — no names, no lines").
+    const api = read("src/functions/pay/api.function.ts");
+    const view = api.match(/export interface PayLinkView \{[\s\S]*?\n\}/)?.[0] ?? "";
+    assert.match(view, /academy: \{ name: string \| null; logoUrl: string \| null;/);
+    assert.doesNotMatch(
+      view,
+      /guardian|payer|athlete|child|player|member|coach|parent|family|person|user/i,
+    );
+    // The letters are built from that academy name and from nothing else.
+    const route = code(read("src/app/api/pay/view/route.ts"));
+    const calls = route.match(/initialsOf\([^)]*\)/g) ?? [];
+    assert.deepEqual(calls, ["initialsOf(view.academy.name)"]);
+    // The crest draws the field it was handed, and only as the academy's mark.
+    const open = code(read("src/components/pay/pay-open.tsx"));
+    assert.match(open, /\{academy\.initials\}/);
+    assert.doesNotMatch(open, /\b(?:initialsOf|initialOf)\b/);
   });
 
   test("the scan catches the regressions it is for", () => {

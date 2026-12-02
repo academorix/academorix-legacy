@@ -30,6 +30,8 @@ export const TOKEN_ROUTES = [
   "/s",
   "/documents/sign",
   "/auth/magic",
+  // ACA-2952 u5: the live score link (`/live#token=…`, and an older `/live/<token>` that redirects).
+  "/live",
 ] as const;
 
 /** Team-only pages and route handlers: no marketing page, never listed. */

@@ -4,6 +4,11 @@
  * translations. Product names, amounts, codes and addresses stay as they are.
  */
 export const STRINGS: Record<string, string> = {
+  "Shop will be an add-on in the Apps marketplace. It is not on sale yet, and nothing is charged before it opens. Family payments will run through Academorix Pay, as they do for fees.":
+    "سيكون Shop إضافة في سوق Apps. وهي غير معروضة للبيع بعد، ولا يُحتسب أي مبلغ قبل افتتاحها. وستمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
+  "An add-on, not on sale yet": "إضافة غير معروضة للبيع بعد",
+  "Sizes 6 to 13": "مقاسات من 6 إلى 13",
+  "Your price": "سعرك",
   "You switch on Shop in Apps.": "تفعّل المتجر من التطبيقات.",
   "How do I get it, and what will it cost?": "كيف أحصل عليه، وكم سيكلّف؟",
   "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
@@ -695,8 +700,8 @@ export const STRINGS: Record<string, string> = {
   "Fixes and words reach your app the same day as the Academorix app, without a store review. A new icon or permission needs a new release and a new review.":
     "تصل الإصلاحات والنصوص إلى تطبيقك في اليوم نفسه الذي تصل فيه إلى تطبيق أكاديموريكس، بلا مراجعة من المتجر. أما الأيقونة الجديدة أو الإذن الجديد فيحتاج إصداراً جديداً ومراجعة جديدة.",
   "Video analysis: Footage turned into numbers": "تحليل الفيديو: التسجيلات تتحول إلى أرقام",
-  "Match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.":
-    "تسجيلات المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك، تُقاس برقم القميص ولا تُقاس بالوجه أبداً.",
+  "Coming: match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.":
+    "قريباً: تسجيلات المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك، تُقاس برقم القميص ولا تُقاس بالوجه أبداً.",
   "Footage turned into numbers": "التسجيلات تتحول إلى أرقام",
   "an hour of footage beyond your plan's allowance": "للساعة من التسجيل فوق حصة خطتك",
   "Or {{plan:pack.video_10h.hours}} hours for {{price:pack.video_10h}}":
@@ -719,8 +724,8 @@ export const STRINGS: Record<string, string> = {
     "ملعب كرة قدم من الأعلى ليلاً. أربعة لاعبين متتبَّعين يجرون لعبة واحدة من وسط الملعب إلى تسديدة، كلٌّ منهم موسوم برقم قميصه، بينما تحسب لوحة تسع انطلاقات سريعة و3.1 كم مقطوعة وسرعة قصوى 21.4 كم/س. وتنتهي اللعبة بانطلاقة وضغط وتسديدة موسومة.",
   Check: "التحقق",
   "A coach approves every number": "يعتمد المدرّب كل رقم",
-  "Each player is matched by shirt number. The coach checks every number and confirms the player. Nothing reaches a player card before that.":
-    "يُطابَق كل لاعب برقم قميصه. يراجع المدرّب كل رقم ويؤكد اللاعب. ولا يصل شيء إلى بطاقة اللاعب قبل ذلك.",
+  "Each player will be matched by shirt number. The coach will check every number and confirm the player. Nothing reaches a player card before that.":
+    "سيُطابَق كل لاعب برقم قميصه. وسيراجع المدرّب كل رقم ويؤكد اللاعب. ولا يصل شيء إلى بطاقة اللاعب قبل ذلك.",
   "Match timeline": "الخط الزمني للمباراة",
   "U10 Boys v Gulf Stars FC · 1 h 04 min of footage":
     "فتيان تحت 10 سنوات ضد Gulf Stars FC · ساعة و04 دقيقة من التسجيل",
@@ -753,8 +758,8 @@ export const STRINGS: Record<string, string> = {
   "Upload and share": "الرفع والمشاركة",
   Upload: "الرفع",
   "Upload the match, we do the counting": "ارفع المباراة ونتولى العدّ",
-  "Add the recording to the match. You see where each analysis is, and you are told when it is ready.":
-    "أضف التسجيل إلى المباراة. ترى مرحلة كل تحليل، ونخبرك حين يصبح جاهزاً.",
+  "You will add the recording to the match, see where each analysis is, and be told when it is ready.":
+    "ستضيف التسجيل إلى المباراة، وترى مرحلة كل تحليل، ونخبرك حين يصبح جاهزاً.",
   "An analysis that does not finish is never counted against your footage hours":
     "التحليل الذي لا يكتمل لا يُحسب أبداً من ساعات تسجيلك",
   "The raw video is deleted 30 days after the match": "يُحذف الفيديو الخام بعد 30 يوماً من المباراة",
@@ -808,11 +813,11 @@ export const STRINGS: Record<string, string> = {
   "Only players whose guardian has agreed to video analysis. Everyone else stays unidentified, and the other team's players and the referee stay anonymous.":
     "فيديو اللاعبين الذين وافق أولياء أمورهم على تحليل الفيديو فقط. ويبقى الآخرون مجهولي الهوية، ويبقى لاعبو الفريق الآخر والحكم مجهولين.",
   "How are footage hours counted?": "كيف تُحسب ساعات التسجيل؟",
-  "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish is not counted.":
-    "بالدقائق لكل مباراة، مقرّبة إلى الأعلى، بحد أدنى 10 دقائق. والتحليل الذي لا يكتمل لا يُحسب.",
+  "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish will not be counted.":
+    "بالدقائق لكل مباراة، مقرّبة إلى الأعلى، بحد أدنى 10 دقائق. والتحليل الذي لا يكتمل لن يُحسب.",
   "What if I use all my hours?": "ماذا لو استهلكت كل ساعاتي؟",
-  "Analysis keeps running. Extra footage is {{price:meter.video.footage_minutes}} an hour, or you can buy 10 hours for {{price:pack.video_10h}}.":
-    "يستمر التحليل. والتسجيل الإضافي {{price:meter.video.footage_minutes}} للساعة، أو تشتري 10 ساعات بـ {{price:pack.video_10h}}.",
+  "Extra footage and packs of hours will be priced when it opens. Nothing is charged before then.":
+    "سيُحدَّد سعر التسجيل الإضافي وباقات الساعات عند افتتاحها. لا يُحتسب أي مبلغ قبل ذلك.",
   "What if a guardian withdraws consent?": "ماذا لو سحب ولي الأمر موافقته؟",
   "That player is unlinked. Their numbers, heat map and shirt number are deleted in all matches.":
     "يُفكّ ربط ذلك اللاعب. وتُحذف أرقامه وخريطته الحرارية ورقم قميصه في كل المباريات.",
@@ -1590,8 +1595,8 @@ export const STRINGS: Record<string, string> = {
     "ملصق لاعب يُبنى بنفسه طبقة فوق طبقة: شخصية مرسومة مقصوصة، ولوحة الاسم «فتيان تحت 10 سنوات»، وشعار الأكاديمية، وشريط «لاعب الأسبوع». ثم يتبدل الملصق بين العمودي والمربع والأفقي.",
   Formats: "الأحجام",
   "One piece, every shape": "قطعة واحدة، بكل الأشكال",
-  "Render each piece in the formats you need, in English and Arabic, then choose where it goes.":
-    "أنشئ كل قطعة بالأحجام التي تحتاجها، بالإنجليزية والعربية، ثم اختر وجهتها.",
+  "You will render each piece in the formats you need, in English and Arabic, then choose where it goes.":
+    "ستُنشئ كل قطعة بالأحجام التي تحتاجها، بالإنجليزية والعربية، ثم تختار وجهتها.",
   "Vertical video": "فيديو عمودي",
   "9:16 · 1080 x 1920": "9:16 · 1080 x 1920",
   "Square video": "فيديو مربع",
@@ -1612,8 +1617,8 @@ export const STRINGS: Record<string, string> = {
   "A shelf of five formats: vertical video, square video shown in Arabic, landscape video, a collage and a photo set":
     "رفّ من خمسة أحجام: فيديو عمودي، وفيديو مربع بالعربية، وفيديو أفقي، وكولاج، ومجموعة صور",
   "A yes opens the gate": "الموافقة تفتح البوابة",
-  "A picture is used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.":
-    "لا تُستخدم الصورة إلا إذا وافق ولي الأمر على مشاركتها. وبلا موافقة مسجلة لا تُصنع شخصية، وتحل محلها الشخصية المرسومة.",
+  "A picture will be used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.":
+    "لن تُستخدم الصورة إلا إذا وافق ولي الأمر على مشاركتها. وبلا موافقة مسجلة لا تُصنع شخصية، وتحل محلها الشخصية المرسومة.",
   "A photo of a child": "صورة طفل",
   "Used only with a guardian's yes": "تُستخدم بموافقة ولي الأمر فقط",
   "A guardian has said yes": "وافق ولي الأمر",
@@ -1665,13 +1670,11 @@ export const STRINGS: Record<string, string> = {
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح المتجر. لا نحاسبك على شيء قبل ذلك.",
   Basket: "السلة",
   "Training top": "قميص تدريب",
-  "Members AED 95.00": "للأعضاء AED 95.00",
+  "Member price": "سعر الأعضاء",
   "Kit bag": "حقيبة الطقم",
-  "AED 140.00": "AED 140.00",
-  "Members AED 120.00": "للأعضاء AED 120.00",
+
   "One size": "مقاس واحد",
   "Water bottle, 750 ml": "زجاجة ماء، 750 مل",
-  "AED 35.00": "AED 35.00",
   "Same price for everyone": "سعر واحد للجميع",
   "Add to basket": "أضف إلى السلة",
   "In basket": "في السلة",
@@ -1679,11 +1682,11 @@ export const STRINGS: Record<string, string> = {
   "in the app.": "في التطبيق.",
   "Families pay by card. Families of the academy can also use wallet credit or add the order to their next invoice.":
     "تدفع العائلات بالبطاقة. ويمكن لعائلات الأكاديمية أيضاً استخدام رصيد المحفظة أو إضافة الطلب إلى فاتورتها التالية.",
-  "A shop shelf in an academy's own green and gold. A training top at AED 120.00 has a size picker that moves from 6-7 to 10-11. A kit bag costs AED 140.00 and a water bottle AED 35.00. Each is added to the basket in turn and the basket count rises from 0 to 3.":
-    "رفّ متجر بالأخضر والذهبي الخاصين بأكاديمية. قميص تدريب بـ AED 120.00 له منتقي مقاس يتحرك من 6-7 إلى 10-11. وحقيبة الطقم بـ AED 140.00 وزجاجة الماء بـ AED 35.00. تُضاف كل منها إلى السلة بالتتابع ويرتفع عدّاد السلة من 0 إلى 3.",
+  "A shop shelf in an academy's own green and gold. A training top has a size picker that moves from 6-7 to 10-11, beside a kit bag and a water bottle. Each is added to the basket in turn and the basket count rises from 0 to 3.":
+    "رفّ متجر بالأخضر والذهبي الخاصين بأكاديمية. قميص تدريب له منتقي مقاس يتحرك من 6-7 إلى 10-11، بجانب حقيبة الطقم وزجاجة الماء. تُضاف كل منها إلى السلة بالتتابع ويرتفع عدّاد السلة من 0 إلى 3.",
   "Paid, packed, collected at the desk": "يُدفع، ويُجهَّز، ويُستلم من المكتب",
-  "Families pay in the app. The order is packed and the family is told. It is collected at a branch desk or at the child's training, with a one-time code.":
-    "تدفع العائلات في التطبيق. يُجهَّز الطلب وتُخبَر العائلة. ويُستلم من مكتب فرع أو في تدريب الطفل، برمز لمرة واحدة.",
+  "Families will pay in the app. The order will be packed and the family told, then collected at a branch desk or at the child's training, with a one-time code.":
+    "ستدفع العائلات في التطبيق. سيُجهَّز الطلب وتُخبَر العائلة، ثم يُستلم من مكتب فرع أو في تدريب الطفل، برمز لمرة واحدة.",
   "9 Nov, 20:15": "9 نوفمبر، 20:15",
   "Paid in the app, by card or wallet credit.": "دُفع في التطبيق، بالبطاقة أو برصيد المحفظة.",
   Packed: "جُهِّز",
@@ -1711,9 +1714,8 @@ export const STRINGS: Record<string, string> = {
     "قائمة تسليم الطقم لدى المدرّب لفتيان تحت 10 سنوات: سُلِّم طلبان من أربعة، وطلبان بالانتظار.",
   "Sizes and stock": "المقاسات والمخزون",
   "A size that has run out says so": "المقاس الذي نفد يُقال عنه ذلك",
-  "Each item lists its sizes and shows what is left at each collection desk.":
-    "يعرض كل منتج مقاساته وما تبقى منها عند كل مكتب استلام.",
-  "AED 120.00 · Members AED 95.00": "AED 120.00 · للأعضاء AED 95.00",
+  "Each item will list its sizes and show what is left at each collection desk.":
+    "سيعرض كل منتج مقاساته وما تبقى منها عند كل مكتب استلام.",
   "Ages 6 to 7": "من 6 إلى 7 سنوات",
   "In stock": "متوفر",
   "Ages 8 to 9": "من 8 إلى 9 سنوات",
@@ -1759,17 +1761,17 @@ export const STRINGS: Record<string, string> = {
     "بالبطاقة، أو برصيد المحفظة أو بالفاتورة التالية لعائلات الأكاديمية",
   "Shop price by plan, in {{currency}} a month": "سعر المتجر حسب الخطة، بـ {{currency}} شهرياً",
   "How do families pay?": "كيف تدفع العائلات؟",
-  "By card. Families of the academy can also use wallet credit or add the order to their next invoice.":
-    "بالبطاقة. ويمكن لعائلات الأكاديمية أيضاً استخدام رصيد المحفظة أو إضافة الطلب إلى فاتورتها التالية.",
+  "By card. Families of the academy will also be able to use wallet credit or add the order to their next invoice.":
+    "بالبطاقة. وستتمكن عائلات الأكاديمية أيضاً من استخدام رصيد المحفظة أو إضافة الطلب إلى فاتورتها التالية.",
   "Is there delivery?": "هل يوجد توصيل؟",
-  "The shop is built for collection. Orders are collected at a branch desk or at the child's next training, with a one-time code.":
-    "المتجر مصمَّم للاستلام. تُستلم الطلبات من مكتب فرع أو في التدريب القادم للطفل، برمز لمرة واحدة.",
+  "The shop is being built for collection. Orders will be collected at a branch desk or at the child's next training, with a one-time code.":
+    "نبني المتجر للاستلام. ستُستلم الطلبات من مكتب فرع أو في التدريب القادم للطفل، برمز لمرة واحدة.",
   "Do members pay less?": "هل يدفع الأعضاء أقل؟",
-  "Yes, when you set a member price. Families of the academy see it when they sign in.":
-    "نعم، حين تحدد سعراً للأعضاء. وترى عائلات الأكاديمية هذا السعر عند تسجيل الدخول.",
+  "Yes, when you set a member price. Families of the academy will see it when they sign in.":
+    "نعم، حين تحدد سعراً للأعضاء. وسترى عائلات الأكاديمية هذا السعر عند تسجيل الدخول.",
   "What happens when a size runs out?": "ماذا يحدث حين ينفد مقاس؟",
-  "The size shows None left, and each desk shows its own stock, so a family never pays for a size you do not have there.":
-    "يظهر المقاس «نفد»، ويعرض كل مكتب مخزونه الخاص، فلا تدفع العائلة أبداً ثمن مقاس ليس عندك هناك.",
+  "The size will show None left, and each desk its own stock, so a family never pays for a size you do not have there.":
+    "سيظهر المقاس «نفد»، وسيعرض كل مكتب مخزونه الخاص، فلا تدفع العائلة أبداً ثمن مقاس ليس عندك هناك.",
   "Shop is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "المتجر قادم. ولا يوجد موعد بعد. وهو مشمول في Business وEnterprise، وفي Starter وPro يظهر سعره عند الدفع.",
   "The week, staffed": "الأسبوع، مكتمل الطاقم",
@@ -1845,8 +1847,8 @@ export const STRINGS: Record<string, string> = {
   "A person with an expired credential can't be assigned a duty that needs it":
     "لا يمكن إسناد واجب إلى شخص انتهى اعتماد يتطلبه الواجب",
   "Do staff need the app?": "هل يحتاج الموظفون إلى التطبيق؟",
-  "Staff use the Academorix app on their phone to tick items and add photos. It keeps working with no signal and sends when they are back online.":
-    "يستخدم الموظفون تطبيق أكاديموريكس على هواتفهم لوضع العلامات على العناصر وإضافة الصور. ويستمر العمل بلا إشارة ويُرسَل حين يعودون إلى الاتصال.",
+  "Staff will use the Academorix app on their phone to tick items and add photos. It will keep working with no signal and send when they are back online.":
+    "سيستخدم الموظفون تطبيق أكاديموريكس على هواتفهم لوضع العلامات على العناصر وإضافة الصور. وسيستمر العمل بلا إشارة ويُرسَل حين يعودون إلى الاتصال.",
   "Who signs off a task?": "من يعتمد المهمة؟",
   "Someone other than the person who did it, such as an admin. They can sign it off or send it back with a reason.":
     "شخص غير من أنجزها، مثل مسؤول. يستطيع أن يعتمدها أو يعيدها مع سبب.",
@@ -1922,8 +1924,8 @@ export const STRINGS: Record<string, string> = {
   "Workforce: The week, staffed": "فريق العمل: الأسبوع، مكتمل الطاقم",
   "Tasks and sign-off": "المهام والاعتماد",
   "Tick the list. Sign it off.": "ضع علامة على القائمة. واعتمدها.",
-  "Give each task a checklist, a person and a time, and someone else signs it off. Stock and equipment are in Inventory, on every plan.":
-    "امنح كل مهمة قائمة ومسؤولاً ووقتاً، ويعتمدها شخص آخر. المخزون والمعدات في المخزون، على كل خطة.",
+  "You will give each task a checklist, a person and a time, and someone else will sign it off. Stock and equipment are in Inventory, which comes with each plan.":
+    "ستمنح كل مهمة قائمة ومسؤولاً ووقتاً، ويعتمدها شخص آخر. المخزون والمعدات في قسم المخزون، المتاح مع كل خطة.",
   "Set out the cones for U10": "رتّب المخاريط لفريق تحت 10",
   "Al Ain · Pitch 2": "Al Ain · الملعب 2",
   "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Set out the cones for U10 is due at 16:00 and close the pitches at 20:30":
@@ -1931,8 +1933,8 @@ export const STRINGS: Record<string, string> = {
   "You switch on Workforce in Apps.": "تفعّل فريق العمل من التطبيقات.",
   "Workforce price by plan, in {{currency}} a month":
     "سعر فريق العمل حسب الخطة، بـ {{currency}} شهرياً",
-  "The task shows Failed check and an issue is opened.":
-    "تظهر على المهمة عبارة «فحص فاشل» وتُفتح مشكلة.",
+  "The task will show Failed check and an issue will be opened.":
+    "ستظهر على المهمة عبارة «فحص فاشل» وستُفتح مشكلة.",
   "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
     "فريق العمل متاح الآن. وهو مشمول في Business وEnterprise، وفي Starter وPro يظهر سعره عند الدفع.",
   Records: "السجلات",

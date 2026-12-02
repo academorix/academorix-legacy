@@ -450,8 +450,8 @@ export const STRINGS: Record<string, string> = {
   "Every plan includes Sidekick credits each month: {credits.starter} on Starter, {credits.pro} on Pro, {credits.business} on Business and {credits.enterprise} on Enterprise. Match video has its own allowance, in hours.":
     "تشمل كل خطة نقاط Sidekick كل شهر: {credits.starter} في خطة Starter، و{credits.pro} في Pro، و{credits.business} في Business، و{credits.enterprise} في Enterprise. ولفيديو المباريات رصيد مستقل، بالساعات.",
   "{credits.trial} credits during the free trial": "{credits.trial} نقطة خلال التجربة المجانية",
-  "Match video: {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan":
-    "فيديو المباريات: {video.starter} أو {video.pro} أو {video.business} أو {video.enterprise} ساعة من التصوير شهرياً، حسب الخطة",
+  "Coming: match video, with {video.starter}, {video.pro}, {video.business} or {video.enterprise} hours of footage a month, by plan":
+    "قريباً: فيديو المباريات، بـ {video.starter} أو {video.pro} أو {video.business} أو {video.enterprise} ساعة من التصوير شهرياً، حسب الخطة",
   "Alerts at 80% and 100%, in the app and by email":
     "تنبيهات عند 80% و100%، في التطبيق وبالبريد الإلكتروني",
   "A monthly cap for the academy, and one for each member": "سقف شهري للأكاديمية، وآخر لكل عضو",

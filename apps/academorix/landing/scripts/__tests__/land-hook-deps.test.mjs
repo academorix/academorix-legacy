@@ -13,18 +13,30 @@ import { fileURLToPath } from "node:url";
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(resolve(web, "src", "components", "land", "sections", p), "utf8");
 
-test("sport stage: clear is a stable callback, so the effect, stop and play keep their timing", () => {
+test("sport stage: follow and stop are stable callbacks, so the wipe effect and the context keep their timing", () => {
   const src = read("home/sport-cards-client.tsx");
-  // clear only touches the timers ref and window: no dependencies, one identity for the life of the component
+  // The stage no longer keeps a timers ref (the progress line and the wipe's two halves drive it, on
+  // the kit's in-view rule), so the stable callbacks that join dependency lists are `follow` and
+  // `stop`. `follow` only touches the shelf ref, the window and the row's own scroll: no
+  // dependencies, one identity for the life of the component.
+  const follow =
+    /const follow = useCallback\(\(i: number, instant = false\) => \{([\s\S]*?)\n {2}\}, \[\]\);/.exec(
+      src,
+    );
+  assert.ok(follow, "follow is a useCallback with no dependencies");
+  assert.doesNotMatch(follow[1], /\bset[A-Z]\w*\(|\bindex\b|\bon\b/, "follow reads no state");
+  assert.match(src, /const box = useRef<HTMLDivElement>\(null\);/);
+  // `stop` only calls state setters: stable too.
   assert.match(
     src,
-    /const clear = useCallback\(\(\) => \{\n\s+for \(const t of timers\.current\) window\.clearTimeout\(t\);\n\s+timers\.current = \[\];\n\s+\}, \[\]\);/,
+    /const stop = useCallback\(\(\) => \{\n\s+setOn\(false\);\n\s+setWipe\(null\);\n\s+\}, \[\]\);/,
   );
-  assert.match(src, /const timers = useRef<number\[\]>\(\[\]\);/);
-  // the mount effect (which returns clear in its cleanup), stop and play list it
-  assert.match(src, /clear\(\);\n\s+\};\n\s+\}, \[clear\]\);/);
-  assert.match(src, /setWipe\(null\);\n\s+\}, \[clear\]\);\n\n\s+const waiting/);
-  assert.match(src, /\[on, held, reduced, clear\],/);
+  // the leave handler reads `on` through a ref, so the in-view hook gets no changing dependency
+  assert.match(src, /const onRef = useRef\(on\);/);
+  assert.match(src, /if \(!onRef\.current\) return;/);
+  // the wipe effect and the stage context list them
+  assert.match(src, /\}, \[wipe, keys, follow\]\);/);
+  assert.match(src, /\[keys, index, back, wipe, on, demo\.running, stop\],/);
 });
 
 test("trust maps: focusPop and closeBtn are refs (stable), so the focus effect still runs on `pinned` only", () => {

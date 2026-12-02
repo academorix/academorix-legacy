@@ -20,6 +20,8 @@
      JavaScript needs are separate constants with no CSS twin, listed in
      src/components/land/sections/ai/motion.ts and pinned by scripts/__tests__/ai-motion.test.mjs) ───────────── */
   :root {
+    /* shape: the corner radius of the hero AI card (its edge adds the edge width on top) */
+    --aj-card-r: 16px;
     /* easings: the brand set */
     --aj-ease-out: var(--ease-burst, cubic-bezier(0.16, 1, 0.3, 1));
     --aj-ease-enter: var(--ease-enter, ease-out);
@@ -212,7 +214,6 @@
      it, the message, and the AI label under a hairline with the 12 px mark in the AI ink, as under
      any text AI wrote. Colour is never the only sign: the name and the label say it in words. */
   .aj-hero-card {
-    --aj-card-r: 16px;
     position: absolute;
     inset-inline-end: clamp(16px, 3vw, 40px);
     bottom: clamp(24px, 3.4vw, 48px);

@@ -7,7 +7,8 @@
  *
  * Owner rules of 15 Nov: no case studies or webinars, the Help Centre is the separate docs app (an
  * outside link), Oversight is "Beta · by invitation" (the footer's short chip says "Beta"), no
- * figures. Owner review, 16 Nov: System status and Shop carry no Coming chip (both are day one).
+ * figures. Owner review, 16 Nov: System status carries no Coming chip (day one); Shop carries it while
+ * the price book has it Coming (ACA-754, CTO 2 Dec ACA-3144).
  * Left out until their page exists: `/pricing/add-ons`, `/status` (the status host is linked
  * instead), `/sports/other` (its anchor on /sports is linked).
  */
@@ -27,6 +28,7 @@ import {
   PRODUCT_BAR_PAGES,
   type ProductBarPage,
 } from "../../../functions/marketing/product-bar.function";
+import { isAddOnComing } from "../../../functions/marketing/plan-facts.function";
 import { TRIAL_DAYS_TOKEN } from "../prices/plan-tokens.constant";
 import { COLLECTIONS, HELP_CENTRE_URL, hubHref, itemsOf } from "./collections.constant";
 import { LOCAL_LIBRARY } from "./library";
@@ -122,6 +124,8 @@ const MONEY_AND_GROWTH: NavItem[] = [
     href: "/product/shop",
     glyph: "receipt",
     product: "shop",
+    // The price book's status is the one source (ACA-3144): Coming while Shop is not on sale.
+    ...(isAddOnComing("shop") ? { badge: "Coming" } : {}),
   },
 ];
 

@@ -463,11 +463,11 @@ export const STRINGS: Record<string, string> = {
   "Give every enquiry a next step": "امنح كل استفسار خطوة تالية",
   "Book a demo and we will put your real enquiries on the board, from the website form to the front desk, with you.":
     "احجز عرضاً توضيحياً وسنضع استفساراتك الحقيقية على اللوحة معك، من نموذج الموقع إلى الاستقبال.",
-  "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.":
-    "كل سجل موظف ودور ومؤهل وصورة رسمية في مكان واحد. لا يُسنَد أبداً مدرّب انتهت شهادته؛ والمهام وقوائم التحقق وجدول المناوبات ضمن إضافة فريق العمل، والمخزون متاح في كل الخطط.",
+  "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.":
+    "كل سجل موظف ودور ومؤهل وصورة رسمية في مكان واحد. لا يُسنَد أبداً مدرّب انتهت شهادته؛ والمهام وقوائم التحقق وجدول المناوبات قادمة ضمن إضافة فريق العمل، والمخزون متاح مع كل خطة.",
   "Is this coach cleared today?": "هل هذا المدرّب مؤهَّل اليوم؟",
-  "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.":
-    "لا ينبغي أن يصل إسعاف أولي منتهٍ إلى حوض السباحة. يحتفظ أكاديموريكس بكل سجل موظف ودور ومؤهل وصورة رسمية في مكان واحد، ولن يُسنِد مدرّباً انتهت شهادته. والمهام وقوائم التحقق وجدول المناوبات ضمن إضافة فريق العمل، والمخزون متاح في كل الخطط.",
+  "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.":
+    "لا ينبغي أن يصل إسعاف أولي منتهٍ إلى حوض السباحة. يحتفظ أكاديموريكس بكل سجل موظف ودور ومؤهل وصورة رسمية في مكان واحد، ولن يُسنِد مدرّباً انتهت شهادته. والمهام وقوائم التحقق وجدول المناوبات قادمة ضمن إضافة فريق العمل، والمخزون متاح مع كل خطة.",
   "See credentials and photos": "شاهد المؤهلات والصور",
   "The credentials list in the console: each staff member with background check, coaching licence, first aid and safeguarding training, an official photo with the verified mark, and a Can't be assigned status where one has expired; beside it Omar Haddad's card, cleared today, and the opening checklist for Downtown Sports Park":
     "قائمة المؤهلات في لوحة التحكم: كل موظف مع فحص الخلفية ورخصة التدريب والإسعافات الأولية والتدريب على الحماية، وصورة رسمية بعلامة التوثيق، وحالة «لا يمكن إسناده» حيث انتهى مؤهل؛ وبجانبها بطاقة عمر حداد، مؤهَّل اليوم، وقائمة الافتتاح لداون تاون سبورتس بارك",

@@ -7,12 +7,21 @@
 //
 // Every internal file's path and up to three of its own sentences are searched for in .next (and in .open-next when
 // the Cloudflare build made it). __tests__/public-build.test.mjs tests the search itself; __tests__/public-pages.test.mjs
-// pins the pages that are public today, so a restructure cannot lose one.
+// pins the pages that are public today, so a restructure cannot lose one. The style sheets of the output (and the
+// sheets of the bundled packages) are also searched for the internal documents by file name (ui.md, theming.md, ...).
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { fingerprints, INTERNAL_DIR, publicText, scanOutput } from "./public-build.mjs";
+import {
+  builtCssLeaks,
+  fingerprints,
+  INTERNAL_DIR,
+  internalDocNames,
+  packageCssLeaks,
+  publicText,
+  scanOutput,
+} from "./public-build.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outDirs = [".next", ".open-next"].map((d) => join(app, d)).filter((d) => existsSync(d));
@@ -32,6 +41,18 @@ if (leaks.length) {
     console.error(`  ${l.file} -> ${relative(app, l.output)}  "${l.needle.trim().slice(0, 100)}"`);
   process.exit(1);
 }
+const names = internalDocNames(app);
+const cssLeaks = [
+  ...builtCssLeaks(outDirs, names).map((l) => ({ ...l, file: relative(app, l.file) })),
+  ...packageCssLeaks(app, resolve(app, "../../..")),
+];
+if (cssLeaks.length) {
+  console.error(
+    `check-public-build: ${cssLeaks.length} style sheet(s) name an internal document by file name:`,
+  );
+  for (const l of cssLeaks.slice(0, 50)) console.error(`  ${l.file} names "${l.name}"`);
+  process.exit(1);
+}
 console.log(
-  `check-public-build: ${documents} internal document(s), ${prints.length} fingerprint(s): none in ${outDirs.map((d) => relative(app, d)).join(", ")}`,
+  `check-public-build: ${documents} internal document(s), ${prints.length} fingerprint(s): none in ${outDirs.map((d) => relative(app, d)).join(", ")}; ${names.length} document name(s): none in the style sheets`,
 );

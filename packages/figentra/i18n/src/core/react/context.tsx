@@ -64,6 +64,7 @@ function useBuild<L extends string>(
     calendar,
     gregorianOnly,
     onMissing,
+    missingText,
   } = options;
   return useMemo(() => {
     const opts = {
@@ -76,6 +77,7 @@ function useBuild<L extends string>(
       calendar,
       gregorianOnly,
       onMissing,
+      missingText,
     };
     return {
       ...createI18n<L>({ ...opts, overrides }),
@@ -94,6 +96,7 @@ function useBuild<L extends string>(
     calendar,
     gregorianOnly,
     onMissing,
+    missingText,
     overrides,
     setLocale,
     renderFallback,

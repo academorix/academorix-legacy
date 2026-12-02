@@ -8,11 +8,18 @@
 //   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --ratchet  after an Oversight version bump: initial budget -5%
 //
 // Measures gzip size of the emitted JS and CSS in apps/oversight/oversight/dist/assets (source maps,
-// the service worker and workbox runtime excluded). Three numbers:
+// the service worker and workbox runtime excluded). Four numbers:
 //   - initial: what the first page load downloads, i.e. the entry script, its modulepreloads
 //     and the stylesheets that dist/index.html references. This is the budget users feel.
 //   - total: every JS + CSS asset, including route chunks that load on demand. A growth
 //     tripwire only: route-level lazy() cannot lower it, so it does not ratchet.
+//   - per user (ACA-836): what one member downloads when they read the whole app: the app's code (every chunk
+//     that is not a language's strings), English (the fallback of every language) and ONE other language, the
+//     worst (biggest) one. It is reported beside the total and does not move any language out of it: the total
+//     still counts every language. A language's strings are the chunks the build names
+//     `strings-<part>-<language>-<hash>.js` (the core, preloaded for English, and the rest; vite.config.ts
+//     `chunkFileNames`, src/build/catalogue-strings.plugin.ts `stringsChunkName`); a build without them has no
+//     per-user number.
 //   - largest: the single biggest JS chunk.
 // The numbers live in oversight-bundle-budget.json (with their history). Same rules as the console
 // (ui.md 5g.13): the largest chunk stays under 512 KiB gzip; raise a number only in a reviewed
@@ -24,6 +31,42 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 export const RATCHET = 0.95;
+
+/**
+ * The language and part of a strings chunk (`strings-<part>-<language>-<hash>.js`; the hash is the last eight
+ * characters, so a language with a dash, `pt-BR`, reads whole), or null for any other file.
+ */
+export function stringsChunk(name) {
+  const m = /^strings-([a-z]+)-(.+)-[A-Za-z0-9_-]{8}\.js$/.exec(name);
+  return m ? { part: m[1], lang: m[2] } : null;
+}
+
+/**
+ * The per-user measure from every asset's gzip size (`sizes`: file name -> bytes): the app's code (all that
+ * is not a language's strings), English and the worst other language. `null` when the build has no strings
+ * chunks. `languages` lists every language with its strings' size (core and rest together).
+ */
+export function perUser(sizes) {
+  const languages = new Map();
+  let code = 0;
+  for (const [name, gzip] of sizes) {
+    const chunk = stringsChunk(name);
+    if (!chunk) code += gzip;
+    else languages.set(chunk.lang, (languages.get(chunk.lang) ?? 0) + gzip);
+  }
+  if (languages.size === 0) return null;
+  const english = languages.get("en") ?? 0;
+  let worst = { lang: "en", gzip: 0 };
+  for (const [lang, gzip] of languages)
+    if (lang !== "en" && gzip > worst.gzip) worst = { lang, gzip };
+  return {
+    code,
+    english,
+    worst,
+    gzip: code + english + worst.gzip,
+    languages: [...languages].sort((a, b) => a[0].localeCompare(b[0])),
+  };
+}
 
 /** The budget after a release: initial -5% once per console version change; otherwise unchanged. */
 export function ratchet(budget, version, date) {
@@ -124,14 +167,17 @@ function measure() {
     m.build = "build id unknown";
   }
   m.largest = { name: "", gzip: 0 };
+  m.sizes = new Map();
   for (const name of files) {
     const buf = readFileSync(join(assets, name));
     const gz = gzipSync(buf, { level: 9 }).length;
+    m.sizes.set(name, gz);
     m.totalRaw += buf.length;
     m.totalGzip += gz;
     if (initialNames.has(name)) m.initialGzip += gz;
     if (name.endsWith(".js") && gz > m.largest.gzip) m.largest = { name, gzip: gz };
   }
+  m.perUser = perUser(m.sizes);
   return m;
 }
 
@@ -163,6 +209,15 @@ function main() {
   console.log(
     `  total      raw ${kib(m.totalRaw)}  gzip ${kib(m.totalGzip)}  (budget ${kib(BUDGET.totalGzip)})`,
   );
+  if (m.perUser) {
+    const p = m.perUser;
+    console.log(
+      `  per user   gzip ${kib(p.gzip)}  (app code ${kib(p.code)} + English ${kib(p.english)} + ${p.worst.lang} ${kib(p.worst.gzip)}, the worst language; the total above still counts every language)`,
+    );
+    console.log(
+      `  languages  ${p.languages.map(([lang, gzip]) => `${lang} ${kib(gzip)}`).join(", ")}`,
+    );
+  } else console.log("  per user   n/a (no strings chunks in this build)");
   console.log(
     `  largest    ${m.largest.name}  gzip ${kib(m.largest.gzip)}  (budget ${kib(BUDGET.largestChunkGzip)})`,
   );

@@ -8,7 +8,7 @@
  */
 
 /*
- * The corner roles screens write (ui.md "Radius roles": control 4 px, surface 6 px; `rounded-full`
+ * The corner roles screens write (the UI standard's "Radius roles": control 4 px, surface 6 px; `rounded-full`
  * is the pill). Declared here only until `packages/figentra/theming` generates css/roles.css
  * (the R1-01 plan), the same two values the Ops stylesheet declares; no screen writes another corner.
  */
@@ -54,7 +54,7 @@
 }
 
 /*
- * The named collapse motion (THEME-C, ACA-970; ui.md 5g.11): HeroUI Pro's sidebar (the rail folding
+ * The named collapse motion (THEME-C, ACA-970; UI standard 5g.11): HeroUI Pro's sidebar (the rail folding
  * to its strip, its labels fading) and the app layout's side panel collapse on the brand's
  * `--motion-collapse` / `--ease-collapse` instead of their own 0.2 s `ease`. Same layer as HeroUI
  * Pro's, later in the file, so this one wins; a utility (the panel edge's 0 s while dragged) still
@@ -86,7 +86,7 @@ body {
   font: var(--display);
   letter-spacing: var(--display-letter-spacing);
   text-transform: uppercase;
-  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  /* Arabic and every other non-Latin script (the fifteen-language standard): the display face upright — no case, no tracking, a taller line. */
   &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
     font-style: normal;
     line-height: 1.3;
@@ -98,7 +98,7 @@ body {
   font: var(--title);
   letter-spacing: var(--title-letter-spacing);
   text-transform: uppercase;
-  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  /* Arabic and every other non-Latin script (the fifteen-language standard): the display face upright — no case, no tracking, a taller line. */
   &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
     font-style: normal;
     line-height: 1.3;
@@ -156,7 +156,7 @@ body {
 }
 
 /*
- * Bidi (apps/academorix/docs/src/internal/standards/console-conventions.md → RTL rules). Content that is inherently left-to-right keeps its own order
+ * Bidi (the console conventions' RTL rules). Content that is inherently left-to-right keeps its own order
  * inside Arabic: keyboard shortcuts (⌘K, not K⌘; the Kbd rule is in the theme's base layer), phone numbers (digit groups would otherwise
  * run right-to-left), emails and URLs — in inputs and in links. `unicode-bidi: isolate` keeps
  * each one from reordering the Arabic sentence around it. Labels, placeholders' fields and

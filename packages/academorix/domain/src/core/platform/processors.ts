@@ -100,7 +100,7 @@ export interface ProcessorEntry {
   readonly regionKey?: ProcessorKey;
 }
 
-export const PROCESSOR_CATALOGUE_AS_OF = "2026-11-19";
+export const PROCESSOR_CATALOGUE_AS_OF = "2026-12-02";
 
 const E = (e: ProcessorEntry): ProcessorEntry => e;
 
@@ -112,7 +112,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     name: "Anthropic (Claude API)",
     category: "ai",
     purpose:
-      "Academorix AI: drafts, answers and summaries for staff and families, when the academy chooses it instead of the default, for web searches, or, for requests without athlete data, when Amazon Bedrock is unavailable.",
+      "Academorix AI: the default provider for drafts, answers and summaries for staff and families, and the fallback for requests without athlete data when Amazon Bedrock fails. A request that carries athlete data never comes here while the operator gate is off, whatever the academy chose.",
     where: "us",
     location: "us",
     selfHosted: false,
@@ -123,7 +123,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     ],
     status: "off",
     turnedOnBy: "academy",
-    note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us). Zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies. The second provider since 26 Nov 2026 (ACA-2391): used when the academy chooses it, for web searches (Amazon Bedrock cannot search), and, for an academy that has not chosen a provider, as the automatic fallback when Amazon Bedrock is unavailable, for requests without athlete data only (ACA-2892).",
+    note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us). Zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies. The default provider from 2 Dec 2026 (ACA-2554), in production from the AWS cutover; the second provider from 26 Nov 2026 until then (ACA-2391). It takes requests without athlete data: by default, when the academy chooses it, for web searches, and, for an academy that has not chosen a provider, once as a fallback when Amazon Bedrock cannot answer. While the operator gate `ai.provider.anthropicAthleteData` is off, a request with athlete data never comes here, whatever the academy chose, and is never retried here (ACA-2892; CTO ruling 2 Dec 2026). The gate stays off unless counsel approves in writing Anthropic's standard retention and no-training terms for athlete data.",
     evidence: "services/platform/ai/src/modules/ai/functions/inference-geo.function.ts",
     regionKey: "anthropic",
   }),
@@ -132,14 +132,15 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     key: "bedrock",
     name: "Amazon Bedrock",
     category: "ai",
-    purpose: "Academorix AI: the default provider for the same drafts, answers and summaries.",
+    purpose:
+      "Academorix AI: the fallback provider for the same drafts, answers and summaries, the provider an academy may choose instead, and, while the operator gate is off, the only route for athlete data, whatever the academy chose.",
     where: "eu",
     location: "eu-north-1",
     selfHosted: false,
     personalData: ["the same as Anthropic"],
     status: "off",
     turnedOnBy: "academy",
-    note: "The default AI provider since 26 Nov 2026 (ACA-2391), off until the academy turns AI on; the same recorded exception as Anthropic. Processing stays in eu-north-1 (Stockholm), and Amazon Bedrock does not pass inputs or outputs to the model maker. For an academy that has not chosen a provider, a call without athlete data that Amazon Bedrock cannot answer (a timeout, an overload or a server error) is tried once on Anthropic; a call with athlete data never is (ACA-2892). The provider is always on in staging and production (owner ruling, 30 Nov 2026): no academy or user override turns it off; an operator's global off is the incident kill switch, and then a request with athlete data is refused.",
+    note: "The default AI provider from 26 Nov 2026 to the AWS cutover (ACA-2391), the fallback after it (ACA-2554); off until the academy turns AI on; the same recorded exception as Anthropic. Processing stays in eu-north-1 (Stockholm), and Amazon Bedrock does not pass inputs or outputs to the model maker. For an academy that has not chosen a provider, a Claude API call that fails on Anthropic's side (a timeout, an overload or a server error) is tried once here. The other way, a call without athlete data that Amazon Bedrock cannot answer is tried once on Anthropic, in the United States, under the AI notice and consent already accepted. A call with athlete data never leaves Amazon Bedrock while the gate is off, whatever the academy chose; if Amazon Bedrock cannot take it, it is refused (ACA-2892; CTO ruling 2 Dec 2026). The provider is always on in staging and production (owner ruling, 30 Nov 2026): no academy or user override turns it off; an operator's global off is the incident kill switch, and then a request with athlete data is refused.",
     evidence:
       "services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts, services/platform/ai/src/modules/ai/functions/fallback.function.ts, services/platform/ai/src/modules/ai/functions/bedrock-route-gate.function.ts, services/platform/ai/src/modules/provider/functions/provider-policy.function.ts",
     regionKey: "bedrock",

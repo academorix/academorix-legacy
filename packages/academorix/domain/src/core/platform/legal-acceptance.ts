@@ -4,7 +4,8 @@
  * A new version asks for a new acceptance only when it is material: a non-material correction
  * (v1.0.1 corrects only the company's registered name, `apps/academorix/docs/src/internal/policies/legal/v1.0.1/CHANGES.md`; v1.0.2
  * adds the Terms' trial clause and the "pilot agreement" naming, `apps/academorix/docs/src/internal/policies/legal/v1.0.2/CHANGES.md`)
- * names the version it supersedes, and an acceptance of that version (or of anything it in turn
+ * names the version it supersedes (v1.0.3, the AI route of ACA-3058, is material: everyone accepts
+ * again, `apps/academorix/docs/src/internal/policies/legal/v1.0.3/CHANGES.md`), and an acceptance of that version (or of anything it in turn
  * superseded without a material change) still satisfies the current one: nobody is asked again. The founding agreement's versions are
  * platform settings, not in this list: only its exact current version counts.
  */
@@ -23,6 +24,8 @@ export const LEGAL_VERSIONS: readonly LegalVersionInfo[] = [
   { version: "1.0", material: true, supersedes: null },
   { version: "1.0.1", material: false, supersedes: "1.0" },
   { version: "1.0.2", material: false, supersedes: "1.0.1" },
+  // The AI route (2 Dec 2026, ACA-3058): the default provider and the route of athlete data change.
+  { version: "1.0.3", material: true, supersedes: "1.0.2" },
 ];
 
 /**

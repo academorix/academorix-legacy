@@ -132,22 +132,27 @@ region was not traced; nothing is invented.
 <!-- TODO(v1.0.3): align with the signed-off v1.0.3 wording: approved AI providers (AWS; Anthropic; Google when added) in the EU or the US, with consent. -->
 
 **Anthropic, zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies.** Claude API
-calls are kept by Anthropic for its standard API retention period. Amazon Bedrock (eu-north-1), where the model maker
-does not receive inputs or outputs, is the platform default; a request that carries athlete data goes to the Claude API
-only when the academy itself chooses it in Settings → AI, and is refused otherwise, never sent there as a fallback
-(ACA-2892, `services/platform/ai/src/modules/provider/functions/provider-policy.function.ts`).
+calls are kept by Anthropic for its standard API retention period. Academorix AI requests are processed in the United States or the European Union, and are not used to train models. The Claude API is the
+platform default from the AWS cutover (owner decision 2 Dec 2026, ACA-2554), and Amazon Bedrock (eu-north-1), where the
+model maker does not receive inputs or outputs, is its fallback. A request without athlete data follows the academy's
+choice in Settings → AI, and if it fails on Amazon Bedrock it may be tried once on the Claude API. A request that carries
+athlete data runs only on Amazon Bedrock while the operator gate `ai.provider.anthropicAthleteData` is off, whatever the
+academy chose; if Amazon Bedrock cannot take it, it is refused, never sent to the Claude API (ACA-2892; CTO ruling 2 Dec
+2026; `services/platform/ai/src/modules/provider/functions/provider-policy.function.ts`). Legal v1.0.3 says so (ACA-3058).
 
 **Amazon Bedrock, always on in staging and production (owner ruling, 30 Nov 2026, via the CTO).** `ai.provider.bedrock`
 defaults to on there; no academy or user override can turn it off. An operator's global off is the incident kill switch
 only (audited); while it is off, a request that carries athlete data is refused. An operator's route to the Claude API
-(platform default or per-capability override) carries requests without athlete data only.
+(platform default or per-capability override), and an academy's own choice of the Claude API, carry requests without
+athlete data only, while the operator gate `ai.provider.anthropicAthleteData` is off. It is off in production, and stays
+off unless counsel approves in writing Anthropic's standard retention and no-training terms for athlete data.
 
 <!-- processor-register:start -->
 
 | Name | Purpose | Where | Personal data | Status |
 | --- | --- | --- | --- | --- |
-| Anthropic (Claude API) | Academorix AI: drafts, answers and summaries for staff and families, when the academy chooses it instead of the default, for web searches, or, for requests without athlete data, when Amazon Bedrock is unavailable. | United States | children's first names, ages and teams; attendance, balances and invoice lines; what the person typed (contact details and ids redacted) | Off by default |
-| Amazon Bedrock | Academorix AI: the default provider for the same drafts, answers and summaries. | EU (eu-north-1) | the same as Anthropic | Off by default |
+| Anthropic (Claude API) | Academorix AI: the default provider for drafts, answers and summaries for staff and families, and the fallback for requests without athlete data when Amazon Bedrock fails. A request that carries athlete data never comes here while the operator gate is off, whatever the academy chose. | United States | children's first names, ages and teams; attendance, balances and invoice lines; what the person typed (contact details and ids redacted) | Off by default |
+| Amazon Bedrock | Academorix AI: the fallback provider for the same drafts, answers and summaries, the provider an academy may choose instead, and, while the operator gate is off, the only route for athlete data, whatever the academy chose. | EU (eu-north-1) | the same as Anthropic | Off by default |
 | Video analysis worker (RF-DETR, bib reader) | Reads match and trial video: tracks, shirt numbers, events. A CPU job in Doha reads the raw footage; a GPU job in the EU, when switched on, reads only a face-blurred copy. | EU (europe-west4) | raw trial and match video (the CPU job in Doha, GCP me-central1, only; it never leaves Qatar); a face-blurred copy of the video (the EU GPU job, the Netherlands, when switched on; nothing stored there); bib and shirt-number tracks | Off by default |
 | Stripe (Billing, Connect, Checkout) | Card payments, subscriptions and payouts. | Global | academy name; payer name and address; tax id; card details (in Stripe Checkout only) | In use |
 | Resend | Email delivery. | United States | recipient address; subject and body (a title may name a child) | In use |

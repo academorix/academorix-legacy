@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copy every secret from Infisical to where manifest.yaml says it goes. NAMES only on screen.
 #
-#   node packages/academorix/cli/bin/academorix.mjs secrets sync <dev|staging|prod> [--apply] [--only NAME…] [--target encore|worker|aws|eas|github]
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync <dev|staging|prod> [--apply] [--only NAME…] [--target encore|worker|aws|ssm|eas|github]
 #
 # Without --apply (the default) nothing is written: a DRY RUN prints, per secret and destination,
 #   would set            the destination lacks it, is older than Infisical, or cannot show a time
@@ -78,6 +78,8 @@ while IFS='|' read -r -u 3 target at inf_env path region min items optional; do
       MIN_LENGTH="$min" bash "$here/sync-to-worker.sh" "$inf_env" --worker "$at" --path "$path" "${list[@]}" || failed=1 ;;
     aws)
       INFISICAL_ENV="$inf_env" INFISICAL_PATH="$path" bash "$root/infra/platform/scripts/sync-secrets.sh" "${list[@]}" || failed=1 ;;
+    ssm)
+      echo "by hand: the owner types each self-host SSM SecureString ($at ...), infra/selfhost RUNBOOK-PROD.md section 3 (ACA-3137); nothing written" ;;
     eas)
       INFISICAL_PATH="$path" EAS_ENV_MAP="$at:$inf_env" bash "$here/sync-to-eas.sh" "${list[@]}" || failed=1 ;;
     github)

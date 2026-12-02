@@ -81,7 +81,7 @@ async function askIn(who: AuthData, qualityMode?: string): Promise<ChatOutFrame[
 async function askRouted(
   who: AuthData,
   qualityMode?: string,
-): Promise<{ frames: ChatOutFrame[]; routed: [string, string | null][] }> {
+): Promise<{ frames: ChatOutFrame[]; routed: [string | null, string | null][] }> {
   const before = (await chatRoutes()).length;
   const frames = await askIn(who, qualityMode);
   return { frames, routed: (await chatRoutes()).slice(before) };

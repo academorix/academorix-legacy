@@ -25,8 +25,13 @@
  *     string followed by `:`) and comments are not text a reader sees.
  * Persian, Urdu and the other Arabic-script languages are not Arabic and are not read.
  *
+ * The landing's legal pages (cookies, account deletion, child safety) are walked: they write the
+ * names in Arabic too (owner, 2 Dec 2026, "everywhere", the name only).
+ *
  * Left out, each with its reason (`NOT_WALKED`): the published, versioned legal documents and the
- * landing's generated copy of them (counsel's text, pinned by legal-v1 / legal-v22), the consent
+ * landing's generated copy of them. They are frozen records (ACA-2958 C4, `academorix check
+ * frozen-records`): their bytes never change, and a change is a new version folder the owner
+ * approves, so the Arabic names reach them with the next legal version. Also left out: the consent
  * texts record (it quotes the old words as history), the design canvases (boards, not product text),
  * and this file and the consent test (they hold the old words as fixtures and baselines).
  */
@@ -216,12 +221,12 @@ const WALKED = [
 const NOT_WALKED: readonly { readonly path: RegExp; readonly reason: string }[] = [
   {
     path: /legal-v1\.generated\.ts$/,
-    reason: "the published legal v1 text, generated from counsel's documents (legal-v1 test)",
+    reason:
+      "the published legal v1 text, generated from the frozen v1.0.2 record (ACA-2958 C4); the Arabic names come with the next legal version",
   },
-  { path: /\/policies\/legal\/v[0-9.]+\//, reason: "published, versioned legal documents" },
   {
-    path: /content\/ar\/legal\.constant\.ts$/,
-    reason: "the landing's legal pages (cookies, account deletion, child safety): counsel's text",
+    path: /\/policies\/legal\/v[0-9.]+\//,
+    reason: "published, versioned legal documents: frozen records (ACA-2958 C4)",
   },
   { path: /\.dc\.html$/, reason: "design canvases: boards, not product text" },
   { path: /\/__tests__\//, reason: "tests hold old words as fixtures and baselines" },
@@ -278,14 +283,11 @@ function fileProblems(file: string, src: string): Problem[] {
 }
 
 /**
- * The published legal v1 sentences (counsel's text, pinned by legal-v1) and the landing's legal
- * pages: the landing's Arabic dictionary carries them too, so its values that are one of them are
- * left out like their source.
+ * The published legal v1 sentences (the frozen v1.0.2 record, pinned by legal-v1): the landing's
+ * Arabic dictionary carries them too, so its values that are one of them are left out like their
+ * source.
  */
-const LEGAL = [
-  "apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts",
-  "apps/academorix/landing/src/constants/marketing/content/ar/legal.constant.ts",
-];
+const LEGAL = ["apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts"];
 
 function repoProblems(): Problem[] {
   const files: string[] = [];

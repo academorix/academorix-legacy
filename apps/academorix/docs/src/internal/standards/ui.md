@@ -4796,7 +4796,9 @@ Plain words and voice: section 6. These are the formats.
   "AI" is written plain, never with bidi control characters ("Approved English in another language" above); a prefix
   joins the Arabic brand directly (وأكاديموريكس AI, لأكاديموريكس AI). Latin stays in Latin-script text, legal company
   names, domains and addresses, the "Powered by Academorix" badge and the other lock-ups, code, store listings and
-  the published, versioned legal documents (`policies/legal/v*`, `legal-v1.generated.ts`). Checked by
+  the published, versioned legal documents (`policies/legal/v*`, `legal-v1.generated.ts`: frozen records, ACA-2958 C4;
+  the owner's 2 Dec ruling reaches them with the next legal version folder he approves). The landing's legal pages
+  write the names in Arabic. Checked by
   `packages/figentra/i18n/src/core/check/__tests__/arabic-ai-name.test.ts`: no Arabic text holds «ذكاء أكاديموريكس»,
   «ذكاء Academorix» or a Latin "Academorix AI", nor the Latin brand or a misspelling (أكاديموركس) outside the places
   the glossary keeps it (2 Dec 2026, the brand sweep). The same table is in the Arabic glossary and the brand's logo

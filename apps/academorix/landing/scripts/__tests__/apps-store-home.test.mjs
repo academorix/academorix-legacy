@@ -309,11 +309,20 @@ describe("no ratings, no popularity, no install counts", () => {
 
   it("no source of the store names one", () => {
     const files = [
-      join(WEB, "src", "constants", "marketing", "content", "apps-store.ts"),
-      join(WEB, "src", "functions", "apps-store", "hosts.mjs"),
-      join(WEB, "src", "constants", "marketing", "content", "schema", "land", "apps-store.ts"),
+      join(WEB, "src", "constants", "marketing", "content", "apps-store.constant.ts"),
+      join(WEB, "src", "functions", "apps-store", "hosts.function.mjs"),
+      join(
+        WEB,
+        "src",
+        "constants",
+        "marketing",
+        "content",
+        "schema",
+        "land",
+        "apps-store.constant.ts",
+      ),
       ...readdirSync(join(WEB, "src", "components", "land", "sections", "apps-store")).map((f) =>
-        join(WEB, "components", "land", "sections", "apps-store", f),
+        join(WEB, "src", "components", "land", "sections", "apps-store", f),
       ),
     ];
     for (const f of files) {
@@ -536,7 +545,16 @@ describe("the visual wave: the home's facts (ACA-2603 a5, boards AppsStoreHome v
     );
     assert.match(studio, /str\("category", \{ required: true, list: CATEGORIES \}\)/);
     const schema = readFileSync(
-      join(WEB, "src", "constants", "marketing", "content", "schema", "land", "apps-store.ts"),
+      join(
+        WEB,
+        "src",
+        "constants",
+        "marketing",
+        "content",
+        "schema",
+        "land",
+        "apps-store.constant.ts",
+      ),
       "utf8",
     );
     // the content type is the shared list itself, never a copy

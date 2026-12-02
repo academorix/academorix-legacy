@@ -60,10 +60,17 @@ describe("the two refusals of a guardian's decision (CTO 2 Dec)", () => {
   const en = JSON.parse(
     readFileSync(join(__dirname, "../../../../packages/figentra/i18n/assets/lang/en.json"), "utf8"),
   ) as Record<string, string>;
+  // ACA-3070: the age-unreadable code's words moved to the public `errors` namespace (key = the code).
+  const errors = JSON.parse(
+    readFileSync(
+      join(__dirname, "../../../../packages/academorix/domain/assets/lang/en/errors.json"),
+      "utf8",
+    ),
+  ) as Record<string, string>;
 
   it("the server's words are the English catalogue's, the catalogue being the source", () => {
     expect(ADULT_DECIDES_CONSENT).toBe(en["error.code.safety_adult_decides_consent"]);
-    expect(CONSENT_AGE_UNREADABLE).toBe(en["error.code.safety_consent_age_unreadable"]);
+    expect(CONSENT_AGE_UNREADABLE).toBe(errors["safety_consent_age_unreadable"]);
   });
 
   it("an unknown age and 18 or over are separate reasons, never one", () => {

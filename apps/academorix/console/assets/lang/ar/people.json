@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "إزالة من الأكاديمية",
+      "left": "مغادرة الأكاديمية",
+      "deprovisioned": "إلغاء الوصول من المؤسسة",
+      "account_deleted": "حذف الحساب"
+    },
+    "tier": {
+      "safeguardingLead": "تحتاج هذه العودة إلى مسؤول الحماية لديكم",
+      "noSafeguardingLead": "عيّنوا مسؤول الحماية أولًا من الإعدادات ← الحماية",
+      "noSafeguardingLead.action": "فتح إعدادات الحماية"
+    }
+  }
+}

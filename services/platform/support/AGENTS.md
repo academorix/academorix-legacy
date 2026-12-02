@@ -48,7 +48,9 @@
   impersonate anyone" routes bypass the grant.
 - `withPrivileged` (bypass clause) is used only by cross-academy operator paths: the expiry sweep,
   the operator's open-grants list (plus `anyGrantPrivileged` for "enter") and the operator ticket
-  queue / ticket lookup (tickets.ts; writes then go through `withTenant` of the ticket's academy). Every other read of
+  queue / ticket lookup (tickets.ts; writes then go through `withTenant` of the ticket's academy), and account erasure
+  (`account-erasure.listener.ts`, ACA-3116: an ids-only read of the academies where the member has support rows, then
+  every delete and clear inside that academy's `withTenant`). Every other read of
   `support_grants` / `support_tickets` goes through `withTenant(AuthData)`.
 - The ops console MVP (`operator-console.ts`, feedback #62): academy page, account actions
   (trial, plan, credit, owner verification email, support-access REQUEST), leads, flags, the
@@ -95,14 +97,18 @@
   `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on
   `settings-changed`).
 
+- Account erasure (`identity.account-erased`, ACA-3116): every support column that holds a user id has a rule in
+  `member-erasure-rules.function.ts` (deleted, cleared or kept with the reason); `member-erasure-rules.test.ts` reads the
+  migrations and fails on a new user-id column without one. A new table with a person's id adds its rule in the same PR.
+
 ## PII
 
 | Data                                                        | Table                                      | Class    | Notes                                                                                          |
 | ----------------------------------------------------------- | ------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------- |
 | Grantor / impersonated member / operator display names      | `support_grants`, `account_grants`, `impersonation_sessions` | pii      | shown to the grantor, the academy's owners / admins (academy grants) and operators             |
 | Grant reason                                                | `support_grants`, `account_grants`         | pii      | the grantor's own words; shown to operators and in the audit diff (`internal` class)           |
-| Ticket message (free text), route, app version, locale      | `support_tickets`                          | pii      | may contain anything the member typed; sent to the support mailbox; retention 2 years (to do)  |
-| Ticket thread messages (free text, file refs, author name)  | `support_ticket_messages`                  | pii      | the filer, the academy's owners / admins and support operators; never audited or in a notification (the reply notice names the request id only) |
+| Ticket message (free text), route, app version, locale      | `support_tickets`                          | pii      | may contain anything the member typed; sent to the support mailbox; retention 2 years (to do); an erased account takes its own tickets with every message and file request on them (`support-tickets-account-erased`, ACA-3116), an erased academy takes them all (tenant erasure) |
+| Ticket thread messages (free text, file refs, author name)  | `support_ticket_messages`                  | pii      | the filer, the academy's owners / admins and support operators; never audited or in a notification (the reply notice names the request id only); on account erasure a message the member wrote on someone else's ticket keeps its place with the name "Deleted user", an empty body and no file refs (ACA-3116) |
 | Screenshot reference                                        | `support_tickets.screenshot_ref`           | pii      | a platform/files id the member chose to attach; may show special-category data (warned)        |
 | Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
 | Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only; the change log and the operator trail are append-only (migration 8)     |

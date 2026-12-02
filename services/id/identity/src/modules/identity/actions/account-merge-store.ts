@@ -4,6 +4,7 @@ import { warn } from "encore.dev/log";
 import type { Transaction } from "encore.dev/storage/sqldb";
 import { support } from "~encore/clients";
 
+import { forgetAccountClosed } from "./account-closed";
 import { recordAccountChange } from "./account-change";
 import {
   addressesAfter,
@@ -45,6 +46,10 @@ import { UAE_PASS_PROVIDER_ID } from "../services/uae-pass.service";
  *                     authenticator (and backup codes) move only when A has none, else are deleted;
  *   passkeys          move;
  *   sessions          every session of B ends (its refresh tokens with it) and its trusted devices go;
+ *                     a support session where B is the operator ends too (ACA-3117): from the commit
+ *                     on, the authHandler refuses a session whose operator or member account is
+ *                     closed (auth.service.ts `supportAccessOf`), and support ends B's rows, audited;
+ *   operator seat     never moves: the Ops roster stays on B, closed (account-merge-rule.ts);
  *   history           sign-in history and known devices move; security events stay as written;
  *   B                 closed: `merged_into` = A, its address renamed (`merged+usr_…@invalid…`), its
  *                     phone moved to A when A has none, else cleared; never signs in again
@@ -495,6 +500,9 @@ async function tellMerged(
 ): Promise<void> {
   const keptId = toPublicId("user", kept);
   const mergedId = toPublicId("user", merged);
+  // ACA-3117: this instance sees B closed at once (others within account-closed.ts's 5 s), so a
+  // support session of B, either side, is refused on its next request.
+  forgetAccountClosed(merged);
   forgetFactorAnswers(keptId);
   forgetFactorAnswers(mergedId);
   await recordAccountChange({

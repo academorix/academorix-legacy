@@ -51,11 +51,20 @@ export async function issueWriteGrant(x: {
   return grantId;
 }
 
-/** The link a grant names, read under its academy's RLS: live, verified, unexpired, else null. */
-async function grantLink(tenantId: string, linkId: string, now: number): Promise<GrantLink | null> {
+/**
+ * The link a grant names, read under its academy's RLS: live, verified, unexpired, else null.
+ * ACA-3108: the query also names the grant's academy and person, so a grant can only ever read
+ * its own person's link in its own academy.
+ */
+async function grantLink(
+  tenantId: string,
+  userId: string,
+  linkId: string,
+  now: number,
+): Promise<GrantLink | null> {
   if (!tryFromPublicId("aiChannelLink", linkId)) return null;
   const row = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.findOne(AssistantChannelLinkRow, { id: linkId, revokedAt: null }),
+    em.findOne(AssistantChannelLinkRow, { id: linkId, tenantId, userId, revokedAt: null }),
   );
   if (!row || !row.verifiedAt || row.expiresAt.getTime() <= now) return null;
   if (!isAssistantChannel(row.channel)) return null;
@@ -105,7 +114,9 @@ export const redeemChannelWriteGrant = api(
         .catch(() => undefined);
       if (!grant || grant.tenantId !== req.tenantId || grant.userId !== req.userId)
         return { grant: null };
-      const link = await grantLink(grant.tenantId, grant.linkId, now).catch(() => null);
+      const link = await grantLink(grant.tenantId, grant.userId, grant.linkId, now).catch(
+        () => null,
+      );
       const confirmation = await confirmations
         .get({ tenant: grant.tenantId, user: grant.userId, token: grant.confirmationToken })
         .catch(() => undefined);

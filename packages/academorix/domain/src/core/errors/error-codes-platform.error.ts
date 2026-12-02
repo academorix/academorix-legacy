@@ -17,6 +17,7 @@ export const PLATFORM_ERROR_CODES = [
   // shared guards (services/platform/service-kit)
   "operator_not_in_session",
   "support_session_financial_refused",
+  "support_session_first_party_only",
   "staff_not_cleared",
   "seed_not_available",
   "seed_review_purge_only",
@@ -563,6 +564,7 @@ export const PLATFORM_ERROR_CODES = [
   "settings_tenant_rows_need_tenantid",
   "settings_unknown_setting",
   "settings_user_scope_value_cannot_be_locked",
+  "settings_sso_floor_would_lock_out_owners",
   // support
   // requesting an app from the Apps store (support/app-requests.ts, ACA-2607)
   "support_app_request_invalid",

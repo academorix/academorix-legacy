@@ -20,8 +20,10 @@ const navOnly = args.includes("--nav");
 const prefixes = args.filter((a) => !a.startsWith("--"));
 
 const C = "../src/constants/marketing/content";
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const LOCALES = { ar: await import(`${C}/ar/index.ts`), ru: await import(`${C}/ru/index.ts`) };
 const DICT = { ar: LOCALES.ar.AR, ru: LOCALES.ru.RU };
 

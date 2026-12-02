@@ -103,7 +103,7 @@ describe("token pages are noindex", () => {
       "auth/magic",
     ])
       assert.match(
-        read(`app/[locale]/${dir}/page.tsx`),
+        read(`src/app/[locale]/${dir}/page.tsx`),
         /export const generateMetadata = route\.generateMetadata;/,
         `${dir} does not export generateMetadata`,
       );
@@ -256,12 +256,16 @@ describe("marketing pages are not noindex", () => {
       ["src/functions/marketing/indexing.function.ts", "the indexing rules (L2, L3)"],
     ]);
     const found = [];
-    for (const root of ["app", "components", "lib"]) {
+    for (const root of ["src", "components"]) {
       for (const entry of readdirSync(join(WEB, root), { recursive: true })) {
         const file = `${root}/${entry}`;
         if (!/\.(ts|tsx)$/.test(file)) continue;
         // Documents are data (checked above, by path); generated Sanity types are not code.
-        if (file.startsWith("lib/marketing/content/") || file.startsWith("lib/sanity/")) continue;
+        if (
+          file.startsWith("src/constants/marketing/content/") ||
+          file.startsWith("src/functions/sanity/")
+        )
+          continue;
         if (/\bindex:\s*false\b|\bnoIndex:\s*true\b/.test(read(file))) found.push(file);
       }
     }

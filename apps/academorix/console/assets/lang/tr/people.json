@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "Akademiden çıkarıldı",
+      "left": "Akademiden ayrıldı",
+      "deprovisioned": "Erişim kuruluş tarafından kaldırıldı",
+      "account_deleted": "Hesap silindi"
+    },
+    "tier": {
+      "safeguardingLead": "Bu dönüş için çocuk koruma sorumlunuz gerekir",
+      "noSafeguardingLead": "Önce Ayarlar → Çocuk koruma bölümünden bir çocuk koruma sorumlusu belirleyin",
+      "noSafeguardingLead.action": "Çocuk koruma ayarlarını açın"
+    }
+  }
+}

@@ -3739,6 +3739,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "support_ticket",
     "view",
   ),
+  // ACA-3116: a member's account erased: their support requests (with every message and file
+  // request on them) deleted and their messages on other requests cleared; ids and counts only.
+  "support_member.erased": a("Member's support requests erased", "access", "user", "delete"),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),
   "comment.updated": a("Comment edited", "communication", "comment", "update"),

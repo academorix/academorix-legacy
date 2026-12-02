@@ -11,7 +11,7 @@ import {
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
-import { config, support } from "~encore/clients";
+import { config, support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { requirePermission } from "#lib/authz";
@@ -34,7 +34,8 @@ import { coded, withCode } from "#lib/errors";
  *
  *   key in the Registry → scope allowed → permission at the scope (own user for user scope;
  *   for the platform scope and operator-only keys the operator rules below) → plan gate → not
- *   locked above → type check → stricter-only bound → the definition's own rule.
+ *   locked above → type check → stricter-only bound → the definition's own rule → for the Ops
+ *   floor's single sign-on switch, the owner lockout of every organization it binds (ACA-2677).
  *
  * An operator write (the platform scope, or an operator-only key) changes how the platform
  * behaves for every academy, so it needs, in this order: operator authority (the Operator Flag,
@@ -461,6 +462,31 @@ async function trailOperatorWrite(
     }
 }
 
+/** The Ops floor's single sign-on switch (identity's `SIGN_IN_KEYS.ssoRequired`). */
+export const SSO_FLOOR_SETTING = "security.signIn.sso.required";
+
+/**
+ * The owner lockout on the Ops floor (ACA-2677 item 2; CTO ruling, 28 Nov 2026): turning
+ * `security.signIn.sso.required` on at the platform scope requires single sign-on for every
+ * organization that allows it (identity holds their policies to the floor), so it is refused
+ * while it would lock out an owner or admin of any of them, the same rule as an organization's own
+ * switch (tenancy org-sso-floor.ts). Only turning it on is checked: a value already on, a reset,
+ * a tenant value (an academy is not an organization) or `false` changes nobody's way in. The
+ * refusal names organizations by id and counts people (no name, no address). A check that can't
+ * be made throws, so the write is refused (never fail open).
+ */
+async function requireSsoFloorKeepsOwners(
+  key: string,
+  scope: string,
+  value: unknown,
+  current: unknown,
+): Promise<void> {
+  if (key !== SSO_FLOOR_SETTING || scope !== "platform" || value !== true || current === true)
+    return;
+  const { problem } = await tenancy.ssoFloorLockoutCheck();
+  if (problem) throw coded.failedPrecondition("settings_sso_floor_would_lock_out_owners", problem);
+}
+
 export async function writeValue(a: AuthData, input: WriteInput): Promise<EffectiveEntryWire> {
   const def = definitionOf(input.key);
   // A key its module writes through its own endpoint (with checks of its own) is never
@@ -515,6 +541,8 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
       `${def.key} is locked at the ${parent.locked.scope} scope`,
     );
   const value = input.reset ? null : validateValue(def, input, parent.value);
+  if (!input.reset)
+    await requireSsoFloorKeepsOwners(def.key, sel.scope, value, platformValues[def.key]?.value);
   if (def.distinctAcrossNodes && sel.scope === "node" && !input.reset) {
     // the academy's value may be an unstored default the persist-time check cannot see
     const academy = resolveKey(

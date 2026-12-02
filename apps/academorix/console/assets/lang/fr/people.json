@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "Retrait de l'académie",
+      "left": "Départ de l'académie",
+      "deprovisioned": "Accès retiré par l'organisation",
+      "account_deleted": "Compte supprimé"
+    },
+    "tier": {
+      "safeguardingLead": "Ce retour nécessite votre responsable de la protection de l’enfance",
+      "noSafeguardingLead": "Désignez d’abord un responsable de la protection de l’enfance dans Paramètres → Protection de l’enfance",
+      "noSafeguardingLead.action": "Ouvrir les paramètres de protection de l’enfance"
+    }
+  }
+}

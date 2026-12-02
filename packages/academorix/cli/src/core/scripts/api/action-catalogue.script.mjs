@@ -26,7 +26,9 @@
 //   .generated/tool-sensitive-endpoints.json          the endpoints whose data keeps them off
 //                                  tools (`sensitive`); every exposed endpoint says Encore's
 //                                  `sensitive: true` since ACA-2952 trace leak lane 1, so the
-//                                  inventory's flag no longer says anything about the data
+//                                  inventory's flag no longer says anything about the data.
+//                                  A hand-kept list, committed (.gitignore un-ignores it under
+//                                  .generated/): no command writes it (ACA-3145)
 //
 // Request and response shapes are not copied here: they stay in the inventory, and each row
 // carries a hash of them, which is what the compatibility check (F2) needs to see a change.
@@ -684,11 +686,15 @@ export function buildFromDisk(repoRoot = root, { findings = null } = {}) {
 /**
  * The keys of .generated/tool-sensitive-endpoints.json as a Set. Throws on a key that names
  * no endpoint of the inventory (a renamed or removed endpoint: fix the list), so it never goes stale.
+ * The list is hand-kept and committed (ACA-3145): nothing generates it, so a missing file is a
+ * checkout problem, never a step to run.
  */
 export function readToolSensitive(repoRoot, inventory) {
   const doc = readJson(join(repoRoot, ".generated/tool-sensitive-endpoints.json"));
   if (!doc || !Array.isArray(doc.keys))
-    throw new Error(".generated/tool-sensitive-endpoints.json is missing or has no `keys`");
+    throw new Error(
+      ".generated/tool-sensitive-endpoints.json is missing or has no `keys`: it is a committed, hand-kept list (restore it with `git checkout -- .generated/tool-sensitive-endpoints.json`)",
+    );
   const known = new Set(inventory.endpoints.map((r) => `${r.service}.${r.endpoint}`));
   const unknown = doc.keys.filter((k) => !known.has(k));
   if (unknown.length)

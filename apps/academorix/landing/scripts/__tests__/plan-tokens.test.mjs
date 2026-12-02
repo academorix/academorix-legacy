@@ -45,12 +45,14 @@ const {
   planValue,
   resolvePlanText,
   resolvePlanValues,
-} = await import(`${P}/plan-tokens.ts`);
+} = await import(`${P}/plan-tokens.constant.ts`);
 const { codePlanValues, overlayPlanCatalogue, planValueTable } = await import(
-  `${P}/plan-values.ts`
+  `${P}/plan-values.constant.ts`
 );
-const facts = await import("../../src/functions/marketing/plan-facts.ts");
-const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const facts = await import("../../src/functions/marketing/plan-facts.function.ts");
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(
+  `${C}/local.constant.ts`
+);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 

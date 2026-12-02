@@ -98,7 +98,8 @@ describe("staff photo notice line (ACA-683)", () => {
         undefined,
         `ru console.staffPhoto.notice.${k}`,
       );
-    assert.ok(ru["common.translationPendingReview"]);
+    // ACA-3070: the line lives in the i18n package's public `common` namespace (assets/lang/<l>/common.json).
+    assert.ok(commonWords("ru").translationPendingReview);
   });
 });
 
@@ -107,6 +108,16 @@ const locale = (l) =>
   JSON.parse(
     readFileSync(
       new URL(`../../../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
+      "utf8",
+    ),
+  );
+const commonWords = (l) =>
+  JSON.parse(
+    readFileSync(
+      new URL(
+        `../../../../../packages/figentra/i18n/assets/lang/${l}/common.json`,
+        import.meta.url,
+      ),
       "utf8",
     ),
   );

@@ -258,6 +258,26 @@ describe("ci-context.sh", { timeout: 120_000 }, () => {
     expect(ctxOf(run("ci-context.sh", [], filledUrl).stdout)["alerts.betterStack"]).toBe("true");
   });
 
+  it("passes the Better Stack log forwarding config only when the owner set it (ACA-2954)", () => {
+    const none = ctxOf(run("ci-context.sh", [], fakeAws(base)).stdout);
+    expect(Object.keys(none).filter((k) => k.startsWith("logs."))).toEqual([]);
+    const set = fakeAws({
+      ...base,
+      ssm: {
+        ...base.ssm,
+        "/academorix/infra/production/logs-betterstack/secret": "academorix/logs/betterstack-token",
+        "/academorix/infra/production/logs-betterstack/endpoint":
+          "https://s1.example.test/aws-firehose",
+        "/academorix/infra/production/logs-betterstack/groups": "/aws/ecs/a,/aws/ecs/b",
+      },
+    });
+    const c = ctxOf(run("ci-context.sh", [], set).stdout);
+    expect(c["logs.betterStack.production.secret"]).toBe("academorix/logs/betterstack-token");
+    expect(c["logs.betterStack.production.endpoint"]).toBe("https://s1.example.test/aws-firehose");
+    expect(c["logs.betterStack.production.groups"]).toBe("/aws/ecs/a,/aws/ecs/b");
+    expect(Object.keys(c).filter((k) => k.startsWith("logs.betterStack.staging"))).toEqual([]);
+  });
+
   it("passes the owner's security flags and fails without the alert email", () => {
     const env = fakeAws({
       ...base,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* ACA-2119, ACA-2121, ACA-2122: the Cloudflare Access definitions for the ops hosts (CTO, 27 Nov), read from
-   apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md: every host behind an Allow application for @figentra.com and
-   @academorix.com, GlitchTip's ingest paths bypassed (the list of gcp-glitchtip.md section 2), Chatwoot's
+/* ACA-2119, ACA-2121, ACA-2122, ACA-2957: the Cloudflare Access definitions for the ops hosts (CTO, 27 Nov), read from
+   apps/academorix/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md: every host behind an Allow application for @figentra.com
+   (the account's identity providers are the One-time PIN and the built-in Cloudflare login, no Zoho, CTO 2 Dec), GlitchTip's ingest paths bypassed (the list of gcp-glitchtip.md section 2), Chatwoot's
    widget paths bypassed later, exactly the paths cited from the Chatwoot v4.19.1 source, and nothing of the
    agent dashboard. Idris applies these bodies through the Cloudflare API; nothing here calls Cloudflare. */
 import assert from "node:assert/strict";
@@ -68,16 +68,13 @@ const covers = (pattern, path) => {
   return re.test(path);
 };
 
-test("shared policies: Allow for @figentra.com and @academorix.com, a Bypass for everyone, and the stricter admin Allow", () => {
+test("shared policies: Allow for @figentra.com, a Bypass for everyone, and the stricter admin Allow", () => {
   const staff = bodies.filter(
-    (b) => b.decision === "allow" && b.name === "Figentra staff (Figentra and Academorix email)",
+    (b) => b.decision === "allow" && b.name === "Figentra staff (Figentra email)",
   );
   assert.equal(staff.length, 1);
   assert.equal(bodies.filter((b) => b.decision === "allow").length, 2);
-  assert.deepEqual(staff[0].include, [
-    { email_domain: { domain: "figentra.com" } },
-    { email_domain: { domain: "academorix.com" } },
-  ]);
+  assert.deepEqual(staff[0].include, [{ email_domain: { domain: "figentra.com" } }]);
   assert.equal(staff[0].session_duration, "24h");
   const bypass = bodies.filter((b) => b.decision === "bypass");
   assert.equal(bypass.length, 1);
@@ -106,18 +103,25 @@ test("admin policy: named admins only (no domain, no everyone), MFA required, on
   assert.match(runbook, /ADMIN_POLICY_ID/);
 });
 
-// CTO, 28 Nov: the admin applications require the Zoho identity provider with two-factor sign-in enforced.
-// The one-time PIN is not offered on them and there is no per-policy MFA fallback.
-test("admin applications: Zoho identity provider only, no one-time PIN, no per-policy MFA fallback", () => {
-  for (const name of ["Figentra Desk (super admin)", "Figentra CRM (setup)"])
-    assert.deepEqual(app(name).allowed_idps, ["ZOHO_IDP_ID"], name);
+// CTO, 2 Dec (ACA-2957): the Figentra account has the One-time PIN and the built-in Cloudflare login, no Zoho identity
+// provider. No application body names an identity provider (every login method of the account is offered), and the two
+// admin applications, whose policy requires MFA that neither provider reports, stay off in code until an MFA-capable
+// provider exists.
+test("admin applications: no Zoho identity provider, no allowed_idps, off until an MFA-capable provider exists", () => {
+  for (const b of bodies) assert.equal(b.allowed_idps, undefined, b.name);
+  assert.doesNotMatch(runbook, /ZOHO_IDP_ID/);
+  assert.match(runbook, /\*\*no Zoho identity provider\*\*/);
+  assert.match(runbook, /One-time PIN/);
+  assert.match(runbook, /built-in Cloudflare login/);
   const mfa = runbook.slice(
-    runbook.indexOf("**MFA: Zoho with two-factor sign-in enforced"),
+    runbook.indexOf("**MFA: no provider of the Figentra account reports it"),
     runbook.indexOf("`BYPASS_POLICY_ID`:"),
   );
   assert.match(mfa, /no one-time PIN option and no per-policy MFA fallback/);
+  assert.match(mfa, /stay \*\*off\*\*/);
   assert.doesNotMatch(runbook, /MFA, to confirm before first use/);
   assert.doesNotMatch(runbook, /to confirm with the CTO/);
+  assert.doesNotMatch(runbook, /Unverified \(2 Dec 2026/);
 });
 
 test("super-admin and setup applications: path-scoped, the admin policy, one hour, the staff Allow untouched", () => {

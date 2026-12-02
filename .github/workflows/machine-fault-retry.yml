@@ -20,17 +20,33 @@ concurrency:
 
 jobs:
   retry:
-    # a first attempt that failed: decide retries; a later attempt: log the result of the retry
-    if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.run_attempt > 1
+    # CAP (CI trim, owner 1 Dec, FIG-88): at most ONE retry per run. Attempt 1 that failed: decide the retry (the
+    # script re-runs a listed machine fault once). Attempt 2 (that retry): log its result only. Attempt 3 or later
+    # (a person's re-run): this job does not start, so nothing here can ever start a second retry.
+    if: >-
+      (github.event.workflow_run.run_attempt == 1 && github.event.workflow_run.conclusion == 'failure') ||
+      github.event.workflow_run.run_attempt == 2
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      MAX_RETRIES: "1"
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: ci
+          # Window B: the CLI lives here (the old `ci` folder is gone); cone mode adds the root files, so the
+          # CLI finds the repository root (pnpm-workspace.yaml). No install: the script needs only Node.
+          sparse-checkout: packages/academorix/cli
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+      - name: Guard, at most one retry per run
+        run: |
+          if [ "$ATTEMPT" -gt $((MAX_RETRIES + 1)) ]; then
+            echo "::error::attempt $ATTEMPT is past the cap ($MAX_RETRIES retry per run): nothing is re-run"
+            exit 1
+          fi
+          echo "attempt $ATTEMPT of at most $((MAX_RETRIES + 1))"
       - name: Retry listed machine faults once
         env:
           GITHUB_TOKEN: ${{ github.token }}

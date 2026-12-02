@@ -39,8 +39,17 @@
  *     `${{ <cond> && '<…production…>' || … }}` with the SAME condition (a comparison may be written
  *     either way round): the production branch of the environment and the hosted branch of the runner
  *     are one and the same. This only covers a production environment, never a held credential.
- * Anything naming a self-hosted label (academorix-ci, self-hosted) or a runner variable
+ * Anything naming a self-hosted label (academorix-ci, self-hosted, acx-deploy) or a runner variable
  * (vars.CI_RUNNER, vars.CI_TEST_RUNNER, vars.APPROVAL_RUNNER, vars.RUN_JOBS_RUNNER) on such a path fails.
+ *
+ * The deploy runner line (CI trim t5c, FIG-88; CTO security ruling, 1 Dec 2026): a deploy job may say
+ * `runs-on: ${{ needs.box-gate.outputs.deploy-runner }}` (needing its box-gate job directly). That
+ * resolves to the ONE line `deploy-runner:` in box-gate.yml (deploy-runner.script.mjs). It passes when
+ * the line is GitHub-hosted (today), or when it is `acx-deploy` AND the job binds a GitHub Environment:
+ * that runner is dedicated to deploys (its own service user on box 2, no sudo, `--ephemeral`: one job
+ * per registration, the workspace wiped, `--no-default-labels`), so no pull request or test job ever
+ * shares it, and its secrets come only from the Environment the job is bound to. Any other value fails.
+ * `check(dir, actionsDir, { deployRunner })` simulates a state of the line.
  *
  * One exception, by name (SELF_HOSTED_OIDC): ci.yml `verify` keeps `id-token: write` on the box runner
  * because a push trades that token, audience `turbo-cache` only, for a Turbo cache write token. Only
@@ -58,10 +67,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
+import { DEPLOY_LABEL, readDeployRunner, takesLine } from "./deploy-runner.script.mjs";
 
 export const HOSTED = /^(ubuntu|macos|windows)-[A-Za-z0-9.-]+$/;
 const SELF =
-  /academorix-ci|self-hosted|vars\.(CI_RUNNER|CI_TEST_RUNNER|APPROVAL_RUNNER|RUN_JOBS_RUNNER)\b/;
+  /academorix-ci|self-hosted|acx-deploy|vars\.(CI_RUNNER|CI_TEST_RUNNER|APPROVAL_RUNNER|RUN_JOBS_RUNNER)\b/;
 const PROD_SECRET = /secrets\.[A-Z0-9_]*PROD[A-Z0-9_]*/i;
 /** Deploy credentials: their holder can deploy, so they never sit on our own boxes (ACA-2115, ACA-2148). */
 export const DEPLOY_CREDENTIAL = new RegExp(
@@ -228,6 +238,17 @@ export function runsOnProblem(runsOn, job, prodCond) {
   return literals.every((l) => HOSTED.test(l)) ? null : `runs-on ${s}`;
 }
 
+/**
+ * Why a job taking the deploy runner line can't run there, or null: the line is GitHub-hosted, or it is
+ * the dedicated ephemeral `acx-deploy` runner and the job binds a GitHub Environment (header, t5c).
+ */
+export function deployRunnerProblem(line, job) {
+  if (line != null && HOSTED.test(String(line))) return null;
+  if (line === DEPLOY_LABEL)
+    return job.environment ? null : `runs-on ${DEPLOY_LABEL} without a GitHub Environment`;
+  return `the deploy runner line in box-gate.yml is ${JSON.stringify(line)}, neither GitHub-hosted nor ${DEPLOY_LABEL}`;
+}
+
 /** `secrets['X']` read as `secrets.X`, so a bracket can't hide a credential's name. */
 const namedSecrets = (text) => text.replace(/secrets\s*\[\s*'([^']*)'\s*\]/gi, "secrets.$1");
 
@@ -327,8 +348,11 @@ export function heldCredential(wf, job, actions = {}, oidcAudience = null) {
 
 const LOCAL_WORKFLOW = /^\.\/\.github\/workflows\/([^/@]+\.ya?ml)$/;
 
-/** Every violation in the workflows folder, as "<file> job <id>: <why>". */
-export function check(dir, actionsDir = join(dir, "..", "actions")) {
+/**
+ * Every violation in the workflows folder, as "<file> job <id>: <why>". `deployRunner` simulates the
+ * deploy runner line's value (default: what box-gate.yml says).
+ */
+export function check(dir, actionsDir = join(dir, "..", "actions"), { deployRunner } = {}) {
   const out = [];
   const actions = loadActions(actionsDir);
   const workflows = readdirSync(dir)
@@ -337,6 +361,7 @@ export function check(dir, actionsDir = join(dir, "..", "actions")) {
     .map((file) => [file, parse(readFileSync(join(dir, file), "utf8")) ?? {}]);
   const jobs = (wf) =>
     Object.entries(wf.jobs ?? {}).filter(([, job]) => job && typeof job === "object");
+  const line = deployRunner ?? readDeployRunner(workflows).value;
 
   // Reusable workflow calls: what a caller hands a local workflow's jobs; every external call refused.
   const handed = {};
@@ -367,7 +392,9 @@ export function check(dir, actionsDir = join(dir, "..", "actions")) {
       const credential = heldCredential(wf, job, actions, audience) ?? handed[file] ?? null;
       if (!prodCond && !credential) continue;
       // A credential needs a hosted runner on EVERY path, not only the production branch.
-      const why = runsOnProblem(job["runs-on"], job, credential ? "always" : prodCond);
+      const why = takesLine(wf, job)
+        ? deployRunnerProblem(line, job)
+        : runsOnProblem(job["runs-on"], job, credential ? "always" : prodCond);
       if (why) out.push(`${file} job ${id}: ${why}${credential ? ` (holds ${credential})` : ""}`);
     }
   return out;

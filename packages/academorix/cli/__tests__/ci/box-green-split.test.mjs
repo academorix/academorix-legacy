@@ -627,7 +627,7 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
     GATE_STEPS.map((g) => [g.id, true]),
   );
   const calls = readFileSync(join(tools, "calls.log"), "utf8").trim().split("\n");
-  assert.equal(calls.length, 3, calls.join("\n"));
+  assert.equal(calls.length, GATE_STEPS.length, calls.join("\n"));
   assert.ok(
     calls[0].startsWith(`pnpm ${resolve(w)} run --silent academorix gen legal --check`),
     calls[0],
@@ -666,7 +666,7 @@ const repo = resolve(here, "../../../../..");
 test("gate steps: every plan carries legal:check and the frozen v1.0 hash test, as the runner defines them", () => {
   assert.deepEqual(
     GATE_STEPS.map((g) => g.id),
-    ["legal:check", "legal-v1 frozen v1.0 hash test", "migrations:check"],
+    ["legal:check", "legal-v1 frozen v1.0 hash test", "migrations:check", "openapi"],
   );
   const p = plan2();
   assert.deepEqual(p.gates, GATE_STEPS);
@@ -731,6 +731,7 @@ test("gate steps must fail: a plan without legal:check is not sound, run refuses
     "gate step legal:check is missing from the plan",
     "gate step legal-v1 frozen v1.0 hash test is missing from the plan",
     "gate step migrations:check is missing from the plan",
+    "gate step openapi is missing from the plan",
   ]);
   // A changed command (the frozen filter widened to every test) is not the runner's either.
   const widened = structuredClone(p);
@@ -838,6 +839,8 @@ test("gate steps: runGates runs each step to its end and reports a failing legal
       [GATE_STEPS[1].id, true, null],
       // The fake pnpm exits 1 for every script: migrations:check (ACA-2851) fails the same way.
       ["migrations:check", false, "exit 1"],
+      // ACA-2743 r2: the public OpenAPI check fails the same way.
+      ["openapi", false, "exit 1"],
     ],
   );
   assert.ok(said.includes("box-green-split: gate legal:check FAILED (exit 1)"), said.join("\n"));

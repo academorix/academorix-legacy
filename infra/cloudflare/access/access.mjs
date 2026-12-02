@@ -121,8 +121,14 @@ export function checkScope(cfg) {
       out.push(`${at}: a bypass application is never in the launcher`);
     if (a.policy === "bypass" && a.destinations.some((d) => d.startsWith("*.")))
       out.push(`${at}: a bypass application never covers a wildcard host`);
-    if (a.policy === "admins" && !a.zoho_only)
-      out.push(`${at}: an admins application offers the Zoho provider only (zoho_only)`);
+    if (a.mode !== "off" && a.policy === "admins" && !a.zoho_only)
+      out.push(
+        `${at}: an admins application that is not off needs the Zoho provider (zoho_only): its MFA is never reported by the One-time PIN`,
+      );
+    if (a.mode !== "off" && a.zoho_only && !process.env.TF_VAR_zoho_idp_id)
+      out.push(
+        `${at}: zoho_only needs the Zoho provider id (TF_VAR_zoho_idp_id; the Figentra account has none yet)`,
+      );
     for (const n of a.needs ?? []) {
       if (!apps[n]) out.push(`${at}: needs "${n}", which is not declared`);
       else if (a.mode !== "off" && apps[n].mode === "off")

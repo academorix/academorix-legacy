@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Edge guard: Cloudflare rate limits and bot rules on the auth and public AI paths, as code (ACA-2952 f2).
+ * Edge guard: Cloudflare rate limits and bot rules on the auth and public AI paths, as code (ACA-2952 f2;
+ * the Enterprise build, ACA-2981: every environment in `log` first, the OAuth endpoints on the sign-in host,
+ * and the Bot Management score on sign-up).
  *
  * The rules are built from `edge-guard.json` (the thresholds, the hosts, the switch per environment) and
  * written into the zone's two rule phases next to every other rule there: only rules whose `ref` starts
@@ -15,7 +17,9 @@
  *
  * A HUMAN (the CTO) runs `--diff` and `--apply`; box agents never do. The token comes from the environment
  * only and is never printed; its one job is Zone > Zone WAF > Edit plus Zone > Zone > Read on
- * `academorix.com` and `academorix.online` (infra/cloudflare/README.md, "Token scopes").
+ * `academorix.com` and `academorix.online` (infra/cloudflare/README.md, "Token scopes"). The f6 WAF script
+ * (`../waf/waf.mjs`) puts its webhook skip rule first in the custom rules phase; this script's merge keeps
+ * every other rule in place, so the skip stays first.
  *
  * Nothing personal is stored: a rule holds hosts, paths and numbers. Cloudflare counts requests per
  * client address per data centre in transit, as its proxy and firewall already do.
@@ -28,6 +32,13 @@ import { mergeRules } from "../../../packages/academorix/cli/src/core/scripts/ap
 
 /** The three switch positions of an environment (`modes` in edge-guard.json). */
 export const MODES = ["off", "log", "enforce"];
+
+/**
+ * The host kinds of an environment: the API, the sign-in host (the console Worker on `auth.`, which forwards
+ * the OAuth endpoints to the API: `apps/academorix/console/src/worker/oauth-proxy.ts`), the landing and the
+ * Help Centre. A group names one kind in `on`.
+ */
+export const HOST_KINDS = ["api", "auth", "landing", "help"];
 
 /** Rate-limit periods Cloudflare accepts on an Enterprise zone, in seconds. */
 export const PERIODS = [10, 60, 120, 300, 600, 3600];
@@ -88,7 +99,7 @@ export function checkConfig(config) {
     if (!MODES.includes(mode)) throw new Error(`modes.${env} must be one of ${MODES.join(", ")}`);
     const e = config.environments[env];
     if (!/^[a-z0-9.-]+$/.test(e.zone ?? "")) throw new Error(`${env}: zone`);
-    for (const kind of ["api", "landing", "help"]) {
+    for (const kind of HOST_KINDS) {
       const hosts = e[kind] ?? [];
       if (hosts.length === 0) throw new Error(`${env}: no ${kind} host`);
       for (const h of hosts)
@@ -98,7 +109,8 @@ export function checkConfig(config) {
   }
   for (const [name, g] of Object.entries(config.groups ?? {})) {
     if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`group name ${name}`);
-    if (!["api", "landing", "help"].includes(g.on)) throw new Error(`${name}: on`);
+    if (!HOST_KINDS.includes(g.on)) throw new Error(`${name}: on`);
+    if (g.bots !== undefined && typeof g.bots !== "boolean") throw new Error(`${name}: bots`);
     if (!Array.isArray(g.paths) || g.paths.length === 0) throw new Error(`${name}: no paths`);
     for (const p of g.paths)
       if (!/^\/[A-Za-z0-9/_-]+$/.test(p) || p.endsWith("/"))
@@ -114,6 +126,27 @@ export function checkConfig(config) {
   if (typeof b.enabled !== "boolean") throw new Error("botScore.enabled");
   if (!Number.isInteger(b.below) || b.below < 2 || b.below > 30)
     throw new Error("botScore.below must be 2 to 30 (1 = automated, 2-29 = likely automated)");
+  if (b.groups !== undefined) {
+    if (!Array.isArray(b.groups) || b.groups.length === 0)
+      throw new Error(
+        "botScore.groups: a non-empty list of group names, or left out for every group",
+      );
+    for (const name of b.groups) {
+      const g = config.groups?.[name];
+      if (!g) throw new Error(`botScore.groups: no group ${name}`);
+      if (g.bots === false) throw new Error(`botScore.groups: ${name} has bots false`);
+    }
+  }
+}
+
+/**
+ * The groups the bot rules cover: every group except one marked `bots: false` (the OAuth endpoints, which
+ * the AI apps' servers call: such a server can be a verified bot, and a person never calls them).
+ *
+ * @param config - the parsed edge-guard.json.
+ */
+export function botGroups(config) {
+  return Object.entries(config.groups).filter(([, g]) => g.bots !== false);
 }
 
 const set = (items) => `{${items.map((x) => JSON.stringify(x)).join(" ")}}`;
@@ -151,9 +184,10 @@ function withMode(rule, enforced, mode) {
  * The rules of one environment, per phase.
  *
  * Rate limits: one rule per group, counted per client address per data centre (`ip.src`, `cf.colo.id`).
- * Bot rules (custom rules phase), over the same guarded requests: a verified bot (a search crawler) never
- * signs in or asks the AI; a request with no User-Agent is not a browser or one of our apps; and, only
- * where the zone has Bot Management (`botScore.enabled`), a bot score below `botScore.below`.
+ * Bot rules (custom rules phase), over the guarded requests of every group not marked `bots: false`: a
+ * verified bot (a search crawler) never signs in or asks the AI; a request with no User-Agent is not a
+ * browser or one of our apps; and, only where the zone has Bot Management (`botScore.enabled`), a bot score
+ * below `botScore.below` on the groups in `botScore.groups` (sign-up; every bot group when left out).
  *
  * @param envName - `staging`, `staging-aws` or `prod`.
  * @param config - the parsed edge-guard.json (checked here).
@@ -185,9 +219,13 @@ export function desiredRules(envName, config = loadConfig()) {
     ),
   );
 
-  const guarded = Object.values(config.groups)
-    .map((g) => `(${groupExpression(env, g)})`)
-    .join(" or ");
+  const any = (groups) => groups.map(([, g]) => `(${groupExpression(env, g)})`).join(" or ");
+  const guarded = any(botGroups(config));
+  const scored = any(
+    botGroups(config).filter(
+      ([name]) => !config.botScore.groups || config.botScore.groups.includes(name),
+    ),
+  );
   const bots = [
     {
       ref: ref("bot-verified"),
@@ -203,8 +241,8 @@ export function desiredRules(envName, config = loadConfig()) {
   if (config.botScore.enabled)
     bots.push({
       ref: ref("bot-score"),
-      description: `edge guard ${envName}: bot score below ${config.botScore.below}`,
-      expression: `(${guarded}) and not cf.client.bot and cf.bot_management.score lt ${config.botScore.below}`,
+      description: `edge guard ${envName}: bot score below ${config.botScore.below} (${(config.botScore.groups ?? ["every group"]).join(", ")})`,
+      expression: `(${scored}) and not cf.client.bot and cf.bot_management.score lt ${config.botScore.below}`,
     });
 
   return {

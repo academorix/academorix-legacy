@@ -14,6 +14,12 @@ Cloudflare and what stays in Doha" (30 Nov 2026):
 | f3 | `browser-run/` (`browser-run.json`, `browser-run.mjs`) + `.github/workflows/browser-run.yml` | screenshots, live shots and smoke checks of our public pages from CI | Account > Browser Rendering > Edit |
 | f4 | `page-shield/` (`page-shield.json`, `page-shield.mjs`) | Page Shield: script monitoring on the public sites and an alert on any new third-party script | two jobs: Zone > Page Shield > Edit + Zone > Zone > Read; Account > Notifications > Edit |
 | f5 | `access/` (its own Terraform root: `*.tf`, `envs/<scope>.tfvars.json`, `inventory.json`, `access.mjs`) | Cloudflare Access on every internal tool: the inventory, the applications and policies, the hosts not yet behind Access | Account > Access: Apps and Policies > Edit (one account per scope) |
+| f6 | `waf/` (`waf.json`, `waf.mjs`) | WAF on Enterprise (ACA-2981): the Cloudflare Managed Ruleset and the OWASP Core Ruleset on every zone, and the skip rule for our signed provider webhooks | Zone > Zone WAF > Edit + Zone > Zone > Read (the three zones) |
+
+**Enterprise (ACA-2981, 2 Dec 2026).** The owner moved `academorix.com`, `academorix.online` and `academorix.site` to the
+Cloudflare Enterprise plan (startup programme, no charge): full WAF (managed rulesets, custom rules, advanced
+rate limiting) and Page Shield alerts. f2, f4's alerts and f6 ship for it in code; the CTO applies them (the
+runbook `apps/academorix/docs/src/internal/runbooks/waf-enterprise.md`), every rule in `log` first.
 
 Wave f5 (Access) is its own Terraform root under `access/`, so its token never needs another job's permission.
 
@@ -75,10 +81,10 @@ terraform apply staging.tfplan
 terraform output turnstile_site_key
 ```
 
-### Import the two widgets made in the dashboard (the CTO, 1 Dec 2026)
+### Import the two widgets made in the dashboard (the CTO, 1 Dec 2026; import block, ACA-2981)
 
-Both widgets already exist: the CTO made them in the dashboard. Import each one into its environment's state
-before the first plan; an apply without the import would make a second widget with new keys. The site keys are
+Both widgets already exist: the CTO made them in the dashboard. `imports.tf` adopts each one into its
+environment's state at the first plan; an apply without the import would make a second widget with new keys. The site keys are
 PUBLIC (every page that shows the widget carries one), so they are written here. The secret keys stay in the
 dashboard with the owner, who places them as `TurnstileSecretKey`; they are never in this repository.
 
@@ -87,7 +93,9 @@ dashboard with the owner, who places them as `TurnstileSecretKey`; they are neve
 | staging | `0x4AAAAAAGadA3p20OQ_2Oga` | 10 (`envs/staging.tfvars`), the most a widget takes | `envs/staging.tfvars` | `envs/staging.gcs.tfbackend` |
 | production | `0x4AAAAAAGadBc0t0oLsuume` | 8 (`envs/production.tfvars`) | `envs/production.tfvars` | `envs/production.gcs.tfbackend` |
 
-The import id is `<account id>/<site key>`; the account id comes from the same variable as the plan.
+The import id is `<account id>/<site key>` (`imports.tf`): the account id comes from the same variable as the
+plan, and the site key from `-var turnstile_import_site_key=…` at the first plan only. No key is written in a
+`.tf` or `.tfvars` file; with the variable empty (every later plan) the block imports nothing.
 
 ```bash
 cd infra/cloudflare
@@ -96,18 +104,18 @@ export TF_VAR_cloudflare_account_id=…    # the Academorix account id (not the 
 
 # Staging (10 domains)
 terraform init -reconfigure -backend-config=envs/staging.gcs.tfbackend
-terraform import -var-file=envs/staging.tfvars \
-  cloudflare_turnstile_widget.academorix "$TF_VAR_cloudflare_account_id/0x4AAAAAAGadA3p20OQ_2Oga"
-terraform plan -var-file=envs/staging.tfvars -out=staging.tfplan
+terraform plan -var-file=envs/staging.tfvars \
+  -var turnstile_import_site_key=0x4AAAAAAGadA3p20OQ_2Oga -out=staging.tfplan
+terraform apply staging.tfplan
 
 # Production (8 domains)
 terraform init -reconfigure -backend-config=envs/production.gcs.tfbackend
-terraform import -var-file=envs/production.tfvars \
-  cloudflare_turnstile_widget.academorix "$TF_VAR_cloudflare_account_id/0x4AAAAAAGadBc0t0oLsuume"
-terraform plan -var-file=envs/production.tfvars -out=production.tfplan
+terraform plan -var-file=envs/production.tfvars \
+  -var turnstile_import_site_key=0x4AAAAAAGadBc0t0oLsuume -out=production.tfplan
+terraform apply production.tfplan
 ```
 
-Each plan must show only in-place changes (the widget's name, or a setting the dashboard chose differently);
+Each plan must say `1 to import, 0 to add, 0 to destroy` with only in-place changes (the widget's name, or a setting the dashboard chose differently);
 a "must be replaced" line means new keys: stop. A domain line in the plan means the dashboard list and the
 var-file differ: fix the var-file in a pull request, never the dashboard. `terraform output turnstile_site_key`
 must then print the site key above.
@@ -122,6 +130,7 @@ must then print the site key above.
 | f4 (zone) | Zone > Page Shield > Edit and Zone > Zone > Read | the zones `academorix.com` and `academorix.online` only | revoke after the apply |
 | f4 (alerts) | Account > Notifications > Edit | the Academorix account only | revoke after the apply |
 | f5 | Account > Access: Apps and Policies > Edit | one account: Academorix (scopes `academorix-staging`, `academorix-production`) or Figentra (scope `figentra`) | revoke after the apply |
+| f6 | Zone > Zone WAF > Edit and Zone > Zone > Read | the zones `academorix.com`, `academorix.online` and `academorix.site` only | revoke after the apply (one token may serve f2 and f6 in the same sitting: the same two permissions) |
 
 The f1 token has no DNS, Workers, WAF, Access, R2 or Zone permission and no other account. The f2 token
 has no DNS, Workers, Turnstile, Access or account permission: Zone WAF writes the two rule phases, Zone
@@ -176,6 +185,7 @@ on the path with or without a trailing slash.
 | `sign-up` | API | `/auth/sign-up/email`, `/signup/{account,academy,resend}` | 20 / 600 s | 600 s |
 | `password-reset` | API | `/auth/{request-password-reset,forget-password,reset-password}`, `/identity/password/{forgot,reset}` | 20 / 600 s | 600 s |
 | `otp` | API | `/auth/email-otp/send-verification-otp`, `/auth/send-verification-email`, `/auth/phone-number/{send-otp,verify}`, `/auth/two-factor/send-otp`, `/identity/me/step-up/code` | 20 / 600 s | 600 s |
+| `oauth` (ACA-2981) | sign-in host (`auth.`; staging: `staging.console.academorix.com`) | `/oauth/{token,register,revoke}`, the POST endpoints the console Worker forwards to the API (`apps/academorix/console/src/worker/oauth-proxy.ts`) | 300 / 60 s | 60 s |
 | `public-ai-landing` | landing | `/api/help` (the help chat's proxy) | 20 / 60 s | 300 s |
 | `public-ai-help` | Help Centre | `/api/assistant` (the Assistant's proxy) | 20 / 60 s | 300 s |
 
@@ -189,30 +199,35 @@ A limited request gets 429 with the API's own body (`resource_exhausted`, `rate_
 the apps call the API from another origin and Cloudflare's answer carries no CORS header, so a browser shows
 it as a failed request; the limits are far above human use, so only floods meet it.
 
-**Bot rules** (custom rules phase), over the same guarded requests: a verified bot (`cf.client.bot`, a search
-crawler) never signs in or asks the AI; a request with no User-Agent is neither a browser nor one of our
-apps. Both answer 403 (`permission_denied`). The bot score rule (`botScore`: score below `below`, default 2,
-which is "automated" only) is written only when `botScore.enabled` is true: it needs Enterprise Bot
-Management on the zone, and the apps' native requests must first be watched in `log` (see Switch on).
+The `oauth` limit is higher and its block shorter: the AI apps' servers (ACA-2714) call the token endpoint for
+many people from a few addresses.
+
+**Bot rules** (custom rules phase), over the guarded requests of every group except `oauth` (`bots: false`: an
+AI app's server can be a verified bot, and no person calls these endpoints): a verified bot (`cf.client.bot`, a
+search crawler) never signs in or asks the AI; a request with no User-Agent is neither a browser nor one of our
+apps. Both answer 403 (`permission_denied`). The bot score rule (`botScore`: score below `below`) is written
+only when `botScore.enabled` is true, over the groups in `botScore.groups`. ACA-2981 ships it on for
+**sign-up only**, below 30 ("likely automated"), in `log`: the 24 hours of logs show where the console, the
+mobile app and the desktop app score before `enforce` (lower `below` if a real client scores under 30).
 
 ### The switch (`edge-guard.json`, `modes`; flag key `modes.<env>`)
 
 | Mode | Written as |
 | --- | --- |
-| `off` (all three environments today) | every rule present but disabled: inert |
-| `log` | every rule enabled with action `log`: Security > Events records matches, nothing is refused |
+| `off` | every rule present but disabled: inert |
+| `log` (all three environments, ACA-2981) | every rule enabled with action `log`: Security > Events records matches, nothing is refused |
 | `enforce` | rate limits answer 429, bot rules 403 |
 
-Production stays `off` until it goes through the production approval (`packages/academorix/cli/__tests__/ci/infra-cloudflare-edge-guard.test.mjs`
-pins it, so that change is reviewed). Rollback is `off` and apply again; nothing else changes.
+Production never ships `enforce`: it goes there only through the production approval (`packages/academorix/cli/__tests__/ci/infra-cloudflare-edge-guard.test.mjs`
+pins every mode, so that change is reviewed). Rollback is `off` and apply again; nothing else changes.
 
 ### Hosts (`edge-guard.json`, `environments`)
 
-| Env | Zone | API | Landing | Help Centre |
-| --- | --- | --- | --- | --- |
-| `staging` | `academorix.com` | `staging.api.academorix.com` | `staging.academorix.com` | `staging.help.academorix.com` |
-| `staging-aws` | `academorix.online` | `api.academorix.online` | `academorix.online`, `www.academorix.online` | `help.academorix.online` |
-| `prod` | `academorix.com` | `api.academorix.com` | `academorix.com`, `www.academorix.com` | `help.academorix.com`, `docs.academorix.com` |
+| Env | Zone | API | Sign-in | Landing | Help Centre |
+| --- | --- | --- | --- | --- | --- |
+| `staging` | `academorix.com` | `staging.api.academorix.com` | `staging.console.academorix.com` | `staging.academorix.com` | `staging.help.academorix.com` |
+| `staging-aws` | `academorix.online` | `api.academorix.online` | `auth.academorix.online` | `academorix.online`, `www.academorix.online` | `help.academorix.online` |
+| `prod` | `academorix.com` | `api.academorix.com` | `auth.academorix.com` | `academorix.com`, `www.academorix.com`, `apps.academorix.com` | `help.academorix.com`, `docs.academorix.com` |
 
 The test checks these against the apps' `wrangler.jsonc` routes and the console's `API_ORIGIN`.
 
@@ -223,10 +238,10 @@ API (`api.academorix.online`, proxied) work as soon as they are on. Proxying the
 DNS step 1 of `apps/academorix/docs/src/internal/runbooks/api-waf.md` (orange cloud, Full strict, check Encore still shows the domain
 active); it is not part of this wave and needs a DNS token, not the f2 token.
 
-**Both zones are on the Free plan (CTO, 1 Dec 2026), so f2 waits for Enterprise.** `academorix.com` and
-`academorix.online` are Free zones: the rule counts, the periods above 10 s and the `log` action are not
-available there, so nothing of f2 is applied. Every mode stays `off` (no change); the rules go on through
-the steps below only once a zone is on Enterprise.
+**The zones are on Enterprise (ACA-2981, 2 Dec 2026): every environment ships in `log`.** On 1 Dec both zones
+were Free and every mode stayed `off`; the rule counts, the periods above 10 s and the `log` action are now
+available, so f2 is applied as below, recording only, and goes to `enforce` after 24 hours of clean logs
+(`apps/academorix/docs/src/internal/runbooks/waf-enterprise.md`).
 
 ### Apply (the CTO, per environment; staging first)
 
@@ -246,12 +261,13 @@ there. Then the same for `staging-aws` and `prod`. With every mode `off`, the ap
 
 ### Switch on
 
-1. Staging: set `modes.staging` (and `modes.staging-aws`) to `log`, apply, and watch Security > Events
+1. Staging: `modes.staging` (and `modes.staging-aws`) are `log` (ACA-2981); apply, and watch Security > Events
    filtered on `academorix-edge-guard` for a day: sign-in, sign-up, reset and codes from the console, the
    mobile app and the desktop app, and the help chat and Assistant, must show no matches from real use.
 2. Staging: `enforce`, apply, check the same flows.
-3. Bot score (optional, only if the zone has Bot Management): `botScore.enabled` true in `log` first; the
-   native apps' requests must not score below `below`.
+3. Bot score (sign-up, on in `log` since ACA-2981): the native apps' sign-up requests must not score below
+   `below`; if the zone has no Bot Management entitlement the apply refuses the rule: set `botScore.enabled`
+   false and apply again.
 4. Production: the same steps through the production approval (the pinned test changes with it), and only
    after the API host is proxied for the API groups.
 
@@ -344,14 +360,16 @@ this table.
 
 | Policy (`academorix-page-shield--…`) | Fires when | Needs |
 | --- | --- | --- |
-| `new-resources` | a new script appears (daily digest) | a Business or Enterprise zone |
+| `new-resources` | a new script appears (daily digest) | a Business or Enterprise zone (Enterprise since ACA-2981) |
 | `new-hosts` | a script loads from, or connects to, a host never seen before (hourly) | the same |
 | `new-max-length-resource-url` | a new script's URL is too long to check | the same |
 | `new-malicious-scripts`, `new-malicious-hosts`, `new-malicious-url`, `new-code-change-detections` | Cloudflare's classifiers flag a script, or a known script's code changes | Client-Side Security Advanced (`alerts.advanced`, false) |
 
-**Alerts stay off: both zones are on the Free plan (CTO, 1 Dec 2026).** Cloudflare sends the Page Shield
-alerts only for paid zones, and the CTO's decision is that they wait for Enterprise. Until then `alerts.mode`
-stays `off` (the test pins it) and a new script is seen in Security > Client-side security, not mailed.
+**Alerts are on: the zones are on Enterprise (ACA-2981, 2 Dec 2026).** On 1 Dec both zones were Free, Cloudflare
+sends the Page Shield alerts only for paid zones, and the CTO's decision was that they wait for Enterprise.
+`alerts.mode` is now `on` (the test pins it): once the CTO applies `--part alerts`, a new script on a monitored
+zone (`academorix.online` today; `academorix.com` stays `off`) is mailed. `alerts.advanced` stays `false`: the
+malicious-script and code-change alerts need the Client-Side Security Advanced add-on.
 
 When they go on, they mail `security@academorix.com` (a role mailbox; the config refuses any address that is not an
 `@academorix.com` mailbox). They are unscoped: they cover every zone of the Academorix account, which holds only
@@ -363,8 +381,10 @@ if it is ours (a new release, a consented analytics tag), nothing to do; if not,
 
 - **Kept by Cloudflare:** script URLs, the host they were seen on, and the page a script was first and last seen on
   (`first_page_url`, `page_urls`: up to 10 recent pages, **with their path**). No form content, no response body.
-- **Not on the Free plan (both zones):** connection monitoring and cookie monitoring are not available, so no
-  cookie names or attributes and no connection targets are kept. They would be on a Business or Enterprise zone.
+- **Not on the Free plan (both zones, 1 Dec):** connection monitoring and cookie monitoring were not available, so no
+  cookie names or attributes and no connection targets were kept. Since ACA-2981 the zones are Enterprise, where
+  both exist: on a monitored zone (`academorix.online`) the privacy lead checks what they keep before the DPIA
+  addendum is closed (a finding of ACA-2981; `academorix.com` stays `off`).
 - **`useCloudflareReportingEndpoint: true`** (pinned): the browser's reports go to
   `csp-reporting.cloudflare.com`, never through our Workers, our API or our logs.
 - **`useConnectionUrlPath: false`** (pinned): a connection is kept as its host only. A path could carry an id
@@ -419,8 +439,8 @@ a Free zone it waits for Enterprise. Its diff must show only `academorix-page-sh
    the scripts of the staging-aws sites (fake data). `zones."academorix.com".mode` back to `off` the same day.
    `academorix.com` goes on again only through a reviewed change, after the 24-hour check on `academorix.online`
    and the separate HIGH item that moves invite codes and reset tokens out of URLs.
-2. Waits for Enterprise (both zones are Free): `alerts.mode` `on`, apply the alerts part; the first
-   `new-resources` mail arrives at security@.
+2. Enterprise (ACA-2981): `alerts.mode` is `on`; the CTO applies the alerts part; the first `new-resources`
+   mail arrives at security@.
 3. Later, with Client-Side Security Advanced: `alerts.advanced` true; content security rules (an allowlist per
    site, in log mode first) are a separate step, not this wave.
 
@@ -572,6 +592,75 @@ resources: the scope's one account (Academorix for both Academorix scopes, Figen
 permission, no DNS, Workers, Turnstile or identity-provider permission. The identity provider's id is a variable, so
 the token never reads providers. Revoke it after the apply.
 
+## Wave f6: WAF on Enterprise (ACA-2981)
+
+The Cloudflare Managed Ruleset and the OWASP Core Ruleset run on every Academorix zone, first in `log`, and our
+signed provider webhooks skip the edge. The runbook (`apps/academorix/docs/src/internal/runbooks/waf-enterprise.md`)
+holds the apply, the 24-hour checks and the switch to `block`.
+
+| File | What |
+| --- | --- |
+| `waf/waf.json` | the switch per zone, the OWASP paranoia level and score threshold, every webhook endpoint by provider |
+| `waf/waf.mjs` | the rules (no network); `--diff` (read only, the import step) and `--apply`, one zone at a time |
+
+**Why a script, not Terraform.** As in f2: one entry point per phase, shared on `academorix.com` by staging,
+production, the row 7.7 API WAF and the f2 edge guard. `waf.mjs` writes only rules whose `ref` starts with
+`academorix-waf--<com|online|site>--` and keeps every other rule. `--diff` reads the zone's current rules first,
+so nothing is made twice: it is this wave's import.
+
+### What it writes, per zone
+
+| Phase | Rule (`academorix-waf--<key>--…`) | What |
+| --- | --- | --- |
+| Custom rules, **first** | `skip-webhooks` | the webhook requests below (on the zone's API hosts) skip the rest of the custom rules, the rate limits, the managed rules and Super Bot Fight Mode, and the legacy browser checks; logged. Not on `academorix.site` (no API there) |
+| Managed rules | `cloudflare-managed` | Cloudflare Managed Ruleset (`efb7b8c949ac4650a09736fc376e9aee`) over the zone |
+| Managed rules | `owasp` | OWASP Core Ruleset (`4814384a9e5d4991b9815dcfc25d2f1f`), paranoia level 1, anomaly threshold 40 (medium) |
+
+### The webhooks it skips (`waf.json`, `webhooks`)
+
+Each is signed by the provider and checked in its handler; the edge would only add false positives (a JSON body
+full of HTML, a burst from one provider address). Exact paths match with or without a trailing slash.
+
+| Provider | Method | Path | Endpoint |
+| --- | --- | --- | --- |
+| Stripe (payments) | POST | `/webhooks/stripe` | `services/pay/commerce/src/modules/commerce/actions/webhook.action.ts` |
+| Stripe (Connect) | POST | `/webhooks/stripe/connect` | the same |
+| Stripe (billing) | POST | `/webhooks/stripe/billing` | `services/platform/tenancy/src/modules/billing/actions/billing.action.ts` |
+| Resend | POST | `/notifications/webhooks/resend` | `services/platform/notifications/src/modules/notifications/actions/email-webhooks.action.ts` |
+| Footbar | POST | `/integrations/footbar/webhook/<token>` (prefix) | `services/academorix/wearables/src/modules/wearables/actions/footbar-webhook.action.ts` |
+| Twilio | POST | `/notifications/webhooks/sms/twilio/<tenant>` (prefix) | `services/platform/notifications/src/modules/notifications/actions/webhooks.action.ts` |
+| Unifonic | POST | `/notifications/webhooks/sms/unifonic/<tenant>` (prefix) | the same |
+| WhatsApp (Meta) | GET (subscription check), POST | `/notifications/webhooks/whatsapp` | `services/platform/notifications/src/modules/whatsapp/actions/whatsapp.action.ts` |
+| Telegram | POST | `/assistant/channels/telegram/webhook` | `services/academorix/assistant/src/modules/ai_consent/functions/channels/telegram.ts` |
+| Apple Messages for Business | POST | `/assistant/channels/apple/webhook` | `services/academorix/assistant/src/modules/ai_consent/functions/channels/apple.ts` |
+
+A prefix is at least three segments deep and ends at the route's first parameter: never a whole service. The
+staff webhooks API (`/webhooks/endpoints`, `/webhooks/deliveries`) is not skipped.
+
+### The switch (`zones.<zone>.mode`; HIGH, flag key per zone)
+
+| Mode | Written as |
+| --- | --- |
+| `off` | every rule present but disabled: inert |
+| `log` (all three zones, ACA-2981) | both rulesets run and record every match in Security > Events, nothing is refused (the managed ruleset with every rule's action overridden to `log`; the OWASP anomaly rule in `log`); the webhook skip is on |
+| `block` | Cloudflare's default actions; the OWASP anomaly rule blocks at the threshold |
+
+`zones."academorix.com".mode` carries production: `block` there goes through the production approval
+(`packages/academorix/cli/__tests__/ci/infra-cloudflare-waf.test.mjs` pins every zone in `log`). Rollback is `log` (or
+`off`) and apply again.
+
+### Apply (the CTO; one zone at a time, `academorix.online` first)
+
+```bash
+node infra/cloudflare/waf/waf.mjs academorix.online            # the rules, no network
+export CLOUDFLARE_API_TOKEN=…   # the f6 token above; from the CTO's own vault, never a file
+node infra/cloudflare/waf/waf.mjs academorix.online --diff     # read only: the import step
+node infra/cloudflare/waf/waf.mjs academorix.online --apply
+```
+
+Then `academorix.site`, then `academorix.com`. The row 7.7 API WAF stays on its `free` form: its `--plan pro`
+would run the same two rulesets a second time on the API host (`apps/academorix/docs/src/internal/runbooks/api-waf.md`).
+
 ## Checks
 
 `node --test packages/academorix/cli/__tests__/ci/infra-cloudflare.test.mjs` reads these files: one token per job, no secret output,
@@ -589,6 +678,10 @@ carries production) pinned `off` and `academorix.online` `monitor`, as the CTO s
 stay `off` on the Free plan, reports go to Cloudflare's endpoint and connections are kept as hosts only, every
 public site host is on a configured zone, only our own notification policies are written, each job needs its
 own `--part`, the plan makes no network call and the token is never printed.
+`node --test packages/academorix/cli/__tests__/ci/infra-cloudflare-waf.test.mjs` checks f6 offline: every zone ships in `log`, every
+webhook path is a real public endpoint of the service it names, the skip opens only those paths on the API hosts
+(never the staff webhooks API), the skip goes first and every other rule is kept, only an Enterprise zone is
+written and no token is in a file.
 `node --test packages/academorix/cli/__tests__/ci/infra-cloudflare-access.test.mjs` checks f5 offline: every application ships off, the Academorix
 scopes only reach the Academorix account, every Ops host and everything on academorix.online is covered while the machine
 hosts stay reachable, the console's Dev tools application keeps its trusted AUD tag, deletion is refused, no email

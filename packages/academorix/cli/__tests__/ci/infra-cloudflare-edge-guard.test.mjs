@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /* ACA-2952 wave f2: the edge guard (infra/cloudflare/edge-guard), Cloudflare rate limits and bot rules on the
-   auth and public AI paths, read from its config and built offline. Pins: production ships OFF (HIGH: it goes
-   on only through the production approval), every rule carries the environment's ref so the zone's other
+   auth and public AI paths, read from its config and built offline. Pins: production never ships `enforce`
+   (HIGH: ACA-2981 ships every environment in `log`, which refuses nothing; `enforce` goes on only through the
+   production approval), the bot score covers sign-up only and the OAuth endpoints are never bot-ruled (the AI
+   apps' servers call them), every rule carries the environment's ref so the zone's other
    rules (the row 7.7 API WAF, the dashboard's) are kept, the hosts are the apps' real hosts, the guarded paths
    are real routes and cover the server's own per-address limits, and no token is ever in a file. */
 import assert from "node:assert/strict";
@@ -11,6 +13,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  botGroups,
   checkConfig,
   checkZonePlan,
   covers,
@@ -62,14 +65,21 @@ const routeHosts = (json, env) =>
     .map((r) => (typeof r === "string" ? r : r.pattern).replace(/\/.*$/, ""))
     .filter((h) => !h.includes("*"));
 
-test("the config is valid and production ships off", () => {
+test("the config is valid; every environment ships in log, production never enforce", () => {
   checkConfig(config);
-  assert.equal(
-    config.modes.prod,
-    "off",
-    "production goes to log / enforce only through the production approval: change this test with it",
+  assert.deepEqual(
+    config.modes,
+    { staging: "log", "staging-aws": "log", prod: "log" },
+    "ACA-2981: log first everywhere; enforce goes on after 24 h of logs, production through the production approval: change this test with it",
   );
-  assert.equal(config.botScore.enabled, false, "bot score needs Bot Management on the zone first");
+  assert.notEqual(config.modes.prod, "enforce");
+  assert.deepEqual(
+    { enabled: config.botScore.enabled, groups: config.botScore.groups },
+    { enabled: true, groups: ["sign-up"] },
+    "Bot Management scores sign-up only (Enterprise, ACA-2981)",
+  );
+  assert.equal(config.groups.oauth.bots, false, "the AI apps' servers call the OAuth endpoints");
+  assert.ok(!botGroups(config).some(([name]) => name === "oauth"));
 });
 
 test("every rule carries its environment's ref, and staging's prefix never matches staging-aws", () => {
@@ -85,13 +95,17 @@ test("every rule carries its environment's ref, and staging's prefix never match
     );
 });
 
-test("the hosts are the apps' own: API origin, landing and Help Centre routes", () => {
+test("the hosts are the apps' own: API origin, sign-in host, landing and Help Centre routes", () => {
   const consoleCfg = wrangler("console");
   const web = wrangler("web");
   const docs = wrangler("docs");
   for (const [env, e] of Object.entries(config.environments)) {
     const apiOrigin = block(consoleCfg, env)?.vars?.API_ORIGIN;
     assert.deepEqual(e.api, [new URL(apiOrigin).host], `${env}: API host = console API_ORIGIN`);
+    // The sign-in host: `auth.<apex>` where the console has one, else the console's only host (staging).
+    const consoleHosts = routeHosts(consoleCfg, env);
+    const authHost = consoleHosts.find((h) => h.startsWith("auth.")) ?? consoleHosts[0];
+    assert.deepEqual(e.auth, [authHost], `${env}: sign-in host`);
     assert.deepEqual(
       [...e.landing].sort(),
       [...new Set(routeHosts(web, env))].sort(),
@@ -142,6 +156,11 @@ test("the guarded paths are real routes and cover the server's per-address limit
   assert.deepEqual(landing.paths, ["/api/help"]);
   assert.ok(existsSync(join(repo, "apps/academorix/landing/src/app/api/help/route.ts")));
   assert.deepEqual(help.paths, ["/api/assistant"]);
+  // The OAuth group guards exactly the POST endpoints the sign-in host forwards to the API.
+  const proxy = read("apps/academorix/console/src/worker/oauth-proxy.ts");
+  const forwarded = [...proxy.matchAll(/"(\/[a-z/.-]+)": \{ method: "POST"/g)].map((m) => m[1]);
+  assert.deepEqual([...config.groups.oauth.paths].sort(), [...forwarded].sort());
+  assert.equal(config.groups.oauth.on, "auth");
   assert.match(
     read("apps/academorix/docs/src/functions/assistant.mjs"),
     /ASSISTANT_ROUTE = "\/api\/assistant"/,
@@ -189,18 +208,32 @@ test("one rate limit per group, POST only, on the group's hosts, with and withou
   );
 });
 
-test("bot rules: verified bots and no User-Agent always; the bot score only with Bot Management", () => {
-  const plain = desiredRules("prod", config).http_request_firewall_custom;
+test("bot rules: verified bots and no User-Agent always, never on OAuth; the bot score on sign-up only", () => {
+  const c = clone();
+  c.botScore.enabled = false;
+  const plain = desiredRules("prod", c).http_request_firewall_custom;
   assert.deepEqual(
     plain.map((r) => r.ref.slice(refPrefix("prod").length)),
     ["bot-verified", "bot-no-user-agent"],
   );
   assert.ok(plain.every((r) => !r.expression.includes("cf.bot_management")));
-  const c = clone();
-  c.botScore = { enabled: true, below: 2 };
-  const scored = desiredRules("prod", c).http_request_firewall_custom;
-  const score = scored.find((r) => r.ref.endsWith("bot-score"));
-  assert.match(score.expression, /not cf\.client\.bot and cf\.bot_management\.score lt 2$/);
+  assert.ok(
+    plain.every((r) => !r.expression.includes("/oauth/")),
+    "OAuth is never bot-ruled",
+  );
+  const shipped = desiredRules("prod", config).http_request_firewall_custom;
+  const score = shipped.find((r) => r.ref.endsWith("bot-score"));
+  assert.match(score.expression, /not cf\.client\.bot and cf\.bot_management\.score lt 30$/);
+  assert.ok(score.expression.includes('"/signup/account"'));
+  assert.ok(!score.expression.includes('"/auth/sign-in/email"'), "sign-in is not scored");
+  const every = clone();
+  delete every.botScore.groups;
+  every.botScore.below = 2;
+  const all = desiredRules("prod", every).http_request_firewall_custom.find((r) =>
+    r.ref.endsWith("bot-score"),
+  );
+  assert.ok(all.expression.includes('"/auth/sign-in/email"'));
+  assert.ok(!all.expression.includes("/oauth/"));
 });
 
 test("a configuration Cloudflare would refuse is refused before any call", () => {
@@ -236,6 +269,18 @@ test("a configuration Cloudflare would refuse is refused before any call", () =>
   assert.throws(
     bad((c) => (c.botScore.below = 1)),
     /botScore/,
+  );
+  assert.throws(
+    bad((c) => (c.botScore.groups = ["oauth"])),
+    /bots false/,
+  );
+  assert.throws(
+    bad((c) => (c.botScore.groups = ["nope"])),
+    /no group/,
+  );
+  assert.throws(
+    bad((c) => (c.environments.prod.auth = [])),
+    /no auth host/,
   );
   assert.throws(() => desiredRules("dev", config), /environment/);
 });
@@ -295,7 +340,7 @@ test("the token comes from the environment only and the README names the f2 toke
   assert.match(readme, /edge-guard\.json/);
   assert.match(
     readme,
-    /Both zones are on the Free plan \(CTO, 1 Dec 2026\), so f2 waits for Enterprise/,
+    /The zones are on Enterprise \(ACA-2981, 2 Dec 2026\): every environment ships in `log`/,
   );
   for (const f of ["edge-guard.mjs", "edge-guard.json"])
     assert.doesNotMatch(

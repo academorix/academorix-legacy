@@ -186,12 +186,18 @@ test("the README imports both widgets made in the dashboard: exact commands, pub
     assert.ok(
       readme.includes(
         `terraform init -reconfigure -backend-config=envs/${env}.gcs.tfbackend\n` +
-          `terraform import -var-file=envs/${env}.tfvars \\\n` +
-          `  cloudflare_turnstile_widget.academorix "$TF_VAR_cloudflare_account_id/${key}"\n`,
+          `terraform plan -var-file=envs/${env}.tfvars \\\n` +
+          `  -var turnstile_import_site_key=${key} -out=${env}.tfplan\n`,
       ),
-      `README imports the ${env} widget into the ${env} state with the account id variable`,
+      `README imports the ${env} widget into the ${env} state through the import block`,
     );
     assert.match(readme, new RegExp(`\\| ${env} \\| \`${key}\` \\| ${DOMAINS[env]} `));
   }
   assert.match(readme, /secret keys stay in the\ndashboard with the owner/);
+  // ACA-2981 item 6: the import is an import block, keyed by a plan-time variable (no key in a .tf file).
+  const imports = stripComments(read("imports.tf"));
+  assert.match(imports, /import \{/);
+  assert.match(imports, /to\s*=\s*cloudflare_turnstile_widget\.academorix\n/);
+  assert.match(imports, /id\s*=\s*"\$\{var\.cloudflare_account_id\}\/\$\{each\.value\}"/);
+  assert.match(imports, /var\.turnstile_import_site_key == "" \? toset\(\[\]\)/);
 });

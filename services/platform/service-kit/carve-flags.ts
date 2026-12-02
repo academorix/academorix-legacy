@@ -10,3 +10,10 @@
  * services/vision/video-allowance instead of platform/tenancy.
  */
 export const VIDEO_ALLOWANCE_CARVE_FLAG = "carve.video_allowance.enabled";
+
+/**
+ * ACA-2800: pay profiles, pay runs and their exports (`pay_profiles`, `pay_runs`) run in
+ * services/workforce/payroll instead of pay/finance. HIGH (money, PII): off in every environment,
+ * production included.
+ */
+export const PAYROLL_CARVE_FLAG = "carve.payroll.enabled";

@@ -139,6 +139,18 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "which video pack paid which video job, after the carve (ACA-2796); written only when a paid pack is spent (see video-allowance.video_top_ups)",
   "video-allowance.video_allowance_copies":
     "one bookkeeping row per academy once its packs were copied from tenancy (ACA-2796); written only with carve.video_allowance.enabled on",
+  "payroll.pay_profiles":
+    "pay profiles carved out of finance (ACA-2800): filled only by a saved profile or the per-academy copy, both behind carve.payroll.enabled (off everywhere)",
+  "payroll.pay_runs":
+    "pay runs carved out of finance (ACA-2800): written only by a prepared run or the per-academy copy, both behind carve.payroll.enabled (off everywhere)",
+  "payroll.payroll_copies":
+    "one bookkeeping row per academy once its pay profiles and runs were copied from finance (ACA-2800); written only with carve.payroll.enabled on",
+  "payroll.payroll_idempotency":
+    "durable idempotency rows of payroll's writes (ACA-2800); written only with carve.payroll.enabled on",
+  "payroll.event_outbox":
+    "audit events staged by payroll's writes (ACA-2800); written only with carve.payroll.enabled on",
+  "payroll.ledger_postings":
+    "payroll accrual and payment postings staged for commerce's ledger (ACA-2800); written only by an approved or paid run, behind carve.payroll.enabled",
   "tenancy.tenant_subscriptions":
     "a Stripe Billing subscription from self-serve checkout; Elite's plan is arranged by sales (choosePlan)",
   "finance.finance_settings":

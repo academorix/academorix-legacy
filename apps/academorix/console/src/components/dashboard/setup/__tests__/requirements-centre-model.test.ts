@@ -447,6 +447,29 @@ describe("deep links open their item", () => {
     assert.equal(deepLinkTarget("#coach_identity", centreRows(page())), null);
   });
 
+  it("a deep link matches its key exactly: a longer, shorter or recased name opens nothing (M9)", () => {
+    // `#termsX` must not match `#terms`, whichever way the key and the link differ.
+    for (const near of [
+      "#termsX",
+      "#terms2",
+      "#terms_",
+      "#xterms",
+      "#term",
+      "#Terms",
+      "#TERMS",
+      "#terms/x",
+      "#terms#x",
+      "#safeguarding_leadX",
+      "#safeguarding",
+    ]) {
+      assert.equal(hashKey(near), null, near);
+      assert.equal(deepLinkTarget(near, centreRows(page())), null, near);
+    }
+    // The exact key, with or without its `#`, still opens its row.
+    assert.equal(hashKey("#terms"), "terms");
+    assert.equal(hashKey("terms"), "terms");
+  });
+
   it("a malformed deep link names nothing and never throws", () => {
     for (const bad of ["#%", "#terms%", "#%E0%A4%A", "#%zz", "%"]) {
       assert.doesNotThrow(() => hashKey(bad));

@@ -339,6 +339,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
     removal: "services/platform/iam/AGENTS.md (Owner rank)",
   },
+  "iam.dslRefusalReplay": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "a retried safeguarding lead refusal does not notify the owners again (ACA-2911): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
+    removal: "services/platform/iam/AGENTS.md (Owner rank)",
+  },
   "people.guardianAttestation": {
     owner: "build-lane",
     expires: "2027-03-31",

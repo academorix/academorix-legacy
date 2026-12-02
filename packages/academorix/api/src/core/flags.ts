@@ -1102,6 +1102,23 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Idempotent refusal replay (ACA-2911, `services/platform/iam/src/modules/grants/actions/dsl-refusal-flag.ts`):
+   * a refused safeguarding lead grant whose confirmation request is already waiting for an owner
+   * (the same request retried, same Idempotency-Key or not) does not send the owners a second
+   * "confirmation needed" notice. The refusal, its audit line and the stored request are unchanged.
+   * Read per request by iam; a read that fails leaves it off. OFF everywhere until a Platform
+   * Operator turns it on (owner law, FIG-88: new safeguarding behaviour ships flag off in
+   * production). Global only.
+   */
+  "iam.dslRefusalReplay": {
+    label: "A retried safeguarding lead refusal does not notify the owners again",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The safeguarding minimum of document types and incident kinds (ACA-2708, carried from ACA-1938;
    * `services/academorix/people/src/modules/athletes/actions/document-type-gate.ts`, `services/care/safety/src/modules/safety/listeners/incident-kind-gate.ts`).
    * With it on: an academy's `documents.hiddenTypes` can no longer hide the medical form, the photo

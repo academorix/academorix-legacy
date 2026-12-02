@@ -127,6 +127,32 @@ describe("ops slack (row 20.41)", () => {
     expect(m?.text).not.toContain("child");
   });
 
+  it("ACA-3088 s4: open concerns no lead covers reach the alerts channel as a count only", () => {
+    const m = opsSlackMessage(
+      {
+        ...base,
+        target: {
+          type: "consistency_check",
+          id: "safety-no-lead-reminder",
+          label: null,
+          athleteId: null,
+          eventId: null,
+          parent: null,
+        },
+        action: "safeguarding_case.left_without_lead",
+        changes: [
+          { field: "uncovered", after: 2, class: "internal" },
+          { field: "summary", after: "a child's words", class: "special" },
+        ],
+      },
+      "prod",
+    );
+    expect(m?.channel).toBe("#acx-alerts-prod");
+    expect(m?.text).toContain("consistency_check safety-no-lead-reminder");
+    expect(m?.text).toContain("uncovered: 2");
+    expect(m?.text).not.toContain("child");
+  });
+
   it("routes only catalogued actions", () => {
     const known = new Set(Object.keys(AUDIT_ACTIONS));
     const missing = Object.keys(OPS_SLACK_ROUTES).filter((a) => !known.has(a));

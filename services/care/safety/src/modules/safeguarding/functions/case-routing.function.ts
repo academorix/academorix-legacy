@@ -11,7 +11,8 @@
  *     (`branchWithoutLead`, ids and counts only);
  *   - no lead for the node at all: nobody is routed (`noLead`), so the owners are told (no-lead.ts).
  *
- * Purpose: one routing rule for raising a concern and for case-updated notices.
+ * Purpose: one routing rule for raising a concern and for case-updated notices, and the per-case
+ * coverage count the daily no-lead reminder asks (`uncoveredCases`).
  * Boundary: pure (no I/O); user ids only, never a name, a case's content or a child.
  * Runtime: any (safety service and vitest).
  * Governing contract: Linear ACA-3088; owner review 2026-11-15 B1 (no lead).
@@ -70,4 +71,32 @@ export function caseRouting(
     branchWithoutLead: !onRoot && branchLeads.length === 0,
     noLead: recipients.length === 0,
   };
+}
+
+/**
+ * How many of these open cases no lead covers (ACA-3088 s4, the daily no-lead reminder): a case is
+ * covered when at least one rota member leads its node by the shared lead rule (a root case needs
+ * a root lead; a branch case its branch's lead or a root lead). A count only, never which case.
+ *
+ * @param grantsByUser - each rota member's grants in force (iam's resolve), by user id.
+ * @param nodes - each open case's node (the child's, or the academy root for a case naming none).
+ * @param now - the moment to decide for.
+ * @returns the number of open cases nobody leads.
+ */
+export function uncoveredCases(
+  grantsByUser: ReadonlyMap<string, readonly SafeguardingLeadGrant[]>,
+  nodes: readonly SafeguardingScopeNode[],
+  now: Date,
+): number {
+  let uncovered = 0;
+  for (const node of nodes) {
+    let covered = false;
+    for (const [userId, grants] of grantsByUser)
+      if (holdsSafeguardingLead(grants, node, now, { id: userId })) {
+        covered = true;
+        break;
+      }
+    if (!covered) uncovered += 1;
+  }
+  return uncovered;
 }

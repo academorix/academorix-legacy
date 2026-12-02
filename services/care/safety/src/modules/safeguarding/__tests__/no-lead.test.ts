@@ -4,13 +4,19 @@ import { iam, safety } from "~encore/clients";
 
 import { newPublicId } from "@academorix/db";
 
-import { idem } from "#lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
+import { writeDslGrantAt } from "../../../../../../platform/iam/src/modules/grants/actions/dsl-lead-testing";
 import * as core from "../../read_model/services/core.service";
 import * as internal from "../../read_model/actions/internal.action";
+import * as auditPublish from "../../safety/functions/audit-publish.function";
 import {
+  CASES_WITHOUT_LEAD,
   LEADLESS_BATCH,
   NO_LEAD_RECIPIENT_PERMISSION,
+  NO_LEAD_REMINDER_CHECK,
   NO_LEAD_ROUTED_TO,
+  remindNoLead,
   tellOwnersNoLead,
 } from "../actions/no-lead.action";
 import { careWorld, code, type CareWorld } from "../../../__tests__/test-world";
@@ -232,5 +238,113 @@ describe("leadlessTenants checks academies in batches (L8)", () => {
     expect(out.ids).toEqual([]);
     expect(peak).toBeGreaterThan(1);
     expect(peak).toBeLessThanOrEqual(LEADLESS_BATCH);
+  });
+});
+
+/*
+ * ACA-3088 s4 (CTO ruling 2 Dec): the daily reminder asks PER OPEN CASE whether a lead in force
+ * covers the case's node (a root case needs a root lead; a branch case its branch's lead or a root
+ * lead). Any uncovered open case: owners and admins are told and Ops is alerted, counts only. The
+ * leads' grants are real iam rows (the count asks iam's resolve); the rota is seeded.
+ */
+describe("the daily reminder checks each open case (ACA-3088 s4)", () => {
+  const day = new Date("2030-02-01T07:00:00.000Z");
+
+  /** A lead with a real iam `dsl` grant on `node` (the count asks iam, not the rota). */
+  const leadAt = async (world: CareWorld, node: { id: string; path: string }, name: string) => {
+    const who = authAs({ tenantID: world.tenantId, grants: [grant("dsl", node.path)], name });
+    await writeDslGrantAt(world.tenantId, who.userID, { scopeId: node.id, scopePath: node.path });
+    return who;
+  };
+  const ownersOf = (world: CareWorld) =>
+    vi.spyOn(iam, "permissionHolders").mockImplementation(async () => ({
+      holders: [
+        { userId: world.owner.userID, role: "owner" },
+        { userId: world.admin.userID, role: "admin" },
+      ],
+    }));
+  const concern = (world: CareWorld, athleteId: string | null) =>
+    safety.raiseCommunityConcern(
+      {
+        idempotencyKey: idem(),
+        athleteId,
+        raisedBy: world.headCoach.userID,
+        summary: "A community report about an item.",
+      },
+      { authData: world.headCoach },
+    );
+  const opsAlerts = (spy: { mock: { calls: unknown[][] } }) =>
+    spy.mock.calls
+      .map((c) => c[2] as { action: string })
+      .filter((i) => i.action === CASES_WITHOUT_LEAD);
+  /** Run the day's reminder for one academy with fresh spies; what it sent and alerted. */
+  const runDay = async (world: CareWorld) => {
+    ownersOf(world);
+    const emit = spyEmit();
+    const audit = vi.spyOn(auditPublish, "recordSystemAudit");
+    const r = await remindNoLead(world.tenantId, day);
+    const out = { r, told: noLeadIntents(emit), alerts: opsAlerts(audit) };
+    vi.restoreAllMocks();
+    return out;
+  };
+
+  it("only branch leads on the rota and an open ROOT case: the reminder goes and Ops is alerted", async () => {
+    const x = await careWorld("noleadroot");
+    const north = await leadAt(x, x.u12, "Uma Branch");
+    await seedDslRota(x.tenantId, [{ userId: north.userID, name: "Uma Branch" }]);
+    await concern(x, null); // names no child: the case sits on the academy root
+    const { r, told, alerts } = await runDay(x);
+    expect(r).toEqual({ cases: 1, told: 2 });
+    expect(told.map((i) => i.recipientUserId).sort()).toEqual(
+      [x.owner.userID, x.admin.userID].sort(),
+    );
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      action: CASES_WITHOUT_LEAD,
+      target: { type: "consistency_check", id: NO_LEAD_REMINDER_CHECK },
+      changes: [{ field: "uncovered", after: 1, class: "internal" }],
+    });
+    // Counts only: no child, no case, no name, no summary anywhere in the notice or the alert.
+    expect(JSON.stringify({ told, alerts })).not.toMatch(/sgc_|ath_|Uma|community report/);
+    expect((await safety.leadlessTenants({ ids: [x.tenantId] })).ids).toEqual([x.tenantId]);
+  });
+
+  describe("a branch case", () => {
+    let y: CareWorld;
+    let u12Lead: AuthData;
+
+    beforeAll(async () => {
+      y = await careWorld("noleadbranch");
+      u12Lead = await leadAt(y, y.u12, "Uma Branch");
+      await seedDslRota(y.tenantId, [{ userId: u12Lead.userID, name: "Uma Branch" }]);
+      await concern(y, y.u12.athletes[0]!);
+    });
+
+    it("covered by its branch lead: no reminder, no Ops alert", async () => {
+      const { r, told, alerts } = await runDay(y);
+      expect(r).toEqual({ cases: 0, told: 0 });
+      expect(told).toEqual([]);
+      expect(alerts).toEqual([]);
+      expect((await safety.leadlessTenants({ ids: [y.tenantId] })).ids).toEqual([]);
+    });
+
+    it("with no branch lead but a root lead: no reminder, no Ops alert", async () => {
+      await seedDslRota(y.tenantId, [{ userId: y.dsl.userID, name: "Dana DSL" }]);
+      const { r, told, alerts } = await runDay(y);
+      expect(r).toEqual({ cases: 0, told: 0 });
+      expect(told).toEqual([]);
+      expect(alerts).toEqual([]);
+    });
+
+    it("uncovered (its branch has no lead, no root lead on the rota): the reminder and the Ops alert", async () => {
+      await seedDslRota(y.tenantId, [{ userId: u12Lead.userID, name: "Uma Branch" }]);
+      await concern(y, y.u10.athletes[0]!); // U10 has no lead of its own
+      const { r, told, alerts } = await runDay(y);
+      expect(r).toEqual({ cases: 1, told: 2 }); // the U12 case stays covered
+      expect(told).toHaveLength(2);
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]).toMatchObject({ changes: [{ field: "uncovered", after: 1 }] });
+      expect((await safety.leadlessTenants({ ids: [y.tenantId] })).ids).toEqual([y.tenantId]);
+    });
   });
 });

@@ -1477,6 +1477,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  // ACA-3088 s4: the daily no-lead reminder found open concerns that no safeguarding lead covers
+  // (per case: a root case needs a root lead, a branch case its branch's lead or a root lead); the
+  // count only, never a case, a child or a name. Routed to Ops (#acx-alerts-prod).
+  "safeguarding_case.left_without_lead": a(
+    "Open concerns with no safeguarding lead (daily check)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
   // Training hours against a credential (ACA-1507; flag `safety.trainingHours`): minutes, the
   // day and ids only; never the course title or the certificate.

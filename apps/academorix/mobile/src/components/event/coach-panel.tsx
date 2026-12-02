@@ -5,7 +5,8 @@ import { type RsvpStatus } from "@academorix/domain";
 import * as Haptics from "@/src/functions/haptics.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { router } from "expo-router";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import {
   Ban,
   BellRing,
@@ -174,7 +175,8 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
       <View className="gap-3">
         {scheduled && !started ? (
           <View className="gap-1.5">
-            <Button
+            <BusyButton
+              busy={chase.isPending}
               testID="event.sendReminder"
               variant="secondary"
               className="min-h-11"
@@ -186,13 +188,13 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
                   : t("mobile.event.coach.everyoneReplied")
               }
             >
-              {chase.isPending ? <Spinner size="sm" /> : <Icon as={BellRing} size={16} />}
+              <Icon as={BellRing} size={16} />
               <Button.Label className="font-body-semibold">
                 {pending
                   ? t("mobile.event.coach.sendReminder", { count: pending })
                   : t("mobile.event.coach.everyoneReplied")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             {detail.lastChasedAt ? (
               <Text className="text-center font-body text-xs text-muted">
                 {t("mobile.event.coach.lastReminded", {
@@ -259,18 +261,19 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
         ) : null}
 
         {isHeadCoach && scheduled ? (
-          <Button
+          <BusyButton
+            busy={cancel.isPending}
             testID="event.cancel"
             variant="danger-soft"
             className="min-h-11"
             onPress={askCancel}
             isDisabled={cancel.isPending || !online}
           >
-            {cancel.isPending ? <Spinner size="sm" /> : <Icon as={Ban} size={16} color="danger" />}
+            <Icon as={Ban} size={16} color="danger" />
             <Button.Label className="font-body-semibold">
               {t("mobile.event.coach.cancelAction", { kind })}
             </Button.Label>
-          </Button>
+          </BusyButton>
         ) : null}
       </View>
 

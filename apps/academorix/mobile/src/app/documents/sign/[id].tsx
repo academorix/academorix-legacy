@@ -11,7 +11,7 @@ import { DocumentSignedCopy } from "@/src/components/care/document-signed-copy";
 import { SignaturePad } from "@/src/components/care/signature-pad";
 import { TemplateText } from "@/src/components/care/template-text";
 import { errorText } from "@/src/functions/error-text.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CheckField } from "@/src/components/ui/check-field";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { QueryState } from "@/src/components/ui/screen";
@@ -145,18 +145,18 @@ export default function SignForm() {
                 {tried && (problem ?? serverError) ? (
                   <FormError>{problem ?? serverError}</FormError>
                 ) : null}
-                <Button
+                <BusyButton
+                  busy={sign.isPending}
                   testID="documentSign.sign"
                   size="lg"
                   isDisabled={sign.isPending}
                   onPress={() => void submit()}
                   accessibilityLabel={t("mobile.documents.signForm.signA11y")}
                 >
-                  {sign.isPending ? <ButtonSpinner /> : null}
                   <Button.Label className="font-body-semibold">
                     {t("mobile.documents.sign")}
                   </Button.Label>
-                </Button>
+                </BusyButton>
                 <Button
                   testID="documentSign.decline"
                   variant="ghost"

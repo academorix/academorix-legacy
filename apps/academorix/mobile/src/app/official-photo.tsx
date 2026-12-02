@@ -15,7 +15,7 @@ import { toastFailure } from "@/src/components/commerce/feedback";
 import { PermissionPrimerModal, primerStatus } from "@/src/components/onboarding/permission-primer";
 import { Callout } from "@/src/components/safety/callout";
 import { MePhotoStage } from "@/src/components/staff/me-photo-stage";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { MorphConfirmButton } from "@/src/components/ui/morph-confirm-button";
@@ -276,22 +276,19 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
       <Rise index={2} className="gap-2">
         {picked ? (
           <>
-            <Button
+            <BusyButton
+              busy={busy === "send"}
               size="lg"
               testID="officialPhoto.send"
               accessibilityLabel={t("mobile.staffPhoto.send")}
               isDisabled={disabled || !online}
               onPress={() => void send()}
             >
-              {busy === "send" ? (
-                <ButtonSpinner />
-              ) : (
-                <Icon as={Send} size={18} mirror color="accent-foreground" />
-              )}
+              <Icon as={Send} size={18} mirror color="accent-foreground" />
               <Button.Label className="font-body-semibold">
                 {t("mobile.staffPhoto.send")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             <Button
               variant="ghost"
               className="min-h-11"

@@ -6,7 +6,7 @@ import { Text, View, ScrollView } from "react-native";
 
 import { ModerationContact } from "@/src/components/community/contact";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Notice } from "@/src/components/ui/notice";
 import { Rise } from "@/src/components/ui/rise";
 import { QueryState } from "@/src/components/ui/screen";
@@ -76,7 +76,8 @@ export default function RulesSheet() {
               </Notice>
             ) : null}
             <ModerationContact />
-            <Button
+            <BusyButton
+              busy={accept.isPending}
               size="lg"
               isDisabled={accept.isPending || !online}
               testID="community.rules.accept"
@@ -93,11 +94,10 @@ export default function RulesSheet() {
                   })
               }
             >
-              {accept.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
                 {tn("mobile.community.rules.accept")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             {!online ? (
               <Text testID="community.rules.offline" className="px-1 font-body text-sm text-muted">
                 {t("mobile.offline.needsConnection")}

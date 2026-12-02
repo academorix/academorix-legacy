@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { familySafeMessage, toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useToast } from "@/src/functions/toast.function";
@@ -108,7 +108,8 @@ export function PayLinkButton({
   const busy = mint.isPending || inBrowser || checking;
   return (
     <View className="gap-1.5">
-      <Button
+      <BusyButton
+        busy={busy}
         testID="invoice.payLink"
         size="lg"
         variant="primary"
@@ -116,11 +117,10 @@ export function PayLinkButton({
         onPress={() => void open()}
         accessibilityLabel={t("mobile.pay.link.a11y", { amount: formatMoney(amount) })}
       >
-        {busy ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t("mobile.invoice.pay", { amount: formatMoney(amount) })}
         </Button.Label>
-      </Button>
+      </BusyButton>
       <Text
         testID={checking ? "invoice.payLink.checking" : undefined}
         accessibilityLiveRegion="polite"

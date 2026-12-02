@@ -27,7 +27,7 @@
  * product names.
  *
  * Install (ACA-2606): a priced Live or Beta add-on carries an Install link to the console's app
- * drawer (`/apps/<appId>`, the id only: `lib/apps-store/install.ts`), per plan.
+ * drawer (`/apps/<appId>`, the id only: `src/functions/apps-store/install.function.ts`), per plan.
  *
  * Motion (checklist C1): the cards rise into place on entry (`Stagger`) and the prices roll
  * (`Roll`), once per page view; reduced motion shows everything settled.
@@ -62,14 +62,14 @@ import {
   storeSampleRows,
   storeShelves,
   storeSpotlights,
-} from "@/src/constants/marketing/content/apps-store";
-import { appPageHref } from "@/src/functions/apps-store/app-page";
-import { storePageApps } from "@/src/functions/apps-store/catalogue";
-import type { StoreAppEntry } from "@/src/functions/apps-store/catalogue-model";
-import { storeListedApps } from "@/src/functions/apps-store/category";
-import { storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.mjs";
-import { storeInstallHref } from "@/src/functions/apps-store/install";
-import { STORE_REQUEST_HREF } from "@/src/functions/apps-store/request";
+} from "@/src/constants/marketing/content/apps-store.constant";
+import { appPageHref } from "@/src/functions/apps-store/app-page.function";
+import { storePageApps } from "@/src/functions/apps-store/catalogue.function";
+import type { StoreAppEntry } from "@/src/functions/apps-store/catalogue-model.function";
+import { storeListedApps } from "@/src/functions/apps-store/category.function";
+import { storeOrigin, storeUrl } from "@/src/functions/apps-store/hosts.function.mjs";
+import { storeInstallHref } from "@/src/functions/apps-store/install.function";
+import { STORE_REQUEST_HREF } from "@/src/functions/apps-store/request.function";
 import { INTEGRATION_DIRECTORY } from "@/src/components/land/sections/integrations/catalogue";
 import { getCatalogue } from "@/src/constants/website/catalogue.constant";
 import { getStatusMap } from "@/src/functions/website/status.function";

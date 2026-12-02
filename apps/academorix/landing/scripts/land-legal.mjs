@@ -9,7 +9,7 @@
  *   node scripts/land-legal.mjs --write          strip them from public/i18n/<code>.json
  *   node scripts/land-legal.mjs --write --lang de,tr   only these languages
  *
- * A legal entry (`isLegalEntry`, `src/constants/marketing/content/legal-strings.ts`) is one whose English the
+ * A legal entry (`isLegalEntry`, `src/constants/marketing/content/legal-strings.constant.ts`) is one whose English the
  * snapshot uses only as legal or consent text (`LANDING_LEGAL_TEXTS` and the pinned legal pages), or
  * one that says where academy data is hosted (`check.config.json` `fallbackToEnglish.pattern`). The
  * twelve JSON languages are written by `land-i18n-assemble.mjs`, which runs this with `--write`

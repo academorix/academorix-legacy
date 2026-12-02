@@ -19,6 +19,7 @@ import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router, type Href } from "expo-router";
 import * as Haptics from "@/src/functions/haptics.function";
 import { BottomSheet, Button, Spinner } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import {
   Check,
   CircleAlert,
@@ -623,7 +624,8 @@ export function AssistantSheet({
                           }}
                         />
                         {attachOn ? (
-                          <Button
+                          <BusyButton
+                            busy={picking}
                             isIconOnly
                             variant="ghost"
                             className="size-11"
@@ -632,8 +634,8 @@ export function AssistantSheet({
                             isDisabled={!online || room === 0 || picking}
                             onPress={() => void pickPhotos()}
                           >
-                            {picking ? <Spinner size="sm" /> : <Icon as={ImagePlus} size={18} />}
-                          </Button>
+                            <Icon as={ImagePlus} size={18} />
+                          </BusyButton>
                         ) : null}
                         {dictation ? (
                           <DictationButton

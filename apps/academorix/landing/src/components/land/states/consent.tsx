@@ -3,7 +3,7 @@
 import { ConsentBanner } from "@academorix/analytics/web";
 import type { ComponentProps } from "react";
 
-import { legalLangAttrs } from "@/src/constants/marketing/content/legal-words";
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-words.constant";
 
 import { useSiteCopy } from "../util/site-copy";
 import { LandConsentBanner } from "./consent-banner";

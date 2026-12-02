@@ -14,7 +14,7 @@ import { Button } from "heroui-native";
 import { Camera } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { shortDate } from "@/src/functions/format.function";
@@ -77,28 +77,28 @@ export function CardPhotoConsent({
         </Text>
       ) : null}
       {granted ? (
-        <Button
+        <BusyButton
+          busy={pending}
           variant="secondary"
           testID="consents.cardPhoto.withdraw"
           accessibilityLabel={t("mobile.cardPhoto.withdrawA11y", { first })}
           isDisabled={pending}
           onPress={onWithdraw}
         >
-          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {tn("mobile.cardPhoto.withdraw")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : (
-        <Button
+        <BusyButton
+          busy={pending}
           testID="consents.cardPhoto.agree"
           accessibilityLabel={t("mobile.cardPhoto.agreeA11y", { first })}
           isDisabled={pending}
           onPress={onAgree}
         >
-          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{tn("mobile.cardPhoto.agree")}</Button.Label>
-        </Button>
+        </BusyButton>
       )}
     </View>
   );

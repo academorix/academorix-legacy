@@ -6,7 +6,7 @@
  *
  * `src/app/sitemap.ts` builds its list from the dataset (Sanity) and cannot be imported here (its `@/`
  * imports are bundler aliases), so this file pins three things:
- *   - the rules it applies, `src/functions/marketing/sitemap-rules.ts` (token pages, moved pages), which this
+ *   - the rules it applies, `src/functions/marketing/sitemap-rules.function.ts` (token pages, moved pages), which this
  *     file loads directly and checks against `next.config.mjs` both ways;
  *   - that `src/app/sitemap.ts` calls them, and decides a resource hub from its published items;
  *   - the list the English snapshot yields with those rules: every address is a prerendered route
@@ -31,7 +31,7 @@ const requireFromNext = createRequire(join(WEB, "node_modules", "next", "package
 const { match } = requireFromNext("next/dist/compiled/path-to-regexp");
 
 const { LOCALES, localePath } = await import("../../src/functions/i18n/locale.function.ts");
-const rules = await import("../../src/functions/marketing/sitemap-rules.ts");
+const rules = await import("../../src/functions/marketing/sitemap-rules.function.ts");
 const { COLLECTIONS, HELP_CENTRE_LANGUAGES, collectionOfHub, helpCentreLanguage, hubMode } =
   await import("../../src/constants/marketing/content/collections.constant.ts");
 const { listedPaths, shelfHubs, pageDocs, libraryPages } = await import("../sitemap-snapshot.mjs");
@@ -67,7 +67,7 @@ const TOKEN_ADDRESSES = [
   "/auth/magic",
 ];
 
-describe("sitemap rules (lib/marketing/sitemap-rules.ts)", () => {
+describe("sitemap rules (src/functions/marketing/sitemap-rules.function.ts)", () => {
   it("never lists a token page, in English or in any language prefix", () => {
     for (const address of TOKEN_ADDRESSES)
       for (const l of LOCALES) {
@@ -187,7 +187,7 @@ describe("what the dataset cannot put back", () => {
 
   it("app/sitemap.ts applies these rules to every document, in every language, and to the library", () => {
     const src = read("src/app/sitemap.ts");
-    assert.match(src, /from "@\/lib\/marketing\/sitemap-rules"/);
+    assert.match(src, /from "@\/src\/functions\/marketing\/sitemap-rules\.function"/);
     assert.match(
       src,
       /isHiddenPath\(path, hidden\) \|\| !isListablePath\(path\) \|\| shelves\.has\(path\)/,

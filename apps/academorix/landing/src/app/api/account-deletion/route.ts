@@ -1,5 +1,5 @@
-import { requestDeletionLink } from "@/src/functions/account-deletion/api";
-import { prop, requestAnswer } from "@/src/functions/account-deletion/state";
+import { requestDeletionLink } from "@/src/functions/account-deletion/api.function";
+import { prop, requestAnswer } from "@/src/functions/account-deletion/state.function";
 import { PAGE_LOCALE_HEADER } from "@/src/functions/forms/acknowledge.function";
 import { HONEYPOT } from "@/src/functions/forms/schemas.function";
 import { DEFAULT_LOCALE, isLocale } from "@/src/functions/i18n/locale.function";

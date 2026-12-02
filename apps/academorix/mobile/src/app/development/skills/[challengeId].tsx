@@ -25,7 +25,7 @@ import {
 } from "@/src/components/skills/labels";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { AiMark } from "@/src/components/ui/ai-mark";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { HeroPoster } from "@/src/components/ui/hero-poster";
@@ -237,7 +237,8 @@ export default function SkillChallengeScreen() {
             ) : null}
 
             {d.coach && c.status === "open" ? (
-              <Button
+              <BusyButton
+                busy={close.isPending}
                 variant="danger-soft"
                 className="min-h-11"
                 testID="skills.close"
@@ -245,9 +246,8 @@ export default function SkillChallengeScreen() {
                 onPress={askClose}
                 accessibilityLabel={t("mobile.skills.close")}
               >
-                {close.isPending ? <ButtonSpinner /> : null}
                 <Button.Label>{t("mobile.skills.close")}</Button.Label>
-              </Button>
+              </BusyButton>
             ) : null}
 
             <View className="flex-row items-start gap-2 px-1">
@@ -328,7 +328,8 @@ function AttemptCard({
         ) : null}
       </View>
       {x.canDelete ? (
-        <Button
+        <BusyButton
+          busy={del.isPending}
           size="sm"
           variant="ghost"
           className="min-h-11"
@@ -337,9 +338,8 @@ function AttemptCard({
           onPress={askDelete}
           accessibilityLabel={t("mobile.skills.deleteA11y", { name: x.athleteName })}
         >
-          {del.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.skills.delete")}</Button.Label>
-        </Button>
+        </BusyButton>
       ) : null}
     </StripeRow>
   );

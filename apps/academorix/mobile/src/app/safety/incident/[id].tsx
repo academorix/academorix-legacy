@@ -14,7 +14,7 @@ import { IncidentPhotos } from "@/src/components/safety/incident-photos";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { errorText } from "@/src/functions/error-text.function";
 import { RtpProgress } from "@/src/components/safety/rtp-progress";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { QueryState, Screen } from "@/src/components/ui/screen";
 import { Card, Section } from "@/src/components/ui/section";
@@ -213,22 +213,19 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
         </View>
       ) : (
         <View className="gap-2">
-          <Button
+          <BusyButton
+            busy={sign.isPending}
             testID="incident.signOff"
             size="lg"
             isDisabled={sign.isPending}
             onPress={confirmAgree}
             accessibilityLabel={t("mobile.safety.incident.signOffLabel")}
           >
-            {sign.isPending ? (
-              <ButtonSpinner />
-            ) : (
-              <Icon as={CircleCheck} size={18} color="accent-foreground" />
-            )}
+            <Icon as={CircleCheck} size={18} color="accent-foreground" />
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.common.signOff")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             testID="incident.notRight"
             variant="secondary"

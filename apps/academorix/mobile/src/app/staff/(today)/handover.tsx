@@ -20,7 +20,7 @@ import {
   canSendHandover,
   type CheckKey,
 } from "@/src/components/staff/handover-model";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CheckField } from "@/src/components/ui/check-field";
 import { Empty } from "@/src/components/ui/empty";
 import { FormField } from "@/src/components/ui/form-field";
@@ -271,7 +271,8 @@ function HandoverForm({ draft, shift }: { draft: HandoverDraft; shift: Shift }) 
         </Callout>
       ) : null}
 
-      <Button
+      <BusyButton
+        busy={send.isPending}
         testID="handover.submit"
         size="lg"
         isDisabled={!ready}
@@ -282,7 +283,6 @@ function HandoverForm({ draft, shift }: { draft: HandoverDraft; shift: Shift }) 
             : t("mobile.staff.handover.sendNext")
         }
       >
-        {send.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {send.isPending
             ? t("mobile.staff.handover.sending")
@@ -290,7 +290,7 @@ function HandoverForm({ draft, shift }: { draft: HandoverDraft; shift: Shift }) 
               ? t("mobile.staff.handover.send", { name: toName })
               : t("mobile.staff.handover.sendNext")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </View>
   );
 }

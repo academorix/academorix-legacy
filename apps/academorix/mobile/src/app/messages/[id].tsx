@@ -55,7 +55,7 @@ import { ThreadHeader } from "@/src/components/messages/thread-header";
 import { VoiceRecorder } from "@/src/components/messages/voice";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { errorText } from "@/src/functions/error-text.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { QueryState } from "@/src/components/ui/screen";
 import { useSignedIn } from "@/src/components/session/session";
@@ -822,7 +822,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
                   inputClassName="font-body"
                   inputProps={{ onBlur: handleBlur, ...inputProps }}
                 />
-                <Button
+                <BusyButton
+                  busy={pending}
                   isIconOnly
                   testID="messagesThread.send"
                   accessibilityLabel={tr(
@@ -831,12 +832,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
                   isDisabled={pending || needsConnectionNow || (!body.trim() && !files.length)}
                   onPress={() => void submit()}
                 >
-                  {pending ? (
-                    <ButtonSpinner />
-                  ) : (
-                    <Icon as={Send} mirror size={18} color="accent-foreground" />
-                  )}
-                </Button>
+                  <Icon as={Send} mirror size={18} color="accent-foreground" />
+                </BusyButton>
               </View>
             )}
           </View>

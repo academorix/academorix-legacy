@@ -13,7 +13,7 @@ import { useState } from "react";
 import { Linking, ScrollView, Share, Text, View } from "react-native";
 
 import { useToast } from "@/src/functions/toast.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ExternalLink } from "@/src/components/ui/external-mark";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
@@ -176,7 +176,8 @@ export default function CalendarSubscribe() {
                   </RadioButtonGroup.Item>
                 ))}
               </RadioButtonGroup>
-              <Button
+              <BusyButton
+                busy={create.isPending}
                 testID="calendar.create"
                 className="min-h-11"
                 isDisabled={create.isPending || data.options.length === 0 || !online}
@@ -185,11 +186,10 @@ export default function CalendarSubscribe() {
                   if (opt) void make(opt);
                 }}
               >
-                {create.isPending ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {t("mobile.calendar.create")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
               {!online ? (
                 <Text testID="calendar.offline" className="font-body text-sm text-muted">
                   {t("mobile.offline.needsConnection")}
@@ -231,7 +231,8 @@ export default function CalendarSubscribe() {
                             </Text>
                           ) : null}
                         </View>
-                        <Button
+                        <BusyButton
+                          busy={revoke.isPending && revoke.variables?.feedId === f.id}
                           size="sm"
                           variant="danger-soft"
                           testID={`calendar.revoke.${f.id}`}
@@ -240,13 +241,10 @@ export default function CalendarSubscribe() {
                           isDisabled={revoke.isPending || !online}
                           onPress={() => void unlink(f.id)}
                         >
-                          {revoke.isPending && revoke.variables?.feedId === f.id ? (
-                            <ButtonSpinner />
-                          ) : null}
                           <Button.Label className="font-body-semibold">
                             {t("mobile.calendar.revoke")}
                           </Button.Label>
-                        </Button>
+                        </BusyButton>
                       </View>
                     ))}
                 </View>

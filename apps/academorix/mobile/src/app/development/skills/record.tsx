@@ -22,7 +22,7 @@ import {
   useFamilyConsentLocked,
 } from "@/src/components/family-consent/child-consent-notice";
 import { AiThinking } from "@/src/components/ui/ai-thinking";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CountUp } from "@/src/components/ui/count-up";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { Icon } from "@/src/components/ui/icon";
@@ -199,18 +199,18 @@ export default function RecordSkillAttempt() {
                     ))}
                   </Card>
                 </Section>
-                <Button
+                <BusyButton
+                  busy={record.isPending}
                   size="lg"
                   testID="skills.camera"
                   isDisabled={record.isPending || !who?.consented || !online}
                   onPress={film}
                   accessibilityLabel={t("mobile.skills.film")}
                 >
-                  {record.isPending ? <ButtonSpinner /> : null}
                   <Button.Label className="font-body-semibold">
                     {t("mobile.skills.film")}
                   </Button.Label>
-                </Button>
+                </BusyButton>
                 <Button
                   variant="secondary"
                   testID="skills.library"

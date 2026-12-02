@@ -55,7 +55,7 @@ import {
   storeRequestOpeningOf,
   type SessionContext,
   type StoreRequestOpening,
-} from "@/src/functions/apps-store/request";
+} from "@/src/functions/apps-store/request.function";
 import { localeOfPath } from "@/src/functions/i18n/locale.function";
 import type { AppsStoreRequestDialogWords } from "@/src/constants/marketing/content";
 import { fillNodes } from "@/src/constants/marketing/copy.constant";

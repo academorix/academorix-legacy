@@ -3,7 +3,7 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
-import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph";
+import { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } from "../../about-paragraph.constant";
 import { LOCALES } from "../../../../../functions/i18n/locale.function";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
 import { DATA_LOCATION, LEGAL_NAME } from "@academorix/domain/company-facts";

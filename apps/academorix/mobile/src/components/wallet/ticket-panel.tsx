@@ -14,7 +14,7 @@ import { Wallet as WalletIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Text } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
 import { Card, Section } from "@/src/components/ui/section";
@@ -94,20 +94,17 @@ export function TicketPanel({
       </Rise>
       {onAdd && ticketScannable(facts.state) ? (
         <Rise index={2}>
-          <Button
+          <BusyButton
+            busy={busy}
             testID="ticket.add"
             isDisabled={busy}
             onPress={onAdd}
             accessibilityLabel={`${label}. ${facts.title}`}
             className="min-h-11"
           >
-            {busy ? (
-              <ButtonSpinner />
-            ) : (
-              <Icon as={WalletIcon} size={18} color="accent-foreground" />
-            )}
+            <Icon as={WalletIcon} size={18} color="accent-foreground" />
             <Button.Label className="font-body-semibold">{label}</Button.Label>
-          </Button>
+          </BusyButton>
         </Rise>
       ) : null}
       <Rise index={3}>

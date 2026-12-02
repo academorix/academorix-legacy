@@ -8,7 +8,7 @@ import { Text } from "react-native";
 import { AuthFrame } from "@/src/components/auth/auth-frame";
 import { TwoFactorStep } from "@/src/components/auth/two-factor-step";
 import { AuthOfflineNotice } from "@/src/components/auth/offline-notice";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CodeField } from "@/src/components/ui/code-field";
 import { Rise } from "@/src/components/ui/rise";
 import { authErrorKey } from "@/src/functions/auth-errors.function";
@@ -136,20 +136,17 @@ export default function PhoneSignIn() {
             inputClassName="font-body"
           />
         )}
-        <Button
+        <BusyButton
+          busy={pending}
           testID="phoneSignIn.submit"
           size="lg"
           isDisabled={pending || !(sent ? code.length === codeLength : phone.trim())}
           onPress={() => void (sent ? verify() : send())}
         >
-          {pending ? (
-            <ButtonSpinner />
-          ) : (
-            <Button.Label className="font-body-semibold">
-              {sent ? t("mobile.auth.phone.verify") : t("mobile.auth.phone.send")}
-            </Button.Label>
-          )}
-        </Button>
+          <Button.Label className="font-body-semibold">
+            {sent ? t("mobile.auth.phone.verify") : t("mobile.auth.phone.send")}
+          </Button.Label>
+        </BusyButton>
         <Button testID="phoneSignIn.back" size="lg" variant="ghost" onPress={back}>
           <Button.Label className="font-body-semibold">
             {sent ? t("mobile.auth.phone.back") : t("mobile.auth.magic.back")}

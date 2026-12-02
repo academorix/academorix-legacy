@@ -21,7 +21,7 @@ import { Alert, ScrollView, Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Callout } from "@/src/components/safety/callout";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CheckField } from "@/src/components/ui/check-field";
 import { ExternalLink } from "@/src/components/ui/external-mark";
 import { Icon } from "@/src/components/ui/icon";
@@ -287,7 +287,8 @@ export default function FamilyConsentScreen() {
                   {tn("familyConsent.agree.label")}
                 </Text>
               </CheckField>
-              <Button
+              <BusyButton
+                busy={give.isPending}
                 size="lg"
                 testID="familyConsent.continue"
                 isDisabled={!agreed || busy}
@@ -295,13 +296,12 @@ export default function FamilyConsentScreen() {
                 accessibilityLabel={t("familyConsent.agree.continue")}
                 accessibilityHint={agreed ? undefined : t("familyConsent.agree.needed")}
               >
-                {give.isPending ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">
                   {give.isPending
                     ? tn("familyConsent.agree.saving")
                     : tn("familyConsent.agree.continue")}
                 </Button.Label>
-              </Button>
+              </BusyButton>
             </>
           ) : null}
           {readOnly ? (
@@ -344,7 +344,8 @@ export default function FamilyConsentScreen() {
               <Button.Label className="font-body-semibold">{t("mobile.me.signOut")}</Button.Label>
             </Button>
           ) : (
-            <Button
+            <BusyButton
+              busy={withdraw.isPending}
               size="lg"
               variant="danger-soft"
               testID="familyConsent.withdraw"
@@ -352,11 +353,10 @@ export default function FamilyConsentScreen() {
               accessibilityLabel={t("familyConsent.withdraw.action")}
               onPress={confirmWithdraw}
             >
-              {withdraw.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
                 {tn("familyConsent.withdraw.action")}
               </Button.Label>
-            </Button>
+            </BusyButton>
           )}
         </Rise>
       </ScrollView>

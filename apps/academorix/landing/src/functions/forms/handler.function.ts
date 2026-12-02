@@ -45,7 +45,7 @@ import {
   TURNSTILE_BODY_FIELD,
   withoutToken,
   type TurnstileEnv,
-} from "./turnstile";
+} from "./turnstile.function";
 import { zodIssuesToFieldErrors } from "@academorix/forms";
 
 import { FORM_SCHEMAS, HONEYPOT, type FormKind, type FormValues } from "./schemas.function";

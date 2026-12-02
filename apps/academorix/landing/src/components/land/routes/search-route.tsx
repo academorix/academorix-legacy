@@ -35,7 +35,7 @@ import {
   buildSearchIndex,
   searchWebsite,
   type SearchSource,
-} from "@/src/functions/marketing/search";
+} from "@/src/functions/marketing/search.function";
 import { docMetadata } from "@/src/functions/marketing/seo.function";
 
 /** The document types the search reads, in the order ties are shown. */

@@ -9,19 +9,19 @@
 #      owner only if discovery can't tell (runbook §6). Each pinned bucket must exist in the region.
 #   2. Discovery: for each logical upload bucket in src/config.ts (ENCORE_UPLOAD_BUCKETS, e.g.
 #      care-files), the buckets in the UAE region whose name contains it AND whose name or tags
-#      name the Encore environment (staging-aws / prod-aws). Our own buckets (academorix-*) are
+#      name the Encore environment (staging-aws / production-aws). Our own buckets (academorix-*) are
 #      skipped.
 # Exactly one match per logical bucket is protected. More than one: the script fails, so a deploy
 # never guesses. None: for staging a warning (Encore hasn't provisioned it yet) and the bucket is left
 # out; for PRODUCTION the script fails — an unscanned production upload bucket must be a decision,
-# not an accident: pin the names, or pin "none" while prod-aws doesn't exist yet (runbook §6).
+# not an accident: pin the names, or pin "none" while production-aws doesn't exist yet (runbook §6).
 set -euo pipefail
 
 stage="${1:?usage: discover-encore-buckets.sh staging|production}"
 region="${AWS_REGION:-me-central-1}"
 case "$stage" in
   staging) envname="staging-aws" ;;
-  production) envname="prod-aws" ;;
+  production) envname="production-aws" ;;
   *) echo "stage must be staging or production" >&2; exit 2 ;;
 esac
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -74,7 +74,7 @@ for name in $logical; do
   case "${#matches[@]}" in
     0)
       if [ "$stage" = production ]; then
-        fail "no Encore $envname bucket for '$name' in $region. Production must not deploy with an unscanned upload bucket: pin the bucket name (or \"none\" until Encore provisions prod-aws) in SSM /academorix/infra/$stage/encore-upload-buckets (runbook §6)"
+        fail "no Encore $envname bucket for '$name' in $region. Production must not deploy with an unscanned upload bucket: pin the bucket name (or \"none\" until Encore provisions production-aws) in SSM /academorix/infra/$stage/encore-upload-buckets (runbook §6)"
       fi
       warn "no Encore $envname bucket for '$name' in $region yet; it is not protected until Encore provisions it" ;;
     1) found+=("${matches[0]}") ;;

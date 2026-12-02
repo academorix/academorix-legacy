@@ -1,0 +1,72 @@
+// Venue by Academorix: Cloudflare Worker + static assets (ADR 0079 decision 2, ACA-2653 R4).
+// The Worker has NO route, NO custom domain and NO workers.dev address: nobody reaches it directly. The console
+// Worker forwards `/venue` and `/venue/*` to it through the service binding `VENUE`
+// (apps/academorix/console/wrangler.jsonc, src/worker/index.ts), so every console host (console., <slug>., a verified
+// custom domain, staging.console., the dev and preview hosts) serves Venue on its own origin: one session, one
+// tenant hint, no new host, DNS record, certificate, cookie or CORS origin.
+//
+// One Worker per environment, named like the console's, and each console env binds the Venue Worker of the same env:
+//   production   academorix-venue
+//   staging      academorix-venue-staging
+//   staging-aws  academorix-venue-staging-aws
+//   dev          academorix-venue-dev
+// A pull-request preview console binds none (its Worker may not exist: see the console's wrangler.jsonc, env.preview).
+// A Worker a binding names must exist before the console deploys: `deploy-frontends.sh ... all` deploys Venue
+// before the console, and `console` alone fails at Cloudflare if the Venue Worker of that env is missing.
+//
+// Build (the Vite env is baked in at build time; none of it is a secret; the names are the console's, so one
+// environment configures both builds; deploy-frontends.sh sets them): `pnpm --filter @academorix/venue-app build`
+// writes the files under `dist/venue/` (Vite `base` is `/venue/`), so the Worker's assets answer `/venue/assets/…`
+// and never collide with the console's `/assets/…`. `html_handling: none` serves each file exactly as asked (no
+// `index.html` redirect), and the Worker (src/worker/index.ts) answers the page shell for any address with no file.
+//
+// No variable, no secret, no log: the Worker reads no cookie, header or query. `observability` stays off, so no
+// invocation log of a request URL exists for this Worker (the console's own are pinned off by
+// packages/academorix/cli/__tests__/ci/workers-invocation-logs.test.mjs).
+// Deploy: CI only, through packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh (target `venue`;
+// production behind the GitHub Environment approval, like every frontend). Never `wrangler deploy` by hand.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "academorix-venue",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "compatibility_date": "2026-09-28",
+  "main": "src/worker/index.ts",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist",
+    // Every request reaches the Worker first: it owns the prefix check, the cache rule and the page shell.
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none",
+  },
+  // `routes` is inherited by every env; there is none, on purpose.
+  "routes": [],
+  "env": {
+    "staging": {
+      "name": "academorix-venue-staging",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [],
+    },
+    // staging-aws (UAE): bound by the console's staging-aws env, deployed only with it.
+    "staging-aws": {
+      "name": "academorix-venue-staging-aws",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [],
+    },
+    // Dev (tracks integrate/launch): the console's dev env binds it. No address of its own either: the console's
+    // workers.dev host serves /venue.
+    "dev": {
+      "name": "academorix-venue-dev",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [],
+    },
+  },
+}

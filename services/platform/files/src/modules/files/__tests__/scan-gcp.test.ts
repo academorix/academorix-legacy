@@ -101,7 +101,7 @@ describe("provider selection on deployed environments", () => {
     expect(scanProviderFor("production-gcp", "aws").name).toBe("clamav");
   });
 
-  it.each(["prod-aws", "staging-aws", "staging", "prod"])("%s keeps GuardDuty", (name) => {
+  it.each(["production-aws", "staging-aws", "staging", "prod"])("%s keeps GuardDuty", (name) => {
     expect(scanProviderFor(name, name.endsWith("-aws") ? "aws" : "encore").name).toBe("guardduty");
   });
 });

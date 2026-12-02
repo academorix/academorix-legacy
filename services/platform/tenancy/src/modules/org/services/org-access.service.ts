@@ -29,7 +29,7 @@ import { getOrm } from "../../../database/orm";
 
 /** AuthData bound to one academy for the acting user — server-built, never from input. */
 export function actingIn(actor: AuthData, tenantId: string): AuthData {
-  const a = authAs({ tenantID: tenantId, userID: actor.userID, name: actor.displayName });
+  const a = authAs({ tenantID: tenantId, userID: actor.userID });
   a.personID = actor.personID;
   return a;
 }

@@ -27,7 +27,10 @@ import { files } from "~encore/clients";
  *            also REVOKED (`revoked_at` = now, owner decision 21 Nov 2026, ACA-2018): the erased
  *            person is no longer an authorised pickup. The table has no reason column, so the
  *            reason ("account erased") is in the audit event only; a later sync of the kept
- *            guardian link leaves the row revoked (`linkGuardian`).
+ *            guardian link leaves the row revoked (`linkGuardian`). ACA-2769: every live pickup
+ *            code they issued is CANCELLED, and the people they added to a child's pickup list are
+ *            SUSPENDED (kept; back only when a remaining guardian confirms them) with their live
+ *            codes cancelled.
  *            The unlinked login is remembered as `athletes.erased_login_user_id` (an id only), so
  *            medical's handler for the same event, which runs in no fixed order, can still tell the
  *            athlete themself from a guardian (`memberErasureLinks`).
@@ -104,7 +107,33 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
               AND (name <> ? OR phone IS NOT NULL OR photo_ref IS NOT NULL OR revoked_at IS NULL)`,
           [ERASED_NAME, t, u, ERASED_NAME],
         );
-        const total = directory + logins + pickup;
+        // ACA-2769 (SAFEGUARDING): the erased member's guardian link is kept, but nothing they
+        // left behind releases a child: every live code they issued is cancelled, the people they
+        // added to a child's list are suspended (kept, until a remaining guardian confirms them
+        // again) and those people's live codes are cancelled. verifyPickup also refuses a code
+        // whose issuer's own pickup row is revoked, as this one now is.
+        const codesCancelled = await n(
+          `UPDATE pickup_codes SET cancelled_at = now()
+            WHERE tenant_id = ?::uuid AND issued_by = ?::uuid
+              AND used_at IS NULL AND cancelled_at IS NULL AND expires_at > now()`,
+          [t, u],
+        );
+        const peopleSuspended = await n(
+          `UPDATE pickup_authorisations SET suspended_at = now()
+            WHERE tenant_id = ?::uuid AND added_by = ?::uuid AND NOT is_guardian
+              AND revoked_at IS NULL AND suspended_at IS NULL`,
+          [t, u],
+        );
+        const theirCodesCancelled = await n(
+          `UPDATE pickup_codes c SET cancelled_at = now()
+             FROM pickup_authorisations p
+            WHERE c.tenant_id = ?::uuid AND p.tenant_id = c.tenant_id AND p.id = c.authorisation_id
+              AND p.added_by = ?::uuid AND NOT p.is_guardian AND p.suspended_at IS NOT NULL
+              AND c.used_at IS NULL AND c.cancelled_at IS NULL AND c.expires_at > now()`,
+          [t, u],
+        );
+        const total =
+          directory + logins + pickup + codesCancelled + peopleSuspended + theirCodesCancelled;
         if (total > 0)
           await recordSystemAudit(tenantID, "Account erasure", {
             action: "safety_member.erased",
@@ -116,6 +145,12 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
               { field: "pickupRowsCleared", after: pickup, class: "internal" },
               { field: "pickupPhotosRemoved", after: photos.length, class: "internal" },
               { field: "pickupRowsRevoked", after: revoking ?? 0, class: "internal" },
+              {
+                field: "pickupCodesCancelled",
+                after: codesCancelled + theirCodesCancelled,
+                class: "internal",
+              },
+              { field: "pickupPeopleSuspended", after: peopleSuspended, class: "internal" },
             ],
             reason: REVOKE_REASON,
             dedupeKey: `safety.erased:${tenantID}:${msg.userId}`,

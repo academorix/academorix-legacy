@@ -183,7 +183,7 @@ export async function runStaffImportJob(
 }
 
 export const importStaffInvites = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/invites/import" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/invites/import" },
   async (req: ImportStaffInvitesRequest): Promise<StaffImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();

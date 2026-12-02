@@ -103,7 +103,13 @@ export const medicalCardPrompts = api(
 
 /** "Later": the guardian dismisses the prompt for this child; it comes back in a week. */
 export const postponeMedicalCardPrompt = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/card-prompts/:athleteId/later" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/medical/card-prompts/:athleteId/later",
+  },
   async (req: {
     athleteId: string;
     idempotencyKey: Header<"Idempotency-Key">;

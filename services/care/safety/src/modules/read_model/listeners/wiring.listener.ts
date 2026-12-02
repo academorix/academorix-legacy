@@ -31,8 +31,8 @@ import { getOrm } from "../../../database/orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 
 /*
- * safety's feeds from the owners (idempotent upserts; the interim `syncStaff` / `syncDslRota` /
- * `syncAthlete` endpoints stay for the dev seed and tests):
+ * safety's feeds from the owners (idempotent upserts; the interim `syncStaff` / `syncAthlete`
+ * endpoints stay for the dev seed and tests; the DSL rota has no such endpoint, ACA-3090):
  *
  *   tenancy.staff-changed      → staff (name, title, teams, login, office flag)
  *   tenancy.team-changed       → team names / paths on the athletes' team rows

@@ -32,7 +32,7 @@ describe("email.from per environment", () => {
   it("the AWS cells and Encore dev follow; account mail is on the root everywhere", () => {
     for (const cfg of [
       configFor("staging", API, "staging-aws"),
-      configFor("production", API, "prod-aws"),
+      configFor("production", API, "production-aws"),
       configFor("staging", API, "dev"),
     ]) {
       expect(cfg.email.from.academy).toBe(SUBDOMAIN);

@@ -396,6 +396,14 @@ export const MODULE_SERVER_GATES = {
   schedule: {
     gate: "server",
     paths: ["academorix/scheduling"],
+    // The two feed rows ask the gate through `admitSchedule` once the token resolves the feed
+    // (renderFeedIcs): a refusal or a revoked link answers 410, never the sessions (ACA-3064).
+    open: {
+      calendarFeedIcsByQuery:
+        "A calendar app's feed by its secret link (nobody signed in): token checked, 410 when revoked or schedule is off.",
+      calendarFeedIcs:
+        "The legacy path form of the calendar feed (dated window): token checked, 410 when revoked or schedule is off.",
+    },
     core: CORE.schedule,
   },
   privateSessions: {
@@ -469,6 +477,8 @@ export const MODULE_SERVER_GATES = {
       footbarCallback:
         "Footbar's browser callback: the provider redirects to it; it only completes a gated connect.",
       footbarWebhook: "Footbar's webhook: the provider calls it; deliveries queue for the worker.",
+      footbarWebhookByQuery:
+        "Footbar's webhook in its query-token form: token checked; an academy with wearables off imports nothing (planFanout).",
     },
   },
   // Curricula included (the console route moved under `studio`).
@@ -592,7 +602,13 @@ export const MODULE_SERVER_GATES = {
       "pay/commerce/src/modules/tax/actions/tax-export.action.ts",
       "pay/commerce/src/modules/entitlements/actions/forecast.action.ts",
     ],
-    open: commerceShared,
+    open: {
+      ...commerceShared,
+      payLinkViewByPath:
+        "Legacy pay-link row (dated window): never reads the token; answers only 'moved', never an invoice.",
+      payLinkIntentByPath:
+        "Legacy pay-link row (dated window): never reads the token; answers only 'moved', never a payment intent.",
+    },
     core: CORE.invoices,
   },
   // Orders, refunds and returns: the files that hold them (commerce's other files are invoices,
@@ -742,7 +758,11 @@ export const MODULE_SERVER_GATES = {
       myMarketingConsent: "A member's own marketing consent: a privacy right.",
       setMyMarketingConsent: "A member's own marketing consent: a privacy right.",
       unsubscribe: "The unsubscribe link in every marketing email: a privacy right.",
+      unsubscribeLink:
+        "The unsubscribe page (fragment form): a privacy right, it works whatever is switched off.",
       confirmMarketingConsent: "The double opt-in link: it only records a person's own yes.",
+      confirmMarketingConsentPage:
+        "The double opt-in page (fragment form): it only records a person's own yes, module on or off.",
       websiteBar:
         "The public website bar: no bar while the academy has marketing off (moduleOnForAcademy).",
       resolveShortLink: "A public short link: 410 while the academy has marketing off.",

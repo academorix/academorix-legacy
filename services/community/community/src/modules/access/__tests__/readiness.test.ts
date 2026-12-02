@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { community, config, safety } from "~encore/clients";
+import { community, config } from "~encore/clients";
 
 import {
   careWorld,
   code,
   type CareWorld,
 } from "../../../../../../care/safety/src/__tests__/test-world";
+import { seedDslRota } from "../../../../../../care/safety/src/__tests__/dsl-rota-seed";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { resetGateCache } from "../services/gate.service";
@@ -41,8 +42,7 @@ const switchOn = (
 
 let C: CareWorld;
 
-const rota = (members: { userId: string; name: string }[]) =>
-  safety.syncDslRota({ members }, { authData: C.owner });
+const rota = (members: { userId: string; name: string }[]) => seedDslRota(C.tenantId, members);
 
 beforeAll(async () => {
   C = await careWorld("cmready");

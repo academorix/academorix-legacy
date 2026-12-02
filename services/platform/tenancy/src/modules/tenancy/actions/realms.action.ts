@@ -627,7 +627,7 @@ const CONTEXT_IP = {
  * before anyone is signed in. Rate-limited per address. Every refusal is `unknown_host`.
  */
 export const signInContext = api(
-  { expose: true, auth: false, method: "GET", path: "/public/sign-in/context" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/public/sign-in/context" },
   async (req: { host: Query<"host"> }): Promise<SignInContextWire> =>
     guard(async () => {
       await hitIp(signupCounters, CONTEXT_IP);
@@ -749,7 +749,7 @@ const hostOfSlug = (slug: string | null) => {
 
 /** `PUT /organizations/:id/address` — the organization's `<slug>.<apex>`; null clears it. */
 export const setOrganizationAddress = api(
-  { expose: true, auth: true, method: "PUT", path: "/organizations/:id/address" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/organizations/:id/address" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -1128,14 +1128,14 @@ async function organizationSignIn(uuid: string): Promise<OrganizationSignInWire>
 
 /** `GET /organizations/:id/sign-in` — address, sign-in profile and hosts (owners / admins). */
 export const getOrganizationSignIn = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/sign-in" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/organizations/:id/sign-in" },
   async (req: { id: string }): Promise<OrganizationSignInWire> =>
     guard(async () => organizationSignIn((await orgManager(req.id)).uuid)),
 );
 
 /** `PUT /organizations/:id/sign-in` — policy and sign-in copy, optimistic on `revision`. */
 export const saveOrganizationSignIn = api(
-  { expose: true, auth: true, method: "PUT", path: "/organizations/:id/sign-in" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/organizations/:id/sign-in" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -1166,7 +1166,7 @@ export const saveOrganizationSignIn = api(
 
 /** `POST /organizations/:id/hosts` — add an address (records to set up follow). */
 export const addOrganizationHost = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/hosts" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/organizations/:id/hosts" },
   async (req: { id: string; host: string }): Promise<RealmHostWire> =>
     guard(async () => {
       const { a, uuid } = await orgManager(req.id);
@@ -1176,14 +1176,26 @@ export const addOrganizationHost = api(
 
 /** `POST /organizations/:id/hosts/verify` — check an address's records now. */
 export const verifyOrganizationHost = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/hosts/verify" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/hosts/verify",
+  },
   async (req: { id: string; host: string }): Promise<RealmHostWire> =>
     guard(async () => verifyRealmHost("organization", (await orgManager(req.id)).uuid, req.host)),
 );
 
 /** `POST /organizations/:id/hosts/remove` — remove an address; its sessions end. */
 export const removeOrganizationHost = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/hosts/remove" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/hosts/remove",
+  },
   async (req: { id: string; host: string }): Promise<{ removed: boolean }> =>
     guard(async () => removeRealmHost("organization", (await orgManager(req.id)).uuid, req.host)),
 );

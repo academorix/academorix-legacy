@@ -104,7 +104,7 @@ function kindOf(raw: string): AiHintKind {
 }
 
 export const aiHints = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/hints" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/hints" },
   async (): Promise<AiHintsWire> =>
     guard(async () => {
       await assertHints(tenantCaller());
@@ -119,7 +119,13 @@ interface HintPress {
 }
 
 export const aiHintShown = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/hints/:kind/shown" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/hints/:kind/shown",
+  },
   async (req: HintPress): Promise<AiHintsWire & { show: boolean }> =>
     guard(async () => {
       await assertHints(tenantCaller());
@@ -135,7 +141,13 @@ export const aiHintShown = api(
 );
 
 export const aiHintUsed = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/hints/:kind/used" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/hints/:kind/used",
+  },
   async (req: HintPress): Promise<AiHintsWire> =>
     guard(async () => {
       await assertHints(tenantCaller());
@@ -148,7 +160,13 @@ export const aiHintUsed = api(
 );
 
 export const aiHintDismissed = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/hints/:kind/dismissed" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/hints/:kind/dismissed",
+  },
   async (req: HintPress): Promise<AiHintsWire> =>
     guard(async () => {
       await assertHints(tenantCaller());
@@ -161,7 +179,7 @@ export const aiHintDismissed = api(
 );
 
 export const resetAiHints = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/hints/reset" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/assistant/hints/reset" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<AiHintsWire> =>
     guard(async () => {
       await assertHints(tenantCaller());

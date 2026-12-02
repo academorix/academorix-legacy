@@ -6,6 +6,13 @@
  * English in a machine-translated catalogue only when `legal-detector.json` clears it: reviewed
  * (that language's translation was signed off), allow (a false positive, with the reason) or
  * except (held by a ruling).
+ *
+ * Its generator mode (`legalFallbackKeys`, run by `scripts/legal-fallback-keys.mjs`) writes
+ * `legal-fallback.keys` (ACA-2987): the flagged keys plus the `legalTexts` ones, which every
+ * catalogue but the approved English and Arabic leaves out, so the reader sees the approved words
+ * with the "translation pending review" line (`core/pending-review.ts`). It scans the desktop app's
+ * own catalogues too (`check.config.json` `legalNamespaces`: `apps/academorix/console/src/constants/desktop-strings`),
+ * whose flagged keys it lists as `desktop:<dotted key>`.
  */
 
 type Catalog = Readonly<Record<string, string>>;
@@ -97,4 +104,123 @@ export function parseLegalReview(v: unknown): LegalReview {
     return { why: g.why, keys };
   });
   return { reviewed, allow, except: stringRecord(v.except, "except") };
+}
+
+/**
+ * The catalogues whose own words for legal and consent text are approved: English (the source) and
+ * Arabic (the owner-approved legal bundle v1.0.x). Every other catalogue is machine-translated with
+ * no native sign-off recorded, so it carries none of the keys `legalFallbackKeys` lists.
+ */
+export const APPROVED_LEGAL_LOCALES = ["en", "ar"] as const;
+
+/** The first line of `legal-fallback.keys`: the locales that may carry the listed keys. */
+export const LEGAL_FALLBACK_APPROVED_LINE = `# approved: ${APPROVED_LEGAL_LOCALES.join(" ")}`;
+
+/**
+ * The keys deliberately absent from every catalogue that is not approved (ACA-2987): each source
+ * key the detector flags (it looks legal by its name or its English wording and the review neither
+ * allows nor excepts it), together with `configured`, the keys `check.config.json` `legalTexts`
+ * names (`legalTextKeys`), which hold legal text the detector's words miss (an acknowledged notice,
+ * community rules). Only keys of `source`. `namespaces` adds the other catalogues the detector
+ * scans (name → its English source, such as `desktop` → `apps/academorix/console/src/constants/desktop-strings/en.json`):
+ * each flagged key of one is listed as `<name>:<dotted key>` (`namespacedLegalKeys`). Sorted by code
+ * unit, so the generated file is stable.
+ */
+export function legalFallbackKeys(
+  source: Catalog,
+  review: LegalReview,
+  configured: readonly string[] = [],
+  namespaces: Readonly<Record<string, Catalog>> = {},
+): string[] {
+  const allowed = new Set(review.allow.flatMap((g) => g.keys));
+  const flagged = legalCandidates(source).filter(
+    (k) => !allowed.has(k) && !Object.hasOwn(review.except, k),
+  );
+  const inSource = configured.filter((k) => Object.hasOwn(source, k));
+  const other = Object.entries(namespaces).flatMap(([ns, catalog]) =>
+    namespacedLegalKeys(ns, catalog, review),
+  );
+  return [...new Set([...flagged, ...inSource, ...other])].sort();
+}
+
+/** The separator of a namespaced entry in `legal-fallback.keys`: `desktop:console.desktop.menu.privacy`. */
+export const LEGAL_NAMESPACE_SEPARATOR = ":";
+
+/** A namespaced entry's name and key, or a null name for a key of the main catalogue (en.json). */
+export function splitLegalFallbackKey(entry: string): { ns: string | null; key: string } {
+  const at = entry.indexOf(LEGAL_NAMESPACE_SEPARATOR);
+  return at < 0 ? { ns: null, key: entry } : { ns: entry.slice(0, at), key: entry.slice(at + 1) };
+}
+
+/**
+ * The review as it applies to the catalogue named `ns`: `legal-detector.json` clears a key of that
+ * catalogue under its namespaced name (`desktop:console.desktop.menu.terms`), so only those entries
+ * count there, without the prefix.
+ */
+export function reviewForNamespace(review: LegalReview, ns: string): LegalReview {
+  const prefix = `${ns}${LEGAL_NAMESPACE_SEPARATOR}`;
+  const strip = (keys: readonly string[]) =>
+    keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
+  const pick = (r: Readonly<Record<string, string>>) =>
+    Object.fromEntries(
+      Object.entries(r)
+        .filter(([k]) => k.startsWith(prefix))
+        .map(([k, v]) => [k.slice(prefix.length), v]),
+    );
+  const reviewed: Record<string, Record<string, string>> = {};
+  for (const [code, keys] of Object.entries(review.reviewed)) reviewed[code] = pick(keys);
+  return {
+    reviewed,
+    allow: review.allow
+      .map((g) => ({ why: g.why, keys: strip(g.keys) }))
+      .filter((g) => g.keys.length > 0),
+    except: pick(review.except),
+  };
+}
+
+/**
+ * The flagged keys of the catalogue named `ns` (English `source`), each as `<ns>:<dotted key>`:
+ * what it looks legal by its name or its English wording, minus what the review clears for `ns`.
+ */
+export function namespacedLegalKeys(ns: string, source: Catalog, review: LegalReview): string[] {
+  return legalFallbackKeys(source, reviewForNamespace(review, ns)).map(
+    (k) => `${ns}${LEGAL_NAMESPACE_SEPARATOR}${k}`,
+  );
+}
+
+/** The listed keys of the catalogue named `ns` (`null`: the main catalogue), without the prefix. */
+export function legalFallbackKeysOf(keys: readonly string[], ns: string | null): string[] {
+  return keys
+    .map(splitLegalFallbackKey)
+    .filter((e) => e.ns === ns)
+    .map((e) => e.key);
+}
+
+/**
+ * The text of `legal-fallback.keys`: the approved line first, the comment lines (each starts with
+ * `#`), then one key per line, sorted, ending with a newline.
+ */
+export function renderLegalFallbackKeys(
+  keys: readonly string[],
+  comments: readonly string[],
+): string {
+  return [LEGAL_FALLBACK_APPROVED_LINE, ...comments.map((c) => `# ${c}`.trimEnd()), ...keys]
+    .join("\n")
+    .concat("\n");
+}
+
+/** Reads `legal-fallback.keys`: the approved locales and the listed keys, refusing another shape. */
+export function parseLegalFallbackKeys(text: string): { approved: string[]; keys: string[] } {
+  const lines = text.split("\n").map((l) => l.trim());
+  const first = lines.find((l) => l !== "");
+  if (first === undefined || !first.startsWith("# approved: "))
+    throw new Error('legal-fallback.keys: the first line must be "# approved: <locales>"');
+  const approved = first.slice("# approved: ".length).split(/\s+/).filter(Boolean);
+  const keys = lines.filter((l) => l !== "" && !l.startsWith("#"));
+  return { approved, keys };
+}
+
+/** The listed keys a catalogue carries at all (one that is not approved should carry none). */
+export function presentLegalFallbackKeys(keys: readonly string[], target: Catalog): string[] {
+  return keys.filter((k) => Object.hasOwn(target, k));
 }

@@ -25,6 +25,7 @@ import { getOrm } from "../../../database/orm";
 import { iso, rememberTenant, templateWire, versionOf } from "../services/views.service";
 import type { TemplateVersionWire, TemplateWire } from "../functions/wire.function";
 import { gate } from "../functions/gate.function";
+import { callerName } from "./caller-name";
 
 /*
  * The template library. `documentTemplates` and `documentTemplateVersions` are generated;
@@ -82,7 +83,7 @@ export async function templateVersionsHandler(
 }
 
 export const saveDocumentTemplate = api(
-  { expose: true, auth: true, method: "POST", path: "/documents/templates" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/documents/templates" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     templateId?: string;
@@ -134,7 +135,7 @@ export const saveDocumentTemplate = api(
                 status: req.status ?? "active",
                 currentVersion: 1,
                 updatedBy: a.userID as never,
-                updatedByName: a.displayName,
+                updatedByName: await callerName(a),
                 updatedAt: now,
               });
             else {
@@ -143,7 +144,7 @@ export const saveDocumentTemplate = api(
                 kind: req.kind,
                 status: req.status ?? t.status,
                 updatedBy: a.userID,
-                updatedByName: a.displayName,
+                updatedByName: await callerName(a),
                 updatedAt: now,
               });
             }

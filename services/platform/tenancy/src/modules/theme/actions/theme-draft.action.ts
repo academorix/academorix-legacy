@@ -193,7 +193,7 @@ function reader(): Caller {
 
 /** `GET /tenancy/theme/draft` */
 export const themeDraft = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/theme/draft" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/theme/draft" },
   async (): Promise<ThemeDraftWire> =>
     guard(async () => {
       const a = reader();
@@ -214,7 +214,7 @@ const DRAFT_LABEL = "Branding (staged)";
 
 /** `PATCH /tenancy/theme/draft` — stage a theme for the next website Publish. */
 export const stageThemeDraft = api(
-  { expose: true, auth: true, method: "PATCH", path: "/tenancy/theme/draft" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/tenancy/theme/draft" },
   async (req: StageThemeRequest): Promise<ThemeDraftWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -277,7 +277,7 @@ export const stageThemeDraft = api(
 
 /** `DELETE /tenancy/theme/draft` — discard the staged theme (always allowed to brand editors). */
 export const discardThemeDraft = api(
-  { expose: true, auth: true, method: "DELETE", path: "/tenancy/theme/draft" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/tenancy/theme/draft" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<ThemeDraftWire> =>
     guard(async () => {
       const a = tenantCaller();

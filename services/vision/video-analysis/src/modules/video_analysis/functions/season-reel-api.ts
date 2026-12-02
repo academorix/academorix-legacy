@@ -33,7 +33,13 @@ const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
 
 /** The child's season reel: sessions so far, the agreement, and the reel once made. */
 export const seasonReel = api(
-  { expose: true, auth: true, method: "GET", path: "/video/season-reel/:athleteId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/season-reel/:athleteId",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<SeasonReelStateWire> =>
     guard(async () => {
       const a = await caller();
@@ -43,7 +49,13 @@ export const seasonReel = api(
 
 /** A guardian agrees, against the words they read (`textVersion`), and the reel is made. */
 export const agreeSeasonReel = api(
-  { expose: true, auth: true, method: "POST", path: "/video/season-reel/:athleteId/agree" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/season-reel/:athleteId/agree",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -59,7 +71,13 @@ export const agreeSeasonReel = api(
 
 /** Make the reel again ("Try again", or to bring it up to date); the agreement must stand. */
 export const remakeSeasonReel = api(
-  { expose: true, auth: true, method: "POST", path: "/video/season-reel/:athleteId/make" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/season-reel/:athleteId/make",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -72,7 +90,13 @@ export const remakeSeasonReel = api(
 
 /** Withdraw: every reel of the child is deleted at once and no new one is made. */
 export const withdrawSeasonReel = api(
-  { expose: true, auth: true, method: "POST", path: "/video/season-reel/:athleteId/withdraw" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/season-reel/:athleteId/withdraw",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;

@@ -227,7 +227,7 @@ function vendorPicker(
  * vendors with what they're owed, staff, policy, VAT rates) and what the caller may do.
  */
 export const financeSetup = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/setup" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/setup" },
   async (): Promise<FinanceSetupWire> =>
     guard(async () => {
       const a = me();
@@ -300,7 +300,7 @@ const categoryWire = (c: Category): ExpenseCategoryWire => ({
 
 /** `GET /finance/categories` */
 export const categories = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/categories" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/categories" },
   async (): Promise<{ categories: ExpenseCategoryWire[] }> =>
     guard(async () => {
       const a = await expensesCaller();
@@ -315,7 +315,7 @@ export const categories = api(
 
 /** `POST /finance/categories` — create / update (the code becomes the ledger account expense:<code>). */
 export const saveCategory = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/categories" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/finance/categories" },
   async (
     req: Idem & {
       id?: string;
@@ -396,7 +396,7 @@ async function presentVendor(a: Caller, id: string): Promise<VendorViewWire> {
 
 /** `GET /finance/vendors` — with what each is owed (approved, unpaid). */
 export const vendors = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/vendors" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/vendors" },
   async (): Promise<{ vendors: VendorViewWire[] }> =>
     guard(async () => {
       const a = await expensesCaller();
@@ -418,7 +418,14 @@ export const vendors = api(
 
 /** `POST /finance/vendors` */
 export const saveVendor = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/vendors", tags: ["financial"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/vendors",
+    tags: ["financial"],
+  },
   async (
     req: Idem & {
       id?: string;
@@ -504,7 +511,7 @@ export async function presentExpenses(a: Caller, rows: Expense[]): Promise<Expen
  * without expenses.view sees only their own claims. Raises due recurring expenses first.
  */
 export const expenses = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/expenses" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/expenses" },
   async (req: {
     status?: Query<"status">;
     branchId?: Query<"branchId">;
@@ -541,7 +548,7 @@ export const expenses = api(
 
 /** `GET /finance/expenses/:id` */
 export const expense = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/expenses/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/expenses/:id" },
   async ({ id }: { id: string }): Promise<ExpenseViewWire> =>
     guard(async () => {
       const a = await expensesCaller();
@@ -578,7 +585,7 @@ interface SubmitExpenseRequest extends Idem {
 
 /** `POST /finance/expenses` — submit a bill or a reimbursement claim (VAT split + reclaim decided now). */
 export const submitExpense = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/expenses" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/finance/expenses" },
   async (req: SubmitExpenseRequest): Promise<ExpenseViewWire> =>
     guard(async () => {
       const a = await expensesCaller();
@@ -820,7 +827,7 @@ async function scopedExpense(tx: { em: EntityManager; a: Caller }, id: string) {
  * Dr expense:<code> (+ non-reclaimable VAT), Dr vat_input, Cr payable:<payee>.
  */
 export const decideExpenses = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/expenses/decide" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/finance/expenses/decide" },
   async (
     req: Idem & { ids: string[]; approve: boolean; note?: string | null },
   ): Promise<BulkResultWire> =>
@@ -899,7 +906,14 @@ const payeeOf = (e: Expense): ExpensePayee =>
 
 /** `POST /finance/expenses/pay` — mark approved expenses paid: Dr payable, Cr bank. */
 export const payExpenses = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/expenses/pay", tags: ["financial"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/expenses/pay",
+    tags: ["financial"],
+  },
   async (req: Idem & { ids: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = await expensesCaller();
@@ -1320,7 +1334,7 @@ export const payrollPreview = api(
 
 /** `GET /finance/pay-runs` */
 export const payRuns = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/pay-runs" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/pay-runs" },
   async (): Promise<{ runs: PayRunSummaryWire[] }> =>
     guard(async () => {
       // ACA-2800: served by the payroll service while carve.payroll.enabled is on.
@@ -1707,6 +1721,7 @@ const exportReady = (status: string) => status === "approved" || status === "exp
 export const exportPayRun = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/finance/pay-runs/:id/export",
@@ -1950,7 +1965,7 @@ export interface PnlFiguresWire {
  * per cost centre (branch scope path) and per month; nothing is stored here.
  */
 export const pnl = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/pnl" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/finance/pnl" },
   async (req: {
     from: Query<"from">;
     to: Query<"to">;

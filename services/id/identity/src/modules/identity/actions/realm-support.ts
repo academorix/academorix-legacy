@@ -6,6 +6,7 @@ import { caller } from "../../../../../../platform/service-kit/authz";
 import { guard } from "../../../../../../platform/service-kit/errors";
 import { db } from "../../../database/database";
 import { recordSecurityEvent } from "../../security/services/security-events-store.service";
+import { openSessionRef } from "./session-ref";
 
 /*
  * What tenancy needs from identity for an organization's sign-in rules and for "my realms"
@@ -46,8 +47,11 @@ interface EndSessionsRequest {
   userIds: string[];
   /** ten_… of the organization's academies (tenancy): their hosts' sessions end too. */
   academyIds: string[];
-  /** The session the actor keeps (their current one), or null to end it too. */
-  keepSessionId: string | null;
+  /**
+   * The session the actor keeps (their current one: AuthData `sessionRef`, the opaque handle
+   * identity/session-ref.ts opens; never the row id on the wire), or null to end it too.
+   */
+  keepSessionRef: string | null;
 }
 
 /** At most this many people per call (an organization's members; tenancy sends them all). */
@@ -77,11 +81,12 @@ export const endOrganizationMemberSessions = api(
       if (uuids.length === 0) return { ended: 0 };
       const actorUuid = tryFromPublicId("user", req.actorId);
       // Kept only when it is the actor's own live session (never someone else's by id).
+      const keepId = openSessionRef(req.keepSessionRef);
       const keep =
-        req.keepSessionId && actorUuid
+        keepId && actorUuid
           ? ((
               await db.queryRow<{ id: string }>`
-                SELECT id FROM "session" WHERE id = ${req.keepSessionId} AND "userId" = ${actorUuid}`
+                SELECT id FROM "session" WHERE id = ${keepId} AND "userId" = ${actorUuid}`
             )?.id ?? null)
           : null;
       const academyIds = [

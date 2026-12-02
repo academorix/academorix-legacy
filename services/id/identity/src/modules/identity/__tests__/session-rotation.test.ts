@@ -82,7 +82,7 @@ describe("rotation on step-up", () => {
     expect(r.sessionToken).toMatch(/^[A-Za-z0-9]{32}$/);
     await refusedAuth(m.token);
     const after = await resolveAuth({ authorization: `Bearer ${r.sessionToken}` });
-    expect(after.sessionID).toBe(a.sessionID);
+    expect(after.sessionRef).toBe(a.sessionRef);
     expect(after.secondFactor).toBe("backup_code");
     const events = await db.queryAll<{ details: unknown }>`
       SELECT details FROM security_events WHERE actor_id = ${m.userId} AND action = 'session.rotated'`;
@@ -102,7 +102,7 @@ describe("rotation on step-up", () => {
     expect(r.setCookie).toContain("HttpOnly");
     const pair = (r.setCookie ?? "").split(";")[0] ?? "";
     const fromCookie = await resolveAuth({ cookie: pair });
-    expect(fromCookie.sessionID).toBe(a.sessionID);
+    expect(fromCookie.sessionRef).toBe(a.sessionRef);
     expect(fromCookie.secondFactor).toBe("backup_code");
     await refusedAuth(m.token);
   });
@@ -115,7 +115,9 @@ describe("rotation on step-up", () => {
         identity.stepUp({ idempotencyKey: idem(), code: "aaaaa-bbbbb" }, { authData: a }),
       ),
     ).toBe("identity_step_up_bad_code");
-    expect((await resolveAuth({ authorization: `Bearer ${m.token}` })).sessionID).toBe(a.sessionID);
+    expect((await resolveAuth({ authorization: `Bearer ${m.token}` })).sessionRef).toBe(
+      a.sessionRef,
+    );
   });
 
   it("an Impersonation Session and an API key are never rotated", async () => {
@@ -136,14 +138,16 @@ describe("rotation on step-up", () => {
     expect(
       await stableOf(identity.rotateMySession({}, { authData: { ...a, method: "api_key" } })),
     ).not.toBe("ok");
-    expect((await resolveAuth({ authorization: `Bearer ${m.token}` })).sessionID).toBe(a.sessionID);
+    expect((await resolveAuth({ authorization: `Bearer ${m.token}` })).sessionRef).toBe(
+      a.sessionRef,
+    );
   });
 
   it("a refresh-bound session (the phone app's family) is not rotated here", async () => {
     const m = await member("rot-bound");
     const a = await resolveAuth({ authorization: `Bearer ${m.token}` });
-    await db.exec`UPDATE "session" SET "refreshBound" = true WHERE id = ${a.sessionID}`;
-    expect(await rotateSession(a.sessionID ?? "", m.uuid, "step_up")).toBeNull();
+    await db.exec`UPDATE "session" SET "refreshBound" = true WHERE id = ${a.sessionRef}`;
+    expect(await rotateSession(a.sessionRef ?? "", m.uuid, "step_up")).toBeNull();
   });
 });
 
@@ -177,7 +181,7 @@ describe("rotation after a role change", () => {
     await refusedAuth(m.token);
     const next = await resolveAuth({ authorization: `Bearer ${r.sessionToken}` });
     expect(next.sessionRotationDue).toBeUndefined();
-    expect(next.sessionID).toBe(a.sessionID);
+    expect(next.sessionRef).toBe(a.sessionRef);
     const events = await db.queryAll<{ details: unknown }>`
       SELECT details FROM security_events WHERE actor_id = ${m.userId} AND action = 'session.rotated'`;
     expect(events.map((e) => fieldOf(e.details, "reason"))).toEqual(["role_change"]);
@@ -238,7 +242,7 @@ describe("the phone app's JWT carries the proof (secondFactorAt)", () => {
   it("a claimed time without a known factor proves nothing", async () => {
     const m = await member("rot-claim");
     const a = await resolveAuth({ authorization: `Bearer ${m.token}` });
-    await db.exec`UPDATE "session" SET "secondFactor" = NULL, "secondFactorAt" = now() WHERE id = ${a.sessionID}`;
+    await db.exec`UPDATE "session" SET "secondFactor" = NULL, "secondFactorAt" = now() WHERE id = ${a.sessionRef}`;
     const jwt = (
       await getAuth().api.getToken({ headers: new Headers({ authorization: `Bearer ${m.token}` }) })
     ).token;

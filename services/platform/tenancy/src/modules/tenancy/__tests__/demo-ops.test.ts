@@ -49,8 +49,8 @@ describe("production refuses the trigger, always", () => {
     { name: "prod", type: "production", cloud: "encore" },
     { name: "prod", type: "development", cloud: "encore" },
     // ACA-2016: the regional production names, whatever type they declare.
-    { name: "prod-aws", type: "production", cloud: "aws" },
-    { name: "prod-aws", type: "development", cloud: "aws" },
+    { name: "production-aws", type: "production", cloud: "aws" },
+    { name: "production-aws", type: "development", cloud: "aws" },
     { name: "production-gcp", type: "production", cloud: "gcp" },
     { name: "production-gcp", type: "development", cloud: "gcp" },
   ];
@@ -96,7 +96,7 @@ describe("production refuses the trigger, always", () => {
       expect(opsAdmitted(env, "testers", key, undefined)).toBe(false);
     }
     const refused = [
-      ...production, // production, prod, prod-aws, production-gcp by every type
+      ...production, // production, prod, production-aws, production-gcp by every type
       { name: "staging", type: "development", cloud: "encore" },
       { name: "staging", type: "production", cloud: "aws" },
       { name: "staging-eu", type: "production", cloud: "gcp" },

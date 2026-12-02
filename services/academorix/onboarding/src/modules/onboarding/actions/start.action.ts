@@ -23,7 +23,7 @@ interface StartRequest extends Idem {
 }
 
 export const startOnboardingRun = api(
-  { expose: true, auth: true, method: "POST", path: "/onboarding/runs" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/onboarding/runs" },
   async (req: StartRequest): Promise<JourneyRunWire> =>
     guard(async () => {
       const a = tenantCaller();

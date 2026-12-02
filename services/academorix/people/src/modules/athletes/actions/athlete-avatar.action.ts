@@ -55,7 +55,13 @@ export interface AthleteAvatarResponse {
 
 /** `PATCH /people/athletes/:id/avatar` */
 export const saveAthleteAvatar = api(
-  { expose: true, auth: true, method: "PATCH", path: "/people/athletes/:id/avatar" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/people/athletes/:id/avatar",
+  },
   async (req: SaveAthleteAvatarRequest): Promise<AthleteAvatarResponse> =>
     guard(async () => {
       const a = tenantCaller();

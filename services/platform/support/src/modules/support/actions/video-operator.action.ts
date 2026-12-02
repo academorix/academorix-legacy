@@ -35,7 +35,13 @@ import { logOperatorAction } from "../../operator_roster/services/trail.service"
  */
 
 export const operatorVideoRuns = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/video/runs" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/video/runs",
+  },
   async (req: { days?: number }): Promise<VideoOperatorRunsWire> =>
     guard(async () => {
       await operatorFor(false);
@@ -55,7 +61,13 @@ interface SamplePurgeRequest {
 }
 
 export const operatorVideoSamplePurge = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/video/sample-purge" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/video/sample-purge",
+  },
   async (req: SamplePurgeRequest): Promise<VideoSamplePurgeWire> =>
     guard(async () => {
       const a = await operatorWith("support", { stepUp: true });

@@ -1,5 +1,6 @@
 import { useAgreeSeasonReel, useSeasonReel } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
+import { pendingReviewLine } from "@academorix/i18n";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Check, X } from "lucide-react-native";
@@ -25,6 +26,8 @@ import { useToast } from "@/src/functions/toast.function";
  * (`consent.textVersion`), so a change of words is asked again; it is recorded with the guardian's
  * name and the time. Only a guardian (or the adult athlete) gets here: the server refuses anyone
  * else. Agreeing makes the reel at once; the screen behind shows "Making the reel" meanwhile.
+ * Where nobody has signed off the translation of these words, they read in the approved English
+ * with the "translation pending review" line (ACA-2987).
  */
 export default function SeasonReelConsentSheet() {
   const { t } = useI18n();
@@ -34,6 +37,10 @@ export default function SeasonReelConsentSheet() {
   const { toast } = useToast();
   const online = useIsOnline();
   const [checked, setChecked] = useState(false);
+  const pending = pendingReviewLine(t, [
+    "mobile.seasonReel.consent.agree",
+    "mobile.seasonReel.consent.recorded",
+  ]);
   return (
     <QueryState query={q} title={t("mobile.seasonReel.title")}>
       {(s) => {
@@ -57,6 +64,11 @@ export default function SeasonReelConsentSheet() {
             <View className="gap-1">
               <Eyebrow>{t("mobile.seasonReel.consent.eyebrow")}</Eyebrow>
               <Title>{t("mobile.seasonReel.consent.title", { name })}</Title>
+              {pending ? (
+                <Text testID="seasonReel.consent.pending" className="font-body text-xs text-muted">
+                  {pending}
+                </Text>
+              ) : null}
             </View>
             <Card className="gap-3">
               <Text className="font-body-semibold text-sm text-foreground">

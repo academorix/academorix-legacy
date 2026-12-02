@@ -166,7 +166,13 @@ export const ssoOidcCallback = api.raw(
 
 /** `GET /public/sso/saml/metadata/:id` — our service-provider metadata for the realm's provider. */
 export const ssoSamlMetadata = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/public/sso/saml/metadata/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "GET",
+    path: "/public/sso/saml/metadata/:id",
+  },
   async (req, resp) => {
     const id = (req.url ?? "").split("/").pop()?.split("?")[0] ?? "";
     const uuid = tryFromPublicId("ssoConnection", id);

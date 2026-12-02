@@ -83,7 +83,7 @@ interface RequestPortraitRequest {
 }
 
 export const requestPortrait = api(
-  { expose: true, auth: true, method: "POST", path: "/mediaday/portraits" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/mediaday/portraits" },
   async (req: RequestPortraitRequest): Promise<PortraitWire> =>
     guard(async () => {
       const a = managerCaller();
@@ -217,7 +217,7 @@ interface ListPortraitsRequest {
 }
 
 export const listPortraits = api(
-  { expose: true, auth: true, method: "GET", path: "/mediaday/portraits" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/mediaday/portraits" },
   async (req: ListPortraitsRequest): Promise<Page<PortraitWire>> =>
     guard(async () => {
       const a = managerCaller();
@@ -251,7 +251,7 @@ export const listPortraits = api(
 );
 
 export const getPortrait = api(
-  { expose: true, auth: true, method: "GET", path: "/mediaday/portraits/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/mediaday/portraits/:id" },
   async ({ id }: { id: string }): Promise<PortraitWire> =>
     guard(async () => {
       const a = managerCaller();
@@ -268,7 +268,13 @@ export const getPortrait = api(
 // --- cancel --------------------------------------------------------------------------------------
 
 export const cancelPortrait = api(
-  { expose: true, auth: true, method: "POST", path: "/mediaday/portraits/:id/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/mediaday/portraits/:id/cancel",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<PortraitWire> =>
     guard(async () => {
       const a = managerCaller();

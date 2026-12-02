@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { tenancy } from "~encore/clients";
@@ -55,8 +54,7 @@ export const operatorAuth = (): AuthData => ({
 
 export { idem };
 
-/** The services/ directory (vitest runs from it under `encore test`). */
+/** The services/ directory (this file sits in services/platform/config/src/__tests__). */
 export function servicesDir(): string {
-  const cwd = process.cwd();
-  return existsSync(join(cwd, "platform", "config", "migrations")) ? cwd : join(cwd, "services");
+  return join(__dirname, "../../../..");
 }

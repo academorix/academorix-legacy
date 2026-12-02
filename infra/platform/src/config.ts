@@ -50,7 +50,7 @@ export const DEPLOY_REGIONS = [UAE_REGION, STATUS_REGION, BUDGETS_REGION] as con
 /** The Encore environment a stage maps to (`SCAN_BUCKET_BY_ENV_NAME` in services/platform/files/src/modules/files/actions/scan.action.ts). */
 export const ENCORE_ENV: Record<StageName, string> = {
   staging: "staging-aws",
-  production: "prod-aws",
+  production: "production-aws",
 };
 
 /**

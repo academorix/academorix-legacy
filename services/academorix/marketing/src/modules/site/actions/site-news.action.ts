@@ -370,7 +370,7 @@ async function audit(
 
 /** `GET /marketing/site/v2/news` */
 export const listSiteNews = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/news" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/v2/news" },
   async (): Promise<SiteNewsListWire> =>
     guard(async () => {
       const a = editor();
@@ -393,7 +393,7 @@ export const listSiteNews = api(
 
 /** `GET /marketing/site/v2/news/:id` */
 export const siteNewsPost = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/news/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/v2/news/:id" },
   async ({ id }: { id: string }): Promise<SiteNewsPostWire> =>
     guard(async () => {
       const a = editor();
@@ -413,7 +413,7 @@ interface NewsCreateRequest {
 
 /** `POST /marketing/site/v2/news` — a new draft. */
 export const createSiteNews = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/news" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/site/v2/news" },
   async (req: NewsCreateRequest): Promise<SiteNewsPostWire> =>
     guard(async () => {
       const a = editor();
@@ -488,7 +488,7 @@ interface NewsSaveRequest {
  * publish, schedule, unpublish and delete are.
  */
 export const saveSiteNews = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/news/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/v2/news/:id" },
   async (req: NewsSaveRequest): Promise<SiteNewsPostWire> =>
     guard(async () => {
       const a = editor();
@@ -558,7 +558,13 @@ interface PublishRequest {
 
 /** `POST /marketing/site/v2/news/:id/publish` — publish now or at `at`. */
 export const publishSiteNews = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/news/:id/publish" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/news/:id/publish",
+  },
   async (req: PublishRequest): Promise<SiteNewsPostWire> =>
     guard(async () => {
       const a = editor();
@@ -652,7 +658,13 @@ interface VersionedRequest {
 
 /** `POST /marketing/site/v2/news/:id/unpublish` — off the site at once; kept as a draft. */
 export const unpublishSiteNews = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/news/:id/unpublish" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/news/:id/unpublish",
+  },
   async (req: VersionedRequest): Promise<SiteNewsPostWire> =>
     guard(async () => {
       const a = editor();
@@ -697,7 +709,13 @@ interface DeleteRequest {
 
 /** `DELETE /marketing/site/v2/news/:id` */
 export const deleteSiteNews = api(
-  { expose: true, auth: true, method: "DELETE", path: "/marketing/site/v2/news/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/marketing/site/v2/news/:id",
+  },
   async (req: DeleteRequest): Promise<{ deleted: boolean }> =>
     guard(async () => {
       const a = editor();

@@ -1,5 +1,5 @@
 import { formatMoney, sport, type Money } from "@academorix/domain";
-import { attendance, commerce, people, scheduling, wearables } from "~encore/clients";
+import { attendance, commerce, people, planner, scheduling, wearables } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import type { ProcessedAbroad } from "../../agent/functions/processed-in-facts.function";
@@ -585,4 +585,31 @@ export async function wearablesContext(
   await assertAiConsent(athleteId, authData);
   const r = await wearables.wearableAssistantFacts({ athleteId }, opts(authData));
   return { facts: wearablesFacts(r.sessions), records: r.sessions.length };
+}
+
+/**
+ * Planner advice (ACA-1310, planner row P6), step 1: the planner's own answer to "may this person
+ * read plans" (`planner.canPlanNow`), asked AS THE CALLER. The Assistant never works it out
+ * (AGENTS rule 5): the tool (agent/functions/planner.function.ts) refuses without `canView` before
+ * anything else is read.
+ *
+ * @param authData - the caller's AuthData; the planner reads the tenant and grants from it.
+ * @returns the planner's answer, unchanged.
+ */
+export async function plannerAccessContext(authData: AuthData) {
+  return planner.canPlanNow({ authData });
+}
+
+/**
+ * Planner advice (ACA-1310), step 3: the planner loads the plan on screen and runs `adviseOptions`
+ * on its own stored figures (`planner.planAdvice`), AS THE CALLER; it checks the caller again and
+ * answers `not_found` to anyone else. The model never sends a figure, and reads the answer only
+ * through the tool's allow-list (agent/functions/planner-rule.function.ts `adviceFacts`).
+ *
+ * @param planId - the id behind the handle of the plan on screen (never from the model's text).
+ * @param authData - the caller's AuthData.
+ * @returns the planner's advice for that plan, unchanged.
+ */
+export async function planAdviceContext(planId: string, authData: AuthData) {
+  return planner.planAdvice({ id: planId }, { authData });
 }

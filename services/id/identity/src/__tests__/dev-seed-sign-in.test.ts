@@ -171,7 +171,11 @@ describe("Dev tools seed sign-in: where it answers", () => {
     expect(testEnvAllowed(PRODUCTION)).toBe(false); // better-auth.ts never registers the plugin
     expect(await testEnvOnly(PRODUCTION, accessToken, deps)).toBeNull();
     expect(
-      await testEnvOnly({ name: "prod-aws", type: "production", cloud: "aws" }, accessToken, deps),
+      await testEnvOnly(
+        { name: "production-aws", type: "production", cloud: "aws" },
+        accessToken,
+        deps,
+      ),
     ).toBeNull();
   });
 

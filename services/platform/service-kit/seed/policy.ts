@@ -73,7 +73,7 @@ export const STAGING_SEED_ENVIRONMENTS: readonly string[] = ["staging-gcp", "sta
  */
 export const PRODUCTION_ENVIRONMENTS: readonly string[] = [
   "prod",
-  "prod-aws",
+  "production-aws",
   "production",
   "production-gcp",
 ];

@@ -38,6 +38,7 @@ import { PERSONA_KEYS } from "../../agent/functions/names.function";
 import { PRODUCT_TOOL_BUDGET, selectForRequest } from "../../chat/functions/tool-cap.function";
 import { PERSONA_AUDIENCES, personaTools } from "./persona-world";
 import { roleTools } from "./role-world";
+import { PLAN_HANDLES, plannerWorldTools } from "./planner-world";
 
 /*
  * The eval harness (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 10). Pure: it runs one
@@ -90,6 +91,13 @@ export interface EvalCase {
   webOn?: boolean;
   /** The academy's `ai.studio.agent` for this case (item 13); default false, like every academy. */
   studioOn?: boolean;
+  /**
+   * Asked on a planner page with a venue plan on screen (ACA-1310): `planner_advise_options` is offered (staff only) and
+   * the plan is handle r1. Default false: no other page is offered the tool.
+   */
+  plannerPage?: boolean;
+  /** The planner's own answer to "may this person read plans" (`canView`); default true. */
+  plannerView?: boolean;
   /** Earlier messages the client sent (a web turn must never send them). */
   history?: { role: "user" | "assistant"; text: string }[];
   /** The record on screen's allow-listed facts (a web turn must never send them). */
@@ -411,6 +419,7 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
     ...tools(runs, studio),
     ...(phase4 || familyPhase4 ? personaTools(runs) : []),
     ...(roleSet ? roleTools(runs) : []),
+    ...(c.plannerPage ? plannerWorldTools(c.plannerView ?? true) : []),
   ]
     // A phase 4 persona tool appears only with that persona's flag on (personaTools above).
     .filter((t) => (t.audiences as readonly string[]).some((x) => audiences.includes(x)));
@@ -445,8 +454,11 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
       ...(c.pageFacts
         ? [`Facts about the record on screen (JSON): ${JSON.stringify(c.pageFacts)}`]
         : []),
+      // As the chat's firstMessage: only the plan's handle, never its id (ACA-1310).
+      ...(c.plannerPage ? ["The plan on screen is handle r1."] : []),
       `Question: ${c.question}`,
     ].join("\n\n"),
+    ...(c.plannerPage ? { handles: PLAN_HANDLES } : {}),
   });
   const deps: TurnDeps = {
     model,

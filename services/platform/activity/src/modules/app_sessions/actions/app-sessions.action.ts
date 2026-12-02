@@ -24,7 +24,7 @@ const KEEP_DAYS = 400;
 
 /** `POST /activity/app-ping` — record that the caller is using the app now. */
 export const appPing = api(
-  { expose: true, auth: true, method: "POST", path: "/activity/app-ping" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/activity/app-ping" },
   async (req: { surface: Surface }): Promise<{ ok: true }> =>
     guard(async () => {
       const a = tenantCaller();

@@ -97,7 +97,7 @@ export interface OrganizationBillingWire {
 
 /** `GET /account/billing` — the organization's billing: usage vs plan, add-on seats, invoices. */
 export const organizationBilling = api(
-  { expose: true, auth: true, method: "GET", path: "/account/billing" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/account/billing" },
   async (): Promise<OrganizationBillingWire> =>
     guard(async () => {
       const a = tenantCaller();

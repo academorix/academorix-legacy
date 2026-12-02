@@ -29,6 +29,7 @@ import {
   stepUpConfirms,
   stepUpReturnUrl,
 } from "./sso-step-up-rule";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Single sign-on step-up before a record that names a person (AuthRealmStates F, CTO 28 Nov 2026).
@@ -103,7 +104,7 @@ export const beginSsoStepUp = api(
           "identity_not_available_in_support_session",
           "not available in a support session",
         );
-      if (!a.sessionID)
+      if (!sessionIdOf(a))
         throw coded.failedPrecondition(
           "identity_sign_in_again_to_confirm",
           "sign in again to confirm",
@@ -133,7 +134,7 @@ export const beginSsoStepUp = api(
         purpose: "step_up",
         returnHost: host,
         startedBy: a.userID,
-        sessionId: a.sessionID,
+        sessionId: sessionIdOf(a),
         returnPath: safeStepUpPath(req.returnPath),
         ...(verifier ? { verifier } : {}),
         ...(nonce ? { nonce } : {}),

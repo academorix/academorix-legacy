@@ -30,3 +30,13 @@ variable "turnstile_domains" {
     error_message = "Each domain is a bare lower-case hostname: no scheme, path, port or wildcard."
   }
 }
+
+variable "turnstile_import_site_key" {
+  description = "The PUBLIC site key of the dashboard-made widget to import (imports.tf), passed with -var at the first plan of an environment only (README.md, \"Import\"). Empty: nothing is imported."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.turnstile_import_site_key == "" || can(regex("^0x[0-9A-Za-z_-]{16,40}$", var.turnstile_import_site_key))
+    error_message = "turnstile_import_site_key is empty or a Turnstile site key (0x…), never a secret key."
+  }
+}

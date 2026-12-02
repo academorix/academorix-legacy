@@ -34,7 +34,15 @@ import {
  */
 
 const SQL = readFileSync(
-  join(servicesDir(), "platform", "config", "migrations", "3_owner_all_on_2026_11_28.up.sql"),
+  join(
+    servicesDir(),
+    "platform",
+    "config",
+    "src",
+    "database",
+    "migrations",
+    "3_owner_all_on_2026_11_28.up.sql",
+  ),
   "utf8",
 );
 const NIL_USER = "00000000-0000-0000-0000-000000000000";

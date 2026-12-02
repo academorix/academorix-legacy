@@ -126,7 +126,7 @@ async function audit(a: Caller, action: string, r: Pick<Row, "id" | "widget">, k
 
 /** `GET /marketing/site/widgets` — the academy's saved widgets, newest change first. */
 export const listSavedWidgets = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/widgets" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/widgets" },
   async (): Promise<SavedWidgetsWire> =>
     guard(async () => {
       const a = editor();
@@ -149,7 +149,7 @@ interface SavedWidgetRequest {
 
 /** `POST /marketing/site/widgets` — save a widget the set-up made (50 per academy at most). */
 export const createSavedWidget = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/widgets" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/site/widgets" },
   async (req: SavedWidgetRequest): Promise<SavedWidgetWire> =>
     guard(async () => {
       const a = editor();
@@ -206,7 +206,7 @@ export const createSavedWidget = api(
 
 /** `PUT /marketing/site/widgets/:id` — change a saved widget's name or settings. */
 export const saveSavedWidget = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/site/widgets/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/marketing/site/widgets/:id" },
   async (req: SavedWidgetRequest & { id: string }): Promise<SavedWidgetWire> =>
     guard(async () => {
       const a = editor();
@@ -251,7 +251,13 @@ export const saveSavedWidget = api(
 
 /** `DELETE /marketing/site/widgets/:id` — delete a saved widget (pasted code keeps working). */
 export const deleteSavedWidget = api(
-  { expose: true, auth: true, method: "DELETE", path: "/marketing/site/widgets/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/marketing/site/widgets/:id",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

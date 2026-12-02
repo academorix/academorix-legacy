@@ -30,15 +30,18 @@ import {
   type StoreFactSource,
   type StoreShelves,
   type StoreStatus,
-} from "@/src/constants/marketing/content/apps-store";
-import { storeAvailabilityIn } from "@/src/functions/apps-store/catalogue";
-import { storeTagline, type StoreAppEntry } from "@/src/functions/apps-store/catalogue-model";
-import type { StoreSearchIndex } from "@/src/functions/apps-store/search";
+} from "@/src/constants/marketing/content/apps-store.constant";
+import { storeAvailabilityIn } from "@/src/functions/apps-store/catalogue.function";
+import {
+  storeTagline,
+  type StoreAppEntry,
+} from "@/src/functions/apps-store/catalogue-model.function";
+import type { StoreSearchIndex } from "@/src/functions/apps-store/search.function";
 import {
   storeAppLine,
   storeSearchExamples,
   storeSearchIndex,
-} from "@/src/functions/apps-store/search-data";
+} from "@/src/functions/apps-store/search-data.function";
 
 import { AppTile } from "../../kit/app-tile";
 import { Status, type StatusKind } from "../../kit/base";

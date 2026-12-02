@@ -1,7 +1,7 @@
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 
-import { storeOpen } from "@/src/functions/apps-store/hosts.mjs";
+import { storeOpen } from "@/src/functions/apps-store/hosts.function.mjs";
 import {
   answerOf,
   fieldErrors,
@@ -11,12 +11,12 @@ import {
   sessionContextOf,
   sessionCookies,
   type BackendCall,
-} from "@/src/functions/apps-store/request";
+} from "@/src/functions/apps-store/request.function";
 import { edgeForwardHeaders } from "@/src/functions/edge-headers.function";
 
 /*
  * The Apps store's request route (ACA-2607; apps/academorix/docs/src/internal/standards/ui.md "Request an app"). Server only: the
- * dialog talks to this route; this route talks to the support service (`lib/apps-store/request.ts`).
+ * dialog talks to this route; this route talks to the support service (`src/functions/apps-store/request.function.ts`).
  *
  *   GET  /api/apps-store/request   { signedIn, email?, academy? } — the dialog's academy row and email,
  *                                  read from `GET /identity/me` with the session cookie only

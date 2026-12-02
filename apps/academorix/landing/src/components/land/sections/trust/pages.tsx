@@ -43,7 +43,7 @@ import { CertificateSeal } from "../verification/seal";
 import { InverseStage } from "../../kit/inverse-stage";
 import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { ProviderName } from "./provider-name";
-import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text";
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text.constant";
 
 const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "" };
 

@@ -29,8 +29,8 @@ import { DOCS as INTEGRATIONS } from "./integrations.constant";
 import { DOCS as ADDONS } from "./addons.constant";
 import { DOCS as CERTIFICATE_CHECK } from "./certificate-check.constant";
 import { DOCS as VERIFICATION } from "./verification.constant";
-import { DOCS as SEARCH } from "./search";
-import { DOCS as APPS_STORE } from "./apps-store";
+import { DOCS as SEARCH } from "./search.constant";
+import { DOCS as APPS_STORE } from "./apps-store.constant";
 import { CHILD_SAFETY } from "../legal.constant";
 
 export const LAND_DOCS: AnyDoc[] = [

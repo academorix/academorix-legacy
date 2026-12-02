@@ -1,5 +1,5 @@
-import { storeAppName } from "@/src/functions/apps-store/app-page";
-import { APPS_STORE_HOSTS } from "@/src/functions/apps-store/hosts.mjs";
+import { storeAppName } from "@/src/functions/apps-store/app-page.function";
+import { APPS_STORE_HOSTS } from "@/src/functions/apps-store/hosts.function.mjs";
 import { copyLocale } from "@/src/functions/i18n/locale.function";
 import { getPage, type AppsStoreHomeSection } from "@/src/constants/marketing/content";
 import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg, renderOgCard } from "@/src/functions/marketing/og";

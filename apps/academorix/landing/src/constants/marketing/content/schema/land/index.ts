@@ -23,7 +23,7 @@ import type { LandOversightSection } from "./oversight.constant";
 import type { LandIntegrationsSection } from "./integrations.constant";
 import type { LandAddOnsSection } from "./addons.constant";
 import type { LandVerificationSection } from "./verification.constant";
-import type { LandAppsStoreSection } from "./apps-store";
+import type { LandAppsStoreSection } from "./apps-store.constant";
 
 export type * from "./home.constant";
 export type * from "./pricing.constant";
@@ -49,7 +49,7 @@ export type * from "./oversight.constant";
 export type * from "./integrations.constant";
 export type * from "./addons.constant";
 export type * from "./verification.constant";
-export type * from "./apps-store";
+export type * from "./apps-store.constant";
 
 export type LandAreaSection =
   | LandHomeSection

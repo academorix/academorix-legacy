@@ -1,5 +1,5 @@
 /**
- * The website's search (ACA-2482): `lib/marketing/search.ts` builds the index from the documents
+ * The website's search (ACA-2482): `src/functions/marketing/search.function.ts` builds the index from the documents
  * the pages are drawn from and answers `/search?q=` (components/land/routes/search-route.tsx).
  * Pure: the index rules on small documents, then the whole English snapshot. No network.
  * Run: `pnpm --filter @academorix/web test`.
@@ -11,7 +11,7 @@ import { test } from "node:test";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const { SEARCH_PATH, buildSearchIndex, searchWebsite } =
-  await import("../../src/functions/marketing/search.ts");
+  await import("../../src/functions/marketing/search.function.ts");
 const { LOCAL_DOCS } = await import("../../src/constants/marketing/content/local.constant.ts");
 const { SITE_SEARCH_LIMITS } = await import("@academorix/domain");
 

@@ -506,9 +506,9 @@ function loadLegalLang() {
   const mod = { exports: {} };
   const req = (id) => {
     if (id === "react" || id === "react/jsx-runtime") return require(id);
-    if (id === "@/components/site/site-copy")
+    if (id === "@/src/components/site/site-copy")
       return { useSiteCopyOptional: () => ({ locale: pageLocale }) };
-    if (id === "@/lib/marketing/content/legal-words") return W;
+    if (id === "@/src/constants/marketing/content/legal-words.constant") return W;
     throw new Error(`legal-lang.tsx imports ${id}`);
   };
   new Function("exports", "require", "module", out)(mod.exports, req, mod);
@@ -676,9 +676,13 @@ test("the consent banner marks its words, never its layout: no container carries
     "src/components/land/util/legal-lang.tsx",
     "src/components/land/states/consent.tsx",
   ])
-    assert.match(read(file), /from "@\/lib\/marketing\/content\/legal-words"/, file);
+    assert.match(
+      read(file),
+      /from "@\/src\/constants\/marketing\/content\/legal-words\.constant"/,
+      file,
+    );
   assert.doesNotMatch(
-    read("src/constants/marketing/content/legal-words.ts"),
+    read("src/constants/marketing/content/legal-words.constant.ts"),
     /hostingClaims|LANDING_LEGAL_TEXTS/,
   );
 });
@@ -750,7 +754,7 @@ test("the wording sweep finds no untagged line that says where data is hosted or
   assert.deepEqual(
     missed.map((s) => `${s.key}  ${s.text}`),
     [],
-    "Tag each in LANDING_LEGAL_TEXTS.hostingClaims (lib/marketing/content/legal-text.ts), one tag per key with its reason",
+    "Tag each in LANDING_LEGAL_TEXTS.hostingClaims (src/constants/marketing/content/legal-text.constant.ts), one tag per key with its reason",
   );
   // It would catch a new one, and the tag (not the wording) decides what is served.
   assert.ok(looksLikeHostingClaim("Your files are kept in a cell of their own in the EU."));

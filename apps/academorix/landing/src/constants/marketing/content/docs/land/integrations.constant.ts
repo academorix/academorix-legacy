@@ -48,7 +48,7 @@ import type {
   ProductShot,
   Section,
 } from "../../schema";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 import { ADDON_SLUGS, ADDON_OF, titleFor } from "./addons-prices.constant";
 
@@ -228,7 +228,7 @@ const DIRECTORY_CLOSE: IntegrationsCloseSection = {
  * every connection, the directory "Every connection, by what it does", and the store's request slab
  * (its words are the store's own, so this document carries none for it). Which connections there
  * are, their status, marks, places and the app each lives in are the catalogue's
- * (`lib/apps-store/hub.ts`); these are the words.
+ * (`src/functions/apps-store/hub.function.ts`); these are the words.
  */
 const HOW_APPS_WORKS = { label: "How Apps works", href: "/product/apps" };
 

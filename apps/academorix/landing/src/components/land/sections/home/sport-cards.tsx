@@ -54,7 +54,7 @@ export function HomeSportCards({ section, site }: SectionProps<HomeSportCardsSec
         captions={views.map((v, i) => ({ name: v.sportName, what: section.cards[i]?.what ?? "" }))}
         keys={views.map((v) => v.key)}
         labels={labels}
-        photos={views.map((v) => v.portrait)}
+        photos={views.flatMap((v) => (v.portrait ? [v.portrait] : []))}
         shelf={
           <Rail
             className="hsc-rail"

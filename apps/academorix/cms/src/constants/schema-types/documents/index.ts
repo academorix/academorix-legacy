@@ -446,7 +446,10 @@ export const navMenu = defineType({
             str("badge", { description: 'Status chip word, e.g. "Module".' }),
             text("body", { required: true, rows: 2 }),
             typed("link", "linkRef", { required: true }),
-            str("photo", { description: "Library photo id behind the play mark, e.g. img-004." }),
+            str("photo", {
+              description:
+                "Library photo id behind the play mark, e.g. img-069 (never a photo of a child: ACA-3126).",
+            }),
             num("seconds", {
               integer: true,
               min: 1,
@@ -499,7 +502,10 @@ export const navMenu = defineType({
         str("badge", { description: 'Status chip word, e.g. "Module".' }),
         text("body", { required: true, rows: 2 }),
         typed("link", "linkRef", { required: true }),
-        str("photo", { description: "Library photo id behind the play mark, e.g. img-004." }),
+        str("photo", {
+          description:
+            "Library photo id behind the play mark, e.g. img-069 (never a photo of a child: ACA-3126).",
+        }),
         num("seconds", { integer: true, min: 1, description: "Length of the clip, in seconds." }),
         str("visual", {
           list: ["photo", "fan"],

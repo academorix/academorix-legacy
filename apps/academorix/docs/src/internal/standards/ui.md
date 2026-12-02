@@ -82,6 +82,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A country name has its flag, except the hosting/processing location line, which uses the map pin (CTO ruling 29 Nov, FIG-88); a language never does | [Flags](#flags) |
 | MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
 | MUST | Marketing and boards use realistic photos of a fictional cast; no real child, academy or sportswear brand | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
+| MUST | A child on a public page is the drawn 3D cast (`/cast/char-*`), never a realistic generated child face; one character per name, through one rule (`LandPerson`, the player card's `castPortrait`, the live shots' `faceFor`); no character: the sport's pictogram, never another child's face (ACA-2814) | [5g.1](#5g1-foundations) |
 
 **Layout and responsive**
 
@@ -4023,6 +4024,19 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
   variant (EXIF-free, never the original), on a signed URL; never a public URL.
 - **MUST** Marketing, demos and boards use realistic photos of a fictional cast (5f); never a real child, a real
   academy shown as a customer or a real sportswear brand.
+- **MUST** Imagery (ACA-2814): realistic photos of the fictional cast show adults and places only on a
+  published page. A child is the drawn 3D cast (`/cast/char-*`, the only athlete face): the player cards, the
+  `/ai` hero and any hero or strip draw the character or a scene with no readable child face. One name wears one
+  face everywhere: `LandPerson` for a drawn sample person, the player card's `castPortrait`, and `faceFor` in
+  the live shots (a cast athlete wears their own character, a guardian the drawn guardian, staff their official
+  photo). An athlete without a character of their own shows the sport's pictogram, never another child's face.
+  Guard: `apps/academorix/landing/scripts/__tests__/child-imagery.test.mjs`.
+- **MUST** Child photo ids (ACA-3126): every library photo is classified in
+  `apps/academorix/landing/src/functions/marketing/photo-children.function.ts` (`CHILD_PHOTO_IDS` or
+  `NO_CHILD_PHOTO_IDS`) before any page uses it. No landing route, menu, content file, constant or live shot
+  names a child photo, and the photo kit (`hasPhoto`) refuses one wherever its id comes from, the CMS included.
+  A scene with children only far off and unreadable (the venue at dusk, a coach with the session behind) is not
+  a child photo. Guard: `apps/academorix/landing/scripts/__tests__/child-photo-ids.test.mjs`.
 
 ### 5g.2 Layout and responsive
 

@@ -72,23 +72,39 @@ const flag = (key: string, value: boolean | null) =>
 const ask = (question: string, extra: Record<string, unknown> = {}): ChatInFrame =>
   Object.assign({ t: "ask", v: 2, question, locale: "en" }, extra);
 
-async function* framesOf(list: ChatInFrame[]) {
+/**
+ * A console socket's frames: the list, then (unless `closeAtOnce`) the socket stays open until
+ * `settled` resolves, as the real socket stays open while a question runs. chat-dispatch reads the
+ * end of the frames as the client going away and stops the running step (metered `aborted`), so a
+ * list that ends at once stops its question before the first model step (ACA-3128).
+ */
+async function* socketFrames(list: ChatInFrame[], settled: Promise<void> | null) {
   for (const f of list) yield f;
+  if (settled) await settled;
 }
 
 /** The console path: in-app adapter + brain checks + chat-dispatch + the caller's session. */
-async function viaAdapter(who: AuthData, frames: ChatInFrame[]) {
+async function viaAdapter(who: AuthData, frames: ChatInFrame[], o: { closeAtOnce?: boolean } = {}) {
   const out: ChatOutFrame[] = [];
   const records: TurnRecord[] = [];
+  // Every question in the list settles with one recorded reply (answered, paused or refused).
+  const questions = frames.filter((f) => f.t === "ask" || f.t === "regenerate").length;
+  let wake!: () => void;
+  const settled = new Promise<void>((r) => (wake = r));
+  if (questions === 0) wake();
   const send = recordingEmit(
     "in_app",
     async (p) => {
       out.push(...inAppAdapter.render(p, null));
     },
-    (r) => records.push(r),
+    (r) => {
+      records.push(r);
+      if (records.length >= questions) wake();
+    },
   );
   const a = caller(who);
-  await dispatchChat(inAppInbound(inAppAdapter, framesOf(frames), send), send, {
+  const input = socketFrames(frames, o.closeAtOnce ? null : settled);
+  await dispatchChat(inAppInbound(inAppAdapter, input, send), send, {
     agentOn: async () => true,
     v1: async () => [],
     ...agentSession(a, send),
@@ -171,6 +187,15 @@ describe("the in-app path through the adapter is the session's behaviour, unchan
       em.findOne(AiDraftRow, { id: draftId }),
     );
     expect(row?.channel).toBe("in_app");
+  });
+
+  it("a socket closed before the answer stops the question: cancelled, no model step", async () => {
+    // ACA-3128: the root cause of the error frame. Closing the socket is the client going away.
+    llm.scriptSteps([{ text: "Two sessions this week." }]);
+    const r = await viaAdapter(w.coach, [ask("What is on this week?")], { closeAtOnce: true });
+    expect(r.out.at(-1)).toMatchObject({ t: "error", code: "cancelled" });
+    expect(r.records).toEqual([{ channel: "in_app", outcome: "cancelled" }]);
+    expect(llm.stepCalls()).toHaveLength(0);
   });
 
   it("an empty unknown frame is ignored; nothing is answered", async () => {

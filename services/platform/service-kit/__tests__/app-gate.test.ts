@@ -62,8 +62,8 @@ describe("appIncludedInPlan (pure)", () => {
   });
   it("no plan record (provisioned by sales) is admitted for a live app, and only for a live app", () => {
     expect(appIncludedInPlan(includedLive!.app, null)).toEqual({ ok: true, via: "provisioned" });
-    if (notLiveApp)
-      expect(appIncludedInPlan(notLiveApp, null)).toEqual({ ok: false, reason: "not_launched" });
+    for (const app of notLiveApp ? [notLiveApp] : [])
+      expect(appIncludedInPlan(app, null)).toEqual({ ok: false, reason: "not_launched" });
   });
   it("a plan id the domain does not know is refused as not included, not admitted", () => {
     expect(appIncludedInPlan(includedLive!.app, "retired_plan")).toEqual({

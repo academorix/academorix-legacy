@@ -1,12 +1,7 @@
 import type { PayAdjustmentId, PayRunId } from "@academorix/domain";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import type {
-  ExpenseQuery,
-  FinanceOverviewInput,
-  LedgerExportInput,
-  PayrollExportFormat,
-} from "../money/finance";
+import type { ExpenseQuery, FinanceOverviewInput, LedgerExportInput } from "../money/finance";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 import { useFollowJobs } from "./notifications";

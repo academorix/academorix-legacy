@@ -44,6 +44,8 @@ paths:
     - packages/integrations/wordpress/src/core/academorix-widgets/includes/widgets.php
     - services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts
     - apps/e2e/src/__tests__/support/sites-revamp/matrix.ts
+    - apps/academorix/landing/scripts/company-name-rule.mjs
+    - apps/academorix/landing/src/functions/apps-store/catalogue.generated.json
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]

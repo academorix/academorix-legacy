@@ -1,5 +1,5 @@
 import { serviceSources } from "#lib/source-tree";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 

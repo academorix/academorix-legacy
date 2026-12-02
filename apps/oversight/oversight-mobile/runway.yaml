@@ -18,6 +18,7 @@ paths:
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/bin/academorix.mjs
 
 ci:
   stages: [typecheck, lint, test, format]

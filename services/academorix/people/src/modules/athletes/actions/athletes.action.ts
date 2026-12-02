@@ -940,14 +940,14 @@ export const updateAthlete = api(
               `people:athlete:${a.tenantID}:${req.id}`,
             ]);
             const v = await loadViewer(em, a);
-            const { athlete } = await visibleAthlete(em, v, req.id);
-            if (!can(a, "athletes.edit", athlete.scopePath))
+            const { athlete: athleteRow } = await visibleAthlete(em, v, req.id);
+            if (!can(a, "athletes.edit", athleteRow.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_edit_athletes",
                 "your role can't edit athletes",
               );
-            const before = athleteWire(athlete);
-            if (req.expectedVersion !== undefined && req.expectedVersion !== before.version)
+            const beforeEdit = athleteWire(athleteRow);
+            if (req.expectedVersion !== undefined && req.expectedVersion !== beforeEdit.version)
               throw coded.aborted(
                 "people_someone_else_changed_this_athlete_reload_and",
                 "someone else changed this athlete — reload and try again",
@@ -956,14 +956,14 @@ export const updateAthlete = api(
             // edit permission may (a desk user who cannot read the note must not overwrite it).
             if (
               req.patch.medicalNotes !== undefined &&
-              !can(a, "medical.profile.edit", athlete.scopePath)
+              !can(a, "medical.profile.edit", athleteRow.scopePath)
             )
               throw coded.permissionDenied(
                 "people_medical_notes_need_medical_staff",
                 "medical notes can only be changed by medical staff",
               );
             const named = PROFILE_FIELDS.filter((f) => req.patch[f] !== undefined);
-            const next = { ...before, ...req.patch };
+            const next = { ...beforeEdit, ...req.patch };
             const errors = validateAthleteDraft(
               "athlete",
               {
@@ -981,25 +981,29 @@ export const updateAthlete = api(
                 "people_invalid_argument",
               );
             const dup = await duplicateOf(em, next);
-            if (dup && dup.id !== athlete.id)
+            if (dup && dup.id !== athleteRow.id)
               throw coded.failedPrecondition(
                 "people_is_already_registered_2",
                 `${next.firstName} ${next.lastName} (${next.dateOfBirth}) is already registered`,
               );
             // Only what the patch names: a field left out keeps exactly what is stored.
-            if (named.includes("firstName")) athlete.firstName = next.firstName.trim();
-            if (named.includes("lastName")) athlete.lastName = next.lastName.trim();
-            if (named.includes("dateOfBirth")) athlete.dateOfBirth = next.dateOfBirth;
-            if (named.includes("gender")) athlete.gender = next.gender;
+            if (named.includes("firstName")) athleteRow.firstName = next.firstName.trim();
+            if (named.includes("lastName")) athleteRow.lastName = next.lastName.trim();
+            if (named.includes("dateOfBirth")) athleteRow.dateOfBirth = next.dateOfBirth;
+            if (named.includes("gender")) athleteRow.gender = next.gender;
             if (named.includes("medicalNotes"))
-              athlete.medicalNotes = next.medicalNotes?.trim() || null;
-            const after = athleteWire(athlete);
-            if (PROFILE_FIELDS.some((f) => before[f] !== after[f])) {
-              athlete.version = before.version + 1;
-              athlete.updatedAt = new Date();
+              athleteRow.medicalNotes = next.medicalNotes?.trim() || null;
+            const after = athleteWire(athleteRow);
+            if (PROFILE_FIELDS.some((f) => beforeEdit[f] !== after[f])) {
+              athleteRow.version = beforeEdit.version + 1;
+              athleteRow.updatedAt = new Date();
             }
             await em.flush();
-            return { athlete, before, ownChild: v.childIds.has(athlete.id) };
+            return {
+              athlete: athleteRow,
+              before: beforeEdit,
+              ownChild: v.childIds.has(athleteRow.id),
+            };
           });
           const after = athleteWire(athlete);
           await recordAudit(a, a.tenantID, {
@@ -1161,14 +1165,14 @@ export const setAthleteStatus = api(
                 "people_your_role_cannot_change",
                 "your role can't change an athlete's status",
               );
-            const r = await changeStatus(
+            const changed = await changeStatus(
               em,
               athlete,
               req.action as AthleteStatusAction,
               req.reason,
               actorOf(a),
             );
-            return { athlete, ownChild: v.childIds.has(athlete.id), ...r };
+            return { athlete, ownChild: v.childIds.has(athlete.id), ...changed };
           });
           await afterStatus(a, r.athlete, r.from, r.ended, req.reason, req.idempotencyKey);
           await publishAthleteUpdated(a.tenantID, r.athlete.id);
@@ -1268,7 +1272,7 @@ export const bulkUpdateAthletes = api(
                   await lockTeam(em, team.id);
                   const { why } = await enrollmentBlocker(em, a, athlete, team, {});
                   if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-                  const e = await createEnrollment(
+                  const enrollment = await createEnrollment(
                     em,
                     a.tenantID,
                     athlete,
@@ -1278,7 +1282,7 @@ export const bulkUpdateAthletes = api(
                     activeTeamIds.length > 0,
                   );
                   await em.flush();
-                  return e;
+                  return enrollment;
                 });
                 await publishEnrollment(a.tenantID, e, "started");
                 await recordAudit(a, a.tenantID, {

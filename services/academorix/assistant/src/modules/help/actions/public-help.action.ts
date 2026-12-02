@@ -27,9 +27,10 @@ import {
 /*
  * `POST /assistant/public/help` — the public website's help chat (plan ai-full-scope §11; pure
  * rules in public-help-rule.ts). No sign-in. Off unless the global `ai.publicHelp` flag is on
- * (off everywhere: `not_found`). The public marketing corpus only, no tools, no academy, nothing
- * stored but a metering row (counts) in the platform public bucket; rate limited per visitor by a
- * salted, day-scoped hash of their address; a health or safeguarding question is answered
+ * (off: `not_found`; the flag is on in staging and production). The public marketing corpus
+ * only, no tools, no academy, nothing stored but a metering row (counts) in the platform public
+ * bucket; rate limited per visitor by a salted, day-scoped hash of their address; a health or
+ * safeguarding question is answered
  * locally with no model call, and an answer that brings such a word in is replaced by that line.
  * While `ai.publicHelp.turnstile` is on, every question carries a Cloudflare Turnstile token
  * (action `public-help`, public-turnstile.ts), checked before the per-visitor limit; fail closed.

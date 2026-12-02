@@ -164,3 +164,9 @@ export const aiSidekickCoach: AiSidekickCoachCopy = {
     toast: "Added to the {squad} plan",
   },
 };
+
+/**
+ * The Arabic twin, re-exported here so the demo reads both languages from this module: the
+ * `ar/` parts of the content folder are the snapshot, which only this folder may import.
+ */
+export { aiSidekickCoachAr } from "./ar/ai-sidekick-coach.constant";

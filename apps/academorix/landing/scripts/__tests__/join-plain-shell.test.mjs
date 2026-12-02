@@ -102,9 +102,27 @@ test("a plain GET never consumes a token: the pages never call an API with it", 
       f.join("/"),
     );
   }
-  // The share page only READS a public snapshot (a cached GET), it has no write.
+  // The share page only READS a public snapshot. Since ACA-2952 (trace leak f2) the token travels in the
+  // BODY of `POST /public/shares/view` (Encore records every request path, so it may not be in the
+  // path): a POST that reads, never a write. So the one request is that view endpoint, the token is
+  // in the body and not in the address, and there is no PUT, PATCH, DELETE or consume call.
   const resolveSrc = read("src", "functions", "share", "resolve.function.ts");
-  assert.doesNotMatch(resolveSrc, /method:\s*["'](POST|PUT|PATCH|DELETE)/i);
+  assert.doesNotMatch(resolveSrc, /method:\s*["'](PUT|PATCH|DELETE)/i);
+  assert.doesNotMatch(
+    resolveSrc,
+    /\b(redeem|consume|verifyToken)\s*\(|\/(redeem|consume|accept|revoke)\b/i,
+  );
+  const methods = [...resolveSrc.matchAll(/method:\s*["'](\w+)["']/g)].map((m) =>
+    m[1].toUpperCase(),
+  );
+  assert.deepEqual(methods, ["POST"], "the share resolver makes one POST, the snapshot read");
+  assert.match(
+    resolveSrc,
+    /fetch\(`\$\{origin\}\/public\/shares\/view`/,
+    "the read-only view endpoint",
+  );
+  assert.match(resolveSrc, /body:\s*JSON\.stringify\(\{ token \}\)/, "the token is in the body");
+  assert.doesNotMatch(resolveSrc, /fetch\(`[^`]*token/, "the token is never part of an address");
 });
 
 test("the token addresses are noindex and send no Referer, from the server too", () => {

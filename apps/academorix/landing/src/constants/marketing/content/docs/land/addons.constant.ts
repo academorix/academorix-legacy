@@ -519,13 +519,13 @@ export const WORDS: readonly AddOnWords[] = [
     headline: "Footage turned into numbers",
     emphasis: "numbers",
     sentence:
-      "Match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.",
+      "Coming: match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.",
     features: [
       {
         label: "Upload",
         title: "Upload the match, we do the counting",
         titleMark: "we do the counting",
-        body: "Add the recording to the match. You see where each analysis is, and you are told when it is ready.",
+        body: "You will add the recording to the match, see where each analysis is, and be told when it is ready.",
         points: [
           "An analysis that does not finish is never counted against your footage hours",
           "The raw video is deleted 30 days after the match",
@@ -536,7 +536,7 @@ export const WORDS: readonly AddOnWords[] = [
         label: "Check",
         title: "A coach approves every number",
         titleMark: "every number",
-        body: "Each player is matched by shirt number. The coach checks every number and confirms the player. Nothing reaches a player card before that.",
+        body: "Each player will be matched by shirt number. The coach will check every number and confirm the player. Nothing reaches a player card before that.",
         points: [
           "Players without video analysis consent stay unidentified",
           "The other team stays anonymous: no shirt numbers kept",
@@ -611,11 +611,11 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "How are footage hours counted?",
-        a: "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish is not counted.",
+        a: "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish will not be counted.",
       },
       {
         q: "What if I use all my hours?",
-        a: "Analysis keeps running. Extra footage is {{price:meter.video.footage_minutes}} an hour, or you can buy 10 hours for {{price:pack.video_10h}}.",
+        a: "Extra footage and packs of hours will be priced when it opens. Nothing is charged before then.",
       },
       {
         q: "What if a guardian withdraws consent?",
@@ -1485,7 +1485,7 @@ export const WORDS: readonly AddOnWords[] = [
     headline: "Made for the highlight",
     emphasis: "highlight",
     sentence:
-      "Stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.",
+      "Coming: stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.",
     features: [
       {
         label: "Formats",
@@ -1499,7 +1499,7 @@ export const WORDS: readonly AddOnWords[] = [
       {
         label: "Consent",
         title: "A yes opens the gate",
-        body: "A picture is used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.",
+        body: "A picture will be used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.",
         points: [
           "Consent is checked again when you publish, and on every view",
           "A withdrawn yes deletes the figure at once, with the provider's copy",
@@ -1591,7 +1591,7 @@ export const WORDS: readonly AddOnWords[] = [
     headline: "Kit, sold where families already are",
     emphasis: "where families already are",
     sentence:
-      "A kit and equipment shop for your families: products, sizes and orders, paid in the app.",
+      "Coming: a kit and equipment shop for your families, with products, sizes and orders paid in the app.",
     features: [
       {
         label: "Shop front",
@@ -1669,19 +1669,19 @@ export const WORDS: readonly AddOnWords[] = [
     questions: [
       {
         q: "How do families pay?",
-        a: "By card. Families of the academy can also use wallet credit or add the order to their next invoice.",
+        a: "By card. Families of the academy will also be able to use wallet credit or add the order to their next invoice.",
       },
       {
         q: "Is there delivery?",
-        a: "The shop is built for collection. Orders are collected at a branch desk or at the child's next training, with a one-time code.",
+        a: "The shop is being built for collection. Orders will be collected at a branch desk or at the child's next training, with a one-time code.",
       },
       {
         q: "Do members pay less?",
-        a: "Yes, when you set a member price. Families of the academy see it when they sign in.",
+        a: "Yes, when you set a member price. Families of the academy will see it when they sign in.",
       },
       {
         q: "What happens when a size runs out?",
-        a: "The size shows None left, and each desk shows its own stock, so a family never pays for a size you do not have there.",
+        a: "The size will show None left, and each desk its own stock, so a family never pays for a size you do not have there.",
       },
       {
         q: "How do I get it, and what will it cost?",
@@ -1696,7 +1696,7 @@ export const WORDS: readonly AddOnWords[] = [
     fallbackStatus: "live",
     headline: "The week, staffed",
     emphasis: "staffed",
-    sentence: "Staff tasks and checklists and the duty rota, in one place for your team.",
+    sentence: "Coming: staff tasks and checklists and the duty rota, in one place for your team.",
     features: [],
     needs: {
       heading: "",
@@ -1746,7 +1746,7 @@ export const WORDS: readonly AddOnWords[] = [
     questions: [
       {
         q: "Do staff need the app?",
-        a: "Staff use the Academorix app on their phone to tick items and add photos. It keeps working with no signal and sends when they are back online.",
+        a: "Staff will use the Academorix app on their phone to tick items and add photos. It will keep working with no signal and send when they are back online.",
       },
       {
         q: "Who signs off a task?",
@@ -1754,7 +1754,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "What happens when a check fails?",
-        a: "The task shows Failed check and an issue is opened.",
+        a: "The task will show Failed check and an issue will be opened.",
       },
       {
         q: "Can anyone be put on any duty?",

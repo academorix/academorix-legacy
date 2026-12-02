@@ -31,6 +31,8 @@ import {
 } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { comingStatusOf } from "../../../../../functions/marketing/addon-coming.function";
+import { productBarFor } from "../../../../../functions/marketing/product-bar.function";
 import { formatPrice } from "../../../prices/money.constant";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
@@ -132,8 +134,8 @@ const SIB = {
   shop: {
     name: "Shop",
     href: "/product/shop",
-    brief:
-      "Sell kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.",
+    // The product bar's brief, which says Coming while the price book has Shop Coming (ACA-3144).
+    brief: productBarFor("/product/shop")?.brief ?? "",
   },
   ai: { name: "Academorix AI", href: "/ai", brief: "Answers with their sources" },
   studio: {
@@ -895,7 +897,7 @@ const COACHING: PageDoc = {
             { text: "Pathways, scouting and prospects" },
             { text: "Match call-up, availability and live scoring" },
             { text: "Competitions, fixtures and standings" },
-            { text: "Video analysis and highlight reels" },
+            { text: "Video analysis and highlight reels", ...comingStatusOf("video_analysis") },
           ],
         },
         {

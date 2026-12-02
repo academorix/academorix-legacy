@@ -135,3 +135,9 @@ export const AI_SIDEKICK_FAMILY: AiSidekickFamilyCopy = {
     },
   },
 };
+
+/**
+ * The Arabic twin, re-exported here so the demo reads both languages from this module: the
+ * `ar/` parts of the content folder are the snapshot, which only this folder may import.
+ */
+export { AI_SIDEKICK_FAMILY_AR } from "./ar/ai-sidekick-family.constant";

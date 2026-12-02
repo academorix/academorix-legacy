@@ -183,7 +183,11 @@ export interface AoVideoCheckSection extends SectionBase {
       shirtsNote?: string;
       /** `initials` is not drawn (the coach shows their cast character); kept for stored content. */
       coach?: { initials?: string; name: string; role: string };
-      action?: string;
+      /**
+       * The drawn button of the step ("Confirm 3 players"): a picture of the console, never an
+       * action of the page (named `press`, not `action`, so no sweep reads it as an offer).
+       */
+      press?: string;
       card?: { title: string; tag: string; rows: { label: string; value: string }[] };
       foot?: string;
     }[];

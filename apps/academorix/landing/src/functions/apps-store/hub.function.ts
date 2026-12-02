@@ -167,11 +167,12 @@ export const HUB_SLOTS: Readonly<Record<string, HubSlot>> = {
   meta: { x: 658, y: 317.8, tilt: -3 },
   tiktok: { x: 565.9, y: 406.6, tilt: 2 },
   footbar: { x: 620.8, y: 520.3, tilt: -4 },
-  // ACA-2628: not on the board yet; a free place below QuickBooks until design places it.
-  xbotgo: { x: 350, y: 690, tilt: -3 },
   odoo: { x: 490.9, y: 531.5, tilt: 3 },
   xero: { x: 457, y: 652.6, tilt: -2 },
   quickbooks: { x: 350, y: 580.8, tilt: 4 },
+  // ACA-2628: not on the board yet; a free place below QuickBooks until design places it. Straight
+  // below the centre, so clockwise from the top it comes right after QuickBooks (same bearing).
+  xbotgo: { x: 350, y: 690, tilt: -3 },
   resend: { x: 243, y: 652.6, tilt: -3 },
   "uae-pass": { x: 209.1, y: 531.5, tilt: 2 },
   "tawk-to": { x: 79.2, y: 520.3, tilt: -4 },

@@ -113,7 +113,10 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       why: "legal notice: a legal document under review, and the English version prevails",
     },
   ],
-  keys: {},
+  keys: {
+    "page.contact.sections[2:companyFacts].flight.privacy":
+      "privacy statement: what the opening-hours picker does with the visitor's time zone (it starts from the device's time zone and stays on the device), a promise about personal data",
+  },
   except: {},
   hosting: {
     match: "\\bDoha\\b",

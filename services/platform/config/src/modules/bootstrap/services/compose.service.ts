@@ -11,6 +11,7 @@ import {
   type ConfigSection,
   type EffectiveFlags,
   type MemberConfig,
+  type MemberContributions,
   type PlatformStatus,
   type ReleasePolicy,
   type TenantThemeInputWire,
@@ -134,6 +135,28 @@ export interface MemberSources {
   appearance(): Promise<UserAppearanceWire | null>;
   /** Publishable key from non-secret configuration ("" = none). */
   publishableKey(): string;
+  /**
+   * The visible contribution ids (ADR 0084 section 5, behind `config.visibleContributions`).
+   * Optional: a source set without it serves no `contributions` section, and every shell then
+   * fails closed for the kinds that have moved.
+   */
+  contributions?(input: {
+    enabledModules: readonly string[];
+    flags: Readonly<Record<string, unknown>>;
+    hasAcademy: boolean;
+  }): MemberContributions;
+}
+
+/** The `contributions` section, only when the sources provide it (ADR 0084 section 5). */
+function contributionsSection(
+  src: MemberSources,
+  input: {
+    enabledModules: readonly string[];
+    flags: Readonly<Record<string, unknown>>;
+    hasAcademy: boolean;
+  },
+): { contributions?: MemberContributions } {
+  return src.contributions ? { contributions: src.contributions(input) } : {};
 }
 
 const ok = (): ConfigSection => ({ status: "ok" });
@@ -203,6 +226,7 @@ export async function composeMember(
       flags: { ...ok(), ...flags },
       onboarding,
       appearance,
+      ...contributionsSection(src, { enabledModules: [], flags: flags.values, hasAcademy: false }),
     };
   }
 
@@ -231,6 +255,7 @@ export async function composeMember(
   const allowedCaps = plan.ok ? planCapabilities(plan.value.plan) : [];
   const status = plan.ok ? asPlanStatus(plan.value.status) : null;
   const key = src.publishableKey();
+  const enabled = plan.ok ? enabledModules(typeModules, flags.values) : [];
 
   return {
     generatedAt: now.toISOString(),
@@ -254,7 +279,7 @@ export async function composeMember(
     modules: plan.ok
       ? {
           ...ok(),
-          enabled: enabledModules(typeModules, flags.values),
+          enabled,
           capabilities: enabledModules(allowedCaps, flags.values),
         }
       : { ...down(plan.reason), enabled: [], capabilities: [] },
@@ -297,6 +322,11 @@ export async function composeMember(
     flags: { ...ok(), ...flags },
     onboarding,
     appearance,
+    ...contributionsSection(src, {
+      enabledModules: enabled,
+      flags: flags.values,
+      hasAcademy: true,
+    }),
   };
 }
 

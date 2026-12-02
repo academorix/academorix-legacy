@@ -1408,4 +1408,95 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "Apps store pilot switch: off in production until the owner turns the Branded store app live",
     removal: "ACA-2603",
   },
+  "config.visibleContributions": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ADR 0084 wave 0: the visible contribution ids in GET /me/config; off in production until wave 0 is verified, then on for good and the flag removed",
+    removal: "ACA-2961",
+  },
+  "contributions.platform": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for platform: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.id": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for id: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.academorix": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for academorix: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.pay": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for pay: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.care": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for care: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.vision": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for vision: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.studio": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for studio: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.competitions": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for competitions: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.desk": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for desk: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.showcase": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for showcase: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.community": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for community: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
+  "contributions.workforce": {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "ADR 0084 HIGH wave switch for workforce: serves the moved items from the module once on; removed by the wave's deletion commit",
+    removal: "ACA-2961",
+  },
 };

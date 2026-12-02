@@ -230,6 +230,19 @@ export const commands = [
   },
   {
     group: "check",
+    name: "contribution-boundaries",
+    summary:
+      "fail on a new central-list entry, module-internal import, duplicate id or undeclared catalogue (ADR 0084)",
+    load: () => import("./check/contribution-boundaries.command.mjs"),
+  },
+  {
+    group: "gen",
+    name: "contributions",
+    summary: "generate the module contribution registries (ADR 0084); --check fails on drift",
+    load: () => import("./gen/contributions.command.mjs"),
+  },
+  {
+    group: "check",
     name: "test-layout",
     summary: "fail on a test outside __tests__/, any .spec file or a root tests/ folder",
     load: () => import("./check/test-layout.command.mjs"),

@@ -534,6 +534,8 @@ export const SERVICE_ERROR_CODES = [
   "finance_mileage_rate_unset",
   "finance_mileage_invalid",
   "finance_mileage_claim_not_found",
+  // payroll: pay profiles and runs carved out of finance (ACA-2800)
+  "payroll_carve_off",
   // marketing
   // the Meta ad-account connector and Boost (ACA-1521)
   "marketing_boost_account_changed",
@@ -940,6 +942,7 @@ export const SERVICE_ERROR_CODES = [
   "wearables_adult_athlete_decides",
   "wearables_guardian_decides",
   "wearables_consent_giver_unknown",
+  "wearables_demo_adult_athlete_decides",
   "wearables_demo_data_not_allowed_now",
   "wearables_epts_not_allowed_now",
   "wearables_footbar_is_not_configured_for_this_environment",
@@ -1294,6 +1297,8 @@ export const SERVICE_ERROR_CODES = [
   "video_allowance_count_must_be_1_100",
   "video_allowance_invalid_source_ref",
   "video_allowance_refid_is_required_1_64_letters_digits",
+  // video allowance: the Video Analytics usage ledger carved out of ai (ACA-2797)
+  "video_allowance_usage_carve_off",
   // showcase (the academy's studio: services/comms/showcase, spec 059)
   "showcase_module_off",
   "showcase_missing_permission",

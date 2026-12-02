@@ -10,9 +10,10 @@
  *   catalogue gives such a row L4 with `riskSource: "unknown"` (ACA-2720), refused as unread
  *   whatever its level says;
  * - never a tool: medical (clearances, injuries), safeguarding and everything else in care/safety
- *   (pickup people and codes, consents), documents and signatures, comms/messaging (message
- *   bodies), marketing sends, the audit log (reveal), identity and sign-in, support access, OCR
- *   (platform/ocr: what was read from a passport, an ID card, a visa or a certificate);
+ *   (pickup people and codes, consents), documents and signatures, messaging (message bodies),
+ *   marketing sends, the audit log (reveal), identity and sign-in, support access, OCR (the `ocr`
+ *   service: what was read from a passport, an ID card, a visa or a certificate), each by its
+ *   Encore service name (`NEVER_TOOL_SERVICES`);
  *   payroll and bank details, identity document numbers, documents and their file URLs,
  *   signatures, consents (a consent write is the person's own act, never the model's), message
  *   sends (a body to one person or many), exports, video frames, secrets and deletes wherever they
@@ -25,8 +26,15 @@
  */
 
 export interface CatalogueRow {
+  /** `<service>.<endpoint>`: the prefix is the Encore service name (`messaging.threadMessages`). */
   key: string;
   name: string;
+  /**
+   * The Encore service name the catalogue read for the row (`messaging`), as its encore.service.ts
+   * declares it (`new Service("messaging")`). Absent on a row built by hand; the key's prefix
+   * stands in for it then.
+   */
+  service?: string | null;
   /** The declaring file, `services/<area>/<service>/…` (the service is its 2nd and 3rd segment). */
   source: string;
   /** Null when the catalogue can't tell (a stream endpoint): never a tool. */
@@ -67,21 +75,27 @@ export type ToolRefusal =
   | "argument_line"
   | "special_field";
 
-/** Services no row of which is ever a tool. */
+/**
+ * Services no row of which is ever a tool, by the Encore service name each one's encore.service.ts
+ * declares (`new Service("messaging")`), never by its folder: Window B moved every service folder
+ * (`comms/messaging` became `academorix/messaging`) and a list of folders silently stopped
+ * refusing messaging, marketing and identity (ACA-2958 C5). safety-lines.test.ts holds every name
+ * to a service that exists.
+ */
 export const NEVER_TOOL_SERVICES: readonly string[] = [
-  "care/medical",
-  "care/safety",
-  "care/documents",
-  "comms/messaging",
-  "comms/marketing",
-  "platform/audit",
-  "platform/identity",
-  "platform/support",
+  "medical",
+  "safety",
+  "documents",
+  "messaging",
+  "marketing",
+  "audit",
+  "identity",
+  "support",
   // An OCR job holds what was read from a passport, a national ID, a visa or a certificate
   // (surname, given names, document number, date of birth), in full and unmasked under generic
   // keys (`fields[].value`), so no name or path check can see it: identity documents are never
   // tools wherever they live (ACA-2721 D8).
-  "platform/ocr",
+  "ocr",
 ];
 
 /** Patterns over a row's key, name and path, each with the line it enforces. */
@@ -135,10 +149,41 @@ export function neverLineOf(words: string): ToolRefusal | null {
   return null;
 }
 
-/** The service of a catalogue row (`care/medical` for `services/care/medical/src/modules/medical/actions/api.action.ts`). */
+/**
+ * The service folder of a catalogue row (`care/medical` for
+ * `services/care/medical/src/modules/medical/actions/api.action.ts`): the key of the field classes
+ * (field-classes.json). The never-tool check reads `rowServiceNames`, never this.
+ */
 export function rowService(row: Pick<CatalogueRow, "source">): string {
   const parts = row.source.split("/");
   return parts[0] === "services" && parts.length > 3 ? `${parts[1]}/${parts[2]}` : "";
+}
+
+/**
+ * Every Encore service name a row can be said to belong to: the catalogue's `service`, the prefix
+ * of its key (`messaging` of `messaging.threadMessages`) and the last segment of its declaring
+ * service folder (`messaging` of `services/academorix/messaging/…`, wherever the folder sits). A
+ * row is refused when ANY of them is a never-tool service, so a row whose folder moved, whose
+ * catalogue field is missing or whose key was written by hand still answers `service_never`
+ * (fails closed; ACA-2958 C5).
+ */
+export function rowServiceNames(
+  row: Pick<CatalogueRow, "key" | "source"> & { service?: string | null },
+): string[] {
+  const names = new Set<string>();
+  if (typeof row.service === "string" && row.service) names.add(row.service);
+  const dot = row.key.indexOf(".");
+  if (dot > 0) names.add(row.key.slice(0, dot));
+  const parts = row.source.split("/");
+  if (parts[0] === "services" && parts.length > 3 && parts[2]) names.add(parts[2]);
+  return [...names];
+}
+
+/** Whether a row belongs to a never-tool service by any of its names (`rowServiceNames`). */
+export function inNeverToolService(
+  row: Pick<CatalogueRow, "key" | "source"> & { service?: string | null },
+): boolean {
+  return rowServiceNames(row).some((s) => NEVER_TOOL_SERVICES.includes(s));
 }
 
 const READ_RISKS: ReadonlySet<string> = new Set(["L0", "L1"]);
@@ -171,7 +216,7 @@ export function toolRowRefusal(
   if (row.risk === null || !ACT_RISKS.has(row.risk))
     return row.risk === "L3" || row.risk === "L4" ? "risk_never" : "risk_unread";
   if (row.sensitive) return "sensitive";
-  if (NEVER_TOOL_SERVICES.includes(rowService(row))) return "service_never";
+  if (inNeverToolService(row)) return "service_never";
   if (row.endpoint.method?.toUpperCase() === "DELETE") return "delete";
   const words = [row.key, row.name, row.endpoint.path ?? "", row.tool?.name ?? ""].join(" ");
   if (SPECIAL_CATEGORY_AREA.test(words)) return "special_category";

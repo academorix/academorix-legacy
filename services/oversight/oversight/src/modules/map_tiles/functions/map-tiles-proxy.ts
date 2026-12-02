@@ -1,6 +1,6 @@
 import {
   TILE_MAX_BYTES,
-  TileCircuit,
+  type TileCircuit,
   inlineTileJson,
   leaksToken,
   parseTilePath,

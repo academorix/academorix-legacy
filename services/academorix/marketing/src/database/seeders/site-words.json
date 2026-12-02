@@ -4000,9 +4000,6 @@
       "booking/parts",
       "components/not-found",
       "components/sections",
-      "components/v2/not-found",
-      "components/v2/page",
-      "components/v2/site",
       "ctx",
       "frame",
       "generated/app",
@@ -4098,14 +4095,7 @@
     "en": "Powered by",
     "ar": "بدعم من",
     "ru": "Работает на",
-    "where": [
-      "app/[locale]/[[...path]]/page",
-      "components/v2/site",
-      "frame",
-      "org/hub",
-      "widget-shell",
-      "widgets/frame"
-    ],
+    "where": ["app/[locale]/[[...path]]/page", "frame", "org/hub", "widget-shell", "widgets/frame"],
     "limit": 40
   },
   {
@@ -5419,8 +5409,6 @@
       "booking/parts",
       "branch-switch",
       "components/sections",
-      "components/v2/page",
-      "components/v2/site",
       "ctx",
       "generated/branch",
       "generated/index",
@@ -5480,7 +5468,6 @@
       "booking/model",
       "booking/parts",
       "components/sections",
-      "components/v2/site",
       "generated/branch",
       "generated/news",
       "lib/ld",
@@ -5494,7 +5481,7 @@
     "en": "Book a place",
     "ar": "احجزوا مكانًا",
     "ru": "Записаться",
-    "where": ["components/sections", "components/v2/site", "sections/events"],
+    "where": ["components/sections", "sections/events"],
     "limit": 40
   },
   {
@@ -5510,7 +5497,7 @@
     "en": "Cancelled",
     "ar": "ملغى",
     "ru": "Отменено",
-    "where": ["components/sections", "components/v2/site", "sections/events"],
+    "where": ["components/sections", "sections/events"],
     "limit": 40
   },
   {
@@ -5518,7 +5505,7 @@
     "en": "Free",
     "ar": "مجانًا",
     "ru": "Бесплатно",
-    "where": ["components/sections", "components/v2/site", "sections/events"],
+    "where": ["components/sections", "sections/events"],
     "limit": 40
   },
   {
@@ -5566,7 +5553,7 @@
     "en": "No upcoming dates right now. Check back soon.",
     "ar": "لا توجد مواعيد قادمة حاليًا. عودوا قريبًا.",
     "ru": "Ближайших дат пока нет. Загляните позже.",
-    "where": ["components/sections", "components/v2/site", "sections/events"],
+    "where": ["components/sections", "sections/events"],
     "limit": 80
   },
   {
@@ -5574,7 +5561,7 @@
     "en": "Footer menu",
     "ar": "قائمة التذييل",
     "ru": "Меню в подвале",
-    "where": ["app/[locale]/[[...path]]/page", "components/v2/site"],
+    "where": ["app/[locale]/[[...path]]/page"],
     "limit": 40
   },
   {
@@ -5582,7 +5569,7 @@
     "en": "Main menu",
     "ar": "القائمة الرئيسية",
     "ru": "Главное меню",
-    "where": ["app/[locale]/[[...path]]/page", "components/v2/site", "frame"],
+    "where": ["app/[locale]/[[...path]]/page", "frame"],
     "limit": 40
   },
   {
@@ -5603,8 +5590,6 @@
       "booking/trial",
       "branch-switch",
       "components/not-found",
-      "components/v2/not-found",
-      "components/v2/site",
       "frame",
       "generated/news",
       "icons",
@@ -5640,9 +5625,6 @@
       "booking/model",
       "booking/register",
       "booking/trial",
-      "components/v2/not-found",
-      "components/v2/page",
-      "components/v2/site",
       "ctx",
       "frame",
       "generated/app",
@@ -5665,7 +5647,7 @@
     "en": "This page doesn't exist or has moved.",
     "ar": "هذه الصفحة غير موجودة أو تم نقلها.",
     "ru": "Такой страницы нет или она была перемещена.",
-    "where": ["components/not-found", "components/v2/not-found", "not-found"],
+    "where": ["components/not-found", "not-found"],
     "limit": 70
   },
   {
@@ -5673,7 +5655,7 @@
     "en": "Back to the home page",
     "ar": "العودة إلى الصفحة الرئيسية",
     "ru": "На главную",
-    "where": ["components/not-found", "components/v2/not-found", "not-found"],
+    "where": ["components/not-found", "not-found"],
     "limit": 50
   },
   {
@@ -5681,12 +5663,7 @@
     "en": "Page not found",
     "ar": "الصفحة غير موجودة",
     "ru": "Страница не найдена",
-    "where": [
-      "app/[locale]/[[...path]]/page",
-      "components/not-found",
-      "components/v2/not-found",
-      "not-found"
-    ],
+    "where": ["app/[locale]/[[...path]]/page", "components/not-found", "not-found"],
     "limit": 40
   },
   {
@@ -5714,7 +5691,6 @@
       "booking/parts",
       "branch-switch",
       "components/sections",
-      "components/v2/site",
       "frame",
       "generated/app",
       "generated/branch",
@@ -5744,14 +5720,7 @@
     "en": "Powered by Academorix",
     "ar": "بدعم من Academorix",
     "ru": "Работает на Academorix",
-    "where": [
-      "app/[locale]/[[...path]]/page",
-      "components/v2/site",
-      "frame",
-      "org/hub",
-      "widget-shell",
-      "widgets/frame"
-    ],
+    "where": ["app/[locale]/[[...path]]/page", "frame", "org/hub", "widget-shell", "widgets/frame"],
     "limit": 40
   },
   {
@@ -5759,15 +5728,7 @@
     "en": "Skip to content",
     "ar": "انتقلوا إلى المحتوى",
     "ru": "Перейти к содержанию",
-    "where": [
-      "app/[locale]/[[...path]]/page",
-      "components/sections",
-      "components/v2/not-found",
-      "components/v2/page",
-      "components/v2/site",
-      "frame",
-      "page"
-    ],
+    "where": ["app/[locale]/[[...path]]/page", "components/sections", "frame", "page"],
     "limit": 40
   },
   {
@@ -5775,13 +5736,7 @@
     "en": "Online",
     "ar": "على الإنترنت",
     "ru": "В интернете",
-    "where": [
-      "components/sections",
-      "components/v2/site",
-      "lib/ld",
-      "sections/contact",
-      "sections/index"
-    ],
+    "where": ["components/sections", "lib/ld", "sections/contact", "sections/index"],
     "limit": 40
   },
   {
@@ -8096,7 +8051,6 @@
       "booking-forms/trial",
       "booking-forms/trial-start",
       "booking/register",
-      "components/v2/site",
       "generated/branch",
       "generated/programme",
       "lib/v2-view",
@@ -8118,7 +8072,6 @@
     "ru": "До {max} лет",
     "where": [
       "booking/register",
-      "components/v2/site",
       "lib/v2-view",
       "live/filters",
       "live/programme-card",
@@ -8136,7 +8089,6 @@
       "booking-forms/register",
       "booking-forms/register-form",
       "booking/register",
-      "components/v2/site",
       "generated/programme",
       "kit",
       "lib/ld",
@@ -8156,7 +8108,6 @@
       "booking-forms/register",
       "booking-forms/register-form",
       "booking/register",
-      "components/v2/site",
       "generated/programme",
       "kit",
       "lib/ld",
@@ -8176,7 +8127,6 @@
       "booking-forms/register",
       "booking-forms/register-form",
       "booking/register",
-      "components/v2/site",
       "generated/programme",
       "kit",
       "lib/ld",
@@ -8198,7 +8148,6 @@
       "booking-forms/model",
       "booking-forms/trial",
       "booking/trial",
-      "components/v2/site",
       "frame",
       "kit",
       "sections/trials",
@@ -8213,7 +8162,6 @@
     "ru": "в год",
     "where": [
       "booking-forms/register",
-      "components/v2/site",
       "generated/branch",
       "generated/programme",
       "kit",
@@ -8229,7 +8177,6 @@
     "ru": "в месяц",
     "where": [
       "booking-forms/register",
-      "components/v2/site",
       "generated/branch",
       "generated/programme",
       "kit",
@@ -8245,7 +8192,6 @@
     "ru": "за четверть",
     "where": [
       "booking-forms/register",
-      "components/v2/site",
       "generated/branch",
       "generated/programme",
       "kit",
@@ -8269,7 +8215,6 @@
       "booking/model",
       "booking/parts",
       "components/sections",
-      "components/v2/site",
       "generated/programme",
       "lib/ld",
       "lib/v2-view",
@@ -8297,7 +8242,6 @@
       "authored/links",
       "booking-forms/trial",
       "booking/parts",
-      "components/v2/site",
       "generated/branch",
       "lib/v2-view",
       "live/map",
@@ -8321,7 +8265,6 @@
       "app/site-image/[key]/route",
       "app/site-preview/[locale]/[token]/layout",
       "booking/meta",
-      "components/v2/site",
       "generated/news",
       "generated/org",
       "generated/programme",
@@ -8350,7 +8293,6 @@
       "booking/model",
       "booking/parts",
       "booking/register",
-      "components/v2/site",
       "frame",
       "generated/branch",
       "generated/programme",
@@ -8386,8 +8328,6 @@
       "booking-forms/trial",
       "booking-forms/trial-start",
       "branch-switch",
-      "components/v2/not-found",
-      "components/v2/site",
       "ctx",
       "frame",
       "generated/branch",
@@ -8432,7 +8372,6 @@
     "ru": "Меню",
     "where": [
       "branch-switch",
-      "components/v2/site",
       "frame",
       "generated/app",
       "icons",
@@ -8452,7 +8391,6 @@
       "app/parts",
       "authored/links",
       "booking/parts",
-      "components/v2/site",
       "kit",
       "live/map",
       "results/parts",
@@ -8472,7 +8410,7 @@
     "en": "No upcoming dates right now. Check back soon.",
     "ar": "لا توجد مواعيد قادمة حاليًا. تابعونا قريبًا.",
     "ru": "Ближайших дат пока нет. Загляните позже.",
-    "where": ["booking/trial", "components/v2/site", "sections/trials", "widgets/bodies"],
+    "where": ["booking/trial", "sections/trials", "widgets/bodies"],
     "limit": 80
   },
   {
@@ -8483,7 +8421,6 @@
     "where": [
       "booking-forms/model",
       "booking/model",
-      "components/v2/site",
       "generated/branch",
       "kit",
       "lib/intl",
@@ -8501,7 +8438,7 @@
     "en": "Training times each week",
     "ar": "مواعيد التدريب الأسبوعية",
     "ru": "Расписание тренировок на неделю",
-    "where": ["components/v2/site"],
+    "where": [],
     "limit": 50
   },
   {
@@ -8509,7 +8446,7 @@
     "en": "Ask us for this term's training times.",
     "ar": "اسألونا عن مواعيد التدريب لهذا الفصل.",
     "ru": "Уточните у нас расписание тренировок на этот сезон.",
-    "where": ["components/v2/site", "sections/schedule", "widgets/bodies"],
+    "where": ["sections/schedule", "widgets/bodies"],
     "limit": 90
   },
   {
@@ -8658,7 +8595,6 @@
       "booking-forms/register",
       "booking-forms/register-form",
       "booking-forms/trial-start",
-      "components/v2/site",
       "generated/branch",
       "generated/programme",
       "lib/v2-view",
@@ -8694,7 +8630,6 @@
       "booking-forms/details-form",
       "booking-forms/enquiry-form",
       "booking-forms/register-form",
-      "components/v2/site",
       "kit",
       "widgets/common",
       "widgets/data",
@@ -8713,7 +8648,6 @@
       "app/site-preview/[locale]/[token]/layout",
       "booking/model",
       "booking/parts",
-      "components/v2/site",
       "lib/edge-request",
       "lib/seo",
       "lib/site",

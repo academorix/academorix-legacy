@@ -1,7 +1,7 @@
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
-import { files } from "~encore/clients";
+import { files, payroll } from "~encore/clients";
 
 import { academyRootOf, can, requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
@@ -30,6 +30,7 @@ import type {
   StaffPayslipWire,
 } from "../../finance/functions/wire.function";
 import { gate } from "../../finance/functions/gate.function";
+import { payrollCarved } from "../../finance/functions/payroll-carve.function";
 
 /*
  * The staff file (spec 056 §13 — Staff 360 / Coach 360). One read assembles what the console shows
@@ -113,17 +114,34 @@ function oneOf<T extends string>(v: string, list: readonly T[], what: string): T
   return v as T;
 }
 
-/** A staff member the academy knows: in tenancy's directory, or one finance already pays. */
+/**
+ * A staff member the academy knows: in tenancy's directory, or one finance already pays. With
+ * `carve.payroll.enabled` on, the pay profile lives in the payroll service (ACA-2800) and its
+ * summary comes from there (`row` is then null and `pay` carries the compensation and payslips).
+ */
 async function knownStaff(a: Caller, staffId: string) {
   fromPublicId("staff", staffId);
   const d = await loadDirectory();
   const entry = d.staffEntry(staffId);
-  const profile = await read(a, (em) =>
-    em.findOne(PayProfileRow, { staffId: staffId as never }, { filters: { scope: false } }),
-  );
+  const carved = await payrollCarved();
+  const pay = carved ? await payroll.staffPay({ staffId }) : null;
+  const row = carved
+    ? null
+    : await read(a, (em) =>
+        em.findOne(PayProfileRow, { staffId: staffId as never }, { filters: { scope: false } }),
+      );
+  const profile = pay
+    ? pay.profile
+    : row
+      ? {
+          userId: (row.userId as string | null) ?? null,
+          displayName: row.displayName,
+          currency: row.currency,
+        }
+      : null;
   if (!entry && !profile)
     throw coded.notFound("finance_staff_member_not_found", "staff member not found");
-  return { d, entry, profile };
+  return { d, entry, profile, row, pay };
 }
 
 const canCareer = (a: Caller) => can(a, "structure.view", null) || can(a, "payroll.view", null);
@@ -186,7 +204,7 @@ export const staffFile = api(
           "finance_missing_permission_structure_view",
           "missing permission structure.view",
         );
-      const { d, entry, profile } = await knownStaff(a, staffId);
+      const { d, entry, profile, row, pay } = await knownStaff(a, staffId);
       const viewPay = can(a, "payroll.view", null);
       const viewExpenses = can(a, "expenses.view", null);
       const today = todayIso();
@@ -200,7 +218,8 @@ export const staffFile = api(
         achievements: await em.find(StaffAchievementRow, live, {
           orderBy: { achievedOn: "desc" },
         }),
-        runs: viewPay ? await em.find(PayRunRow, {}, { orderBy: { periodStart: "desc" } }) : [],
+        runs:
+          viewPay && !pay ? await em.find(PayRunRow, {}, { orderBy: { periodStart: "desc" } }) : [],
       }));
       const userId = entry?.userId ?? profile?.userId ?? null;
       const expenseRows = viewExpenses
@@ -219,7 +238,7 @@ export const staffFile = api(
         : [];
       const documents = await documentViews(rows.documents, today);
       const benefits = rows.benefits.map((b) => benefitView(b, today));
-      const payslips: StaffPayslipWire[] = rows.runs.flatMap((r) =>
+      const payslips: StaffPayslipWire[] = (pay ? [] : rows.runs).flatMap((r) =>
         r.payslips
           .filter((s) => s.staffId === staffId)
           .map((s) => ({
@@ -281,8 +300,8 @@ export const staffFile = api(
           details: x.details,
           teamId: (x.teamId as string | null) ?? null,
         })),
-        compensation: viewPay && profile ? profileView(profile, d) : null,
-        payslips,
+        compensation: pay ? pay.compensation : viewPay && row ? profileView(row, d) : null,
+        payslips: pay ? pay.payslips : payslips,
         expenses: expenseRows.length ? await presentExpenses(a, expenseRows) : [],
         expiries,
       };

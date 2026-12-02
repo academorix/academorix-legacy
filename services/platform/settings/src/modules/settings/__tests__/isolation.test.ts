@@ -1,5 +1,5 @@
 import { serviceSources } from "#lib/source-tree";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,7 +8,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { settings } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { db, tenancyDb } from "../services/db.service";
+import { tenancyDb } from "../services/db.service";
+import { db } from "../../../infra/database";
 import { getOrm } from "../../../database/orm";
 import { installTestDefinitions, provisionAcademy } from "../../../__tests__/test-fixtures";
 

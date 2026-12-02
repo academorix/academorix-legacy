@@ -5,7 +5,7 @@ import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import {
   CONTENT_MISMATCH_MESSAGE,
   contentMatchesType,

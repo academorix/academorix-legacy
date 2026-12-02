@@ -1,0 +1,77 @@
+{
+  "block": "declared-production",
+  "name": "academorix-edge",
+  "routes": [
+    {
+      "pattern": "academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "apps.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "auth.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "console.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "crm.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "docs.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "errors.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "go.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "help.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "ops.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "pitch.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "support.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "www.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "*.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "*.academorix.site/*",
+      "zone_name": "academorix.site"
+    },
+    {
+      "pattern": "*.sites.academorix.com/*",
+      "zone_name": "academorix.com"
+    },
+    {
+      "pattern": "*/*",
+      "zone_name": "academorix.com"
+    }
+  ],
+  "vars": {
+    "EDGE_EXCLUDED_HOSTS": "api.academorix.com assets.academorix.com downloads.academorix.com investors.academorix.com staging.api.academorix.com"
+  }
+}

@@ -147,6 +147,23 @@ describe("transport: the request", () => {
     expect(t.seen[1]!.headers["accept-language"]).toBe("en");
   });
 
+  it.each(["GET", "POST", "PUT", "PATCH", "DELETE"] as const)(
+    "never sends a tenant or scope hint on %s (the authority and the reach come from the session)",
+    async (method) => {
+      // Two tabs of two authorities on one browser profile: nothing in the request names either
+      // (backend-brief 5: X-Tenant-Hint and X-Scope-Path are ignored by the server, so the client
+      // must not carry them either).
+      const t = make([json(200, {})], { language: () => "ar" });
+      await t.transport.send({
+        method,
+        path: "/oversight/things/t1",
+        ...(method === "GET" ? {} : { body: { name: "A" }, idempotencyKey: "k", ifMatch: "r" }),
+      });
+      const names = Object.keys(t.seen[0]!.headers);
+      expect(names.filter((n) => /tenant|scope/i.test(n))).toEqual([]);
+    },
+  );
+
   it.each(["POST", "PUT", "PATCH", "DELETE"] as const)(
     "sends the CSRF header, the key, If-Match and a JSON body on %s",
     async (method) => {

@@ -6,6 +6,7 @@ import { safety } from "~encore/clients";
 
 import { LEGAL_HOLD_CLINICAL, onAccountErased } from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
+import type * as AuditPublish from "../functions/audit-publish.function";
 
 /*
  * Account erased (ACA-2018), medical's part. A guardian: the child's card, profile, clinical
@@ -23,7 +24,7 @@ const audits: {
 }[] = [];
 let failAudit = false;
 vi.mock("../functions/audit-publish.function", async (orig) => {
-  const m = await orig<typeof import("../functions/audit-publish.function")>();
+  const m = await orig<typeof AuditPublish>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {

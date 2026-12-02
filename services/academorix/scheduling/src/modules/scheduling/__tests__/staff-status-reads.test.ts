@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
 import { authAs, grant, outcomeOf } from "../../../../../../platform/service-kit/testing";
-import { getOrm } from "../../../../../messaging/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { oneOff, opsWorld, setSessionTimes, type OpsWorld } from "../../../__tests__/test-world";
 
 /*

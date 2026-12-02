@@ -26,5 +26,5 @@ export const bookableFacilities = defineQuery({
   }`,
   typeImports: [{ from: "../actions/endpoints.action", names: ["PricingWire", "PublicRulesWire"] }],
   handler: { file: "../actions/endpoints.action", export: "bookableFacilitiesHandler" },
-  meta: { risk: "L0", app: null, sensitive: false, module: "facilities" },
+  meta: { risk: "L0", app: null, sensitive: false, module: "facilities", public: true },
 });

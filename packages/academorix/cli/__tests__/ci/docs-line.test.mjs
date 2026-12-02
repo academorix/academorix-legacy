@@ -74,7 +74,7 @@ test("only console, app and catalogue changes need the line, tests aside", () =>
       "apps/academorix/mobile/src/app/(tabs)/home.tsx",
       "apps/academorix/mobile/scripts/build.mjs",
       "packages/figentra/i18n/assets/lang/en.json",
-      "services/money/finance/api.ts",
+      "services/pay/finance/src/modules/finance/actions/api.action.ts",
       "apps/academorix/docs/src/content/docs/pay/refunds/refunds.mdx",
     ]),
     [

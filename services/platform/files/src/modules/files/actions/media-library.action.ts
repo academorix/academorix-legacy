@@ -19,7 +19,8 @@ import {
   type StoredFileWire,
 } from "./api.action";
 import { recordAudit, recordSystemAudit } from "../functions/audit-publish.function";
-import { careFiles, errorClass, variantKey, variantMime } from "../services/bucket.service";
+import { errorClass, variantKey, variantMime } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { idempotencyStore } from "../../../infra/cache";
 import { isDerivable } from "../../images/listeners/derive.listener";
 import { FileRow, type FileEntity } from "../../../database/entities/entities";

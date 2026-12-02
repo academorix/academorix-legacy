@@ -14,7 +14,7 @@ import {
 } from "../../../../../../platform/service-kit/testing";
 import type * as AuditPublish from "../functions/audit-publish.function";
 import { _resetModuleCache } from "../functions/authz.function";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { runStatusSweep } from "../functions/status-sweep";
 
 // Every audit the status endpoints publish, by action and the staff member it names.

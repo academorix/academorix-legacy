@@ -1,4 +1,4 @@
-// The help corpora (docs/plans/ai-assistant-phases-2026-11-11.md item 7; ACA-2732), from the same
+// The help corpora (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 7; ACA-2732), from the same
 // public sources:
 //   1. services/academorix/assistant/src/modules/assistant/generated/help-corpus.ts — the in-product help text of the
 //      en / ar / ru catalogs and the Help Centre articles (apps/academorix/docs/src/content/docs, the MDX behind

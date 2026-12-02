@@ -123,7 +123,7 @@ vi.mock("../../../../../service-kit/errors", () => ({
   guard: (fn: () => unknown) => fn(),
 }));
 vi.mock("../functions/audit-publish.function", () => ({ recordAudit: async () => undefined }));
-vi.mock("../services/bucket.service", () => ({
+vi.mock("../../../infra/buckets", () => ({
   careFiles: {
     download: async () => {
       fake.counts.downloads += 1;
@@ -131,6 +131,8 @@ vi.mock("../services/bucket.service", () => ({
     },
     remove: async () => undefined,
   },
+}));
+vi.mock("../services/bucket.service", () => ({
   errorClass: () => "error",
   isObjectNotFound: () => false,
   variantKey: (key: string, v: string) => `${key}/${v}`,

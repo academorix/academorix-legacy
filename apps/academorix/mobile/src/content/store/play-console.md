@@ -129,7 +129,7 @@ in the form.
 - Analytics (PostHog) is **optional** and starts only after the in-app consent.
 - Data is **not shared** with third parties (processors such as hosting, Stripe, PostHog, Amazon
   Bedrock and Anthropic act on our behalf and are not "sharing" under Google's definition; counsel
-  question S1 in `docs/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md`).
+  question S1 in `cbc6fc6270:docs/history/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md`).
 
 | Google data type | Collected | Optional? | Purposes |
 | --- | --- | --- | --- |

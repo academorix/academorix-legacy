@@ -1,7 +1,7 @@
 -- Sample data (S.66, spec 045 Req 11): the registry of every record "Start with sample data"
 -- created in an academy — public ids only (`scp_…`, `ath_…`, `evt_…`, `pln_…` …), the service
 -- that owns each and its kind. "Remove sample data" reads it, every service deletes the rows
--- that reference those ids (services/platform/service-kit/seed/sample-data.ts), then the registry rows go too.
+-- that reference those ids (services/lib/seed/sample-data.ts), then the registry rows go too.
 -- No personal data. RLS ENABLE + FORCE, tenant policy + the migration bypass clause.
 
 CREATE TABLE sample_records (

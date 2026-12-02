@@ -8,7 +8,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { coded, guard } from "../../../../../service-kit/errors";
-import { careFiles } from "../services/bucket.service";
+import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { inputUrlTtl } from "../functions/video-job-ttl.function";

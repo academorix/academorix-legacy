@@ -290,7 +290,7 @@ export const saveOrgSiteHub = api(
             const outside = (prev?.academy_ids ?? []).filter(
               (id) => !reach.has(id) && !input.academyIds.includes(id),
             );
-            const listed = [...input.academyIds, ...outside];
+            const listedIds = [...input.academyIds, ...outside];
             try {
               await em.execute(
                 `INSERT INTO org_site_hubs
@@ -306,7 +306,7 @@ export const saveOrgSiteHub = api(
                   fromPublicId("tenant", stampId),
                   input.slug,
                   input.enabled,
-                  `{${listed.map((t) => fromPublicId("tenant", t)).join(",")}}`,
+                  `{${listedIds.map((t) => fromPublicId("tenant", t)).join(",")}}`,
                   input.enabled ? now : null,
                   a.userID,
                   now,
@@ -324,7 +324,7 @@ export const saveOrgSiteHub = api(
                 );
               throw e;
             }
-            return { prev, listed };
+            return { prev, listed: listedIds };
           });
           const changes = [
             {

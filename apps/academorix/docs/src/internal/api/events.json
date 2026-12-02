@@ -3,9 +3,9 @@
  "version": 1,
  "totals": {
   "topics": 138,
-  "subscriptions": 329,
-  "cronJobs": 164,
-  "services": 51
+  "subscriptions": 334,
+  "cronJobs": 168,
+  "services": 52
  },
  "topics": [
   {
@@ -167,6 +167,11 @@
      "source": "services/platform/verification/src/modules/verification/actions/register.ts"
     },
     {
+     "name": "video-allowance-account-erased",
+     "service": "video-allowance",
+     "source": "services/vision/video-allowance/src/modules/video_allowance/listeners/account-erased.listener.ts"
+    },
+    {
      "name": "workforce-account-erased",
      "service": "workforce",
      "source": "services/workforce/workforce/src/modules/workforce/listeners/member-erasure.listener.ts"
@@ -244,6 +249,11 @@
      "name": "tenancy-account-merged",
      "service": "tenancy",
      "source": "services/platform/tenancy/src/modules/tenancy/actions/account-merge.ts"
+    },
+    {
+     "name": "video-allowance-account-merged",
+     "service": "video-allowance",
+     "source": "services/vision/video-allowance/src/modules/video_allowance/listeners/account-merged.listener.ts"
     },
     {
      "name": "workforce-account-merged",
@@ -358,7 +368,13 @@
    "supersedes": null,
    "webhookEvents": [],
    "source": "services/platform/notifications/src/infra/topics.ts",
-   "subscriptions": []
+   "subscriptions": [
+    {
+     "name": "assistant-whatsapp-channel",
+     "service": "assistant",
+     "source": "services/academorix/assistant/src/modules/ai_consent/functions/channels/whatsapp.ts"
+    }
+   ]
   },
   {
    "topic": "athlete-handed-over",
@@ -2789,6 +2805,11 @@
      "source": "services/platform/support/src/modules/support_chat/services/settings-read.service.ts"
     },
     {
+     "name": "video-allowance-settings-cache",
+     "service": "video-allowance",
+     "source": "services/vision/video-allowance/src/modules/video_allowance/listeners/settings-cache.listener.ts"
+    },
+    {
      "name": "video-skills-settings-cache",
      "service": "video-analysis",
      "source": "services/vision/video-analysis/src/modules/skills_challenges/listeners/skills-settings.listener.ts"
@@ -3204,6 +3225,11 @@
      "name": "onboarding-tenant-erasure",
      "service": "onboarding",
      "source": "services/academorix/onboarding/src/modules/onboarding/listeners/erasure.listener.ts"
+    },
+    {
+     "name": "payroll-tenant-erasure",
+     "service": "payroll",
+     "source": "services/workforce/payroll/src/modules/payroll/listeners/erasure.listener.ts"
     },
     {
      "name": "people-tenant-erasure",
@@ -4275,6 +4301,20 @@
    "source": "services/oversight/oversight/src/infra/cron.ts"
   },
   {
+   "name": "payroll-deliver",
+   "service": "payroll",
+   "schedule": null,
+   "every": "5m",
+   "source": "services/workforce/payroll/src/infra/cron.ts"
+  },
+  {
+   "name": "payroll-retention-sweep",
+   "service": "payroll",
+   "schedule": null,
+   "every": "24h",
+   "source": "services/workforce/payroll/src/infra/cron.ts"
+  },
+  {
    "name": "people-athlete-handover",
    "service": "people",
    "schedule": null,
@@ -4651,6 +4691,20 @@
    "schedule": "30 3 * * *",
    "every": null,
    "source": "services/platform/verification/src/infra/cron.ts"
+  },
+  {
+   "name": "video-allowance-reservation-expiry",
+   "service": "video-allowance",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/vision/video-allowance/src/infra/cron.ts"
+  },
+  {
+   "name": "video-allowance-usage-retention",
+   "service": "video-allowance",
+   "schedule": "10 4 * * *",
+   "every": null,
+   "source": "services/vision/video-allowance/src/infra/cron.ts"
   },
   {
    "name": "video-batch-poll",

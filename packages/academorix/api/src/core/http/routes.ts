@@ -786,7 +786,7 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
-  // --- account changes (ACA-2771, services/platform/identity/{password-change,email-change*}.ts) ---
+  // --- account changes (ACA-2771, services/id/identity/{password-change,email-change*}.ts) ---
   changeMyPassword: {
     service: "identity",
     endpoint: "POST /identity/me/password",
@@ -2273,7 +2273,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...FORMS_ROUTES,
   // Venue income (V24): hire terms, extras and quotes (services/venue/facilities).
   ...HIRE_ROUTES,
-  // Venue cameras and the venue recorder (ACA-2832; services/academy/facilities).
+  // Venue cameras and the venue recorder (ACA-2832; services/venue/facilities).
   ...CAMERAS_ROUTES,
 };
 

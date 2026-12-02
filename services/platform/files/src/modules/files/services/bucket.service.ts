@@ -1,6 +1,9 @@
 import { appMeta } from "encore.dev";
 import { ObjectNotFound } from "encore.dev/storage/objects";
-export { careFiles, brandAssets } from "../../../infra/buckets";
+// The buckets themselves (`careFiles`, `brandAssets`) are imported straight from `src/infra/buckets`,
+// never re-exported here: Encore ties a bucket to a service only through a direct import of its
+// declaration, so a re-export left the files service with a no-op bucket at run time (ACA-2958 C1).
+// `check-encore-reexports` fails on any re-export of an Encore resource.
 
 /**
  * Where a derived image variant of an object lives (`derive.ts`), in the same bucket as it.

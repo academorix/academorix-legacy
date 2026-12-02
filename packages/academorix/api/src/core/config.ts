@@ -8,6 +8,7 @@ import {
   type FlagValues,
   type ModuleKey,
 } from "./flags";
+import type { MemberContributions } from "./contributions";
 import type { TenantThemeInputWire, UserAppearanceWire } from "./platform/theming";
 
 /*
@@ -158,6 +159,12 @@ export interface MemberConfig {
   };
   /** The member's Appearance Preference (spec 043); null until they first save one. */
   appearance: UserAppearanceWire | null;
+  /**
+   * The visible contribution ids (ADR 0084 section 5), behind `config.visibleContributions`.
+   * Absent from an older server: a shell reads it only through `visibleContributionIds`, which
+   * fails closed (no contributed item of a moved kind renders).
+   */
+  contributions?: MemberContributions;
 }
 
 /** Settings `tax.display.prices` / `tax.priceEntry` and the academy's VAT rate (basis points). */

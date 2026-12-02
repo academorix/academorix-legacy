@@ -13,7 +13,7 @@ import {
   type RsvpStatus,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { safety, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
@@ -705,11 +705,11 @@ export const createSessions = api(
                 "scheduling_some_sessions_have_warnings_review",
                 "some sessions have warnings — review and confirm them",
               );
-            let seriesId: string | null = null;
+            let newSeriesId: string | null = null;
             if (p.series) {
-              seriesId = newPublicId("series");
+              newSeriesId = newPublicId("series");
               em.create(SeriesRow, {
-                id: seriesId as never,
+                id: newSeriesId as never,
                 tenantId: a.tenantID as never,
                 scopeId: team.scopeId,
                 scopePath: team.scopePath,
@@ -731,9 +731,9 @@ export const createSessions = api(
               });
             }
             const venue = venueLabel(req.resourceIds, eng.resources, "To be confirmed");
-            const created: Event[] = [];
+            const createdEvents: Event[] = [];
             for (const o of scheduled)
-              created.push(
+              createdEvents.push(
                 await addEvent(em, a.tenantID, {
                   team,
                   kind: req.kind,
@@ -742,14 +742,18 @@ export const createSessions = api(
                   end: new Date(o.end),
                   resourceIds: req.resourceIds,
                   coachStaffIds: req.coachStaffIds,
-                  seriesId,
-                  key: seriesId ? o.startLocal : null,
+                  seriesId: newSeriesId,
+                  key: newSeriesId ? o.startLocal : null,
                   notes: req.notes ?? null,
                   venue,
                 }),
               );
             await em.flush();
-            return { created, seriesId, skipped: p.occurrences.length - scheduled.length };
+            return {
+              created: createdEvents,
+              seriesId: newSeriesId,
+              skipped: p.occurrences.length - scheduled.length,
+            };
           });
           await publishChanges(a, "created", created);
           const first = created[0]!;
@@ -1116,28 +1120,28 @@ export const respondRsvp = api(
           const orm = await getOrm();
           const { r, e, changed } = await withTenant(orm, a, async (em) => {
             const links = await callerLinks(em, a);
-            const e = await em.findOne(EventRow, { id: req.id as never });
-            const r = e
+            const ev = await em.findOne(EventRow, { id: req.id as never });
+            const rsvp = ev
               ? await em.findOne(RsvpRow, {
-                  eventId: e.id as never,
+                  eventId: ev.id as never,
                   athleteId: req.athleteId as never,
                 })
               : null;
             const mayAnswer =
-              !!e &&
+              !!ev &&
               allowedOn(
                 a,
                 "rsvp.respond",
                 {
                   type: "athlete",
                   id: req.athleteId,
-                  scopePath: e.scopePath,
+                  scopePath: ev.scopePath,
                   ownerIds: [req.athleteId],
                 },
                 { childIds: links.childIds, athleteId: links.athleteId },
               );
-            if (!e || !r) {
-              if (e && mayAnswer)
+            if (!ev || !rsvp) {
+              if (ev && mayAnswer)
                 throw coded.notFound(
                   "scheduling_no_invitation_for_this_athlete",
                   "no invitation for this athlete",
@@ -1149,39 +1153,39 @@ export const respondRsvp = api(
                 "scheduling_you_can_only_respond_for_your",
                 "you can only respond for your own children",
               );
-            if (e.status !== "scheduled")
+            if (ev.status !== "scheduled")
               throw coded.failedPrecondition(
                 "scheduling_this_session_is_no_longer_open",
                 "this session is no longer open for RSVPs",
               );
-            if (e.startsAt.getTime() <= Date.now())
+            if (ev.startsAt.getTime() <= Date.now())
               throw coded.failedPrecondition(
                 "scheduling_this_session_has_already_started",
                 "this session has already started",
               );
-            if (req.expectedVersion !== undefined && req.expectedVersion !== r.version)
+            if (req.expectedVersion !== undefined && req.expectedVersion !== rsvp.version)
               throw coded.aborted(
                 "scheduling_this_rsvp_changed_on_another_device",
                 "this RSVP changed on another device — reload and try again",
               );
-            if (r.status === status) return { r, e, changed: false };
-            if (!canTransitionRsvp(r.status as RsvpStatus, status))
+            if (rsvp.status === status) return { r: rsvp, e: ev, changed: false };
+            if (!canTransitionRsvp(rsvp.status as RsvpStatus, status))
               throw coded.failedPrecondition(
                 "scheduling_cannot_change_rsvp",
-                `can't change an RSVP from ${r.status} to ${status}`,
+                `can't change an RSVP from ${rsvp.status} to ${status}`,
               );
             if (status === "cancelled" && !req.note?.trim())
               throw coded.invalidArgument(
                 "scheduling_reason_is_required_to_cancel",
                 "a reason is required to cancel",
               );
-            r.status = status;
-            r.note = req.note?.trim() || null;
-            r.respondedBy = a.userID as never;
-            r.respondedAt = new Date();
-            r.version += 1;
+            rsvp.status = status;
+            rsvp.note = req.note?.trim() || null;
+            rsvp.respondedBy = a.userID as never;
+            rsvp.respondedAt = new Date();
+            rsvp.version += 1;
             await em.flush();
-            return { r, e, changed: true };
+            return { r: rsvp, e: ev, changed: true };
           });
           if (changed)
             await recordAudit(a, a.tenantID, {
@@ -1228,24 +1232,32 @@ export const chaseRsvps = api(
         async () => {
           const orm = await getOrm();
           const { e, pending } = await withTenant(orm, a, async (em) => {
-            const e = await em.findOne(EventRow, { id: req.id as never });
-            if (!e || !staffOn(a, e.scopePath))
+            const sessionRow = await em.findOne(EventRow, { id: req.id as never });
+            if (!sessionRow || !staffOn(a, sessionRow.scopePath))
               throw coded.notFound("scheduling_session_not_found", "session not found");
-            const obj = { type: "event", id: e.id, scopePath: e.scopePath, ownerIds: [e.teamId] };
+            const obj = {
+              type: "event",
+              id: sessionRow.id,
+              scopePath: sessionRow.scopePath,
+              ownerIds: [sessionRow.teamId],
+            };
             if (!allowedOn(a, "rsvp.chase", obj))
               throw coded.permissionDenied(
                 "scheduling_only_this_team_s_coaches_can",
                 "only this team's coaches can send reminders",
               );
-            if (e.lastChasedAt && Date.now() - e.lastChasedAt.getTime() < DAY)
+            if (sessionRow.lastChasedAt && Date.now() - sessionRow.lastChasedAt.getTime() < DAY)
               throw coded.resourceExhausted(
                 "scheduling_reminders_were_already_sent",
                 "reminders were already sent in the last 24 hours",
               );
-            const pending = await em.find(RsvpRow, { eventId: e.id as never, status: "pending" });
-            e.lastChasedAt = new Date();
+            const pendingRsvps = await em.find(RsvpRow, {
+              eventId: sessionRow.id as never,
+              status: "pending",
+            });
+            sessionRow.lastChasedAt = new Date();
             await em.flush();
-            return { e, pending: pending.map((r) => r.athleteId as string) };
+            return { e: sessionRow, pending: pendingRsvps.map((r) => r.athleteId as string) };
           });
           await publishChanges(a, "rsvp_reminder", [e], { athleteIds: () => pending });
           return { chased: pending.length };
@@ -1462,7 +1474,7 @@ export const setScheduleCalendar = api(
       await gate.requireModule("schedule", a.tenantID);
       requirePermission(a, "events.manage", null);
       try {
-        new Intl.DateTimeFormat("en", { timeZone: req.timeZone });
+        void new Intl.DateTimeFormat("en", { timeZone: req.timeZone });
       } catch {
         throw coded.invalidArgument("scheduling_unknown_time_zone", "unknown time zone");
       }

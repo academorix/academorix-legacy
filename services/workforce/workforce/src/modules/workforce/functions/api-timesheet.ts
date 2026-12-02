@@ -24,7 +24,7 @@ import {
   type VenueReach,
 } from "./authz.function";
 import { AssignmentRow, ClockEventRow, ShiftRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import {
   buildTimesheets,
   checkMargin,

@@ -55,7 +55,7 @@ import { cameraWay, phoneLine, wayWords, type CameraWay } from "./stream-words";
 /*
  * Venue → Cameras (ACA-2832, board VenueCameras): a venue's fixed cameras, the state of each (icon + word), the
  * session it records now or next (a team's name, never a session title), its recorder and its last recording, with
- * "Pair a recorder" for owners and admins. Served by services/academy/facilities (`recorder-staff.ts`) behind
+ * "Pair a recorder" for owners and admins. Served by services/venue/facilities (`recorder-staff.ts`) behind
  * `venue.cameras.available` + `venue.cameras`: while either is off the server answers not_found and the page says
  * cameras are not switched on. Permissions are the server's answer (`canManage`), never recomputed here. The list
  * refreshes every 30 seconds. "Add a camera" (ACA-2830, Cameras 1; board VenueCameraAdd) asks how the camera connects:

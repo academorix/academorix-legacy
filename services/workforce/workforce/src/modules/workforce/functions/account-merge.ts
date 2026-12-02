@@ -17,7 +17,7 @@ import {
   type AccountMergedV1,
 } from "../../../../../../id/identity/src/infra/topics";
 import { WORKFORCE_MERGE_MOVES } from "./account-merge-moves";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 
 /*
  * Account B merged into account A (`identity.account-merged`, ACA-2777): workforce's part, academy

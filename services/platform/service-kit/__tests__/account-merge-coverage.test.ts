@@ -17,6 +17,7 @@ import { ASSISTANT_MERGE_MOVES } from "../../../academorix/assistant/src/modules
 import { REPORTS_MERGE_MOVES } from "../../../academorix/reports/src/modules/digests/actions/account-merge-moves";
 import { COMMERCE_MERGE_MOVES } from "../../../pay/commerce/src/modules/commerce/actions/account-merge-moves";
 import { AI_MERGE_MOVES } from "../../ai/src/modules/ai/functions/account-merge-moves";
+import { VIDEO_ALLOWANCE_MERGE_MOVES } from "../../../vision/video-allowance/src/modules/video_allowance/functions/account-merge-moves";
 import { IAM_MERGE_MOVES } from "../../iam/src/modules/grants/actions/account-merge-moves";
 import { NOTIFICATIONS_MERGE_MOVES } from "../../notifications/src/modules/notifications/actions/account-merge-moves";
 import {
@@ -49,6 +50,7 @@ const MOVES: Record<string, readonly MoveSpec[]> = {
   "comms/community": COMMUNITY_MERGE_MOVES,
   "platform/tenancy": [...TENANCY_MERGE_MOVES, ...TENANCY_GLOBAL_MOVES],
   "platform/ai": AI_MERGE_MOVES,
+  "vision/video-allowance": VIDEO_ALLOWANCE_MERGE_MOVES,
   "insights/assistant": ASSISTANT_MERGE_MOVES,
   "insights/reports": REPORTS_MERGE_MOVES,
   "care/safety": SAFETY_MERGE_MOVES,

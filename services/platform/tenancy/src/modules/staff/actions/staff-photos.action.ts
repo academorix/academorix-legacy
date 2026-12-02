@@ -402,7 +402,7 @@ async function modeOf(tenantId: string): Promise<StaffPhotoMode> {
 const REUSE_MARGIN_MS = 30_000;
 const LINK_CACHE_MAX = 2_000;
 const linkCache = new Map<string, { url: string; expiresAt: string }>();
-const linkKey = (tenantId: string, fileId: string, size: Size) => `${tenantId}|${fileId}|${size}`;
+const linkKey = (tenantId: string, id: string, size: Size) => `${tenantId}|${id}|${size}`;
 
 /** Tests: forget every reusable link. */
 export const _resetStaffPhotoLinks = () => linkCache.clear();

@@ -111,10 +111,12 @@ describe("webauthn helpers", () => {
   });
 
   it("a passkey needs WebAuthn and a secure context", () => {
-    expect(passkeysUsableHere({ PublicKeyCredential: class {}, isSecureContext: true })).toBe(true);
-    expect(passkeysUsableHere({ PublicKeyCredential: class {}, isSecureContext: false })).toBe(
-      false,
+    expect(passkeysUsableHere({ PublicKeyCredential: function () {}, isSecureContext: true })).toBe(
+      true,
     );
+    expect(
+      passkeysUsableHere({ PublicKeyCredential: function () {}, isSecureContext: false }),
+    ).toBe(false);
     expect(passkeysUsableHere({ isSecureContext: true })).toBe(false);
     expect(passkeysUsableHere(undefined)).toBe(false);
   });

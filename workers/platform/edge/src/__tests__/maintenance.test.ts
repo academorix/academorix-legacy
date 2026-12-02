@@ -1,6 +1,6 @@
 // ACA-2928: maintenance mode at the edge. The host matrix (switched vs never switched, both
 // environments), the outage answer's headers and page, the cron's failure streak, manual expiry, the
-// in-isolate read cache, and the copies this Worker keeps of other apps' files (the outage words, the
+// in-isolate read cache, and the copies this Worker keeps of other apps' files (the
 // Ops Worker's keys, the shared KV namespace ids).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,7 +22,7 @@ import {
   resetMaintenanceCache,
   runMaintenanceCron,
 } from "../functions/maintenance.ts";
-import { outageLang } from "../functions/outage.ts";
+import { edgeLang } from "../functions/language.function.ts";
 import { BINDINGS, type EdgeEnv, PENDING_WORKERS, TABLES } from "../functions/table.function.ts";
 
 const appsDir = join(import.meta.dirname, "..", "..", "..", "..", "..", "apps");
@@ -265,10 +265,10 @@ test("the outage page speaks the visitor's language, right to left where it shou
   const html = await ar.text();
   assert.match(html, /<html lang="ar" dir="rtl">/);
   assert.match(html, /الموقع متوقف لحظات/);
-  assert.equal(outageLang("zh-CN"), "zh-Hans");
-  assert.equal(outageLang("zh-TW,fr"), "fr");
-  assert.equal(outageLang("pt-PT"), "pt-BR");
-  assert.equal(outageLang("xx"), "en");
+  assert.equal(edgeLang("zh-CN"), "zh-Hans");
+  assert.equal(edgeLang("zh-TW,fr"), "fr");
+  assert.equal(edgeLang("pt-PT"), "pt-BR");
+  assert.equal(edgeLang("xx"), "en");
   resetMaintenanceCache();
   const head = await handle(
     new Request("https://console.academorix.com/", { method: "HEAD" }),
@@ -277,13 +277,6 @@ test("the outage page speaks the visitor's language, right to left where it shou
   );
   assert.equal(head.status, 503);
   assert.equal(await head.text(), "");
-});
-
-test("the outage words are the academy-sites Worker's shipped copy, byte for byte", () => {
-  assert.equal(
-    readFileSync(join(import.meta.dirname, "../functions/outage-words.json"), "utf8"),
-    readFileSync(join(appsDir, "sites", "sites", "src", "content", "outage", "words.json"), "utf8"),
-  );
 });
 
 // --- the switch -----------------------------------------------------------------------------------

@@ -28,6 +28,13 @@ export const commands = [
     load: () => import("./agents/sync.command.mjs"),
   },
   {
+    group: "gen",
+    name: "edge",
+    summary:
+      "generate .generated/edge/ (host table, routes, bindings, attach plan) from the units' runway.yaml edge: blocks; --check fails on drift or a hand edit (ADR 0084 section 9)",
+    load: () => import("./gen/edge.command.mjs"),
+  },
+  {
     group: "check",
     name: "migration-order",
     summary:
@@ -129,6 +136,13 @@ export const commands = [
     load: () => import("./gen/ai-tool-table.command.mjs"),
   },
   {
+    group: "gen",
+    name: "openapi",
+    summary:
+      "the public OpenAPI 3.1 document from the public-marked actions, no internal, operator or sensitive row (--check, ACA-2743)",
+    load: () => import("./gen/openapi.command.mjs"),
+  },
+  {
     group: "db",
     name: "seed",
     summary:
@@ -159,6 +173,13 @@ export const commands = [
     summary:
       "fail on a root package.json script that is not a standard entry point (repo tasks are CLI commands)",
     load: () => import("./check/root-scripts.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "package-exports",
+    summary:
+      "fail when a package.json exports target is missing (source file) or built by no tsdown entry (dist target), ACA-2958",
+    load: () => import("./check/package-exports.command.mjs"),
   },
   {
     group: "meta",
@@ -209,9 +230,41 @@ export const commands = [
   },
   {
     group: "check",
+    name: "contribution-boundaries",
+    summary:
+      "fail on a new central-list entry, module-internal import, duplicate id or undeclared catalogue (ADR 0084)",
+    load: () => import("./check/contribution-boundaries.command.mjs"),
+  },
+  {
+    group: "gen",
+    name: "contributions",
+    summary: "generate the module contribution registries (ADR 0084); --check fails on drift",
+    load: () => import("./gen/contributions.command.mjs"),
+  },
+  {
+    group: "check",
     name: "test-layout",
     summary: "fail on a test outside __tests__/, any .spec file or a root tests/ folder",
     load: () => import("./check/test-layout.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "encore-reexports",
+    summary: "fail on a re-export of an Encore resource; import it from the file that declares it",
+    load: () => import("./check/encore-reexports.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "service-data-imports",
+    summary: "fail when a service imports another service's database code or audit publisher",
+    load: () => import("./check/service-data-imports.command.mjs"),
+  },
+  {
+    group: "check",
+    name: "frozen-records",
+    summary:
+      "fail on a byte change to an applied migration or a published legal record (pinned in .generated/frozen-records.sha256)",
+    load: () => import("./check/frozen-records.command.mjs"),
   },
   {
     group: "structure",

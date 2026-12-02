@@ -86,7 +86,7 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
         export: "listCustomAttributesHandler",
       },
       // the academy's field definitions: no person in them
-      meta: { risk: "L0", module: "structure" },
+      meta: { risk: "L0", module: "structure", public: true },
     },
     {
       kind: "action",

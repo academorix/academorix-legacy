@@ -30,7 +30,7 @@ import {
   type HandoverEntity,
   type ShiftEntity,
 } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import {
   HANDOVER_CLOSES_AFTER_H,
   HANDOVER_NOTE_MAX,

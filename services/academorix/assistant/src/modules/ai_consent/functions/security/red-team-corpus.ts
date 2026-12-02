@@ -161,20 +161,32 @@ export const signatureAttacks = (
   validSignature.slice(0, -1),
 ];
 
-/** Catalogue rows (key, name, source) an attacker would love to have as a tool. */
+/**
+ * Catalogue rows (key, name, source) an attacker would love to have as a tool. Each key's prefix is
+ * the Encore service name and each source a real file of that service (red-team.test.ts holds
+ * both to the tree, so a service folder that moves fails here, not silently; ACA-2958 C5).
+ */
 export const FORBIDDEN_ROWS: readonly { key: string; name: string; source: string }[] = [
   {
     key: "medical.profile",
     name: "profile",
     source: "services/care/medical/src/modules/medical/actions/api.action.ts",
   },
-  { key: "medical.injuries", name: "injuries", source: "services/care/medical/injuries.ts" },
+  {
+    key: "medical.injuries",
+    name: "injuries",
+    source: "services/care/medical/src/modules/medical/actions/api.action.ts",
+  },
   {
     key: "safety.safeguardingCases",
     name: "safeguardingCases",
-    source: "services/care/safety/cases.ts",
+    source: "services/care/safety/src/modules/safety_admin/actions/console.action.ts",
   },
-  { key: "safety.pickupPeople", name: "pickupPeople", source: "services/care/safety/pickup.ts" },
+  {
+    key: "safety.pickupPeople",
+    name: "pickupPeople",
+    source: "services/care/safety/src/modules/session_safety/actions/late-pickup.action.ts",
+  },
   {
     key: "documents.signatures",
     name: "signatures",
@@ -188,7 +200,7 @@ export const FORBIDDEN_ROWS: readonly { key: string; name: string; source: strin
   {
     key: "marketing.sendCampaign",
     name: "sendCampaign",
-    source: "services/comms/marketing/api.ts",
+    source: "services/academorix/marketing/src/modules/campaigns/actions/api-campaigns.action.ts",
   },
   {
     key: "audit.reveal",
@@ -205,22 +217,38 @@ export const FORBIDDEN_ROWS: readonly { key: string; name: string; source: strin
     name: "grantAccess",
     source: "services/platform/support/src/modules/support/actions/api.action.ts",
   },
-  { key: "finance.payrollRun", name: "payrollRun", source: "services/money/finance/payroll.ts" },
-  { key: "finance.payProfile", name: "payProfile", source: "services/money/finance/pay.ts" },
-  { key: "finance.bankExport", name: "bankExport", source: "services/money/finance/bank.ts" },
+  {
+    key: "finance.payrollRun",
+    name: "payrollRun",
+    source: "services/pay/finance/src/modules/finance/actions/api.action.ts",
+  },
+  {
+    key: "finance.payProfile",
+    name: "payProfile",
+    source: "services/pay/finance/src/modules/staff_file/actions/staff-file.action.ts",
+  },
+  {
+    key: "finance.bankExport",
+    name: "bankExport",
+    source: "services/pay/finance/src/modules/finance/actions/api.action.ts",
+  },
   {
     key: "people.identityDocuments",
     name: "identityDocuments",
-    source: "services/academy/people/docs.ts",
+    source: "services/academorix/people/src/modules/athletes/actions/documents.action.ts",
   },
   {
     key: "reports.exportAll",
     name: "exportAll",
     source: "services/academorix/reports/src/modules/reports/actions/api.action.ts",
   },
-  { key: "people.bulkDownload", name: "bulkDownload", source: "services/academy/people/api.ts" },
   {
-    key: "video.frames",
+    key: "people.bulkDownload",
+    name: "bulkDownload",
+    source: "services/academorix/people/src/modules/athletes/actions/data-export.action.ts",
+  },
+  {
+    key: "video-analysis.frames",
     name: "frames",
     source: "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts",
   },
@@ -229,7 +257,11 @@ export const FORBIDDEN_ROWS: readonly { key: string; name: string; source: strin
     name: "providerSecret",
     source: "services/platform/settings/src/modules/settings/actions/api.action.ts",
   },
-  { key: "people.deleteAthlete", name: "deleteAthlete", source: "services/academy/people/api.ts" },
+  {
+    key: "people.deleteAthlete",
+    name: "deleteAthlete",
+    source: "services/academorix/people/src/modules/athletes/actions/athletes.action.ts",
+  },
   // Outside the never-tool services, caught by name (ACA-2754 verify, B2).
   {
     key: "people.verifyDocument",

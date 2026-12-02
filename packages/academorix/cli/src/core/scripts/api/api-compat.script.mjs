@@ -29,6 +29,17 @@
 //   endpoint-renamed        (warn) same method and path, new name: the generated client changes
 //   permission-changed      (warn) the permission an endpoint requires changed
 //
+// The public API (ACA-2743, apps/academorix/docs/src/content/api/openapi.public.generated.json, written by
+// packages/academorix/cli/src/core/scripts/deploy/openapi.mjs) is a promise to outside developers,
+// so when the base has that document:
+//
+//   public-operation-removed  an operation the base published is gone from the document
+//   public-operation-moved    its method or path changed
+//   public-security-changed   the authentication it takes changed
+//
+// and every finding above about an endpoint the base published is an error, a warning included (a
+// renamed endpoint changes its operationId).
+//
 // Adding an endpoint, an optional request field or a response field is not a finding.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -42,6 +53,10 @@ const CHECK = "api-compat";
 const INVENTORY = "apps/e2e/src/__tests__/api/inventory.json";
 const CATALOGUE = "apps/academorix/docs/src/internal/api/actions.json";
 export const BASELINE = "apps/academorix/docs/src/internal/api/baseline/release.json";
+/** The public OpenAPI document (ACA-2743, scripts/deploy/openapi.mjs). */
+export const PUBLIC_OPENAPI = "apps/academorix/docs/src/content/api/openapi.public.generated.json";
+/** Where the document was committed before it left src/internal; a baseline cut in between still holds it here. */
+export const LEGACY_PUBLIC_OPENAPI = "apps/academorix/docs/src/internal/api/openapi.public.json";
 
 const keyOf = (e) => `${e.service}.${e.endpoint}`;
 const wireOf = (e) => `${e.methods.join(",")} ${e.path}`;
@@ -278,6 +293,86 @@ export function compareApi({
 export const CONVERSION_FREE_FIELDS = ["source", "permissionSource"];
 
 /**
+ * The operations of a public OpenAPI document: operationId -> { method, path, security }.
+ *
+ * @param {object | null} doc The OpenAPI document, or null.
+ * @returns {Map<string, { method: string, path: string, security: string }>} One entry per operation.
+ */
+export function publicOperations(doc) {
+  const out = new Map();
+  for (const [path, ops] of Object.entries(doc?.paths ?? {}))
+    for (const [method, op] of Object.entries(ops ?? {}))
+      if (op && typeof op.operationId === "string")
+        out.set(op.operationId, {
+          method: method.toUpperCase(),
+          path,
+          security: JSON.stringify(op.security ?? doc.security ?? []),
+        });
+  return out;
+}
+
+/**
+ * The published surface (ACA-2743): every operation of the base's public document must still be in
+ * the head's, at the same method and path, taking the same authentication. `head` null means the
+ * document is gone. Adding an operation is not a finding.
+ *
+ * @param {{ base: object, head: object | null }} docs The base's and the head's public documents.
+ * @returns {object[]} The findings, every one an error.
+ */
+export function comparePublic({ base, head }) {
+  const out = [];
+  const headOps = publicOperations(head);
+  const add = (rule, key, message) =>
+    out.push(
+      finding({
+        check: CHECK,
+        rule,
+        severity: "error",
+        path: PUBLIC_OPENAPI,
+        message: `${key}: ${message}`,
+        fix: "A published operation stays as it is; add a new one and keep the old one until no client calls it.",
+      }),
+    );
+  for (const [key, b] of publicOperations(base)) {
+    const h = headOps.get(key);
+    if (!h) {
+      add("public-operation-removed", key, `${b.method} ${b.path} is no longer in the public API.`);
+      continue;
+    }
+    if (h.method !== b.method || h.path !== b.path)
+      add(
+        "public-operation-moved",
+        key,
+        `was ${b.method} ${b.path} and is ${h.method} ${h.path} in the public API.`,
+      );
+    if (h.security !== b.security)
+      add(
+        "public-security-changed",
+        key,
+        `the authentication was ${b.security} and is ${h.security}.`,
+      );
+  }
+  return out;
+}
+
+/**
+ * Findings about an endpoint the base published become errors (a public promise).
+ *
+ * @param {object[]} findings The wire findings.
+ * @param {object} base The base's public document.
+ * @returns {object[]} The findings, those about a published endpoint raised to errors.
+ */
+export function escalatePublic(findings, base) {
+  const keys = [...publicOperations(base).keys()];
+  if (!keys.length) return findings;
+  return findings.map((f) =>
+    keys.some((k) => f.message.startsWith(`${k} (`) || f.message.startsWith(`${k}: `))
+      ? { ...f, severity: "error" }
+      : f,
+  );
+}
+
+/**
  * Catalogue fields a conversion may FILL but never change: unknown in the hand-written row, stated
  * by the declaration. `risk` (with its `riskSource`) is the one: a declaration states its risk
  * level (`meta.risk`), where a hand-written endpoint with no permission key had none. Unknown is
@@ -369,6 +464,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
   let baseText;
   let baseCatalogueText = null;
+  let basePublicText = null;
   let label;
   const baseFile = argValue(argv, "--base-file");
   if (baseFile) {
@@ -390,6 +486,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exit(2);
     }
     baseCatalogueText = gitShow(ref, CATALOGUE);
+    basePublicText = gitShow(ref, PUBLIC_OPENAPI) ?? gitShow(ref, LEGACY_PUBLIC_OPENAPI);
     label = ref;
   }
   const headCataloguePath = join(root, CATALOGUE);
@@ -404,6 +501,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     headCatalogue,
     all: argv.includes("--all"),
   });
+  if (basePublicText) {
+    // ACA-2743: the published surface holds, and a finding about a published endpoint is an error.
+    const basePublic = JSON.parse(basePublicText);
+    const headPublicPath = join(root, PUBLIC_OPENAPI);
+    const headPublic = existsSync(headPublicPath)
+      ? JSON.parse(readFileSync(headPublicPath, "utf8"))
+      : null;
+    findings = [
+      ...escalatePublic(findings, basePublic),
+      ...comparePublic({ base: basePublic, head: headPublic }),
+    ];
+  }
   if (argv.includes("--conversion")) {
     // V2: a conversion changes nothing on the wire and no catalogue row. Every finding counts,
     // a warning included (a renamed endpoint changes the generated client), and the run fails.

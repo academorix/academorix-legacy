@@ -20,7 +20,7 @@ import {
 } from "../functions/authz.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { DeviceRow, type DeviceEntity } from "../../../database/entities/entities";
-import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
+import { getOrm } from "../../../database/orm";
 import { cleanNote } from "../functions/rules.function";
 import {
   DEVICE_PLATFORMS,

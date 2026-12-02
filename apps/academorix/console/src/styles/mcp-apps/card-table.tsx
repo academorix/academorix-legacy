@@ -1,14 +1,15 @@
 import type { McpCardColumn } from "@academorix/domain/ai-mcp-cards";
-import { Table, Text } from "@stackra/ui/react";
 import type { ReactElement } from "react";
 
+import { DataTable } from "./card-data-table";
 import { CardFigures } from "./card-figures";
+import { Text } from "./card-parts";
 import { CardHeader, type CardBodyProps } from "./card-shell";
 import { formatCell, labelText } from "./card-words";
 
 /*
- * The table card (ACA-2727): the summary figures, then the rows the tool listed (Stackra `Table`,
- * compact, the first column names the row), then how many more the tool listed and how many it held
+ * The table card (ACA-2727): the summary figures, then the rows the tool listed (the card's
+ * `DataTable`, compact, the first column names the row), then how many more the tool listed and how many it held
  * back for a child without AI consent (counted, never named).
  */
 const alignOf = (c: McpCardColumn): "start" | "end" =>
@@ -21,9 +22,8 @@ export function TableBody({ i18n, card }: CardBodyProps<"table">): ReactElement 
     <>
       <CardHeader i18n={i18n} title={title} />
       <CardFigures i18n={i18n} label={title} figures={card.summary} />
-      <Table
+      <DataTable
         label={title}
-        density="compact"
         columns={card.columns.map((c, i) => ({
           id: c.key,
           label: labelText(i18n, c.label),

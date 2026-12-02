@@ -10,7 +10,7 @@ import { idempotencyActor, idempotent } from "../../../../../../platform/service
 import { announce, recordChange } from "../../../../../../platform/service-kit/realtime/changes";
 import { isOwnerOrAdmin, isOwnerOrAdminOn } from "../../../../../../platform/service-kit/relations";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
-import { recordAudit } from "../../../../../../platform/iam/src/modules/iam/functions/audit-publish.function";
+import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   EventRow,
@@ -21,7 +21,7 @@ import {
   type Event as EventEntity,
 } from "../../../database/entities/entities";
 import { sessionHistoryUndone } from "../../../infra/topics";
-import { getOrm } from "../../../../../messaging/src/database/orm";
+import { getOrm } from "../../../database/orm";
 
 /*
  * Undo for an import, scheduling's half (row MS-1e): the record of a session-history run and the one door that takes its created

@@ -1,4 +1,4 @@
--- AI top-up packs (row 20.32, docs/standards/AI.md §4.2): credits an academy bought once on the PLATFORM
+-- AI top-up packs (row 20.32, docs/AI.md §4.2): credits an academy bought once on the PLATFORM
 -- Stripe account, spent after the plan's monthly allowance, oldest-expiring first.
 --
 --   credits / used   what the pack gave and how many the AI gate spent (never more than credits)

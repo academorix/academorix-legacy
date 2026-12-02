@@ -1,4 +1,4 @@
--- Oversight figures (ACA-845, CTO ruling of 26 Nov; apps/academorix/docs/src/internal/oversight/backend-brief.md section 6).
+-- Oversight figures (ACA-845, CTO ruling of 26 Nov; docs/oversight/BACKEND-BRIEF.md section 6).
 --
 -- An authority is a realm, not a tenant (ADR 0057): it has NO tenant, so every table here carries
 -- `authority_id` (the authority's public id, `aut_…`, kept as text) and sits under its own RLS

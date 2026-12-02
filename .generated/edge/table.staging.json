@@ -1,0 +1,191 @@
+{
+  "apps": {
+    "console": {
+      "access": "none",
+      "maintenance": "switch",
+      "pending": false,
+      "unit": "console"
+    },
+    "docs": {
+      "access": "none",
+      "maintenance": "never",
+      "pending": false,
+      "unit": "docs"
+    },
+    "ops": {
+      "access": "cloudflare-access",
+      "maintenance": "switch",
+      "pending": false,
+      "unit": "operator"
+    },
+    "oversight": {
+      "access": "none",
+      "maintenance": "switch",
+      "pending": true,
+      "unit": "oversight"
+    },
+    "pitch": {
+      "access": "none",
+      "maintenance": "never",
+      "pending": true,
+      "unit": "pitch"
+    },
+    "sites": {
+      "access": "none",
+      "maintenance": "own_page",
+      "pending": false,
+      "unit": "sites"
+    },
+    "web": {
+      "access": "none",
+      "maintenance": "never",
+      "pending": false,
+      "unit": "web"
+    }
+  },
+  "cache": [],
+  "edgeWorker": "academorix-edge-staging",
+  "env": "staging",
+  "headers": [],
+  "maintenance": {
+    "neverSwitched": [
+      "staging.status.academorix.com",
+      "status.academorix.com"
+    ],
+    "switchedApps": [
+      "console",
+      "ops",
+      "oversight"
+    ]
+  },
+  "pendingWorkers": [
+    "oversight"
+  ],
+  "platformSuffixes": [
+    "academorix.com",
+    "academorix.app",
+    "academorix.dev",
+    "academorix.online",
+    "workers.dev",
+    "localhost"
+  ],
+  "routes": [
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "api.academorix.com/*",
+      "probe": "api.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": "academorix-web-staging",
+      "pattern": "apps-staging.academorix.com/*",
+      "probe": "apps-staging.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "assets.academorix.com/*",
+      "probe": "assets.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "downloads.academorix.com/*",
+      "probe": "downloads.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "investors.academorix.com/*",
+      "probe": "investors.academorix.com"
+    },
+    {
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "oversight-staging.academorix.com/*",
+      "probe": "oversight-staging.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "staging.academorix.com/*",
+      "probe": "staging.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "staging.api.academorix.com/*",
+      "probe": "staging.api.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "staging.console.academorix.com/*",
+      "probe": "staging.console.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "staging.help.academorix.com/*",
+      "probe": "staging.help.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "staging.ops.academorix.com/*",
+      "probe": "staging.ops.academorix.com"
+    },
+    {
+      "expect": "below-500",
+      "fallback": "academorix-sites-staging",
+      "pattern": "*-sites-staging.academorix.com/*",
+      "probe": "edge-check-sites-staging.academorix.com"
+    },
+    {
+      "expect": "below-500",
+      "fallback": "academorix-sites-staging",
+      "pattern": "*.sites-staging.academorix.com/*",
+      "probe": "edge-check.sites-staging.academorix.com",
+      "retired": true
+    }
+  ],
+  "table": {
+    "customDomains": null,
+    "exact": {
+      "apps-staging.academorix.com": "web",
+      "oversight-staging.academorix.com": "oversight",
+      "staging.academorix.com": "web",
+      "staging.console.academorix.com": "console",
+      "staging.help.academorix.com": "docs",
+      "staging.ops.academorix.com": "ops"
+    },
+    "excluded": [
+      "api.academorix.com",
+      "assets.academorix.com",
+      "downloads.academorix.com",
+      "investors.academorix.com",
+      "staging.api.academorix.com"
+    ],
+    "families": [
+      {
+        "app": "sites",
+        "join": "-",
+        "suffix": "sites-staging.academorix.com"
+      },
+      {
+        "app": "sites",
+        "suffix": "sites-staging.academorix.com"
+      }
+    ],
+    "redirects": {},
+    "reserved": [],
+    "slugApp": null
+  },
+  "zone": "academorix.com"
+}

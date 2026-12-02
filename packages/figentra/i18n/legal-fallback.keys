@@ -142,6 +142,7 @@ console.trialVideo.consent.textVersion
 console.trialVideo.privacyNote
 console.verification.business.notice
 console.verification.mine.notice
+console.video.analytics.report.consent
 console.video.highlights.privacyNote
 console.video.privacyNote
 console.website.coaches.adult.confirm

@@ -1,6 +1,6 @@
 /*
  * Staff claims from the staff app (ACA-1507): training hours against a staff credential
- * (services/care/safety, flag `safety.trainingHours`) and mileage claims (services/money/finance,
+ * (services/care/safety, flag `safety.trainingHours`) and mileage claims (services/pay/finance,
  * flag `finance.mileageClaims`, behind the `expenses` module). Both off everywhere; their screens
  * wait for a board (design first). Tenant, scope and the person are never parameters: the holder
  * of a credential and the claimant are the session's. Money is integer minor units: a mileage

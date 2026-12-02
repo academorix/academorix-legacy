@@ -25,7 +25,6 @@ import {
   timelineSteps,
   triageDueAt,
   TRIAGE_SLA_HOURS,
-  unversionedPhotoGraceUntil,
   type ConsentCenterKind,
   type ConsentEntry,
   type CredentialKind,

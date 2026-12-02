@@ -12,6 +12,16 @@
 - Recurring templates raise submitted expenses lazily (expenses / recurring reads, template
   save), idempotent by `generated` under a per-template advisory lock.
 
+- Payroll carve (ACA-2800, HIGH): pay profiles, pay runs and their exports are also served by
+  `services/workforce/payroll` behind `carve.payroll.enabled` (global, off everywhere, production
+  included). Off → finance serves them from its own tables exactly as before. On → the public
+  `/finance/pay-profiles`, `/finance/payroll/preview` and `/finance/pay-runs*` endpoints forward to
+  payroll (each use logged as deprecated; permissions are checked again there), the queued pay-run
+  export stays in this service's worker and asks payroll for the file, and the staff file reads a
+  member's pay from payroll. Finance keeps `payrollSettings`, `payrollRegisters` and `exportPayroll`
+  (internal, `payroll-feed.action.ts`) for payroll to read. The old tables stay one release; change
+  payroll rules in payroll once the flag is on.
+
 ## PII
 
 | Data                                                            | Table                                    | Class    | Notes                                                 |

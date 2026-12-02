@@ -15,7 +15,7 @@ import { idem } from "#lib/testing";
 import type { TrialVideoConsentChangedV1 } from "../../../../../../academorix/people/src/infra/topics";
 import type { ConsentChangedV1 } from "../../../../../../care/safety/src/infra/topics";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { careFiles } from "../../../../../../platform/files/src/infra/buckets";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   setVideoAllowanceForTests,

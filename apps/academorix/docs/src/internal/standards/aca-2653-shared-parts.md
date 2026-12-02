@@ -74,7 +74,7 @@ parity, so they move in R1 too.
 | Lockup (rail head, the way back to the console) | already `@academorix/web-ui` `Wordmark` | none | none |
 | Rail primitives: rail parts, tip, open and flyout models (`Rail`, `RailCore` on the boards) | `components/platform/shell/rail/` (`rail-parts.tsx`, `rail-tip.tsx`, `rail-model.ts`, `rail-open-model.ts`, `rail-flyout-model.ts`) | `@academorix/web-ui` (`src/rail/`) | The rail's data (`nav.ts`, `lib/access`, `console-session`) stays per app. Venue's rail lists console items as full-document links. R1 confirms the split file by file. |
 | Scope switcher in the rail head | `components/dashboard/workspace/workspace-switcher` via `rail/rail-head.tsx` | compare in R1: share the switcher, or a Venue switcher over `@academorix/tenancy` (`useActiveScope`, `useScopeLabel`) | Never hard-code a level word or scope id (AGENTS rule 10). |
-| `@stackra/ui` theme bridge | `apps/academorix/console/src/styles/stackra-bridge.css` | a shared stylesheet (proposed `@academorix/theming`), imported by both apps | ADR 0071: never Stackra's own theme; the bridge test follows the file. |
+| `@stackra/ui` theme bridge | removed (ACA-2863): the console has no `@stackra/*` dependency, so nothing reads Stackra's tokens | none | ADR 0052 decisions 2 and 3: copy, don't depend. |
 
 ## 3. Not moved
 

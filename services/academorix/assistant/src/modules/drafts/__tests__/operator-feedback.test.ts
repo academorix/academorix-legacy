@@ -1,4 +1,3 @@
-import { newPublicId } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, assistant, support } from "~encore/clients";
@@ -6,6 +5,7 @@ import { ai, assistant, support } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
+import { openSupportSession } from "../../../__tests__/testing";
 import { groupFeedback, sessionFeedback } from "../actions/operator-feedback.action";
 
 /*
@@ -78,23 +78,23 @@ describe("operator feedback review", () => {
   });
 
   it("inside a support session: that academy's rated-down drafts with text and note", async () => {
-    // The exposed route records each request with support (a real session); the view itself:
-    const acting: AuthData = {
-      ...W.owner,
-      actingFor: {
-        operatorUserID: newPublicId("user"),
-        grantID: "sag_test",
-        grantScope: "academy",
-        sessionID: "ims_test",
-        special: false,
-        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-      },
-    };
-    const r = await sessionFeedback(acting, 30);
-    expect(r.view).toBe("session");
-    expect(r.samples).toContainEqual(
-      expect.objectContaining({ draftId, verdict: "wrong", note: NOTE, capability: "coach.brief" }),
-    );
+    // A real support session (support grant + roster operator), as the guard records it (ACA-3127);
+    // the view itself, called directly with the acting member:
+    const session = await openSupportSession(W, W.owner);
+    try {
+      const r = await sessionFeedback(session.acting, 30);
+      expect(r.view).toBe("session");
+      expect(r.samples).toContainEqual(
+        expect.objectContaining({
+          draftId,
+          verdict: "wrong",
+          note: NOTE,
+          capability: "coach.brief",
+        }),
+      );
+    } finally {
+      await session.end();
+    }
   });
 });
 

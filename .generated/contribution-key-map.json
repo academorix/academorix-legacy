@@ -60,6 +60,41 @@
     },
     {
       "kind": "locale",
+      "from": "console.people.guardianReturn.category.account_deleted",
+      "to": "academorix.people::guardianReturn.category.account_deleted"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.guardianReturn.category.deprovisioned",
+      "to": "academorix.people::guardianReturn.category.deprovisioned"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.guardianReturn.category.left",
+      "to": "academorix.people::guardianReturn.category.left"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.guardianReturn.category.removed",
+      "to": "academorix.people::guardianReturn.category.removed"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.guardianReturn.tier.noSafeguardingLead",
+      "to": "academorix.people::guardianReturn.tier.noSafeguardingLead"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.guardianReturn.tier.noSafeguardingLead.action",
+      "to": "academorix.people::guardianReturn.tier.noSafeguardingLead.action"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.guardianReturn.tier.safeguardingLead",
+      "to": "academorix.people::guardianReturn.tier.safeguardingLead"
+    },
+    {
+      "kind": "locale",
       "from": "console.video.upload.unavailable",
       "to": "academorix.video::upload.unavailable"
     }

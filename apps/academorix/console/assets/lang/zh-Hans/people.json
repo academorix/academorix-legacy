@@ -1,0 +1,15 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "已被移出学院",
+      "left": "已离开学院",
+      "deprovisioned": "其所属组织已移除访问权限",
+      "account_deleted": "账号已删除"
+    },
+    "tier": {
+      "safeguardingLead": "此次回归需由您的儿童保护负责人处理",
+      "noSafeguardingLead": "请先在“设置”→“儿童保护”中指定一名儿童保护负责人",
+      "noSafeguardingLead.action": "打开儿童保护设置"
+    }
+  }
+}

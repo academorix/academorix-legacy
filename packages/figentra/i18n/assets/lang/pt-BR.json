@@ -38403,13 +38403,6 @@
   "error.code.safety_pickup_code_not_allowed": "Não é possível emitir um código de retirada para esta pessoa. Fale com a academia.",
   "error.code.safety_pickup_code_unavailable": "Não é possível emitir códigos de retirada agora. Tente de novo em um minuto.",
   "mobile.labels.authState.suspended": "Precisa de confirmação",
-  "console.people.guardianReturn.category.removed": "Remoção da academia",
-  "console.people.guardianReturn.category.left": "Saída da academia",
-  "console.people.guardianReturn.category.deprovisioned": "Acesso removido pela organização",
-  "console.people.guardianReturn.category.account_deleted": "Conta excluída",
-  "console.people.guardianReturn.tier.safeguardingLead": "Este retorno precisa do seu responsável pela proteção infantil",
-  "console.people.guardianReturn.tier.noSafeguardingLead": "Primeiro indique um responsável pela proteção infantil em Configurações → Proteção infantil",
-  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Abrir as configurações de proteção infantil",
   "error.code.safety_consent_age_unreadable": "Não foi possível verificar agora quem decide este consentimento. Tente de novo em instantes.",
   "error.code.wearables_consent_age_unreadable": "Não foi possível verificar agora quem decide este consentimento. Tente de novo em instantes."
 }

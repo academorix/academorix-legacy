@@ -25,6 +25,26 @@
           }
         },
         {
+          "id": "academorix.people",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/people.json",
+            "bn": "apps/academorix/console/assets/lang/bn/people.json",
+            "de": "apps/academorix/console/assets/lang/de/people.json",
+            "en": "apps/academorix/console/assets/lang/en/people.json",
+            "es": "apps/academorix/console/assets/lang/es/people.json",
+            "fa": "apps/academorix/console/assets/lang/fa/people.json",
+            "fil": "apps/academorix/console/assets/lang/fil/people.json",
+            "fr": "apps/academorix/console/assets/lang/fr/people.json",
+            "hi": "apps/academorix/console/assets/lang/hi/people.json",
+            "ml": "apps/academorix/console/assets/lang/ml/people.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/people.json",
+            "ru": "apps/academorix/console/assets/lang/ru/people.json",
+            "tr": "apps/academorix/console/assets/lang/tr/people.json",
+            "ur": "apps/academorix/console/assets/lang/ur/people.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/people.json"
+          }
+        },
+        {
           "id": "academorix.video",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/video.json",
@@ -140,6 +160,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/account.json",
             "ur": "apps/academorix/console/assets/lang/ur/account.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/account.json"
+          }
+        },
+        {
+          "id": "academorix.people",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/people.json",
+            "bn": "apps/academorix/console/assets/lang/bn/people.json",
+            "de": "apps/academorix/console/assets/lang/de/people.json",
+            "en": "apps/academorix/console/assets/lang/en/people.json",
+            "es": "apps/academorix/console/assets/lang/es/people.json",
+            "fa": "apps/academorix/console/assets/lang/fa/people.json",
+            "fil": "apps/academorix/console/assets/lang/fil/people.json",
+            "fr": "apps/academorix/console/assets/lang/fr/people.json",
+            "hi": "apps/academorix/console/assets/lang/hi/people.json",
+            "ml": "apps/academorix/console/assets/lang/ml/people.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/people.json",
+            "ru": "apps/academorix/console/assets/lang/ru/people.json",
+            "tr": "apps/academorix/console/assets/lang/tr/people.json",
+            "ur": "apps/academorix/console/assets/lang/ur/people.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/people.json"
           }
         },
         {

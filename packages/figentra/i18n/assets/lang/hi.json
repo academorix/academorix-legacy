@@ -38204,13 +38204,6 @@
   "error.code.safety_pickup_code_not_allowed": "इस व्यक्ति के लिए पिकअप कोड जारी नहीं किया जा सकता। अकादमी से संपर्क करें।",
   "error.code.safety_pickup_code_unavailable": "अभी पिकअप कोड जारी नहीं किए जा सकते। एक मिनट बाद फिर से कोशिश करें।",
   "mobile.labels.authState.suspended": "पुष्टि ज़रूरी है",
-  "console.people.guardianReturn.category.removed": "अकादमी से हटाया गया",
-  "console.people.guardianReturn.category.left": "अकादमी छोड़ दी",
-  "console.people.guardianReturn.category.deprovisioned": "संगठन ने पहुँच हटा दी",
-  "console.people.guardianReturn.category.account_deleted": "खाता हटाया गया",
-  "console.people.guardianReturn.tier.safeguardingLead": "इस वापसी के लिए आपके बाल सुरक्षा प्रमुख की ज़रूरत है",
-  "console.people.guardianReturn.tier.noSafeguardingLead": "पहले सेटिंग्स → बाल सुरक्षा में एक बाल सुरक्षा प्रमुख तय करें",
-  "console.people.guardianReturn.tier.noSafeguardingLead.action": "बाल सुरक्षा सेटिंग्स खोलें",
   "error.code.safety_consent_age_unreadable": "अभी यह जाँच नहीं हो सकी कि इस सहमति का निर्णय कौन करता है। थोड़ी देर में फिर कोशिश करें।",
   "error.code.wearables_consent_age_unreadable": "अभी यह जाँच नहीं हो सकी कि इस सहमति का निर्णय कौन करता है। थोड़ी देर में फिर कोशिश करें।"
 }

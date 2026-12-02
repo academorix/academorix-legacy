@@ -38502,13 +38502,6 @@
   "error.code.safety_pickup_code_not_allowed": "Для этого человека нельзя выдать код для передачи ребёнка. Обратитесь в академию.",
   "error.code.safety_pickup_code_unavailable": "Сейчас нельзя выдать коды для передачи ребёнка. Попробуйте через минуту.",
   "mobile.labels.authState.suspended": "Нужно подтвердить",
-  "console.people.guardianReturn.category.removed": "Исключение из академии",
-  "console.people.guardianReturn.category.left": "Уход из академии",
-  "console.people.guardianReturn.category.deprovisioned": "Доступ отозван организацией",
-  "console.people.guardianReturn.category.account_deleted": "Аккаунт удалён",
-  "console.people.guardianReturn.tier.safeguardingLead": "Для этого возвращения нужен ваш ответственный за защиту детей",
-  "console.people.guardianReturn.tier.noSafeguardingLead": "Сначала назначьте ответственного за защиту детей в разделе Настройки → Защита детей",
-  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Открыть настройки защиты детей",
   "error.code.safety_consent_age_unreadable": "Сейчас не удалось проверить, кто принимает решение об этом согласии. Попробуйте чуть позже.",
   "error.code.wearables_consent_age_unreadable": "Сейчас не удалось проверить, кто принимает решение об этом согласии. Попробуйте чуть позже."
 }

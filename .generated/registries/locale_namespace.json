@@ -22,6 +22,24 @@
       }
     },
     {
+      "key": "people",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "people",
+      "source": "apps/academorix/console/src/modules/people/people.locale.ts",
+      "declaration": {
+        "id": "people",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.people"
+      }
+    },
+    {
       "key": "video",
       "kind": "locale_namespace",
       "product": "academorix",

@@ -46,10 +46,13 @@ export function pickupCompletedIntents(input: {
   );
 }
 
-/** Unknown collector: the pickup lead(s) and the guardians are alerted; the child stays with the coach. */
+/**
+ * Unknown collector: the pickup lead(s) and the guardians are alerted; the child stays with the coach.
+ * ACA-3101 s7 (CTO ruling 2 Dec): no child's name for anyone, in the title, the body or the data;
+ * the child's id opens the right screen, where access is checked and logged.
+ */
 export function pickupBlockedIntents(input: {
   athleteId: string;
-  athleteFirstName: string;
   eventId: string | null;
   leadUserIds: readonly string[];
   guardianUserIds: readonly string[];
@@ -71,7 +74,7 @@ export function pickupBlockedIntents(input: {
         recipientUserId,
         athleteId: input.athleteId,
         title: "Pickup blocked — check now",
-        body: `Someone not on ${input.athleteFirstName}'s pickup list tried to collect them at ${time}.`,
+        body: `Someone not on a child's pickup list tried to collect them at ${time}. Open the session to check.`,
         createdAt: input.at,
         data,
       }),
@@ -81,8 +84,8 @@ export function pickupBlockedIntents(input: {
         dedupeKey: `pickup_blocked:${input.pickupEventId}:${recipientUserId}`,
         recipientUserId,
         athleteId: input.athleteId,
-        title: `We stopped a pickup for ${input.athleteFirstName}`,
-        body: `${input.athleteFirstName} is safe with the coach. Someone not on your pickup list tried to collect them at ${time}.`,
+        title: "We stopped a pickup",
+        body: `Your child is safe with the coach. Someone not on your pickup list tried to collect them at ${time}.`,
         createdAt: input.at,
         data,
       }),

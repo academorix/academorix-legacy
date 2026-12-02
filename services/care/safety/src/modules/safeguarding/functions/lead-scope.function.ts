@@ -143,16 +143,21 @@ export function visibleAccessRows<T extends { resource: string; athleteId: strin
   return rows.filter((r) => r.resource !== SAFEGUARDING_CASE_READ || leadsChild(r.athleteId));
 }
 
-/** What a node-scoped notice is (a fixed word for the log and the Ops alert's target). */
-export type NoticePurpose = "late_pickup" | "incident";
+/**
+ * What a node-scoped notice is (a fixed word for the log and the Ops alert's target). ACA-3101 s7:
+ * a blocked pickup at the gate is one too.
+ */
+export type NoticePurpose = "late_pickup" | "incident" | "pickup_blocked";
 
 /**
  * The check the Ops alert `safeguarding_notice.sent_to_whole_rota` names as its target, per notice
- * (ACA-3101 s6): the late-pickup cron, or the incident notice. Not a case, not a person.
+ * (ACA-3101 s6): the late-pickup cron, the incident notice, or (s7) the pickup gate's blocked
+ * notice. Not a case, not a person.
  */
 export const WHOLE_ROTA_NOTICE_CHECK: Readonly<Record<NoticePurpose, string>> = {
   late_pickup: "safety-late-pickups",
   incident: "safety-incident-notice",
+  pickup_blocked: "safety-pickup-blocked-notice",
 };
 
 /**

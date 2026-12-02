@@ -16,7 +16,6 @@ import {
   isRtpStage,
   medicalAccess,
   medicalWindow,
-  pickupBlockedIntents,
   pickupCompletedIntents,
   rtpStaleAdvance,
   rtpStaleAdvanceMessage,
@@ -46,6 +45,12 @@ import {
 import { recordAudit, recordSystemAudit } from "../../safety/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { leadsNode } from "../../safeguarding/functions/lead-scope.function";
+import { noticeLeads } from "../../safeguarding/actions/lead-scope.action";
+import {
+  blockedPickupLeads,
+  blockedPickupNotices,
+  type BlockedPickup,
+} from "../functions/pickup-blocked.function";
 import {
   COMMUNITY_RAISER,
   academyRootOf,
@@ -723,13 +728,14 @@ export const verifyPickup = api(
 
       const intents: Parameters<typeof notify>[0][number][] = [];
       const alerts: Parameters<typeof publishAlert>[1][] = [];
+      // ACA-3101 s7: a blocked pickup's notices are built after the commit, once iam has said which
+      // safeguarding leads cover the child's node (never inside the transaction; ids only here).
+      const blocked: { pickup: BlockedPickup; alertUserId: string | null; rota: string[] }[] = [];
       const out = await write(a, "verifyPickup", req.idempotencyKey, async (em) => {
         await rememberCaller(em, a, "staff");
         const settings = await loadSettings(em, a.tenantID);
-        const rota = await dslRota(em);
-        const leads = settings.pickupPolicy.alertUserId
-          ? [settings.pickupPolicy.alertUserId]
-          : rota.map((r) => r.userId);
+        const alertUserId = (settings.pickupPolicy.alertUserId as string | null) ?? null;
+        const rota = alertUserId ? [] : (await dslRota(em)).map((r) => r.userId);
         const roster = new Set(s.roster.map((r) => r.athleteId));
         const at = new Date();
         const hash = presented.kind === "code" ? hashCode(a.tenantID, presented.code) : null;
@@ -752,28 +758,21 @@ export const verifyPickup = api(
               "safety_choose_athlete_being_collected",
               "Choose the athlete being collected",
             );
-          // A code that matches nobody here: nothing is released; the lead is told.
+          // A code that matches nobody here: nothing is released; the leads who cover the session's
+          // node are told (no child is known, so none is named).
           const ref = newPublicId("pickupEvent");
-          intents.push(
-            ...pickupBlockedIntents({
-              athleteId: "",
-              athleteFirstName: "an athlete",
+          blocked.push({
+            alertUserId,
+            rota,
+            pickup: {
+              athleteId: null,
               eventId: s.event.id,
-              leadUserIds: leads,
+              nodePath: s.scopePath || null,
               guardianUserIds: [],
               at: at.toISOString(),
               pickupEventId: ref,
               localTime: localTime(at.toISOString(), s.timeZone),
-            }),
-          );
-          alerts.push({
-            kind: "pickup_blocked",
-            refId: ref,
-            athleteId: null,
-            eventId: s.event.id,
-            staffId: null,
-            severity: null,
-            recipientUserIds: leads,
+            },
           });
           return {
             outcome: "blocked",
@@ -852,29 +851,31 @@ export const verifyPickup = api(
               localTime: localTime(at.toISOString(), s.timeZone),
             }),
           );
-        } else
-          intents.push(
-            ...pickupBlockedIntents({
+          alerts.push({
+            kind: "pickup_released",
+            refId: pe.id,
+            athleteId: x.id,
+            eventId: s.event.id,
+            staffId: null,
+            severity: null,
+            recipientUserIds: guardians,
+          });
+        } else {
+          // The leads who cover the child's node (a child with no node: the root's leads).
+          blocked.push({
+            alertUserId,
+            rota,
+            pickup: {
               athleteId: x.id,
-              athleteFirstName: x.firstName,
               eventId: s.event.id,
-              leadUserIds: leads,
+              nodePath: x.scopePath || null,
               guardianUserIds: guardians,
               at: at.toISOString(),
               pickupEventId: pe.id,
               localTime: localTime(at.toISOString(), s.timeZone),
-            }),
-          );
-        alerts.push({
-          kind: decision.outcome === "released" ? "pickup_released" : "pickup_blocked",
-          refId: pe.id,
-          athleteId: x.id,
-          eventId: s.event.id,
-          staffId: null,
-          severity: null,
-          recipientUserIds:
-            decision.outcome === "released" ? guardians : [...new Set([...leads, ...guardians])],
-        });
+            },
+          });
+        }
         await recordAudit(a, a.tenantID, {
           action: "pickup.verified",
           scopePath: x.scopePath,
@@ -910,6 +911,20 @@ export const verifyPickup = api(
           alerted: decision.alert,
         };
       });
+      // After the commit (a replay records nothing new and sends nothing again): the leads who
+      // cover the pickup's node, never a lead of another branch; the whole rota only when iam or
+      // tenancy can't answer (noticeLeads alerts Ops then). No child's name for anyone.
+      for (const b of blocked) {
+        const leadsFor = b.alertUserId
+          ? () => []
+          : await noticeLeads(a.tenantID, b.rota, "pickup_blocked");
+        const notice = blockedPickupNotices(
+          b.pickup,
+          blockedPickupLeads(b.alertUserId, leadsFor, b.pickup.nodePath),
+        );
+        intents.push(...notice.intents);
+        alerts.push(notice.alert);
+      }
       await notify(intents);
       for (const al of alerts) await publishAlert(a.tenantID, al);
       return out;

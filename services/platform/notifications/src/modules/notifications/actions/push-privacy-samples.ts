@@ -51,7 +51,6 @@ export function namedNotices(): NamedNotice[] {
     }),
     ...pickupBlockedIntents({
       athleteId,
-      athleteFirstName: "Layla",
       eventId: "evt_1",
       leadUserIds: ["usr_lead"],
       guardianUserIds: guardians,

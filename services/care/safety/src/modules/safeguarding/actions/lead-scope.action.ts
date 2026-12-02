@@ -4,18 +4,19 @@
  * node-scoped lead reads of ACA-3101 (CTO ruling 2 Dec), then decides with the pure rules in
  * lead-scope.function.ts (the shared lead rule from @academorix/iam):
  *
- *   - `noticeLeads`: who of the rota hears of a late pickup or an incident: the leads covering the
- *     child's node and the root's leads. If iam or tenancy can't answer, the whole rota is told, as
- *     before ACA-3101 (never a wider audience; the notices carry a count or a kind only, never a
- *     child), so a waiting child or an incident never reaches nobody because of an outage; logged
- *     with counts only, and (ACA-3101 s6) Ops is alerted: `safeguarding_notice.sent_to_whole_rota`
- *     (the rota count only; target `safety-late-pickups` / `safety-incident-notice`; once per
+ *   - `noticeLeads`: who of the rota hears of a late pickup, an incident or (s7) a blocked pickup at
+ *     the gate: the leads covering the child's node and the root's leads. If iam or tenancy can't
+ *     answer, the whole rota is told, as before ACA-3101 (never a wider audience; the notices carry
+ *     a count or a kind only, never a child's name), so a waiting child, an incident or a stopped
+ *     pickup never reaches nobody because of an outage; logged with counts only, and (ACA-3101 s6)
+ *     Ops is alerted: `safeguarding_notice.sent_to_whole_rota` (the rota count only; target
+ *     `safety-late-pickups` / `safety-incident-notice` / `safety-pickup-blocked-notice`; once per
  *     academy, notice type and hour; #acx-alerts-prod).
  *   - `leadNamesWithin` (`dslNames`, a case's readers) and `rootLeadCount` (requirement facts):
  *     fail closed: no names and a count of 0 when iam or tenancy can't answer; logged.
  *
- * Purpose: the I/O half of the node-scoped lead reads, shared by late pickups, incidents, the case
- * log, the safety settings and the requirements page.
+ * Purpose: the I/O half of the node-scoped lead reads, shared by late pickups, incidents, blocked
+ * pickups, the case log, the safety settings and the requirements page.
  * Boundary: ids and counts only in logs; never a name, a case's content or a child. Grants are read
  * from iam's own resolve (never from the request).
  * Runtime: Encore (safety service).

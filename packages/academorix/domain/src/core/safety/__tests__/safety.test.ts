@@ -227,7 +227,6 @@ describe("pickup", () => {
     expect(done[0]!.body).toBe("Omar was picked up by Grandpa at 17:04.");
     const blocked = pickupBlockedIntents({
       athleteId: "ath_adam",
-      athleteFirstName: "Adam",
       eventId: null,
       leadUserIds: ["usr_reem"],
       guardianUserIds: ["usr_sara"],
@@ -236,6 +235,11 @@ describe("pickup", () => {
     });
     expect(blocked.map((i) => i.recipientUserId)).toEqual(["usr_reem", "usr_sara"]);
     expect(blocked.every((i) => i.kind === "pickup_blocked")).toBe(true);
+    // ACA-3101 s7: no child's name for anyone; the id alone opens the right screen.
+    for (const i of blocked) {
+      expect(JSON.stringify([i.title, i.body, i.data])).not.toMatch(/Adam/);
+      expect(i.data).toMatchObject({ athleteId: "ath_adam", pickupEventId: "pke_2" });
+    }
   });
 });
 

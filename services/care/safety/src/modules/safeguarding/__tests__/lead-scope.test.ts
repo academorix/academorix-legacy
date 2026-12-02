@@ -213,6 +213,7 @@ describe("the whole-rota Ops alert (ACA-3101 s6)", () => {
     expect(WHOLE_ROTA_NOTICE_CHECK).toEqual({
       late_pickup: "safety-late-pickups",
       incident: "safety-incident-notice",
+      pickup_blocked: "safety-pickup-blocked-notice",
     });
   });
 

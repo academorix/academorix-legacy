@@ -534,6 +534,8 @@ export const SERVICE_ERROR_CODES = [
   "finance_mileage_rate_unset",
   "finance_mileage_invalid",
   "finance_mileage_claim_not_found",
+  // payroll: pay profiles and runs carved out of finance (ACA-2800)
+  "payroll_carve_off",
   // marketing
   // the Meta ad-account connector and Boost (ACA-1521)
   "marketing_boost_account_changed",

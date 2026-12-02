@@ -2195,6 +2195,17 @@ export const CAPABILITY_FLAGS = {
     false,
   ),
   /**
+   * Payroll's carve (ACA-2800, HIGH: money and PII): on → pay profiles, pay runs and their exports
+   * are served by services/workforce/payroll (each academy's rows copied there once, on its first
+   * authorised call) and finance's public `/finance/pay-profiles`, `/finance/payroll/preview` and
+   * `/finance/pay-runs*` paths forward there, each use logged as deprecated; off → finance
+   * serves them from its own tables, as before. Global only (where an academy's payroll lives is
+   * not the academy's switch); read by finance and payroll through `config.platformCapabilityFlag`
+   * (`PAYROLL_CARVE_FLAG`, platform/service-kit/carve-flags.ts). Off in every environment,
+   * production included, until the copy is checked on staging.
+   */
+  "carve.payroll.enabled": offEverywhere("Carve: payroll served by the payroll service", false),
+  /**
    * An operator's contracted Sidekick credits a month for one academy (Enterprise and custom
    * deals). 0 = the plan's; a figure only ever raises the plan's allowance. Set per academy.
    */

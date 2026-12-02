@@ -427,6 +427,42 @@ describe("webhooks (unsigned: path token, dedupe, re-fetch)", () => {
       ),
     );
   });
+
+  it("wearables off for the academy: accepted and dropped, nothing fetched or stored (ACA-3064)", async () => {
+    // The intake acks before any academy is known; the worker then drops this academy's import.
+    const msg = { ...WEBHOOK_SESSION_CREATE, event_time: new Date().toISOString() };
+    expect(
+      (await acceptFootbarWebhook("fixture-path-token", "fixture-path-token", body(msg))).status,
+    ).toBe(200);
+    const orm = await getOrm();
+    const countSessions = () =>
+      withTenant(orm, { tenantID: w.tenantId }, (em) => em.count(SessionRow, {}));
+    const before = await countSessions();
+    const fetchedFor: string[] = [];
+    const results: [string, AcademyResult][] = [];
+    await processFootbarWebhook(
+      {
+        idempotencyKey: `t-off:${Date.now()}`,
+        kind: "session",
+        aspect: "create",
+        sessionId: 90377,
+        userId: 4812,
+        eventTime: new Date().toISOString(),
+      },
+      {
+        client: (tenantId) => {
+          fetchedFor.push(tenantId);
+          return scriptedClient(fb.fetch);
+        },
+        events: noEvents,
+        onAcademy: (tenantId, result) => results.push([tenantId, result]),
+        moduleOn: async (tenantId) => tenantId !== w.tenantId,
+      },
+    );
+    expect(results.filter(([t]) => t === w.tenantId).map(([, r]) => r)).toEqual(["none"]);
+    expect(fetchedFor).not.toContain(w.tenantId);
+    expect(await countSessions()).toBe(before);
+  });
 });
 
 describe("EPTS (quote → confirmation → job → aggregates)", () => {

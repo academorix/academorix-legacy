@@ -194,7 +194,7 @@ async function readWindow(
 }
 
 export const insightToday = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/insight/today" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/insight/today" },
   async (req: { date?: Query<string> }): Promise<InsightTodayWire> =>
     guard(async () => {
       const a = managerCaller(false);
@@ -239,7 +239,7 @@ export const insightToday = api(
 );
 
 export const insightPeriod = api(
-  { expose: true, auth: true, method: "GET", path: "/workforce/insight/period" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/workforce/insight/period" },
   async (req: { from: Query<string>; to: Query<string> }): Promise<InsightPeriodWire> =>
     guard(async () => {
       const a = managerCaller(false);

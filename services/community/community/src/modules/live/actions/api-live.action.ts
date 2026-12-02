@@ -43,6 +43,7 @@ import { VIDEO_OFF, videoCleanupProvider, videoProvider } from "../services/regi
 import { gatedCaller } from "../../access/services/gate.service";
 import { requireReady } from "../../feed/actions/api-posts.action";
 import { isAcademyOwner, liveEvidenceHeld } from "../../moderation/functions/review.function";
+import { callerName } from "../../feed/services/caller-name";
 
 /*
  * Live sessions (spec 055 Req 7) behind the video-provider interface (ADR 0034; fake provider
@@ -139,7 +140,7 @@ async function liveViews(em: Em, c: Ctx, rows: readonly Live[]): Promise<LiveWir
 
 /** Live now, scheduled, and ended sessions whose replay is still available — newest first. */
 export const liveSessions = api(
-  { expose: true, auth: true, method: "GET", path: "/community/live" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/live" },
   async (): Promise<{ sessions: LiveWire[]; video: boolean }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -170,7 +171,7 @@ export const liveSessions = api(
 
 /** One session with a 15-minute playback token: the stream, or the replay (the lead only while under review). */
 export const liveSession = api(
-  { expose: true, auth: true, method: "GET", path: "/community/live/:liveId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/live/:liveId" },
   async ({ liveId }: { liveId: string }): Promise<LiveDetailWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -232,7 +233,7 @@ async function withoutConsent(em: Em, scopePath: string): Promise<number> {
  * before the starter confirms the camera will not show them.
  */
 export const livePreflight = api(
-  { expose: true, auth: true, method: "POST", path: "/community/live/preflight" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/community/live/preflight" },
   async (req: { scopePath: string }): Promise<{ athletesWithoutConsent: number; video: boolean }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -319,7 +320,7 @@ export const startLiveSession = api(
           streamRef: stream.streamRef,
           replayAssetRef: null,
           startedBy: a.userID as never,
-          startedByName: a.displayName,
+          startedByName: await callerName(a),
           withoutConsent: missing,
           cameraConfirmedBy: (missing > 0 ? a.userID : null) as never,
           cameraConfirmedAt: missing > 0 ? at : null,
@@ -360,7 +361,13 @@ export const startLiveSession = api(
 
 /** End a live stream (its starter, or a moderator). The replay stays for the academy's window. */
 export const endLiveSession = api(
-  { expose: true, auth: true, method: "POST", path: "/community/live/:liveId/end" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/community/live/:liveId/end",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; liveId: string }): Promise<LiveWire> =>
     guard(async () => {
       const a = await gatedCaller();

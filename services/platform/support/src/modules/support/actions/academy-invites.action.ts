@@ -70,7 +70,13 @@ export async function trailOfferInvite(
 }
 
 export const operatorAcademyInvites = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/academy-invites" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/academy-invites",
+  },
   async (): Promise<{ invites: AcademyInviteWire[] }> =>
     guard(async () => {
       await gate();
@@ -235,7 +241,13 @@ export interface FoundingPlacesWire {
 
 /** `GET /support/operator/founding-places` — places used / places total and the offer's terms. */
 export const operatorFoundingPlaces = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/founding-places" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/founding-places",
+  },
   async (): Promise<FoundingPlacesWire> =>
     guard(async () => {
       await gate();
@@ -256,7 +268,13 @@ export const operatorFoundingPlaces = api(
 );
 
 export const revokeAcademyInvite = api(
-  { expose: true, auth: true, method: "DELETE", path: "/support/operator/academy-invites/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/support/operator/academy-invites/:id",
+  },
   async (req: { id: string }): Promise<{ revoked: boolean }> =>
     guard(async () => {
       const a = await operatorWithStepUpPolicy("inviteRevoke");
@@ -291,6 +309,7 @@ export const revokeAcademyInvite = api(
 export const releaseFoundingOfferPlace = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/academy-invites/:id/release-offer-place",

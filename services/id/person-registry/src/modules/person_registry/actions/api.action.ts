@@ -27,7 +27,7 @@ import { registryGate } from "./registry.action";
 
 /** The home academy issues an ID for one of its athletes (idempotent per athlete). */
 export const registerPerson = api(
-  { expose: true, auth: true, method: "POST", path: "/person-registry/persons" },
+  { expose: true, auth: true, method: "POST", path: "/person-registry/persons", sensitive: true },
   async (req: RegisterRequest): Promise<{ academorixId: string; created: boolean }> =>
     guard(async () => {
       registryGate();
@@ -66,7 +66,13 @@ export const registerPerson = api(
 
 /** The caller's academy's requests (requester side). */
 export const sentLinks = api(
-  { expose: true, auth: true, method: "GET", path: "/person-registry/link-requests/sent" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/person-registry/link-requests/sent",
+    sensitive: true,
+  },
   async (): Promise<{ links: LinkRequestWire[] }> =>
     guard(async () => {
       registryGate();
@@ -84,7 +90,13 @@ export const sentLinks = api(
 
 /** The family approves (a subset) or declines. Only the home academy's deciders can. */
 export const decideLinkRequest = api(
-  { expose: true, auth: true, method: "POST", path: "/person-registry/link-requests/:id/decide" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/person-registry/link-requests/:id/decide",
+    sensitive: true,
+  },
   async (req: DecideRequest): Promise<LinkRequestWire> =>
     guard(async () => {
       registryGate();
@@ -118,7 +130,13 @@ export const decideLinkRequest = api(
 
 /** The family revokes, or the requesting academy withdraws / ends. */
 export const endLinkRequest = api(
-  { expose: true, auth: true, method: "POST", path: "/person-registry/link-requests/:id/end" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/person-registry/link-requests/:id/end",
+    sensitive: true,
+  },
   async (req: {
     idempotencyKey?: Header<"Idempotency-Key">;
     id: string;

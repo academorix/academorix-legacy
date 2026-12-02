@@ -34,7 +34,7 @@ import type {
 } from "../services/wire.service";
 
 export const catalog = api(
-  { expose: true, auth: true, method: "GET", path: "/webhooks/catalog" },
+  { expose: true, auth: true, method: "GET", path: "/webhooks/catalog", sensitive: true },
   async (): Promise<CatalogResponse> =>
     guard(async () => {
       const a = tenantCaller();
@@ -45,7 +45,7 @@ export const catalog = api(
 );
 
 export const listEndpoints = api(
-  { expose: true, auth: true, method: "GET", path: "/webhooks/endpoints" },
+  { expose: true, auth: true, method: "GET", path: "/webhooks/endpoints", sensitive: true },
   async (): Promise<{ items: WebhookEndpointWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -57,7 +57,7 @@ export const listEndpoints = api(
 );
 
 export const updateEndpoint = api(
-  { expose: true, auth: true, method: "PATCH", path: "/webhooks/endpoints/:id" },
+  { expose: true, auth: true, method: "PATCH", path: "/webhooks/endpoints/:id", sensitive: true },
   async (req: UpdateEndpointRequest): Promise<WebhookEndpointWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -90,7 +90,13 @@ export const updateEndpoint = api(
 );
 
 export const sendTest = api(
-  { expose: true, auth: true, method: "POST", path: "/webhooks/endpoints/:id/test" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/webhooks/endpoints/:id/test",
+    sensitive: true,
+  },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;
@@ -117,7 +123,7 @@ export const sendTest = api(
 );
 
 export const listDeliveries = api(
-  { expose: true, auth: true, method: "GET", path: "/webhooks/deliveries" },
+  { expose: true, auth: true, method: "GET", path: "/webhooks/deliveries", sensitive: true },
   async (
     req: ListDeliveriesRequest,
   ): Promise<{ items: WebhookDeliveryWire[]; nextCursor: string | null }> =>
@@ -132,7 +138,13 @@ export const listDeliveries = api(
 );
 
 export const replayDelivery = api(
-  { expose: true, auth: true, method: "POST", path: "/webhooks/deliveries/:id/replay" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/webhooks/deliveries/:id/replay",
+    sensitive: true,
+  },
   async (req: {
     id: string;
     idempotencyKey: Header<"Idempotency-Key">;

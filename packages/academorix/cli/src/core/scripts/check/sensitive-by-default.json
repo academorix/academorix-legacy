@@ -1,0 +1,340 @@
+{
+  "note": "Trace leak lane 1 (ACA-2952, CTO 1 Dec 2026; packages/academorix/cli/src/core/scripts/check/check-sensitive-credential-fields.mjs, modes `exposed` and `token-paths`; apps/academorix/docs/src/internal/standards/security.md). Encore records every request header (Authorization, Cookie), every response header (Set-Cookie) and the payload of an endpoint that is not `sensitive`, so EVERY exposed endpoint says `sensitive: true`. `public` is EMPTY (CTO 1 Dec 2026, trace leak f1c: the 4 /health probes, /oauth/jwks, /oauth/metadata and the 2 /.well-known/oauth-protected-resource documents are sensitive too, because a signed-in browser sends the cross-subdomain session cookie to every endpoint on the API host). A new entry needs `auth: false`, no credential and no personal data on its wire, and a `proof` ({ \"host\": \"<hostname>\", \"evidence\": \"<where the host is configured, why no browser cookie reaches it>\" }) that the endpoint is served only on a host no browser cookie is scoped to; a bare `reason` is not proof, and a host under academorix.com, academorix.online or localhost is refused. Encore records the URL path even on a sensitive endpoint, so no path segment carries a bearer value. `tokenPaths.baseline` is EMPTY since trace-leak lane 2 (f2, ACA-2952): every F3 path took its token into the body, a header, the fragment (emailed pages) or the query of a sensitive endpoint (a GET-only consumer: a calendar app, an uploader, a provider webhook, a one-click unsubscribe; Encore records `uri.path()` only and writes '<redacted>' for a sensitive endpoint's payload). `tokenPaths.reviewed` is a `key` or `code` segment that names a thing (a setting, a form, a sport, a public short link), or a wildcard route, never a credential. `tokenPaths.legacy` is an old path form kept for a dated window ({ endpoint, segment, window, removeAfter <= 2027-01-31, replacedBy, answers: hint | gone | action | serve, reason }); past `removeAfter` the check FAILS until the route and the entry are deleted. Each legacy row's trace sampling is 0% in the Encore Platform dashboard for its window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).",
+  "public": [],
+  "tokenPaths": {
+    "baseline": [],
+    "reviewed": [
+      {
+        "endpoint": "GET /development/norms/:testKey",
+        "segment": ":testKey",
+        "reason": "a fitness test's catalogue key (sprint_30m), the same for every academy; not a credential"
+      },
+      {
+        "endpoint": "PUT /development/norms/:testKey",
+        "segment": ":testKey",
+        "reason": "a fitness test's catalogue key (sprint_30m), the same for every academy; not a credential"
+      },
+      {
+        "endpoint": "DELETE /forms/:key/draft",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /forms/:key/draft",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /forms/:key/draft",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /forms/:key/publish",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /forms/:key",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /marketing/site/v2/images/:key/url",
+        "segment": ":key",
+        "reason": "a site image's slot key on the academy's website; a name, not a credential"
+      },
+      {
+        "endpoint": "PATCH /marketing/site/v2/images/:key",
+        "segment": ":key",
+        "reason": "a site image's slot key on the academy's website; a name, not a credential"
+      },
+      {
+        "endpoint": "GET /sites/download/:key",
+        "segment": ":key",
+        "reason": "a published website file's public key (the file is public on the academy's live site; the signed URL it redirects to is never in the path)"
+      },
+      {
+        "endpoint": "GET /notifications/admin/templates/:key/:locale",
+        "segment": ":key",
+        "reason": "a notification template's key (booking.confirmed); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /notifications/admin/templates/:key/:locale",
+        "segment": ":key",
+        "reason": "a notification template's key (booking.confirmed); a name, not a credential"
+      },
+      {
+        "endpoint": "PATCH /ocr/jobs/:id/fields/:key",
+        "segment": ":key",
+        "reason": "an OCR form field's key (date_of_birth); a field name, not a credential"
+      },
+      {
+        "endpoint": "GET /settings/effective/:key",
+        "segment": ":key",
+        "reason": "a setting's key (privacy.analytics); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /settings/history/:key",
+        "segment": ":key",
+        "reason": "a setting's key (privacy.analytics); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /settings/:key",
+        "segment": ":key",
+        "reason": "a setting's key (privacy.analytics); a name, not a credential"
+      },
+      {
+        "endpoint": "PATCH /settings/:key",
+        "segment": ":key",
+        "reason": "a setting's key (privacy.analytics); a name, not a credential"
+      },
+      {
+        "endpoint": "POST /support/operator/notification-copy/:key/:locale/:channel/discard",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /support/operator/notification-copy/:key/:locale/:channel/draft",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /support/operator/notification-copy/:key/:locale/:channel/publish",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /support/operator/notification-copy/:key/:locale/:channel/withdraw",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "GET /support/operator/notification-copy/:key/:locale",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /internal/ops/notifications/platform-copy/:key/:locale/:channel/discard",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /internal/ops/notifications/platform-copy/:key/:locale/:channel/draft",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /internal/ops/notifications/platform-copy/:key/:locale/:channel/publish",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /internal/ops/notifications/platform-copy/:key/:locale/:channel/withdraw",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /internal/ops/notifications/platform-copy/:key/:locale",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "GET /tenancy/requirements/:key/documents/:fileId",
+        "segment": ":key",
+        "reason": "an onboarding requirement's key (trade_licence); a name, not a credential"
+      },
+      {
+        "endpoint": "POST /tenancy/requirements/:key/submit",
+        "segment": ":key",
+        "reason": "an onboarding requirement's key (trade_licence); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /tenancy/sports/:sportKey/attributes",
+        "segment": ":sportKey",
+        "reason": "a sport's catalogue key (football); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /tenancy/sports/:sportKey/enabled",
+        "segment": ":sportKey",
+        "reason": "a sport's catalogue key (football); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /tenancy/sports/:sportKey/terminology",
+        "segment": ":sportKey",
+        "reason": "a sport's catalogue key (football); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /website/operator/providers/:key",
+        "segment": ":key",
+        "reason": "a website provider's catalogue key; a name, not a credential"
+      },
+      {
+        "endpoint": "GET /go/:code",
+        "segment": ":code",
+        "reason": "a PUBLIC notification short-link code (10 characters) is a NAME, not a credential (CTO short-link policy, trace leak f2): it only redirects to a public page on our hosts and grants no data or session; the answer is a bare 302 with no body and no cookie (services/platform/notifications/src/modules/notifications/__tests__/short-link-forms.test.ts). A SECURE code (its target holds a secret) is a capability: issued in the fragment (go.<apex>/#c=), and served on this path only until 2026-12-31 (pathServesCode, LEGACY_WINDOWS.secureShortLink)"
+      },
+      {
+        "endpoint": "GET /go/l/:code",
+        "segment": ":code",
+        "reason": "a marketing short-link code is a NAME, not a credential (CTO short-link policy, trace leak f2): createShortLink refuses a target that carries a secret (shortTargetCarriesSecret), so it only redirects to a public page and grants no data or session; the answer is a bare 302 or the gone text"
+      },
+      {
+        "endpoint": "GET /public/marketing/l/:code",
+        "segment": ":code",
+        "reason": "the same marketing short-link resolver at its first address (QR codes already printed): a NAME, not a credential (CTO short-link policy, trace leak f2); a bare 302 or the gone text, no data, no cookie"
+      },
+      {
+        "endpoint": "* /auth/*path",
+        "segment": "*path",
+        "reason": "the Better Auth mount (wildcard, trace leak f2 T2 blind spot): its credential-bearing callbacks (/verify-email, /magic-link/verify) take the token in the QUERY of this sensitive raw endpoint, which Encore never records; our password-reset email links the console's fragment page (#token=), never Better Auth's /reset-password/:token"
+      },
+      {
+        "endpoint": "* /scim/v2/*path",
+        "segment": "*path",
+        "reason": "the SCIM 2.0 mount (wildcard, trace leak f2 T2 blind spot): the path names SCIM resources (/Users/<id>, /Groups/<id>); the bearer token rides the Authorization header, which a sensitive endpoint never records"
+      }
+    ],
+    "legacy": [
+      {
+        "endpoint": "DELETE /notifications/push-devices/:token",
+        "segment": ":token",
+        "window": "pushDeviceRevoke",
+        "removeAfter": "2026-12-15",
+        "replacedBy": "POST /notifications/push-devices/revoke",
+        "answers": "action",
+        "reason": "app builds from before the body form still revoke their push device here on sign-out (a revoke that stopped working would keep pushing to a signed-out phone); the answer is the caller's own device count, never data"
+      },
+      {
+        "endpoint": "GET /people/invites/preview/:token",
+        "segment": ":token",
+        "window": "invitePreview",
+        "removeAfter": "2026-12-15",
+        "replacedBy": "POST /people/invites/preview",
+        "answers": "serve",
+        "reason": "SERVES the invite preview data until 2026-12-15 while identity.appLinksInFragment is OFF in production: the released app reads the preview only here (ACA-2952 u5 R1), so its trace sampling is 0% for the window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md). The flag goes ON in production the day the fragment app release is live; from then, and after 2026-12-15 whatever the flag, it answers only the redirect hint (PREVIEW_MOVED). If that release slips past 2026-12-15 the row goes back to the CTO",
+        "ruling": "CTO 1 Dec 2026 ~11:50Z (ACA-3002): serves until 2026-12-15 while identity.appLinksInFragment is OFF in production, at 0% trace sampling; the flag goes ON the day the fragment app release is live; a slip past 2026-12-15 goes back to the CTO"
+      },
+      {
+        "endpoint": "* /people/leads/unsubscribe/:token",
+        "segment": ":token",
+        "window": "emailLinks",
+        "removeAfter": "2027-01-31",
+        "replacedBy": "* /people/leads/unsubscribe",
+        "answers": "action",
+        "reason": "the link in CRM mail sent before the fragment form: GET answers one 303 to the fragment form (never data), POST (an old List-Unsubscribe one-click) still withdraws consent; a recipient must be able to opt out for 30+ days after a send"
+      },
+      {
+        "endpoint": "* /marketing/unsubscribe/:token",
+        "segment": ":token",
+        "window": "emailLinks",
+        "removeAfter": "2027-01-31",
+        "replacedBy": "* /marketing/unsubscribe",
+        "answers": "action",
+        "reason": "the link in marketing mail sent before the fragment form: GET answers one 303 to the fragment form (never data), POST (an old List-Unsubscribe one-click) still unsubscribes; a recipient must be able to opt out for 30+ days after a send"
+      },
+      {
+        "endpoint": "* /marketing/confirm/:token",
+        "segment": ":token",
+        "window": "emailLinks",
+        "removeAfter": "2027-01-31",
+        "replacedBy": "* /marketing/confirm",
+        "answers": "action",
+        "reason": "the link in opt-in mail sent before the fragment form: GET answers one 303 to the fragment form (never data), POST still records the opt-in"
+      },
+      {
+        "endpoint": "PUT /development/shares/:token/revoke",
+        "segment": ":token",
+        "window": "shareRevoke",
+        "removeAfter": "2026-12-15",
+        "replacedBy": "POST /development/shares/revoke",
+        "answers": "action",
+        "reason": "console and app builds from before the body form still revoke here; the answer is { revoked: true }, never data"
+      },
+      {
+        "endpoint": "GET /public/shares/:token",
+        "segment": ":token",
+        "window": "publicShare",
+        "removeAfter": "2026-12-15",
+        "replacedBy": "POST /public/shares/view",
+        "answers": "hint",
+        "reason": "answers only { snapshot: null } (never the snapshot): its one caller, the website's server, is deployed with this release"
+      },
+      {
+        "endpoint": "GET /commerce/pay-links/:token",
+        "segment": ":token",
+        "window": "payLink",
+        "removeAfter": "2026-12-15",
+        "replacedBy": "POST /commerce/pay-links/view",
+        "answers": "hint",
+        "reason": "answers only the hint (PAY_LINK_MOVED), never the amount or the academy: its one caller, the website's server, is deployed with this release (ACA-2952 u5)"
+      },
+      {
+        "endpoint": "POST /commerce/pay-links/:token/intent",
+        "segment": ":token",
+        "window": "payLink",
+        "removeAfter": "2026-12-15",
+        "replacedBy": "POST /commerce/pay-links/intent",
+        "answers": "hint",
+        "reason": "answers only the hint (PAY_LINK_MOVED), never a client secret (ACA-2952 u5)"
+      },
+      {
+        "endpoint": "GET /public/authority/invitations/:token",
+        "segment": ":token",
+        "window": "authorityInvitation",
+        "removeAfter": "2026-12-15",
+        "replacedBy": "POST /public/authority/invitations/lookup",
+        "answers": "hint",
+        "reason": "answers only state unknown (never the authority, role or domain): its one caller, the Oversight web app, is deployed with this release (ACA-2952 u5)"
+      },
+      {
+        "endpoint": "POST /integrations/footbar/webhook/:token",
+        "segment": ":token",
+        "window": "footbarWebhook",
+        "removeAfter": "2026-12-15",
+        "replacedBy": "POST /integrations/footbar/webhook",
+        "answers": "action",
+        "reason": "the callback registered with Footbar before the query form keeps taking deliveries (an ack only) until a person re-registers it in the Footbar developer portal (services/academorix/wearables/README.md)"
+      },
+      {
+        "endpoint": "PUT /notifications/short-links/:code/revoke",
+        "segment": ":code",
+        "window": "shortLinkRevoke",
+        "removeAfter": "2026-12-15",
+        "replacedBy": "POST /notifications/short-links/revoke",
+        "answers": "action",
+        "reason": "console builds from before the body form still revoke here; the answer is { revoked: true }, never data"
+      },
+      {
+        "endpoint": "GET /feeds/:feedId/:token",
+        "segment": ":token",
+        "window": "calendarFeed",
+        "removeAfter": "2027-01-31",
+        "replacedBy": "GET /feeds/:feedId",
+        "answers": "serve",
+        "reason": "the CTO's calendar compatibility window (1 Dec 2026): calendar apps can only GET the URL they subscribed to, so the old form keeps serving the feed until 2027-01-31, marks the feed so the app shows \"Update your calendar link\", and answers 410 after",
+        "ruling": "CTO 1 Dec 2026, trace leak f2 brief item 9: a compatibility window to 2027-01-31"
+      }
+    ]
+  },
+  "actorLabels": {
+    "fixtures": [
+      {
+        "file": "services/platform/tenancy/src/database/seeders/demo-testers.seeder.ts",
+        "reason": "labels the seeded demo admin persona (DEMO_ACCOUNTS, a fixture person), never a tester's own name"
+      },
+      {
+        "file": "services/platform/tenancy/src/database/seeders/demo-world-context.seeder.ts",
+        "reason": "labels the fake demo-world personas (lib/seed demo accounts) the demo seed acts as"
+      },
+      {
+        "file": "services/platform/tenancy/src/database/seeders/dev-seed-website.seeder.ts",
+        "reason": "labels the fake dev-seed people the website seed acts as (local, dev and staging seeds only)"
+      },
+      {
+        "file": "services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts",
+        "reason": "labels the fake dev-seed staff the world seed acts as (local, dev and staging seeds only)"
+      }
+    ]
+  }
+}

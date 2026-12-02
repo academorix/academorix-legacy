@@ -45,7 +45,13 @@ export interface StartAthleteMembershipRequest {
 }
 
 export const startAthleteMembership = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/memberships" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/memberships",
+  },
   async (req: StartAthleteMembershipRequest): Promise<MembershipContractWire> =>
     guard(async () => {
       const a = me();

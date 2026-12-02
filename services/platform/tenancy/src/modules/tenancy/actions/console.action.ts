@@ -60,6 +60,7 @@ import { publishStaff } from "./structure.action";
 import { activateNode, publishScope, saveNode } from "../services/tree.service";
 import { driveProvision, startProvisionIn } from "../services/workflows.service";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * The console's structure screens (BE-2, 2026-09-30): Structure, Seasons, Sports, Regions,
@@ -489,7 +490,7 @@ function levelTerms(x: Academy) {
 
 /** `GET /tenancy/structure` — organizations → branches → teams with counts. */
 export const adminStructure = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/structure" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/structure" },
   async (): Promise<{
     tenant: { id: string; name: string; businessType: string; reportingCurrency: string };
     terminology: StructureTerminologyWire;
@@ -620,7 +621,7 @@ const ORDER: Record<string, number> = { active: 0, upcoming: 1, closed: 2, archi
 
 /** `GET /tenancy/seasons` */
 export const adminSeasons = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/seasons" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/seasons" },
   async (): Promise<{
     seasons: AdminSeasonRowWire[];
     organizations: { scopeId: string; name: string; isDefault: boolean }[];
@@ -661,7 +662,7 @@ export const adminSeasons = api(
  * assigned by the cut-off when it is made).
  */
 export const adminSeason = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/seasons/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/seasons/:id" },
   async ({
     id,
   }: {
@@ -804,7 +805,7 @@ async function createSeasonAs(
 
 /** `POST /tenancy/seasons` — a new UPCOMING season (owners / admins). */
 export const createSeason = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/seasons" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/seasons" },
   async (req: Idem & SeasonCreateInput): Promise<SeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -825,7 +826,13 @@ export const createSeason = api(
 
 /** `PUT /tenancy/seasons/:seasonId/status` — UPCOMING → ACTIVE → CLOSED → ARCHIVED. */
 export const updateSeasonStatus = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/seasons/:seasonId/status" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/seasons/:seasonId/status",
+  },
   async (req: Idem & { seasonId: string; status: string }): Promise<SeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -907,7 +914,7 @@ export interface AdminSportRowWire {
 
 /** `GET /tenancy/sports` — the registry with the academy's overlay. */
 export const adminSports = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/sports" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/sports" },
   async (): Promise<{ sports: AdminSportRowWire[]; canManage: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -965,7 +972,13 @@ async function setOverlay(a: Caller, row: TenantSport): Promise<TenantSport> {
 
 /** `PUT /tenancy/sports/:sportKey/enabled` — refused while the sport still has active enrollments. */
 export const setSportEnabled = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/sports/:sportKey/enabled" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/sports/:sportKey/enabled",
+  },
   async (req: Idem & { sportKey: string; enabled: boolean }): Promise<TenantSport> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1026,7 +1039,13 @@ export const setSportEnabled = api(
 
 /** `PUT /tenancy/sports/:sportKey/terminology` — `{}` restores the registry wording. */
 export const setSportTerminology = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/sports/:sportKey/terminology" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/sports/:sportKey/terminology",
+  },
   async (
     req: Idem & { sportKey: string; terminology: Record<string, string> },
   ): Promise<TenantSport> =>
@@ -1089,7 +1108,13 @@ export const setSportTerminology = api(
  * every key clears the subset.
  */
 export const setSportAttributes = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/sports/:sportKey/attributes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/sports/:sportKey/attributes",
+  },
   async (req: Idem & { sportKey: string; activeAttributeKeys: string[] }): Promise<TenantSport> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1280,7 +1305,7 @@ async function saveBranchAs(
 
 /** `POST /tenancy/branches` — create (no `scopeId`) or edit a branch and its profile. */
 export const upsertBranch = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/branches" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/branches" },
   async (req: Idem & BranchSaveInput): Promise<BranchWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1443,7 +1468,7 @@ async function regionsBoard(a: Caller): Promise<RegionsBoardWire> {
 
 /** `GET /tenancy/regions` — the region level with branch counts (workspace roles). */
 export const adminRegions = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/regions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/regions" },
   async (): Promise<RegionsBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1455,7 +1480,7 @@ export const adminRegions = api(
 
 /** `PUT /tenancy/regions/move` — move a branch under a region, or back out (`regionId: null`). */
 export const moveBranchToRegion = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/regions/move" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/tenancy/regions/move" },
   async (req: Idem & { branchId: string; regionId: string | null }): Promise<RegionsBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1511,7 +1536,13 @@ export const moveBranchToRegion = api(
  * business data, no personal data).
  */
 export const updateRegion = api(
-  { expose: true, auth: true, method: "PATCH", path: "/tenancy/regions/:regionId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/tenancy/regions/:regionId",
+  },
   async (
     req: Idem & {
       regionId: string;
@@ -1636,7 +1667,13 @@ export const updateRegion = api(
 
 /** `PUT /tenancy/regions/:regionId/archive` — refused while it still holds active branches. */
 export const archiveRegion = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/regions/:regionId/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/regions/:regionId/archive",
+  },
   async (req: Idem & { regionId: string }): Promise<ScopeNodeWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1708,7 +1745,7 @@ interface SaveBillingRegionRequest extends Idem {
  * invoices keep the currency / tax they were issued with. Returns the refreshed Regions board.
  */
 export const saveBillingRegion = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/billing-regions" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/billing-regions" },
   async (req: SaveBillingRegionRequest): Promise<RegionsBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1824,7 +1861,7 @@ export interface AdminTeamRowWire {
 
 /** `GET /tenancy/teams` — every team with its branch, head coach, roster size and next session. */
 export const adminTeams = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/teams" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/teams" },
   async (): Promise<{ teams: AdminTeamRowWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1862,7 +1899,7 @@ export const adminTeams = api(
  * age group, kept in front of the name; without it the name is saved exactly as typed.
  */
 export const upsertTeam = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/teams" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/teams" },
   async (req: Idem & TeamSaveInput & TeamNaming): Promise<TeamWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2094,7 +2131,13 @@ export interface OnboardingStructureResult {
  * a live season, a team by name). The first branch gets the teams.
  */
 export const applyOnboardingStructure = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/onboarding/structure" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/onboarding/structure",
+  },
   async (
     req: Idem & {
       organizationScopeId: string;
@@ -2263,7 +2306,7 @@ const officialPhotoOf = (p?: { approved: boolean; pending: boolean; rejected: bo
 
 /** `GET /tenancy/staff` — the staff directory with their teams (console roles). */
 export const adminStaff = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/staff" },
   async (): Promise<{
     staff: {
       staff: StaffWire;
@@ -2367,7 +2410,7 @@ export interface StaffSearchHitWire {
  * the merged ⌘K search never fails for a coach. Only the name and title leave — no email or phone.
  */
 export const searchStaff = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/search/staff" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/search/staff" },
   async (req: {
     q: Query<"q">;
     limit?: Query<number, "limit">;
@@ -2437,7 +2480,13 @@ async function branchNotes(em: EntityManager, tenantId: string, branchId: string
  * (`structure.view`). A granted user with no staff profile is not listed (no name to show).
  */
 export const branchStaff = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/branches/:branchId/staff" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/branches/:branchId/staff",
+  },
   async (req: { branchId: string }): Promise<BranchStaffWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2478,7 +2527,13 @@ export const branchStaff = api(
  * admins, `structure.edit`). The audit records that the notes changed, never their text.
  */
 export const saveBranchNotes = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/branches/:branchId/notes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/tenancy/branches/:branchId/notes",
+  },
   async (req: Idem & { branchId: string; notes: string }): Promise<BranchNotesWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2509,7 +2564,7 @@ export const saveBranchNotes = api(
             const had = (await branchNotes(em, a.tenantID, req.branchId)).notes !== "";
             const saved: BranchNotesWire = {
               notes,
-              notesEditedBy: a.displayName,
+              notesEditedBy: await callerName(a),
               notesEditedAt: new Date().toISOString(),
             };
             await writeNodeProfile(em, req.branchId, "branch", { ...saved });
@@ -2539,7 +2594,7 @@ export const saveBranchNotes = api(
  * teams they coach get a fresh snapshot (`publishStaff`). Audited `staff.updated`.
  */
 export const updateStaff = api(
-  { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/:staffId" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/tenancy/staff/:staffId" },
   async (req: Idem & { staffId: string; name: string; title: string }): Promise<StaffWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2614,7 +2669,7 @@ export const updateStaff = api(
 
 /** `GET /tenancy/my-teams` — the teams the caller coaches (their staff record's assignments). */
 export const myTeams = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/my-teams" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/my-teams" },
   async (): Promise<{
     teams: {
       team: TeamWire;
@@ -2664,7 +2719,7 @@ export const myTeams = api(
  * people's; the http adapter joins `GET /people/athletes?teamId=`). Staff reach on the team.
  */
 export const teamDetail = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/teams/:teamId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/teams/:teamId" },
   async ({
     teamId,
   }: {
@@ -2740,7 +2795,7 @@ export async function ensureOwnStaffRecord(
   const profile: StaffProfile = {
     staffId,
     userId: a.userID,
-    name: req.name.trim() || a.displayName,
+    name: req.name.trim() || (await callerName(a)),
     title: TITLE_LABEL[req.title] ?? req.title,
     email: req.email,
     office: req.office,

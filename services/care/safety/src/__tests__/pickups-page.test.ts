@@ -5,6 +5,7 @@ import { safety } from "~encore/clients";
 import { getOrm } from "../database/orm";
 import { PickupEventRow } from "../database/entities/entities";
 import { careWorld, type CareWorld } from "./test-world";
+import { syntheticName } from "../../../../platform/service-kit/synthetic-auth";
 
 let A: CareWorld;
 let B: CareWorld;
@@ -37,7 +38,7 @@ describe("adminPickupEvents pagination", () => {
           authorisationId: null,
           codeHint: null,
           verifiedBy: A.owner.userID as never,
-          verifiedByName: A.owner.displayName,
+          verifiedByName: syntheticName(A.owner),
           at,
           reason: "",
         });

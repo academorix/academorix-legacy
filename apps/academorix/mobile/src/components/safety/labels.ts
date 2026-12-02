@@ -28,6 +28,8 @@ export const AUTH_STATE: Record<AuthorisationState, Labelled> = {
   scheduled: { labelKey: "mobile.labels.authState.scheduled", tone: "info" },
   expired: { labelKey: "mobile.labels.state.expired", tone: "warning" },
   revoked: { labelKey: "mobile.labels.authState.revoked", tone: "danger" },
+  // ACA-2769: the guardian who added them lost their link; a remaining guardian confirms them again.
+  suspended: { labelKey: "mobile.labels.authState.suspended", tone: "warning" },
   wrong_day: { labelKey: "mobile.labels.authState.wrongDay", tone: "warning" },
 };
 

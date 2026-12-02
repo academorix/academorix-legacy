@@ -77,8 +77,9 @@ test("every language has the same editor keys, but the texts it leaves to Englis
   assert.ok(parts[0].length > 100);
   assert.deepEqual(parts[1], parts[0], "ar");
   // Russian has no native review recorded (CTO ruling of 29 Nov 2026, fail closed): its legal,
-  // consent and hosting texts (check.config.json legalTexts and fallbackToEnglish) leave the
-  // catalogue, and WebsiteStrings fills them from the English part.
+  // consent and hosting texts (check.config.json legalTexts and fallbackToEnglish, and as on main,
+  // hotfix #1136, the generated legal-fallback.keys) leave the catalogue, and WebsiteStrings fills
+  // them from the English part.
   const config = JSON.parse(read("../../../../../packages/figentra/i18n/check.config.json"));
   const en = catalogue("en");
   const patterns = [
@@ -86,10 +87,18 @@ test("every language has the same editor keys, but the texts it leaves to Englis
     config.fallbackToEnglish.pattern,
   ];
   const named = new Set([...Object.keys(config.legalTexts.keys), ...config.fallbackToEnglish.keys]);
+  const fallback = new Set(
+    read("../../../../../packages/figentra/i18n/legal-fallback.keys")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#")),
+  );
   const leftToEnglish = (k) =>
     named.has(k) ||
+    fallback.has(k) ||
     patterns.some((re, i) => new RegExp(re).test(i < patterns.length - 1 ? k : en[k]));
-  assert.ok(config.legalTexts.targets.includes("locales/ru.json"));
+  // The catalogues' Window B home (assets/lang/), as check.config.json names them.
+  assert.ok(config.legalTexts.targets.includes("assets/lang/ru.json"));
   const ru = new Set(parts[2]);
   assert.deepEqual(
     parts[2].filter((k) => !parts[0].includes(k)),

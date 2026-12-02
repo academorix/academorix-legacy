@@ -257,7 +257,7 @@ export interface SignupAvailabilityResponse {
 
 export const signupAvailability = api(
   // Public on purpose: the sign-up screens show the invite-only message when closed (staging and production).
-  { expose: true, auth: false, method: "GET", path: "/signup/availability" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/signup/availability" },
   async (): Promise<SignupAvailabilityResponse> => ({
     open: await signupAllowed(),
     captcha: (await turnstilePolicy({ whenUnknown: "default" })).enforce,
@@ -528,7 +528,7 @@ interface ResendRequest {
 
 export const resendVerification = api(
   // Public on purpose (the verify step's "send again"). Same answer for every address.
-  { expose: true, auth: false, method: "POST", path: "/signup/resend" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/signup/resend" },
   async (req: ResendRequest): Promise<{ status: "verification_sent" }> =>
     guard(async () => {
       const email = checkEmail(req.email);

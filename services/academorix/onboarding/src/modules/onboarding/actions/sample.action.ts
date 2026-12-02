@@ -109,7 +109,7 @@ interface LoadRequest {
 }
 
 export const loadOnboardingSample = api(
-  { expose: true, auth: true, method: "POST", path: "/onboarding/sample" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/onboarding/sample" },
   async (req: LoadRequest): Promise<SampleStateWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -268,7 +268,7 @@ interface RemoveRequest {
 }
 
 export const removeOnboardingSample = api(
-  { expose: true, auth: true, method: "DELETE", path: "/onboarding/sample" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/onboarding/sample" },
   async (req: RemoveRequest): Promise<SampleStateWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -2420,7 +2420,7 @@
       "unit": "services/academorix/people",
       "product": "academorix",
       "entities": 25,
-      "fields": 354
+      "fields": 361
     },
     {
       "service": "academorix/reports",
@@ -2461,8 +2461,8 @@
       "service": "care/safety",
       "unit": "services/care/safety",
       "product": "care",
-      "entities": 21,
-      "fields": 238
+      "entities": 22,
+      "fields": 245
     },
     {
       "service": "community/community",

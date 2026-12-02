@@ -15,6 +15,7 @@ import {
   useSaveSetting,
   useSupportSession,
 } from "@academorix/api/react";
+import { pendingReviewLine } from "@academorix/i18n";
 import { Button, Chip, Label, Link, Switch, toast } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -31,6 +32,7 @@ import {
   filterGroups,
   humanise,
   isEditable,
+  legalTextsOf,
   linkOf,
   platformGroups,
   sameValue,
@@ -330,6 +332,8 @@ function SettingRow({
   // The server's answer decides whether this key may be changed; the roster role only hides.
   const canEdit = mayChange && entry.editable && isEditable(kind);
   const description = meta.description ? t.dynamic(meta.description, "") : "";
+  // ACA-2987: a legal text reads in the approved English until its translation is signed off.
+  const pending = pendingReviewLine(t, legalTextsOf(meta));
   const link = linkOf(meta);
   return (
     <li
@@ -346,6 +350,7 @@ function SettingRow({
           </Chip>
         </div>
         {description ? <p className="max-w-prose text-sm text-muted">{description}</p> : null}
+        {pending ? <p className="max-w-prose text-xs text-muted">{pending}</p> : null}
         <code className="block text-xs text-muted" dir="ltr">
           {meta.key}
         </code>

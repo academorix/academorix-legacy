@@ -119,7 +119,9 @@ describe("approvals: the engine over the store", () => {
       action: { kind: "issue_case_step", step: "measure", governs: "suspension" },
       ruleId: "rule_suspension",
       requestedBy: { officialId: asker.userID, role: "head_of_licensing" },
-      can: { decide: false, withdraw: false },
+      // The view is the asker's own: they may not decide their request, but they may take it back while it
+      // is pending (viewOf: `withdraw: state === "pending" && a.byId === c.userId`).
+      can: { decide: false, withdraw: true },
     });
     expect(held.approval.steps.map((s) => [s.approverRole, s.state, s.current])).toEqual([
       ["appeals_committee", "waiting", true],

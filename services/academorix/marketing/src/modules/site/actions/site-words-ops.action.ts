@@ -275,7 +275,7 @@ function rowOf(
 const KIND_CHIPS = ["button", "eyebrow", "sticky", "form", "email"] as const;
 
 export const opsSiteWords = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/ops/site-words" },
   async (req: {
     q?: Query<string>;
     kind?: Query<string>;
@@ -394,7 +394,13 @@ async function diffOf(op: WebsiteOperator): Promise<OpsDraftDiff> {
 }
 
 export const opsSiteWordsDraft = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/draft" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-words/draft",
+  },
   async (): Promise<OpsDraftDiff> => opsGuard(async () => diffOf(await websiteOperator())),
 );
 
@@ -413,7 +419,13 @@ export interface OpsWordVersionView {
 }
 
 export const opsSiteWordVersions = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/versions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-words/versions",
+  },
   async (): Promise<{ versions: OpsWordVersionView[] }> =>
     opsGuard(async () => {
       await websiteOperator();
@@ -486,7 +498,13 @@ const lockedError = () =>
   );
 
 export const opsEditSiteWord = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/ops/site-words/draft" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/ops/site-words/draft",
+  },
   async (req: EditWordRequest): Promise<{ row: OpsWordRow; draft: OpsDraftView }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -548,7 +566,13 @@ export const opsEditSiteWord = api(
 );
 
 export const opsRevertSiteWord = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/revert" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-words/draft/revert",
+  },
   async (req: Idem & { key: string }): Promise<{ draft: OpsDraftView | null }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -577,7 +601,13 @@ export const opsRevertSiteWord = api(
 );
 
 export const opsDiscardSiteWords = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/discard" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-words/draft/discard",
+  },
   async (req: Idem): Promise<{ discarded: boolean }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -606,7 +636,13 @@ export const opsDiscardSiteWords = api(
 );
 
 export const opsSubmitSiteWords = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/submit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-words/draft/submit",
+  },
   async (req: Idem & { note?: string; approverId?: string }): Promise<{ draft: OpsDraftView }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -674,7 +710,13 @@ export const opsSubmitSiteWords = api(
 );
 
 export const opsWithdrawSiteWords = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/withdraw" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-words/draft/withdraw",
+  },
   async (req: Idem): Promise<{ draft: OpsDraftView }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -711,7 +753,13 @@ export const opsWithdrawSiteWords = api(
 );
 
 export const opsApproveSiteWords = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-words/draft/approve",
+  },
   async (req: Idem): Promise<{ version: number; phrases: number }> =>
     opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
@@ -798,7 +846,13 @@ export const opsApproveSiteWords = api(
 );
 
 export const opsRejectSiteWords = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/reject" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-words/draft/reject",
+  },
   async (req: Idem & { reason: string }): Promise<{ draft: OpsDraftView }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -851,7 +905,13 @@ export const opsRejectSiteWords = api(
 );
 
 export const opsRestoreSiteWords = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/versions/restore" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-words/versions/restore",
+  },
   async (req: Idem & { version: number }): Promise<{ draft: OpsDraftView }> =>
     opsGuard(async () => {
       const op = await websiteOperator();
@@ -923,7 +983,13 @@ export const opsRestoreSiteWords = api(
 // --- who may approve, who rewords, the seed -------------------------------------------------------------------------
 
 export const opsSiteWordApprovers = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/approvers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-words/approvers",
+  },
   async (): Promise<{ operators: { userId: string; name: string }[] }> =>
     opsGuard(async () => ({ operators: await websiteApprovers(await websiteOperator()) })),
 );
@@ -947,7 +1013,13 @@ const OVERRIDER_LIST = 100;
 
 /** The academies that reword a phrase, by name (an operator's read: names only, never their words). */
 export const opsSiteWordOverriders = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/overriders" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-words/overriders",
+  },
   async (req: { key: Query<string> }): Promise<OpsWordOverridersView> =>
     opsGuard(async () => {
       await websiteOperator();
@@ -987,7 +1059,13 @@ export const opsSiteWordOverriders = api(
 
 /** What putting the code's seed over the catalogue would do (read only). */
 export const opsSiteWordsReseed = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/reseed" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/site-words/reseed",
+  },
   async (): Promise<{ add: number; update: number; keep: number }> =>
     opsGuard(async () => {
       await websiteOperator();
@@ -1003,7 +1081,13 @@ export const opsSiteWordsReseed = api(
  * run changes nothing and makes no version. Needs a fresh second factor; audited with counts only.
  */
 export const opsReseedSiteWords = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/reseed" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/ops/site-words/reseed",
+  },
   async (
     req: Idem,
   ): Promise<{ version: number | null; add: number; update: number; keep: number }> =>
@@ -1040,7 +1124,13 @@ export const opsReseedSiteWords = api(
  * it, with a mail link); nobody else gets an answer. Never a capability list.
  */
 export const opsRosterAdmins = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/ops/roster-admins" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/ops/roster-admins",
+  },
   async (): Promise<{ admins: { name: string; email: string | null }[] }> =>
     opsGuard(async () => ({ admins: await rosterAdmins(await anyOperator()) })),
 );

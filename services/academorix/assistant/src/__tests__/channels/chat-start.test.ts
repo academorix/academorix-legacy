@@ -299,7 +299,6 @@ describe("gates: the start is refused and the button hidden", () => {
       ...A.guardian,
       actingFor: {
         operatorUserID: newPublicId("user"),
-        operatorName: "Ops",
         grantID: newPublicId("grant"),
         grantScope: "academy",
         sessionID: "imp-1",

@@ -28,7 +28,7 @@ import {
 
 /** The day board: open hours and everything on each space. `facilities.view`. */
 export const facilityDay = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/day" },
+  { expose: true, auth: true, method: "GET", path: "/facilities/day", sensitive: true },
   async (req: {
     date: Query<"date">;
     branchScopeId?: Query<"branchScopeId">;
@@ -61,7 +61,7 @@ export const facilityDay = api(
 
 /** Utilisation with hire revenue over up to 3 months. `facilities.view`. */
 export const facilityUtilisation = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/utilisation" },
+  { expose: true, auth: true, method: "GET", path: "/facilities/utilisation", sensitive: true },
   async (req: {
     from: Query<"from">;
     to: Query<"to">;
@@ -98,7 +98,7 @@ export const facilityUtilisation = api(
 
 /** Spaces opted in to app booking, with their prices and rules. */
 export const bookableFacilities = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/bookable" },
+  { expose: true, auth: true, method: "GET", path: "/facilities/bookable", sensitive: true },
   async (): Promise<{
     enabled: boolean;
     facilities: {
@@ -123,7 +123,7 @@ export const bookableFacilities = api(
 
 /** Free start times on a date for `minutes`, each with its quote. */
 export const facilityAvailability = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/availability" },
+  { expose: true, auth: true, method: "GET", path: "/facilities/availability", sensitive: true },
   async (req: {
     resourceId: Query<"resourceId">;
     date: Query<"date">;
@@ -142,7 +142,7 @@ export const facilityAvailability = api(
 
 /** The caller's own hires, newest first. */
 export const myFacilityBookings = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/my-bookings" },
+  { expose: true, auth: true, method: "GET", path: "/facilities/my-bookings", sensitive: true },
   async (): Promise<{ items: BookingViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

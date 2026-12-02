@@ -427,7 +427,7 @@ export namespace safety {
         /**
          * Every family's first-use consent state, read-only, for console staff whose grants cover the
          * child (the Consent Centre report's permission, `console.access`; no new permission). One row per
-         * guardian of a child under 18 in reach who is not archived (pending children included, the same
+         * guardian of a child under 18 (by a readable birth date) in reach who is not archived (pending children included, the same
          * children the guardian's own gate counts in `childrenOf`): their state, their latest current yes
          * (time, version, channel) and, per child, whether the gated features may run.
          */
@@ -468,7 +468,10 @@ export namespace safety {
          * shows the new words. The same yes to the same version is not recorded again (a retry, a second
          * device). Refused in a support session (`safety_consent_not_in_support_session`): consent is the
          * guardian's own act. Hotfix #6: never recorded by an athlete's own login for themself (linked as
-         * their own guardian). Idempotent per Idempotency-Key.
+         * their own guardian). Idempotent per Idempotency-Key. An athlete whose birth date is missing or
+         * unreadable gets no row (fails closed, ACA-2584); with no child by a readable birth date to record
+         * for, the answer is refused: `safety_consent_age_unreadable` (an athlete of unknown age) or
+         * `safety_adult_decides_consent` (adults only).
          */
         public async giveFamilyConsent(params: {
     idempotencyKey: string
@@ -1082,7 +1085,9 @@ export namespace safety {
         }
 
         /**
-         * Withdraw the caller's first-use family consent for all their children here. The latest decision
+         * Withdraw the caller's first-use family consent for all their children here, and for any athlete
+         * of theirs whose birth date is missing or unreadable (a yes recorded before ACA-2584 can always be
+         * taken back; withdrawing never unlocks anything). The latest decision
          * stands for a child (as for every consent kind), so the gated features stop for those children,
          * and the caller's own app asks again. Announced as `consent-changed` (kind `data_processing`,
          * granted false), which fires the existing withdrawal purges: Academorix AI forgets its drafts
@@ -1977,6 +1982,11 @@ export namespace safety {
         addedBy: string
         addedAt: string
         revokedAt: string | null
+        /**
+         * ACA-2769: suspended because the guardian who added them lost their link; null = not.
+         */
+        suspendedAt?: string | null
+
         state: string
     }
 
@@ -2241,6 +2251,12 @@ export namespace safety {
     export interface VerifyPickupResultWire {
         outcome: string
         reason: string
+        /**
+         * The catalogue code for a reason the apps translate (`error.code.<reasonCode>`), or null to
+         * show `reason` as it is (ACA-2769: "code no longer valid", "can't be checked right now").
+         */
+        reasonCode?: string | null
+
         athleteId: string | null
         athleteName: string | null
         collector: {

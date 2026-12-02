@@ -9,7 +9,7 @@
 [data-theme="light"] {
   --key-edge: var(--keyline);
   --key-edge-danger: color-mix(in oklab, var(--danger) 63%, oklch(0 0 0));
-  /* The selected / current ring (ui.md "Selected / current", owner test 27 Nov 2026): an accent TINT, the
+  /* The selected / current ring (the UI standard "Selected / current", owner test 27 Nov 2026): an accent TINT, the
      accent at low strength mixed into the fill it rings, a little stronger than that fill; never dark or
      neutral. A segment's thumb is the academy's own pair (a colour preset leaves it, compute.ts
      NOT_NEUTRAL), so its ring mixes the academy's accent (`chart-accent`) into `segment`. */
@@ -256,7 +256,7 @@
   }
 }
 
-/* Required and optional (ui.md 5g.6, "Required and optional"): a required field passes `isRequired`, so it
+/* Required and optional (the UI standard 5g.6, "Required and optional"): a required field passes `isRequired`, so it
    keeps `aria-required`, and its label carries no mark. HeroUI draws a red asterisk after the label of every
    required field (label.css, in its components layer, with a selector this layer cannot outweigh); this rule
    is outside the layers so it wins. An optional field says "(optional)" after its label instead. */

@@ -33889,6 +33889,7 @@
   "console.video.events.error.kind": "Wählen Sie, was passiert ist.",
   "error.code.marketing_single_send_cannot_be_ab_test": "Ein einzelner Versand kann kein A/B-Test sein.",
   "console.video.upload.refused.empty": "Diese Videodatei ist leer. Wählen Sie eine andere.",
+  "console.video.upload.unavailable": "Uploads sind noch nicht verfügbar, daher kann das Video nicht gesendet werden. Versuchen Sie es später erneut.",
   "ops.requirements.ask.kind": "Dokument",
   "console.video.fail.cancelFailed": "Der Lauf konnte nicht abgebrochen werden. Versuchen Sie es gleich noch einmal.",
   "ops.video.runs.tile.videos": "Genutzte Videos",
@@ -35173,5 +35174,16 @@
   "console.video.analytics.report.ball.title": "Was hat er mit dem Ball gemacht?",
   "console.video.analytics.report.ball.help": "Tore, Schüsse und Pässe laut Video",
   "console.video.analytics.report.shared": "Mit der Familie geteilt",
-  "console.video.analytics.report.held": "Nicht geteilt"
+  "console.video.analytics.report.held": "Nicht geteilt",
+  "auth.account.docTitle": "Dein Konto · Academorix",
+  "auth.account.title": "Dein Konto",
+  "auth.account.subtitle": "Wie du dich anmeldest, und das Löschen deines Kontos. Die Einstellungen einer Akademie bleiben in der jeweiligen Akademie.",
+  "auth.account.loading": "Dein Konto wird geladen …",
+  "auth.account.linked.title": "Verknüpfte Anmeldungen",
+  "auth.account.linked.body": "Die Wege, auf denen du dich bei Academorix anmelden kannst.",
+  "auth.account.linked.empty": "Für dieses Konto wurde keine Anmeldemethode gefunden.",
+  "auth.account.linked.unlinked": "Anmeldemethode getrennt",
+  "auth.account.linked.onlyOne": "Deine einzige Anmeldemethode",
+  "auth.account.linked.unlinkTitle": "{method} trennen?",
+  "auth.account.linked.unlinkBody": "Du kannst dich dann nicht mehr mit {method} anmelden. Du kannst die Verknüpfung später wieder herstellen, während du angemeldet bist."
 }

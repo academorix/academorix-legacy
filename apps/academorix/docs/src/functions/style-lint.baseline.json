@@ -127,7 +127,7 @@
       "bold-label": 5
     },
     "care/overview/who-can-see-what.mdx": {
-      "bold-label": 5,
+      "bold-label": 4,
       "terminology-line": 1
     },
     "care/safeguarding/raising-a-concern.ar.mdx": {
@@ -193,7 +193,6 @@
       "bold-label": 1
     },
     "shop/orders/orders-discounts-and-returns.mdx": {
-      "sentence-length": 1,
       "bold-label": 1,
       "terminology-line": 1
     },
@@ -260,10 +259,10 @@
       "terminology-line": 1
     },
     "start/contact-support/contact-support.ar.mdx": {
-      "bold-label": 4
+      "bold-label": 3
     },
     "start/contact-support/contact-support.mdx": {
-      "bold-label": 4,
+      "bold-label": 3,
       "terminology-line": 1
     },
     "start/contact-support/support-access.ar.mdx": {
@@ -274,11 +273,11 @@
       "terminology-line": 1
     },
     "start/privacy/ai.ar.mdx": {
-      "bold-label": 6
+      "bold-label": 5
     },
     "start/privacy/ai.mdx": {
       "sentence-length": 1,
-      "bold-label": 6,
+      "bold-label": 5,
       "terminology-line": 1
     },
     "start/privacy/cookies-and-analytics.ar.mdx": {
@@ -297,17 +296,17 @@
       "terminology-line": 1
     },
     "start/privacy/your-data.ar.mdx": {
-      "bold-label": 5
+      "bold-label": 4
     },
     "start/privacy/your-data.mdx": {
       "bold-label": 2,
       "terminology-line": 1
     },
     "start/sign-in/sign-in-and-security.ar.mdx": {
-      "bold-label": 6
+      "bold-label": 5
     },
     "start/sign-in/sign-in-and-security.mdx": {
-      "bold-label": 5
+      "bold-label": 4
     },
     "start/troubleshooting/messages-not-arriving.ar.mdx": {
       "bold-label": 1
@@ -323,7 +322,7 @@
       "terminology-line": 1
     },
     "start/troubleshooting/signing-in.ar.mdx": {
-      "bold-label": 2
+      "bold-label": 1
     },
     "start/troubleshooting/signing-in.mdx": {
       "bold-label": 3,

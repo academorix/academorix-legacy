@@ -8,7 +8,7 @@
  *                   dark = the accent mixed 55% toward black
  *   mark on soft    the mark (`--mark`, the link) on `accent-soft` (3:1, light): the readable accent
  *                   that sits on a lit fill (a check, a tick). It is not the selected ring: that is
- *                   `--lit-edge`, an accent tint mixed into the fill (ui.md "Selected / current"),
+ *                   `--lit-edge`, an accent tint mixed into the fill (the UI standard "Selected / current"),
  *                   which is not a contrast edge and is not gated
  * Dark-mode edges are NOT gated here: controls.css draws the dark key ledge as a 55% mix toward black,
  * which reaches 3:1 only for the lime baseline (every other accent measures about 1.6 to 2.9), so

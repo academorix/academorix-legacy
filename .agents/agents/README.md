@@ -1,6 +1,6 @@
-# `.claude/agents/` — the Figentra agent team
+# `.agents/agents/` — the Figentra agent team
 
-Claude Code projection of the engineering roster (docs: `apps/academorix/docs/src/engineering/agent-roster.md`).
+The role files of the engineering roster; `pnpm academorix agents sync` projects each one with `status: used` into `.claude/agents/` (never edit the projection) (docs: `apps/academorix/docs/src/engineering/agent-roster.md`).
 Changing a band, an authority, or a model here without an ADR is drift.
 
 ## The bands
@@ -96,7 +96,7 @@ Anything else, or more than one of the above?                   → delivery-orc
 | Set, rotate or read a secret value; destructive data operation | **human only**                                                    |
 | Waive a quality gate                                           | **human only**, recorded in the ADR or release note               |
 
-No agent grants itself authority. Reviewers and officers report; the owning builder fixes. Hooks (`.claude/settings.json`) block or remind; they never grant. MCP servers follow the same matrix — read tools freely, anything that writes, deploys, sends, or spends money stays behind a prompt.
+No agent grants itself authority. Reviewers and officers report; the owning builder fixes. Hooks (`.agents/hooks/`, wired by `.agents/hooks/hooks.yaml` into the generated `.claude/settings.json`) block or remind; they never grant. MCP servers follow the same matrix — read tools freely, anything that writes, deploys, sends, or spends money stays behind a prompt.
 
 ## The standard pipeline
 

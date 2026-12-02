@@ -225,10 +225,46 @@ export interface ComparisonSection extends SectionBase {
   note?: string;
 }
 
+/**
+ * The signed testimonial and logo consent form behind a real quote (ACA-124; the form is
+ * `apps/academorix/docs/src/internal/policies/legal/testimonial-consent.en.md`).
+ */
+export interface TestimonialConsent {
+  /** Where the signed form is filed, e.g. its e-signature request id. Never a person's name. */
+  reference: string;
+  /** The day the form was signed, `YYYY-MM-DD`. A missing, malformed or future date hides the quote. */
+  signedOn: string;
+}
+
+/** The words of one quote and who said them. */
+export interface TestimonialWords {
+  quote: string;
+  name: string;
+  role: string;
+}
+
+/** A real quote: shown only with its signed consent on file. */
+export interface ConsentedTestimonial extends TestimonialWords {
+  consent: TestimonialConsent;
+  illustrative?: false;
+}
+
+/** An invented example: shown with a visible "Illustrative" label, never as a real academy's words. */
+export interface IllustrativeTestimonial extends TestimonialWords {
+  illustrative: true;
+  consent?: undefined;
+}
+
+/**
+ * One quote: either backed by a signed consent, or marked illustrative. An item with neither is
+ * never shown (`publishableTestimonials` in `src/functions/marketing/testimonial-consent.function.ts`).
+ */
+export type TestimonialItem = ConsentedTestimonial | IllustrativeTestimonial;
+
 export interface TestimonialsSection extends SectionBase {
   _type: "testimonials";
-  /** Placeholder quotes must say so in `name`/`role`; real quotes need written permission. */
-  items: { quote: string; name: string; role: string }[];
+  /** Each item carries its signed `consent` or `illustrative: true`; anything else is never drawn. */
+  items: TestimonialItem[];
   note?: string;
 }
 

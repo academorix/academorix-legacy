@@ -64,7 +64,10 @@ test("the callers work without passing the settings by hand (productionRef)", ()
   const check = readFileSync(join(app, "scripts", "check-publish.mjs"), "utf8");
   assert.match(check, /excuseStands\(content, entry\)/);
   const next = readFileSync(join(app, "next.config.mjs"), "utf8");
-  assert.match(next, /standingExcuses\(join\(import\.meta\.dirname, "content", "docs"\)\)/);
+  assert.match(
+    next,
+    /standingExcuses\(\s*join\(import\.meta\.dirname, "src", "content", "docs"\),?\s*\)/,
+  );
 });
 
 test("A: an untouched excused page passes", () => {

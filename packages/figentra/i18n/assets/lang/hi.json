@@ -31573,6 +31573,7 @@
   "setting.option.videoTeamAccess.owner_admin_logged": "ओनर और एडमिन, हर बार देखना दर्ज",
   "console.website.announcement.offerEndedOn": "यह ऑफ़र {date} को समाप्त हुआ। लिंक \"शुल्क और ऑफ़र\" खोलेगा।",
   "console.video.upload.refused.empty": "यह वीडियो फ़ाइल खाली है। कोई दूसरी फ़ाइल चुनें।",
+  "console.video.upload.unavailable": "अपलोड अभी उपलब्ध नहीं हैं, इसलिए वीडियो नहीं भेजा जा सकता। बाद में फिर कोशिश करें।",
   "ops.words.place.site": "साइट के अन्य पेज",
   "console.website.stepUp.sendTo": "{email} पर कोड भेजें",
   "ops.starter.saved": "ड्राफ़्ट सहेजा गया",
@@ -38262,5 +38263,16 @@
   "console.video.analytics.report.ball.title": "गेंद के साथ उन्होंने क्या किया?",
   "console.video.analytics.report.ball.help": "वीडियो से गोल, शॉट और पास",
   "console.video.analytics.report.shared": "परिवार के साथ साझा",
-  "console.video.analytics.report.held": "साझा नहीं"
+  "console.video.analytics.report.held": "साझा नहीं",
+  "auth.account.docTitle": "आपका खाता · Academorix",
+  "auth.account.title": "आपका खाता",
+  "auth.account.subtitle": "आप कैसे साइन इन करते हैं, और खाता हटाना। अकादमी की प्राथमिकताएँ हर अकादमी में ही रहती हैं।",
+  "auth.account.loading": "आपका खाता लोड हो रहा है…",
+  "auth.account.linked.title": "लिंक किए गए साइन-इन",
+  "auth.account.linked.body": "Academorix में साइन इन करने के तरीके।",
+  "auth.account.linked.empty": "इस खाते के लिए कोई साइन-इन तरीका नहीं मिला।",
+  "auth.account.linked.unlinked": "साइन-इन तरीके का लिंक हटा दिया गया",
+  "auth.account.linked.onlyOne": "आपका एकमात्र साइन-इन तरीका",
+  "auth.account.linked.unlinkTitle": "{method} का लिंक हटाएँ?",
+  "auth.account.linked.unlinkBody": "आप अब {method} से साइन इन नहीं कर पाएँगे। साइन इन रहते हुए आप इसे बाद में फिर से लिंक कर सकते हैं।"
 }

@@ -157,6 +157,10 @@ test("bold is an interface label of the page's language, word for word", () => {
   assert.ok(isCatalogueLabel("Save", labels), "a trailing ellipsis aside");
   assert.ok(!isCatalogueLabel("Settings → Billing", labels));
   assert.ok(!isCatalogueLabel("settings", labels), "word for word, case too");
+  const latin = new Set(["Academorix Pay", "فتح Academorix Pay"]);
+  assert.ok(isCatalogueLabel("أكاديموريكس Pay", latin), "the Arabic product name is the Latin one");
+  assert.ok(isCatalogueLabel("فتح أكاديموريكس Pay", latin));
+  assert.ok(!isCatalogueLabel("أكاديموريكس Billing", latin));
   const found = lint("Choose **this is not a label anywhere** to go on.");
   assert.deepEqual(rules(found), ["bold-label"]);
   assert.match(found[0].message, /en catalogue/);

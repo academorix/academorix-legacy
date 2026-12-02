@@ -4,15 +4,16 @@ import { api } from "encore.dev/api";
 
 import { tenantCaller } from "#lib/authz";
 import { guard } from "#lib/errors";
-import { dslRota, today } from "../services/core.service";
+import { rootLeadCount } from "../../safeguarding/actions/lead-scope.action";
+import { academyRootOf, dslRota, today } from "../services/core.service";
 import { StaffRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { credentialsOf } from "../functions/views.function";
 
 /*
  * Facts for the academy's requirements page (ACA-2165, internal; tenancy reads them as the caller).
- * Words and counts only: how many people are on the safeguarding lead rota (never who, never a
- * case) and, per staff member, whether their background check is in date. No credential detail
+ * Words and counts only: how many safeguarding leads the academy has for the question the page
+ * asks (never who, never a case) and, per staff member, whether their background check is in date. No credential detail
  * (issuer, reference, dates) and nothing special-category leaves safety.
  */
 
@@ -29,7 +30,12 @@ export function backgroundCheckWord(status: CredentialStatus): BackgroundCheckWo
 }
 
 export interface RequirementFactsWire {
-  /** People on the safeguarding lead rota (the holders of `safeguarding.cases.read`). */
+  /**
+   * Safeguarding leads of the academy root (ACA-3101: scoped to the node asked about; the
+   * requirements page asks academy-wide, so a lead who covers every case, including one naming no
+   * child). A branch lead covers only their branch and isn't counted. 0 when iam or tenancy can't
+   * answer (fails closed: the requirement stays open).
+   */
   leadCount: number;
   coaches: { staffId: string; name: string; backgroundCheck: BackgroundCheckWord }[];
 }
@@ -43,8 +49,8 @@ export const requirementFacts = api(
   async (): Promise<RequirementFactsWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => {
-        const leadCount = (await dslRota(em)).length;
+      const { rota, ...facts } = await withTenant(await getOrm(), a, async (em) => {
+        const rotaIds = (await dslRota(em)).map((r) => r.userId);
         const staff = await em.find(
           StaffRow,
           {},
@@ -56,7 +62,7 @@ export const requirementFacts = api(
         );
         const day = today();
         return {
-          leadCount,
+          rota: rotaIds,
           coaches: staff.map((s) => {
             const latest = latestCredentials(creds, s.id as string).get("background_check");
             return {
@@ -67,5 +73,8 @@ export const requirementFacts = api(
           }),
         };
       });
+      // Outside the transaction: iam answers for the leads (the root from the caller's session,
+      // else tenancy).
+      return { leadCount: await rootLeadCount(a.tenantID, rota, academyRootOf(a)), ...facts };
     }),
 );

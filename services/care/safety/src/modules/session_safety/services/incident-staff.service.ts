@@ -1,6 +1,13 @@
 import { warn } from "encore.dev/log";
 
-import { dslRota, loadSettings, teamsOf, type Em } from "../../read_model/services/core.service";
+import {
+  athletesById,
+  dslRota,
+  loadSettings,
+  teamsOf,
+  type Em,
+} from "../../read_model/services/core.service";
+import { noticeLeads } from "../../safeguarding/actions/lead-scope.action";
 import { StaffRow } from "../../../database/entities/entities";
 
 /*
@@ -11,7 +18,9 @@ import { StaffRow } from "../../../database/entities/entities";
  * (never from the request), and the reporter is left out: they just wrote it.
  *
  *   welfare lead  the academy's pickup/welfare alert person (`pickupPolicy.alertUserId`), else the
- *                 Designated Safeguarding Lead rota (the same people late-pickup alerts reach)
+ *                 safeguarding leads who cover the child's node plus the root's leads (ACA-3101:
+ *                 never a lead of another branch; the same rule late-pickup alerts use). If iam
+ *                 or tenancy can't answer, the whole rota, as before (the notice is kind-only)
  *   head coach    a staff member titled `head_coach` who coaches the session (when the incident
  *                 is tied to one) or one of the athlete's teams
  *
@@ -29,9 +38,16 @@ export async function incidentStaffRecipients(
 ): Promise<string[]> {
   try {
     const policy = (await loadSettings(em, tenantId)).pickupPolicy;
+    const child = (await athletesById(em, [input.athleteId])).get(input.athleteId);
     const welfare = policy.alertUserId
       ? [policy.alertUserId as string]
-      : (await dslRota(em)).map((r) => r.userId);
+      : (
+          await noticeLeads(
+            tenantId,
+            (await dslRota(em)).map((r) => r.userId),
+            "incident",
+          )
+        )([child?.scopePath ?? null]);
     const teamIds = new Set((await teamsOf(em, input.athleteId)).map((t) => t.teamId as string));
     const onSession = new Set(input.sessionStaffIds);
     const heads = (await em.find(StaffRow, { title: "head_coach" }))

@@ -69,6 +69,12 @@ import {
 } from "../../read_model/services/core.service";
 import { caseUpdateNotices } from "../../safeguarding/functions/case-notices.function";
 import { routeCase } from "../../safeguarding/actions/case-routing.action";
+import { leadNamesWithin, rotaLeadsOf } from "../../safeguarding/actions/lead-scope.action";
+import {
+  leadsNode,
+  ownLeadNodes,
+  visibleAccessRows,
+} from "../../safeguarding/functions/lead-scope.function";
 import { runCancelIfDue } from "../../emergency/services/emergency-cancel.service";
 import {
   anyoneTold,
@@ -249,7 +255,12 @@ export const safeguardingCases = api(
             .filter((c) => c.status === "closed")
             .sort((x, y) => y.raisedAt.getTime() - x.raisedAt.getTime())
             .map((c) => caseRow(c, name(c.athleteId), hours)),
-          dslNames: (await dslRota(em)).map((r) => r.name),
+          // ACA-3101: the leads whose reach meets the nodes this queue is about (the caller's own
+          // lead nodes and its cases' nodes): never a lead of another branch.
+          dslNames: await leadNamesWithin(a.tenantID, await dslRota(em), [
+            ...ownLeadNodes(a.grants, a.userID, new Date()),
+            ...mine.map((c) => kids.get(String(c.athleteId ?? ""))?.scopePath ?? academyRootOf(a)),
+          ]),
           triageHours: { ...hours },
         };
       });
@@ -271,12 +282,18 @@ async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
   return c;
 }
 
-async function detail(em: Em, c: Case, hours: TriageHours): Promise<SafeguardingCaseDetailWire> {
+async function detail(
+  em: Em,
+  a: Caller,
+  c: Case,
+  hours: TriageHours,
+): Promise<SafeguardingCaseDetailWire> {
   const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
   return caseDetail(
     c,
     x ? fullName(x) : c.athleteId ? "Athlete" : NO_ATHLETE,
-    await dslRota(em),
+    // ACA-3101: the readers it lists are the leads of the case's own node, never the whole rota.
+    await rotaLeadsOf(a.tenantID, await dslRota(em), await caseNode(em, a, c)),
     hours,
   );
 }
@@ -311,7 +328,7 @@ export const safeguardingCase = api(
             a,
             { id: c.id as string, reference: c.reference },
           );
-        return caseReporter(em, a, c, await detail(em, c, hours));
+        return caseReporter(em, a, c, await detail(em, a, c, hours));
       });
     }),
 );
@@ -527,7 +544,7 @@ export const updateSafeguardingCase = api(
           a.userID,
           new Date().toISOString(),
         );
-        return detail(em, c, hours);
+        return detail(em, a, c, hours);
       });
       // After the commit, so a rollback never leaves a phantom notice; best effort.
       await notify(notices);
@@ -656,7 +673,9 @@ async function settingsView(em: Em, a: Caller): Promise<SafetySettingsWire> {
     leadOptions: [...lead]
       .map(([userId, name]) => ({ userId, name }))
       .sort((x, y) => x.name.localeCompare(y.name)),
-    dslNames: (await dslRota(em)).map((r) => r.name),
+    // ACA-3101: the leads whose reach meets the caller's own nodes (a branch's console sees its
+    // branch's leads and the root's), never a lead of another branch.
+    dslNames: await leadNamesWithin(a.tenantID, await dslRota(em), a.grantedPaths),
     ratioPreview: preview,
   };
 }
@@ -1009,17 +1028,26 @@ export const adminAccessLog = api(
         if (q.athleteId) where.athleteId = q.athleteId;
         if (q.actorUserId) where.actorUserId = q.actorUserId;
         if (q.resource) where.resource = q.resource;
-        // Safeguarding reads show only to the rota (who reads cases is itself sensitive).
-        if (!holdsDsl(a))
+        // Safeguarding reads show only to a lead of the child's node (who reads cases is itself
+        // sensitive; ACA-3101: a branch lead sees their branch's case reads, a root lead all).
+        const lead = holdsDsl(a);
+        if (!lead)
           where.resource =
             q.resource && q.resource !== "safeguarding_case"
               ? q.resource
               : { $ne: "safeguarding_case" };
-        const entries = await accessEntries(em, where);
+        const all = await accessEntries(em, where);
         const kids = await athletesById(
           em,
-          entries.map((e) => e.athleteId),
+          all.map((e) => e.athleteId),
         );
+        const root = academyRootOf(a);
+        const now = new Date();
+        const entries = lead
+          ? visibleAccessRows(all, (id) =>
+              leadsNode(a.grants, a.userID, kids.get(id)?.scopePath || root, now),
+            )
+          : all;
         return {
           rows: entries
             .filter((e) => consoleCovers(a, kids.get(e.athleteId)?.scopePath ?? null))

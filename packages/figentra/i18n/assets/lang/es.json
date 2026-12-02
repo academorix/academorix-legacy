@@ -35575,6 +35575,7 @@
   "ops.requirements.view.decided": "Decididos",
   "console.setup.requirements.documents.sendOf": "Enviar el documento: {document}",
   "console.video.upload.refused.empty": "Este archivo de vídeo está vacío. Elige otro.",
+  "console.video.upload.unavailable": "Las subidas aún no están disponibles, así que no se puede enviar el vídeo. Inténtalo de nuevo más tarde.",
   "console.video.fail.another": "Elegir otro vídeo",
   "console.video.calibration.checkSomeOff": "algunos están desviados",
   "console.video.events.removeLabel": "Quitar el evento en {time}",

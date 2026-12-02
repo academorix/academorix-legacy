@@ -35307,6 +35307,7 @@
   "console.video.events.error.kind": "Choose what happened.",
   "error.code.marketing_single_send_cannot_be_ab_test": "A single send can't be an A/B test.",
   "console.video.upload.refused.empty": "This video file is empty. Choose another one.",
+  "console.video.upload.unavailable": "Uploads aren't available yet, so the video can't be sent. Try again later.",
   "ops.requirements.ask.kind": "Document",
   "console.video.fail.cancelFailed": "The run could not be cancelled. Try again in a moment.",
   "ops.video.runs.tile.videos": "Videos used",

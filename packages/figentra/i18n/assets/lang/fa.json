@@ -33889,6 +33889,7 @@
   "console.video.events.error.kind": "انتخاب کنید چه اتفاقی افتاد.",
   "error.code.marketing_single_send_cannot_be_ab_test": "ارسال یک‌باره نمی‌تواند آزمون A/B باشد.",
   "console.video.upload.refused.empty": "این فایل ویدیو خالی است. فایل دیگری انتخاب کنید.",
+  "console.video.upload.unavailable": "بارگذاری فایل‌ها هنوز در دسترس نیست، بنابراین ویدیو ارسال نمی‌شود. بعداً دوباره تلاش کنید.",
   "ops.requirements.ask.kind": "مدرک",
   "console.video.fail.cancelFailed": "اجرا لغو نشد. کمی بعد دوباره امتحان کنید.",
   "ops.video.runs.tile.videos": "ویدیوهای استفاده‌شده",

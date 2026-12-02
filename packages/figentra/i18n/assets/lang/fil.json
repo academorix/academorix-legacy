@@ -33889,6 +33889,7 @@
   "console.video.events.error.kind": "Piliin kung ano ang nangyari.",
   "error.code.marketing_single_send_cannot_be_ab_test": "Hindi puwedeng maging A/B test ang isang beses na padala.",
   "console.video.upload.refused.empty": "Walang laman ang video file na ito. Pumili ng iba.",
+  "console.video.upload.unavailable": "Hindi pa available ang mga upload, kaya hindi maipapadala ang video. Subukan muli mamaya.",
   "ops.requirements.ask.kind": "Dokumento",
   "console.video.fail.cancelFailed": "Hindi makansela ang takbo. Subukan ulit sa ilang sandali.",
   "ops.video.runs.tile.videos": "Mga video na nagamit",

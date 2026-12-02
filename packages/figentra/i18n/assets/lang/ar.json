@@ -35680,6 +35680,7 @@
   "ops.requirements.doc.panelTitle": "مراجعة مستند",
   "ops.requirements.doc.academyReasonLine": "تقرأ الأكاديمية: {reason}",
   "console.video.upload.refused.empty": "ملف الفيديو هذا فارغ. اختر ملفاً آخر.",
+  "console.video.upload.unavailable": "رفع الملفات غير متاح بعد، لذا لا يمكن إرسال الفيديو. حاول مرة أخرى لاحقًا.",
   "setting.option.locale.zh-Hans": "简体中文",
   "console.video.events.field.y": "عرض الملعب (م)",
   "console.setup.requirements.documents.referenceLine": "الرقم المرجعي {reference}",

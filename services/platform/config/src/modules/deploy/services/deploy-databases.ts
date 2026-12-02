@@ -62,6 +62,7 @@ const studioDb = SQLDatabase.named("studio");
 const supportDb = SQLDatabase.named("support");
 const tenancyDb = SQLDatabase.named("tenancy");
 const verificationDb = SQLDatabase.named("verification");
+const videoAllowanceDb = SQLDatabase.named("video_allowance");
 const videoAnalysisDb = SQLDatabase.named("video_analysis");
 const walletDb = SQLDatabase.named("wallet");
 const wearablesDb = SQLDatabase.named("wearables");
@@ -274,6 +275,11 @@ export const DEPLOY_DATABASES: readonly DeployDatabase[] = [
     name: "verification",
     present: () => verificationDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
     rows: () => verificationDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
+  },
+  {
+    name: "video_allowance",
+    present: () => videoAllowanceDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
+    rows: () => videoAllowanceDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
   },
   {
     name: "video_analysis",

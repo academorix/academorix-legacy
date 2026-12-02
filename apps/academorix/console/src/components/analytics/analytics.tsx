@@ -10,12 +10,14 @@ import {
   AnalyticsProvider,
   ConsentBanner,
   type ConsentBannerCopy,
+  type ConsentCopyMark,
   localStorageConsent,
   posthogScriptLoader,
   posthogWebAdapter,
   useTrackPage,
 } from "@academorix/analytics/web";
-import { useMemo, type ReactNode } from "react";
+import { useMarkFallback } from "@academorix/i18n/react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import { isDesktop, isKioskPath, KIOSK_ROUTE } from "@/functions/desktop-env.function";
@@ -107,9 +109,18 @@ function useConsentCopy(): ConsentBannerCopy {
  */
 function ConsentCard() {
   const copy = useConsentCopy();
+  // ACA-3020: each visible `consent.*` text the active language shows in the approved English is
+  // drawn `<bdi lang="en" dir="ltr">`; the strings (and the names built from them) stay plain.
+  const mark = useMarkFallback();
+  const markText = useCallback<ConsentCopyMark>(
+    (field, text) => mark(`consent.${field}`, text),
+    [mark],
+  );
   const { pathname } = useLocation();
   const welcome = useWelcomePending();
-  return isKioskPath(pathname) || welcome ? null : <ConsentBanner copy={copy} />;
+  return isKioskPath(pathname) || welcome ? null : (
+    <ConsentBanner copy={copy} markText={markText} />
+  );
 }
 
 /** Inside the router: page views (+ the replay gate per route) and the consent card. */

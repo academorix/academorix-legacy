@@ -39,8 +39,6 @@ export const STRINGS: Record<string, string> = {
     "أرقام لوحة التسجيل: العملاء المحتملون المفتوحون، والتجارب خلال 7 أيام، والعروض التي تنتظر ردّاً، وقائمة الانتظار، والمقاعد المتبقية",
   "The marketing dashboard figures: new leads, trial bookings, registrations from leads and conversion, each with its change":
     "أرقام لوحة التسويق: العملاء المحتملون الجدد، وحجوزات التجربة، والتسجيلات من العملاء المحتملين، والتحويل، مع التغيّر في كل منها",
-  "Product analytics receive opaque ids only. Children's names, photos and medical notes never leave the product.":
-    "تستقبل تحليلات المنتج معرّفات مجهولة فقط. أسماء الأطفال وصورهم وملاحظاتهم الطبية لا تغادر المنتج أبداً.",
   "From {{price:addon.wearables.enterprise.unit}} per athlete a month":
     "من {{price:addon.wearables.enterprise.unit}} لكل رياضي في الشهر",
   "In development: match recordings from your XbotGo camera, on your sessions and matches.":

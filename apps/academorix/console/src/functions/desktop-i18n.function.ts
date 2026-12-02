@@ -1,6 +1,8 @@
 import { createI18n } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
-import { useEffect, useMemo, useState } from "react";
+import { markFallback } from "@academorix/i18n/react";
+import { markFallbackWeb } from "@academorix/i18n/web/fallback";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import en from "@/constants/desktop-strings/en.json";
 import { useI18n } from "@/components/i18n/i18n";
@@ -30,6 +32,12 @@ export type DesktopT = ((key: DesktopKey, values?: Record<string, string | numbe
    * null; null too while that catalogue is still loading, so no pending line flashes in Arabic.
    */
   langOf: (key: DesktopKey) => string | null;
+  /**
+   * The text as a node: marked `<bdi lang="en" dir="ltr">` when it shows the approved English the
+   * active catalogue leaves out (`legal-fallback.keys` `desktop:` keys, ACA-3020), plain otherwise.
+   * For text the page draws; attributes keep `dt()`.
+   */
+  node: (key: DesktopKey, values?: Record<string, string | number>) => ReactNode;
 };
 
 /** `dt(key, values)` in the console's active language (English until the others have loaded). */
@@ -57,10 +65,13 @@ export function useDesktopT(): DesktopT {
     });
     // A language with no desktop catalogue (French …) reads English throughout: nothing to wait for.
     const loaded = Object.hasOwn(catalogs, needed) || !LOADERS[needed];
+    const langOf = (key: DesktopKey) => (loaded ? i18n.t.langOf(key) : null);
     return Object.assign(
       (key: DesktopKey, values?: Record<string, string | number>) => i18n.t(key, values),
       {
-        langOf: (key: DesktopKey) => (loaded ? i18n.t.langOf(key) : null),
+        langOf,
+        node: (key: DesktopKey, values?: Record<string, string | number>) =>
+          markFallback({ langOf }, markFallbackWeb, key, i18n.t(key, values)),
       },
     );
   }, [catalogs, locale, needed]);

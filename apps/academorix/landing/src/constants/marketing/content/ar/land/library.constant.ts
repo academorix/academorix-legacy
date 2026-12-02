@@ -5,7 +5,7 @@
  */
 export const STRINGS: Record<string, string> = {
   "Playbooks, templates and articles for the people who run academies, and every change to Academorix as it ships.":
-    "كتيبات عمل وقوالب ومقالات لمن يديرون الأكاديميات، وكل تغيير في Academorix فور صدوره.",
+    "كتيبات عمل وقوالب ومقالات لمن يديرون الأكاديميات، وكل تغيير في أكاديموريكس فور صدوره.",
   "Search resources": "ابحث في الموارد",
   "Nothing matches that search. Try another word, or show every resource.":
     "لا شيء يطابق بحثك. جرب كلمة أخرى أو اعرض كل الموارد.",
@@ -19,7 +19,7 @@ export const STRINGS: Record<string, string> = {
   "All articles and playbooks": "كل المقالات وكتيبات العمل",
   "Templates you can use today": "قوالب جاهزة للاستخدام اليوم",
   "The documents academies write every term, already written. Download them for Word, Google Docs or as a PDF, or do the same job in Academorix.":
-    "الوثائق التي تكتبها الأكاديميات كل فصل، مكتوبة مسبقا. نزلها لـ Word أو Google Docs أو بصيغة PDF، أو أنجز العمل نفسه في Academorix.",
+    "الوثائق التي تكتبها الأكاديميات كل فصل، مكتوبة مسبقا. نزلها لـ Word أو Google Docs أو بصيغة PDF، أو أنجز العمل نفسه في أكاديموريكس.",
   "All templates": "كل القوالب",
   "Shipped lately": "صدر حديثا",
   "The latest releases, newest first. The console's What's new panel shows the same entries.":
@@ -29,7 +29,7 @@ export const STRINGS: Record<string, string> = {
   "Help Centre": "مركز المساعدة",
   "Answers for staff, families and athletes": "إجابات للموظفين والعائلات واللاعبين",
   "Step-by-step articles for every part of Academorix, updated with each release.":
-    "مقالات خطوة بخطوة لكل جزء من Academorix، تحدث مع كل إصدار.",
+    "مقالات خطوة بخطوة لكل جزء من أكاديموريكس، تحدث مع كل إصدار.",
   "Search the Help Centre": "ابحث في مركز المساعدة",
   "Start with these": "ابدأ من هنا",
   "Help Centre articles to start with": "مقالات مركز المساعدة للبداية",
@@ -42,7 +42,7 @@ export const STRINGS: Record<string, string> = {
   "The academy letter": "رسالة الأكاديمية",
   "One useful email a month": "بريد واحد مفيد كل شهر",
   "New playbooks and templates, and what changed in Academorix. Written for the people who run academies.":
-    "كتيبات عمل وقوالب جديدة، وما تغير في Academorix. مكتوبة لمن يديرون الأكاديميات.",
+    "كتيبات عمل وقوالب جديدة، وما تغير في أكاديموريكس. مكتوبة لمن يديرون الأكاديميات.",
   "you@academy.com": "you@academy.com",
   Subscribe: "اشترك",
   "Unsubscribe in one click. We never share your address.":
@@ -52,7 +52,7 @@ export const STRINGS: Record<string, string> = {
   "Enter an email address, like you@academy.com.": "أدخل عنوان بريد إلكتروني، مثل you@academy.com.",
   "Run a better academy": "أدر أكاديمية أفضل",
   "See how Academorix runs the term you just planned: timetable, registration, fees and registers in one place.":
-    "شاهد كيف يدير Academorix الفصل الذي خططت له للتو: الجدول والتسجيل والرسوم وسجلات الحضور في مكان واحد.",
+    "شاهد كيف يدير أكاديموريكس الفصل الذي خططت له للتو: الجدول والتسجيل والرسوم وسجلات الحضور في مكان واحد.",
   "Playbook · 6 weeks": "كتيب عمل · 6 أسابيع",
   Planning: "التخطيط",
   "Term dates": "مواعيد الفصل",
@@ -90,9 +90,9 @@ export const STRINGS: Record<string, string> = {
   "Share on X": "شارك على X",
   "Share on LinkedIn": "شارك على LinkedIn",
   "Filed under": "مصنف ضمن",
-  "Academorix team": "فريق Academorix",
+  "Academorix team": "فريق أكاديموريكس",
   "The people who build Academorix and help academies move to it, from the first import to the first register. We write down what works across football, swimming, karate and every other sport sharing the same venues.":
-    "الأشخاص الذين يبنون Academorix ويساعدون الأكاديميات على الانتقال إليه، من أول استيراد إلى أول سجل حضور. نكتب ما ينجح في كرة القدم والسباحة والكاراتيه وكل رياضة أخرى تتشارك الملاعب نفسها.",
+    "الأشخاص الذين يبنون أكاديموريكس ويساعدون الأكاديميات على الانتقال إليه، من أول استيراد إلى أول سجل حضور. نكتب ما ينجح في كرة القدم والسباحة والكاراتيه وكل رياضة أخرى تتشارك الملاعب نفسها.",
   "Was this useful?": "هل كان هذا مفيدا؟",
   "Your answer is anonymous and helps us choose what to write next.":
     "إجابتك مجهولة وتساعدنا على اختيار ما نكتبه لاحقا.",
@@ -103,14 +103,14 @@ export const STRINGS: Record<string, string> = {
   Checklist: "قائمة التحقق",
   "Use the template": "استخدم القالب",
   "Term 2 in Academorix: first and last session, the mid-term break, and 58 sessions to be created across 6 groups":
-    "الفصل 2 في Academorix: أول حصة وآخر حصة وإجازة منتصف الفصل، و58 حصة ستنشأ على 6 مجموعات",
+    "الفصل 2 في أكاديموريكس: أول حصة وآخر حصة وإجازة منتصف الفصل، و58 حصة ستنشأ على 6 مجموعات",
   "Academorix creates each session from the term dates and skips the breaks, so a holiday never lands on a family's calendar.":
-    "ينشئ Academorix كل حصة من مواعيد الفصل ويتخطى الإجازات، فلا تقع عطلة في تقويم أي عائلة.",
+    "ينشئ أكاديموريكس كل حصة من مواعيد الفصل ويتخطى الإجازات، فلا تقع عطلة في تقويم أي عائلة.",
   "Build a term once and see every date before you save it.":
     "ابن الفصل مرة واحدة وشاهد كل موعد قبل أن تحفظه.",
   "A term plan is a promise to families. Write the dates down before the sessions.":
     "خطة الفصل وعد للعائلات. اكتب المواعيد قبل الحصص.",
-  "The Academorix team": "فريق Academorix",
+  "The Academorix team": "فريق أكاديموريكس",
   "Before you open registration": "قبل أن تفتح التسجيل",
   "Term dates, breaks and blocked venue dates are final":
     "مواعيد الفصل والإجازات وأيام الملعب المحجوبة نهائية",
@@ -138,7 +138,7 @@ export const STRINGS: Record<string, string> = {
   "Print the playbook": "اطبع كتيب العمل",
   "In progress · {done} of {total}": "قيد التنفيذ · {done} من {total}",
   "To do": "للتنفيذ",
-  "Do this in Academorix": "نفذ هذا في Academorix",
+  "Do this in Academorix": "نفذ هذا في أكاديموريكس",
   "Template for this step": "قالب لهذه الخطوة",
   "Get it": "احصل عليه",
   "Ticks are saved in this browser only. Nothing is sent to us, and Reset clears them.":
@@ -170,14 +170,14 @@ export const STRINGS: Record<string, string> = {
   "Term planning": "تخطيط الفصل",
   "Do the six weeks in one place": "أنجز الأسابيع الستة في مكان واحد",
   "Timetable, groups, coaches, fees, registration and messages in Academorix, with every step of this playbook built in.":
-    "الجدول والمجموعات والمدربون والرسوم والتسجيل والرسائل في Academorix، وكل خطوة من كتيب العمل هذا مدمجة فيه.",
+    "الجدول والمجموعات والمدربون والرسوم والتسجيل والرسائل في أكاديموريكس، وكل خطوة من كتيب العمل هذا مدمجة فيه.",
   "Every page, as it prints": "كل صفحة كما تطبع",
   "Filled with example figures so you can see how it reads. Replace them with your own.":
     "معبأة بأرقام تجريبية لترى كيف تبدو. استبدلها بأرقامك.",
   "What is inside": "ماذا بداخله",
   "What the template covers": "ما يغطيه القالب",
   "How to use it": "كيف تستخدمه",
-  "Use it in Academorix": "استخدمه في Academorix",
+  "Use it in Academorix": "استخدمه في أكاديموريكس",
   "More templates": "المزيد من القوالب",
   "The rest of the term, already written": "بقية الفصل، مكتوبة مسبقا",
   "already written": "مكتوبة مسبقا",
@@ -236,18 +236,18 @@ export const STRINGS: Record<string, string> = {
   "Read: How busy academies plan a term": "اقرأ: كيف تخطط الأكاديميات المزدحمة فصلها",
   "Skip the document. The term builds itself": "تخط الوثيقة. الفصل يبني نفسه",
   "Enter the term dates and breaks once. Academorix creates every session, flags a clash before you save it, and families see the same dates in the app.":
-    "أدخل مواعيد الفصل والإجازات مرة واحدة. ينشئ Academorix كل حصة، وينبهك إلى أي تعارض قبل أن تحفظ، وترى العائلات المواعيد نفسها في التطبيق.",
+    "أدخل مواعيد الفصل والإجازات مرة واحدة. ينشئ أكاديموريكس كل حصة، وينبهك إلى أي تعارض قبل أن تحفظ، وترى العائلات المواعيد نفسها في التطبيق.",
   "Term dates and breaks create every session": "مواعيد الفصل والإجازات تنشئ كل حصة",
   "Clashes named, with the free space offered": "التعارضات مسماة مع عرض المكان الشاغر",
   "Families see the same dates in the app": "ترى العائلات المواعيد نفسها في التطبيق",
   "Fees and registration read from the same term": "الرسوم والتسجيل يقرآن من الفصل نفسه",
   "See Schedule and attendance": "شاهد الجدول والحضور",
   "The Term 2 calendar in Academorix: the first week built from the term dates, no clashes":
-    "تقويم الفصل 2 في Academorix: الأسبوع الأول مبني من مواعيد الفصل، دون تعارضات",
+    "تقويم الفصل 2 في أكاديموريكس: الأسبوع الأول مبني من مواعيد الفصل، دون تعارضات",
   "Term plan": "خطة الفصل",
   "From template to timetable in one step": "من القالب إلى الجدول بخطوة واحدة",
   "Bring your term plan to a demo and we will build it in Academorix with you.":
-    "أحضر خطة فصلك إلى عرض توضيحي وسنبنيها معك في Academorix.",
+    "أحضر خطة فصلك إلى عرض توضيحي وسنبنيها معك في أكاديموريكس.",
   "The top of the safeguarding policy's first page": "أعلى الصفحة الأولى من سياسة الحماية",
   "The top of the fee schedule's first page": "أعلى الصفحة الأولى من جدول الرسوم",
   Latest: "الأحدث",
@@ -273,7 +273,7 @@ export const STRINGS: Record<string, string> = {
   "Until there is an article for it, our team answers every question directly.":
     "إلى أن يتوفر مقال عنه، يجيب فريقنا عن كل سؤال مباشرة.",
   "Every change to Academorix, newest first. The console's What's new panel shows the same entries.":
-    "كل تغيير في Academorix، الأحدث أولا. نافذة «ما الجديد» في لوحة التحكم تعرض المدخلات نفسها.",
+    "كل تغيير في أكاديموريكس، الأحدث أولا. نافذة «ما الجديد» في لوحة التحكم تعرض المدخلات نفسها.",
   "Get each release by email": "احصل على كل إصدار بالبريد",
   "One email per release. Unsubscribe in one click.":
     "رسالة واحدة لكل إصدار. إلغاء الاشتراك بنقرة واحدة.",

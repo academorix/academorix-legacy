@@ -29,19 +29,20 @@ import { Icon } from "../brand/icon";
 import { Pictogram } from "../brand/pictogram";
 import { isExternal } from "./link-host";
 import { ExternalMark, SiteLink } from "./link";
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
 
 /* ------------------------------------------------------------------------------------- type */
 
 /** `title` with its `mark` word on the lime slab (`.ld-hl`). The mark must be a substring. */
 export function Marked({ title, mark }: { title: string; mark?: string }) {
-  if (!mark) return title;
-  const i = title.indexOf(mark);
-  if (i < 0) return title;
+  // an Arabic mark that starts or ends inside a word takes the whole word (ACA-2822)
+  const m = splitMark(title, mark);
+  if (!m) return title;
   return (
     <>
-      {title.slice(0, i)}
-      <span className="ld-hl">{mark}</span>
-      {title.slice(i + mark.length)}
+      {m.before}
+      <span className="ld-hl">{m.mark}</span>
+      {m.after}
     </>
   );
 }

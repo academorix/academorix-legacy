@@ -224,6 +224,7 @@ export function QueryState<T>({
   children,
   skeleton,
   title,
+  titleKey,
 }: {
   query: {
     data: T | undefined;
@@ -236,6 +237,12 @@ export function QueryState<T>({
   skeleton?: ReactNode;
   /** What did not load, as a sentence ("Couldn't load the schedule"). */
   title?: string;
+  /**
+   * The catalogue key `title` came from (ACA-3020): the heading draws it marked where it shows
+   * the approved English a catalogue leaves out (`FallbackText`); the announcement keeps the
+   * plain words.
+   */
+  titleKey?: string;
 }) {
   const t = useT();
   const online = useIsOnline();
@@ -277,6 +284,7 @@ export function QueryState<T>({
         actionTestID={retry ? "state.retry" : "state.back"}
         illustration="error"
         title={heading}
+        {...(title !== undefined && titleKey !== undefined ? { titleKey } : {})}
         description={description}
         actionLabel={retry ? t("mobile.queryState.retry") : t("mobile.queryState.back")}
         onAction={
@@ -300,16 +308,24 @@ export function QueryPending({
   query,
   rows,
   title,
+  titleKey,
 }: {
   query: UseQueryResult<unknown> | readonly UseQueryResult<unknown>[];
   rows?: number;
   /** What did not load, as a sentence; see `QueryState`. */
   title?: string;
+  /** The catalogue key `title` came from, drawn marked when it falls back; see `QueryState`. */
+  titleKey?: string;
 }) {
   const pending = firstPending(([] as UseQueryResult<unknown>[]).concat(query));
   const skeleton = <ListSkeleton rows={rows} />;
   return (
-    <QueryState query={pending} skeleton={skeleton} {...(title !== undefined ? { title } : {})}>
+    <QueryState
+      query={pending}
+      skeleton={skeleton}
+      {...(title !== undefined ? { title } : {})}
+      {...(titleKey !== undefined ? { titleKey } : {})}
+    >
       {() => skeleton}
     </QueryState>
   );

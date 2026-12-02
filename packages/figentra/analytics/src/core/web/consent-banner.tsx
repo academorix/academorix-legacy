@@ -72,11 +72,26 @@ export const DEFAULT_CONSENT_COPY: ConsentBannerCopy = {
   close: "Close",
 };
 
+/** A visible string of the banner (every field but the accessible-only `regionLabel`, `back`, `close`). */
+export type ConsentCopyField = Exclude<keyof ConsentBannerCopy, "regionLabel" | "back" | "close">;
+
+/**
+ * Marks a visible string where it is drawn, for an app whose copy can be in another language than
+ * the page (the console's `consent.*` texts show the approved English in a language whose legal
+ * translation is not signed off: it passes its `<bdi lang="en" dir="ltr">` mark, ACA-3020). The
+ * strings themselves stay plain, so the accessible names built from them are untouched.
+ */
+export type ConsentCopyMark = (field: ConsentCopyField, text: string) => ReactNode;
+
+const plainCopy: ConsentCopyMark = (_field, text) => text;
+
 export interface ConsentBannerProps {
   /** Link to the privacy notice (rendered by the app's router link). */
   policyLink?: ReactNode;
   /** Visible strings; defaults to the English copy above. */
   copy?: ConsentBannerCopy;
+  /** How a visible string is drawn (default: as it is). */
+  markText?: ConsentCopyMark;
   /** Offer the replay toggle (off on the landing, which never records replay). */
   offerReplay?: boolean;
   /** Offer the advertising toggle (the landing, when an ad pixel is configured). */
@@ -99,7 +114,9 @@ export function ConsentBanner({
   offerAdvertising = false,
   className,
   copy = DEFAULT_CONSENT_COPY,
+  markText = plainCopy,
 }: ConsentBannerProps) {
+  const show = (field: ConsentCopyField) => markText(field, copy[field] ?? "");
   const consent = useConsent();
   const { settingsOpen, closeSettings } = consent;
   const decided = consent.state.status === "set";
@@ -215,6 +232,7 @@ export function ConsentBanner({
           analytics={analytics}
           copy={copy}
           decided={decided}
+          show={show}
           headingRef={prefsHeadingRef}
           offerReplay={offerReplay}
           replay={replay}
@@ -241,18 +259,18 @@ export function ConsentBanner({
               <ShieldIcon />
             </span>
             <h2 className="min-w-0 flex-1 pt-1.5 text-base leading-snug font-semibold" id={titleId}>
-              {copy.title}
+              {show("title")}
             </h2>
           </div>
           <p className="text-sm leading-relaxed text-muted" id={bodyId}>
-            {copy.body} {policyLink}
+            {show("body")} {policyLink}
           </p>
           <div className="grid grid-cols-2 gap-2">
             <Button className="h-11 w-full" variant="secondary" onPress={consent.rejectAll}>
-              {copy.rejectAll}
+              {show("rejectAll")}
             </Button>
             <Button className="h-11 w-full" variant="primary" onPress={acceptAll}>
-              {copy.acceptAll}
+              {show("acceptAll")}
             </Button>
           </div>
           <Button
@@ -261,7 +279,7 @@ export function ConsentBanner({
             variant="ghost"
             onPress={openPreferences}
           >
-            {copy.choose}
+            {show("choose")}
             <ChevronIcon />
           </Button>
         </div>
@@ -276,6 +294,7 @@ const onServer = () => false;
 
 function Preferences({
   copy,
+  show,
   titleId,
   headingRef,
   analytics,
@@ -291,6 +310,8 @@ function Preferences({
   decided,
 }: {
   copy: ConsentBannerCopy;
+  /** A visible string, marked by the app (`markText`). */
+  show: (field: ConsentCopyField) => ReactNode;
   titleId: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
   /** A choice already exists (reopened from a "Privacy choices" link): close instead of back. */
@@ -327,22 +348,24 @@ function Preferences({
           id={titleId}
           tabIndex={-1}
         >
-          {copy.preferencesTitle}
+          {show("preferencesTitle")}
         </h2>
         {decided ? <CloseButton label={copy.close} onPress={onBack} /> : null}
       </div>
-      <p className="-mt-2 text-sm text-muted">{copy.preferencesBody}</p>
+      <p className="-mt-2 text-sm text-muted">{show("preferencesBody")}</p>
       <ul
         aria-label={copy.regionLabel}
         className="flex flex-col divide-y divide-separator rounded-(--radius) bg-surface-secondary"
       >
         <li className="flex min-h-11 items-start justify-between gap-4 px-4 py-3">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-sm font-semibold">{copy.necessary}</span>
-            <span className="text-xs leading-relaxed text-muted">{copy.necessaryDescription}</span>
+            <span className="text-sm font-semibold">{show("necessary")}</span>
+            <span className="text-xs leading-relaxed text-muted">
+              {show("necessaryDescription")}
+            </span>
           </div>
           <span className="flex shrink-0 items-center gap-2 pt-0.5">
-            <span className="text-xs font-medium text-muted">{copy.alwaysOn}</span>
+            <span className="text-xs font-medium text-muted">{show("alwaysOn")}</span>
             <Switch isDisabled isSelected aria-label={`${copy.necessary} — ${copy.alwaysOn}`}>
               <Switch.Content>
                 <Switch.Control>
@@ -354,19 +377,19 @@ function Preferences({
         </li>
         <li>
           <CategorySwitch
-            description={copy.analyticsDescription}
+            description={show("analyticsDescription")}
             isSelected={analytics}
-            label={copy.analytics}
+            label={show("analytics")}
             onChange={onAnalytics}
           />
         </li>
         {offerReplay ? (
           <li>
             <CategorySwitch
-              description={copy.replayDescription}
+              description={show("replayDescription")}
               isDisabled={!analytics}
               isSelected={analytics && replay}
-              label={copy.replay}
+              label={show("replay")}
               onChange={onReplay}
             />
           </li>
@@ -386,10 +409,10 @@ function Preferences({
       </ul>
       <div className="grid grid-cols-2 gap-2">
         <Button className="h-11 w-full" variant="secondary" onPress={onAcceptAll}>
-          {copy.acceptAll}
+          {show("acceptAll")}
         </Button>
         <Button className="h-11 w-full" variant="primary" onPress={onSave}>
-          {copy.save}
+          {show("save")}
         </Button>
       </div>
     </div>
@@ -404,8 +427,8 @@ function CategorySwitch({
   isDisabled,
   onChange,
 }: {
-  label: string;
-  description: string;
+  label: ReactNode;
+  description: ReactNode;
   isSelected: boolean;
   isDisabled?: boolean;
   onChange: (on: boolean) => void;

@@ -24,7 +24,7 @@ export const STRINGS: Record<string, string> = {
   "Integrations: Stripe, texts, email, calendars and more":
     "التكاملات: Stripe والرسائل النصية والبريد الإلكتروني والتقويمات وغيرها",
   "Every connection Academorix offers, what it does with your data, and what is live today and what is coming.":
-    "كل ربط تقدمه Academorix، وماذا يفعل ببياناتك، وما هو متاح اليوم وما هو قادم.",
+    "كل ربط تقدمه أكاديموريكس، وماذا يفعل ببياناتك، وما هو متاح اليوم وما هو قادم.",
   "Get paid by card, with the money going straight to your academy.":
     "استلم المدفوعات بالبطاقة، والمبلغ يصل مباشرة إلى أكاديميتك.",
   "Reach families where they read: texts and email. WhatsApp is coming.":
@@ -78,11 +78,11 @@ export const STRINGS: Record<string, string> = {
   "Answer website visitors in your academy's own Tawk.to chat.":
     "أجب زوار موقعك من دردشة Tawk.to الخاصة بأكاديميتك.",
   "Connect Academorix to the other apps you use, through signed webhooks.":
-    "اربط Academorix بالتطبيقات الأخرى التي تستخدمها عبر webhooks موقعة.",
+    "اربط أكاديموريكس بالتطبيقات الأخرى التي تستخدمها عبر webhooks موقعة.",
   "Signed events with retries and a delivery log, and an API from Business.":
     "أحداث موقعة مع إعادة المحاولة وسجل تسليم، وواجهة API من باقة Business.",
   "API from Business": "API من باقة Business",
-  "By Academorix": "من Academorix",
+  "By Academorix": "من أكاديموريكس",
   "{name}, {status}": "{name}، {status}",
   "{count} connections, one directory": "دليل واحد يضم {count} تكاملاً",
   "Does it work with Stripe, our texts, our calendar?":
@@ -118,7 +118,7 @@ export const STRINGS: Record<string, string> = {
   "Coming {count}": "قريباً {count}",
   Categories: "الفئات",
   "Every connection here is built and kept up by Academorix.":
-    "كل ربط هنا تبنيه Academorix وتتولى صيانته.",
+    "كل ربط هنا تبنيه أكاديموريكس وتتولى صيانته.",
   "Build your own": "ابن تكاملك الخاص",
   "Webhooks and the developer API are live. Send events to any tool, or read your own data.":
     "الـ webhooks وواجهة المطورين متاحة الآن. أرسل الأحداث إلى أي أداة، أو اقرأ بياناتك بنفسك.",
@@ -160,17 +160,17 @@ export const STRINGS: Record<string, string> = {
   "Start the trial, connect Stripe and your own text and WhatsApp accounts, and add the rest as it arrives.":
     "ابدأ التجربة، واربط Stripe وحساباتك للرسائل النصية وWhatsApp، وأضف الباقي عند توفره.",
   "The trial needs no card. No VAT is charged on Academorix prices.":
-    "التجربة لا تحتاج إلى بطاقة. لا تفرض ضريبة قيمة مضافة على أسعار Academorix.",
+    "التجربة لا تحتاج إلى بطاقة. لا تفرض ضريبة قيمة مضافة على أسعار أكاديموريكس.",
   "Stripe integration: Get paid by card, straight to your bank":
     "تكامل Stripe: استلم المدفوعات بالبطاقة مباشرة في حسابك البنكي",
   "Take card payments from families and get paid out to your bank. What it does with your data, how to connect it, and the questions academies ask.":
     "استلم مدفوعات العائلات بالبطاقة وحولها إلى حسابك البنكي. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
   "All integrations": "كل التكاملات",
-  "Payments · built by Academorix": "المدفوعات · من تطوير Academorix",
+  "Payments · built by Academorix": "المدفوعات · من تطوير أكاديموريكس",
   "Get paid by card, straight to your bank": "استلم المدفوعات بالبطاقة مباشرة في حسابك البنكي",
   "Connect your own Stripe account and families pay invoices and the shop by card, Apple Pay or Google Pay, with payouts to your bank account.":
     "اربط حسابك في Stripe وستدفع العائلات الفواتير والمتجر بالبطاقة أو Apple Pay أو Google Pay، مع تحويل المبالغ إلى حسابك البنكي.",
-  "Stripe for Academorix": "Stripe مع Academorix",
+  "Stripe for Academorix": "Stripe مع أكاديموريكس",
   "What it does": "ماذا يفعل",
   "Card, Apple Pay and Google Pay payments on invoices and the shop":
     "الدفع بالبطاقة وApple Pay وGoogle Pay على الفواتير والمتجر",
@@ -189,7 +189,7 @@ export const STRINGS: Record<string, string> = {
     "الدفع بالبطاقة والمحافظ الرقمية على الفواتير والمتجر، والتحويلات الجديدة إلى حسابك البنكي.",
   "What is kept?": "ماذا يبقى؟",
   "Invoices, payments already taken, refunds and payout history stay in Academorix. Your Stripe account itself is not deleted.":
-    "تبقى في Academorix الفواتير والدفعات المستلمة والاستردادات وسجل التحويلات. ولا يحذف حسابك في Stripe نفسه.",
+    "تبقى في أكاديموريكس الفواتير والدفعات المستلمة والاستردادات وسجل التحويلات. ولا يحذف حسابك في Stripe نفسه.",
   "About this integration": "عن هذا التكامل",
   "Built by": "من تطوير",
   "Every plan. Free to connect and never metered": "كل الباقات. الربط مجاني وبلا عداد",
@@ -204,11 +204,11 @@ export const STRINGS: Record<string, string> = {
     "تكامل Unifonic: رسائل نصية باسم المرسل الخاص بك",
   "Send texts under your own sender name through your Unifonic account. What it does with your data, how to connect it, and the questions academies ask.":
     "أرسل رسائل نصية باسم المرسل الخاص بك عبر حسابك في Unifonic. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
-  "Messaging · built by Academorix": "المراسلة · من تطوير Academorix",
+  "Messaging · built by Academorix": "المراسلة · من تطوير أكاديموريكس",
   "Texts under your own sender name": "رسائل نصية باسم المرسل الخاص بك",
   "Send SMS through Unifonic, on our account or yours: campaigns and reminders go out under your academy's own sender name.":
     "أرسل رسائل SMS عبر Unifonic، من حسابنا أو من حسابك: تخرج الحملات والتذكيرات باسم المرسل الخاص بأكاديميتك.",
-  "Unifonic for Academorix": "Unifonic مع Academorix",
+  "Unifonic for Academorix": "Unifonic مع أكاديموريكس",
   "SMS as a channel for campaigns and reminders": "SMS كقناة للحملات والتذكيرات",
   "Your own sender name": "اسم المرسل الخاص بك",
   "The recipient's phone number and the message text": "رقم هاتف المستلم ونص الرسالة",
@@ -229,7 +229,7 @@ export const STRINGS: Record<string, string> = {
   "Texts through your own Twilio account": "رسائل نصية عبر حسابك في Twilio",
   "Send SMS through Twilio, on our account or yours, billed by Twilio for what you send.":
     "أرسل رسائل SMS عبر Twilio، من حسابنا أو من حسابك، وتحاسبك Twilio على ما ترسله.",
-  "Twilio for Academorix": "Twilio مع Academorix",
+  "Twilio for Academorix": "Twilio مع أكاديموريكس",
   "No. Connecting is free on every plan. Twilio bills you for its own service.":
     "لا. الربط مجاني في كل الباقات، وتحاسبك Twilio على خدمتها.",
   "WhatsApp integration: Message families where they read": "تكامل WhatsApp: راسل العائلات حيث تقرأ",
@@ -238,7 +238,7 @@ export const STRINGS: Record<string, string> = {
   "Message families where they read": "راسل العائلات حيث تقرأ",
   "Reminders and announcements reach families on WhatsApp, on your own account, billed by Meta.":
     "تصل التذكيرات والإعلانات إلى العائلات على WhatsApp من حسابك، وتحاسبك Meta عليها.",
-  "WhatsApp for Academorix": "WhatsApp مع Academorix",
+  "WhatsApp for Academorix": "WhatsApp مع أكاديموريكس",
   "Reminders and announcements on WhatsApp": "التذكيرات والإعلانات على WhatsApp",
   "Replies land in your inbox": "تصل الردود إلى صندوق الوارد لديك",
   "No. Connecting is free on every plan. WhatsApp bills you for its own service.":
@@ -249,7 +249,7 @@ export const STRINGS: Record<string, string> = {
   "Email that reaches families": "بريد إلكتروني يصل إلى العائلات",
   "Invoices, reminders and messages go out by email through Resend, with delivery and bounce reports. It is part of every plan.":
     "ترسل الفواتير والتذكيرات والرسائل بالبريد عبر Resend، مع تقارير التسليم والارتداد. وهو جزء من كل الباقات.",
-  "Resend for Academorix": "Resend مع Academorix",
+  "Resend for Academorix": "Resend مع أكاديموريكس",
   "Email from your own address": "بريد من عنوانك الخاص",
   "Delivery and bounce reports": "تقارير التسليم والارتداد",
   "Part of every plan": "جزء من كل الباقات",
@@ -258,7 +258,7 @@ export const STRINGS: Record<string, string> = {
     "تكامل QuickBooks: كفى إعادة كتابة الفواتير في QuickBooks",
   "Post invoices and payments to your QuickBooks books as they happen. What it does with your data, what is coming, and the questions academies ask.":
     "ترحل الفواتير والمدفوعات إلى دفاترك في QuickBooks فور حدوثها. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
-  "Accounting · built by Academorix": "المحاسبة · من تطوير Academorix",
+  "Accounting · built by Academorix": "المحاسبة · من تطوير أكاديموريكس",
   "Stop retyping invoices into QuickBooks": "كفى إعادة كتابة الفواتير في QuickBooks",
   "Month end should not mean copying invoices into a second system. Connect your QuickBooks account and every invoice, payment and refund reaches your books as it happens, with the branch it belongs to.":
     "لا ينبغي أن يعني إقفال الشهر نسخ الفواتير إلى نظام ثان. اربط حسابك في QuickBooks لتصل كل فاتورة ودفعة واسترداد إلى دفاترك فور حدوثها، مع الفرع الذي تتبع له.",
@@ -288,14 +288,14 @@ export const STRINGS: Record<string, string> = {
   "INV-2026-1220": "INV-2026-1220",
   "Invoice · AED 1,078.88": "فاتورة · AED 1,078.88",
   "Needs a tax code": "يحتاج إلى رمز ضريبي",
-  "QuickBooks for Academorix": "QuickBooks مع Academorix",
+  "QuickBooks for Academorix": "QuickBooks مع أكاديموريكس",
   "Month end should not mean copying invoices into a second system. Connect your own QuickBooks account and Academorix posts each invoice, card payment, refund and credit note to your books as it happens, with the VAT lines and the branch it belongs to.":
-    "لا ينبغي أن يعني إقفال الشهر نسخ الفواتير إلى نظام ثان. اربط حسابك في QuickBooks وسترحل Academorix كل فاتورة ودفعة بالبطاقة واسترداد وإشعار دائن إلى دفاترك فور حدوثها، مع بنود ضريبة القيمة المضافة والفرع الذي تتبع له.",
+    "لا ينبغي أن يعني إقفال الشهر نسخ الفواتير إلى نظام ثان. اربط حسابك في QuickBooks وسترحل أكاديموريكس كل فاتورة ودفعة بالبطاقة واسترداد وإشعار دائن إلى دفاترك فور حدوثها، مع بنود ضريبة القيمة المضافة والفرع الذي تتبع له.",
   "Your finance team sees on every invoice what reached QuickBooks. Anything that cannot post is flagged with the reason, so the books and the academy agree on the day you close.":
     "يرى فريقك المالي في كل فاتورة ما وصل إلى QuickBooks. وما تعذر ترحيله يعلم مع السبب، فتتطابق الدفاتر مع الأكاديمية يوم الإقفال.",
   "What syncs": "ما الذي يزامن",
-  "What syncs between Academorix and QuickBooks": "ما الذي يزامن بين Academorix وQuickBooks",
-  "In Academorix": "في Academorix",
+  "What syncs between Academorix and QuickBooks": "ما الذي يزامن بين أكاديموريكس وQuickBooks",
+  "In Academorix": "في أكاديموريكس",
   "In QuickBooks": "في QuickBooks",
   When: "متى",
   "Family invoices": "فواتير العائلات",
@@ -317,14 +317,14 @@ export const STRINGS: Record<string, string> = {
   "VAT lines": "بنود ضريبة القيمة المضافة",
   "Tax codes": "الرموز الضريبية",
   "One code per rate and branch, mapped once": "رمز واحد لكل نسبة وفرع، يربط مرة واحدة",
-  "What never leaves Academorix": "ما لا يغادر Academorix أبداً",
+  "What never leaves Academorix": "ما لا يغادر أكاديموريكس أبداً",
   "Athletes' details, medical notes, safeguarding cases or messages":
     "بيانات اللاعبين أو ملاحظاتهم الطبية أو حالات الحماية أو الرسائل",
   "Bank numbers, and it can never move money": "الأرقام البنكية، ولا يمكنه أبداً تحريك الأموال",
   "Anything outside the invoices, payments and branches you mapped":
     "أي شيء خارج الفواتير والمدفوعات والفروع التي ربطتها",
   "Mapping Academorix fee types to QuickBooks accounts and tax codes":
-    "ربط أنواع الرسوم في Academorix بحسابات QuickBooks ورموزها الضريبية",
+    "ربط أنواع الرسوم في أكاديموريكس بحسابات QuickBooks ورموزها الضريبية",
   "Accounts and tax: map each fee type to an account once.":
     "الحسابات والضريبة: اربط كل نوع رسوم بحساب مرة واحدة.",
   "Set up in five steps": "الإعداد في خمس خطوات",
@@ -333,10 +333,10 @@ export const STRINGS: Record<string, string> = {
     "يستطيع موظفو المالية طلبه، ويبقى الطلب بانتظار المالك.",
   [`An owner allows apps ${DL_EN.outside}, once`]: `يسمح المالك بالتطبيقات ${DL_AR.outside}، مرة واحدة`,
   "QuickBooks processes data in the United States, so Academorix asks first and names the country.":
-    "تعالج QuickBooks البيانات في الولايات المتحدة، لذا تسأل Academorix أولاً وتذكر اسم الدولة.",
+    "تعالج QuickBooks البيانات في الولايات المتحدة، لذا تسأل أكاديموريكس أولاً وتذكر اسم الدولة.",
   "Sign in on QuickBooks' own page": "سجل الدخول في صفحة QuickBooks نفسها",
   "You pick the company. Academorix never sees your QuickBooks password.":
-    "أنت تختار الشركة. ولا ترى Academorix كلمة مرور QuickBooks أبداً.",
+    "أنت تختار الشركة. ولا ترى أكاديموريكس كلمة مرور QuickBooks أبداً.",
   "Map your accounts and tax codes": "اربط حساباتك ورموزك الضريبية",
   "Training fees, registration fees, discounts and card fees each point to an account of yours, one tax code per rate and branch.":
     "كل من رسوم التدريب والتسجيل والخصومات ورسوم البطاقات يرتبط بحساب لديك، مع رمز ضريبي واحد لكل نسبة وفرع.",
@@ -349,7 +349,7 @@ export const STRINGS: Record<string, string> = {
   "One provider is connected at a time. Switching keeps everything already posted, and new records go to the new provider from the moment it connects.":
     "يربط مزود واحد في كل مرة. وعند التحويل يبقى كل ما رحل سابقاً، وتذهب السجلات الجديدة إلى المزود الجديد من لحظة ربطه.",
   "Where does the data go?": "إلى أين تذهب البيانات؟",
-  [`Academorix stores your records ${DL_EN.short}. QuickBooks processes what it receives in the United States, which is why an owner allows it first.`]: `تخزّن Academorix سجلاتك ${DL_AR.short}. وتعالج QuickBooks ما تتلقاه في الولايات المتحدة، ولهذا يوافق المالك أولاً.`,
+  [`Academorix stores your records ${DL_EN.short}. QuickBooks processes what it receives in the United States, which is why an owner allows it first.`]: `تخزّن أكاديموريكس سجلاتك ${DL_AR.short}. وتعالج QuickBooks ما تتلقاه في الولايات المتحدة، ولهذا يوافق المالك أولاً.`,
   "Can it move money?": "هل يستطيع تحريك الأموال؟",
   "Never. It posts records to your books and cannot touch a bank account.":
     "أبداً. إنه يرحل السجلات إلى دفاترك ولا يستطيع الوصول إلى أي حساب بنكي.",
@@ -377,22 +377,22 @@ export const STRINGS: Record<string, string> = {
   "Stop retyping invoices into Xero": "كفى إعادة كتابة الفواتير في Xero",
   "Month end should not mean copying invoices into a second system. Connect your Xero account and every invoice, payment and refund reaches your books as it happens, with the branch it belongs to.":
     "لا ينبغي أن يعني إقفال الشهر نسخ الفواتير إلى نظام ثان. اربط حسابك في Xero لتصل كل فاتورة ودفعة واسترداد إلى دفاترك فور حدوثها، مع الفرع الذي تتبع له.",
-  "Xero for Academorix": "Xero مع Academorix",
+  "Xero for Academorix": "Xero مع أكاديموريكس",
   "Month end should not mean copying invoices into a second system. Connect your own Xero account and Academorix posts each invoice, card payment, refund and credit note to your books as it happens, with the VAT lines and the branch it belongs to.":
-    "لا ينبغي أن يعني إقفال الشهر نسخ الفواتير إلى نظام ثان. اربط حسابك في Xero وسترحل Academorix كل فاتورة ودفعة بالبطاقة واسترداد وإشعار دائن إلى دفاترك فور حدوثها، مع بنود ضريبة القيمة المضافة والفرع الذي تتبع له.",
+    "لا ينبغي أن يعني إقفال الشهر نسخ الفواتير إلى نظام ثان. اربط حسابك في Xero وسترحل أكاديموريكس كل فاتورة ودفعة بالبطاقة واسترداد وإشعار دائن إلى دفاترك فور حدوثها، مع بنود ضريبة القيمة المضافة والفرع الذي تتبع له.",
   "Your finance team sees on every invoice what reached Xero. Anything that cannot post is flagged with the reason, so the books and the academy agree on the day you close.":
     "يرى فريقك المالي في كل فاتورة ما وصل إلى Xero. وما تعذر ترحيله يعلم مع السبب، فتتطابق الدفاتر مع الأكاديمية يوم الإقفال.",
   "Invoices and payments posted to your ledger": "الفواتير والمدفوعات مرحلة إلى دفترك",
   "Payouts reconciled automatically": "التحويلات تسوى تلقائياً",
   "Open Apps, Accounting and choose Xero": "افتح التطبيقات ثم المحاسبة واختر Xero",
   "Academorix asks first and names the country where Xero processes data.":
-    "تسأل Academorix أولاً وتذكر الدولة التي تعالج فيها Xero البيانات.",
+    "تسأل أكاديموريكس أولاً وتذكر الدولة التي تعالج فيها Xero البيانات.",
   "Sign in on Xero's own page": "سجل الدخول في صفحة Xero نفسها",
   "You pick the company. Academorix never sees your Xero password.":
-    "أنت تختار الشركة. ولا ترى Academorix كلمة مرور Xero أبداً.",
+    "أنت تختار الشركة. ولا ترى أكاديموريكس كلمة مرور Xero أبداً.",
   "No. Accounting is free to connect on every plan. Xero bills you for itself.":
     "لا. ربط المحاسبة مجاني في كل الباقات، وتحاسبك Xero على خدمتها.",
-  [`Academorix stores your records ${DL_EN.short}. Xero processes what it receives in its own country, which an owner allows first.`]: `تخزّن Academorix سجلاتك ${DL_AR.short}. وتعالج Xero ما تتلقاه في دولتها، ولهذا يوافق المالك أولاً.`,
+  [`Academorix stores your records ${DL_EN.short}. Xero processes what it receives in its own country, which an owner allows first.`]: `تخزّن أكاديموريكس سجلاتك ${DL_AR.short}. وتعالج Xero ما تتلقاه في دولتها، ولهذا يوافق المالك أولاً.`,
   "Signing in on Xero's own page": "تسجيل الدخول في صفحة Xero نفسها",
   "QuickBooks or Odoo, one provider at a time": "QuickBooks أو Odoo، مزود واحد في كل مرة",
   "Odoo integration: Stop retyping invoices into Odoo":
@@ -402,31 +402,31 @@ export const STRINGS: Record<string, string> = {
   "Stop retyping invoices into Odoo": "كفى إعادة كتابة الفواتير في Odoo",
   "Month end should not mean copying invoices into a second system. Connect your Odoo account and every invoice, payment and refund reaches your books as it happens, with the branch it belongs to.":
     "لا ينبغي أن يعني إقفال الشهر نسخ الفواتير إلى نظام ثان. اربط حسابك في Odoo لتصل كل فاتورة ودفعة واسترداد إلى دفاترك فور حدوثها، مع الفرع الذي تتبع له.",
-  "Odoo for Academorix": "Odoo مع Academorix",
+  "Odoo for Academorix": "Odoo مع أكاديموريكس",
   "Month end should not mean copying invoices into a second system. Connect your own Odoo account and Academorix posts each invoice, card payment, refund and credit note to your books as it happens, with the VAT lines and the branch it belongs to.":
-    "لا ينبغي أن يعني إقفال الشهر نسخ الفواتير إلى نظام ثان. اربط حسابك في Odoo وسترحل Academorix كل فاتورة ودفعة بالبطاقة واسترداد وإشعار دائن إلى دفاترك فور حدوثها، مع بنود ضريبة القيمة المضافة والفرع الذي تتبع له.",
+    "لا ينبغي أن يعني إقفال الشهر نسخ الفواتير إلى نظام ثان. اربط حسابك في Odoo وسترحل أكاديموريكس كل فاتورة ودفعة بالبطاقة واسترداد وإشعار دائن إلى دفاترك فور حدوثها، مع بنود ضريبة القيمة المضافة والفرع الذي تتبع له.",
   "Your finance team sees on every invoice what reached Odoo. Anything that cannot post is flagged with the reason, so the books and the academy agree on the day you close.":
     "يرى فريقك المالي في كل فاتورة ما وصل إلى Odoo. وما تعذر ترحيله يعلم مع السبب، فتتطابق الدفاتر مع الأكاديمية يوم الإقفال.",
   "Open Apps, Accounting and choose Odoo": "افتح التطبيقات ثم المحاسبة واختر Odoo",
   "Academorix asks first and names the country where Odoo processes data.":
-    "تسأل Academorix أولاً وتذكر الدولة التي تعالج فيها Odoo البيانات.",
+    "تسأل أكاديموريكس أولاً وتذكر الدولة التي تعالج فيها Odoo البيانات.",
   "Sign in on Odoo's own page": "سجل الدخول في صفحة Odoo نفسها",
   "You pick the company. Academorix never sees your Odoo password.":
-    "أنت تختار الشركة. ولا ترى Academorix كلمة مرور Odoo أبداً.",
+    "أنت تختار الشركة. ولا ترى أكاديموريكس كلمة مرور Odoo أبداً.",
   "No. Accounting is free to connect on every plan. Odoo bills you for itself.":
     "لا. ربط المحاسبة مجاني في كل الباقات، وتحاسبك Odoo على خدمتها.",
-  [`Academorix stores your records ${DL_EN.short}. Odoo processes what it receives in its own country, which an owner allows first.`]: `تخزّن Academorix سجلاتك ${DL_AR.short}. وتعالج Odoo ما تتلقاه في دولتها، ولهذا يوافق المالك أولاً.`,
+  [`Academorix stores your records ${DL_EN.short}. Odoo processes what it receives in its own country, which an owner allows first.`]: `تخزّن أكاديموريكس سجلاتك ${DL_AR.short}. وتعالج Odoo ما تتلقاه في دولتها، ولهذا يوافق المالك أولاً.`,
   "Signing in on Odoo's own page": "تسجيل الدخول في صفحة Odoo نفسها",
   "QuickBooks or Xero, one provider at a time": "QuickBooks أو Xero، مزود واحد في كل مرة",
   "Google Calendar: Sessions in the calendars people already open":
     "Google Calendar: الحصص في التقويمات التي يفتحها الناس أصلاً",
   "Sessions in the calendar staff and families already open. Outlook follows. What it does with your data, what is coming, and the questions academies ask.":
     "الحصص في التقويم الذي يفتحه الموظفون والعائلات أصلاً. وسيتبعه Outlook. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
-  "Calendar · built by Academorix": "التقويم · من تطوير Academorix",
+  "Calendar · built by Academorix": "التقويم · من تطوير أكاديموريكس",
   "Sessions in the calendars people already open": "الحصص في التقويمات التي يفتحها الناس أصلاً",
   "Sync sessions with coaches' Google calendars, and see their busy times on the academy agenda. Outlook follows.":
     "زامن الحصص مع تقويمات Google الخاصة بالمدربين، وشاهد أوقات انشغالهم في جدول الأكاديمية. وسيتبعه Outlook.",
-  "Google Calendar for Academorix": "Google Calendar مع Academorix",
+  "Google Calendar for Academorix": "Google Calendar مع أكاديموريكس",
   "Sessions appear in each coach's own calendar": "تظهر الحصص في تقويم كل مدرب",
   "Coaches' busy times show on the academy agenda": "تظهر أوقات انشغال المدربين في جدول الأكاديمية",
   "Writes session time, title and venue to the coach's own calendar":
@@ -438,17 +438,17 @@ export const STRINGS: Record<string, string> = {
   "Sessions stop appearing in coaches' calendars and their busy times leave the academy agenda.":
     "تتوقف الحصص عن الظهور في تقويمات المدربين، وتختفي أوقات انشغالهم من جدول الأكاديمية.",
   "Your schedule in Academorix is untouched. Events already written to a coach's calendar stay there until the coach removes them.":
-    "يبقى جدولك في Academorix كما هو. وتبقى الأحداث المكتوبة سابقاً في تقويم المدرب إلى أن يحذفها بنفسه.",
+    "يبقى جدولك في أكاديموريكس كما هو. وتبقى الأحداث المكتوبة سابقاً في تقويم المدرب إلى أن يحذفها بنفسه.",
   "All calendar apps": "كل تطبيقات التقويم",
   "Footbar integration: Measured sessions, with a guardian's yes":
     "تكامل Footbar: حصص مقيسة، بموافقة ولي الأمر",
   "Bring measured session data into athlete records, with a guardian's yes. What it does with your data, how to connect it, and the questions academies ask.":
     "أدخل بيانات الحصص المقيسة إلى ملفات اللاعبين، بموافقة ولي الأمر. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
-  "Wearables · built by Academorix": "الأجهزة القابلة للارتداء · من تطوير Academorix",
+  "Wearables · built by Academorix": "الأجهزة القابلة للارتداء · من تطوير أكاديموريكس",
   "Measured sessions, with a guardian's yes": "حصص مقيسة، بموافقة ولي الأمر",
   "Measured session data from Footbar trackers reaches athlete records only after a guardian has said yes.":
     "لا تصل بيانات الحصص المقيسة من أجهزة Footbar إلى ملفات اللاعبين إلا بعد موافقة ولي الأمر.",
-  "Footbar for Academorix": "Footbar مع Academorix",
+  "Footbar for Academorix": "Footbar مع أكاديموريكس",
   "Distance, sprints, speeds and shots per session":
     "المسافة والانطلاقات والسرعات والتسديدات في كل حصة",
   "Team load over the weeks": "حمل الفريق على مدى الأسابيع",
@@ -467,9 +467,9 @@ export const STRINGS: Record<string, string> = {
     "تكامل Meta: اعثر على عائلات جديدة على Facebook وInstagram",
   "Facebook and Instagram: audiences, lead forms and results from your console. What it does with your data, what is coming, and the questions academies ask.":
     "Facebook وInstagram: الجمهور ونماذج العملاء المحتملين والنتائج من لوحة التحكم. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
-  "Ads and social · built by Academorix": "الإعلانات والتواصل الاجتماعي · من تطوير Academorix",
+  "Ads and social · built by Academorix": "الإعلانات والتواصل الاجتماعي · من تطوير أكاديموريكس",
   "Find new families on Facebook and Instagram": "اعثر على عائلات جديدة على Facebook وInstagram",
-  "Meta for Academorix": "Meta مع Academorix",
+  "Meta for Academorix": "Meta مع أكاديموريكس",
   "Children's details, medical notes, safeguarding cases and messages are never sent to an advertising connection":
     "بيانات الأطفال والملاحظات الطبية وحالات الحماية والرسائل لا ترسل أبداً إلى ربط إعلاني",
   "All ads and social apps": "كل تطبيقات الإعلانات والتواصل الاجتماعي",
@@ -480,19 +480,19 @@ export const STRINGS: Record<string, string> = {
   "Reach families on TikTok": "تواصل مع العائلات على TikTok",
   "Reach families on TikTok from the same ads app as Facebook and Instagram.":
     "تواصل مع العائلات على TikTok من تطبيق الإعلانات نفسه الذي تستخدمه لـ Facebook وInstagram.",
-  "TikTok for Academorix": "TikTok مع Academorix",
+  "TikTok for Academorix": "TikTok مع أكاديموريكس",
   "UAE PASS": "UAE PASS",
   "UAE PASS integration: Sign in with UAE PASS": "تكامل UAE PASS: سجل الدخول عبر UAE PASS",
   "Let adults sign in with their UAE PASS. What it does with your data, how to connect it, and the questions academies ask.":
     "اسمح للبالغين بتسجيل الدخول عبر UAE PASS. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
-  "Sign-in · built by Academorix": "تسجيل الدخول · من تطوير Academorix",
+  "Sign-in · built by Academorix": "تسجيل الدخول · من تطوير أكاديموريكس",
   "Sign in with UAE PASS": "سجل الدخول عبر UAE PASS",
   "Let adults sign in with their UAE PASS. A verified identity fills empty name fields in English and Arabic.":
     "اسمح للبالغين بتسجيل الدخول عبر UAE PASS. وتملأ الهوية الموثقة حقول الاسم الفارغة بالإنجليزية والعربية.",
-  "UAE PASS for Academorix": "UAE PASS مع Academorix",
+  "UAE PASS for Academorix": "UAE PASS مع أكاديموريكس",
   "The Emirates ID number is never kept": "رقم الهوية الإماراتية لا يحفظ أبداً",
   "All sign-in apps": "كل تطبيقات تسجيل الدخول",
-  "Support desks · built by Academorix": "مكاتب الدعم · من تطوير Academorix",
+  "Support desks · built by Academorix": "مكاتب الدعم · من تطوير أكاديموريكس",
   "All support desks apps": "كل تطبيقات مكاتب الدعم",
   "Keep exploring support desks integrations": "واصل استكشاف تكاملات مكاتب الدعم",
   "Tawk.to": "Tawk.to",
@@ -502,30 +502,30 @@ export const STRINGS: Record<string, string> = {
   "Turn families' questions into tickets in your academy's own Zendesk. What it does with your data, what is coming, and the questions academies ask.":
     "حول أسئلة العائلات إلى تذاكر في Zendesk الخاص بأكاديميتك. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
   "Answer families from your own Zendesk": "أجب العائلات من Zendesk الخاص بك",
-  "Zendesk for Academorix": "Zendesk مع Academorix",
+  "Zendesk for Academorix": "Zendesk مع أكاديموريكس",
   Freshdesk: "Freshdesk",
   "Freshdesk integration: Answer families from your own Freshdesk":
     "تكامل Freshdesk: أجب العائلات من Freshdesk الخاص بك",
   "Turn families' questions into tickets in your academy's own Freshdesk. What it does with your data, what is coming, and the questions academies ask.":
     "حول أسئلة العائلات إلى تذاكر في Freshdesk الخاص بأكاديميتك. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
   "Answer families from your own Freshdesk": "أجب العائلات من Freshdesk الخاص بك",
-  "Freshdesk for Academorix": "Freshdesk مع Academorix",
+  "Freshdesk for Academorix": "Freshdesk مع أكاديموريكس",
   "Tawk.to integration: Answer families from your own Tawk.to":
     "تكامل Tawk.to: أجب العائلات من Tawk.to الخاص بك",
   "Answer website visitors in your academy's own Tawk.to chat. What it does with your data, what is coming, and the questions academies ask.":
     "أجب زوار موقعك من دردشة Tawk.to الخاصة بأكاديميتك. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
   "Answer families from your own Tawk.to": "أجب العائلات من Tawk.to الخاص بك",
-  "Tawk.to for Academorix": "Tawk.to مع Academorix",
+  "Tawk.to for Academorix": "Tawk.to مع أكاديموريكس",
   Zapier: "Zapier",
   "Zapier integration: Connect Academorix to the apps you use":
-    "تكامل Zapier: اربط Academorix بالتطبيقات التي تستخدمها",
+    "تكامل Zapier: اربط أكاديموريكس بالتطبيقات التي تستخدمها",
   "Connect Academorix to the other apps you use, through signed webhooks. What it does with your data, how to connect it, and the questions academies ask.":
-    "اربط Academorix بالتطبيقات الأخرى التي تستخدمها عبر webhooks موقعة. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
-  "Automation and developers · built by Academorix": "الأتمتة والمطورون · من تطوير Academorix",
-  "Connect Academorix to the apps you use": "اربط Academorix بالتطبيقات التي تستخدمها",
+    "اربط أكاديموريكس بالتطبيقات الأخرى التي تستخدمها عبر webhooks موقعة. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
+  "Automation and developers · built by Academorix": "الأتمتة والمطورون · من تطوير أكاديموريكس",
+  "Connect Academorix to the apps you use": "اربط أكاديموريكس بالتطبيقات التي تستخدمها",
   "Send academy events to Zapier through signed webhooks, and on to the other apps you use.":
     "أرسل أحداث الأكاديمية إلى Zapier عبر webhooks موقعة، ومنه إلى التطبيقات الأخرى التي تستخدمها.",
-  "Zapier for Academorix": "Zapier مع Academorix",
+  "Zapier for Academorix": "Zapier مع أكاديموريكس",
   "Signed events when records change": "أحداث موقعة عند تغير السجلات",
   "Delivery log with replay": "سجل تسليم مع إعادة الإرسال",
   "Only the events each endpoint subscribes to": "فقط الأحداث التي تشترك فيها كل نقطة استقبال",
@@ -544,7 +544,7 @@ export const STRINGS: Record<string, string> = {
   "Your events, your tools": "أحداثك، وأدواتك",
   "Send academy events to your own systems, with retries and a delivery log, and read your own data through the developer API. Included from Business, with {{plan:addon.developer_api.business.included}} requests a month.":
     "أرسل أحداث الأكاديمية إلى أنظمتك مع إعادة المحاولة وسجل تسليم، واقرأ بياناتك عبر واجهة المطورين. مضمنة من باقة Business، مع {{plan:addon.developer_api.business.included}} طلب شهرياً.",
-  "Webhooks and API for Academorix": "الـ webhooks وواجهة API مع Academorix",
+  "Webhooks and API for Academorix": "الـ webhooks وواجهة API مع أكاديموريكس",
   // ACA-2280: the provider page's Connectors preview, sample screens, pricing and setup.
   "{name} in the console's Connectors: what it does and what it can access":
     "{name} في صفحة الروابط بلوحة التحكم: ماذا يفعل وما الذي يصل إليه",
@@ -591,7 +591,7 @@ export const STRINGS: Record<string, string> = {
   "Families pay your academy directly through your own Stripe account: your academy appears on their card statements and handles VAT, refunds and disputes.":
     "تدفع العائلات لأكاديميتك مباشرة عبر حسابك في Stripe: يظهر اسم أكاديميتك في كشوف بطاقاتهم، وتتولى أكاديميتك ضريبة القيمة المضافة والاستردادات والنزاعات.",
   "Every payment lands on its invoice in Academorix, every payout lists the payments and fees it carries, and the balance is checked against Stripe each night.":
-    "تصل كل دفعة إلى فاتورتها في Academorix، ويعرض كل تحويل الدفعات والرسوم التي يحملها، ويُطابق الرصيد مع Stripe كل ليلة.",
+    "تصل كل دفعة إلى فاتورتها في أكاديموريكس، ويعرض كل تحويل الدفعات والرسوم التي يحملها، ويُطابق الرصيد مع Stripe كل ليلة.",
   "From invoice to payout: one family's November at an invented academy, sample data.":
     "من الفاتورة إلى التحويل: شهر نوفمبر لعائلة واحدة في أكاديمية متخيلة، بيانات نموذجية.",
   "Set up in four steps": "الإعداد في أربع خطوات",
@@ -610,7 +610,7 @@ export const STRINGS: Record<string, string> = {
   "Connecting Stripe is free on every plan and never metered. On each family card payment, Stripe takes its card processing fee and Academorix Pay keeps a small fee, lower on larger plans.":
     "ربط Stripe مجاني في كل الباقات ولا يُحتسب بالاستخدام. ومن كل دفعة بطاقة من عائلة تأخذ Stripe رسوم معالجة البطاقة ويحتفظ Academorix Pay برسوم صغيرة، أقل في الباقات الأكبر.",
   "Both fees appear on your payout statement, each on its own line. No VAT is charged on Academorix prices.":
-    "تظهر الرسوم في كشف التحويل، كلٌّ في سطره. لا تُفرض ضريبة القيمة المضافة على أسعار Academorix.",
+    "تظهر الرسوم في كشف التحويل، كلٌّ في سطره. لا تُفرض ضريبة القيمة المضافة على أسعار أكاديموريكس.",
   "Connecting is free on every plan. Each card payment carries Stripe's processing fee and the Academorix Pay fee of your plan, shown above.":
     "الربط مجاني في كل الباقات. وتحمل كل دفعة بطاقة رسوم معالجة Stripe ورسوم Academorix Pay لباقتك، الموضحة أعلاه.",
   "Who is the seller?": "من هو البائع؟",
@@ -672,7 +672,7 @@ export const STRINGS: Record<string, string> = {
   "Pro or higher, when it opens": "الاحترافية أو أعلى، عند إطلاقه",
   "The Ads connector is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.":
     "موصّل الإعلانات غير معروض للبيع بعد، ولا نحتسب أي رسوم قبل إطلاقه. والروابط المتاحة اليوم موجودة في الدليل.",
-  "No VAT is charged on Academorix prices.": "لا تفرض ضريبة قيمة مضافة على أسعار Academorix.",
+  "No VAT is charged on Academorix prices.": "لا تفرض ضريبة قيمة مضافة على أسعار أكاديموريكس.",
   // The integrations hub (ACA-2609, boards AppsStoreHub v94). Drafted MSA, in the native-review queue.
   "{count} connections": "الروابط: {count}",
   "Yes, and each connection says what it does with your data. Connect your own accounts inside the apps, free on every plan, and see what is live today and what is coming.":

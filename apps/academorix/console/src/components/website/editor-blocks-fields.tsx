@@ -16,7 +16,7 @@ import { CircleCheck, Clock } from "@gravity-ui/icons";
 import { useState } from "react";
 
 import { StatusChip, notify } from "@/components/platform";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 import { EmbedBlockFields } from "./editor-extras-embed";
 import { LangText, type LangProps } from "./fields";
@@ -99,6 +99,7 @@ function LinkPicture({
   onChange: (image: SiteImage | null, suggestedTitle?: string | null) => void;
 }) {
   const t = useT();
+  const tn = useTn();
   const copy = useCopySiteLinkPicture();
   const [confirmed, setConfirmed] = useState(false);
   const ready = !!url.trim() && !embedLinkProblem(kind, url) && url.trim().startsWith("https://");
@@ -143,7 +144,7 @@ function LinkPicture({
           <Checkbox.Control className="mt-0.5">
             <Checkbox.Indicator />
           </Checkbox.Control>
-          <Label className="type-small">{t("console.website.picture.confirmNone")}</Label>
+          <Label className="type-small">{tn("console.website.picture.confirmNone")}</Label>
         </Checkbox.Content>
       </Checkbox>
       <Button

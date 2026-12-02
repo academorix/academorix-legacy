@@ -25,6 +25,7 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type ReactNode,
   type SVGProps,
 } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -38,7 +39,7 @@ import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker
 import { APP_VERSION } from "@/functions/config.function";
 import { useConsoleSession } from "@/components/console-session/console-session";
 import { promptInstall, useCanInstall } from "@/functions/install-prompt.function";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 import {
   currentWebPushToken,
   subscribeWebPush,
@@ -133,6 +134,7 @@ export function AccountDrawer({
   onSwitchAcademy: () => void;
 }) {
   const t = useT();
+  const tn = useTn();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // A link inside a view went to a page: the drawer gives way to it.
@@ -267,13 +269,13 @@ export function AccountDrawer({
     notifications: t("console.me.notifications.title"),
     privacy: t("console.shell.privacyChoices"),
   };
-  const subHint: Record<SubView, string> = {
+  const subHint: Record<SubView, ReactNode> = {
     profile: t("console.myProfile.yourOwnDetailsInThis"),
     security: t("auth.security.subtitle"),
     apps: t("console.appsPage.lead"),
     preferences: t("console.prefs.description"),
     notifications: t("console.me.notifications.description"),
-    privacy: t("consent.title"),
+    privacy: tn("consent.title"),
   };
 
   return (

@@ -30,6 +30,7 @@ import { Status } from "../../kit/base";
 import { providerMarkFor } from "../../kit/provider";
 import { ProviderName } from "../trust/provider-name";
 import { type MotionToken, Wipe } from "../../kit/motion";
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
 
 /** The section's anchor id, offset under the sticky header and the product bar. */
 export const ANCHOR_CLASS = "mod-anchor";
@@ -144,13 +145,13 @@ export function MarkTitle({
   mark?: string;
   look?: ModuleMarkStyle;
 }) {
-  const i = mark ? title.indexOf(mark) : -1;
-  if (!mark || i < 0) return title;
+  const m = splitMark(title, mark);
+  if (!m) return title;
   return (
     <>
-      {title.slice(0, i)}
-      <span className={look === "slab" ? "ld-hl" : "text-mark"}>{mark}</span>
-      {title.slice(i + mark.length)}
+      {m.before}
+      <span className={look === "slab" ? "ld-hl" : "text-mark"}>{m.mark}</span>
+      {m.after}
     </>
   );
 }

@@ -2,7 +2,6 @@ import IntlMessageFormat from "intl-messageformat";
 
 import { ensurePluralRules } from "./plural-rules";
 import { pseudoLocalizeAst, type PseudoMode } from "./pseudo";
-import { dirOf, isolateAs, type Direction } from "./rtl";
 
 /** A flat catalog: dotted key → ICU message. */
 export type Catalog = Readonly<Record<string, string>>;
@@ -20,7 +19,8 @@ export interface Translate<K extends string = string> {
   /**
    * The language of the text the key shows when it is not the page's: the fallback catalogue's
    * (`fallbackLocale`) when the active catalogue lacks the key. Null when the key shows the active
-   * language, an override, or nothing. Renderers mark such text `lang` + `dir` (`<T>`).
+   * language, an override, or nothing. Renderers mark such text `lang` + `dir` (`<T>`, `useTn`);
+   * the returned string carries no bidi control characters.
    */
   langOf(key: string): string | null;
 }
@@ -33,13 +33,12 @@ export interface TranslatorOptions {
   fallback?: Catalog;
   /**
    * The language of `fallback` when it is not the active catalogue's ("en" under Persian). A
-   * fallback message then reports it (`langOf`), and when its direction is not `dir` it comes back
-   * isolated in its own direction (`isolateAs`), so English inside a right-to-left page keeps its
-   * order and leaves the sentence around it alone. Unset: fallback text is not marked.
+   * fallback message then reports it (`langOf`), so a renderer can mark it with its `lang` and
+   * `dir` (`<T>`, `useTn`). The string itself is never changed: no bidi control characters are
+   * added, so attributes, placeholders, comparisons and copy-paste see the plain text (CTO,
+   * ACA-3020). Unset: `langOf` reports nothing.
    */
   fallbackLocale?: string | null;
-  /** The page's direction (default "ltr"). */
-  dir?: Direction;
   /** Wins over both catalogs — tenant labels ("Campus", "Squad"). */
   overrides?: Catalog;
   pseudo?: PseudoMode | null;
@@ -65,8 +64,6 @@ export function createTranslator<K extends string = string>(
 ): Translate<K> {
   const { locale, messages, fallback, overrides, pseudo, onMissing, missingText } = options;
   const fallbackLocale = options.fallbackLocale ?? null;
-  const fallbackDir = fallbackLocale ? dirOf(fallbackLocale) : null;
-  const isolateFallback = fallbackDir !== null && fallbackDir !== (options.dir ?? "ltr");
   // Hermes has no Intl.PluralRules: without it every `{n, plural, …}` would come out raw.
   ensurePluralRules();
   const compiled = new Map<string, IntlMessageFormat>();
@@ -80,10 +77,6 @@ export function createTranslator<K extends string = string>(
     overrides?.[key] === undefined &&
     messages[key] === undefined &&
     fallback?.[key] !== undefined;
-  /** Fallback text inside a page of the other direction comes back isolated in its own. */
-  const mark = (key: string, text: string): string =>
-    isolateFallback && fallbackDir && fromFallback(key) ? isolateAs(text, fallbackDir) : text;
-
   const format = (key: string, message: string, values?: MessageValues): string => {
     let mf = compiled.get(key);
     try {
@@ -111,14 +104,12 @@ export function createTranslator<K extends string = string>(
       }
       return missingText ? missingText(key) : key;
     }
-    return mark(key, format(key, message, values));
+    return format(key, message, values);
   }) as Translate<K>;
   t.has = (key) => lookup(key) !== undefined;
   t.dynamic = (key, fb, values) => {
     const message = lookup(key);
-    return message === undefined
-      ? naiveFormat(fb, values)
-      : mark(key, format(key, message, values));
+    return message === undefined ? naiveFormat(fb, values) : format(key, message, values);
   };
   t.langOf = (key) => (fromFallback(key) ? fallbackLocale : null);
   return t;

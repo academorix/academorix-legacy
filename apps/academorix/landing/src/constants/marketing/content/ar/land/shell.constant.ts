@@ -6,7 +6,7 @@ const DL_AR = DATA_LOCATION.ar;
 
 export const STRINGS: Record<string, string> = {
   // Product menu: Academorix for academies
-  "Academorix for academies": "Academorix للأكاديميات",
+  "Academorix for academies": "أكاديموريكس للأكاديميات",
   "Run every session, family and payment from one place.":
     "أدِر كل حصة وكل عائلة وكل دفعة من مكان واحد.",
   "Schedule and attendance": "الجدول والحضور",
@@ -115,7 +115,7 @@ export const STRINGS: Record<string, string> = {
   "Coaching and the app": "التدريب والتطبيق",
   "Assessments and cards": "التقييمات والبطاقات",
   "Drills and session plans": "التمارين وخطط الحصص",
-  "The Academorix app": "تطبيق Academorix",
+  "The Academorix app": "تطبيق أكاديموريكس",
   "Families, coaches, staff": "العائلات والمدرّبون والموظفون",
   "Answers with their sources": "إجابات مع مصادرها",
   "Platform and scale": "المنصة والتوسّع",

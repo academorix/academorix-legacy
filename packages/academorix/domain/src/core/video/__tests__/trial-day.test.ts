@@ -56,6 +56,31 @@ describe("trialVideoConsentValid", () => {
     expect(trialVideoConsentGiverError("guardian", 20)).toMatch(/own/);
     expect(trialVideoConsentGiverError("coach", 9)).toMatch(/Say who/);
   });
+  it("fails closed on an unreadable age (R6, ACA-2584): neither giver fits, nothing counts", () => {
+    expect(trialVideoConsentGiverError("guardian", Number.NaN)).toMatch(/date of birth/);
+    expect(trialVideoConsentGiverError("trialist", Number.NaN)).toMatch(/date of birth/);
+    expect(trialVideoConsentGiverError("coach", Number.NaN)).toMatch(/Say who/);
+    expect(trialVideoConsentValid(consent(), Number.NaN)).toBe(false);
+    expect(trialVideoConsentValid(consent({ givenBy: "trialist" }), Number.NaN)).toBe(false);
+    // Blurred and kept (ask again), never deleted for it.
+    expect(trialVideoConsentState(consent(), Number.NaN)).toBe("ask_again");
+    // A paper form on file, whoever signed it, is asked again too.
+    const paperForm: TrialVideoPaperForm = {
+      fileId: "fil_scan",
+      formTemplateId: "dtp_trial",
+      formVersion: 2,
+      attestedByUserId: "usr_desk",
+      attestedAt: "2026-11-28T09:00:00.000Z",
+      attestationVersion: "2026-11-28.1",
+    };
+    for (const signedBy of ["guardian", "trialist"] as const)
+      expect(
+        trialVideoConsentState(
+          consent({ givenBy: "paper_form", paperForm: { ...paperForm, signedBy } }),
+          Number.NaN,
+        ),
+      ).toBe("ask_again");
+  });
 });
 
 describe("a trial video paper form on file (ACA-2584, CTO ruling FIG-88)", () => {

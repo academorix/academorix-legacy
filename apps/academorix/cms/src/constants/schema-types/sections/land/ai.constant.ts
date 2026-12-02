@@ -71,9 +71,12 @@ export const aiJourneyHero = defineSection(
       "aiHeroSlide",
       [
         str("sport", { required: true, description: "Sport registry key (football, swimming …)." }),
+        str("character", {
+          description:
+            'The athlete\'s drawn 3D character in /cast ("char-zayd"). Wins over the photo: a child is never a realistic photo (ACA-2814).',
+        }),
         typed("photo", "photoRef", {
-          required: true,
-          description: "A library photo of that sport.",
+          description: "A library photo of that sport with no child in it.",
         }),
         str("focus", {
           description: 'Crop, e.g. "16% 32%": people on the far side, clear of the dissolve.',

@@ -20858,14 +20858,14 @@ export type Navigation = {
       description: string;
     };
     groups: Array<{
-      key: "product" | "solutions" | "resources" | "company";
+      key: "product" | "scale" | "solutions" | "sports" | "resources" | "company" | "trust";
       heading: string;
       items: Array<
         {
           _key: string;
         } & NavItem
       >;
-      all: NavItem;
+      all?: NavItem;
       more: Array<
         {
           _key: string;
@@ -37897,14 +37897,14 @@ export type NAVIGATION_QUERY_RESULT = {
       description: string;
     };
     groups: Array<{
-      key: "company" | "product" | "resources" | "solutions";
+      key: "company" | "product" | "resources" | "scale" | "solutions" | "sports" | "trust";
       heading: string;
       items: Array<
         {
           _key: string;
         } & NavItem
       >;
-      all: NavItem;
+      all?: NavItem;
       more: Array<
         {
           _key: string;

@@ -15,12 +15,13 @@ import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { SiteLink } from "../../kit/link";
 import { ProviderTile, PROVIDER_MARKS } from "../../kit/provider";
+import { spyIndex, spyLine } from "../../util/scroll-spy";
 
-/** How far through `#rs-article` the reader is, 0 to 1. */
-function useReadShare(): number {
+/** How far through `#rs-article` the reader is, 0 to 1. Off (`on` false): no listener, always 0. */
+function useReadShare(on = true): number {
   const [share, setShare] = useState(0);
   useEffect(() => {
-    const el = document.getElementById("rs-article");
+    const el = on ? document.getElementById("rs-article") : null;
     if (!el) return;
     let frame = 0;
     const measure = () => {
@@ -41,7 +42,7 @@ function useReadShare(): number {
       window.removeEventListener("resize", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [on]);
   return share;
 }
 
@@ -89,23 +90,35 @@ export function Contents({
   const [current, setCurrent] = useState(items[0]?.id);
   const [open, setOpen] = useState(false);
   const listId = useId();
+  // The last heading above the upper third of the window is the one being read. It starts on the
+  // first section and moves only with the reader's own scroll (ACA-2816): the page at the top has
+  // read nothing, and the line is capped so a tall window reads like a normal one.
   useEffect(() => {
     const heads = items
       .map((i) => document.getElementById(i.id))
       .filter((h): h is HTMLElement => Boolean(h));
     if (!heads.length) return;
-    const io = new IntersectionObserver(
-      () => {
-        // The last heading above the upper third of the window is the one being read.
-        const line = window.innerHeight / 3;
-        let at = heads[0]!.id;
-        for (const h of heads) if (h.getBoundingClientRect().top <= line) at = h.id;
-        setCurrent(at);
-      },
-      { rootMargin: "0px 0px -60% 0px", threshold: [0, 1] },
-    );
-    for (const h of heads) io.observe(h);
-    return () => io.disconnect();
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const at = spyIndex(
+        heads.map((h) => h.getBoundingClientRect().top),
+        spyLine(window.innerHeight, 1 / 3),
+        window.scrollY,
+      );
+      setCurrent(heads[at]!.id);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [items]);
   // Escape folds the list again and gives focus back to its button.
   useEffect(() => {
@@ -206,6 +219,10 @@ export function Share({
   variant: "rail" | "bar";
 }) {
   const [copied, setCopied] = useState(false);
+  // The phone's bar rides the bottom of the window, so at the top of the page it would lie across the
+  // cover image: it waits until the reader has begun the article (ACA-2816). The side rail is sticky
+  // beside the text and needs no wait.
+  const begun = useReadShare(variant === "bar") > 0;
   const u = encodeURIComponent(url);
   const t = encodeURIComponent(title);
   const copy = async () => {
@@ -245,6 +262,7 @@ export function Share({
     <div
       aria-label={words.shareLabel}
       className={variant === "rail" ? "rs-share" : "rs-sharebar"}
+      data-parked={variant === "bar" && !begun ? "" : undefined}
       role="group"
     >
       <span className="rs-sl">{variant === "rail" ? words.share : words.shareLabel}</span>

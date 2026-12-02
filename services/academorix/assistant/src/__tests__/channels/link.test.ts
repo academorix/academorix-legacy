@@ -30,6 +30,7 @@ import {
   resolveLink,
 } from "../../modules/ai_consent/functions/channels/link";
 import { LINKED, LINK_WAIT } from "../../modules/ai_consent/functions/channels/link-rule";
+import { openSupportSession } from "../testing";
 import { issueWriteGrant } from "../../modules/ai_consent/functions/channels/write-grant";
 import { WRITE_GRANT_MS } from "../../modules/ai_consent/functions/channels/write-grant-rule";
 
@@ -273,20 +274,16 @@ describe("the linking flow (sign-in link, verified phone, code typed back)", () 
   it("an operator inside an Impersonation Session can't link a member's chat", async () => {
     open();
     const first = await linkReply("telegram", tgSender(), "Hi", "en");
-    const acting: AuthData = {
-      ...A.guardian,
-      actingFor: {
-        operatorUserID: newPublicId("user"),
-        grantID: newPublicId("grant"),
-        grantScope: "academy",
-        sessionID: "imp-1",
-        special: false,
-        expiresAt: new Date(Date.now() + 30 * MIN).toISOString(),
-      },
-    };
-    expect(await outcomeOf(view(acting, tokenIn(first.text)))).toBe(
-      "assistant_channel_link_not_while_acting",
-    );
+    // A real support session (support grant + roster operator), so the guard records the request and the
+    // endpoint's own refusal answers; a made-up grant never gets past the guard (ACA-3085).
+    const session = await openSupportSession(A, A.guardian);
+    try {
+      expect(await outcomeOf(view(session.acting, tokenIn(first.text)))).toBe(
+        "assistant_channel_link_not_while_acting",
+      );
+    } finally {
+      await session.end();
+    }
   });
 });
 

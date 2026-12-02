@@ -119,7 +119,6 @@ const SAMPLE_CARD: PlayerCardData = {
   key: "noura",
   sport: "basketball",
   name: "Noura",
-  photo: "photo-noura",
   character: "char-noura",
   sub: "against U14 · guard",
   tag: "PG",

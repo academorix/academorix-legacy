@@ -205,7 +205,7 @@ export const STRINGS: Record<string, string> = {
     "هيكل واحد فوق كل المواقع، ومساعد واحد في كل المنتج، وتكاملات مفتوحة مع الأدوات التي تستخدمها.",
   "A scope tree, a branch switcher, branch-scoped roles and roll-ups.":
     "شجرة نطاقات ومبدّل فروع وأدوار لكل فرع وإجماليات.",
-  "Enterprise and organizations": "المؤسسات والمنظمات",
+  "Enterprise and organizations": "خطة Enterprise والمؤسسات",
   "An organization above academies, with members, roll-ups and shared rules.":
     "منظمة فوق الأكاديميات، بأعضاء وإجماليات وقواعد مشتركة.",
   "The Assistant in nine places, with sources, and drafts you confirm.":

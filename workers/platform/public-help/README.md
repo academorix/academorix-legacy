@@ -106,6 +106,37 @@ other models have none and run plain).
 
 The non-English wording of the queries is a draft for a native read; a changed query is a new run.
 
+### When the eval must run again (ACA-2994)
+
+A real run records what it measured in `eval/last-eval.json`: the corpus manifest (pages and
+chunks in total and per locale, a SHA-256 of every object's key and body, a SHA-256 of the query
+set) and the scores. Commit that file with the run. The check builds the same manifest from the
+corpus now and compares:
+
+```bash
+pnpm academorix check public-help-eval                  # from the repository root
+pnpm --filter @academorix/public-help-worker eval:due   # the same
+```
+
+It fails, ending with the one command above (`eval:retrieval`), when a locale is added to or
+removed from the corpus, the pages or the chunks move by more than 20%, one locale's pages move by
+more than 30%, or the query set changed. Smaller content changes pass and are reported. The
+thresholds are named constants in `eval/manifest.ts`. `-- --json` prints the current manifest;
+`corpus:build` writes it too, as `evalManifest` in its `manifest.json`.
+
+The 1 Dec 2026 run recorded no manifest, so the committed file is a baseline written from the
+corpus when the check was added (`-- --write-baseline`, which refuses when a record exists), with
+`eval: null` and the note "eval not yet recorded". The CTO's next run replaces it.
+
+**What the corpus holds, and why en and ar only.** en: every published landing page (`LAND_DOCS`,
+`noIndex` left out), the legal pages as a title and a link, and the Help Centre's English articles
+the assistant keeps; ar: the Help Centre's Arabic articles the assistant keeps. The landing is read
+in English only (`scripts/corpus-pages.ts`; its Arabic translation is a follow-up there), its
+thirteen machine-translated locales stay out by design (A2 corpus rule, above), and the Help
+Centre's Russian articles are refused as `locale_not_in_corpus`. Help Centre
+articles with `assistant: false` stay out in every language (`assistantOptOuts`), which is why the
+Help Centre contributes far fewer pages than it publishes.
+
 ## Apply steps (CTO or owner; agents make no cloud write)
 
 Staging first, then production the same way.

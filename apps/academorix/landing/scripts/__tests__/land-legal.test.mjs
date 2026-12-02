@@ -737,7 +737,11 @@ test("the lines the ruling names are tagged hosting claims", () => {
       "page.data-residency.sections[0:residencyHero].map.lift.body",
       "On Google Cloud (region me-central1)",
     ],
-    ["page.data-residency.sections[6:trustSteps].lede", /Processing runs in the US or EU/],
+    [
+      "page.data-residency.sections[6:trustSteps].lede",
+      // ACA-2817: the signed AI processing sentence (AI_PROCESSING.en.where), tagged as a processing claim.
+      /Academorix AI requests are processed in the United States or the European Union, and are not used to train models\.$/,
+    ],
   ]) {
     assert.ok(T.isHostingClaimKey(key), key);
     const s = byKey.get(key);

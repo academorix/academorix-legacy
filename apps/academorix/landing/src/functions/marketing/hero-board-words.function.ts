@@ -1,8 +1,9 @@
 /**
  * The words the home hero's working board speaks (`src/components/land/sections/home/hero-board-client.tsx`):
  * labels for assistive technology, the names of the fields in a row's detail, its actions and the
- * example note. The board's own data (names, places, amounts) is the English console screen it shows,
- * like every captured frame; these words follow the page. English, Arabic and Russian (the
+ * example note. The board's own data (names, places, amounts) is in the board's language
+ * (`boardCopy` in hero-board-data.ts: Arabic on /ar, ACA-2794, else English); these words follow the
+ * page. English, Arabic and Russian (the
  * hand-written copy languages, `copyLocale`); the other twelve languages read English. The words the
  * working frames already have (`siteSettings.land.frames`: the note, close, details) win over these,
  * so one edit in Sanity changes both.

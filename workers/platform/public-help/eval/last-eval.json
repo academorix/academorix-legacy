@@ -1,0 +1,22 @@
+{
+  "manifest": {
+    "version": 1,
+    "pages": 157,
+    "chunks": 688,
+    "chunkChars": 1000,
+    "locales": {
+      "ar": {
+        "pages": 37,
+        "chunks": 60
+      },
+      "en": {
+        "pages": 120,
+        "chunks": 628
+      }
+    },
+    "contentHash": "986d4241a3768e28384d6057be82164f2893160e98a11e26474c30beb2009c85",
+    "queriesHash": "2564fca843a28bdb1cdbff9be16320203641140a39a9bae643cdaa432e38d3c6"
+  },
+  "eval": null,
+  "note": "eval not yet recorded: baseline manifest of the corpus when the check was added; the next eval:retrieval run replaces this file"
+}

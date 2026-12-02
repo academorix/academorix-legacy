@@ -15,6 +15,12 @@
  * stops the Worker, prints a Markdown table for ACA-2942 and writes every query's top five to a
  * JSON file. Nothing is deployed and nothing is stored on Cloudflare.
  *
+ * A real run also records what it measured in eval/last-eval.json: the corpus manifest (pages and
+ * chunks per locale, a content hash, the query set's hash) and the scores (ACA-2994). Commit that
+ * file with the run; `eval:due` (`pnpm academorix check public-help-eval`) compares the corpus with
+ * it and fails with this command when the corpus has moved too far. `--fake` and `--check` record
+ * nothing.
+ *
  * Options (after `--`):
  *   --check              check the query set against the corpus and stop (no embedding, offline)
  *   --fake               run the whole pipeline with an offline fake embedder (no cloud call)
@@ -25,6 +31,7 @@
  *   --port <n>           the wrangler dev port (default 8799)
  *   --chunk-chars <n>    chunk length (default 1000)
  *   --out <file>         where the JSON goes (default: a fresh folder under the system temp)
+ *   --no-record          leave eval/last-eval.json as it is (a trial run)
  *
  * Needs no secret in the repo: Workers AI is reached only through the runner's own wrangler login.
  */
@@ -35,6 +42,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { fakeEmbed } from "../eval/fake-embed";
+import { EVAL_RECORD_PATH, corpusManifest, evalSummary, type EvalRecord } from "../eval/manifest";
 import { EVAL_INTENTS, evalQueries, missingExpectedKeys } from "../eval/queries";
 import {
   CHUNK_CHARS,
@@ -195,3 +203,15 @@ writeFileSync(
   )}\n`,
 );
 process.stdout.write(`\n${reportMarkdown(reports, pick)}\nEvery query's top five: ${out}\n`);
+
+// 4. The record the re-run check compares with (ACA-2994): a real run only.
+if (!flag("fake") && !flag("no-record")) {
+  const ranAt = new Date().toISOString();
+  const record: EvalRecord = {
+    manifest: corpusManifest(corpus.objects, queries),
+    eval: evalSummary(reports, pick, ranAt, chunkChars),
+  };
+  const recordFile = join(pkg, EVAL_RECORD_PATH);
+  writeFileSync(recordFile, `${JSON.stringify(record, null, 2)}\n`);
+  process.stdout.write(`Recorded the corpus manifest and the scores: ${recordFile} (commit it)\n`);
+}

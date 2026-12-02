@@ -10,8 +10,9 @@
  * word-for-word. The brand is written أكاديموريكس in running Arabic text, as the logo writes it, with
  * "Academorix AI" as أكاديموريكس AI (owner, 2 Dec 2026, FIG-88, ACA-2947) and "Academorix Assistant" as
  * مساعد أكاديموريكس (ACA-2822); other
- * product names (Academorix Pay, Academorix Oversight, Footbar), header names, numbers (Western
- * digits), prices, currency codes, URLs and slugs stay as they are. Owner decision (2026-09-29): accepted without a native
+ * product names (Academorix Pay, Academorix Oversight, Footbar), plan names (Starter, Pro, Business,
+ * Enterprise: SKUs on invoices and receipts, Latin script inside Arabic text, ACA-3138), header names,
+ * numbers (Western digits), prices, currency codes, URLs and slugs stay as they are. Owner decision (2026-09-29): accepted without a native
  * review; a legal document whose translation is not final carries the "Translation pending" notice.
  */
 import type { AnyDoc, NavigationDoc, SiteSettingsDoc } from "../schema";
